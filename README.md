@@ -42,7 +42,7 @@ a huge list. Pulse is **project-aware**:
 You need [Go](https://go.dev/dl/) 1.24 or newer.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/pulse.git
+git clone https://github.com/ultradevx/pulse.git
 cd pulse
 go build -o pulse .        # on Windows: go build -o pulse.exe .
 ```
