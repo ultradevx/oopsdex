@@ -8,7 +8,7 @@ is your first open-source pull request or you've never written Go.
 1. Install [Go](https://go.dev/dl/) 1.24+ and [Git](https://git-scm.com/).
 2. Fork this repo on GitHub, then clone your fork:
    ```sh
-   git clone https://github.com/<your-username>/pulse.git
+   git clone https://github.com/ultradevx/pulse.git
    cd pulse
    ```
 3. Check that everything works:
