@@ -1,0 +1,41 @@
+name: Add a service
+description: Ask for a new service to be supported (or claim one to add yourself)
+title: "Add service: "
+labels: ["new service", "good first issue"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Service name
+      placeholder: Linear
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Status page URL
+      placeholder: https://status.example.com
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Does <status page>/api/v2/status.json return JSON?
+      options:
+        - "Yes"
+        - "No"
+        - "I don't know"
+    validations:
+      required: true
+  - type: textarea
+    id: detect
+    attributes:
+      label: How can Pulse detect that a project uses it?
+      description: Package names, config files or env variable names.
+      placeholder: "npm package @linear/sdk, env var LINEAR_API_KEY"
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to add this service myself

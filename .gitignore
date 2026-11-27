@@ -1,0 +1,10 @@
+# Built binaries
+pulse
+pulse.exe
+dist/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

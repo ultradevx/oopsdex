@@ -1,0 +1,102 @@
+package main
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// manifestFiles are the files whose text we search for service Keywords:
+// dependency lists and env templates. Real .env files are skipped on
+// purpose because they hold secrets.
+var manifestFiles = map[string]bool{
+	"package.json": true, "requirements.txt": true, "pyproject.toml": true,
+	"Pipfile": true, "go.mod": true, "Gemfile": true, "composer.json": true,
+	"Cargo.toml": true, "pom.xml": true, "build.gradle": true,
+	".env.example": true, ".env.sample": true, ".env.template": true,
+}
+
+// skipDirs are folders that are too big or not part of the project's own code.
+var skipDirs = map[string]bool{
+	"node_modules": true, ".git": true, "vendor": true, "dist": true,
+	"build": true, ".next": true, "target": true, "__pycache__": true,
+	".venv": true, "venv": true,
+}
+
+// Detection says that a project uses a service, and why we think so.
+type Detection struct {
+	Service Service
+	Reason  string
+}
+
+// scan walks a project folder and returns the services it depends on.
+func scan(root string) ([]Detection, error) {
+	reasons := map[string]string{} // service ID -> first reason found
+
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil // unreadable entry: skip it, keep scanning
+		}
+		rel, _ := filepath.Rel(root, path)
+		rel = filepath.ToSlash(rel)
+		if rel == "." {
+			return nil
+		}
+		if d.IsDir() && skipDirs[d.Name()] {
+			return filepath.SkipDir
+		}
+
+		for _, s := range services {
+			if _, done := reasons[s.ID]; done {
+				continue
+			}
+			for _, pattern := range s.Files {
+				if matchFile(pattern, rel, d.Name()) {
+					reasons[s.ID] = "found " + rel
+					break
+				}
+			}
+		}
+
+		if !d.IsDir() && manifestFiles[d.Name()] {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return nil
+			}
+			text := strings.ToLower(string(data))
+			for _, s := range services {
+				if _, done := reasons[s.ID]; done {
+					continue
+				}
+				for _, kw := range s.Keywords {
+					if strings.Contains(text, strings.ToLower(kw)) {
+						reasons[s.ID] = `"` + kw + `" in ` + rel
+						break
+					}
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Keep the order of the services list so output is stable.
+	var found []Detection
+	for _, s := range services {
+		if r, ok := reasons[s.ID]; ok {
+			found = append(found, Detection{s, r})
+		}
+	}
+	return found, nil
+}
+
+func matchFile(pattern, rel, name string) bool {
+	if strings.Contains(pattern, "/") {
+		return rel == pattern
+	}
+	ok, _ := filepath.Match(pattern, name)
+	return ok
+}
