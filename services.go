@@ -1,6 +1,6 @@
 package main
 
-// Service is one thing Pulse can monitor.
+// Service is one thing Oopsdex can monitor.
 //
 // Want to add a service? Add one entry to the list below:
 //   - Page:     the status page address. It must serve Statuspage-style JSON
