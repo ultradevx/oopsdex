@@ -31,7 +31,7 @@ func TestServiceEntries(t *testing.T) {
 			t.Errorf("service %q: Page must not end with /", s.ID)
 		}
 		if len(s.Files) == 0 && len(s.Keywords) == 0 {
-			t.Errorf("service %q: add at least one Files or Keywords entry so pulse scan can detect it", s.ID)
+			t.Errorf("service %q: add at least one Files or Keywords entry so oopsdex scan can detect it", s.ID)
 		}
 		for _, kw := range s.Keywords {
 			if len(kw) < 4 {

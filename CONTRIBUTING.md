@@ -1,15 +1,20 @@
-# Contributing to Pulse
+# Contributing to Oopsdex
 
-Thanks for helping! Pulse is built to be easy to contribute to, even if this
-is your first open-source pull request or you've never written Go.
+Thanks for helping! Oopsdex is built to be easy to contribute to, even if
+this is your first open-source pull request or you've never written Go.
+
+> Oopsdex is at an early stage. The guide for adding **error entries** (the
+> main way to contribute) will be added here once the entry format is final.
+> Ideas and feedback are very welcome in [Discussions](../../discussions).
 
 ## Quick setup
 
 1. Install [Go](https://go.dev/dl/) 1.24+ and [Git](https://git-scm.com/).
-2. Fork this repo on GitHub, then clone your fork:
+2. Fork this repo on GitHub (the **Fork** button, top right), then clone
+   **your fork**:
    ```sh
-   git clone https://github.com/ultradevx/pulse.git
-   cd pulse
+   git clone https://github.com/<your-username>/oopsdex.git
+   cd oopsdex
    ```
 3. Check that everything works:
    ```sh
@@ -17,13 +22,23 @@ is your first open-source pull request or you've never written Go.
    go run . scan
    ```
 
-## Adding a service (the easiest first contribution)
+## Making a change
+
+1. Create a branch: `git checkout -b feat/short-description`
+   (use `fix/` for bug fixes, `docs/` for documentation).
+2. Make your change and commit it.
+3. Push the branch to your fork: `git push -u origin feat/short-description`
+4. On GitHub, open a pull request from your branch to `main` in
+   `ultradevx/oopsdex`.
+5. CI runs the tests automatically. A maintainer reviews and merges your PR.
+
+## Adding a service to the outage check (an easy first contribution)
 
 1. **Find the status page.** Most companies have one, like
    `https://status.example.com`.
 2. **Check that it uses the standard format.** Open
    `https://status.example.com/api/v2/status.json` in your browser. If you see
-   JSON with `"status":{"indicator":...}`, it works with Pulse. If not, say so
+   JSON with `"status":{"indicator":...}`, it works with Oopsdex. If not, say so
    in the issue, because that service needs a new checker (a bigger task).
 3. **Add one entry to `services.go`:**
    ```go
@@ -35,7 +50,7 @@ is your first open-source pull request or you've never written Go.
    ```
    - `ID`: lowercase, no spaces, unique.
    - `Page`: starts with `https://`, with no trailing `/`.
-   - Add at least one `Files` or `Keywords` entry so `pulse scan` can detect
+   - Add at least one `Files` or `Keywords` entry so `oopsdex scan` can detect
      the service. Pick specific keywords like the SDK's package name, not
      common words that cause false matches.
 4. **Test it:**

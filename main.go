@@ -1,11 +1,13 @@
-// Pulse - check if the services your project depends on are down.
+// Oopsdex - early prototype of the outage check: finds the cloud services a
+// project depends on and checks whether they are down. Later, Oopsdex will
+// run this check when an error points at an external service (see README.md).
 //
 // Usage:
 //
-//	pulse                 status of every service Pulse knows
-//	pulse scan [folder]   find the services a project uses, then check them
-//	pulse serve [folder]  dashboard at http://localhost:8080
-//	                      (with a folder: only that project's services)
+//	oopsdex                 status of every service Oopsdex knows
+//	oopsdex scan [folder]   find the services a project uses, then check them
+//	oopsdex serve [folder]  dashboard at http://localhost:8080
+//	                        (with a folder: only that project's services)
 package main
 
 import (
@@ -99,7 +101,7 @@ func printResults(results []Result) (anyDown bool) {
 }
 
 var page = template.Must(template.New("page").Parse(`<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Pulse</title>
+<html><head><meta charset="utf-8"><title>Oopsdex</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="60">
 <style>
@@ -110,7 +112,7 @@ var page = template.Must(template.New("page").Parse(`<!DOCTYPE html>
  .none{border-left:6px solid #2ecc71} .minor{border-left:6px solid #f1c40f}
  .major,.critical{border-left:6px solid #e74c3c} .error{border-left:6px solid #888}
 </style></head><body>
-<h1>Pulse</h1>
+<h1>Oopsdex</h1>
 <div class="sub">{{.Title}} · refreshes every 60 seconds</div>
 {{range .Results}}<div class="card {{.Indicator}}"><b>{{.Name}}{{if .Reason}}<span class="why">{{.Reason}}</span>{{end}}</b><span>{{.Description}}</span></div>
 {{else}}<p>No services detected in this project.</p>{{end}}
@@ -169,7 +171,7 @@ func main() {
 		}
 
 	default:
-		fmt.Println("Usage: pulse [scan [folder] | serve [folder]]")
+		fmt.Println("Usage: oopsdex [scan [folder] | serve [folder]]")
 		os.Exit(2)
 	}
 }

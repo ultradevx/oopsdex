@@ -23,4 +23,4 @@ body:
   - type: input
     id: version
     attributes:
-      label: Pulse version or commit
+      label: Oopsdex version or commit

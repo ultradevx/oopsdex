@@ -30,7 +30,7 @@ body:
   - type: textarea
     id: detect
     attributes:
-      label: How can Pulse detect that a project uses it?
+      label: How can Oopsdex detect that a project uses it?
       description: Package names, config files or env variable names.
       placeholder: "npm package @linear/sdk, env var LINEAR_API_KEY"
   - type: checkboxes

@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Pulse is a welcoming project for people of every background and experience
+Oopsdex is a welcoming project for people of every background and experience
 level.
 
 **Please do:**
