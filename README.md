@@ -82,9 +82,13 @@ Every entry is reviewed before it's merged, so the handbook stays accurate.
 - [ ] Integrations: VS Code, GitHub Actions, popular log viewers
 - [ ] Outage check: when an error involves an external service (npm, Docker Hub, Stripe…), check its status page. An early prototype is already in this repo.
 
-### Future ideas
+### Future ideas (not planned yet)
 
-- Security checks: scan code for common vulnerabilities such as SQL injection, explained the same way as errors
+- **Security checks.** Oopsdex would read your project's code (for example a
+  Laravel app) and point out common vulnerabilities such as SQL injection,
+  explaining each one the same way as errors: what the risk is, where it is in
+  your code, and how to fix it. Like errors, the checks would be written by
+  the community, one reviewed file per vulnerability pattern for each stack.
 
 Have an opinion on what should come first? Tell us in
 [Discussions](../../discussions).
