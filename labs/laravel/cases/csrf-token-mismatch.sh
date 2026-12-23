@@ -24,4 +24,6 @@ try() {
 
 fix() {
   sed -i 's/^<form.*/&\n  @csrf/' resources/views/order.blade.php
+  # Laravel can miss a change that comes less than a second after the last one.
+  php artisan view:clear
 }
