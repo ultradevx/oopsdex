@@ -1,8 +1,8 @@
-<img src="docs/logo.svg" alt="" width="110" align="right">
+<p align="center"><img src="docs/logo.svg" alt="" width="120"></p>
 
-# Oopsdex
+<h1 align="center">Oopsdex</h1>
 
-**Find out what is wrong with your app, why, and how to fix it.**
+<p align="center"><b>Find out what is wrong with your app, why, and how to fix it.</b></p>
 
 Oopsdex is a handbook of problems written by developers, for every stack:
 Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, and
