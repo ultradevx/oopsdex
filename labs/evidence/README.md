@@ -11,9 +11,11 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
 | ✓ [Evidence](git/divergent-branches.md) | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
+| Not tested yet | git/push-rejected-fetch-first | Git won't push because the server has commits you don't have |
 | Not tested yet | git/unrelated-histories | Git won't join two projects that started separately |
 | ✓ [Evidence](go/imported-and-not-used.md) | go/imported-and-not-used | A Go file imports a package that it doesn't use |
 | ✓ [Evidence](go/missing-go-sum-entry.md) | go/missing-go-sum-entry | go.sum doesn't list a package you use |
+| Not tested yet | js/blocked-by-cors | The browser blocks a request to another address (CORS) |
 | ✓ [Evidence](js/cannot-read-properties-of-undefined.md) | js/cannot-read-properties-of-undefined | JavaScript code uses a value that isn't there |
 | ✓ [Evidence](js/json-unexpected-token.md) | js/json-unexpected-token | JavaScript got an HTML page and not JSON |
 | ✓ [Evidence](js/node/address-already-in-use.md) | js/node/address-already-in-use | The port is already used by another program |
@@ -45,6 +47,7 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](python/circular-import.md) | python/circular-import | Two Python files import each other |
 | ✓ [Evidence](python/django/disallowed-host.md) | python/django/disallowed-host | Django doesn't accept this host name |
 | ✓ [Evidence](python/django/no-such-table.md) | python/django/no-such-table | Django can't find a database table |
+| Not tested yet | python/expected-indented-block | Python expects spaces at the start of a line |
 | ✓ [Evidence](python/externally-managed-environment.md) | python/externally-managed-environment | pip may not change the system's Python |
 | ✓ [Evidence](python/module-not-found.md) | python/module-not-found | Python can't find a package |
 | Not tested yet | python/none-not-subscriptable | Python tried to index a None value |
