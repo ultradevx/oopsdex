@@ -21,6 +21,7 @@ After a change, stop it with Ctrl+C and start it again.
 | --- | --- |
 | `main.go` | Writes the website into `website/public`, and shows it |
 | `site.go` | Reads the handbook and fills the pages |
+| `install.go` | The files and commands on the install page |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |

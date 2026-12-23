@@ -23,10 +23,11 @@ var staticFiles embed.FS
 
 // site is everything the website shows.
 type site struct {
-	files  fs.FS  // the repository
-	URL    string // where the website will be, with / at the end
-	Errors []entry
-	Checks []entry
+	files   fs.FS  // the repository
+	Version string // the newest release, if we know it
+	URL     string // where the website will be, with / at the end
+	Errors  []entry
+	Checks  []entry
 }
 
 // entry is the page of one error or one security check.
@@ -186,6 +187,7 @@ type page struct {
 	Description string
 	Groups      []group
 	Entry       entry
+	Systems     []system
 }
 
 // build returns every file of the website.
@@ -215,6 +217,8 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: fmt.Sprintf("%d errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 		add("security/index.html", "list.html", page{Path: "security/", Title: "All security checks", Groups: groups(s.Checks),
 			Description: fmt.Sprintf("%d security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
+		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
+			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: "This page doesn't exist"}),
 	)
@@ -282,9 +286,10 @@ func (s *site) searchData() ([]byte, error) {
 
 var functions = template.FuncMap{
 	// before and after are the parts of an example around the message.
-	"before": func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
-	"after":  func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
-	"short":  func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
+	"before":    func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
+	"after":     func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
+	"checksums": func() string { return newest + "checksums.txt" },
+	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 }
 
 func render(name string, p page) ([]byte, error) {

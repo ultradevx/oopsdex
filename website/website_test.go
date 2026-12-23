@@ -161,6 +161,37 @@ func TestSharedLinks(t *testing.T) {
 	}
 }
 
+// TestDownloads checks that the install page offers every file that a release has.
+func TestDownloads(t *testing.T) {
+	s, _ := buildSite(t)
+	s.Version = "v9.8.7"
+	files, err := s.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(files["install/index.html"])
+	if !strings.Contains(page, s.Version) {
+		t.Error("the page doesn't show the version")
+	}
+	script, err := os.ReadFile("../scripts/build-release.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	built := regexp.MustCompile(`(windows|darwin|linux)/(amd64|arm64)`).FindAllStringSubmatch(string(script), -1)
+	if len(built) == 0 {
+		t.Fatal("can't find the systems in build-release.sh")
+	}
+	for _, b := range built {
+		file := "oopsdex_" + b[1] + "_" + b[2]
+		if b[1] == "windows" {
+			file += ".exe"
+		}
+		if !strings.Contains(page, `href="`+newest+file+`"`) {
+			t.Errorf("there is no button for %s", file)
+		}
+	}
+}
+
 func TestMarkdown(t *testing.T) {
 	code := func(s string) string { return `<div class="code"><pre><code>` + s + "</code></pre></div>\n" }
 	for _, tt := range []struct{ name, in, want string }{

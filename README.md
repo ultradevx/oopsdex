@@ -17,6 +17,8 @@ security problems in the code and the outside addresses that it talks to.
 
 ## Install
 
+The [install page](https://ultradevx.github.io/oopsdex/install/) has one command for each system.
+
 **Download it** (you don't need Go):
 
 | System | File |
