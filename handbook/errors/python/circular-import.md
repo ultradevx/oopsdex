@@ -1,6 +1,6 @@
 ---
 title: Two Python files import each other
-match: '\(most likely due to a circular import\)'
+match: '(ImportError: cannot import name|AttributeError: partially initialized module) .*\(most likely due to a circular import\)'
 example:
   - 'ImportError: cannot import name ''price'' from partially initialized module ''shop.prices'' (most likely due to a circular import)'
   - 'AttributeError: partially initialized module ''random'' has no attribute ''randint'' (most likely due to a circular import)'
