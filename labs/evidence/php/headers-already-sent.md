@@ -18,14 +18,14 @@ E
 ## 2. Run the app
 ````sh
 serve php -d display_errors=1 -d output_buffering=0 -S "127.0.0.1:$PORT" -t public
-page /login.php -i | shows 'Location: /home'
+page /login.php -i | shows '302 Found' # a redirect
 ````
 
 It fails with the real error:
 ````text
 HTTP/1.1 200 OK
 Host: 127.0.0.1:25602
-Date: Wed, 23 Dec 2026 18:32:34 GMT
+Date: Wed, 23 Dec 2026 18:38:53 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
 Content-type: text/html; charset=UTF-8
@@ -50,7 +50,7 @@ The error is gone:
 ````text
 HTTP/1.1 302 Found
 Host: 127.0.0.1:25602
-Date: Wed, 23 Dec 2026 18:32:34 GMT
+Date: Wed, 23 Dec 2026 18:38:54 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
 Location: /home

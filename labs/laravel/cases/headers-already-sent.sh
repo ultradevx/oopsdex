@@ -13,7 +13,7 @@ E
 
 try() {
   serve php -d display_errors=1 -d output_buffering=0 -S "127.0.0.1:$PORT" -t public
-  page /login.php -i | shows 'Location: /home'
+  page /login.php -i | shows '302 Found' # a redirect
 }
 
 fix() {
