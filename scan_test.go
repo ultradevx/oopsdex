@@ -77,3 +77,9 @@ func TestScanEmptyFolder(t *testing.T) {
 		t.Errorf("expected nothing, got %v", got)
 	}
 }
+
+func TestScanMissingFolder(t *testing.T) {
+	if _, err := scan(filepath.Join(t.TempDir(), "nope")); err == nil {
+		t.Error("scanning a folder that does not exist should fail")
+	}
+}

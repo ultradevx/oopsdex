@@ -36,6 +36,9 @@ func scan(root string) ([]Detection, error) {
 
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			if path == root {
+				return err // the folder itself is missing or unreadable
+			}
 			return nil // unreadable entry: skip it, keep scanning
 		}
 		rel, _ := filepath.Rel(root, path)
