@@ -37,11 +37,11 @@ func (a asker) advisories(list []Package) (map[string][]advisory, error) {
 	if err != nil {
 		return nil, err
 	}
-	all := map[string][]advisory{}
 	if string(answer.Advisories) == "[]" { // PHP writes an empty object like this
-		return all, nil
+		return nil, nil
 	}
-	if err := json.Unmarshal(answer.Advisories, &all); err != nil {
+	var all map[string][]advisory
+	if err := json.Unmarshal(answer.Advisories, &all); err != nil || all == nil {
 		return nil, unreadable("Packagist")
 	}
 	return all, nil

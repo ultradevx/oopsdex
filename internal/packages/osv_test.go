@@ -225,6 +225,7 @@ func TestNoAnswer(t *testing.T) {
 		"busy":            {&lists{statusCode: http.StatusTooManyRequests}, "429"},
 		"not JSON":        {&lists{packagist: `<html>`}, "can't read the answer of Packagist"},
 		"another answer":  {&lists{packagist: `"no"`}, "can't read the answer of Packagist"},
+		"no answer":       {&lists{packagist: `null`}, "can't read the answer of Packagist"},
 		"details missing": {&lists{packagist: `[]`, osv: map[string]string{"Packagist a/b 1.0.0": "oops"}}, "can't read the answer of OSV.dev"},
 	} {
 		if got, err := tt.lists.ask(t, php); err == nil || !strings.Contains(err.Error(), tt.want) || !strings.Contains(err.Error(), "weren't checked") {
