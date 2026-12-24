@@ -3,6 +3,7 @@
 package packages
 
 import (
+	"cmp"
 	"io/fs"
 	"path"
 	"path/filepath"
@@ -152,6 +153,10 @@ func Read(root string) (List, error) {
 		who := [2]string{p.Ecosystem, p.Name}
 		// requirements.txt often comes from another list, and doesn't say what is private.
 		return own[who] || private[who] && !slices.ContainsFunc(p.Files, func(f string) bool { return !isRequirements(f) })
+	})
+	// Some lists have no order in Go. Without this, the results would change places every time.
+	slices.SortFunc(list.Packages, func(a, b Package) int {
+		return cmp.Or(cmp.Compare(a.Ecosystem, b.Ecosystem), cmp.Compare(a.Name, b.Name), compare(a.Version, b.Version), cmp.Compare(a.Version, b.Version))
 	})
 	list.Unclear, list.Elsewhere = len(unclear), len(elsewhere)
 	return list, err

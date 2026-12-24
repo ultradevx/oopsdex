@@ -410,3 +410,20 @@ func TestFormatsText(t *testing.T) {
 		}
 	}
 }
+
+// Two runs must give the same order, so that people can compare them.
+func TestOrder(t *testing.T) {
+	alone(t)
+	var entries []string
+	for _, name := range []string{"b", "a", "e", "d", "c", "g", "f"} {
+		entries = append(entries, fmt.Sprintf(`"node_modules/%s": {"version": "2.0.0"}, "node_modules/x/node_modules/%s": {"version": "10.0.0"}`, name, name))
+	}
+	list, err := Read(write(t, map[string]string{"package-lock.json": `{"lockfileVersion": 3, "packages": {` + strings.Join(entries, ", ") + `}}`}))
+	var got []string
+	for _, p := range list.Packages {
+		got = append(got, p.Name+strings.TrimSuffix(p.Version, ".0.0"))
+	}
+	if want := "a2 a10 b2 b10 c2 c10 d2 d10 e2 e10 f2 f10 g2 g10"; err != nil || strings.Join(got, " ") != want {
+		t.Errorf("error %v, got %v, want %s", err, got, want)
+	}
+}
