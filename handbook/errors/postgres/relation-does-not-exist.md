@@ -1,6 +1,6 @@
 ---
 title: PostgreSQL can't find a table
-match: 'relation "[^"]+" does not exist'
+match: '(^|: +)relation "[^"]+" does not exist'
 example:
   - 'ERROR:  relation "orders" does not exist'
   - 'ERROR:  relation "orders" does not exist at character 15'
