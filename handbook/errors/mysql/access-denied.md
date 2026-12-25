@@ -1,7 +1,12 @@
 ---
 title: MySQL refused the user name or password (1045)
-match: 'ERROR 1045 \(28000\): Access denied for user'
-example: 'ERROR 1045 (28000): Access denied for user ''shop''@''localhost'' (using password: YES)'
+match:
+  - 'ERROR 1045 \(28000\): Access denied for user'
+  - 'Error: (\(1045, ")?Access denied for user '''
+example:
+  - 'ERROR 1045 (28000): Access denied for user ''shop''@''localhost'' (using password: YES)'
+  - 'Error: Access denied for user ''shop''@''localhost'' (using password: YES)'
+  - 'pymysql.err.OperationalError: (1045, "Access denied for user ''shop''@''localhost'' (using password: YES)")'
 links: https://dev.mysql.com/doc/refman/8.4/en/problems-connecting.html
 ---
 

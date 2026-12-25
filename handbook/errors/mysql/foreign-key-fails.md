@@ -1,7 +1,9 @@
 ---
 title: A foreign key stops the change (MySQL)
-match: 'ERROR 145[12] \(23000\)'
-example: 'ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`shop`.`orders`, CONSTRAINT `fk_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`))'
+match: 'a foreign key constraint fails'
+example:
+  - 'ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`shop`.`orders`, CONSTRAINT `fk_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`))'
+  - 'SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`shop`.`orders`, CONSTRAINT `fk_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`))'
 links: https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html
 ---
 
