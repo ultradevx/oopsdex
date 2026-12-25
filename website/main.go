@@ -3,7 +3,7 @@
 //
 //	go run ./website          writes the website into website/public
 //	go run ./website -serve   also shows it on http://localhost:8080
-//	go run ./website -online  also asks GitHub for the newest version and the contributors
+//	go run ./website -online  also asks for the newest version, the contributors and the news
 package main
 
 import (
@@ -17,7 +17,7 @@ import (
 func main() {
 	address := flag.String("url", "https://ultradevx.github.io/oopsdex/", "the address of the website, with / at the end")
 	serve := flag.Bool("serve", false, "show the website on http://localhost:8080")
-	online := flag.Bool("online", false, "also ask GitHub for the newest version and the contributors")
+	online := flag.Bool("online", false, "also ask for the newest version, the contributors and the news")
 	flag.Parse()
 	if *serve {
 		*address = "http://localhost:8080/"

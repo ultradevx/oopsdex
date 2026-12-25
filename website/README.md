@@ -12,7 +12,7 @@ You only need Go. Run this from the main folder:
 
 ```sh
 go run ./website -serve   # shows the website on http://localhost:8080
-go run ./website -serve -online   # also with the newest version and the contributors
+go run ./website -serve -online   # also with the newest version, the contributors and the news
 go test ./website
 ```
 
@@ -34,6 +34,7 @@ node --test website/check.test.js website/browser.test.js
 | `logos/` | The logos in these lists. A new folder in the handbook works without one |
 | `install.go` | The files and commands on the install page |
 | `near.go` | Finds the similar errors for the end of each page |
+| `news.go` | Sorts the [news](https://ultradevx.github.io/oopsdex/news/). [internal/news](../internal/news) finds them |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule |
@@ -53,6 +54,7 @@ copied when the website is built.
 ## Publish it
 
 After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages.
+Every hour, it does the same again, to look for news.
 This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
 
 The fonts are [Rubik](static/fonts/rubik-LICENSE.txt) and

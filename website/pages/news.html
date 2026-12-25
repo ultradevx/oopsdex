@@ -1,0 +1,52 @@
+{{define "main"}}
+<section class="top short"><div class="wide">
+<h1>{{.Title}}</h1><p>{{.Description}}</p>
+</div></section>
+{{with .News}}<div class="wide news">
+<section>
+<h2>Update now</h2>
+{{range .Urgent}}{{template "fixes" .}}{{else}}<p>No serious security problem in the last two weeks.</p>
+{{end}}</section>
+{{with .Ending}}<aside>
+<h2>Support ends soon</h2>
+<p>After this day, there are no more fixes for security problems.</p>
+<ul>
+{{range .}}<li>{{template "logo" .Logo}}<span><strong>{{.Name}} {{.Line.Name}}</strong><small>{{date .Line.Ends $.Site.Today}}</small></span></li>
+{{end}}</ul>
+</aside>
+{{end}}<div>
+{{with .New}}<section>
+<h2>New versions</h2>
+<ul>
+{{range .}}<li>{{template "logo" .Logo}}<span><strong>{{.Name}} {{.Line.Name}} is out</strong><small>{{date .Line.Started $.Site.Today}}{{with .Newest}}. The newest one is {{.}}{{end}}</small></span></li>
+{{end}}</ul>
+</section>
+{{end}}{{with .Fixes}}<section>
+<h2>Other security fixes</h2>
+{{range .}}{{template "fixes" .}}{{end}}</section>
+{{end}}</div>
+</div>
+<section class="wide current">
+<h2>Current versions</h2>
+<p>These still get fixes. If yours isn't here, it is probably too old.</p>
+<div>
+{{range .Current}}<details>
+<summary>{{template "logo" .Logo}}<strong>{{.Name}}</strong><small>{{(index .Lines 0).Latest}}</small></summary>
+<ul>
+{{range .Lines}}<li><strong>{{.Latest}}</strong>{{with .Ends}} until {{date . ""}}{{end}}</li>
+{{end}}</ul>
+</details>
+{{end}}</div>
+<p>Last checked on {{.Checked}}. We look for news every hour. The security problems are from the official <a href="https://github.com/CVEProject/cvelistV5">CVE list</a>, and most versions are from <a href="https://endoflife.date">endoflife.date</a>. Linux systems often fix a problem without a new version number, so look at the news of your system too.</p>
+</section>
+{{else}}<div class="wide"><p>There are no news here at the moment. In a preview, start it with <code>-online</code>.</p></div>
+{{end}}{{end}}
+{{define "logo"}}<svg class="logo" viewBox="0 0 24 24" aria-hidden="true">{{logo .}}</svg>{{end}}
+{{define "fixes"}}<details>
+<summary>{{template "logo" .Logo}}<span><strong>{{.Title}}</strong><small>{{date .Day .Day}}{{with .Do}}. {{.}}{{end}}</small></span>{{with .Severity}}<b class="level {{.}}">{{.}}</b>{{end}}</summary>
+<ul>
+{{range .Shown}}<li>{{with .Severity}}<b class="level {{.}}">{{.}}</b>{{end}}<a href="{{.Link}}">{{.Title}}</a></li>
+{{end}}{{with .More}}<li>And {{.}} more</li>
+{{end}}</ul>
+</details>
+{{end}}

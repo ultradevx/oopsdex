@@ -16,6 +16,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/packages"
 )
 
@@ -33,6 +34,8 @@ type site struct {
 	Checks   []entry
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
+	News     *news.News        // if we asked for them
+	Today    string            // the day of the build, like 2026-12-17
 	pictures map[string][]byte // of these people
 	program  map[string][]byte // what the page check/ runs, see buildProgram
 	checks   []handbook.Check
@@ -193,6 +196,7 @@ type page struct {
 	Entry       entry
 	Systems     []system
 	Hint        string // example words for the search in a list
+	News        *newsPage
 	Policy      string // what the browser allows the page to do, see checkPolicy
 }
 
@@ -232,6 +236,16 @@ func (s *site) build() (map[string][]byte, error) {
 		return err
 	}
 
+	var newest *newsPage
+	if s.News != nil {
+		var err error
+		if newest, err = newNewsPage(s.News, s.Today); err != nil {
+			return nil, err
+		}
+		if files["news.json"], err = json.Marshal(s.News); err != nil {
+			return nil, err
+		}
+	}
 	err := errors.Join(
 		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors), Systems: systems,
 			Description: "Paste an error from your app and see what it means and how to fix it. Free and open source."}),
@@ -239,6 +253,8 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: fmt.Sprintf("%d errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 		add("security/index.html", "list.html", page{Path: "security/", Title: "All security checks", Groups: groups(s.Checks), Hint: "SQL, HTML",
 			Description: fmt.Sprintf("%d security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
+		add("news/index.html", "news.html", page{Path: "news/", Title: "News", News: newest,
+			Description: "New versions and security problems of the languages and frameworks that you use, and which version fixes them."}),
 		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
 			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
 		add("check/index.html", "check.html", page{Path: "check/", Title: "Check your project for security problems", Policy: checkPolicy,
@@ -340,6 +356,7 @@ var functions = template.FuncMap{
 	"before":    func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
 	"after":     func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
 	"logo":      logo,
+	"date":      date,
 	"checksums": func() string { return newest + "checksums.txt" },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 }

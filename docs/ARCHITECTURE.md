@@ -37,6 +37,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
+| `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
@@ -52,6 +53,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ outage    → project
            └→ update
 
+website → news, check, packages, handbook
 website/browser → check, packages, project, handbook
 
 project → logs
@@ -120,6 +122,26 @@ Three rules keep it honest:
   list has problems.
 - **Use what the package manager reads.** A lock file has the exact versions, also of the
   packages that other packages need. `package.json` has only wishes like `^4.17.0`.
+
+## How the news on the website work
+
+Every hour, `website.yml` builds the website again, and `internal/news` looks for news:
+
+1. It reads `news.json` from our own website: the news of the last time.
+2. It adds the new and changed records from the official
+   [CVE list](https://github.com/CVEProject/cvelistV5), and reads the newest versions from
+   [endoflife.date](https://endoflife.date), npm and Flutter.
+3. The website gets the page `news/`, and the new `news.json`.
+
+So nothing is saved in the repository, and the workflow needs no right to change it. If a source
+can't be reached, the old news stay, and the next run continues from there. Without an old
+`news.json`, it reads the last 30 days again.
+
+- **To add a language or framework,** copy a line in
+  [`products.go`](../internal/news/products.go). Its names there must be exactly the ones in the
+  CVE list: many other products have "laravel" or "angular" in their name.
+- **We only say which version to install if it comes from the list of versions,** never from a
+  security record. Some records name versions that only paying customers get.
 
 ## How the check on the website works
 

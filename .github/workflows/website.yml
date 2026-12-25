@@ -1,14 +1,17 @@
 name: Website
 
 # Publishes the website on GitHub Pages after every merge, because it shows the handbook
-# and everybody who helped, and after a release, because it shows the newest version. It
-# needs one setting: Settings > Pages > Source: GitHub Actions. See website/README.md.
+# and everybody who helped, and after a release, because it shows the newest version. Every
+# hour, it looks for new versions and security problems for the page news/. It needs one
+# setting: Settings > Pages > Source: GitHub Actions. See website/README.md.
 on:
   push:
     branches: [main]
   workflow_run:
     workflows: [Release]
     types: [completed]
+  schedule:
+    - cron: "17 * * * *" # not at minute 0, when GitHub has the most to do
   workflow_dispatch:
 
 permissions:

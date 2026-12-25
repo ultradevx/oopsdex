@@ -126,7 +126,7 @@ func (g github) people() (people []person, commits map[string]string, pictures m
 	return people, made, files, nil
 }
 
-// addOnline adds what only GitHub knows.
+// addOnline adds what isn't in the repository.
 func (s *site) addOnline() (err error) {
 	g := github{"https://api.github.com/repos/ultradevx/oopsdex", os.Getenv("GH_TOKEN")}
 	if s.Version, err = g.version(); err != nil {
@@ -141,7 +141,7 @@ func (s *site) addOnline() (err error) {
 		return err
 	}
 	s.addAuthors(added, made)
-	return nil
+	return s.addNews()
 }
 
 // addedBy returns the commit that added each file of the handbook.

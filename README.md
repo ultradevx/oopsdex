@@ -402,6 +402,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
+- [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour
 - [x] [The same security check in the browser](https://ultradevx.github.io/oopsdex/check/), also on a phone
 
 **Later:** translations, hiding secrets when you share a log, and integrations with
