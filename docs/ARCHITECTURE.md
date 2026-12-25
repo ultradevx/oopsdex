@@ -37,7 +37,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
-| `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
+| `internal/news/` | Finds new versions and security problems for the page `news/` of the website, and compares versions with them |
+| `internal/versions/` | Finds out which versions of languages and databases a project uses |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
@@ -50,6 +51,8 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ check     → handbook, logs, project
            ├→ watch     → handbook, project
            ├→ packages  → project
+           ├→ versions  → project
+           ├→ news
            ├→ outage    → project
            └→ update
 
@@ -66,7 +69,9 @@ project → logs
 2. **Adding a framework means adding files.** If it needs a change in the
    program, the program is missing something general.
 3. **What Oopsdex reads stays on the user's computer.** This is also true for the website. `explain`, `check`
-   and `watch` never use the network. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help. `packages` also says what it
+   and `watch` never use the network, with one exception that somebody has to ask for:
+   `check --online` downloads `news.json` from our website, and compares the versions on the
+   computer. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help. `packages` also says what it
    sends before the result. The page `check/` asks about packages only after a click.
    So Oopsdex never looks for updates by itself: only `oopsdex update` asks GitHub. The hint
    that a copy is old comes from the date of the program file.

@@ -18,6 +18,10 @@ Use the first way that works:
 Exit code 1 means that it found something. It isn't a failure. Don't install Oopsdex
 without asking.
 
+Then look for old versions of languages and databases: `oopsdex check --json --online <folder>`
+adds them with an `id` like `versions/php`. It only downloads our list of news and sends
+nothing. An older Oopsdex says "unknown option": then leave it out.
+
 Then look for packages with known problems: `oopsdex packages --json <folder>`. It sends the
 names and versions of the packages to OSV.dev, and for PHP to Packagist. So tell the user
 first, and leave it out if they don't want that. If it doesn't work, use the tool of the
@@ -43,6 +47,9 @@ for a demo, and never print the value.
 Results of `packages` are known problems, but the app may not use the part that has it. Read
 the link, search the code for that part, and say which one it is. If `malicious` is true, it
 is always real: the package was made to attack people.
+
+Results from `versions/` are known problems too, or a version without support. "installed on
+this computer" is only about the user's own computer, and not about the server.
 
 When one is real, look for the same mistake in the rest of the project. The check
 misses code that is spread over several lines.

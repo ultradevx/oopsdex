@@ -55,6 +55,7 @@ oopsdex explain "circular import"            # or search with a few words
 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
+oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
 
@@ -393,6 +394,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
 - [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
 - [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
+- [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://ultradevx.github.io/oopsdex/news/), or without support
 - [x] `oopsdex packages`: known security problems in the packages that a project installs
 - [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
   contacts while it runs

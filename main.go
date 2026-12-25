@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/ultradevx/oopsdex/internal/cli"
+	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/update"
 )
@@ -26,6 +27,7 @@ func main() {
 		Program:    update.This(version),
 		Releases:   update.Releases,
 		Advisories: packages.Public,
+		News:       news.Address,
 		Stdin:      os.Stdin,
 		Stdout:     os.Stdout,
 		Stderr:     os.Stderr,

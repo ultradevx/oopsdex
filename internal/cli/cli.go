@@ -21,10 +21,12 @@ import (
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
+	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/outage"
 	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/project"
 	"github.com/ultradevx/oopsdex/internal/update"
+	"github.com/ultradevx/oopsdex/internal/versions"
 	"github.com/ultradevx/oopsdex/internal/watch"
 )
 
@@ -35,6 +37,8 @@ Usage:
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex check [folder]           find possible security problems and passwords in your code
+  oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
+                                   It downloads our list of news, and sends nothing
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -84,6 +88,7 @@ type App struct {
 	Program    update.Program   // this copy of Oopsdex
 	Releases   string           // the address that leads to the newest release
 	Advisories packages.Sources // who knows the security problems of packages
+	News       string           // the address of the news about versions
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
@@ -163,7 +168,7 @@ func (a App) Run(args []string) int {
 		case "explain":
 			code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
 		case "check":
-			code, err = runCheck(args, checks, stdout)
+			code, err = runCheck(args, checks, a.News, stdout)
 		case "watch":
 			code, err = runWatch(args, services, stdin, stdout, stderr)
 		case "dashboard":
@@ -342,7 +347,9 @@ func folderAndJSON(cmd string, args []string) (folder string, asJSON bool, err e
 	return folder, asJSON, err
 }
 
-func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
+	online := slices.Contains(args, "--online")
+	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--online" })
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -352,7 +359,18 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	if err != nil {
 		return 0, err
 	}
-	if report.Files == 0 && len(report.Findings) == 0 {
+	frameworks, err := project.Frameworks(folder)
+	if err != nil {
+		return 0, err
+	}
+	var used []versions.Version
+	if online {
+		if used, err = versions.Read(folder); err != nil {
+			return 0, err
+		}
+		used = versions.WithInstalled(used, frameworks)
+	}
+	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
 		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages(checks))
 	}
@@ -360,14 +378,29 @@ func runCheck(args []string, checks []handbook.Check, stdout io.Writer) (int, er
 	if len(report.Findings) > 0 {
 		code = exitProblem
 	}
-	if asJSON {
-		return code, printCheckJSON(stdout, report)
+	if !asJSON {
+		printCheck(stdout, report, frameworks) // also if our website can't be reached
 	}
-	frameworks, err := project.Frameworks(folder)
-	if err != nil {
-		return 0, err
+	var compared []comparedVersion
+	if online {
+		found, err := news.Load(newsAddress)
+		if err != nil {
+			return 0, err
+		}
+		compared = compareVersions(used, found, time.Now())
+		if slices.ContainsFunc(compared, comparedVersion.bad) {
+			code = exitProblem
+		}
 	}
-	printCheck(stdout, report, frameworks)
+	switch {
+	case asJSON:
+		return code, printCheckJSON(stdout, report, versionsJSON(compared))
+	case online:
+		printVersions(stdout, compared)
+	case len(frameworks) > 0:
+		fmt.Fprintln(stdout, "\nIs a version you use too old, like PHP or PostgreSQL? This also compares them with our")
+		fmt.Fprintln(stdout, "security news from the internet: oopsdex check --online")
+	}
 	return code, nil
 }
 

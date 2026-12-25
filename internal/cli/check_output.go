@@ -84,7 +84,7 @@ type jsonProblem struct {
 	Links []string `json:"links,omitempty"`
 }
 
-func printCheckJSON(w io.Writer, r check.Report) error {
+func printCheckJSON(w io.Writer, r check.Report, more []jsonProblem) error {
 	list := []jsonProblem{} // so that nothing found prints [], not null
 	for _, f := range r.Findings {
 		for _, p := range f.Places {
@@ -94,6 +94,7 @@ func printCheckJSON(w io.Writer, r check.Report) error {
 			})
 		}
 	}
+	list = append(list, more...)
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
