@@ -26,6 +26,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `website/` | Turns the handbook into our website, with one page per entry |
 | `website/browser/` | The part of Oopsdex that the page `check/` runs in the browser |
 | `main.go` | Starts the program and builds the handbook into it |
+| `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding |
@@ -41,7 +42,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
-| `scripts/` | Building releases, creating starter issues, and news for our Discord server |
+| `scripts/` | Building releases, the GitHub Action, creating starter issues, and news for our Discord server |
 
 Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
@@ -101,6 +102,22 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
   computer, so a password in them is fine. Its test asks Git about the same files.
 - A secret never leaves `internal/check`. `hideSecrets` cleans each line before it goes into
   the report, so the terminal, the dashboard and `--json` can't show one by mistake.
+
+## How the GitHub Action works
+
+`scripts/action.sh` downloads the newest release, runs `oopsdex check --json` and prints a line
+like `::error file=…,line=…::…` for each problem. GitHub shows that at the line in the pull
+request. Somebody who writes a version instead of `main` gets exactly that version.
+
+It runs in other people's projects, on code that strangers send. So three rules matter:
+
+- **A download is only started if it fits `checksums.txt`** of the same release.
+- **Values never become a part of a command.** `action.yml` passes them on as environment
+  variables. A folder can't become an option either.
+- **Names of files are escaped,** because a line break in one could start another command of
+  GitHub.
+
+`.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
 
 ## How `oopsdex packages` works
 
