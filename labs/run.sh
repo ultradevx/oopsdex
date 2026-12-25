@@ -137,6 +137,22 @@ write_evidence() {
   } >"$to"
 }
 
+# stop_all stops the servers of the current case, like MySQL. The trap does it too when
+# somebody stops this script with Ctrl+C.
+run=$WORK/none
+stop_all() {
+  local file pid
+  for file in "$run"/*.pid; do
+    pid=$(cat "$file" 2>/dev/null) || continue
+    kill "$pid" 2>/dev/null
+    # PostgreSQL waits for its open connections, until it gets this. MySQL ignores it.
+    kill -INT "$pid" 2>/dev/null
+  done
+  return 0
+}
+trap stop_all EXIT
+trap 'exit 130' INT TERM HUP
+
 passed=0 failed=0
 for want in "${wanted[@]}"; do
   lab=${want%%/*}
@@ -169,7 +185,6 @@ for want in "${wanted[@]}"; do
     else
       failed=$((failed + 1))
     fi
-    stop_all() { for pid in "$run"/*.pid; do [ -f "$pid" ] && kill "$(cat "$pid")" 2>/dev/null; done; return 0; }
     stop_all
   done
 done

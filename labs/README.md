@@ -25,8 +25,8 @@ For a **security check**, it:
 
 ## Run them
 
-You need Bash, [jq](https://jqlang.org), Go and the language of the lab. On Windows, use
-WSL. The apps are created in a temporary folder.
+You need Bash, [jq](https://jqlang.org), Go and the language or the database of the
+lab. On Windows, use WSL. The apps are created in a temporary folder.
 
 ```sh
 labs/run.sh                          # every lab

@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git]
+        lab: [laravel, node, django, flask, go, rust, git, postgres]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -33,6 +33,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+      - name: Install the newest PostgreSQL
+        if: matrix.lab == 'postgres'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql
       - name: Prove the handbook
         run: labs/run.sh --save ${{ matrix.lab }}
       - name: Keep the evidence
