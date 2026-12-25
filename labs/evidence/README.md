@@ -105,13 +105,13 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](php/laravel/vite-manifest-not-found.md) | php/laravel/vite-manifest-not-found | Laravel can't find the built CSS and JavaScript |
 | Not tested yet | php/maximum-execution-time | The PHP script took too long |
 | Not tested yet | php/undefined-array-key | PHP can't find this key in the array |
-| Not tested yet | postgres/column-does-not-exist | PostgreSQL can't find a column |
-| Not tested yet | postgres/duplicate-key | This value is already in the PostgreSQL table |
+| ✓ [Evidence](postgres/column-does-not-exist.md) | postgres/column-does-not-exist | PostgreSQL can't find a column |
+| ✓ [Evidence](postgres/duplicate-key.md) | postgres/duplicate-key | This value is already in the PostgreSQL table |
 | ✓ [Evidence](postgres/password-authentication-failed.md) | postgres/password-authentication-failed | PostgreSQL rejected the username or password |
-| Not tested yet | postgres/relation-does-not-exist | PostgreSQL can't find a table |
-| Not tested yet | postgres/row-level-security | A PostgreSQL rule doesn't allow this row |
-| Not tested yet | postgres/too-many-clients | PostgreSQL has no free connection left |
-| Not tested yet | postgres/transaction-aborted | An earlier command in this PostgreSQL transaction failed |
+| ✓ [Evidence](postgres/relation-does-not-exist.md) | postgres/relation-does-not-exist | PostgreSQL can't find a table |
+| ✓ [Evidence](postgres/row-level-security.md) | postgres/row-level-security | A PostgreSQL rule doesn't allow this row |
+| ✓ [Evidence](postgres/too-many-clients.md) | postgres/too-many-clients | PostgreSQL has no free connection left |
+| ✓ [Evidence](postgres/transaction-aborted.md) | postgres/transaction-aborted | An earlier command in this PostgreSQL transaction failed |
 | ✓ [Evidence](python/circular-import.md) | python/circular-import | Two Python files import each other |
 | ✓ [Evidence](python/django/disallowed-host.md) | python/django/disallowed-host | Django doesn't accept this host name |
 | Not tested yet | python/django/no-reverse-match | Django can't find a URL with this name |

@@ -1,5 +1,6 @@
 # An empty database of the newest PostgreSQL on this computer. Its server has its own
 # folder and port, so another PostgreSQL server that runs here is never touched.
+# The case too-many-clients also needs Node.js.
 
 # Ubuntu and Debian don't have the programs of the server in PATH.
 newest=$(printf '%s\n' /usr/lib/postgresql/*/bin/initdb | sort -V | tail -1)
@@ -10,6 +11,7 @@ unset "${!PG@}"
 export PGPASSFILE=$APP/no-file PGSERVICEFILE=$APP/no-file PSQLRC=$APP/no-file LC_ALL=C
 # With these, all PostgreSQL programs use the server of this test.
 export PGDATA=$APP/data PGHOST=127.0.0.1 PGPORT=$((PORT + 1)) PGUSER=postgres PGDATABASE=postgres
+export PGPASSWORD=right-password
 
 setup() {
   echo right-password >password.txt
@@ -19,6 +21,10 @@ setup() {
 
 versions() {
   postgres --version | sed 's/^postgres (PostgreSQL) \([^ ]*\).*/PostgreSQL \1/'
+  if [ -d node_modules/pg ]; then
+    echo "Node.js $(node --version | tr -d v)"
+    echo "pg $(node -p 'require("pg/package.json").version')"
+  fi
 }
 
 # start_postgres starts the server on port $PGPORT, with the user "postgres" and the
@@ -30,5 +36,5 @@ port = $PGPORT
 unix_socket_directories = ''
 external_pid_file = '$APP/../postgres.pid'
 CONF
-  if ! pg_ctl start --wait --log=server.log; then cat server.log; return 1; fi
+  if ! pg_ctl start --wait --log=postgres.log; then cat postgres.log; return 1; fi
 }
