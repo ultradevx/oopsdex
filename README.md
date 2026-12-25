@@ -52,6 +52,7 @@ oopsdex explain laravel.log.2.gz             # also a compressed one
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
+oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
@@ -128,6 +129,9 @@ $ oopsdex explain storage/logs/laravel.log
 - **Reads huge log files** without loading them into memory, and shows an error
   that repeats 1,000 times only once.
 - **Explains each error:** what it means, why it happens and how to fix it.
+- **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
+  terminal. It explains each new error in the moment it happens. If the same error comes
+  again, it only counts it. Ctrl+C ends it.
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
@@ -180,6 +184,28 @@ tells you. It only reads the files as they are now, not the old commits.
 comes from, so some results are fine, and it misses problems that it has no pattern
 for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
 comment to the line: `oopsdex:ignore` and the reason.
+
+**On GitHub, for every pull request:** save this as `.github/workflows/oopsdex.yml`. It shows each
+possible problem at its line:
+
+```yaml
+name: Oopsdex
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ultradevx/oopsdex@main
+        with:
+          folder: .     # the folder of your project
+          fail: false   # only show the problems. Without this line, the job fails
+```
+
+It downloads the newest version of Oopsdex, and your code stays on the computer of GitHub that
+runs the job. GitHub shows at most 10 problems at their line. The summary of the run has all.
 
 ## Packages with known problems
 
@@ -391,7 +417,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 **Works today**
 
-- [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text
+- [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text, also while an app is running
 - [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
 - [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
 - [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://ultradevx.github.io/oopsdex/news/), or without support
@@ -401,14 +427,15 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex dashboard`: errors, security problems and the requests to your app in one
   terminal screen, with secrets hidden
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Flask, Go, Rust, and Git, which prove the handbook with real errors and real attacks
+- [x] A GitHub Action that shows the results of `oopsdex check` in every pull request
 - [x] Four skills for Claude Code
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
 - [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour
 - [x] [The same security check in the browser](https://ultradevx.github.io/oopsdex/check/), also on a phone
 
-**Later:** translations, hiding secrets when you share a log, and integrations with
-VS Code and GitHub Actions.
+**Later:** translations, hiding secrets when you share a log, and an integration with
+VS Code.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it all fits together.
 Have an opinion on what should come first? Tell us in

@@ -1,0 +1,88 @@
+name: GitHub Action
+
+# Tries our own action (action.yml) on every system, with the newest release.
+on:
+  pull_request:
+    paths: [action.yml, scripts/action.sh, .github/workflows/action.yml]
+  push:
+    branches: [main]
+    paths: [action.yml, scripts/action.sh, .github/workflows/action.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: # Intel and ARM
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-latest, windows-latest, windows-11-arm]
+    name: action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write an app without a problem, and one with a problem in line 2
+        run: |
+          mkdir -p try/good try/bad
+          echo 'console.log("Welcome");' | tee try/good/app.js > try/bad/app.js
+          echo 'db.query("SELECT * FROM users WHERE id=" + req.query.id);' >> try/bad/app.js
+      - name: No problem
+        uses: ./
+        with:
+          folder: try/good
+      - name: A problem (this must fail)
+        id: problem
+        continue-on-error: true
+        uses: ./
+        with:
+          folder: try/bad
+      - name: A problem that is only shown
+        uses: ./
+        with:
+          folder: try/bad
+          fail: false
+      - name: The problem is shown at its line
+        run: |
+          output=$(FOLDER=try/bad bash scripts/action.sh) || true
+          [[ $output == *'::error file=try/bad/app.js,line=2,'* ]]
+      - name: A value can't run a command (this must fail)
+        id: command
+        continue-on-error: true
+        uses: ./
+        with:
+          folder: '$(touch hacked); touch hacked #'
+      - name: From now on, change every program that is downloaded
+        run: |
+          # Every Bash script reads the file in BASH_ENV first.
+          cat > "$RUNNER_TEMP/changed.sh" <<'END'
+          curl() {
+            command curl "$@" || return
+            local arg
+            for arg; do case $arg in http*) ;; */oopsdex_*) echo changed >> "$arg" ;; esac; done
+          }
+          END
+          echo "BASH_ENV=$RUNNER_TEMP/changed.sh" >> "$GITHUB_ENV"
+      - name: A changed program is never started (this must fail)
+        id: changed
+        continue-on-error: true
+        uses: ./
+        with:
+          folder: try/good
+      - name: Check what happened
+        env:
+          PROBLEM: ${{ steps.problem.outcome }}
+          COMMAND: ${{ steps.command.outcome }}
+          CHANGED: ${{ steps.changed.outcome }}
+        run: |
+          echo "problem: $PROBLEM, command: $COMMAND, changed: $CHANGED"
+          [ "$PROBLEM $COMMAND $CHANGED" = "failure failure failure" ]
+          [ ! -e hacked ]

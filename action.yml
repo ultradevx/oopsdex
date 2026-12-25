@@ -1,0 +1,24 @@
+name: Oopsdex
+description: Shows possible security problems and passwords in your code, at their line in the pull request.
+branding:
+  icon: search
+  color: orange
+
+inputs:
+  folder:
+    description: The folder of the project
+    default: .
+  fail:
+    description: Whether the job fails if there is a possible problem. With false, it only shows them
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # As environment variables, these values can't become a part of the command.
+      env:
+        FOLDER: ${{ inputs.folder }}
+        FAIL: ${{ inputs.fail }}
+        ACTION_REF: ${{ github.action_ref }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"

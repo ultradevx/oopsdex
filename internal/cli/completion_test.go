@@ -17,6 +17,7 @@ func TestComplete(t *testing.T) {
 		{"--", "--help --version"},
 		{"__", ""},
 		{"check --", "--help --json --online"},
+		{"explain --", "--follow --help --json"},
 		{"pack", "packages"},
 		{"packages --", "--help --json"},
 		{"dashboard --a", "--app"},
