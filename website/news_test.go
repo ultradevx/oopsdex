@@ -2,8 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -76,20 +74,5 @@ func TestNews(t *testing.T) {
 	var saved news.News
 	if err := json.Unmarshal(files["news.json"], &saved); err != nil || len(saved.Problems) != len(s.News.Problems) || !saved.Checked.Equal(s.News.Checked) {
 		t.Errorf("news.json isn't complete: %v", err)
-	}
-}
-
-func TestRemember(t *testing.T) {
-	folder := filepath.Join(t.TempDir(), "memory")
-	for want, n := range map[string]*news.News{`[]`: {}, `["one"]`: {Messages: []string{"one"}, Told: map[string]string{"new PHP 8.6": "2026-12-17"}}} {
-		if err := remember(folder, n); err != nil {
-			t.Fatal(err)
-		}
-		messages, _ := os.ReadFile(filepath.Join(folder, "messages.json"))
-		all, _ := os.ReadFile(filepath.Join(folder, "news.json"))
-		var last news.News
-		if err := json.Unmarshal(all, &last); err != nil || string(messages) != want || len(last.Told) != len(n.Told) || last.Messages != nil {
-			t.Errorf("got %s and %s, %v", messages, all, err)
-		}
 	}
 }

@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
-# Posts news in our Discord server. Used by discord.yml, new-tasks.yml, review.yml,
-# release.yml and website.yml in .github/workflows.
+# Posts news in our Discord server. Used by discord.yml, review.yml and release.yml in
+# .github/workflows. The messages that update themselves, thank-yous and security alerts are
+# in internal/discord.
 #
 #   scripts/discord.sh release v0.3.0         a new release, in #announcements
-#   scripts/discord.sh merged <from> <to>     what these commits brought: a thank-you in
-#                                             #general, new entries in #errors and
-#                                             #security-checks
-#   scripts/discord.sh task                   an open beginner task, in #general
-#   scripts/discord.sh tasks <run>            the beginner tasks that are new since the last
-#                                             run of new-tasks.yml, in #general
+#   scripts/discord.sh merged <from> <to>     the new entries that these commits brought,
+#                                             in #errors and #security-checks
 #   scripts/discord.sh review <number>        a new pull request, in #github-updates. It
 #                                             mentions the role in DISCORD_REVIEWERS
-#   scripts/discord.sh versions <file>       the messages in this file, a JSON list, in
-#                                             #version-news. internal/news writes them
 #   scripts/discord.sh test                   a short message in each channel
 #
 # Each channel has a webhook. Its address is a secret, because everybody who knows it
@@ -24,7 +19,6 @@ set -euo pipefail
 repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
 url=https://github.com/$repo
 site=https://${repo%/*}.github.io/${repo#*/}
-all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
 # In each channel, Oopsie has another job, with its own name and picture (docs/oopsie).
 # Oopsie Builder is in #github-updates, where GitHub itself posts too.
@@ -78,7 +72,6 @@ What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1
 merged() {
   local commit commits
   commits=$(git rev-list --reverse "$1..$2")
-  for commit in $commits; do thank "$commit"; done
   if [ -z "$(git log --format= --name-only --diff-filter=A "$1..$2" -- handbook)" ]; then return; fi
   if ! wait_for_website "$2"; then
     echo "::warning::The website isn't ready, so the news links to the files on GitHub."
@@ -102,27 +95,6 @@ wait_for_website() {
     sleep "${WAIT_SECONDS:-10}"
   done
   return 1
-}
-
-# thank thanks the author of the pull request that brought a commit.
-thank() {
-  local pull author number title count
-  pull=$(gh api "repos/$repo/commits/$1/pulls" --jq '[.[] | select(.merged_at)][0] // empty')
-  if [ -z "$pull" ]; then return; fi
-  author=$(jq -r .user.login <<<"$pull")
-  number=$(jq -r .number <<<"$pull")
-  title=$(plain "$(jq -r .title <<<"$pull")")
-  if [ "$author" = "${repo%/*}" ] || [ "$(jq -r .user.type <<<"$pull")" = Bot ]; then return; fi
-
-  local text="**Thank you, $(plain "$author")!** 💛 Your pull request is merged: [$title]($url/pull/$number)"
-  # GitHub's search can be a little late, so it finds 0 or 1 for the first one.
-  count=$(gh api -X GET search/issues -f q="repo:$repo is:pr is:merged author:$author" --jq .total_count) || count=2
-  if [ "$count" -le 1 ]; then
-    text+="
-
-It's your first one here, welcome! Write a message in this channel to get the **Contributor** role."
-  fi
-  post GENERAL "$text"
 }
 
 # new_entries tells about the handbook entries that a commit added: security checks in
@@ -162,71 +134,6 @@ $list
 They are part of the next release. Do you know one that is missing? $url/blob/main/$guide"
 }
 
-# task picks one beginner task that nobody works on yet.
-task() {
-  local issue
-  issue=$(gh api "repos/$repo/issues?labels=good%20first%20issue&state=open&assignee=none&per_page=100" \
-    --jq '.[] | select(.pull_request | not) | "\(.number) \(.title)"' | shuf -n 1)
-  if [ -z "$issue" ]; then
-    echo "::notice::There is no open beginner task."
-    return
-  fi
-  post GENERAL "**Beginner task of the week** 🛠️
-
-[$(plain "${issue#* }")]($url/issues/${issue%% *})
-
-It's one small text file, and you don't need Go for it. Want it? Write a comment on the task, and ask in this channel if you get stuck. Here are all tasks: $all_tasks"
-}
-
-# tasks lists the new beginner tasks. <run> is the number of this run of new-tasks.yml. It
-# looks from the start of the last run that worked to the start of this one, so each task
-# comes exactly once, also if Discord wasn't reachable in between.
-tasks() {
-  local since until new count list
-  until=$(gh api "repos/$repo/actions/runs/$1" --jq .created_at)
-  since=$(gh api "repos/$repo/actions/workflows/new-tasks.yml/runs?status=success&per_page=1" \
-    --jq '.workflow_runs[0].created_at // empty')
-  if [ -z "$since" ]; then since=$(date -u -d "$until - 1 hour" +%Y-%m-%dT%H:%M:%SZ); fi
-  # Everybody can open an issue, so only the ones of the team count.
-  new=$(gh api "repos/$repo/issues?labels=good%20first%20issue&state=open&sort=created&per_page=100" |
-    jq --arg since "$since" --arg until "$until" '[.[]
-      | select(.pull_request | not) | select(.created_at > $since and .created_at <= $until)
-      | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
-      | {number, title: .title[:100]}]')
-  count=$(jq length <<<"$new")
-  if [ "$count" -eq 0 ]; then
-    echo "::notice::There are no new beginner tasks."
-    return
-  fi
-  list=$(list_tasks "$new")
-  if [ "$count" -gt 8 ]; then list+="
-• … and $((count - 8)) more"; fi
-  local headline="$count new beginner tasks" ask="Want one? Write a comment on it"
-  if [ "$count" -eq 1 ]; then headline="A new beginner task" ask="Want it? Write a comment on the task"; fi
-  post GENERAL "**$headline** 🛠️
-
-$list
-
-$ask, and ask in this channel if you get stuck. Here are all tasks: $all_tasks"
-}
-
-# list_tasks shows up to 8 of the tasks. If there are more, it takes some from the start, the
-# middle and the end, because similar ones are usually opened one after the other.
-list_tasks() {
-  local number title kind
-  jq -r 'sort_by(.number) as $all | ($all | length) as $n | [$n, 8] | min as $show
-    | range($show) | $all[. * $n / $show | floor] | "\(.number) \(.title)"' <<<"$1" |
-    while read -r number title; do
-      kind=''
-      case $title in
-        'Add error: '*) kind='**Error:** ' title=${title#*: } ;;
-        'Add security check: '*) kind='**Security:** ' title=${title#*: } ;;
-        'Add service: '*) kind='**Service:** ' title=${title#*: } ;;
-      esac
-      echo "• $kind[$(plain "$title")]($url/issues/$number)"
-    done
-}
-
 # review asks the reviewers to look at a pull request.
 review() {
   local pull title author text role=${DISCORD_REVIEWERS:-}
@@ -248,18 +155,6 @@ It's their first one here! The tests only start when you press **Approve workflo
   post GITHUB "$text" "$role"
 }
 
-# versions posts all messages in a file. It only fails if Discord accepts none of them. Then
-# website.yml tries again an hour later. After one that worked, that would post it twice.
-versions() {
-  local count i posted=0
-  count=$(jq length "$1")
-  for ((i = 0; i < count; i++)); do
-    if post VERSIONS "$(jq -r ".[$i]" "$1")"; then posted=$((posted + 1)); fi
-  done
-  echo "$posted of $count new messages about versions."
-  [ "$count" -eq 0 ] || [ "$posted" -gt 0 ]
-}
-
 test_channels() {
   local channel failed=0
   for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY GITHUB VERSIONS; do
@@ -271,10 +166,7 @@ test_channels() {
 case ${1:-} in
   release) release "$2" ;;
   merged) merged "$2" "$3" ;;
-  task) task ;;
-  tasks) tasks "$2" ;;
   review) review "$2" ;;
-  versions) versions "$2" ;;
   test) test_channels ;;
   *) sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//' && exit 1 ;;
 esac

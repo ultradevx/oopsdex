@@ -1,8 +1,9 @@
 // Package news finds new versions and new security problems of the languages and frameworks
-// that Oopsdex knows. The website shows them, see website/news.go, and the most important ones
-// are told in our Discord server, see tell.go.
+// that Oopsdex knows. The website shows them, see website/news.go, and
+// internal/discord tells about them.
 //
-// Nothing is saved in the repository: website.yml keeps the last News for the next search.
+// Nothing is saved in the repository: News is published as news.json on the website, and the
+// next search continues from there.
 package news
 
 import (
@@ -25,17 +26,13 @@ type News struct {
 	Checked  time.Time         `json:"checked"` // the last time that the CVE list was read
 	Problems []Problem         `json:"problems"`
 	Versions map[string][]Line `json:"versions"` // of each product, the newest line first
-	// Told is what our Discord server knows already, and since which day. It is nil before the
-	// first time.
-	Told     map[string]string `json:"told"`
-	Messages []string          `json:"-"` // for Discord, new since the last time
 }
 
-// Find continues from the last news, and adds what is new since then. Without them, it starts
-// with the ones on the website. If a source can't be reached, it returns the news without it, and says so in warnings.
-func Find(last []byte, published string, now time.Time) (n *News, warnings []error, err error) {
+// Find reads the news that were published last, and adds what is new since then. If a
+// source can't be reached, it returns the news without it, and says so in warnings.
+func Find(published string, now time.Time) (n *News, warnings []error, err error) {
 	client := &http.Client{Timeout: 3 * time.Minute}
-	return find(last, published, now, cveList{cveAddress, client}, sources{
+	return find(published, now, cveList{cveAddress, client}, sources{
 		endOfLife: "https://raw.githubusercontent.com/endoflife-date/endoflife.date/master/products/",
 		newest:    "https://raw.githubusercontent.com/endoflife-date/release-data/main/releases/",
 		npm:       "https://registry.npmjs.org/",
@@ -44,27 +41,20 @@ func Find(last []byte, published string, now time.Time) (n *News, warnings []err
 	})
 }
 
-func find(last []byte, published string, now time.Time, list cveList, from sources) (*News, []error, error) {
+func find(published string, now time.Time, list cveList, from sources) (*News, []error, error) {
 	now = now.UTC()
 	first := now.AddDate(0, 0, -keep)
 	n := &News{}
 	var warnings []error
-	var err error
-	if last == nil {
-		last, err = get(list.client, published)
-	}
+	data, err := get(list.client, published)
 	if err == nil {
-		err = json.Unmarshal(last, n)
+		err = json.Unmarshal(data, n)
 	}
 	if err != nil {
 		*n = News{}
 		if err != errNotThere { // the first time, there is nothing yet
 			warnings = append(warnings, fmt.Errorf("the last news: %w", err))
 		}
-	}
-	known := map[string]bool{}
-	for _, p := range n.Problems {
-		known[p.ID+" "+p.Product] = true
 	}
 	if n.Checked.Before(first) {
 		n.Checked = first
@@ -94,7 +84,6 @@ func find(last []byte, published string, now time.Time, list cveList, from sourc
 	if len(n.Versions) == 0 {
 		return nil, warnings, errors.New("no news: none of the sources can be reached")
 	}
-	n.Messages = n.tell(known, now)
 	return n, warnings, nil
 }
 

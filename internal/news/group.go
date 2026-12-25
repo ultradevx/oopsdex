@@ -10,6 +10,7 @@ import (
 // Group are security problems of one product.
 type Group struct {
 	Name     string
+	Logo     string
 	Day      string // of the newest one
 	Severity string // of the worst one
 	Problems []Problem

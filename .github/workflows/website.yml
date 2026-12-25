@@ -2,9 +2,9 @@ name: Website
 
 # Publishes the website on GitHub Pages after every merge, because it shows the handbook
 # and everybody who helped, and after a release, because it shows the newest version. Every
-# hour, it looks for new versions and security problems for the page news/, and posts the most
-# important ones in our Discord server. It needs one setting: Settings > Pages > Source:
-# GitHub Actions. See website/README.md.
+# hour, it looks for new versions and security problems for the page news/, and
+# updates our Discord server. It needs one setting: Settings > Pages > Source: GitHub Actions.
+# See website/README.md.
 on:
   push:
     branches: [main]
@@ -31,13 +31,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go test ./website ./internal/news
-      - name: Get the news of the last time
-        uses: actions/cache/restore@v6
-        with:
-          path: website/memory
-          key: news-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: news- # the newest one
+      - run: go test ./website ./internal/news ./internal/discord
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,7 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: news
-          path: website/memory
+          path: website/public/news.json
           retention-days: 1
 
   publish:
@@ -64,22 +58,38 @@ jobs:
       - id: pages
         uses: actions/deploy-pages@v5
 
-  # If Discord can't be reached, the news aren't kept, and the next build tries it again.
+  # Changes the messages in our Discord server that show how things are now, and posts what is
+  # important. If a part of it fails, the next run tries that part again.
   post:
     needs: publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read # the beginner tasks
+      pull-requests: read # who to thank
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
       - uses: actions/download-artifact@v8
         with:
           name: news
-          path: website/memory
-      - name: Post them on Discord
+      - name: Get what it did the last time
+        uses: actions/cache/restore@v6
+        with:
+          path: discord.json
+          key: discord-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: discord- # the newest one
+      - name: Update the channels
         env:
+          GH_TOKEN: ${{ github.token }}
           DISCORD_VERSIONS: ${{ secrets.DISCORD_VERSIONS }}
-        run: ./scripts/discord.sh versions website/memory/messages.json
-      - name: Keep the news for the next time
+          DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
+        run: go run ./scripts/post news.json discord.json
+      - name: Remember it for the next time
+        if: ${{ !cancelled() && hashFiles('discord.json') != '' }}
         uses: actions/cache/save@v6
         with:
-          path: website/memory
-          key: news-${{ github.run_id }}-${{ github.run_attempt }}
+          path: discord.json
+          key: discord-${{ github.run_id }}-${{ github.run_attempt }}

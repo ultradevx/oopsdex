@@ -54,8 +54,8 @@ copied when the website is built.
 ## Publish it
 
 After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages.
-Every hour, it does the same again, to look for news. The most important ones also go to our
-Discord server.
+Every hour, it does the same again, to look for news. After that, it
+[updates our Discord server](../docs/ARCHITECTURE.md#how-the-discord-server-stays-up-to-date).
 This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
 
 The fonts are [Rubik](static/fonts/rubik-LICENSE.txt) and

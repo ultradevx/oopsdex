@@ -238,10 +238,11 @@ func (s *site) build() (map[string][]byte, error) {
 
 	var newest *newsPage
 	if s.News != nil {
-		var err error
-		if newest, err = newNewsPage(s.News, s.Today); err != nil {
+		sum, err := s.News.Sum(s.Today)
+		if err != nil {
 			return nil, err
 		}
+		newest = &newsPage{sum, s.News.Checked.UTC().Format("2 January at 15:04 UTC")}
 		if files["news.json"], err = json.Marshal(s.News); err != nil {
 			return nil, err
 		}

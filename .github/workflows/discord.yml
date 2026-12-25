@@ -1,29 +1,24 @@
 name: Discord
 
-# Posts news in our Discord server: a thank-you for merged pull requests, new
-# handbook entries, and one beginner task every Monday. Others have their own
-# file: new tasks (new-tasks.yml), new pull requests (review.yml), new versions and security
-# problems (website.yml), and releases (release.yml, because a release made by a workflow
-# doesn't start another one).
+# Posts new handbook entries in our Discord server. Others have their own file: thank-yous,
+# beginner tasks, new versions and security problems (website.yml), new pull requests
+# (review.yml), and releases (release.yml, because a release made by a workflow doesn't start
+# another one).
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "23 13 * * 1"
   workflow_dispatch:
     inputs:
       post:
         description: What to post
         type: choice
-        options: [test, task]
+        options: [test]
 
 # It only reads. It starts after a merge, so code from a pull request that nobody
 # has looked at never runs here and can't see the secrets.
 permissions:
   actions: read # to see when the website is ready
   contents: read
-  issues: read
-  pull-requests: read
 
 jobs:
   post:
@@ -41,12 +36,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # the script compares commits
-      - name: Thank for merged pull requests and show new entries
+      - name: Show new entries
         if: github.event_name == 'push'
         run: ./scripts/discord.sh merged "${{ github.event.before }}" "$GITHUB_SHA"
-      - name: Post the beginner task of the week
-        if: github.event_name == 'schedule'
-        run: ./scripts/discord.sh task
       - name: Post what was chosen
         if: github.event_name == 'workflow_dispatch'
         env:

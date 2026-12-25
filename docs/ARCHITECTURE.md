@@ -38,6 +38,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
+| `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
@@ -54,6 +55,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            └→ update
 
 website → news, check, packages, handbook
+scripts/post → discord → news
 website/browser → check, packages, project, handbook
 
 project → logs
@@ -127,27 +129,37 @@ Three rules keep it honest:
 
 Every hour, `website.yml` builds the website again, and `internal/news` looks for news:
 
-1. It reads the news of the last time, which GitHub keeps for us (`actions/cache`).
+1. It reads `news.json` from our own website: the news of the last time.
 2. It adds the new and changed records from the official
    [CVE list](https://github.com/CVEProject/cvelistV5), and reads the newest versions from
    [endoflife.date](https://endoflife.date), npm and Flutter.
 3. The website gets the page `news/` and the file `news.json`.
-4. The job `post` tells the most important ones in `#version-news` on Discord, and keeps the
-   news for the next time.
 
 So nothing is saved in the repository, and the workflow needs no right to change it. If a source
-can't be reached, the old news stay, and the next run continues from there. Without old
-news, it starts with the `news.json` on our website, or reads the last 30 days again.
+can't be reached, the old news stay, and the next run continues from there. Without an old
+`news.json`, it reads the last 30 days again.
 
 - **To add a language or framework,** copy a line in
   [`products.go`](../internal/news/products.go). Its names there must be exactly the ones in the
   CVE list: many other products have "laravel" or "angular" in their name.
 - **We only say which version to install if it comes from the list of versions,** never from a
   security record. Some records name versions that only paying customers get.
-- **A loud channel is one that nobody reads,** so [`tell.go`](../internal/news/tell.go) only tells
-  about critical and high security problems, new versions like PHP 8.6 (not 8.6.1), and support
-  that ends in 30 days. There is one message for each product and day, never the same twice, and
-  nobody is mentioned. It waits an hour until all problems of a product are there.
+
+## How the Discord server stays up to date
+
+A channel with a message for everything is one that nobody reads. So `internal/discord` has two
+kinds of messages:
+
+- **How is it now?** One pinned message for each list, which changes by itself: the versions in
+  `#version-news` and the beginner tasks in `#general`. Nobody gets a notification for a change.
+- **What just happened?** A new message, but only for what people should notice: critical security
+  problems, and one thank-you a day that grows with each merged pull request.
+
+The job `post` in `website.yml` runs `scripts/post` after each merge and every hour. GitHub keeps
+its notes in a cache (`discord.json`): which messages to change, and what it already told. If the
+notes are lost, it posts a new list, and somebody has to pin it. An alert waits until no new
+problem of that product came for 45 minutes, there is one a day for each product, and never the
+same twice. Releases, new entries and new pull requests still come from `scripts/discord.sh`.
 
 ## How the check on the website works
 
