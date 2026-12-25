@@ -2,8 +2,12 @@ package main
 
 import (
 	"cmp"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -11,16 +15,41 @@ import (
 	"github.com/ultradevx/oopsdex/internal/news"
 )
 
-// lastNews is where the news of the last build are. The next one continues from there.
-const lastNews = "https://ultradevx.github.io/oopsdex/news.json"
+const published = "https://ultradevx.github.io/oopsdex/news.json"
+
+// memory is a folder that website.yml keeps for the next build. The next search continues from
+// its news.json, and discord.sh posts its messages.json. The news.json on the website isn't
+// enough: GitHub Pages can show an old one for some minutes, and then we'd post things twice.
+var memory = filepath.Join("website", "memory")
 
 func (s *site) addNews() error {
-	found, warnings, err := news.Find(lastNews, time.Now())
+	last, err := os.ReadFile(filepath.Join(memory, "news.json"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	found, warnings, err := news.Find(last, published, time.Now())
 	for _, w := range warnings {
 		fmt.Fprintln(os.Stderr, "Warning: the news are not complete:", w)
 	}
+	if err != nil {
+		return err
+	}
 	s.News, s.Today = found, time.Now().UTC().Format(time.DateOnly)
-	return err
+	return remember(memory, found)
+}
+
+func remember(folder string, n *news.News) error {
+	all, err := json.Marshal(n)
+	if err != nil {
+		return err
+	}
+	messages, err := json.Marshal(append([]string{}, n.Messages...)) // [] and not null
+	if err != nil {
+		return err
+	}
+	return errors.Join(os.MkdirAll(folder, 0o755),
+		os.WriteFile(filepath.Join(folder, "news.json"), all, 0o644),
+		os.WriteFile(filepath.Join(folder, "messages.json"), messages, 0o644))
 }
 
 const (
@@ -41,12 +70,8 @@ type newsPage struct {
 
 // fixes are the security problems of one product.
 type fixes struct {
-	Name, Logo string
-	Day        string // of the newest one
-	Severity   string // of the worst one
-	Problems   []news.Problem
-	Advice     news.Advice
-	Unclear    bool // for some problems, we don't know what to do
+	news.Group
+	Logo string
 }
 
 // version is one line of versions, like PHP 8.5.
@@ -61,12 +86,6 @@ type current struct {
 	Lines      []news.Line
 }
 
-var severities = []string{"critical", "high", "medium", "low", ""}
-
-func worst(a, b string) string {
-	return severities[min(slices.Index(severities, a), slices.Index(severities, b))]
-}
-
 func newNewsPage(n *news.News, today string) (*newsPage, error) {
 	now, err := time.Parse(time.DateOnly, today)
 	if err != nil {
@@ -77,7 +96,7 @@ func newNewsPage(n *news.News, today string) (*newsPage, error) {
 
 	serious := map[string]bool{} // products with a critical or high problem in the last days
 	for _, p := range n.Problems {
-		if p.Day >= day(-urgentDays) && (p.Severity == "critical" || p.Severity == "high") {
+		if p.Day >= day(-urgentDays) && p.Serious() {
 			serious[p.Product] = true
 		}
 	}
@@ -95,24 +114,11 @@ func newNewsPage(n *news.News, today string) (*newsPage, error) {
 		i := slices.IndexFunc(*list, func(f fixes) bool { return f.Name == p.Product && (urgent || f.Day == p.Day) })
 		if i < 0 {
 			i = len(*list)
-			*list = append(*list, fixes{Name: p.Product, Logo: product.Logo, Day: p.Day})
+			*list = append(*list, fixes{news.Group{Name: p.Product, Day: p.Day}, product.Logo})
 		}
-		f := &(*list)[i]
-		f.Severity = worst(f.Severity, p.Severity)
-		f.Problems = append(f.Problems, p)
-		f.Advice.Join(advice)
-		f.Unclear = f.Unclear || len(advice.Open)+len(advice.Update) == 0
+		(*list)[i].Add(p, advice)
 	}
-	for _, list := range [][]fixes{page.Urgent, page.Fixes} {
-		for _, f := range list {
-			slices.SortStableFunc(f.Problems, func(a, b news.Problem) int {
-				return cmp.Compare(slices.Index(severities, a.Severity), slices.Index(severities, b.Severity))
-			})
-		}
-	}
-	slices.SortStableFunc(page.Urgent, func(a, b fixes) int {
-		return cmp.Or(cmp.Compare(slices.Index(severities, a.Severity), slices.Index(severities, b.Severity)), cmp.Compare(b.Day, a.Day))
-	})
+	slices.SortStableFunc(page.Urgent, func(a, b fixes) int { return news.Worse(a.Group, b.Group) })
 
 	for _, p := range news.Products {
 		c := current{Name: p.Name, Logo: p.Logo}
@@ -148,48 +154,9 @@ func (v version) Newest() string {
 	return v.Line.Latest
 }
 
-// Title is like "PHP fixes 15 security problems".
-func (f fixes) Title() string {
-	what := fmt.Sprintf("%d security problems", len(f.Problems))
-	if len(f.Problems) == 1 {
-		what = "1 security problem"
-	}
-	switch {
-	case f.Unclear || len(f.Advice.Open) > 0 && len(f.Advice.Update) > 0:
-		return f.Name + ": " + what
-	case len(f.Advice.Open) > 0:
-		return f.Name + ": " + what + ", no fix yet"
-	}
-	return f.Name + " fixes " + what
-}
-
-// Do says what to do, like "Update to 8.6.1 or 8.5.14."
-func (f fixes) Do() string {
-	var out []string
-	if len(f.Advice.Update) > 0 {
-		out = append(out, "Update to "+either(f.Advice.Update)+".")
-	}
-	if len(f.Advice.Open) > 0 {
-		if out == nil {
-			out = append(out, "It is also in the newest version, "+f.Advice.Open[0]+".")
-		} else {
-			out = append(out, "Some have no fix yet.")
-		}
-	}
-	return strings.Join(out, " ")
-}
-
 // Shown are the worst problems, and More is how many are left.
 func (f fixes) Shown() []news.Problem { return f.Problems[:min(len(f.Problems), mostInARow)] }
 func (f fixes) More() int             { return len(f.Problems) - len(f.Shown()) }
-
-func either(versions []string) string {
-	last := len(versions) - 1
-	if last == 0 {
-		return versions[0]
-	}
-	return strings.Join(versions[:last], ", ") + " or " + versions[last]
-}
 
 // date writes 2026-12-17 as "17 December". The year is only there if it's a different one
 // than in from.

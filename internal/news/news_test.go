@@ -176,7 +176,7 @@ func (w web) find(t *testing.T, now string) (*News, []error, error) {
 		t.Fatal(err)
 	}
 	a := server.URL
-	return find(a+"/news.json", at, cveList{a + "/cve/", server.Client()},
+	return find(nil, a+"/news.json", at, cveList{a + "/cve/", server.Client()},
 		sources{a + "/end/", a + "/new/", a + "/npm/", a + "/flutter", server.Client()})
 }
 

@@ -15,5 +15,6 @@ bot/.wrangler/
 
 # Made by "go run ./website"
 website/public/
+website/memory/
 
 node_modules/

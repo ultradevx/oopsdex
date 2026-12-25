@@ -2,8 +2,9 @@ name: Discord
 
 # Posts news in our Discord server: a thank-you for merged pull requests, new
 # handbook entries, and one beginner task every Monday. Others have their own
-# file: new tasks (new-tasks.yml), new pull requests (review.yml) and releases (release.yml,
-# because a release made by a workflow doesn't start another one).
+# file: new tasks (new-tasks.yml), new pull requests (review.yml), new versions and security
+# problems (website.yml), and releases (release.yml, because a release made by a workflow
+# doesn't start another one).
 on:
   push:
     branches: [main]
@@ -35,6 +36,7 @@ jobs:
       DISCORD_SECURITY: ${{ secrets.DISCORD_SECURITY }}
       DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
       DISCORD_GITHUB: ${{ secrets.DISCORD_GITHUB }}
+      DISCORD_VERSIONS: ${{ secrets.DISCORD_VERSIONS }}
     steps:
       - uses: actions/checkout@v4
         with:

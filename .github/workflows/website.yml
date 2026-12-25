@@ -2,8 +2,9 @@ name: Website
 
 # Publishes the website on GitHub Pages after every merge, because it shows the handbook
 # and everybody who helped, and after a release, because it shows the newest version. Every
-# hour, it looks for new versions and security problems for the page news/. It needs one
-# setting: Settings > Pages > Source: GitHub Actions. See website/README.md.
+# hour, it looks for new versions and security problems for the page news/, and posts the most
+# important ones in our Discord server. It needs one setting: Settings > Pages > Source:
+# GitHub Actions. See website/README.md.
 on:
   push:
     branches: [main]
@@ -30,7 +31,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go test ./website
+      - run: go test ./website ./internal/news
+      - name: Get the news of the last time
+        uses: actions/cache/restore@v6
+        with:
+          path: website/memory
+          key: news-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: news- # the newest one
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +45,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/public
+      - uses: actions/upload-artifact@v7
+        with:
+          name: news
+          path: website/memory
+          retention-days: 1
 
   publish:
     needs: build
@@ -51,3 +63,23 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v5
+
+  # If Discord can't be reached, the news aren't kept, and the next build tries it again.
+  post:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: news
+          path: website/memory
+      - name: Post them on Discord
+        env:
+          DISCORD_VERSIONS: ${{ secrets.DISCORD_VERSIONS }}
+        run: ./scripts/discord.sh versions website/memory/messages.json
+      - name: Keep the news for the next time
+        uses: actions/cache/save@v6
+        with:
+          path: website/memory
+          key: news-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Posts news in our Discord server. Used by discord.yml, new-tasks.yml, review.yml and
-# release.yml in .github/workflows.
+# Posts news in our Discord server. Used by discord.yml, new-tasks.yml, review.yml,
+# release.yml and website.yml in .github/workflows.
 #
 #   scripts/discord.sh release v0.3.0         a new release, in #announcements
 #   scripts/discord.sh merged <from> <to>     what these commits brought: a thank-you in
@@ -11,12 +11,14 @@
 #                                             run of new-tasks.yml, in #general
 #   scripts/discord.sh review <number>        a new pull request, in #github-updates. It
 #                                             mentions the role in DISCORD_REVIEWERS
+#   scripts/discord.sh versions <file>       the messages in this file, a JSON list, in
+#                                             #version-news. internal/news writes them
 #   scripts/discord.sh test                   a short message in each channel
 #
 # Each channel has a webhook. Its address is a secret, because everybody who knows it
 # can post there: DISCORD_ANNOUNCEMENTS, DISCORD_GENERAL, DISCORD_ERRORS,
-# DISCORD_SECURITY and DISCORD_GITHUB. Without one, nothing is posted there. DRY_RUN=1 prints the messages
-# instead.
+# DISCORD_SECURITY, DISCORD_GITHUB and DISCORD_VERSIONS. Without one, nothing is posted there.
+# DRY_RUN=1 prints the messages instead.
 set -euo pipefail
 
 repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
@@ -26,7 +28,7 @@ all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
 # In each channel, Oopsie has another job, with its own name and picture (docs/oopsie).
 # Oopsie Builder is in #github-updates, where GitHub itself posts too.
-declare -A jobs=([ANNOUNCEMENTS]=News [GENERAL]=Buddy [ERRORS]=Fixer [SECURITY]=Cyber [GITHUB]=Builder)
+declare -A jobs=([ANNOUNCEMENTS]=News [GENERAL]=Buddy [ERRORS]=Fixer [SECURITY]=Cyber [GITHUB]=Builder [VERSIONS]=Alert)
 
 # post <channel> <text> [everyone | number of a role] posts as the Oopsie of that channel.
 # Names and titles come from other people, so they can't mention anybody
@@ -246,10 +248,22 @@ It's their first one here! The tests only start when you press **Approve workflo
   post GITHUB "$text" "$role"
 }
 
+# versions posts all messages in a file. It only fails if Discord accepts none of them. Then
+# website.yml tries again an hour later. After one that worked, that would post it twice.
+versions() {
+  local count i posted=0
+  count=$(jq length "$1")
+  for ((i = 0; i < count; i++)); do
+    if post VERSIONS "$(jq -r ".[$i]" "$1")"; then posted=$((posted + 1)); fi
+  done
+  echo "$posted of $count new messages about versions."
+  [ "$count" -eq 0 ] || [ "$posted" -gt 0 ]
+}
+
 test_channels() {
   local channel failed=0
-  for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY GITHUB; do
-    post "$channel" "Hi, I'm Oopsie ${jobs[$channel]}! 👋 This is a test. From now on, I post news from GitHub here." || failed=1
+  for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY GITHUB VERSIONS; do
+    post "$channel" "Hi, I'm Oopsie ${jobs[$channel]}! 👋 This is a test. From now on, I post news here." || failed=1
   done
   return "$failed"
 }
@@ -260,6 +274,7 @@ case ${1:-} in
   task) task ;;
   tasks) tasks "$2" ;;
   review) review "$2" ;;
+  versions) versions "$2" ;;
   test) test_channels ;;
   *) sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//' && exit 1 ;;
 esac

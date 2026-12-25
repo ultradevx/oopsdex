@@ -127,21 +127,27 @@ Three rules keep it honest:
 
 Every hour, `website.yml` builds the website again, and `internal/news` looks for news:
 
-1. It reads `news.json` from our own website: the news of the last time.
+1. It reads the news of the last time, which GitHub keeps for us (`actions/cache`).
 2. It adds the new and changed records from the official
    [CVE list](https://github.com/CVEProject/cvelistV5), and reads the newest versions from
    [endoflife.date](https://endoflife.date), npm and Flutter.
-3. The website gets the page `news/`, and the new `news.json`.
+3. The website gets the page `news/` and the file `news.json`.
+4. The job `post` tells the most important ones in `#version-news` on Discord, and keeps the
+   news for the next time.
 
 So nothing is saved in the repository, and the workflow needs no right to change it. If a source
-can't be reached, the old news stay, and the next run continues from there. Without an old
-`news.json`, it reads the last 30 days again.
+can't be reached, the old news stay, and the next run continues from there. Without old
+news, it starts with the `news.json` on our website, or reads the last 30 days again.
 
 - **To add a language or framework,** copy a line in
   [`products.go`](../internal/news/products.go). Its names there must be exactly the ones in the
   CVE list: many other products have "laravel" or "angular" in their name.
 - **We only say which version to install if it comes from the list of versions,** never from a
   security record. Some records name versions that only paying customers get.
+- **A loud channel is one that nobody reads,** so [`tell.go`](../internal/news/tell.go) only tells
+  about critical and high security problems, new versions like PHP 8.6 (not 8.6.1), and support
+  that ends in 30 days. There is one message for each product and day, never the same twice, and
+  nobody is mentioned. It waits an hour until all problems of a product are there.
 
 ## How the check on the website works
 
