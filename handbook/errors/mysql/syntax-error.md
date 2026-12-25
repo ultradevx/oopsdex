@@ -11,5 +11,5 @@ The statement has a mistake. It is at, or just before, the text after `near`.
 ## Fix
 1. Look at the text after `near` in the message.
 2. Check for a missing comma or bracket just before it.
-3. A column named like a reserved word, such as `order`, needs backticks:
-   `SELECT id, \`order\` FROM t;`
+3. A column named like a reserved word, such as `order`, needs a
+   backtick right before and right after it.
