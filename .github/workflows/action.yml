@@ -59,17 +59,18 @@ jobs:
         continue-on-error: true
         uses: ./
         with:
-          folder: $(touch hacked); touch hacked #
+          folder: '$(touch hacked); touch hacked #'
       - name: From now on, change every program that is downloaded
         run: |
-          mkdir "$RUNNER_TEMP/changed"
-          cat > "$RUNNER_TEMP/changed/curl" <<END
-          #!/usr/bin/env bash
-          "$(command -v curl)" "\$@" || exit
-          for arg; do case \$arg in http*) ;; */oopsdex_*) echo changed >> "\$arg" ;; esac; done
+          # Every Bash script reads the file in BASH_ENV first.
+          cat > "$RUNNER_TEMP/changed.sh" <<'END'
+          curl() {
+            command curl "$@" || return
+            local arg
+            for arg; do case $arg in http*) ;; */oopsdex_*) echo changed >> "$arg" ;; esac; done
+          }
           END
-          chmod +x "$RUNNER_TEMP/changed/curl"
-          echo "$RUNNER_TEMP/changed" >> "$GITHUB_PATH"
+          echo "BASH_ENV=$RUNNER_TEMP/changed.sh" >> "$GITHUB_ENV"
       - name: A changed program is never started (this must fail)
         id: changed
         continue-on-error: true
