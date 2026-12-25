@@ -33,12 +33,12 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
+| `internal/versions/` | Finds out which versions of languages and databases a project uses |
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
-| `internal/news/` | Finds new versions and security problems for the page `news/` of the website, and compares versions with them |
-| `internal/versions/` | Finds out which versions of languages and databases a project uses |
+| `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `scripts/` | Building releases, creating starter issues, and news for our Discord server |
 
