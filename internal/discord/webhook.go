@@ -33,7 +33,8 @@ type message struct {
 	Components []part `json:"components,omitempty"`
 	Flags      int    `json:"flags"`
 	Mentions   struct {
-		Parse []string `json:"parse"` // always empty: nobody is mentioned
+		Parse []string `json:"parse"`           // always empty: a text can't mention anybody
+		Roles []string `json:"roles,omitempty"` // only these can be mentioned
 	} `json:"allowed_mentions"`
 }
 
@@ -70,6 +71,16 @@ func note(oopsie, content string) message {
 	return message{Flags: noPreviews, Content: content}.from(oopsie)
 }
 
+// mention lets the phones of everybody with this role ring. In our server, a message without a
+// mention only makes the name of the channel bold.
+func (m message) mention(role string) message {
+	if role != "" {
+		m.Content += "\n-# <@&" + role + ">"
+		m.Mentions.Roles = []string{role}
+	}
+	return m
+}
+
 func (m message) from(oopsie string) message {
 	m.Name = "Oopsie " + oopsie
 	m.Picture = "https://raw.githubusercontent.com/ultradevx/oopsdex/main/docs/oopsie/" + strings.ToLower(oopsie) + ".png"
@@ -90,6 +101,15 @@ func (w Webhook) put(id string, m message) (string, error) {
 		}
 	}
 	return w.send(http.MethodPost, "", m)
+}
+
+// remove deletes a message. It is fine if that is gone already.
+func (w Webhook) remove(id string) error {
+	_, err := w.send(http.MethodDelete, "/messages/"+id, message{})
+	if err == errGone {
+		return nil
+	}
+	return err
 }
 
 var wait = time.Sleep // the tests don't wait

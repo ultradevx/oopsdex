@@ -86,6 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DISCORD_VERSIONS: ${{ secrets.DISCORD_VERSIONS }}
           DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
+          DISCORD_NEWS: ${{ vars.DISCORD_NEWS }} # the id of a role, which isn't a secret
         run: go run ./scripts/post news.json discord.json
       - name: Remember it for the next time
         if: ${{ !cancelled() && hashFiles('discord.json') != '' }}

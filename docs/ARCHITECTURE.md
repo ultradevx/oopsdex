@@ -152,14 +152,18 @@ kinds of messages:
 
 - **How is it now?** One pinned message for each list, which changes by itself: the versions in
   `#version-news` and the beginner tasks in `#general`. Nobody gets a notification for a change.
-- **What just happened?** A new message, but only for what people should notice: critical security
-  problems, and one thank-you a day that grows with each merged pull request.
+- **What just happened?** A new message, because a change is silent: critical and high security
+  problems, a new version like PHP 8.6, support that ends, new beginner tasks, and one thank-you a
+  day.
+
+Our server only sends a notification if somebody is mentioned. So the news about versions mention
+the role in the variable `DISCORD_NEWS`, once for each run. Without it, they mention nobody.
 
 The job `post` in `website.yml` runs `scripts/post` after each merge and every hour. GitHub keeps
 its notes in a cache (`discord.json`): which messages to change, and what it already told. If the
 notes are lost, it posts a new list, and somebody has to pin it. An alert waits until no new
 problem of that product came for 45 minutes, there is one a day for each product, and never the
-same twice. Releases, new entries and new pull requests still come from `scripts/discord.sh`.
+same twice. Releases, new entries, new tasks and new pull requests come from `scripts/discord.sh`.
 
 ## How the check on the website works
 

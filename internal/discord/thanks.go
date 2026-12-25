@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// thanks is the message for everybody whose pull request was merged on one day. It grows,
-// so there is only one a day.
+// thanks is the message for everybody whose pull request was merged on one day. If more are
+// merged, a longer one takes its place, so there is only one a day.
 type thanks struct {
 	Day   string `json:"day"`
 	ID    string `json:"id"`

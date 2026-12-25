@@ -3,7 +3,7 @@
 //	go run ./scripts/post <news.json> <discord.json>
 //
 // The first file is from the website, and the second one is what it remembers. The webhooks are
-// in DISCORD_VERSIONS and DISCORD_GENERAL.
+// in DISCORD_VERSIONS and DISCORD_GENERAL. DISCORD_NEWS is the id of the role to mention.
 package main
 
 import (
@@ -41,6 +41,7 @@ func run(newsFile, file string) error {
 		Commit:   os.Getenv("GITHUB_SHA"),
 		Versions: secret("DISCORD_VERSIONS"),
 		General:  secret("DISCORD_GENERAL"),
+		Role:     os.Getenv("DISCORD_NEWS"),
 		Say:      func(text string) { fmt.Println(text) },
 	}
 	if err := json.Unmarshal(data, job.News); err != nil {

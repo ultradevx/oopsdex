@@ -26,6 +26,7 @@ type Job struct {
 	GitHub            GitHub
 	Commit            string // the newest one on main
 	Versions, General Webhook
+	Role              string // the id of the role that wants a notification for new versions and problems
 	Say               func(string)
 }
 
@@ -103,6 +104,9 @@ func (j Job) tasks(s *state, now time.Time) error {
 func (j Job) alerts(s *state, now time.Time) error {
 	list := s.alerts(j.News, now)
 	for i, a := range list {
+		if i == 0 { // once is enough
+			a.message = a.mention(j.Role)
+		}
 		if _, err := j.Versions.put("", a.message); err != nil {
 			return err
 		}
@@ -119,10 +123,17 @@ func (j Job) thank(s *state, now time.Time) error {
 	}
 	if len(pulls) > 0 {
 		t := s.Thanks.add(pulls, now)
-		if t.ID, err = j.General.put(t.ID, t.message()); err != nil {
+		old := t.ID
+		if t.ID, err = j.General.put("", t.message()); err != nil {
 			return err
 		}
 		s.Thanks = t
+		// A change of the old one would be silent, so the new one takes its place.
+		if old != "" {
+			if err := j.General.remove(old); err != nil {
+				j.Say("::warning::The thank-you from before is still there: " + err.Error())
+			}
+		}
 		j.Say(fmt.Sprintf("Thanked for %d pull requests.", len(pulls)))
 	}
 	s.Commit = next

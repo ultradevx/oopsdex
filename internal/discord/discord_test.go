@@ -21,6 +21,7 @@ type server struct {
 	posted  []message         // new messages, in this order
 	changed map[string]string // the text of each changed message
 	gone    string            // the id of a deleted message
+	removed []string          // the ids that we deleted
 	busy    int               // how many answers say that there are too many messages
 	broken  bool
 	commits string // JSON
@@ -69,6 +70,11 @@ func (s *server) discord(w http.ResponseWriter, r *http.Request) {
 		s.busy--
 		w.WriteHeader(http.StatusTooManyRequests)
 		fmt.Fprint(w, `{"retry_after":0.5}`)
+		return
+	}
+	if r.Method == http.MethodDelete {
+		s.removed = append(s.removed, r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:])
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	var m message
@@ -182,26 +188,32 @@ func TestRun(t *testing.T) {
 		t.Error("it thanked a bot or the owner")
 	}
 
-	// A second pull request on this day goes into the same message.
+	// After a second pull request on this day, a new message takes the place of the first one.
 	job.Commit, s.commits = "third", `[{"sha":"10-new"}]`
-	if err := run("2026-12-17 13:17"); err != nil || len(s.posted) != 3 {
-		t.Fatalf("got %d messages, want no new one: %v", len(s.posted), err)
+	if err := run("2026-12-17 13:17"); err != nil || len(s.posted) != 4 || fmt.Sprint(s.removed) != "[3]" {
+		t.Fatalf("got %d messages and removed %v, want 4 and the third: %v", len(s.posted), s.removed, err)
 	}
-	has(t, "thanks", s.changed["3"], "Your pull requests are merged", "**ana**", "**new**", "The first one from **new**. Welcome!")
+	has(t, "thanks", all(s.posted[3]), "Your pull requests are merged", "**ana**", "**new**", "The first one from **new**. Welcome!")
 
 	// Discord is down: nothing is lost, and the next run does it.
-	s.broken = true
+	s.broken, job.Role = true, "42"
+	n.Versions["Go"] = []news.Line{{Name: "1.27", Started: "2026-08-01", Latest: "1.27.4"}}
+	n.Problems = append(n.Problems, problem(10003, "Go", "2026-12-17", "critical", "1.27.4"))
 	job.Commit, s.commits = "fourth", `[{"sha":"11-ben"}]`
 	if err := run("2026-12-18 12:17"); err == nil || strings.Contains(err.Error(), "/hook/") {
 		t.Errorf("got %v, want an error without the secret address", err)
 	}
 	s.broken, s.gone = false, "1"
-	if err := run("2026-12-18 13:17"); err != nil || len(s.posted) != 5 {
+	if err := run("2026-12-18 13:17"); err != nil || len(s.posted) != 7 {
 		t.Fatalf("got %d messages, want one for the new day, and a new board: %v", len(s.posted), err)
 	}
-	has(t, "a new board for the deleted one", all(s.posted[3]), "## Update now")
-	has(t, "the next day", all(s.posted[4]), "**ben**")
-	if strings.Contains(all(s.posted[4]), "ana") {
+	has(t, "a new board for the deleted one", all(s.posted[5]), "## Update now")
+	has(t, "a problem from the time when Discord was down", all(s.posted[4]), "🔴 **Go fixes 1 security problem**", "-# <@&42>")
+	if got := s.posted[4].Mentions.Roles; len(got) != 1 || got[0] != "42" {
+		t.Errorf("got the roles %v", got)
+	}
+	has(t, "the next day", all(s.posted[6]), "**ben**")
+	if strings.Contains(all(s.posted[6]), "ana") {
 		t.Error("yesterday's pull requests are in the message of today")
 	}
 
@@ -251,7 +263,7 @@ func TestAlerts(t *testing.T) {
 		problem(10003, "PHP", "2026-12-17", "high", "8.5.14"), problem(10004, "PHP", "2026-12-17", "high", "8.5.14"),
 		problem(10005, "PHP", "2026-12-01", "critical", "8.5.9"), // too old
 		problem(10006, "Redis", "2026-12-17", "critical", ""),
-		problem(10007, "Django", "2026-12-17", "high", "6.1.4"), // only on the board
+		problem(10007, "Django", "2026-12-17", "medium", "6.1.4"), // only on the board
 	}
 	check("just published", "2026-12-17 10:17")
 	n.Problems = append(n.Problems, problem(10008, "PHP", "2026-12-17", "low", "8.5.14"))
@@ -265,11 +277,17 @@ func TestAlerts(t *testing.T) {
 	n.Problems = append(n.Problems, problem(10009, "PHP", "2026-12-17", "critical", "8.5.14"))
 	check("one a day", "2026-12-17 20:17")
 	check("the next day", "2026-12-18 00:17",
-		[]string{"🔴 **PHP fixes 1 security problem**\nIt is critical."}, []string{"🔴 **Redis: 1 security problem, no fix yet**", "It is also in the newest version, 8.12.2."})
+		[]string{"🔴 **PHP fixes 1 security problem**\nThe severity is critical."}, []string{"🔴 **Redis: 1 security problem, no fix yet**", "It is also in the newest version, 8.12.2."})
 	n.Versions["Redis"][0].Latest = "8.12.3"
 	n.Problems[5].Affected[0].To = "8.12.3"
 	check("the fix", "2026-12-20 00:17", []string{"🟢 **Redis fixes 1 security problem**", "The fix is out. Update to 8.12.3."})
 	check("the fix once", "2026-12-21 00:17")
+	n.Versions["PHP"] = append([]news.Line{{Name: "8.6", Started: "2026-12-22", Latest: "8.6.0"}}, n.Versions["PHP"]...)
+	n.Versions["Redis"][0].Ends = "2027-01-10"
+	check("a new version, and one that ends", "2026-12-22 00:17", []string{"🆕 **PHP 8.6 is out**"}, []string{"⏳ **Support ends soon**", "• **Redis 8.12** 10 January 2027"})
+	check("both once", "2026-12-22 01:17")
+	n.Problems = append(n.Problems, problem(10010, "Django", "2026-12-21", "high", "6.1.4"))
+	check("a high one", "2026-12-22 02:17", []string{"🟡 **Django fixes 2 security problems**\n1 of them is high."})
 }
 
 // TestSafe checks that a title can't format a message, mention somebody or lead somewhere else.
