@@ -1,7 +1,9 @@
 ---
 title: Go tried to use a nil pointer
-match: 'panic: runtime error: invalid memory address or nil pointer dereference'
-example: 'panic: runtime error: invalid memory address or nil pointer dereference'
+match: 'runtime error: invalid memory address or nil pointer dereference'
+example:
+  - 'panic: runtime error: invalid memory address or nil pointer dereference'
+  - 'http: panic serving 127.0.0.1:48484: runtime error: invalid memory address or nil pointer dereference'
 links: https://go.dev/ref/spec#The_zero_value
 ---
 

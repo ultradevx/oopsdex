@@ -14,9 +14,12 @@ local-only image that was never loaded into the cluster node.
 1. Inspect the pod events to see the exact pull error: `kubectl describe pod <pod>`
 2. Check the `image:` name and tag in your manifest, and confirm the tag exists in the
    registry.
-3. For a private registry, create a pull secret with
-   `kubectl create secret docker-registry regcred --docker-server=<registry>` and
-   reference `regcred` under `spec.imagePullSecrets`.
+3. A private image needs a secret with your login, in the same namespace as the pod:
+   ```sh
+   kubectl create secret docker-registry regcred --docker-server=<registry> \
+     --docker-username=<name> --docker-password=<token>
+   ```
+   Then write `regcred` under `imagePullSecrets` in the pod.
 4. For a local image in minikube or kind, load it into the cluster and set
    `imagePullPolicy: IfNotPresent` or `Never`: `minikube image load <image>:<tag>` or
    `kind load docker-image <image>:<tag>`

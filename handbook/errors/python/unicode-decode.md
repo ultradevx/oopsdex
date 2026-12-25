@@ -19,4 +19,4 @@ ZIP, image, or Excel file).
 2. Open the file in binary mode (`"rb"`) if it is not plain text (images, archives,
    or pickled data).
 3. Only if you cannot know the encoding and can accept lost characters, pass
-   `errors="replace"` (this silently replaces unreadable bytes with `?`).
+   `errors="replace"` (this silently replaces unreadable bytes with `�`).

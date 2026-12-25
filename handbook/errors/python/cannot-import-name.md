@@ -15,8 +15,9 @@ moved or removed it, or Python read another file than you think. The path in bra
 the file that it really read.
 
 ## Fix
-1. Read this path. If it's a file of your own project, like `random.py`, it has the same
-   name as the package. Rename your file.
+1. Read this path. If it's a file of your own project, there are two possible reasons:
+   - It has the same name as a package, like `random.py`. Rename your file.
+   - Two of your files import each other. Move what both need into a third file.
 2. If the path is right, compare the name letter by letter, also the capital letters.
 3. The name may be in another place now. Two common ones:
    ```python
