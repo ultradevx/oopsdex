@@ -4,6 +4,7 @@ import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
+import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { welcomeAll } from "./welcome.js";
 
 const { errors, checks, similar } = prepare(handbook);
@@ -29,8 +30,13 @@ export default {
     return Response.json(reply);
   },
 
-  // Every minute. Without the token, Oopsie still answers the other commands.
-  async scheduled(event, env) {
+  // Every minute, and once more every hour. Without the token and the key, Oopsie still
+  // answers the other commands.
+  async scheduled({ cron }, env) {
+    if (cron === EVERY_HOUR) {
+      if (env.WEBSITE_KEY) await updateWebsite(env.WEBSITE_KEY);
+      return;
+    }
     if (env.DISCORD_BOT_TOKEN) await welcomeAll(env.DISCORD_BOT_TOKEN);
   },
 };

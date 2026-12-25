@@ -1,6 +1,7 @@
 // Run in the main folder:
 //   go run ./bot > bot/handbook.json && node --test bot/bot.test.js
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
@@ -9,6 +10,7 @@ import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
 import { setup } from "./setup.js";
+import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { waiting, welcome, welcomeAll } from "./welcome.js";
 import worker, { respond } from "./worker.js";
 
@@ -239,6 +241,24 @@ test("only welcomes with a token, and tries again after a problem", async (t) =>
   assert.equal(sent.length, 1);
   status = 500;
   await assert.rejects(welcomeAll("secret"), /^Error: Discord said 500$/);
+});
+
+test("updates the website every hour, only with a key", async (t) => {
+  assert.ok(readFileSync(new URL("wrangler.toml", import.meta.url), "utf8").includes(`"${EVERY_HOUR}"`));
+  let status = 204;
+  t.mock.method(globalThis, "fetch", async (url, { method, headers, body }) => {
+    assert.equal(`${method} ${url}`, "POST https://api.github.com/repos/ultradevx/oopsdex/actions/workflows/website.yml/dispatches");
+    assert.equal(headers.Authorization, "Bearer key");
+    assert.deepEqual(JSON.parse(body), { ref: "main" });
+    return new Response(null, { status });
+  });
+  await worker.scheduled({ cron: EVERY_HOUR }, { DISCORD_BOT_TOKEN: "secret" });
+  await worker.scheduled({ cron: "* * * * *" }, { WEBSITE_KEY: "key" });
+  assert.equal(fetch.mock.callCount(), 0);
+  await worker.scheduled({ cron: EVERY_HOUR }, { DISCORD_BOT_TOKEN: "secret", WEBSITE_KEY: "key" });
+  assert.equal(fetch.mock.callCount(), 1);
+  status = 401;
+  await assert.rejects(updateWebsite("key"), /^Error: GitHub said 401$/);
 });
 
 const everyRole = groups.flatMap((group) => group.roles);

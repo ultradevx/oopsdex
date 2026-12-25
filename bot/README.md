@@ -9,7 +9,7 @@
 | **Explain this error** | The same as `/explain`, for a message in the server: hold it (phone) or right-click it, then **Apps** |
 
 It also welcomes each new person in `#introductions`, and gives people the roles that they choose
-in `#roles`.
+in `#roles`. Every hour, it starts the update of [our website](../website).
 
 Only the person who asks sees the answer. Oopsie saves nothing, and it answers only from
 the [handbook](../handbook), without AI.
@@ -29,6 +29,7 @@ node --test bot/bot.test.js
 | `search.js` | Finds errors and problems, with the same rules as the program, and errors that look similar |
 | `reply.js` | Writes the messages |
 | `welcome.js` | Welcomes new people |
+| `website.js` | Starts the update of the website every hour |
 | `roles.js` | The roles that people choose for themselves, and the window for it |
 | `setup.js` | Creates these roles, and the message in `#roles` |
 | `discord.js` | Asks Discord to do something |
@@ -44,6 +45,12 @@ needs the repository secret `CLOUDFLARE_API_TOKEN`, made with Cloudflare's templ
 
 To welcome new people and to give roles, Oopsie also needs its own token, as the secret `DISCORD_BOT_TOKEN`.
 Without it, only the commands work.
+
+To update the website every hour, it needs a key for GitHub, as the secret `WEBSITE_KEY`: a
+[fine-grained token](https://github.com/settings/personal-access-tokens/new) only for this
+repository, with the permission **Actions: Read and write** and nothing else. This key can start
+every workflow, also a release, so nobody else may have it. When it gets too old, make a new one,
+change the secret, and run `bot.yml` again.
 
 Only once: put the address of the worker into the Discord app, under **General
 Information** > **Interactions Endpoint URL**. After a change in `commands.js`, run that file.

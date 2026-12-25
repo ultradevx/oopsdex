@@ -3,7 +3,8 @@ name: Website
 # Publishes the website on GitHub Pages after every merge, because it shows the handbook
 # and everybody who helped, and after a release, because it shows the newest version. Every
 # hour, it looks for new versions and security problems for the page news/, and
-# updates our Discord server. It needs one setting: Settings > Pages > Source: GitHub Actions.
+# updates our Discord server. Our bot starts that (bot/website.js), because GitHub's own timer
+# often comes late or not at all. It needs one setting: Settings > Pages > Source: GitHub Actions.
 # See website/README.md.
 on:
   push:
@@ -12,7 +13,7 @@ on:
     workflows: [Release]
     types: [completed]
   schedule:
-    - cron: "17 * * * *" # not at minute 0, when GitHub has the most to do
+    - cron: "17 * * * *" # only a backup for the bot
   workflow_dispatch:
 
 permissions:

@@ -4,9 +4,10 @@ name = "oopsie"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
-# Every minute, Oopsie looks for new people. See welcome.js.
+# Every minute, Oopsie looks for new people (welcome.js). Every hour, it updates the website
+# (website.js).
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "47 * * * *"]
 
 [vars]
 # Not a secret: it only proves that a request comes from Discord.

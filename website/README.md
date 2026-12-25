@@ -54,7 +54,7 @@ copied when the website is built.
 ## Publish it
 
 After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages.
-Every hour, it does the same again, to look for news. After that, it
+Every hour, [our bot](../bot/website.js) starts it again, to look for news. After that, it
 [updates our Discord server](../docs/ARCHITECTURE.md#how-the-discord-server-stays-up-to-date).
 This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
 

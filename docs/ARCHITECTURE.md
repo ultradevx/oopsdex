@@ -132,7 +132,8 @@ Three rules keep it honest:
 
 ## How the news on the website work
 
-Every hour, `website.yml` builds the website again, and `internal/news` looks for news:
+Every hour, our bot starts `website.yml` (`bot/website.js`). It builds the website again, and
+`internal/news` looks for news:
 
 1. It reads `news.json` from our own website: the news of the last time.
 2. It adds the new and changed records from the official
