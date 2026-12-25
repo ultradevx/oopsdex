@@ -73,17 +73,13 @@ type searchItem struct {
 // folder is one of the folders of an entry, like Laravel, with the list of its entries.
 type folder struct{ Name, Link string }
 
-// Folders are the folders of an entry. A language has its own part in the list, and the list
-// searches for the others.
+// Folders are the folders of an entry. The list has a part for each language and framework.
 func (e entry) Folders() []folder {
 	parts := strings.Split(e.Path, "/")
 	out := []folder{{map[bool]string{true: "Security", false: "Errors"}[e.IsCheck()], parts[0] + "/"}}
 	for i, name := range parts[1 : len(parts)-1] {
-		link := parts[0] + "/#" + name
-		if i > 0 {
-			link = parts[0] + "/?find=" + name
-		}
-		out = append(out, folder{handbook.FolderName(name), link})
+		id := strings.Join(parts[1:min(i, 1)+2], "/")
+		out = append(out, folder{handbook.FolderName(name), parts[0] + "/#" + id})
 	}
 	return out
 }
@@ -103,13 +99,6 @@ func language(e entry) string { return strings.Split(e.Path, "/")[1] }
 
 // IsCheck says whether it is a security check.
 func (e entry) IsCheck() bool { return strings.HasPrefix(e.Path, "security/") }
-
-// group is all entries of one language.
-type group struct {
-	ID      string
-	Title   string
-	Entries []entry
-}
 
 func load(files fs.FS, url string) (*site, error) {
 	errs, err := handbook.LoadErrors(files)
@@ -188,28 +177,6 @@ func summary(text string) string {
 			return out + " …"
 		}
 		out = strings.TrimSpace(out + " " + w)
-	}
-	return out
-}
-
-// groups sorts entries by language. The largest group comes first.
-func groups(entries []entry) []group {
-	var out []group
-	for _, e := range entries {
-		id := language(e)
-		i := 0
-		for i < len(out) && out[i].ID != id {
-			i++
-		}
-		if i == len(out) {
-			out = append(out, group{ID: id, Title: handbook.FolderName(id)})
-		}
-		out[i].Entries = append(out[i].Entries, e)
-	}
-	for i := range out {
-		for j := i; j > 0 && len(out[j].Entries) > len(out[j-1].Entries); j-- {
-			out[j], out[j-1] = out[j-1], out[j]
-		}
 	}
 	return out
 }
@@ -372,6 +339,7 @@ var functions = template.FuncMap{
 	// before and after are the parts of an example around the message.
 	"before":    func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
 	"after":     func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
+	"logo":      logo,
 	"checksums": func() string { return newest + "checksums.txt" },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 }

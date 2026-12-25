@@ -157,41 +157,48 @@ addEventListener("keydown", (event) => {
   document.querySelector("#quick, #find, #text")?.focus();
 });
 
-// The lists: the address says which language is shown (#php) or what is searched (?find=port),
-// so links and the back button work.
+// The lists: the address says which language or framework is shown (#php, #php/laravel), or
+// what is searched (?find=port), so links and the back button work.
 const find = document.getElementById("find");
 if (find) {
   const lists = document.querySelector(".lists");
-  const languages = [...lists.querySelectorAll("nav a")];
-  const sections = [...lists.querySelectorAll("section")];
+  const parts = [...lists.querySelectorAll(".part")];
+  const links = [...lists.querySelectorAll(".parts a")];
   const found = document.getElementById("found");
+
+  // Hides what isn't found, and shows how many entries of a framework are.
+  const count = () => {
+    let sum = 0;
+    for (const part of parts) {
+      const hits = part.querySelectorAll("li:not([hidden])").length;
+      part.hidden = hits === 0;
+      part.querySelector("h2 b").textContent = hits;
+      sum += hits;
+    }
+    for (const section of lists.querySelectorAll("section")) section.hidden = !section.querySelector(".part:not([hidden])");
+    return sum;
+  };
 
   const show = () => {
     const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
     lists.classList.toggle("searching", words.length > 0);
-    let count = 0;
-    for (const section of sections) {
-      let hits = 0;
-      for (const item of section.querySelectorAll("li")) {
-        const folders = item.firstElementChild.getAttribute("href").split("/").slice(2).join(" "); // like "php laravel …"
-        const text = `${section.firstElementChild.textContent} ${folders} ${item.textContent}`.toLowerCase();
+    for (const part of parts) {
+      for (const item of part.querySelectorAll("li")) {
+        const name = item.firstElementChild.getAttribute("href");
+        const text = `${part.dataset.words} ${name} ${item.textContent}`.toLowerCase();
         item.hidden = !words.every((word) => text.includes(word));
-        if (!item.hidden) hits++;
       }
-      section.hidden = hits === 0;
-      count += hits;
     }
-    const chosen = sections.some((section) => `#${section.id}` === location.hash) ? location.hash : `#${sections[0].id}`;
-    for (const link of languages) {
-      if (!words.length && link.hash === chosen) link.setAttribute("aria-current", "true");
+    const sum = count();
+    for (const link of links) {
+      if (link.hash && link.hash === location.hash) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     }
-    // On a phone, the languages are one row. The chosen one must be in sight.
-    const row = languages[0].parentElement;
-    const current = row.querySelector("[aria-current]");
-    if (current && row.scrollWidth > row.clientWidth) row.scrollLeft = current.offsetLeft - row.clientWidth / 3;
+    // On a phone, the frameworks are one row. The chosen one must be in sight.
+    const current = lists.querySelector(".parts [aria-current]");
+    if (current) current.parentElement.scrollLeft = current.offsetLeft - current.parentElement.clientWidth / 3;
     if (!words.length) found.replaceChildren();
-    else if (count) found.replaceChildren(`${count} found in all languages`);
+    else if (sum) found.replaceChildren(`${sum} found`);
     else {
       found.replaceChildren("Nothing found. Try one word less, ", node("a", { href: document.querySelector(".brand").href }, "paste the whole error"),
         ", or ", node("a", { href: ADD }, "tell us about it"), ".");
@@ -203,15 +210,12 @@ if (find) {
   const showSimilar = async (value) => {
     const search = await loadSearch().catch(() => null);
     if (!search || find.value !== value) return; // somebody went on typing
-    let count = 0;
     for (const entry of search.similar(value)) {
       const item = lists.querySelector(`a[href$="/${entry.id}/"]`)?.parentElement;
-      if (!item) continue; // it is in the other list
-      item.hidden = false;
-      item.closest("section").hidden = false;
-      count++;
+      if (item) item.hidden = false; // or it is in the other list
     }
-    if (count) found.replaceChildren(count === 1 ? "No exact match, but this looks similar:" : "No exact match, but these look similar:");
+    const sum = count();
+    if (sum) found.replaceChildren(sum === 1 ? "No exact match, but this looks similar:" : "No exact match, but these look similar:");
   };
 
   find.value = new URLSearchParams(location.search).get("find") ?? "";
@@ -220,14 +224,6 @@ if (find) {
     history.replaceState(null, "", location.pathname + query + location.hash);
     show();
   });
-  // Choosing a language ends the search.
-  for (const link of languages) {
-    link.addEventListener("click", () => {
-      find.value = "";
-      history.replaceState(null, "", location.pathname + location.hash);
-      show();
-    });
-  }
   addEventListener("hashchange", show);
   find.parentElement.hidden = false;
   show();

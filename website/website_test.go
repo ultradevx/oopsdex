@@ -210,9 +210,19 @@ func TestLists(t *testing.T) {
 	for name, entries := range map[string][]entry{"errors": s.Errors, "security": s.Checks} {
 		page := string(files[name+"/index.html"])
 		for _, g := range groups(entries) {
-			link := fmt.Sprintf(`<a href="#%s">%s <b>%d</b></a>`, g.ID, g.Title, len(g.Entries))
-			if !strings.Contains(page, link) || !strings.Contains(page, `<section id="`+g.ID+`">`) {
-				t.Errorf("%s: the language %s is missing", name, g.Title)
+			sum := 0
+			for _, part := range append([]group{g}, g.Parts...) {
+				link := fmt.Sprintf(`<span>%s</span> <b>%d</b></a>`, part.Title, len(part.Entries))
+				if part.ID != g.ID && (!strings.Contains(page, link) || !strings.Contains(page, ` id="`+part.ID+`"`)) {
+					t.Errorf("%s: %s is missing", name, part.ID)
+				}
+			}
+			for _, part := range g.Parts {
+				sum += len(part.Entries)
+			}
+			link := fmt.Sprintf(`<span>%s</span> <b>%d</b></a>`, g.Title, len(g.Entries))
+			if !strings.Contains(page, link) || !strings.Contains(page, `<section id="`+g.ID+`">`) || sum != len(g.Entries) {
+				t.Errorf("%s: the language %s is missing, or not all of its entries are there", name, g.Title)
 			}
 		}
 		for _, e := range entries {
@@ -225,6 +235,22 @@ func TestLists(t *testing.T) {
 				t.Errorf("%s: the menu doesn't show that this page belongs to %s", p, name)
 			}
 		}
+	}
+}
+
+// TestLogos checks that every logo can be used, and that a folder without one gets a neutral one.
+func TestLogos(t *testing.T) {
+	files, err := logoFiles.ReadDir("logos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if logo(strings.TrimSuffix(f.Name(), ".svg")) == "" {
+			t.Errorf("logos/%s: the first tags must be <svg …><title>…</title>", f.Name())
+		}
+	}
+	if got := logo("a-new-folder"); got == "" || got != logo("other") {
+		t.Errorf("a folder without a logo got %q", got)
 	}
 }
 

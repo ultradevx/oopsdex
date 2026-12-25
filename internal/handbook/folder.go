@@ -7,6 +7,7 @@ var folderNames = map[string]string{
 	"js": "JavaScript", "http": "HTTP", "node": "Node.js", "npm": "npm", "php": "PHP", "dotnet": ".NET", "csharp": "C#",
 	"nextjs": "Next.js", "vue": "Vue", "ts": "TypeScript", "fastapi": "FastAPI",
 	"react-native": "React Native", "maui": ".NET MAUI", "ios": "iOS", "nestjs": "NestJS", "mysql": "MySQL", "mongodb": "MongoDB",
+	"postgres": "PostgreSQL", "sqlite": "SQLite", "swiftui": "SwiftUI", "cocoapods": "CocoaPods", "typescript": "TypeScript", "dynamodb": "DynamoDB",
 }
 
 // FolderName returns the name of a language, framework or tool that has a folder in the

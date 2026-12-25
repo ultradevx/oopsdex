@@ -148,27 +148,39 @@ main > .people { padding-top: 0; }
 .button small { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; }
 summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight: 600; cursor: pointer; }
 
-/* Lists: the languages on the left, the entries of one language on the right */
+/* Lists: first the choice of a language or framework, then its entries */
 .find { position: relative; max-width: 760px; margin-top: 26px; }
 .find svg { position: absolute; left: 21px; top: 19px; width: 24px; fill: none; stroke: #c9cad1; stroke-width: 2.6; stroke-linecap: round; }
 .find input { width: 100%; height: 62px; border: 2px solid #4a4c59; border-radius: 18px; padding: 0 20px 0 56px; background: #262831; color: #fff; color-scheme: dark; font: 500 19px Rubik, system-ui, sans-serif; }
 .find input::placeholder { color: #a9abb6; opacity: 1; }
 .find input:focus { border-color: #ffcf33; outline: 2px solid #ffcf33; outline-offset: 0; box-shadow: none; }
-.lists { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px 56px; align-items: start; }
-.lists nav { position: sticky; top: 20px; display: grid; gap: 4px; }
-.lists nav a { display: flex; justify-content: space-between; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 12px; font-size: 18px; font-weight: 500; text-decoration: none; }
-.lists nav a:hover:not([aria-current]) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.lists nav b { font-weight: 800; color: var(--accent); }
-.lists nav [aria-current] { background: #ffcf33; color: #16171d; font-weight: 700; }
-.lists nav [aria-current] b { color: inherit; }
-#found { margin: 0 0 24px; }
-#found:empty { display: none; }
-.lists section { margin-bottom: 34px; scroll-margin-top: 100vh; } /* so the top of the page stays in sight */
-.lists [hidden] { display: none; }
-/* One language at a time. Old browsers without :has show all of them. */
+.logo { flex: none; width: 26px; height: 26px; fill: currentColor; }
+.lists ul { list-style: none; margin: 0; padding: 0; }
+.choices ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; margin-top: 20px; }
+.choices a { display: flex; align-items: center; gap: 13px; min-height: 62px; padding: 8px 18px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 9%, transparent); font-size: 18px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+.choices a:hover { background: #ffcf33; color: #16171d; }
+.choices span { overflow-wrap: normal; }
+.choices b { flex: none; margin-left: auto; font-weight: 800; color: var(--accent); }
+.choices a:hover b { color: inherit; }
+.parts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+.parts a { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 12px; font-size: 17px; font-weight: 600; text-decoration: none; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.parts a:first-child { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.parts a:hover { text-decoration: underline; }
+.parts b { font-weight: 800; color: var(--accent); }
+.parts [aria-current] { background: #ffcf33; color: #16171d; }
+.parts [aria-current] b { color: inherit; }
+.part { margin-bottom: 44px; }
+.part h2 { display: flex; align-items: center; gap: 14px; }
+.part h2 .logo { width: 30px; height: 30px; }
+.part h2 b { color: var(--accent); }
+.lists section, .part { scroll-margin-top: 100vh; } /* so the top of the page stays in sight */
+#found { margin: 0 0 28px; font-weight: 600; }
+#found:empty, .searching .choices, .searching .parts, .lists [hidden] { display: none; }
+/* One language or framework at a time. Old browsers without :has show all of them. */
 @supports selector(:has(*)) {
-  .lists:not(.searching) section:not(:target) { display: none; }
-  .lists:not(.searching, :has(section:target)) section:first-of-type { display: block; }
+  .lists:not(.searching) section:not(:target, :has(:target)),
+  .lists:not(.searching) section:has(.part:target) .part:not(:target),
+  .lists:has(:target) .choices { display: none; }
 }
 .entries { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr)); gap: 0 44px; }
 .entries a { display: block; height: 100%; padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 600; line-height: 1.35; text-decoration: none; }
@@ -270,18 +282,20 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
 footer p { margin: 6px 0; }
 
 @media (max-width: 860px) {
-  .text, .lists, #report .text { grid-template-columns: minmax(0, 1fr); }
+  .text, #report .text { grid-template-columns: minmax(0, 1fr); }
   #report .text { gap: 20px; }
-  /* The languages are one row to swipe, so the first errors are in sight. */
-  .lists nav { position: static; display: flex; gap: 8px; margin-inline: calc(-1 * max(20px, 4vw)); padding: 8px max(20px, 4vw); overflow-x: auto; scrollbar-width: none; }
-  .lists nav a { flex: none; min-height: 44px; padding: 0 14px; font-size: 16px; }
+  /* The frameworks of a language are one row to swipe, so the first errors are in sight. */
+  .parts { flex-wrap: nowrap; margin-inline: calc(-1 * max(20px, 4vw)); margin-bottom: 26px; padding-inline: max(20px, 4vw); overflow-x: auto; scrollbar-width: none; }
+  .parts a { flex: none; min-height: 44px; padding: 0 14px; font-size: 16px; }
   .short { padding-block: 6px 20px; }
   .short p { display: none; }
   .short .find { margin-top: 14px; }
-  main > .lists { padding-top: 12px; gap: 14px; }
-  .lists nav a:not([aria-current]) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  main > .lists { padding-top: 22px; }
 }
 @media (max-width: 480px) {
+  .choices ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .choices a { gap: 8px; min-height: 58px; padding: 8px 11px; font-size: 15.5px; }
+  .choices .logo { width: 22px; height: 22px; }
   #search { padding: 20px; border-radius: 24px; }
   .buttons, #search button { width: 100%; }
   .get .button { flex: 1; flex-direction: column; gap: 8px; padding-inline: 8px; }
@@ -305,4 +319,7 @@ footer p { margin: 6px 0; }
   header .wide { position: relative; column-gap: 18px; }
   .quick { position: static; flex-basis: 110px; }
   .quick .hits { inset: 82px 20px auto; width: auto; }
+}
+@media (max-width: 385px) {
+  .choices a { gap: 7px; padding-inline: 9px; font-size: 14.5px; }
 }

@@ -1,21 +1,25 @@
 {{define "main"}}
 <section class="top short"><div class="wide">
 <h1>{{.Title}}</h1><p>{{.Description}}{{if .In "security/"}} <a href="../check/">Check your project with all of them</a>{{end}}</p>
-<!-- Without page.js there is no search, but the languages still work. -->
+<!-- Without page.js there is no search, but the choice still works. -->
 <div class="find" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg><input id="find" type="search" autocomplete="off" spellcheck="false" aria-label="Search in all languages" placeholder="Search, like: {{.Hint}}"></div>
 </div></section>
 <div class="wide lists">
-<nav aria-label="Languages">
-{{range .Groups}}<a href="#{{.ID}}">{{.Title}} <b>{{len .Entries}}</b></a>
-{{end}}</nav>
-<div>
+<nav class="choices" aria-labelledby="what">
+<h2 id="what">What do you work with?</h2>
+<ul>
+{{range .Choices}}<li><a href="{{.Link}}"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><g id="logo-{{.Logo}}">{{logo .Logo}}</g></svg><span>{{.Title}}</span> <b>{{len .Entries}}</b></a></li>
+{{end}}</ul>
+</nav>
 <p id="found" role="status"></p>
 {{range .Groups}}<section id="{{.ID}}">
-<h2>{{.Title}}</h2>
+<nav class="parts" aria-label="{{.Title}}"><a href="#">All languages</a>{{if gt (len .Parts) 1}} <a href="{{.Link}}">All {{.Title}} <b>{{len .Entries}}</b></a>{{$id := .ID}}{{range .Parts}}{{if ne .ID $id}} <a href="{{.Link}}">{{.Title}} <b>{{len .Entries}}</b></a>{{end}}{{end}}{{end}}</nav>
+{{$language := .}}{{range .Parts}}<div class="part"{{if ne .ID $language.ID}} id="{{.ID}}"{{end}} data-words="{{$language.Title}} {{.Title}} {{.ID}}">
+<h2><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#logo-{{.Logo}}"/></svg>{{.Title}} <b>{{len .Entries}}</b></h2>
 <ul class="entries">
 {{range .Entries}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}{{with .Message}}<code>{{.}}</code>{{end}}</a></li>
 {{end}}</ul>
-</section>
-{{end}}</div>
 </div>
+{{end}}</section>
+{{end}}</div>
 {{end}}

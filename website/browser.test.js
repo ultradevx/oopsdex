@@ -1,4 +1,4 @@
-// Opens the page check/ in a real Chrome. The important test here is the last one: people
+// Opens the website in a real Chrome, mostly the page check/. The important test here is the last one: people
 // trust this page with their code, so nothing may get out. Run it from the main folder:
 //   go run ./website && node --test website/browser.test.js
 import assert from "node:assert/strict";
@@ -104,6 +104,38 @@ const escape = (from, other) => `
   };
   await Promise.all(Object.values(tries).map(async (go) => { try { await go(); } catch {} }));
   await new Promise((done) => setTimeout(done, 300));`;
+
+test("a list shows one framework, one language, or what somebody searches", { skip }, async () => {
+  const seen = await visit("/errors/#php/laravel", (name, data) => (name !== "/page.js" ? data : `${data}
+    (async () => {
+      const seen = {};
+      const look = (name) => {
+        const parts = [...document.querySelectorAll(".part")].filter((part) => part.offsetParent);
+        seen[name] = { parts: parts.map((part) => part.querySelector("h2").firstChild.nextSibling.textContent.trim()),
+          choices: document.querySelector(".choices").offsetParent !== null,
+          current: document.querySelector(".parts [aria-current]")?.hash };
+      };
+      const wait = () => new Promise((done) => setTimeout(done, 300));
+      const go = async (hash) => { location.hash = hash; await wait(); };
+      const search = (text) => { find.value = text; find.dispatchEvent(new Event("input")); };
+      await wait();
+      look("framework");
+      search("laravel csrf");
+      look("search");
+      search("");
+      await go("#php");
+      look("language");
+      await go("");
+      look("start");
+      fetch("/told", { method: "POST", body: JSON.stringify(seen) });
+    })();`));
+  assert.deepEqual(seen.framework, { parts: ["Laravel"], choices: false, current: "#php/laravel" });
+  assert.deepEqual(seen.search.parts, ["Laravel"]);
+  assert.equal(seen.search.choices, false);
+  assert.deepEqual(seen.language.parts.slice(0, 2), ["PHP", "Laravel"]);
+  assert.equal(seen.language.current, "#php");
+  assert.deepEqual(seen.start, { parts: [], choices: true });
+});
 
 test("nothing can be sent to another website", { skip }, async () => {
   let got = [];
