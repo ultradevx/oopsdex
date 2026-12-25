@@ -41,7 +41,10 @@ func (t thanks) message() message {
 	if len(list) == 1 {
 		out = "💛 **Thank you! Your pull request is merged**\n\n"
 	}
-	out += rows(list, 10)
+	out += rows(list, 7)
+	if left := len(first) - 4; left > 0 {
+		first = append(first[:4:4], fmt.Sprintf("%d more", left))
+	}
 	if first != nil {
 		out += "\n\nThe first one from " + strings.Join(first, ", ") + ". Welcome! Write a message in this channel to get the **Contributor** role."
 	}

@@ -58,7 +58,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            └→ update
 
 website → news, check, packages, handbook
-scripts/post → discord → news
+scripts/post → discord → news, handbook
 website/browser → check, packages, project, handbook
 
 project → logs
@@ -155,11 +155,17 @@ can't be reached, the old news stay, and the next run continues from there. With
 A channel with a message for everything is one that nobody reads. So `internal/discord` has two
 kinds of messages:
 
-- **How is it now?** One pinned message for each list, which changes by itself: the versions in
-  `#version-news` and the beginner tasks in `#general`. Nobody gets a notification for a change.
+- **How is it now?** One pinned message in each channel, which changes by itself: the versions
+  in `#version-news`, the beginner tasks in `#general`, the pull requests in `#github-updates`,
+  and the newest entries in `#errors` and `#security-checks`. Nobody gets a notification for a
+  change.
 - **What just happened?** A new message, because a change is silent: critical and high security
-  problems, a new version like PHP 8.6, support that ends, new beginner tasks, and one thank-you a
-  day.
+  problems, a new version like PHP 8.6, support that ends, new beginner tasks and new pull
+  requests. New entries and thank-yous come once a day. If there is more later, a longer message
+  takes the place of the first one.
+
+The message about a pull request changes to "Merged" after the merge. For that, `review.yml`
+leaves an artifact whose name has the number of the pull request and of the message.
 
 Our server only sends a notification if somebody is mentioned. So the news about versions mention
 the role in the variable `DISCORD_NEWS`, once for each run. Without it, they mention nobody.
@@ -168,7 +174,7 @@ The job `post` in `website.yml` runs `scripts/post` after each merge and every h
 its notes in a cache (`discord.json`): which messages to change, and what it already told. If the
 notes are lost, it posts a new list, and somebody has to pin it. An alert waits until no new
 problem of that product came for 45 minutes, there is one a day for each product, and never the
-same twice. Releases, new entries, new tasks and new pull requests come from `scripts/discord.sh`.
+same twice. Releases and new tasks come from `scripts/discord.sh`.
 
 ## How the check on the website works
 

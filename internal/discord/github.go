@@ -47,6 +47,8 @@ func (g GitHub) ask(path string, answer any) error {
 
 const pageSize = 100 // the most that GitHub allows
 
+var team = []string{"OWNER", "MEMBER", "COLLABORATOR"}
+
 // task is an issue for beginners.
 type task struct {
 	Title    string    `json:"title"`
@@ -68,7 +70,7 @@ func (g GitHub) tasks() ([]task, error) {
 		}
 		for _, t := range list {
 			// Everybody can open an issue, so only the ones of the team count.
-			if t.Pull == nil && len(t.Assigned) == 0 && slices.Contains([]string{"OWNER", "MEMBER", "COLLABORATOR"}, t.Author) {
+			if t.Pull == nil && len(t.Assigned) == 0 && slices.Contains(team, t.Author) {
 				out = append(out, t)
 			}
 		}

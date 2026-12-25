@@ -3,7 +3,7 @@ name: Ask for a review
 # Tells the reviewers in our Discord server about a new pull request.
 #
 # pull_request_target may use our secrets, also for pull requests from other people. So this
-# must never run code from the pull request: the checkout takes our own main, and the script
+# must never run code from the pull request: the checkout takes our own main, and the program
 # only reads the title and the name of the author.
 on:
   pull_request_target:
@@ -36,4 +36,17 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - run: ./scripts/discord.sh review "$NUMBER"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - id: post
+        run: |
+          name=$(go run ./scripts/post review "$NUMBER")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "$name" > name.txt
+      # The name says which message it is. After the merge, website.yml changes that one.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.post.outputs.name }}
+          path: name.txt

@@ -103,6 +103,32 @@ func (w Webhook) put(id string, m message) (string, error) {
 	return w.send(http.MethodPost, "", m)
 }
 
+// replace posts a longer version of a message, and then deletes the old one. A change of the old
+// one would be silent.
+func (w Webhook) replace(old string, m message, say func(string)) (string, error) {
+	id, err := w.put("", m)
+	if err != nil || old == "" {
+		return id, err
+	}
+	if err := w.remove(old); err != nil {
+		say("::warning::The message from before is still there: " + err.Error())
+	}
+	return id, nil
+}
+
+func errAddress(channel string) error {
+	return errors.New("the secret for " + channel + " is not the address of a Discord webhook")
+}
+
+// change changes a message. It is fine if somebody deleted that.
+func (w Webhook) change(id string, m message) error {
+	_, err := w.send(http.MethodPatch, "/messages/"+id, m)
+	if err == errGone {
+		return nil
+	}
+	return err
+}
+
 // remove deletes a message. It is fine if that is gone already.
 func (w Webhook) remove(id string) error {
 	_, err := w.send(http.MethodDelete, "/messages/"+id, message{})
@@ -171,5 +197,11 @@ func plain(text string) string {
 	return out.String()
 }
 
-// link shows this text instead of the address. Without the < and >, a ) could end it early.
-func link(text, address string) string { return "[" + plain(text) + "](<" + address + ">)" }
+// link shows this text instead of the address. Without the < and >, a ) could end it early. Long
+// texts are cut, because Discord refuses a message that is too long.
+func link(text, address string) string {
+	if letters := []rune(text); len(letters) > 80 {
+		text = strings.TrimSpace(string(letters[:79])) + "…"
+	}
+	return "[" + plain(text) + "](<" + address + ">)"
+}

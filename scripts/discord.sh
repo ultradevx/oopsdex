@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
-# Posts news in our Discord server. Used by discord.yml, new-tasks.yml, review.yml and
-# release.yml in .github/workflows. The messages that update themselves, thank-yous, new
-# versions and security problems are in internal/discord.
+# Posts news in our Discord server. Used by discord.yml, new-tasks.yml and release.yml in
+# .github/workflows. Everything else that Oopsie posts is in internal/discord.
 #
 #   scripts/discord.sh release v0.3.0         a new release, in #announcements
-#   scripts/discord.sh merged <from> <to>     the new entries that these commits brought,
-#                                             in #errors and #security-checks
 #   scripts/discord.sh task                   an open beginner task, in #general
 #   scripts/discord.sh tasks <run>            the beginner tasks that are new since the last
 #                                             run of new-tasks.yml, in #general. It mentions
 #                                             the role in DISCORD_TASKS
-#   scripts/discord.sh review <number>        a new pull request, in #github-updates. It
-#                                             mentions the role in DISCORD_REVIEWERS
 #   scripts/discord.sh test                   a short message in each channel
 #
 # Each channel has a webhook. Its address is a secret, because everybody who knows it
@@ -22,7 +17,6 @@ set -euo pipefail
 
 repo=${GITHUB_REPOSITORY:-ultradevx/oopsdex}
 url=https://github.com/$repo
-site=https://${repo%/*}.github.io/${repo#*/}
 all_tasks="$url/issues?q=is%3Aopen+label%3A%22good+first+issue%22"
 
 # In each channel, Oopsie has another job, with its own name and picture (docs/oopsie).
@@ -72,71 +66,6 @@ release() {
   post ANNOUNCEMENTS "@everyone **Oopsdex $1 is out** 🎉
 
 What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1" everyone
-}
-
-merged() {
-  local commit commits
-  commits=$(git rev-list --reverse "$1..$2")
-  if [ -z "$(git log --format= --name-only --diff-filter=A "$1..$2" -- handbook)" ]; then return; fi
-  if ! wait_for_website "$2"; then
-    echo "::warning::The website isn't ready, so the news links to the files on GitHub."
-    site=''
-  fi
-  for commit in $commits; do new_entries "$commit"; done
-}
-
-# wait_for_website waits until the website with this commit, or a newer one, is published.
-# It asks GitHub and not the page: GitHub Pages remembers a "not found" for some time, so
-# asking for the page too early would make it worse.
-wait_for_website() {
-  local published status
-  for _ in $(seq "${WAIT_TRIES:-60}"); do
-    published=$(gh api "repos/$repo/actions/workflows/website.yml/runs?branch=main&status=success&per_page=1" \
-      --jq '.workflow_runs[0].head_sha // empty') || published=''
-    if [ -n "$published" ]; then
-      status=$(gh api "repos/$repo/compare/$1...$published" --jq .status) || status=''
-      if [ "$status" = identical ] || [ "$status" = ahead ]; then return; fi
-    fi
-    sleep "${WAIT_SECONDS:-10}"
-  done
-  return 1
-}
-
-# new_entries tells about the handbook entries that a commit added: security checks in
-# #security-checks, all others in #errors.
-new_entries() {
-  local security=SECURITY
-  # Without an address for #security-checks, the news still goes to #errors.
-  if [ -z "${DISCORD_SECURITY:-}" ]; then security=ERRORS; fi
-  list_entries "$1" ERRORS "New in the handbook" CONTRIBUTING.md 'handbook/*.md' ':!handbook/security/*'
-  list_entries "$1" "$security" "New security checks" CONTRIBUTING.md#adding-a-security-check 'handbook/security/*.md'
-}
-
-# list_entries <commit> <channel> <headline> <guide> <files...> posts the new files as a list.
-list_entries() {
-  local commit=$1 channel=$2 headline=$3 guide=$4 file title kind link list='' count=0
-  shift 4
-  while IFS= read -r file; do
-    title=$(git show "$commit:$file" | sed -n "s/^title: *//p" | head -1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")
-    link=${file#handbook/}
-    link=$site/${link%.md}/
-    case $file in
-      handbook/security/*) kind='' ;; # the headline says it
-      handbook/services/*) kind='**Service:** ' link='' ;; # has no page on the website
-      *) kind='**Error:** ' ;;
-    esac
-    if [ -z "$site" ] || [ -z "$link" ]; then link=$url/blob/main/$file; fi
-    count=$((count + 1))
-    if [ "$count" -le 8 ]; then list+="
-• $kind[$(plain "$title")]($link)"; fi
-  done < <(git show --format= --name-only --diff-filter=A "$commit" -- "$@" ':!*/_template.md')
-  if [ "$count" -eq 0 ]; then return; fi
-  if [ "$count" -gt 8 ]; then list+="
-• … and $((count - 8)) more"; fi
-  post "$channel" "**$headline** 📖
-$list
-
-They are part of the next release. Do you know one that is missing? $url/blob/main/$guide"
 }
 
 # task picks one beginner task that nobody works on yet.
@@ -211,27 +140,6 @@ list_tasks() {
     done
 }
 
-# review asks the reviewers to look at a pull request.
-review() {
-  local pull title author text role=${DISCORD_REVIEWERS:-}
-  pull=$(gh api "repos/$repo/pulls/$1")
-  title=$(plain "$(jq -r '.title[:200]' <<<"$pull")")
-  author=$(plain "$(jq -r .user.login <<<"$pull")")
-  text="**New pull request** 👀 [$title]($url/pull/$1) by $author"
-  if jq -e '.author_association | IN("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR")' <<<"$pull" >/dev/null; then
-    text+="
-
-It's their first one here! The tests only start when you press **Approve workflows to run** on that page."
-  fi
-  if [[ $role =~ ^[0-9]+$ ]]; then
-    text="<@&$role> $text"
-  else
-    role=''
-    echo "::notice::The variable DISCORD_REVIEWERS isn't the number of a role, so nobody is mentioned."
-  fi
-  post GITHUB "$text" "$role"
-}
-
 test_channels() {
   local channel failed=0
   for channel in ANNOUNCEMENTS GENERAL ERRORS SECURITY GITHUB VERSIONS; do
@@ -242,10 +150,8 @@ test_channels() {
 
 case ${1:-} in
   release) release "$2" ;;
-  merged) merged "$2" "$3" ;;
   task) task ;;
   tasks) tasks "$2" ;;
-  review) review "$2" ;;
   test) test_channels ;;
   *) sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//' && exit 1 ;;
 esac

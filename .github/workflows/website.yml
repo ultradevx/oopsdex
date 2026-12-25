@@ -64,11 +64,14 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     permissions:
+      actions: read # which messages review.yml has posted
       contents: read
       issues: read # the beginner tasks
-      pull-requests: read # who to thank
+      pull-requests: read # who to thank, and what waits for a review
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all commits, because they say when each entry was added
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -86,6 +89,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DISCORD_VERSIONS: ${{ secrets.DISCORD_VERSIONS }}
           DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
+          DISCORD_ERRORS: ${{ secrets.DISCORD_ERRORS }}
+          DISCORD_SECURITY: ${{ secrets.DISCORD_SECURITY }}
+          DISCORD_GITHUB: ${{ secrets.DISCORD_GITHUB }}
           DISCORD_NEWS: ${{ vars.DISCORD_NEWS }} # the id of a role, which isn't a secret
         run: go run ./scripts/post news.json discord.json
       - name: Remember it for the next time

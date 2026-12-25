@@ -219,7 +219,7 @@ func TestRun(t *testing.T) {
 
 	// Without the webhooks, or with a wrong one.
 	job.Versions, job.General = "", ""
-	if err := run("2026-12-18 14:17"); err != nil || len(said) != 2 {
+	if err := run("2026-12-18 14:17"); err != nil || len(said) != 5 {
 		t.Errorf("got %v and %q", err, said)
 	}
 	allowAnyAddress = false
