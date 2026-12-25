@@ -1,8 +1,9 @@
 // Welcomes new people. Discord writes a message when somebody joins, and Oopsie answers it.
 // Cloudflare starts this every minute (see wrangler.toml), because a Worker can't listen all
 // the time.
-const API = "https://discord.com/api/v10";
-const APP = "1585292250471071817";
+import { APP, discord } from "./discord.js";
+import { CHANNEL as ROLES } from "./roles.js";
+
 const CHANNEL = "1585292855315013746"; // #introductions, where Discord tells who joined
 
 const JOINED = 7; // the type of Discord's message
@@ -14,6 +15,7 @@ const text = (person) => `👋 **Welcome to Oopsdex, <@${person}>!** We're happy
 We collect errors and their fixes, so nobody has to lose hours on the same problem twice.
 
 💬 **Say hi:** what do you build, and with which language?
+🎭 **Choose your roles** in <#${ROLES}>, also to get a notification for security news.
 🩹 **Stuck on an error?** Type </explain:1585308848502349824> and paste it.
 🌱 **Want to help?** </contribute:1585308848502349826> gives you a small first task. You don't need to know Go, and your first pull request ever is welcome here.`;
 
@@ -34,18 +36,9 @@ export const welcome = (message) => ({
 });
 
 export async function welcomeAll(token) {
-  const discord = async (method, body) => {
-    const response = await fetch(`${API}/channels/${CHANNEL}/messages${method === "GET" ? "?limit=100" : ""}`, {
-      method,
-      headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", "User-Agent": "DiscordBot (https://github.com/ultradevx/oopsdex, 1)" },
-      body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`Discord said ${response.status}`);
-    return response.json();
-  };
+  const messages = `/channels/${CHANNEL}/messages`;
   // If something fails, the next minute tries it again.
-  for (const message of waiting(await discord("GET"), Date.now())) {
-    await discord("POST", welcome(message));
+  for (const message of waiting(await discord(token, "GET", `${messages}?limit=100`), Date.now())) {
+    await discord(token, "POST", messages, welcome(message));
   }
 }

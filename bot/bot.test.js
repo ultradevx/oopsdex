@@ -6,7 +6,9 @@ import handbook from "./handbook.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
 import { commands } from "./commands.js";
 import { checked, explained, flow, task } from "./reply.js";
+import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
+import { setup } from "./setup.js";
 import { waiting, welcome, welcomeAll } from "./welcome.js";
 import worker, { respond } from "./worker.js";
 
@@ -237,4 +239,121 @@ test("only welcomes with a token, and tries again after a problem", async (t) =>
   assert.equal(sent.length, 1);
   status = 500;
   await assert.rejects(welcomeAll("secret"), /^Error: Discord said 500$/);
+});
+
+const everyRole = groups.flatMap((group) => group.roles);
+const serverRoles = [
+  { id: "1", name: "Maintainer", permissions: "8" },
+  ...everyRole.map((role, i) => ({ id: String(100 + i), name: role.name, permissions: "0" })),
+];
+const idOf = (name) => serverRoles.find((r) => r.name === name).id;
+const person = (...names) => ({ user: { id: "42" }, roles: names.map(idOf) });
+
+// fakeDiscord knows the roles, and keeps what was changed.
+function fakeDiscord(t, { roles = serverRoles, status = 200 } = {}) {
+  forget();
+  const changed = [];
+  t.mock.method(globalThis, "fetch", async (url, { method, headers, body }) => {
+    assert.equal(headers.Authorization, "Bot secret");
+    if (method === "GET") return Response.json(roles);
+    changed.push({ method, path: new URL(url).pathname.split("/guilds/")[1].split("/").slice(1).join("/"), body: JSON.parse(body) });
+    return Response.json({}, { status });
+  });
+  return changed;
+}
+
+test("news gives the role, and takes it away", async (t) => {
+  const changed = fakeDiscord(t);
+  for (const type of [{ type: 2, data: { name: "news" } }, { type: 3, data: { custom_id: "news" } }]) {
+    changed.length = 0;
+    const on = await respond({ ...type, member: person("Maintainer", "Go") }, "secret");
+    assert.match(on.data.content, /You now get a notification/);
+    assert.equal(on.data.flags, 64, "only this person sees it");
+    const off = await respond({ ...type, member: person("Maintainer", "News", "Go") }, "secret");
+    assert.match(off.data.content, /don't get notifications/);
+    assert.deepEqual(changed, [
+      { method: "PATCH", path: "members/42", body: { roles: ["Maintainer", "Go", "News"].map(idOf) } },
+      { method: "PATCH", path: "members/42", body: { roles: ["Maintainer", "Go"].map(idOf) } },
+    ]);
+  }
+});
+
+test("the window shows the roles that somebody has, and saves the new ones", async (t) => {
+  const changed = fakeDiscord(t);
+  const { type, data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person("Maintainer", "Go", "News") }, "secret");
+  assert.equal(type, 9);
+  const options = data.components.flatMap((c) => c.component.options);
+  assert.deepEqual(options.filter((o) => o.default).map((o) => o.value), ["News", "Go"]);
+  assert.equal(options.length, everyRole.length);
+
+  const send = (lists, ...has) => respond({
+    type: 5, member: person(...has),
+    data: { custom_id: "roles", components: Object.entries(lists).map(([custom_id, values]) => ({ type: 18, component: { type: 3, custom_id, values } })) },
+  }, "secret");
+  const saved = await send({ notify: [], build: ["PHP", "Go"], about: ["Student"] }, "Maintainer", "Go", "News");
+  assert.match(saved.data.content, /Saved! You have: 🐘 \*\*PHP\*\*, 🐹 \*\*Go\*\*, 🎓 \*\*Student\*\*$/);
+  assert.deepEqual(changed[0].body.roles.toSorted(), ["Maintainer", "PHP", "Go", "Student"].map(idOf).toSorted());
+
+  // Nothing new, so nothing to do. And a list that wasn't there stays as it is.
+  await send({ notify: ["News"] }, "News", "Go");
+  assert.equal(changed.length, 1);
+  assert.match((await send({ notify: [], build: [], about: [] }, "Go")).data.content, /no roles/);
+});
+
+test("nobody can get a role with permissions", async (t) => {
+  // Somebody sends other names, or a role from our list has more rights by mistake.
+  const roles = serverRoles.map((role) => (role.name === "Go" ? { ...role, permissions: "8" } : role));
+  const changed = fakeDiscord(t, { roles });
+  const component = { type: 3, custom_id: "build", values: ["Maintainer", "Go", "1", "PHP"] };
+  await respond({ type: 5, member: person(), data: { custom_id: "roles", components: [{ component }, { component: { ...component, custom_id: "other" } }] } }, "secret");
+  assert.deepEqual(changed[0].body.roles, [idOf("PHP")]);
+  assert.equal(chosen(roles).has("Go"), false);
+  assert.equal(chosen([{ name: "News", id: "5", permissions: "0", managed: true }]).size, 0, "the role of another bot");
+});
+
+test("says what is wrong if roles don't work", async (t) => {
+  const news = (token = "secret", member = person()) => respond({ type: 2, data: { name: "news" }, member }, token);
+  fakeDiscord(t, { status: 403 });
+  assert.match((await news()).data.content, /not allowed to give roles/);
+  fakeDiscord(t, { status: 500 });
+  assert.match((await news()).data.content, /try it again/);
+  fakeDiscord(t, { roles: [] });
+  assert.match((await news()).data.content, /doesn't exist/);
+  assert.match((await news(undefined, null)).data.content, /only works in our server/);
+  const { data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person() }, "secret");
+  assert.match(data.content, /no roles to choose/);
+});
+
+test("follows Discord's rules for the roles", async (t) => {
+  fakeDiscord(t);
+  const { data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person() }, "secret");
+  assert.ok(data.title.length <= 45 && data.components.length <= 5);
+  for (const { label, description, component } of data.components) {
+    assert.ok(label.length <= 45 && description.length <= 100 && component.options.length <= 25 && component.max_values === component.options.length);
+    assert.ok(component.options.every((o) => o.label.length <= 100 && o.description.length <= 100));
+  }
+  assert.equal(new Set(everyRole.map((r) => r.name)).size, everyRole.length);
+  const parts = JSON.stringify(board()).match(/"type":/g).length;
+  assert.ok(parts <= 40 && board().allowed_mentions.parse.length === 0);
+  assert.ok(welcome(joined("8", 1)).content.includes(`<#${CHANNEL}>`));
+});
+
+test("setup creates only what is missing", async (t) => {
+  const calls = [];
+  let messages = [];
+  t.mock.method(globalThis, "fetch", async (url, { method, body }) => {
+    if (method === "GET" && url.endsWith("/roles")) return Response.json(serverRoles.filter((r) => r.name !== "Rust"));
+    if (method === "GET" && url.includes("/messages")) return Response.json(messages);
+    if (method === "GET") return Response.json({ permission_overwrites: [{ id: "1585292852852957276", allow: "0", deny: String(1024 + 2048) }] });
+    calls.push([method, url.split("/").at(-1), JSON.parse(body)]);
+    return method === "PUT" ? new Response(null, { status: 204 }) : Response.json({});
+  });
+  await setup("secret", () => {});
+  assert.deepEqual(calls.map(([method, last]) => `${method} ${last}`), ["POST roles", "POST messages", "PUT 1585292852852957276"]);
+  assert.equal(calls[0][2].name, "Rust");
+  assert.equal(calls[0][2].permissions, "0");
+  assert.equal(calls[2][2].deny, "2048", "people can read, but not write");
+  messages = [{ id: "7", author: { id: OOPSIE } }];
+  await setup("secret", () => {});
+  assert.ok(calls.some(([method, last]) => method === "PATCH" && last === "7"));
 });

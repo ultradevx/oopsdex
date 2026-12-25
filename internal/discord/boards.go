@@ -53,7 +53,7 @@ func versionBoard(n *news.News, now time.Time) (message, error) {
 	if list := versions(sum.Ending, func(l news.Line) string { return l.Ends }); list != nil {
 		parts = append(parts, line(), text("### Support ends soon\n"+strings.Join(list, "\n")))
 	}
-	parts = append(parts, text(fmt.Sprintf("-# Last checked <t:%d:R>. This message updates itself every hour.", n.Checked.Unix())))
+	parts = append(parts, text(fmt.Sprintf("-# Last checked <t:%d:R>. This message updates itself every hour.\n-# Want a notification for news? Choose it in "+rolesChannel+".", n.Checked.Unix())))
 	return board("Alert", red, parts, button("See all versions and details", newsPage)), nil
 }
 
@@ -77,7 +77,10 @@ func date(day string, now time.Time) string {
 	return t.Format("2 January 2006")
 }
 
-const helpChannel = "<#1585292855315013747>"
+const (
+	helpChannel  = "<#1585292855315013747>"
+	rolesChannel = "<#1585996401102299260>"
+)
 
 // taskBoard shows the open beginner tasks, with some others every day.
 func taskBoard(tasks []task, now time.Time) message {
@@ -132,7 +135,7 @@ func taskBoard(tasks []task, now time.Time) message {
 		parts = append(parts, line(), text("### "+k.title+"\n"+strings.Join(list, "\n")))
 	}
 	parts = append(parts, line(), text("**Want one?** Write a comment on the task, so nobody else starts it. Stuck? Ask in "+helpChannel+
-		fmt.Sprintf(".\n-# Updated <t:%d:R>. You see other tasks here every day.", now.Unix())))
+		fmt.Sprintf(".\n-# Updated <t:%d:R>. You see other tasks here every day.\n-# Want a notification for new ones? Choose it in "+rolesChannel+".", now.Unix())))
 	return board("Buddy", yellow, parts,
 		button("All open tasks", repository+"/issues?q=is%3Aopen+label%3A%22good+first+issue%22"),
 		button("How it works", repository+"/blob/main/CONTRIBUTING.md"))

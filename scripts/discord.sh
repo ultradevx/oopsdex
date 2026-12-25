@@ -8,7 +8,8 @@
 #                                             in #errors and #security-checks
 #   scripts/discord.sh task                   an open beginner task, in #general
 #   scripts/discord.sh tasks <run>            the beginner tasks that are new since the last
-#                                             run of new-tasks.yml, in #general
+#                                             run of new-tasks.yml, in #general. It mentions
+#                                             the role in DISCORD_TASKS
 #   scripts/discord.sh review <number>        a new pull request, in #github-updates. It
 #                                             mentions the role in DISCORD_REVIEWERS
 #   scripts/discord.sh test                   a short message in each channel
@@ -158,7 +159,7 @@ It's one small text file, and you don't need Go for it. Want it? Write a comment
 # looks from the start of the last run that worked to the start of this one, so each task
 # comes exactly once, also if Discord wasn't reachable in between.
 tasks() {
-  local since until new count list
+  local since until new count list role=${DISCORD_TASKS:-}
   until=$(gh api "repos/$repo/actions/runs/$1" --jq .created_at)
   since=$(gh api "repos/$repo/actions/workflows/new-tasks.yml/runs?status=success&per_page=1" \
     --jq '.workflow_runs[0].created_at // empty')
@@ -179,11 +180,18 @@ tasks() {
 • … and $((count - 8)) more"; fi
   local headline="$count new beginner tasks" ask="Want one? Write a comment on it"
   if [ "$count" -eq 1 ]; then headline="A new beginner task" ask="Want it? Write a comment on the task"; fi
-  post GENERAL "**$headline** 🛠️
+  local text="**$headline** 🛠️
 
 $list
 
 $ask, and ask in this channel if you get stuck. Here are all tasks: $all_tasks"
+  if [[ $role =~ ^[0-9]+$ ]]; then
+    text+="
+-# <@&$role>"
+  else
+    role=''
+  fi
+  post GENERAL "$text" "$role"
 }
 
 # list_tasks shows up to 8 of the tasks. If there are more, it takes some from the start, the

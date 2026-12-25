@@ -5,9 +5,11 @@
 | `/explain` | Explains an error that you paste, with the cause and the fix |
 | `/check` | Finds possible security problems in code that you paste |
 | `/contribute` | Shows a beginner task |
+| `/news` | Turns notifications for new versions and security problems on or off: it gives the role News, or takes it away |
 | **Explain this error** | The same as `/explain`, for a message in the server: hold it (phone) or right-click it, then **Apps** |
 
-It also welcomes each new person in `#introductions`.
+It also welcomes each new person in `#introductions`, and gives people the roles that they choose
+in `#roles`.
 
 Only the person who asks sees the answer. Oopsie saves nothing, and it answers only from
 the [handbook](../handbook), without AI.
@@ -27,6 +29,9 @@ node --test bot/bot.test.js
 | `search.js` | Finds errors and problems, with the same rules as the program, and errors that look similar |
 | `reply.js` | Writes the messages |
 | `welcome.js` | Welcomes new people |
+| `roles.js` | The roles that people choose for themselves, and the window for it |
+| `setup.js` | Creates these roles, and the message in `#roles` |
+| `discord.js` | Asks Discord to do something |
 | `commands.js` | The list of commands, and sends it to Discord |
 | `export.go` | Turns the handbook into JSON |
 
@@ -37,8 +42,12 @@ needs the repository secret `CLOUDFLARE_API_TOKEN`, made with Cloudflare's templ
 "Edit Cloudflare Workers". If the token can use several accounts, also set
 `CLOUDFLARE_ACCOUNT_ID`.
 
-To welcome new people, Oopsie also needs its own token, as the secret `DISCORD_BOT_TOKEN`.
+To welcome new people and to give roles, Oopsie also needs its own token, as the secret `DISCORD_BOT_TOKEN`.
 Without it, only the commands work.
 
 Only once: put the address of the worker into the Discord app, under **General
 Information** > **Interactions Endpoint URL**. After a change in `commands.js`, run that file.
+
+For the roles, Oopsie needs the permission **Manage Roles**, and its own role must be above the
+ones that people choose and below `Maintainer`: a bot can only give roles below its own. After a
+change of the list in `roles.js`, run `setup.js`.

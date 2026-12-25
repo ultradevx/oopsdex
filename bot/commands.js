@@ -3,6 +3,8 @@
 //   DISCORD_TOKEN=... node bot/commands.js
 //
 // The token of the bot is a password. Don't save it in a file.
+import { APP, SERVER } from "./discord.js";
+
 export const commands = [
   {
     name: "explain",
@@ -27,12 +29,10 @@ export const commands = [
     }],
   },
   { name: "contribute", description: "Get a beginner task for Oopsdex" },
+  { name: "news", description: "Turn notifications for new versions and security problems on or off" },
   // In the menu of a message: hold it (phone) or right-click it, then Apps.
   { name: "Explain this error", type: 3 },
 ];
-
-const APP = "1585292250471071817";
-const SERVER = "1585292852852957276";
 
 if (process.argv[1] === import.meta.filename) {
   const response = await fetch(`https://discord.com/api/v10/applications/${APP}/guilds/${SERVER}/commands`, {

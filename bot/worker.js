@@ -3,6 +3,7 @@
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
 import { checked, explained, form, say, task } from "./reply.js";
+import { openWindow, problem, save, toggleNews } from "./roles.js";
 import { welcomeAll } from "./welcome.js";
 
 const { errors, checks, similar } = prepare(handbook);
@@ -19,7 +20,7 @@ export default {
     }
     let reply;
     try {
-      reply = await respond(JSON.parse(body));
+      reply = await respond(JSON.parse(body), env.DISCORD_BOT_TOKEN);
     } catch (error) {
       // The name says enough. The message could contain what somebody pasted.
       console.error("Failed to answer:", error.name);
@@ -28,7 +29,7 @@ export default {
     return Response.json(reply);
   },
 
-  // Every minute. Without the token, Oopsie still answers commands.
+  // Every minute. Without the token, Oopsie still answers the other commands.
   async scheduled(event, env) {
     if (env.DISCORD_BOT_TOKEN) await welcomeAll(env.DISCORD_BOT_TOKEN);
   },
@@ -48,10 +49,21 @@ function bytes(hex) {
   return Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
 }
 
-const PING = 1, COMMAND = 2, FORM = 5;
+const PING = 1, COMMAND = 2, BUTTON = 3, FORM = 5;
 
-export async function respond({ type, data }) {
+export async function respond({ type, data, member }, token) {
   if (type === PING) return { type: 1 };
+  const roles = { [COMMAND]: { news: toggleNews }, [BUTTON]: { news: toggleNews, roles: openWindow }, [FORM]: { roles: save } }[type];
+  const action = roles?.[type === COMMAND ? data.name : data.custom_id];
+  if (action) {
+    if (!member || !token) return say("This only works in our server, and not at the moment. Please tell a Maintainer.");
+    try {
+      return await (action === save ? save(member, data.components, token) : action(member, token));
+    } catch (error) {
+      console.error("Failed to change roles:", error.message);
+      return problem(error);
+    }
+  }
   if (type === COMMAND) {
     const option = (name) => data.options?.find((o) => o.name === name)?.value;
     switch (data.name) {
