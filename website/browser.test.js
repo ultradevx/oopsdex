@@ -1,4 +1,4 @@
-// Opens the page check/ in a real Chrome. The important test here is the last one: people
+// Opens the website in a real Chrome, mostly the page check/. The important test here is the last one: people
 // trust this page with their code, so nothing may get out. Run it from the main folder:
 //   go run ./website && node --test website/browser.test.js
 import assert from "node:assert/strict";
@@ -59,6 +59,20 @@ async function visit(path, change) {
     } catch {} // a part of Chrome can still be closing. The system empties this folder later.
   }
 }
+
+test("the search works in a browser that can't read every pattern", { skip }, async () => {
+  const page = await visit("/", (name, data) => {
+    if (name === "/search.json") {
+      const handbook = JSON.parse(data);
+      handbook.checks[0].match.push("(?new:x)"); // like (?i:x) in Safari before version 26
+      return JSON.stringify(handbook);
+    }
+    return name !== "/page.js" ? data : `${data}
+      lookUp("CSRF token mismatch.", false).then(({ words, sure }) =>
+        fetch("/told", { method: "POST", body: JSON.stringify({ words, id: sure?.id }) }));`;
+  });
+  assert.deepEqual(page, { words: ["Found it:"], id: "errors/php/laravel/csrf-token-mismatch" });
+});
 
 test("the page checks the example", { skip }, async () => {
   const page = await visit("/check/?example", (name, data) => (name !== "/check/report.js" ? data : `${data}

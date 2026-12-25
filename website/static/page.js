@@ -52,13 +52,24 @@ choose(own);
 choose(location.hash.slice(1));
 addEventListener("hashchange", () => choose(location.hash.slice(1)));
 
+function canRead(pattern) {
+  try {
+    return Boolean(new RegExp(pattern.replace(/^\(\?i\)/, "")));
+  } catch {
+    return false;
+  }
+}
+
 // loadSearch gets all errors and security checks, the first time that somebody searches.
 let loading;
 function loadSearch() {
   loading ??= (async () => {
     const response = await fetch(new URL("search.json", import.meta.url));
     if (!response.ok) throw new Error(`status ${response.status}`);
-    const { errors, similar, similarInAll } = prepare(await response.json());
+    const handbook = await response.json();
+    // An older browser can't read every pattern. Without this, one of them would stop the whole search.
+    for (const entry of [...handbook.errors, ...handbook.checks]) entry.match = entry.match.filter(canRead);
+    const { errors, similar, similarInAll } = prepare(handbook);
     return {
       explain: (text) => explain(text, errors),
       // A few words can also be about security. An error message is only about an error.
