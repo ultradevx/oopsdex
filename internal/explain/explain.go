@@ -51,32 +51,12 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 
 // read also returns the text of the unknown lines, which is longer than what is shown.
 func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
-	found := map[*handbook.Entry]*Finding{}
+	f := finder{entries: entries, found: map[*handbook.Entry]*Finding{}}
 	var unknown []Unknown
 	var lines []string
 
 	err := logs.EachLine(r, func(number int, line []byte) {
-		known := false
-		for i := range entries {
-			e := &entries[i]
-			f := found[e]
-			if f != nil && f.LastLine == number {
-				known = true // another piece of a very long line
-				continue
-			}
-			start := e.Find(line)
-			if start < 0 {
-				continue
-			}
-			known = true
-			if f == nil {
-				found[e] = &Finding{Entry: e, Text: logs.Excerpt(line[start:]), FirstLine: number, LastLine: number, Count: 1}
-				continue
-			}
-			f.LastLine = number
-			f.Count++
-		}
-		if !known && len(found) == 0 && len(unknown) < maxUnknown && looksLikeError(line) {
+		if !f.line(number, line) && len(f.found) == 0 && len(unknown) < maxUnknown && looksLikeError(line) {
 			line = bytes.TrimSpace(line)
 			text := logs.Excerpt(line)
 			for _, u := range unknown {
@@ -92,21 +72,56 @@ func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 		return Report{}, nil, err
 	}
 
-	if len(found) == 0 {
+	if len(f.found) == 0 {
 		return Report{Unknown: unknown}, lines, nil
 	}
-	report := Report{}
-	for _, f := range found {
-		report.Findings = append(report.Findings, *f)
+	return Report{Findings: f.findings()}, nil, nil
+}
+
+// finder collects the known errors of a log, line by line.
+type finder struct {
+	entries []handbook.Entry
+	found   map[*handbook.Entry]*Finding
+}
+
+// line looks for every entry in one line. It reports whether there is a known error.
+func (f *finder) line(number int, line []byte) (known bool) {
+	for i := range f.entries {
+		e := &f.entries[i]
+		before := f.found[e]
+		if before != nil && before.LastLine == number {
+			known = true // another piece of a very long line
+			continue
+		}
+		start := e.Find(line)
+		if start < 0 {
+			continue
+		}
+		known = true
+		if before == nil {
+			f.found[e] = &Finding{Entry: e, Text: logs.Excerpt(line[start:]), FirstLine: number, LastLine: number, Count: 1}
+			continue
+		}
+		before.LastLine = number
+		before.Count++
 	}
-	sort.Slice(report.Findings, func(i, j int) bool {
-		a, b := report.Findings[i], report.Findings[j]
+	return known
+}
+
+// findings returns the known errors in the order they first appear.
+func (f *finder) findings() []Finding {
+	var list []Finding
+	for _, finding := range f.found {
+		list = append(list, *finding)
+	}
+	sort.Slice(list, func(i, j int) bool {
+		a, b := list[i], list[j]
 		if a.FirstLine != b.FirstLine {
 			return a.FirstLine < b.FirstLine
 		}
 		return a.Entry.ID < b.Entry.ID
 	})
-	return report, nil, nil
+	return list
 }
 
 var errorWords = [][]byte{

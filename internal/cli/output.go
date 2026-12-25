@@ -65,6 +65,16 @@ func printReport(w io.Writer, r explain.Report) {
 	fmt.Fprintln(w, "(Remove passwords, keys and personal data before you share an error.)")
 }
 
+// printFollowed explains an error the first time, and then only counts it.
+func printFollowed(w io.Writer, f explain.Finding) {
+	if f.Count > 1 {
+		fmt.Fprintf(w, "\n↻ Again: %s (seen on %s lines)\n", f.Entry.Title, thousands(f.Count))
+		return
+	}
+	fmt.Fprintf(w, "\n❌ %s\n   %s\n\n", f.Entry.Title, f.Text)
+	printBody(w, f.Entry)
+}
+
 func where(f explain.Finding) string {
 	if f.Count == 1 {
 		return "line " + thousands(f.FirstLine)

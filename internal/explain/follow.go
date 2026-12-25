@@ -1,0 +1,57 @@
+package explain
+
+import (
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/logs"
+)
+
+// quiet is how many times Follow waits before it reports the same error again. Otherwise
+// an error in every request would push the explanation off the screen.
+const quiet = 10
+
+// Follow looks for handbook entries in the lines that a program adds to a log. It calls
+// show at once for a new error, and later again when the same error came again. Then Count
+// is higher than 1. It ends when wait returns false, see logs.Follow.
+func Follow(path string, entries []handbook.Entry, wait func() bool, show func(Finding)) error {
+	type state struct {
+		shown  int  // the Count that show got
+		waited int  // since then
+		first  bool // since then, Follow didn't wait yet
+	}
+	f := finder{entries: entries, found: map[*handbook.Entry]*Finding{}}
+	states := map[*handbook.Entry]*state{}
+
+	repeats := func(waited int) {
+		for _, finding := range f.findings() {
+			s := states[finding.Entry]
+			if finding.Count > s.shown && s.waited >= waited {
+				show(finding)
+				*s = state{shown: finding.Count}
+			}
+		}
+	}
+	err := logs.Follow(path, func() bool {
+		for entry, s := range states {
+			if s.first {
+				// Apps often write the message of one error on several lines. They came
+				// together, so this isn't the same error again.
+				s.shown, s.first = f.found[entry].Count, false
+			}
+			s.waited++
+		}
+		repeats(quiet)
+		return wait()
+	}, func(number int, line []byte) {
+		if !f.line(number, line) || len(f.found) == len(states) {
+			return
+		}
+		for _, finding := range f.findings() {
+			if states[finding.Entry] == nil {
+				show(finding)
+				states[finding.Entry] = &state{shown: finding.Count, first: true}
+			}
+		}
+	})
+	repeats(0)
+	return err
+}

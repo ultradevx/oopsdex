@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -36,6 +37,8 @@ Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   <command> 2>&1 | oopsdex explain explain what a command prints
+  oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
+                                   explain each one once. Ctrl+C ends it
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -89,6 +92,7 @@ type App struct {
 	Releases   string           // the address that leads to the newest release
 	Advisories packages.Sources // who knows the security problems of packages
 	News       string           // the address of the news about versions
+	Wait       func() bool      // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
@@ -166,7 +170,11 @@ func (a App) Run(args []string) int {
 		var code int
 		switch cmd {
 		case "explain":
-			code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
+			if slices.Contains(args, "--follow") {
+				code, err = runFollow(args, entries, a.Wait, stdout, stderr)
+			} else {
+				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
+			}
 		case "check":
 			code, err = runCheck(args, checks, a.News, stdout)
 		case "watch":
@@ -285,6 +293,61 @@ func runExplain(args []string, entries []handbook.Entry, ageHint string, stdin i
 	return code, nil
 }
 
+// runFollow explains the errors that an app adds to its log, until the user stops it.
+func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout, stderr io.Writer) (int, error) {
+	var files []string
+	for _, a := range args {
+		switch {
+		case a == "--follow":
+		case a == "--json":
+			return 0, errors.New("--follow can't print JSON, because it has no end. Use one of the two")
+		case strings.HasPrefix(a, "-") && a != "-":
+			return 0, fmt.Errorf("unknown option %s", a)
+		default:
+			files = append(files, a)
+		}
+	}
+	if len(files) != 1 || files[0] == "-" {
+		return 0, errors.New("--follow needs one log file, like: oopsdex explain --follow storage/logs/laravel.log")
+	}
+	file := files[0]
+	info, err := os.Stat(file)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		fmt.Fprintf(stderr, "There is no file called %q yet. Oopsdex waits for it, and explains the errors in it. Ctrl+C ends it.\n", file)
+	case err != nil:
+		return 0, err
+	case info.IsDir():
+		return 0, isFolder(file)
+	default:
+		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", file)
+	}
+
+	if wait == nil {
+		stop := make(chan os.Signal, 1)
+		signal.Notify(stop, os.Interrupt)
+		defer signal.Stop(stop)
+		wait = func() bool {
+			select {
+			case <-stop:
+				return false
+			case <-time.After(500 * time.Millisecond):
+				return true
+			}
+		}
+	}
+	code := exitNothing
+	err = explain.Follow(file, entries, wait, func(f explain.Finding) {
+		code = exitOK
+		printFollowed(stdout, f)
+	})
+	return code, err
+}
+
+func isFolder(name string) error {
+	return fmt.Errorf("%s is a folder. Give a log file, like %s", name, filepath.Join(name, "error.log"))
+}
+
 // source is one thing the user asked to explain. The name is empty when it
 // isn't a file.
 type source struct {
@@ -316,7 +379,7 @@ func explainInput(in string, only bool, entries []handbook.Entry, stdin io.Reade
 	}
 	defer f.Close()
 	if info, err := f.Stat(); err == nil && info.IsDir() {
-		return source{}, fmt.Errorf("%s is a folder. Give a log file, like %s", in, filepath.Join(in, "error.log"))
+		return source{}, isFolder(in)
 	}
 	report, err := explain.Log(f, entries)
 	if errors.Is(err, logs.ErrDamaged) {

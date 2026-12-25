@@ -28,7 +28,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `main.go` | Starts the program and builds the handbook into it |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
-| `internal/logs/` | Reads logs of any size and encoding |
+| `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
@@ -82,6 +82,20 @@ project → logs
 5. **No empty folders.** A folder is added together with the first thing in it.
 6. **Few dependencies.** Today there is one: `golang.org/x/term` from the Go team, which
    reads single keys on every system. A new one needs a good reason in its pull request.
+
+## How `oopsdex explain --follow` works
+
+It looks at the size of the log twice a second, and reads what is new:
+
+- `follow.go` in `internal/logs` starts at the end of the log and waits for more. It also goes
+  on if the log is emptied or replaced by a new one, as many tools do once a day.
+- `follow.go` in `internal/explain` decides what to show: a new error at once, and the same
+  one again at most every five seconds, only as a number.
+
+The log is only open for a moment each time, because on Windows an app can't rename its log
+while another program has it open. So the last lines before a log is replaced can be missed,
+if they came less than half a second before. The tests pass in a function that waits, and do
+the next step of the app in it. So they never wait for real time.
 
 ## How `oopsdex check` works
 
