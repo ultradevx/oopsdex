@@ -70,6 +70,8 @@ oopsdex dashboard --app 8000                 # also the requests to your app on 
 
 oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
+oopsdex list --json                          # array of id, title and kind (error, security or service)
+oopsdex list php --json                      # the same fields for one stack
 oopsdex show missing-app-key                 # one entry
 
 oopsdex update                               # is there a newer version? (needs internet)
