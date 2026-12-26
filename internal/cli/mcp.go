@@ -50,7 +50,7 @@ func runMCP(args []string, version string, entries []handbook.Entry, checks []ha
 		return 0, fmt.Errorf("mcp reads the files of one project, and this is %s. Give the folder of a project: oopsdex mcp path/to/project", root)
 	}
 	if f, ok := stdin.(*os.File); ok && isTerminal(f) {
-		fmt.Fprintln(stderr, "This is for AI tools like Claude Code, Cursor or VS Code. Add it to their settings, the README says how. Ctrl+C ends it.")
+		fmt.Fprintln(stderr, "This is for AI tools like Claude Code, Codex, Cursor or VS Code. Add it to their settings, the README says how. Ctrl+C ends it.")
 	}
 	t := mcpTools{root: root, entries: entries, checks: checks, services: services}
 	server := mcp.Server{Name: "oopsdex", Version: version, Instructions: mcpInstructions, Tools: t.list()}

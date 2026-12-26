@@ -370,7 +370,7 @@ straight to another address, like an API on another port, don't appear.
 
 ## In your AI tools (MCP)
 
-AI tools like Claude Code, Cursor and VS Code can use the handbook directly, through the
+AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
 looks up the tested fix instead of guessing. `oopsdex mcp` gives them four tools:
 
@@ -402,6 +402,18 @@ claude mcp add oopsdex -- oopsdex mcp
 { "servers": { "oopsdex": { "type": "stdio", "command": "oopsdex", "args": ["mcp", "${workspaceFolder}"] } } }
 ```
 
+**Codex:**
+
+```sh
+codex mcp add oopsdex -- oopsdex mcp
+```
+
+**Gemini CLI**, in the folder of your project. Gemini only uses it in folders that you trust:
+
+```sh
+gemini mcp add oopsdex oopsdex mcp
+```
+
 **Claude Desktop:** download [oopsdex.mcpb](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex.mcpb)
 and open it. Claude Desktop installs it and asks for the folder of your project. You don't
 need to install Oopsdex for this. Or add it to `claude_desktop_config.json` yourself, with the
@@ -425,7 +437,9 @@ under Settings → Connectors → Add custom connector, or in ChatGPT:
 https://oopsie.oopsdex.workers.dev/mcp
 ```
 
-In Claude Code: `claude mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`. The online version has
+In Claude Code: `claude mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`.
+In Codex: `codex mcp add oopsdex --url https://oopsie.oopsdex.workers.dev/mcp`. In Gemini CLI:
+`gemini mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`. The online version has
 `explain_error`, `search_handbook`, `get_entry` and `check_code`, which checks a piece of code that
 you give it. It can't read your files, so it has no `check_project`. What you send goes to our
 server on Cloudflare, which saves nothing: see [privacy](https://ultradevx.github.io/oopsdex/privacy/).
@@ -503,7 +517,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Flask, Go, Rust, and Git, which prove the handbook with real errors and real attacks
 - [x] A GitHub Action that shows the results of `oopsdex check` in every pull request
 - [x] Seven skills for Claude Code
-- [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor and VS Code
+- [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
 - [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour
