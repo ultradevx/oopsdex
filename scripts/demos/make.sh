@@ -12,7 +12,7 @@ mkdir "$work/run" "$work/frames"
 python3 "$here/record.py" "$work/oopsdex" "$work/run"
 node "$here/shoot.js" "$work/run/scenes.json" "$work/frames"
 
-for name in follow check; do
+for name in run follow check; do
   frames="$work/frames/$name/%04d.png"
   ffmpeg -v error -y -framerate 15 -i "$frames" -c:v libx264 -pix_fmt yuv420p -crf 24 -preset slow \
     -movflags +faststart -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" "$repo/website/static/demos/$name.mp4"

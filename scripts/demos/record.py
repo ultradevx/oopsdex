@@ -21,7 +21,23 @@ out = run("explain", "SQLSTATE[HY000] [2002] Connection refused")
 scenes["explain"] = dict(caption="Paste an error. Get the cause and the fix.", cmd=cmd,
                          paste=[cmd.index('"'), len(cmd) - 1], out=[[0.25, line] for line in out], hold=6.5)
 
-# 2. Check a small project with one unsafe line.
+# 2. Run a build that fails, because a package isn't installed. npm and Node.js print their
+# real output, with the real timing. Only the folder is shortened, so it doesn't show where
+# the demo was made.
+os.makedirs("shop/scripts")
+with open("shop/package.json", "w") as f:
+    f.write('{ "name": "shop", "version": "1.0.0", "private": true, "scripts": { "build": "node scripts/build.js" } }\n')
+with open("shop/scripts/build.js", "w") as f:
+    f.write('const esbuild = require("esbuild");\n\nesbuild.buildSync({ entryPoints: ["src/app.js"], bundle: true, outdir: "dist" });\n')
+start, lines = time.time(), []
+p = subprocess.Popen([oopsdex, "run", "--", "npm", "run", "build"], cwd="shop", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+for line in iter(p.stdout.readline, b""):
+    lines.append([round(time.time() - start, 2), line.decode().rstrip("\n").replace(os.path.join(work, "shop"), "/home/you/shop")])
+p.wait(30)
+scenes["run"] = dict(caption="Put it before a command. If it fails, you see why.", cmd="oopsdex run -- npm run build",
+                     out=lines, rows=23, hold=7.0, timed=True)  # the real timing, like follow
+
+# 3. Check a small project with one unsafe line.
 os.makedirs("shop/src")
 with open("shop/src/orders.js", "w") as f:
     f.write("""import express from 'express';
@@ -35,7 +51,7 @@ app.get('/orders', async (req, res) => {
 scenes["check"] = dict(caption="Check your code for security problems before you ship it.", cmd="oopsdex check shop/",
                        out=[[0.35, line] for line in run("check", "shop")], hold=6.5)
 
-# 3. Follow the log of a Laravel app while it writes new lines. The times are the real ones.
+# 4. Follow the log of a Laravel app while it writes new lines. The times are the real ones.
 log = "storage/logs/laravel.log"
 os.makedirs(os.path.dirname(log))
 open(log, "w").close()
