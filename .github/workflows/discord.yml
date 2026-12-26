@@ -31,7 +31,7 @@ jobs:
       DISCORD_GITHUB: ${{ secrets.DISCORD_GITHUB }}
       DISCORD_VERSIONS: ${{ secrets.DISCORD_VERSIONS }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Post the beginner task of the week
         if: github.event_name == 'schedule'
         run: ./scripts/discord.sh task
