@@ -1,9 +1,9 @@
 {
   "name": "oopsdex",
-  "description": "Explains errors, finds security problems in your code, and helps you share what you solved.",
+  "description": "Explains errors, fixes failing builds and CI runs, finds security problems in your code and in your changes, and helps you share what you solved.",
   "author": { "name": "The Oopsdex contributors" },
   "homepage": "https://github.com/ultradevx/oopsdex",
   "repository": "https://github.com/ultradevx/oopsdex",
   "license": "MIT",
-  "keywords": ["errors", "debugging", "security", "laravel", "django", "node", "go", "rust"]
+  "keywords": ["errors", "debugging", "security", "ci", "github-actions", "laravel", "django", "node", "go", "rust"]
 }

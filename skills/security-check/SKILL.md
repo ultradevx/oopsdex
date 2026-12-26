@@ -9,10 +9,12 @@ description: Finds possible security problems in a project's code with Oopsdex, 
 
 Use the first way that works:
 
-1. `oopsdex check --json <folder>`. If it says "Unknown command", it is too old.
-2. With Go installed:
+1. If the Oopsdex MCP tools are connected, call `check_project`, with `path` for a folder of
+   the project. Its results have the same fields as `--json` below.
+2. `oopsdex check --json <folder>`. If it says "Unknown command", it is too old.
+3. With Go installed:
    `go run -C "${CLAUDE_PLUGIN_ROOT}" . check --json <absolute path of the folder>`
-3. Read the files for the project's languages in
+4. Read the files for the project's languages in
    `${CLAUDE_PLUGIN_ROOT}/handbook/security/`, and search the code for each `match`.
 
 Exit code 1 means that it found something. It isn't a failure. Don't install Oopsdex
