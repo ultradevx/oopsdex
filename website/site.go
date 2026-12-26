@@ -264,6 +264,8 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
 		add("check/index.html", "check.html", page{Path: "check/", Title: "Check your project for security problems", Policy: checkPolicy,
 			Description: "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device."}),
+		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy",
+			Description: "What Oopsdex knows about you: almost nothing. What the website, the program, the online MCP server and our Discord bot do with what you send."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)

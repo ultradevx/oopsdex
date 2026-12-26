@@ -324,6 +324,7 @@ footer p { margin: 6px 0; }
 @media (max-width: 860px) {
   .text, #report .text { grid-template-columns: minmax(0, 1fr); }
   #report .text { gap: 20px; }
+  .privacy aside { order: -1; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   /* The frameworks of a language are one row to swipe, so the first errors are in sight. */
   .parts { flex-wrap: nowrap; margin-inline: calc(-1 * max(20px, 4vw)); margin-bottom: 26px; padding-inline: max(20px, 4vw); overflow-x: auto; scrollbar-width: none; }
   .parts a { flex: none; min-height: 44px; padding: 0 14px; font-size: 16px; }
