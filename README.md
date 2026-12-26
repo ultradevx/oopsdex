@@ -53,6 +53,7 @@ oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 oopsdex run --json -- npm run build          # the same, with the explanation as JSON
+oopsdex run --log storage/logs/laravel.log -- php artisan migrate   # errors that go to a log
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
@@ -148,6 +149,14 @@ $ oopsdex explain storage/logs/laravel.log
   With `--json`, the explanation has the same fields as `explain --json`. It goes to standard
   error, on a new line after whatever the command wrote there, so the command's standard output
   stays as it is. An unknown error gives `[]`.
+
+  Some commands write the real error to a log, like many Laravel commands. With
+  `--log <file>`, Oopsdex also explains the errors that the command added to that log while it
+  ran, not the old ones. The log doesn't need to exist yet:
+  ```sh
+  oopsdex run --log storage/logs/laravel.log -- php artisan migrate
+  ```
+  With `--json`, the errors from the log have its name in `file`.
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so

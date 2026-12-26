@@ -100,6 +100,9 @@ while another program has it open. So the last lines before a log is replaced ca
 if they came less than half a second before. The tests pass in a function that waits, and do
 the next step of the app in it. So they never wait for real time.
 
+`oopsdex run --log <file>` reads the log in the same way while the command runs. It starts
+where the log ended before the command, and says what it found only if the command fails.
+
 ## How `oopsdex check` works
 
 It reads a project's own code line by line and tries the checks for that kind of

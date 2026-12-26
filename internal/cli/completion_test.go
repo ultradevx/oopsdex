@@ -20,6 +20,7 @@ func TestComplete(t *testing.T) {
 		{"explain --", "--follow --help --json"},
 		{"pack", "packages"},
 		{"run --j", "--json"},
+		{"run --l", "--log"},
 		{"run --json -- npm --", ""},
 		{"packages --", "--help --json"},
 		{"dashboard --a", "--app"},
