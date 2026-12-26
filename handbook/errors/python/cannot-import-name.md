@@ -1,6 +1,6 @@
 ---
 title: This Python module doesn't have the name that you import
-match: 'ImportError: cannot import name ''[^'']+'' from '''
+match: 'ImportError: cannot import name ''[^'']+'' from ''[^'']+''(?:$|[^ ]| [^(]| \([^c]| \(c[^o])'
 example:
   - 'ImportError: cannot import name ''Mapping'' from ''collections'' (/usr/lib/python3.12/collections/__init__.py)'
   - 'ImportError: cannot import name ''Markup'' from ''flask'' (/app/.venv/lib/python3.12/site-packages/flask/__init__.py)'

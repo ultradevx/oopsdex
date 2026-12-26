@@ -1,6 +1,6 @@
 ---
 title: This Python module doesn't have what you use from it
-match: 'AttributeError: module ''[^'']+'' has no attribute '''
+match: 'AttributeError: module ''[^'']+'' has no attribute ''[^'']+''(?:$|[^ ]| [^(]| \([^c]| \(c[^o])'
 example:
   - 'AttributeError: module ''random'' has no attribute ''randint'''
   - 'AttributeError: module ''numpy'' has no attribute ''float''.'
