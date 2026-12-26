@@ -8,6 +8,7 @@ setup() {
   npm pkg set type=module scripts.start='node server.js' scripts.build='webpack --mode=production'
   npm install express react react-dom @electric-sql/pglite
   npm install --save-dev webpack webpack-cli esbuild
+  npm install --save-dev z3-solver # for the attack in security-predictable-token
   write server.js <<'E'
   import express from 'express';
 
@@ -31,7 +32,7 @@ versions() {
   echo "Node.js $(node --version | tr -d v)"
   echo "npm $(npm --version)"
   local package
-  for package in express react react-dom @electric-sql/pglite webpack; do
+  for package in express react react-dom @electric-sql/pglite webpack z3-solver; do
     echo "$package $(node -p 'JSON.parse(fs.readFileSync(`node_modules/${process.argv[1]}/package.json`)).version' "$package")"
   done
 }
