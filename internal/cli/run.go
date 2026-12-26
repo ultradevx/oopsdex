@@ -17,15 +17,12 @@ import (
 // runRun starts a command like a shell would, and explains the known errors in its output
 // when it fails. The command's output stays as it is, and its exit code becomes ours, so
 // scripts and CI still notice the failure. Nothing is sent anywhere.
+// With --json, the explanation is JSON, on standard error like the text.
 func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
-	i := slices.Index(args, "--")
-	switch {
-	case i > 0:
-		return 0, fmt.Errorf(`run has no options, write the command after "--", like: oopsdex run -- npm run build`)
-	case i < 0 || i == len(args)-1:
-		return 0, errors.New(`write the command after "--", like: oopsdex run -- npm run build`)
+	asJSON, command, err := runArguments(args)
+	if err != nil {
+		return 0, err
 	}
-	command := args[i+1:]
 	cmd := exec.Command(command[0], command[1:]...)
 	if cmd.Err != nil {
 		return 0, fmt.Errorf("can't start %q: %w", command[0], cmd.Err)
@@ -51,7 +48,7 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 	signal.Notify(stop, os.Interrupt)
 	defer signal.Stop(stop)
 
-	err := cmd.Run()
+	err = cmd.Run()
 	write.Close()
 	report := <-result
 	var exit *exec.ExitError
@@ -60,6 +57,10 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 		return 130, nil // what shells use after Ctrl+C
 	case errors.As(err, &exit):
 		code := max(exit.ExitCode(), 1) // -1 if a signal ended it
+		if asJSON {
+			fmt.Fprintln(stderr) // so that the JSON starts on its own line, whatever the command printed
+			return code, printJSON(stderr, []source{{report: report}})
+		}
 		fmt.Fprintf(stderr, "\noopsdex: %q failed with exit code %d.\n\n", strings.Join(command, " "), code)
 		printReportIn(stderr, report, false)
 		return code, nil
@@ -67,6 +68,21 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 		return 0, fmt.Errorf("can't start %q: %w", command[0], err)
 	}
 	return exitOK, nil
+}
+
+// runArguments splits the words after "run" into its options and the command after "--".
+func runArguments(args []string) (asJSON bool, command []string, err error) {
+	i := slices.Index(args, "--")
+	if i < 0 || i == len(args)-1 {
+		return false, nil, errors.New(`write the command after "--", like: oopsdex run -- npm run build`)
+	}
+	for _, a := range args[:i] {
+		if a != "--json" {
+			return false, nil, fmt.Errorf(`run has no option %q. It has --json, and the command goes after "--"`, a)
+		}
+		asJSON = true
+	}
+	return asJSON, args[i+1:], nil
 }
 
 // runEnv keeps the command's output as it would be without Oopsdex. Many tools turn off

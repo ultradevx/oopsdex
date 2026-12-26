@@ -39,7 +39,8 @@ Usage:
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
-  oopsdex run -- <command>         run a command as usual, and explain its errors if it fails,
+  oopsdex run [--json] -- <command>
+                                   run a command as usual, and explain its errors if it fails,
                                    like: oopsdex run -- npm run build
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
@@ -68,7 +69,8 @@ Outage check (needs internet):
 
 Options:
   --json                           print the result of explain, check, watch, packages,
-                                   list or show as JSON
+                                   list or show as JSON. run prints it to standard error,
+                                   after the output of the command, and only if that fails
   --version, --help
 
 Exit codes:
