@@ -8,6 +8,7 @@ on:
 
 permissions:
   issues: write
+  pull-requests: write # a pull request is edited like a task, but needs this too
 
 concurrency: clean-tasks
 
