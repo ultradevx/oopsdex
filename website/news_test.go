@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"encoding/xml"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -11,8 +13,11 @@ import (
 
 func TestNews(t *testing.T) {
 	s, files := buildSite(t)
-	if page := string(files["news/index.html"]); !strings.Contains(page, "no news here") || files["news.json"] != nil {
+	if page := string(files["news/index.html"]); !strings.Contains(page, "no news here") || files["news.json"] != nil || files["news/feed.xml"] != nil {
 		t.Error("without -online, the page must say that it has no news")
+	}
+	if strings.Contains(string(files["index.html"]), "atom+xml") || strings.Contains(string(files["news/index.html"]), "atom+xml") {
+		t.Error("without -online, no page may link to the feed")
 	}
 
 	problem := func(id, product, day, severity, title string, affected ...news.Range) news.Problem {
@@ -71,8 +76,74 @@ func TestNews(t *testing.T) {
 		}
 	}
 
+	if !strings.Contains(string(files["news/index.html"]), `<link rel="alternate" type="application/atom+xml"`) {
+		t.Error("the news page doesn't link to its feed")
+	}
+	if strings.Contains(string(files["index.html"]), "atom+xml") {
+		t.Error("only the news page links to the feed")
+	}
+	feed := readFeed(t, files["news/feed.xml"])
+	checkFeed(t, feed)
+	if feed.Entries[0].Title != "Redis: no fix" {
+		t.Errorf("the newest entry of the feed is %q", feed.Entries[0].Title)
+	}
+
 	var saved news.News
 	if err := json.Unmarshal(files["news.json"], &saved); err != nil || len(saved.Problems) != len(s.News.Problems) || !saved.Checked.Equal(s.News.Checked) {
 		t.Errorf("news.json isn't complete: %v", err)
+	}
+
+	// Many more problems: the feed has only its newest feedLength entries.
+	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	for i := range 40 {
+		s.News.Problems = append(s.News.Problems, problem(fmt.Sprintf("2%04d", i), "PHP", day.AddDate(0, 0, i).Format(time.DateOnly), "low", "small", before("8.5.14")))
+	}
+	more, err := s.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := readFeed(t, more["news/feed.xml"])
+	checkFeed(t, long)
+	if len(long.Entries) != 30 {
+		t.Errorf("the feed has %d entries, want 30", len(long.Entries))
+	}
+}
+
+// testFeed is the Atom feed as the test reads it.
+type testFeed struct {
+	Updated string `xml:"updated"`
+	Entries []struct {
+		Title   string `xml:"title"`
+		ID      string `xml:"id"`
+		Updated string `xml:"updated"`
+	} `xml:"entry"`
+}
+
+// readFeed reads an Atom feed and fails the test if it has no entries.
+func readFeed(t *testing.T, data []byte) testFeed {
+	t.Helper()
+	var feed testFeed
+	if err := xml.Unmarshal(data, &feed); err != nil || len(feed.Entries) == 0 {
+		t.Fatalf("news/feed.xml isn't an Atom feed with entries: %v", err)
+	}
+	return feed
+}
+
+// checkFeed checks the times, the ids, the order (newest first) and the number of entries.
+func checkFeed(t *testing.T, feed testFeed) {
+	t.Helper()
+	if _, err := time.Parse(time.RFC3339, feed.Updated); err != nil {
+		t.Errorf("the feed has no valid updated time: %v", err)
+	}
+	var previous time.Time
+	for i, e := range feed.Entries {
+		updated, err := time.Parse(time.RFC3339, e.Updated)
+		if err != nil || e.ID == "" || e.Title == "" {
+			t.Errorf("entry %d (%q) has no id, title or valid updated time: %v", i, e.Title, err)
+		}
+		if i > 0 && updated.After(previous) {
+			t.Errorf("entry %d (%q) is newer than the entry before it: the feed must be newest first", i, e.Title)
+		}
+		previous = updated
 	}
 }
