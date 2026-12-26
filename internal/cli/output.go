@@ -132,9 +132,17 @@ type jsonFinding struct {
 	Cause     string   `json:"cause"`
 	Fix       string   `json:"fix"`
 	Links     []string `json:"links,omitempty"`
+	Page      string   `json:"page,omitempty"` // only in the MCP tools
 }
 
 func printJSON(w io.Writer, sources []source) error {
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(findingsJSON(sources))
+}
+
+func findingsJSON(sources []source) []jsonFinding {
 	list := []jsonFinding{} // so that nothing found prints [], not null
 	for _, s := range sources {
 		for _, f := range s.report.Findings {
@@ -145,10 +153,7 @@ func printJSON(w io.Writer, sources []source) error {
 			})
 		}
 	}
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(list)
+	return list
 }
 
 // jsonShow is the --json format of show: one handbook entry. Kind says which

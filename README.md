@@ -366,6 +366,50 @@ app answered, laid out to be read:
 Scripts, styles and images are left out unless they fail. Requests that a page sends
 straight to another address, like an API on another port, don't appear.
 
+## In your AI tools (MCP)
+
+AI tools like Claude Code, Cursor and VS Code can use the handbook directly, through the
+[Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
+looks up the tested fix instead of guessing. `oopsdex mcp` gives them four tools:
+
+| Tool | What it does |
+| --- | --- |
+| `explain_error` | Explains an error message, the output of a command, or a log file of the project |
+| `search_handbook` | Finds entries with a few words, like "laravel csrf" |
+| `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
+| `check_project` | Finds possible security problems in the code, with file, line, risk and fix |
+
+All four only read, use no internet, and only read files in the folder of the project.
+Install Oopsdex first, then add it to your AI tool:
+
+**Claude Code**, in the folder of your project:
+
+```sh
+claude mcp add oopsdex -- oopsdex mcp
+```
+
+**Cursor**, in `.cursor/mcp.json` of your project:
+
+```json
+{ "mcpServers": { "oopsdex": { "command": "oopsdex", "args": ["mcp", "${workspaceFolder}"] } } }
+```
+
+**VS Code**, in `.vscode/mcp.json` of your project:
+
+```json
+{ "servers": { "oopsdex": { "type": "stdio", "command": "oopsdex", "args": ["mcp", "${workspaceFolder}"] } } }
+```
+
+**Claude Desktop**, in its `claude_desktop_config.json`. It has no project, so give the folder:
+
+```json
+{ "mcpServers": { "oopsdex": { "command": "oopsdex", "args": ["mcp", "/path/to/your/project"] } } }
+```
+
+If the AI tool can't find `oopsdex`, write its whole path in `command`, like
+`/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
+its AI model.
+
 ## Skills for Claude Code
 
 If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
@@ -431,6 +475,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Flask, Go, Rust, and Git, which prove the handbook with real errors and real attacks
 - [x] A GitHub Action that shows the results of `oopsdex check` in every pull request
 - [x] Four skills for Claude Code
+- [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor and VS Code
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
 - [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour

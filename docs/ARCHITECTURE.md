@@ -37,6 +37,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/versions/` | Finds out which versions of languages and databases a project uses |
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
+| `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
@@ -54,6 +55,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ watch     → handbook, project
            ├→ packages  → project
            ├→ versions  → project
+           ├→ mcp
            ├→ news
            ├→ outage    → project
            └→ update
@@ -132,6 +134,22 @@ It runs in other people's projects, on code that strangers send. So three rules 
   GitHub.
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
+
+## How `oopsdex mcp` works
+
+AI tools like Claude Code start `oopsdex mcp` and send it one JSON message per line on its
+standard input. `internal/mcp` answers them. It knows nothing about the handbook, only the
+protocol, and has no dependencies.
+
+- **Two kinds of clients.** Since protocol version 2026-07-28, each request names its version in
+  `_meta`, and there is no handshake. Older clients start with `initialize`. The server answers
+  both.
+- **The tools are in `internal/cli/mcp.go`.** They print the same text as the commands, with
+  the same functions, and add the same fields as `--json`. So an answer in an AI tool and in
+  the terminal is always the same.
+- **They only read, and only in one folder:** the one that `oopsdex mcp` gets, or the one where
+  it starts. A path outside it, also through a link, is refused. It doesn't start in `/` or in
+  the home folder, because then the AI could read every file of the computer.
 
 ## How `oopsdex packages` works
 

@@ -1,0 +1,159 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// repo is the main folder of Oopsdex. The tests below change the current folder.
+var repo, _ = filepath.Abs("../..")
+
+// callTool runs "oopsdex mcp" in folder, like an AI tool does, and calls one tool.
+func callTool(t *testing.T, folder, tool string, arguments any) (text string, structured map[string]any, isError bool) {
+	t.Helper()
+	t.Chdir(folder)
+	args, _ := json.Marshal(arguments)
+	in := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}` + "\n" +
+		fmt.Sprintf(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":%q,"arguments":%s}}`, tool, args) + "\n"
+	var out, errOut bytes.Buffer
+	app := App{Handbook: os.DirFS(repo), Stdin: strings.NewReader(in), Stdout: &out, Stderr: &errOut}
+	if code := app.Run([]string{"mcp"}); code != exitOK {
+		t.Fatalf("exit code %d: %s", code, errOut.String())
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	var answer struct {
+		Result struct {
+			Content    []struct{ Text string }
+			Structured map[string]any `json:"structuredContent"`
+			IsError    bool
+		}
+		Error any
+	}
+	if len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || answer.Error != nil {
+		t.Fatalf("not the answer of a tool:\n%s", out.String())
+	}
+	return answer.Result.Content[0].Text, answer.Result.Structured, answer.Result.IsError
+}
+
+func TestMCPExplain(t *testing.T) {
+	dir := t.TempDir()
+	text, data, failed := callTool(t, dir, "explain_error", map[string]string{"text": "npm error code ERESOLVE\nnpm error ERESOLVE unable to resolve dependency tree"})
+	findings, _ := data["findings"].([]any)
+	if failed || data["found"] != true || len(findings) != 1 || !strings.Contains(text, "❌ npm packages need different versions") {
+		t.Fatalf("explain_error didn't find ERESOLVE:\n%s\n%v", text, data)
+	}
+	first := findings[0].(map[string]any)
+	if first["id"] != "js/npm/eresolve" || first["page"] != website+"errors/js/npm/eresolve/" || first["fix"] == "" {
+		t.Errorf("the finding needs the ID, the fix and the page: %v", first)
+	}
+
+	// A log in the project
+	os.MkdirAll(filepath.Join(dir, "storage", "logs"), 0o755)
+	os.WriteFile(filepath.Join(dir, "storage", "logs", "laravel.log"), []byte("[2026-12-26 11:04:05] local.ERROR: SQLSTATE[HY000] [2002] Connection refused\n"), 0o644)
+	text, data, failed = callTool(t, dir, "explain_error", map[string]string{"file": "storage/logs/laravel.log"})
+	if failed || data["found"] != true || !strings.Contains(text, "Laravel can't reach the database server") {
+		t.Errorf("explain_error didn't read the log:\n%s", text)
+	}
+
+	// Nothing known: a clear answer, not a guess
+	text, data, failed = callTool(t, dir, "explain_error", map[string]string{"text": "Error: the flux capacitor is out of plutonium"})
+	if failed || data["found"] != false || strings.Contains(text, "❌") {
+		t.Errorf("an unknown error must say so:\n%s\n%v", text, data)
+	}
+}
+
+func TestMCPOnlyReadsTheProject(t *testing.T) {
+	parent := t.TempDir()
+	project := filepath.Join(parent, "shop")
+	os.Mkdir(project, 0o755)
+	os.WriteFile(filepath.Join(parent, "secret.log"), []byte("npm error code ERESOLVE\n"), 0o644)
+	os.Symlink(filepath.Join(parent, "secret.log"), filepath.Join(project, "link.log"))
+	for _, file := range []string{"../secret.log", filepath.Join(parent, "secret.log"), "link.log"} {
+		text, _, failed := callTool(t, project, "explain_error", map[string]string{"file": file})
+		if !failed || !strings.Contains(text, "only reads files in") {
+			t.Errorf("%s is outside the project, so the tool must refuse it: %s", file, text)
+		}
+	}
+	text, _, failed := callTool(t, project, "check_project", map[string]string{"path": ".."})
+	if !failed || !strings.Contains(text, "only reads files in") {
+		t.Errorf("check_project must not read the folder above: %s", text)
+	}
+}
+
+func TestMCPSearchAndGet(t *testing.T) {
+	dir := t.TempDir()
+	text, data, failed := callTool(t, dir, "search_handbook", map[string]string{"query": "laravel csrf"})
+	results, _ := data["results"].([]any)
+	if failed || len(results) == 0 || results[0].(map[string]any)["id"] != "php/laravel/csrf-token-mismatch" {
+		t.Fatalf("search_handbook didn't find the CSRF error first:\n%s", text)
+	}
+	text, data, failed = callTool(t, dir, "search_handbook", map[string]string{"query": "sql injection"})
+	if failed || !strings.Contains(text, "(security)") {
+		t.Errorf("search_handbook must find security checks too:\n%s", text)
+	}
+
+	text, data, failed = callTool(t, dir, "get_entry", map[string]string{"id": "csrf-token-mismatch"})
+	if failed || data["kind"] != "error" || data["fix"] == "" || data["page"] != website+"errors/php/laravel/csrf-token-mismatch/" || !strings.Contains(text, "Fix:") {
+		t.Errorf("get_entry: %s\n%v", text, data)
+	}
+	text, _, failed = callTool(t, dir, "get_entry", map[string]string{"id": "nope-nope"})
+	if !failed || !strings.Contains(text, "search_handbook") {
+		t.Errorf("an unknown ID must point to search_handbook: %s", text)
+	}
+}
+
+func TestMCPCheck(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "orders.js"), []byte("db.query(\"SELECT * FROM orders WHERE id=\" + req.query.id);\n"), 0o644)
+	text, data, failed := callTool(t, dir, "check_project", map[string]any{})
+	problems, _ := data["problems"].([]any)
+	if failed || len(problems) != 1 || !strings.Contains(text, "SQL query") {
+		t.Fatalf("check_project didn't find the SQL injection:\n%s\n%v", text, data)
+	}
+	if p := problems[0].(map[string]any); p["file"] != "orders.js" || p["line"] != float64(1) || p["page"] == nil {
+		t.Errorf("a problem needs the file, the line and the page: %v", p)
+	}
+
+	empty := t.TempDir()
+	if text, _, failed := callTool(t, empty, "check_project", map[string]any{}); !failed || !strings.Contains(text, "no code") {
+		t.Errorf("an empty folder must not look like secure code: %s", text)
+	}
+}
+
+func TestMCPWrongArguments(t *testing.T) {
+	dir := t.TempDir()
+	for tool, args := range map[string]any{
+		"explain_error":   map[string]string{},
+		"search_handbook": map[string]string{"query": " "},
+		"get_entry":       map[string]string{"id": ""},
+		"check_project":   map[string]string{"folder": "."}, // the argument is called path
+	} {
+		if text, _, failed := callTool(t, dir, tool, args); !failed || text == "" {
+			t.Errorf("%s with %v must say what is wrong: %s", tool, args, text)
+		}
+	}
+	for _, args := range [][]string{{"mcp", dir, dir}, {"mcp", "/"}, {"mcp", filepath.Join(dir, "nope")}} {
+		var out, errOut bytes.Buffer
+		app := App{Handbook: os.DirFS(repo), Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}
+		if code := app.Run(args); code != exitFailure || errOut.Len() == 0 {
+			t.Errorf("%v must fail with a message, but exited with %d: %s", args, code, errOut.String())
+		}
+	}
+}
+
+func TestMCPFolder(t *testing.T) {
+	project := t.TempDir()
+	os.WriteFile(filepath.Join(project, "app.log"), []byte("npm error code ERESOLVE\n"), 0o644)
+	t.Chdir(t.TempDir()) // started somewhere else, with the folder of the project
+	in := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"explain_error","arguments":{"file":"app.log"}}}` + "\n"
+	var out, errOut bytes.Buffer
+	app := App{Handbook: os.DirFS(repo), Stdin: strings.NewReader(in), Stdout: &out, Stderr: &errOut}
+	if code := app.Run([]string{"mcp", project}); code != exitOK || !strings.Contains(out.String(), "npm packages need different versions") {
+		t.Errorf("mcp must read the files of the folder that it gets (%d): %s%s", code, out.String(), errOut.String())
+	}
+}
