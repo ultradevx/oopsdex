@@ -1,7 +1,12 @@
 ---
 title: A selected column is not part of GROUP BY (MySQL 1055)
-match: 'ERROR 1055 \(42000\)'
-example: 'ERROR 1055 (42000) at line 1: ''shop.orders.id'' isn''t in GROUP BY'
+match:
+  - 'ERROR 1055 \(42000\)'
+  - 'is not in GROUP BY clause and contains nonaggregated column'
+example:
+  - 'ERROR 1055 (42000) at line 1: ''shop.orders.id'' isn''t in GROUP BY'
+  - 'ERROR 1055 (42000) at line 1: Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column ''shop.orders.id'' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by'
+  - 'SQLSTATE[42000]: Syntax error or access violation: 1055 Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column ''shop.orders.id'' which is not functionally dependent on columns in GROUP BY clause'
 links: https://dev.mysql.com/doc/refman/8.4/en/group-by-handling.html
 ---
 
