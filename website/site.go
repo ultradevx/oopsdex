@@ -191,6 +191,7 @@ type page struct {
 	Root        string // the way from there to the start page, like "../"
 	URL         string // its full address
 	Title       string
+	SearchTitle string // the title for search engines, if it is another one
 	Description string
 	Groups      []group
 	Entry       entry
@@ -264,12 +265,8 @@ func (s *site) build() (map[string][]byte, error) {
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)
 	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
-		title := e.Title
-		if e.Message != "" && len(e.Message) <= 90 {
-			title = e.Message // people search for the message
-		}
 		err = errors.Join(err, add(e.Path+"/index.html", "entry.html",
-			page{Path: e.Path + "/", Title: title, Description: e.Summary, Entry: e}))
+			page{Path: e.Path + "/", Title: shareTitle(e), SearchTitle: pageTitle(e), Description: e.Summary, Entry: e}))
 	}
 	if err != nil {
 		return nil, err
@@ -300,6 +297,33 @@ func (s *site) build() (map[string][]byte, error) {
 	})
 	addVersion(files)
 	return files, err
+}
+
+// shareTitle is the title of an entry when somebody shares its page: the message of the
+// error, because people know it.
+func shareTitle(e entry) string {
+	if e.Message != "" && len(e.Message) <= 90 && !strings.HasPrefix(e.Path, "errors/http/") {
+		return e.Message
+	}
+	return e.Title
+}
+
+// pageTitle is the title that search engines show for an entry. People search for the
+// message of an error, often with the name of the framework, and they want the fix.
+func pageTitle(e entry) string {
+	if strings.HasPrefix(e.Path, "security/") {
+		return e.Title + ": the risk and the fix"
+	}
+	title := strings.Trim(shareTitle(e), " .:,;")
+	// The message can end in the middle of a sentence, like "directive is not allowed here in".
+	for _, word := range []string{" in", " from", " for", " of", " at", " to", " with", " on"} {
+		title = strings.TrimSuffix(title, word)
+	}
+	folder := path.Base(path.Dir(e.Path))
+	if name := handbook.FolderName(folder); folder != "http" && !strings.Contains(strings.ToLower(title), strings.ToLower(name)) {
+		title += " (" + name + ")"
+	}
+	return title + ": how to fix it"
 }
 
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
