@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{with .Policy}}<meta http-equiv="Content-Security-Policy" content="{{.}}">
-{{end}}<title>{{.Title}}{{if .Path}} | Oopsdex{{end}}</title>
+{{end}}<title>{{or .SearchTitle .Title}}{{if .Path}} | Oopsdex{{end}}</title>
 {{with .Description}}<meta name="description" content="{{.}}">
 <link rel="canonical" href="{{$.URL}}">
 <meta property="og:type" content="website">
