@@ -410,7 +410,11 @@ folder:
 ```
 
 Oopsdex is also in the official [MCP Registry](https://registry.modelcontextprotocol.io), as
-`io.github.ultradevx/oopsdex`, so AI tools that search it can find it.
+`io.github.ultradevx/oopsdex`, so AI tools that search it can find it. On
+[Glama](https://glama.ai/mcp/servers/ultradevx/oopsdex), you can see its tools and try it in
+the browser before you install it:
+
+[![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
 
 If the AI tool can't find `oopsdex`, write its whole path in `command`, like
 `/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
