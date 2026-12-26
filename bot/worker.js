@@ -2,7 +2,7 @@
 // as a web request, and the answer goes back in the response. Nothing is saved.
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
-import { serve as serveMCP } from "./mcp.js";
+import { GLAMA, serve as serveMCP } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
 import { EVERY_HOUR, updateWebsite } from "./website.js";
@@ -15,7 +15,7 @@ const explainText = (text) => explained({ ...explain(text, errors), similar: sim
 export default {
   async fetch(request, env) {
     // The online MCP server for AI tools. See mcp.js.
-    if (new URL(request.url).pathname === "/mcp") return serveMCP(request, { handbook: ready, explain, check });
+    if (["/mcp", GLAMA].includes(new URL(request.url).pathname)) return serveMCP(request, { handbook: ready, explain, check });
     if (request.method !== "POST") {
       return new Response("I'm Oopsie, the Discord bot of Oopsdex: https://github.com/ultradevx/oopsdex\n" +
         "AI tools can use the handbook at /mcp.\n");

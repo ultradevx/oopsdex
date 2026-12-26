@@ -465,3 +465,13 @@ test("the MCP server says clearly what is wrong", async () => {
   assert.equal(options.headers.get("Access-Control-Allow-Origin"), "*");
   assert.match(options.headers.get("Access-Control-Allow-Headers"), /MCP-Protocol-Version/);
 });
+
+test("Glama can see that the online MCP server is ours", async () => {
+  const { GLAMA, serve } = await import("./mcp.js");
+  const response = await serve(new Request("https://oopsie.example" + GLAMA), { handbook: prepare(handbook), explain, check });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type"), /application\/json/);
+  const claim = await response.json();
+  assert.equal(claim.$schema, "https://glama.ai/mcp/schemas/connector.json");
+  assert.match(claim.claim, /^glama_claim_[\w-]+$/);
+});

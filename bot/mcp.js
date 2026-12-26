@@ -37,7 +37,15 @@ const rpcError = (id, code, message, data) => ({ jsonrpc: "2.0", id: id ?? null,
 
 // serve answers one HTTP request to /mcp. handbook is what prepare in search.js returns, and
 // explain and check are its functions.
+// Shows Glama that this connector is ours. The claim is public on purpose: it only proves that
+// whoever listed the connector on Glama can change what this address returns.
+export const GLAMA = "/mcp/.well-known/glama.json";
+const CLAIM = { $schema: "https://glama.ai/mcp/schemas/connector.json", claim: "glama_claim_zsJfjZDzPiIF0758EJ2nJr9dJ1JTJDX-" };
+
 export async function serve(request, { handbook, explain, check }) {
+  if (new URL(request.url).pathname === GLAMA && (request.method === "GET" || request.method === "HEAD")) {
+    return Response.json(CLAIM, { headers: CORS });
+  }
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") {
     // No stream for messages from the server, and no sessions: each request stands alone.
