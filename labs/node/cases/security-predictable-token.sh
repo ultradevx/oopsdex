@@ -41,9 +41,10 @@ E
     x ^= (x << 23n) & M; x ^= x >> 17n; x ^= s1; x ^= s1 >> 26n;
     return [s1, x];
   };
-  // The first 52 bits of the state are the number.
-  const bits = (number) => BigInt(Math.floor(number * 2 ** 52));
-  const number = (s0) => Number(s0 >> 12n) / 2 ** 52;
+  // The first bits of the state are the number: 52 bits, or 53 in newer versions of Node.js.
+  let size = 52;
+  const bits = (number) => BigInt(number * 2 ** size);
+  const number = (s0) => Number(s0 >> BigInt(64 - size)) / 2 ** size;
 
   // solve finds the state before these numbers, or nothing if they don't fit.
   function solve(numbers) {
@@ -51,8 +52,8 @@ E
     let state = start();
     for (const seen of numbers) {
       state = step(state);
-      for (let i = 0; i < 52; i++) {
-        let row = state[0][i + 12] | (((bits(seen) >> BigInt(i)) & 1n) << 128n);
+      for (let i = 0; i < size; i++) {
+        let row = state[0][i + 64 - size] | (((bits(seen) >> BigInt(i)) & 1n) << 128n);
         for (const [bit, other] of rows) if ((row >> bit) & 1n) row ^= other;
         if (row === 0n) continue;
         const coefficients = row & ((1n << 128n) - 1n);
@@ -75,8 +76,10 @@ E
   // Five of our numbers from the same group are enough to calculate all that come later.
   const numbers = mine.map(Number);
   if (numbers.some(Number.isNaN)) throw new Error('These tokens do not come from Math.random');
+  if (numbers.some((n) => !Number.isInteger(n * 2 ** size))) size = 53;
   let state;
-  for (let i = 0; !state; i++) state = solve(numbers.slice(i, i + 5).reverse());
+  for (let i = 0; !state && i + 5 <= numbers.length; i++) state = solve(numbers.slice(i, i + 5).reverse());
+  if (!state) throw new Error('Node.js calculates its random numbers in another way now');
   for (let n = 0; n < 300; n++) {
     const guess = number(state[0]);
     state = next(state);
