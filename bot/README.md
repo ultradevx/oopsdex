@@ -14,6 +14,14 @@ in `#roles`. Every hour, it starts the update of [our website](../website).
 Only the person who asks sees the answer. Oopsie saves nothing, and it answers only from
 the [handbook](../handbook), without AI.
 
+## The online MCP server
+
+The same worker answers AI tools at `/mcp`, in [mcp.js](mcp.js): the Claude app, ChatGPT or
+Cursor add its address as a connector. It has four tools, `explain_error`, `search_handbook`,
+`get_entry` and `check_code`, with the same search as the bot. It only reads the handbook, needs
+no login, saves nothing, and never logs what people send. It can't read files, so a whole
+project needs the program: `oopsdex mcp`.
+
 ## Work on it
 
 You need Go and Node.js 24. There is nothing to install.

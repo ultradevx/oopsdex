@@ -377,3 +377,91 @@ test("setup creates only what is missing", async (t) => {
   await setup("secret", () => {});
   assert.ok(calls.some(([method, last]) => method === "PATCH" && last === "7"));
 });
+
+// mcp sends one message to the online MCP server, like an AI tool does.
+async function mcp(message, headers = {}) {
+  const body = typeof message === "string" ? message : JSON.stringify({ jsonrpc: "2.0", id: 1, ...message });
+  const response = await worker.fetch(new Request("https://bot.example/mcp", {
+    method: "POST", body, headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
+  }), {});
+  return { status: response.status, headers: response.headers, body: response.status === 202 ? null : await response.json() };
+}
+const tool = async (name, args) => (await mcp({ method: "tools/call", params: { name, arguments: args } })).body.result;
+const modern = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
+
+test("the MCP server answers older clients and those without a handshake", async () => {
+  const init = await mcp({ method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {} } });
+  assert.equal(init.status, 200);
+  assert.equal(init.body.result.protocolVersion, "2025-06-18");
+  assert.equal(init.body.result.serverInfo.name, "oopsdex");
+  assert.match(init.body.result.instructions, /explain_error/);
+  assert.equal(init.body.result.resultType, undefined, "older clients don't know resultType");
+  assert.equal((await mcp({ method: "initialize", params: { protocolVersion: "2099-01-01" } })).body.result.protocolVersion, "2025-11-25");
+  assert.equal((await mcp('{"jsonrpc":"2.0","method":"notifications/initialized"}')).status, 202);
+
+  const discover = await mcp({ method: "server/discover", params: { _meta: modern } }, { "MCP-Protocol-Version": "2026-07-28" });
+  assert.equal(discover.body.result.supportedVersions[0], "2026-07-28");
+  assert.equal(discover.body.result.resultType, "complete");
+  assert.equal(discover.body.result._meta["io.modelcontextprotocol/serverInfo"].name, "oopsdex");
+
+  const list = await mcp({ method: "tools/list" });
+  assert.deepEqual(list.body.result.tools.map((t) => t.name), ["explain_error", "search_handbook", "get_entry", "check_code"]);
+  for (const t of list.body.result.tools) {
+    assert.equal(t.annotations.readOnlyHint, true, `${t.name} only reads`);
+    assert.equal(t.inputSchema.type, "object");
+    assert.equal(t.run, undefined);
+  }
+});
+
+test("the MCP tools explain, search, show and check", async () => {
+  const explained = await tool("explain_error", { text: "npm error code ERESOLVE\nnpm error ERESOLVE unable to resolve dependency tree" });
+  assert.equal(explained.isError, false);
+  assert.equal(explained.structuredContent.found, true);
+  assert.equal(explained.structuredContent.findings[0].id, "errors/js/npm/eresolve");
+  assert.match(explained.content[0].text, /^❌ npm packages need different versions/);
+  assert.match(explained.content[0].text, /Page: https:\/\/ultradevx\.github\.io\/oopsdex\/errors\/js\/npm\/eresolve\//);
+
+  const unknown = await tool("explain_error", { text: "Error: the flux capacitor is out of plutonium" });
+  assert.equal(unknown.structuredContent.found, false);
+  assert.doesNotMatch(unknown.content[0].text, /❌/);
+
+  const search = await tool("search_handbook", { query: "laravel csrf" });
+  assert.equal(search.structuredContent.results[0].id, "errors/php/laravel/csrf-token-mismatch");
+
+  const entry = await tool("get_entry", { id: "csrf-token-mismatch" });
+  assert.equal(entry.structuredContent.id, "errors/php/laravel/csrf-token-mismatch");
+  assert.match(entry.content[0].text, /Fix:/);
+  assert.equal((await tool("get_entry", { id: "php/laravel/csrf-token-mismatch" })).isError, false, "without errors/ too");
+  assert.match((await tool("get_entry", { id: "nope-nope" })).content[0].text, /search_handbook/);
+
+  const problems = await tool("check_code", { code: 'db.query("SELECT * FROM users WHERE id=" + req.query.id);', language: "js" });
+  assert.match(problems.structuredContent.problems[0].id, /^security\/js\/.*sql-injection$/);
+  assert.match(problems.content[0].text, /Possible problem/);
+  const clean = await tool("check_code", { code: 'db.query("SELECT * FROM users WHERE id = $1", [id]);', language: "js" });
+  assert.deepEqual(clean.structuredContent.problems, []);
+  assert.match(clean.content[0].text, /doesn't prove/);
+});
+
+test("the MCP server says clearly what is wrong", async () => {
+  for (const [name, args] of [["explain_error", {}], ["explain_error", { text: 42 }], ["search_handbook", { query: " " }],
+    ["check_code", { code: "x", language: "cobol" }], ["check_code", { language: "js" }]]) {
+    const result = await tool(name, args);
+    assert.equal(result.isError, true, `${name} ${JSON.stringify(args)}`);
+    assert.ok(result.content[0].text.length > 5);
+  }
+  assert.equal((await mcp({ method: "tools/call", params: { name: "nope" } })).body.error.code, -32602);
+  assert.equal((await mcp({ method: "resources/list" })).body.error.code, -32601);
+  assert.equal((await mcp("not json")).status, 400);
+  assert.equal((await mcp("[]")).status, 400, "no batches");
+  assert.equal((await mcp({ method: "ping" }, { "MCP-Protocol-Version": "2030-01-01" })).status, 400);
+  const different = await mcp({ method: "ping", params: { _meta: modern } }, { "MCP-Protocol-Version": "2025-11-25" });
+  assert.equal(different.status, 400, "the header and _meta must name the same version");
+  assert.equal((await mcp({ method: "tools/call", params: { name: "explain_error", arguments: { text: "x".repeat(100_001) } } })).status, 413);
+
+  const get = await worker.fetch(new Request("https://bot.example/mcp"), {});
+  assert.equal(get.status, 405);
+  const options = await worker.fetch(new Request("https://bot.example/mcp", { method: "OPTIONS" }), {});
+  assert.equal(options.status, 204);
+  assert.equal(options.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.match(options.headers.get("Access-Control-Allow-Headers"), /MCP-Protocol-Version/);
+});
