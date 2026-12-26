@@ -9,14 +9,16 @@ description: Finds the real cause of an error in a project and fixes it, with th
 
 Use the first way that works:
 
-1. `oopsdex explain <log file>`, or `<command> 2>&1 | oopsdex explain`
-2. With Go installed, but not Oopsdex:
+1. If the Oopsdex MCP tools are connected, call `explain_error` with the error message or the
+   last lines of the output, or with `file` for a log of the project.
+2. `oopsdex explain <log file>`, or `<command> 2>&1 | oopsdex explain`
+3. With Go installed, but not Oopsdex:
    `go run -C "${CLAUDE_PLUGIN_ROOT}" . explain <absolute path of the log file>`
-3. Search `${CLAUDE_PLUGIN_ROOT}/handbook/errors/` for the fixed part of the message
+4. Search `${CLAUDE_PLUGIN_ROOT}/handbook/errors/` for the fixed part of the message
    (no paths, numbers or names), and read the file that matches.
 
-If it says "looks similar", that is only a guess: read the entry with `oopsdex show <id>`
-and check that it is really the same error.
+If it says "looks similar", that is only a guess: read the entry with `get_entry` or
+`oopsdex show <id>`, and check that it is really the same error.
 
 Don't install Oopsdex without asking. Don't read a large log as a whole: use the
 commands above, or only the lines around the error.

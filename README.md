@@ -425,10 +425,14 @@ If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
 | [`security-check`](skills/security-check/SKILL.md) | Runs the security checks, decides which results are real, and fixes those |
 | [`add-error`](skills/add-error/SKILL.md) | Turns an error you solved into a handbook entry |
 | [`add-security-check`](skills/add-security-check/SKILL.md) | Writes a new security check and tests it |
+| [`fix-build`](skills/fix-build/SKILL.md) | Runs a failing build, test or install, fixes each error, and runs it again until it passes |
+| [`check-changes`](skills/check-changes/SKILL.md) | Checks only what you changed for security problems and passwords, before a commit or pull request |
+| [`explain-ci`](skills/explain-ci/SKILL.md) | Finds out why a GitHub Actions run failed, from its log |
 
 Claude picks the right one when you ask, for example "why does this fail?". You can
 also start one yourself: `/oopsdex:security-check`. The skills include the handbook, so
-they work without installing Oopsdex. Unlike the `oopsdex` command, which reads
+they work without installing Oopsdex. With [the MCP tools](#in-your-ai-tools-mcp) connected,
+they use those first. Unlike the `oopsdex` command, which reads
 your code on your computer, Claude Code sends the code and logs it reads to its AI model.
 
 ## The handbook: written by developers, for developers
@@ -474,7 +478,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
   terminal screen, with secrets hidden
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Flask, Go, Rust, and Git, which prove the handbook with real errors and real attacks
 - [x] A GitHub Action that shows the results of `oopsdex check` in every pull request
-- [x] Four skills for Claude Code
+- [x] Seven skills for Claude Code
 - [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor and VS Code
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check

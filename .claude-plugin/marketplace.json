@@ -6,7 +6,7 @@
     {
       "name": "oopsdex",
       "source": "./",
-      "description": "Explains errors, finds security problems in your code, and helps you share what you solved."
+      "description": "Explains errors, fixes failing builds and CI runs, finds security problems in your code and in your changes, and helps you share what you solved."
     }
   ]
 }
