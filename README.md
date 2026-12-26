@@ -400,11 +400,17 @@ claude mcp add oopsdex -- oopsdex mcp
 { "servers": { "oopsdex": { "type": "stdio", "command": "oopsdex", "args": ["mcp", "${workspaceFolder}"] } } }
 ```
 
-**Claude Desktop**, in its `claude_desktop_config.json`. It has no project, so give the folder:
+**Claude Desktop:** download [oopsdex.mcpb](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex.mcpb)
+and open it. Claude Desktop installs it and asks for the folder of your project. You don't
+need to install Oopsdex for this. Or add it to `claude_desktop_config.json` yourself, with the
+folder:
 
 ```json
 { "mcpServers": { "oopsdex": { "command": "oopsdex", "args": ["mcp", "/path/to/your/project"] } } }
 ```
+
+Oopsdex is also in the official [MCP Registry](https://registry.modelcontextprotocol.io), as
+`io.github.ultradevx/oopsdex`, so AI tools that search it can find it.
 
 If the AI tool can't find `oopsdex`, write its whole path in `command`, like
 `/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
