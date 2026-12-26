@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -52,7 +53,8 @@ func TestJoin(t *testing.T) {
 			t.Errorf("program %d isn't copied unchanged", i)
 		}
 	}
-	if info, _ := os.Stat(universal); info.Mode()&0o111 == 0 {
+	// Windows has no permission to run a file.
+	if info, _ := os.Stat(universal); runtime.GOOS != "windows" && info.Mode()&0o111 == 0 {
 		t.Error("the universal program must be executable")
 	}
 
