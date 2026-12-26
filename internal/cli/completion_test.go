@@ -25,6 +25,9 @@ func TestComplete(t *testing.T) {
 		{"show php/laravel/missing-a", "php/laravel/missing-app-key"},
 		{"show sql-inj", ""}, // several entries have this name
 		{"show missing-app-key missing-a", ""},
+		{"show --j", "--json"},
+		{"show --json missing-a", "missing-app-key"},
+		{"show --json missing-app-key missing-a", ""},
 		{"show --help", "--help"},
 		{"list lar", "laravel"},
 		{"list php/l", "php/laravel"},

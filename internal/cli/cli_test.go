@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -205,6 +206,59 @@ func TestListAndShow(t *testing.T) {
 	}
 }
 
+func TestShowJSON(t *testing.T) {
+	show := func(args ...string) jsonShow {
+		t.Helper()
+		code, out, errOut := oopsdex("", append([]string{"show", "--json"}, args...)...)
+		var entry jsonShow
+		if code != exitOK || json.Unmarshal([]byte(out), &entry) != nil {
+			t.Fatalf("show --json %v: exit code %d, output %q, error %q", args, code, out, errOut)
+		}
+		if entry.ID == "" || entry.Title == "" || len(entry.Links) == 0 {
+			t.Errorf("show --json %v misses id, title or links: %+v", args, entry)
+		}
+		return entry
+	}
+
+	// An error entry, by its whole ID, its last part, and with --json last.
+	for _, args := range [][]string{
+		{"php/laravel/missing-app-key"}, {"missing-app-key"},
+	} {
+		if e := show(args...); e.ID != "php/laravel/missing-app-key" || e.Kind != "error" ||
+			!strings.Contains(e.Cause, "APP_KEY") || !strings.Contains(e.Fix, "key:generate") ||
+			e.Risk != "" || e.About != "" {
+			t.Errorf("error entry %v: %+v", args, e)
+		}
+	}
+	if code, out, _ := oopsdex("", "show", "missing-app-key", "--json"); code != exitOK ||
+		!strings.Contains(out, `"id": "php/laravel/missing-app-key"`) {
+		t.Errorf("--json after the ID: exit code %d, output %q", code, out)
+	}
+
+	// A security check has a risk instead of a cause.
+	if e := show("csrf-exempt"); e.ID != "security/python/django/csrf-exempt" || e.Kind != "security" ||
+		!strings.Contains(e.Risk, "Another website") || !strings.Contains(e.Fix, "csrf_token") || e.Cause != "" {
+		t.Errorf("security entry: %+v", e)
+	}
+
+	// A service has neither cause nor fix, but what it is for and its hosts.
+	if e := show("ngrok"); e.ID != "services/ngrok" || e.Kind != "service" ||
+		!strings.Contains(e.About, "internet") || !slices.Contains(e.Hosts, "*.ngrok.io") ||
+		e.Warning == "" || e.Cause != "" || e.Risk != "" || e.Fix != "" {
+		t.Errorf("service entry: %+v", e)
+	}
+
+	// An unknown or ambiguous ID fails exactly like without --json, with no JSON.
+	for _, id := range []string{"nope", "sql-injection"} {
+		code, out, errOut := oopsdex("", "show", "--json", id)
+		plainCode, plainOut, plainErr := oopsdex("", "show", id)
+		if code != exitFailure || code != plainCode || out != "" || plainOut != "" || errOut != plainErr {
+			t.Errorf("show --json %s: exit code %d, output %q, error %q; plain: %d, %q, %q",
+				id, code, out, errOut, plainCode, plainOut, plainErr)
+		}
+	}
+}
+
 func TestMistakes(t *testing.T) {
 	for _, tt := range []struct {
 		args []string
@@ -216,6 +270,8 @@ func TestMistakes(t *testing.T) {
 		{[]string{"explain", "testdata"}, "is a folder"},
 		{[]string{"explain", "--jsn"}, "unknown option"},
 		{[]string{"show"}, "give one ID"},
+		{[]string{"show", "--json"}, "give one ID"},
+		{[]string{"show", "--jsn", "missing-app-key"}, "unknown option"},
 		{[]string{"show", "nope"}, "no entry"},
 		{[]string{"scan", "no-such-folder"}, "no-such-folder"},
 		{[]string{"dashboard", "no-such-folder"}, "no folder called"},

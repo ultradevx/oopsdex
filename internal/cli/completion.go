@@ -12,7 +12,7 @@ import (
 // commands are all commands with their own options, for the Tab key.
 var commands = map[string][]string{
 	"explain": {"--json", "--follow"}, "check": {"--json", "--online"}, "watch": {"--json"}, "dashboard": {"--app"},
-	"packages": {"--json"}, "list": nil, "show": nil, "update": nil, "status": nil, "scan": nil, "serve": nil,
+	"packages": {"--json"}, "list": nil, "show": {"--json"}, "update": nil, "status": nil, "scan": nil, "serve": nil,
 	"completion": nil, "help": nil, "version": nil,
 }
 
@@ -93,7 +93,8 @@ func complete(words, ids []string) []string {
 		}
 	case strings.HasPrefix(word, "-"):
 		all = append([]string{"--help"}, commands[before[0]]...)
-	case len(before) > 1: // these commands take one name
+	case len(before) > 1 && !(before[0] == "show" && len(before) == 2 && before[1] == "--json"):
+		// these commands take one name, after "show --json" too
 	case before[0] == "show":
 		all = append(all, ids...)
 		if word != "" { // otherwise every entry would be there twice

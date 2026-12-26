@@ -83,7 +83,7 @@ shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missi
 | fish | `~/.config/fish/config.fish` | `oopsdex completion fish \| source` |
 | PowerShell | the file that `$PROFILE` shows | `oopsdex completion powershell \| Out-String \| Invoke-Expression` |
 
-For scripts and CI, add `--json` to `explain`, `check`, `packages` or `watch`. `explain` exits with 0 if
+For scripts and CI, add `--json` to `explain`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
 it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
