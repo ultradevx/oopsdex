@@ -16,6 +16,8 @@ outside addresses that it talks to.
 **[Paste your error](https://ultradevx.github.io/oopsdex/)** or **[check your project](https://ultradevx.github.io/oopsdex/check/)** on our website, without installing anything. Your code stays on your device.
 **[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
 
+<p align="center"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First it explains a pasted database error of Laravel. Then it watches the log of a running app and explains each new error once. Last, it finds an SQL injection in a small project."></p>
+
 ## Install
 
 The [install page](https://ultradevx.github.io/oopsdex/install/) has one command for each system.

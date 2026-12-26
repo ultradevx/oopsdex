@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Draws one demo at the time that render(t) gets. shoot.js takes a picture of each frame. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Rubik;src:url(../../website/static/fonts/rubik.woff2) format("woff2");font-weight:400 800}
+@font-face{font-family:"JetBrains Mono";src:url(../../website/static/fonts/jetbrains-mono.woff2) format("woff2");font-weight:400 700}
+:root{--page:#16171d;--ink:#f3f3f5;--quiet:#b4b5bd;--line:#4a4c57;--accent:#ff8b7c;--code:#262831}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page)}
+#stage{padding:26px 28px 28px;background:var(--page)}
+h1{font:500 21px/1.3 Rubik,sans-serif;color:var(--ink);margin:0 2px 16px;letter-spacing:-.005em;display:flex;justify-content:space-between;gap:24px}
+.step{font-weight:400;font-size:15px;color:var(--quiet);white-space:nowrap;align-self:flex-end}
+#stage.fixed{display:flex;flex-direction:column}
+#stage.fixed #term{flex:1}
+.label{font:400 13px/1 Rubik,sans-serif;color:var(--quiet);margin:0 2px 7px}
+.panel{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 20px;font:400 14.5px/22px "JetBrains Mono",monospace;font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0;color:var(--ink);white-space:pre;overflow:hidden}
+.log{margin-bottom:14px;color:var(--quiet);padding:10px 20px}
+.log .row{overflow:hidden;text-overflow:ellipsis}
+.log .row.new{color:var(--ink)}
+.p{color:var(--accent)}
+.cur{display:inline-block;width:9px;height:18px;background:var(--ink);vertical-align:-3px}
+</style></head><body><div id="stage"><h1><span id="cap"></span><span class="step" id="step"></span></h1><div id="logwrap"></div><div class="panel" id="term"></div></div>
+<script>
+const S=JSON.parse(decodeURIComponent(location.hash.slice(1)));S.start=S.start??0.8; // a short pause before the typing starts
+document.getElementById('cap').textContent=S.caption;if(!S.caption)document.querySelector('h1').style.display='none';document.getElementById('stage').style.width=S.width+'px';
+if(S.step)document.getElementById('step').textContent=S.step;
+const term=document.getElementById('term');
+if(S.height){document.getElementById('stage').classList.add('fixed');document.getElementById('stage').style.height=S.height+'px'}
+else term.style.height=(S.rows*22+32)+'px';
+if(S.log){document.getElementById('logwrap').innerHTML='<p class="label">'+S.logfile+', written by your app</p><div class="panel log" id="log" style="height:'+(3*22+20)+'px"></div>'}
+// typing times: a steady hand with small, fixed variations
+const times=[];let t=S.start;for(let i=0;i<S.cmd.length;i++){if(S.paste&&i>S.paste[0]&&i<S.paste[1]){times.push(t);continue}if(S.paste&&i===S.paste[0])t+=0.5;t+=0.045+((i*37)%7)*0.007+(S.cmd[i]===' '?0.04:0);times.push(t)}
+const enter=t+0.35;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+window.duration=(S.log?Math.max(...S.out.map(o=>o[0]))+enter+S.hold:enter+S.out.length*0.025+S.out[0][0]+S.hold);
+window.render=function(now){
+  if(S.height&&!S.fit){S.rows=Math.floor((term.clientHeight-32)/22);S.fit=true}
+  const typed=times.filter(x=>x<=now).length;
+  const rows=[];const idle=now<S.start||now>=enter;
+  const blink=Math.floor(now*2)%2===0;
+  let first='<span class="p">$</span> '+esc(S.cmd.slice(0,typed));
+  const running=now>=enter;
+  if(!running) first+=(typed<S.cmd.length||blink)?'<span class="cur"></span>':'';
+  rows.push(first);
+  let shown=0;
+  if(running){
+    S.out.forEach((o,i)=>{const at=S.log?enter+o[0]:enter+o[0]+i*0.025; if(at<=now){rows.push(esc(o[1]));shown++}});
+    if(S.prompt_after&&shown===S.out.length){rows.push('<span class="p">$</span> '+(blink?'<span class="cur"></span>':''))}
+  }
+  term.innerHTML=rows.slice(-S.rows).join('\n');
+  if(S.log){const L=S.log.filter(l=>enter+l[0]<=now);const last=L.length?enter+L[L.length-1][0]:-9;
+    document.getElementById('log').innerHTML=L.slice(-3).map((l,i,a)=>'<div class="row'+(i===a.length-1&&now-last<1.2?' new':'')+'">'+esc(l[1])+'</div>').join('')}
+};
+</script></body></html>

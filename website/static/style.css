@@ -116,6 +116,13 @@ main > .wide { padding-block: 44px; }
 /* Only the window, without the space around it. */
 .picture { aspect-ratio: 1228 / 930; overflow: hidden; border-radius: 14px; }
 .picture img { display: block; width: 105.86%; max-width: none; height: auto; margin: -2.93%; }
+/* The video has 28 of its 916 pixels of page around the terminal. This lines the terminal up with the text. */
+.demo video { display: block; width: 106.5%; max-width: none; height: auto; margin: -3% -3.25% -3.25%; }
+.follow { max-width: 640px; }
+.demo { max-width: 920px; }
+.follow + .demo, .demo.after { margin-top: 40px; }
+/* A terminal can't be read on a small screen, so phones don't load the videos at all. */
+@media (max-width: 640px) { .demo { display: none; } }
 
 /* The people, on the start page */
 main > .people { padding-top: 0; }

@@ -20,7 +20,7 @@ import (
 // trust this page with their code.
 const checkPolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; " +
 	"connect-src 'self' https://api.osv.dev https://packagist.org; " +
-	"style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
 // buildProgram compiles the program in browser/ to WebAssembly. It needs the go command, which
 // is there because "go run" started us.
