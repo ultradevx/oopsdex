@@ -416,6 +416,18 @@ the browser before you install it:
 
 [![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
 
+**Online, without installing:** add this address as a connector, for example in the Claude app
+under Settings → Connectors → Add custom connector, or in ChatGPT:
+
+```
+https://oopsie.oopsdex.workers.dev/mcp
+```
+
+In Claude Code: `claude mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`. The online version has
+`explain_error`, `search_handbook`, `get_entry` and `check_code`, which checks a piece of code that
+you give it. It can't read your files, so it has no `check_project`. What you send goes to our
+server on Cloudflare, which saves nothing.
+
 If the AI tool can't find `oopsdex`, write its whole path in `command`, like
 `/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
 its AI model.
