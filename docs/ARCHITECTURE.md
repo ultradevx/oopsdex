@@ -43,7 +43,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
-| `scripts/` | Building releases, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
+| `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 
 Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
@@ -150,6 +150,12 @@ protocol, and has no dependencies.
 - **They only read, and only in one folder:** the one that `oopsdex mcp` gets, or the one where
   it starts. A path outside it, also through a link, is refused. It doesn't start in `/` or in
   the home folder, because then the AI could read every file of the computer.
+
+Each release also has `oopsdex.mcpb`, which Claude Desktop installs with a double click and
+the [MCP Registry](https://registry.modelcontextprotocol.io) lists. `scripts/build-mcpb.sh`
+builds it: a bundle chooses a program for each system but not for each chip, so
+`scripts/universal` joins the two programs for macOS into one. Then `release.yml` publishes
+`scripts/registry.sh`'s entry with `mcp-publisher`, logged in as this repo through GitHub.
 
 ## How `oopsdex packages` works
 
