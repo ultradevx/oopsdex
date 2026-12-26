@@ -52,6 +52,7 @@ command for your computer.
 oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
+oopsdex run --json -- npm run build          # the same, with the explanation as JSON
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
@@ -88,7 +89,7 @@ shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missi
 | fish | `~/.config/fish/config.fish` | `oopsdex completion fish \| source` |
 | PowerShell | the file that `$PROFILE` shows | `oopsdex completion powershell \| Out-String \| Invoke-Expression` |
 
-For scripts and CI, add `--json` to `explain`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
+For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
 it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
@@ -144,6 +145,9 @@ $ oopsdex explain storage/logs/laravel.log
   ```yaml
   - run: oopsdex run -- npm test
   ```
+  With `--json`, the explanation has the same fields as `explain --json`. It goes to standard
+  error, on a new line after whatever the command wrote there, so the command's standard output
+  stays as it is. An unknown error gives `[]`.
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
