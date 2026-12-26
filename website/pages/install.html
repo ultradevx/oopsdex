@@ -39,5 +39,49 @@
 <p><a href="{{checksums}}">Checksums</a> and <a href="https://github.com/ultradevx/oopsdex/releases">older versions</a></p>
 </div>
 </section>
+<section class="halves" id="ai">
+<div>
+<h2>Use it in your AI tool</h2>
+<p>Claude Code, Cursor, VS Code and Claude Desktop can use the handbook directly. When your build fails, the AI looks up the tested fix instead of guessing, and it can check your code for security problems.</p>
+<p>Oopsdex only reads, needs no internet for this, and only reads the files of your project. Install it first, then run this in the folder of your project:</p>
+<div class="code"><pre><code>claude mcp add oopsdex -- oopsdex mcp</code></pre></div>
+<p>That is for Claude Code. The others are under "Other AI tools".</p>
+</div>
+<div>
+<h2>Other AI tools</h2>
+<details><summary>Cursor</summary><p>Save this as <code>.cursor/mcp.json</code> in your project:</p>
+<div class="code"><pre><code>{
+  "mcpServers": {
+    "oopsdex": {
+      "command": "oopsdex",
+      "args": ["mcp", "${workspaceFolder}"]
+    }
+  }
+}</code></pre></div>
+</details>
+<details><summary>VS Code</summary><p>Save this as <code>.vscode/mcp.json</code> in your project:</p>
+<div class="code"><pre><code>{
+  "servers": {
+    "oopsdex": {
+      "type": "stdio",
+      "command": "oopsdex",
+      "args": ["mcp", "${workspaceFolder}"]
+    }
+  }
+}</code></pre></div>
+</details>
+<details><summary>Claude Desktop</summary><p>Add this to <code>claude_desktop_config.json</code>, with the folder of your project:</p>
+<div class="code"><pre><code>{
+  "mcpServers": {
+    "oopsdex": {
+      "command": "oopsdex",
+      "args": ["mcp", "/path/to/your/project"]
+    }
+  }
+}</code></pre></div>
+</details>
+<p>If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <a href="https://github.com/ultradevx/oopsdex#in-your-ai-tools-mcp">More in the README</a></p>
+</div>
+</section>
 </div>
 {{end}}
