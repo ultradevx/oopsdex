@@ -63,7 +63,8 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain, check, watch or packages as JSON
+  --json                           print the result of explain, check, watch, packages
+                                   or show as JSON
   --version, --help
 
 Exit codes:
@@ -674,14 +675,26 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 }
 
 func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
-	if len(args) != 1 {
+	asJSON := false
+	var names []string
+	for _, a := range args {
+		switch {
+		case a == "--json":
+			asJSON = true
+		case strings.HasPrefix(a, "-"):
+			return 0, fmt.Errorf("unknown option %s", a)
+		default:
+			names = append(names, a)
+		}
+	}
+	if len(names) != 1 {
 		return 0, errors.New(`give one ID. "oopsdex list" shows them all`)
 	}
-	want := strings.TrimSuffix(args[0], ".md")
+	want := strings.TrimSuffix(names[0], ".md")
 	// The last part is enough, like "missing-app-key", if only one ID ends with it.
 	var ids []string
-	var show func()
-	add := func(id string, print func()) {
+	var show func() error
+	add := func(id string, print func() error) {
 		if id == want {
 			ids, show = []string{id}, print
 		} else if strings.HasSuffix(id, "/"+want) && !slices.Contains(ids, want) {
@@ -689,20 +702,49 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		}
 	}
 	for i := range entries {
-		add(entries[i].ID, func() { printEntry(stdout, &entries[i]) })
+		add(entries[i].ID, func() error {
+			e := &entries[i]
+			if asJSON {
+				return printShowJSON(stdout, jsonShow{
+					ID: e.ID, Kind: "error", Title: e.Title,
+					Cause: e.Cause, Fix: e.Fix, Links: e.Links,
+				})
+			}
+			printEntry(stdout, e)
+			return nil
+		})
 	}
 	for i := range checks {
-		add(checks[i].ID, func() { printCheckEntry(stdout, &checks[i]) })
+		add(checks[i].ID, func() error {
+			c := &checks[i]
+			if asJSON {
+				return printShowJSON(stdout, jsonShow{
+					ID: c.ID, Kind: "security", Title: c.Title,
+					Risk: c.Risk, Fix: c.Fix, Links: c.Links,
+				})
+			}
+			printCheckEntry(stdout, c)
+			return nil
+		})
 	}
 	for i := range services {
-		add(services[i].ID, func() { printService(stdout, &services[i]) })
+		add(services[i].ID, func() error {
+			s := &services[i]
+			if asJSON {
+				return printShowJSON(stdout, jsonShow{
+					ID: s.ID, Kind: "service", Title: s.Title, About: s.About,
+					Hosts: s.Hosts, Warning: s.Warning, Shared: s.Shared, Links: s.Links,
+				})
+			}
+			printService(stdout, s)
+			return nil
+		})
 	}
 	switch len(ids) {
 	case 0:
 		return 0, fmt.Errorf(`there is no entry %q. "oopsdex list" shows them all`, want)
 	case 1:
-		show()
-		return exitOK, nil
+		return exitOK, show()
 	}
 	return 0, fmt.Errorf("%q can mean several entries. Give the whole ID:\n  %s", want, strings.Join(ids, "\n  "))
 }

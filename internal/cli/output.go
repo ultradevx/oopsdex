@@ -151,6 +151,31 @@ func printJSON(w io.Writer, sources []source) error {
 	return enc.Encode(list)
 }
 
+// jsonShow is the --json format of show: one handbook entry. Kind says which
+// fields it has: an error has cause and fix, a security check risk and fix,
+// a service about and hosts. Other tools depend on it: add fields freely,
+// but don't rename or remove any.
+type jsonShow struct {
+	ID      string   `json:"id"`
+	Kind    string   `json:"kind"` // "error", "security" or "service"
+	Title   string   `json:"title"`
+	Cause   string   `json:"cause,omitempty"`
+	Risk    string   `json:"risk,omitempty"`
+	About   string   `json:"about,omitempty"`
+	Fix     string   `json:"fix,omitempty"`
+	Hosts   []string `json:"hosts,omitempty"`
+	Warning string   `json:"warning,omitempty"`
+	Shared  bool     `json:"shared,omitempty"`
+	Links   []string `json:"links,omitempty"`
+}
+
+func printShowJSON(w io.Writer, entry jsonShow) error {
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(entry)
+}
+
 func thousands(n int) string {
 	s := strconv.Itoa(n)
 	for i := len(s) - 3; i > 0; i -= 3 {
