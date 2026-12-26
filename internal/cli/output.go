@@ -24,13 +24,22 @@ func printReports(w io.Writer, sources []source) {
 }
 
 func printReport(w io.Writer, r explain.Report) {
+	printReportIn(w, r, true)
+}
+
+// printReportIn leaves out the line numbers if they don't mean much, like in the output of
+// a command, where normal output and errors can arrive in another order.
+func printReportIn(w io.Writer, r explain.Report, lines bool) {
 	for i, f := range r.Findings {
 		if i > 0 {
 			fmt.Fprintln(w)
 		}
 		fmt.Fprintf(w, "❌ %s\n", f.Entry.Title)
 		fmt.Fprintf(w, "   %s\n", f.Text)
-		fmt.Fprintf(w, "   (%s)\n\n", where(f))
+		if lines {
+			fmt.Fprintf(w, "   (%s)\n", where(f))
+		}
+		fmt.Fprintln(w)
 		printBody(w, f.Entry)
 	}
 	if len(r.Findings) > 0 {
@@ -50,7 +59,11 @@ func printReport(w io.Writer, r explain.Report) {
 	}
 	fmt.Fprintln(w)
 	for _, u := range r.Unknown {
-		fmt.Fprintf(w, "   line %s: %s\n", thousands(u.Line), u.Text)
+		if lines {
+			fmt.Fprintf(w, "   line %s: %s\n", thousands(u.Line), u.Text)
+		} else {
+			fmt.Fprintf(w, "   %s\n", u.Text)
+		}
 	}
 	if len(r.Similar) > 0 {
 		if len(r.Unknown) > 0 {
