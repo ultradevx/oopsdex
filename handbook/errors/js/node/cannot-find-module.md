@@ -1,7 +1,7 @@
 ---
 title: Node.js can't find a package or file
 match:
-  - 'Error: Cannot find module '
+  - 'Error: Cannot find module ''(?:[^.]|\.\.?/)'
   - 'ERR_MODULE_NOT_FOUND'
 example:
   - 'Error: Cannot find module ''express'''
