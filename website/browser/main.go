@@ -84,7 +84,7 @@ func checkProject(book, root string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	frameworks, err := project.Frameworks(root)
+	frameworks, err := project.Frameworks(root, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -33,11 +33,11 @@ type Line struct {
 }
 
 // ReadCode calls line for each line of a project's own code. Installed packages,
-// build results, tests, files that aren't text, and ignored lines are left out. First, it
-// asks reads about each file. Names are relative to the project and use "/".
-func ReadCode(root string, reads func(name string) bool, line func(Line)) (Code, error) {
+// build results, tests, files that aren't text, what is excluded and ignored lines are left
+// out. First, it asks reads about each file. Names are relative to the project and use "/".
+func ReadCode(root string, exclude Exclude, reads func(name string) bool, line func(Line)) (Code, error) {
 	var code Code
-	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		name, _ := filepath.Rel(root, file)
 		name = filepath.ToSlash(name)
 		if err != nil {

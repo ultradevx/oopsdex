@@ -59,6 +59,11 @@ type Report struct {
 
 // Project checks all code in a folder.
 func Project(root string, checks []handbook.Check) (Report, error) {
+	return ProjectExcept(root, nil, checks)
+}
+
+// ProjectExcept is like Project, but leaves out what is excluded.
+func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
 	places := make([][]Place, len(checks))
 	var use []int // the checks that are about the current file
 	var isCode bool
@@ -75,7 +80,7 @@ func Project(root string, checks []handbook.Check) (Report, error) {
 	var report Report
 	last := ""
 	ignored := project.NewIgnored(root)
-	code, err := project.ReadCode(root, reads, func(line project.Line) {
+	code, err := project.ReadCode(root, exclude, reads, func(line project.Line) {
 		if line.File != last {
 			last = line.File
 			if isCode {

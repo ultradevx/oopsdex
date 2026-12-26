@@ -111,6 +111,10 @@ projects, because false alarms make people stop reading.
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
 
+`--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
+through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
+don't have the option.
+
 The checks in `handbook/security/secrets/` look for passwords and keys, and differ a little:
 
 - They read every text file, also comments.

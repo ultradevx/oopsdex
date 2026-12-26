@@ -331,7 +331,7 @@ func (t mcpTools) check(data json.RawMessage) mcp.Result {
 	if report.Files == 0 && len(report.Findings) == 0 {
 		return mcp.Failed("Found no code that Oopsdex can check. It knows %s.", check.Languages(t.checks))
 	}
-	frameworks, err := project.Frameworks(folder)
+	frameworks, err := project.Frameworks(folder, nil)
 	if err != nil {
 		return mcp.Failed("%v", err)
 	}

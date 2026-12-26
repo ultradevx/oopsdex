@@ -93,6 +93,9 @@ func complete(words, ids []string) []string {
 		}
 	case strings.HasPrefix(word, "-"):
 		all = append([]string{"--help"}, commands[before[0]]...)
+		if before[0] == "check" || before[0] == "dashboard" {
+			all = append(all, "--exclude")
+		}
 	case len(before) > 1 && !((before[0] == "show" || before[0] == "list") && len(before) == 2 && before[1] == "--json"):
 		// these commands take one name, even with --json first
 	case before[0] == "show":

@@ -47,9 +47,9 @@ var frameworks = []struct {
 var springBoot = regexp.MustCompile(`org\.springframework\.boot`)
 
 // Frameworks returns what a project is built with, like "Laravel" and "React".
-func Frameworks(root string) ([]string, error) {
+func Frameworks(root string, exclude Exclude) ([]string, error) {
 	found := map[string]bool{}
-	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if file == root {
 				return err

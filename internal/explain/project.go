@@ -58,10 +58,10 @@ func IsProjectLog(name string) bool {
 }
 
 // Project finds the log files in a folder and looks for known errors in them.
-// Installed packages, build results and tests are left out.
-func Project(root string, entries []handbook.Entry) (ProjectReport, error) {
+// Installed packages, build results, tests and what is excluded are left out.
+func Project(root string, exclude project.Exclude, entries []handbook.Entry) (ProjectReport, error) {
 	var report ProjectReport
-	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		name, _ := filepath.Rel(root, file)
 		name = filepath.ToSlash(name)
 		if err != nil {
