@@ -173,7 +173,7 @@ func TestRunNeedsTerminal(t *testing.T) {
 	}
 	defer file.Close()
 	for _, out := range []io.Writer{&bytes.Buffer{}, file} {
-		if err := Run(strings.NewReader("q"), out, ".", 0, nil, nil); !errors.Is(err, ErrNoTerminal) {
+		if err := Run(strings.NewReader("q"), out, ".", nil, 0, nil, nil); !errors.Is(err, ErrNoTerminal) {
 			t.Errorf("got %v", err)
 		}
 	}

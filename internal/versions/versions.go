@@ -42,9 +42,9 @@ var (
 
 // Read finds the versions that the files of a project name. A setting like "lts/*" or
 // ">=20" says no version, so it is left out.
-func Read(root string) ([]Version, error) {
+func Read(root string, exclude project.Exclude) ([]Version, error) {
 	var out []Version
-	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if file == root {
 				return err

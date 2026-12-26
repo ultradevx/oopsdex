@@ -47,6 +47,9 @@ Usage:
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
+  oopsdex check --exclude <pattern>
+                                   leave out files and folders, like --exclude "examples/**".
+                                   Give it once for each pattern. dashboard has it too
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -428,6 +431,10 @@ func folderAndJSON(cmd string, args []string) (folder string, asJSON bool, err e
 }
 
 func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
+	args, exclude, err := takeExclude(args)
+	if err != nil {
+		return 0, err
+	}
 	online := slices.Contains(args, "--online")
 	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--online" })
 	folder, asJSON, err := folderAndJSON("check", args)
@@ -435,24 +442,28 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, err
 	}
 
-	report, err := check.Project(folder, checks)
+	report, err := check.ProjectExcept(folder, exclude, checks)
 	if err != nil {
 		return 0, err
 	}
-	frameworks, err := project.Frameworks(folder)
+	frameworks, err := project.Frameworks(folder, exclude)
 	if err != nil {
 		return 0, err
 	}
 	var used []versions.Version
 	if online {
-		if used, err = versions.Read(folder); err != nil {
+		if used, err = versions.Read(folder, exclude); err != nil {
 			return 0, err
 		}
 		used = versions.WithInstalled(used, frameworks)
 	}
 	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
-		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s", folder, check.Languages(checks))
+		var hint string
+		if len(exclude) > 0 {
+			hint = ". --exclude left out part of the folder, so look at your patterns"
+		}
+		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s%s", folder, check.Languages(checks), hint)
 	}
 	code := exitOK
 	if len(report.Findings) > 0 {
@@ -623,6 +634,10 @@ func projectFolder(cmd string, folders []string) (string, error) {
 }
 
 func runDashboard(args []string, entries []handbook.Entry, checks []handbook.Check, stdin io.Reader, stdout io.Writer) (int, error) {
+	args, exclude, err := takeExclude(args)
+	if err != nil {
+		return 0, err
+	}
 	var folders []string
 	appPort := 0
 	for i := 0; i < len(args); i++ {
@@ -647,7 +662,7 @@ func runDashboard(args []string, entries []handbook.Entry, checks []handbook.Che
 	if err != nil {
 		return 0, err
 	}
-	return exitOK, dashboard.Run(stdin, stdout, folder, appPort, entries, checks)
+	return exitOK, dashboard.Run(stdin, stdout, folder, exclude, appPort, entries, checks)
 }
 
 // readPort reads the port of an app on this computer. People often paste its address.

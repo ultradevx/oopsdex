@@ -61,22 +61,25 @@ const (
 )
 
 // Read reads a project. It never changes a file and doesn't need internet.
-func Read(root string, entries []handbook.Entry, checks []handbook.Check) Data {
+func Read(root string, exclude project.Exclude, entries []handbook.Entry, checks []handbook.Check) Data {
 	data := Data{Name: root}
 	if full, err := filepath.Abs(root); err == nil {
 		data.Name = filepath.Base(full)
 	}
-	data.Frameworks, _ = project.Frameworks(root) // only decoration
+	data.Frameworks, _ = project.Frameworks(root, exclude) // only decoration
 
-	if logs, err := explain.Project(root, entries); err != nil {
+	if logs, err := explain.Project(root, exclude, entries); err != nil {
 		data.Errors = unreadable(err)
 	} else {
 		data.Errors = errorsTab(logs)
 	}
-	if code, err := check.Project(root, checks); err != nil {
+	if code, err := check.ProjectExcept(root, exclude, checks); err != nil {
 		data.Security = unreadable(err)
 	} else {
 		data.Security = securityTab(code, checks)
+	}
+	if len(exclude) > 0 { // so that an empty list isn't taken for the whole project
+		data.Security.notes = append(data.Security.notes, block{gap, ""}, block{remark, "--exclude left out files and folders."})
 	}
 	return data
 }

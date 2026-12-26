@@ -16,7 +16,7 @@ func TestComplete(t *testing.T) {
 		{"s", "scan serve show status"},
 		{"--", "--help --version"},
 		{"__", ""},
-		{"check --", "--help --json --online"},
+		{"check --", "--exclude --help --json --online"},
 		{"explain --", "--follow --help --json"},
 		{"pack", "packages"},
 		{"run --j", "--json"},
@@ -24,6 +24,7 @@ func TestComplete(t *testing.T) {
 		{"run --json -- npm --", ""},
 		{"packages --", "--help --json"},
 		{"dashboard --a", "--app"},
+		{"dashboard --e", "--exclude"},
 		{"show missing-a", "missing-app-key"},
 		{"show php/laravel/missing-a", "php/laravel/missing-app-key"},
 		{"show sql-inj", ""}, // several entries have this name

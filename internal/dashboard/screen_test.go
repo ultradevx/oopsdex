@@ -44,7 +44,7 @@ func readProject(t *testing.T, files map[string]string) Data {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Read(root, entries, checks)
+	return Read(root, nil, entries, checks)
 }
 
 func open(t *testing.T, columns, rows int, files map[string]string) *Screen {
@@ -243,7 +243,7 @@ func TestEmptyStates(t *testing.T) {
 
 func TestUnreadableProject(t *testing.T) {
 	s := NewScreen(80, 24, true)
-	s.Show(Read(filepath.Join(t.TempDir(), "gone"), nil, nil))
+	s.Show(Read(filepath.Join(t.TempDir(), "gone"), nil, nil, nil))
 	wantText(t, s, "Couldn't read the project")
 }
 

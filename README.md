@@ -62,6 +62,7 @@ oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
+oopsdex check --exclude "examples/**"        # leave out files and folders
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
 
@@ -209,6 +210,24 @@ tells you. It only reads the files as they are now, not the old commits.
 comes from, so some results are fine, and it misses problems that it has no pattern
 for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
 comment to the line: `oopsdex:ignore` and the reason.
+
+**Leave out files and folders**, like examples with unsafe code on purpose. Give `--exclude`
+once for each pattern, to `check` or `dashboard`:
+
+```sh
+oopsdex check --exclude "examples/**" --exclude "*.min.js"
+```
+
+- Patterns are for paths in the checked folder, with `/`. On Windows, `\` works too.
+- `*` and `?` stay within one folder, `**` stands for any number of folders, and `[abc]`
+  means one of these letters.
+- A pattern without `/`, like `fixtures`, fits a file or folder of that name anywhere. With
+  `/` at the end, like `fixtures/`, it fits only folders.
+- A pattern with `/` in it, like `docs/*.php` or `./app.js`, starts at the checked folder.
+- What is left out also doesn't count for the list of frameworks, the versions of `--online`
+  and the logs of the dashboard.
+
+Put patterns in quotes, so that your shell doesn't change them.
 
 **On GitHub, for every pull request:** save this as `.github/workflows/oopsdex.yml`. It shows each
 possible problem at its line:

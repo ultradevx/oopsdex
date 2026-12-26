@@ -31,7 +31,7 @@ func TestRead(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	list, err := Read(root)
+	list, err := Read(root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ Redis 8 docker-compose.yml`
 	if strings.Join(got, "\n") != want {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), want)
 	}
-	if _, err := Read(filepath.Join(root, "nope")); err == nil {
+	if _, err := Read(filepath.Join(root, "nope"), nil); err == nil {
 		t.Error("a missing folder must be an error")
 	}
 }

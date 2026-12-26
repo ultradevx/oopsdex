@@ -28,7 +28,7 @@ func TestFrameworks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := Frameworks(root)
+	got, err := Frameworks(root, nil)
 	want := []string{"Laravel", "PHP", "React", "Node.js", "Python"}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("got %v, %v, want %v", got, err, want)
@@ -63,7 +63,7 @@ func TestFrameworksOfApps(t *testing.T) {
 		if err := os.WriteFile(file, []byte(test.text), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		got, err := Frameworks(root)
+		got, err := Frameworks(root, nil)
 		if err != nil || strings.Join(got, ", ") != test.want {
 			t.Errorf("%s with %s: got %v, %v, want %s", test.file, test.text, got, err, test.want)
 		}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
 	"github.com/ultradevx/oopsdex/internal/requests"
 )
 
@@ -27,7 +28,7 @@ const (
 // Run shows the dashboard until the user quits. It always puts the terminal
 // back as it was. With the port of an app, it also shows the requests to it; 0 means
 // that there is none.
-func Run(in io.Reader, out io.Writer, root string, appPort int, entries []handbook.Entry, checks []handbook.Check) error {
+func Run(in io.Reader, out io.Writer, root string, exclude project.Exclude, appPort int, entries []handbook.Entry, checks []handbook.Check) error {
 	// First, so a signal can't stop the program between changing the terminal
 	// and being able to change it back.
 	signals := make(chan os.Signal, 1)
@@ -46,7 +47,7 @@ func Run(in io.Reader, out io.Writer, root string, appPort int, entries []handbo
 		}
 		defer app.Close()
 	}
-	return t.run(func() Data { return Read(root, entries, checks) }, app, signals, useColor())
+	return t.run(func() Data { return Read(root, exclude, entries, checks) }, app, signals, useColor())
 }
 
 // result is what a reading of the project ends with.

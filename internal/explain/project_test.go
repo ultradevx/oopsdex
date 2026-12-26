@@ -50,7 +50,7 @@ func TestProject(t *testing.T) {
 	writeLog(t, root, "node_modules/x/npm-debug.log", []byte("first problem\n"), 0)
 	writeLog(t, root, "tests/logs/a.log", []byte("first problem\n"), 0)
 
-	report, err := Project(root, entries)
+	report, err := Project(root, nil, entries)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestProject(t *testing.T) {
 		t.Errorf("unknown.log: got %+v", report.Logs[2])
 	}
 
-	if _, err := Project(filepath.Join(root, "nope"), entries); err == nil {
+	if _, err := Project(filepath.Join(root, "nope"), nil, entries); err == nil {
 		t.Error("a missing folder must be an error")
 	}
 }
@@ -78,7 +78,7 @@ func TestProjectManyLogs(t *testing.T) {
 	for i := range MaxLogs + 5 {
 		writeLog(t, root, fmt.Sprintf("logs/%02d.log", i), nil, time.Duration(i)*time.Hour)
 	}
-	report, err := Project(root, nil)
+	report, err := Project(root, nil, nil)
 	if err != nil || len(report.Logs) != MaxLogs || report.Older != 5 || report.Logs[0].File != "logs/00.log" {
 		t.Errorf("got %d logs, %d older, %v", len(report.Logs), report.Older, err)
 	}
@@ -99,7 +99,7 @@ func TestProjectHugeLog(t *testing.T) {
 	for name, data := range map[string][]byte{"UTF-8": []byte(log), "UTF-16": wide} {
 		root := t.TempDir()
 		writeLog(t, root, "a.log", data, 0)
-		report, err := Project(root, entries)
+		report, err := Project(root, nil, entries)
 		if err != nil {
 			t.Fatal(err)
 		}
