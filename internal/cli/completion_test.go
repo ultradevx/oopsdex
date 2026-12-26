@@ -30,6 +30,8 @@ func TestComplete(t *testing.T) {
 		{"show --json missing-app-key missing-a", ""},
 		{"show --help", "--help"},
 		{"list lar", "laravel"},
+		{"list --j", "--json"},
+		{"list --json lar", "laravel"},
 		{"list php/l", "php/laravel"},
 		{"list security/php/l", "security/php/laravel"},
 		{"list serv", "services"},

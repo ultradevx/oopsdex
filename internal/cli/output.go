@@ -174,7 +174,7 @@ type jsonShow struct {
 	Links   []string `json:"links,omitempty"`
 }
 
-func printShowJSON(w io.Writer, entry jsonShow) error {
+func printHandbookJSON(w io.Writer, entry any) error {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
