@@ -1,6 +1,6 @@
 ---
 title: PHP found something it didn't expect in the code
-match: '(?:Parse error|ParseError): +syntax error, unexpected (?!end of file)'
+match: '(?:Parse error|ParseError): +syntax error, unexpected (?:token |identifier|variable|integer|double-quoted|single-quoted|'')'
 example: 'PHP Parse error:  syntax error, unexpected token "}", expecting ";"'
 links:
   - https://www.php.net/manual/en/language.basic-syntax.instruction-separation.php
