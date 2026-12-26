@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write # only for the MCP Registry, which checks that the release comes from this repo
 
 # Never publish two releases at the same time.
 concurrency: release
@@ -33,6 +34,8 @@ jobs:
       - run: go test ./...
       - name: Build for every system
         run: ./scripts/build-release.sh "$VERSION"
+      - name: Build the bundle for Claude Desktop and the MCP Registry
+        run: ./scripts/build-mcpb.sh "$VERSION"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,3 +46,25 @@ jobs:
         env:
           DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
         run: ./scripts/discord.sh release "$VERSION"
+      # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        continue-on-error: true
+      - name: Publish to the MCP Registry
+        continue-on-error: true # the release is out, even if the registry is down
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.28 # change it on purpose, after reading what changed
+        run: |
+          ./scripts/registry.sh "$VERSION"
+          # Only start mcp-publisher if its signature shows that the registry's own release built it.
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base=https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
+          tar xzf "$archive" mcp-publisher
+          cd "$GITHUB_WORKSPACE/dist"
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish
