@@ -10,7 +10,7 @@ get the cause and the fix. Point it at your project, and it shows possible
 security problems in the code, known ones in the packages it installs, and the
 outside addresses that it talks to.
 
-> 🚧 **Early stage.** `oopsdex explain`, `check`, `packages`, `watch` and `dashboard` work, and the
+> 🚧 **Early stage.** `oopsdex explain`, `run`, `check`, `packages`, `watch` and `dashboard` work, and the
 > handbook is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
 **[Paste your error](https://ultradevx.github.io/oopsdex/)** or **[check your project](https://ultradevx.github.io/oopsdex/check/)** on our website, without installing anything. Your code stays on your device.
@@ -51,6 +51,7 @@ command for your computer.
 ```sh
 oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
+oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
@@ -136,6 +137,13 @@ $ oopsdex explain storage/logs/laravel.log
 - **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
   terminal. It explains each new error in the moment it happens. If the same error comes
   again, it only counts it. Ctrl+C ends it.
+- **Explains a command when it fails.** `oopsdex run -- npm run build` runs the command as
+  usual, with its output and colors. If it fails, Oopsdex explains the known errors below the
+  output. If it works, Oopsdex says nothing. The exit code stays the command's own, so it
+  also works in scripts and CI:
+  ```yaml
+  - run: oopsdex run -- npm test
+  ```
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
@@ -506,6 +514,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 **Works today**
 
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text, also while an app is running
+- [x] `oopsdex run`: runs a command, and explains its errors when it fails
 - [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
 - [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
 - [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://ultradevx.github.io/oopsdex/news/), or without support

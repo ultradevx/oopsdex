@@ -39,6 +39,8 @@ Usage:
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
+  oopsdex run -- <command>         run a command as usual, and explain its errors if it fails,
+                                   like: oopsdex run -- npm run build
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -71,6 +73,7 @@ Options:
 
 Exit codes:
   explain   0 = explained, 1 = no known error found
+  run       the exit code of the command
   check     0 = nothing found, 1 = possible problems found
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
@@ -113,8 +116,8 @@ func (a App) Run(args []string) int {
 		return exitOK
 	}
 	cmd, args := args[0], args[1:]
-	own := args // without the command after "watch --", which can have its own --help
-	if i := slices.Index(args, "--"); cmd == "watch" && i >= 0 {
+	own := args // without the command after "watch --" or "run --", which can have its own --help
+	if i := slices.Index(args, "--"); (cmd == "watch" || cmd == "run") && i >= 0 {
 		own = args[:i]
 	}
 	if cmd == "__complete" { // its arguments are only what somebody typed so far
@@ -157,7 +160,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
+	case "explain", "run", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -178,6 +181,8 @@ func (a App) Run(args []string) int {
 			} else {
 				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
 			}
+		case "run":
+			code, err = runRun(args, entries, stdin, stdout, stderr)
 		case "check":
 			code, err = runCheck(args, checks, a.News, stdout)
 		case "watch":
