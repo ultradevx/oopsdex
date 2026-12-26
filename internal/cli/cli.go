@@ -48,7 +48,7 @@ Usage:
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id>                show one handbook entry
-  oopsdex mcp [folder]             let AI tools like Claude Code, Cursor or VS Code use the
+  oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
   oopsdex update                   is there a newer version? (needs internet)
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
