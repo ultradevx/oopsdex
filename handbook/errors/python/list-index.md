@@ -1,6 +1,6 @@
 ---
 title: Python list has no element at this position
-match: '\bIndexError: list index out of range'
+match: '\bIndexError: list index'
 example: 'IndexError: list index out of range'
 links:
   - https://docs.python.org/3/tutorial/introduction.html#lists
