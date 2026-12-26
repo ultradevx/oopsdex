@@ -58,6 +58,7 @@
   { "search": "base table or view not found", "entry": "errors/php/laravel/table-not-found" },
   { "search": "vite manifest", "entry": "errors/php/laravel/vite-manifest-not-found" },
   { "search": "no module named requests", "entry": "errors/python/module-not-found" },
+  { "search": "python division by zero", "entry": "errors/python/division-by-zero" },
   { "search": "maximum recursion depth", "entry": "errors/python/recursion-depth" },
   { "search": "postgres password authentication failed", "entry": "errors/postgres/password-authentication-failed" }
  ],
@@ -74,7 +75,7 @@
   "Maximum execution time of 30 seconds exceeded",
   "View [posts.index] not found.",
   "java.lang.UnsupportedClassVersionError: Main has been compiled by a more recent version of the Java Runtime",
-  "ZeroDivisionError: division by zero",
+  "statistics.StatisticsError: mean requires at least one data point",
   "error[E0308]: mismatched types",
   "panic: runtime error: index out of range [3] with length 3",
   "Segmentation fault (core dumped)",
