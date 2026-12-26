@@ -2,18 +2,23 @@
 // as a web request, and the answer goes back in the response. Nothing is saved.
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
+import { serve as serveMCP } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
 import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { welcomeAll } from "./welcome.js";
 
-const { errors, checks, similar } = prepare(handbook);
+const ready = prepare(handbook);
+const { errors, checks, similar } = ready;
 const explainText = (text) => explained({ ...explain(text, errors), similar: similar(text) });
 
 export default {
   async fetch(request, env) {
+    // The online MCP server for AI tools. See mcp.js.
+    if (new URL(request.url).pathname === "/mcp") return serveMCP(request, { handbook: ready, explain, check });
     if (request.method !== "POST") {
-      return new Response("I'm Oopsie, the Discord bot of Oopsdex: https://github.com/ultradevx/oopsdex\n");
+      return new Response("I'm Oopsie, the Discord bot of Oopsdex: https://github.com/ultradevx/oopsdex\n" +
+        "AI tools can use the handbook at /mcp.\n");
     }
     const body = await request.text();
     if (!(await fromDiscord(request, body, env.DISCORD_PUBLIC_KEY))) {
