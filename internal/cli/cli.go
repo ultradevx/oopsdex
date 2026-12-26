@@ -48,6 +48,8 @@ Usage:
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack]             list everything in the handbook
   oopsdex show <id>                show one handbook entry
+  oopsdex mcp [folder]             let AI tools like Claude Code, Cursor or VS Code use the
+                                   handbook and the security check. The README says how
   oopsdex update                   is there a newer version? (needs internet)
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
                                    fish or powershell. The README says how
@@ -155,7 +157,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "check", "watch", "dashboard", "list", "show", "__complete":
+	case "explain", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -186,6 +188,8 @@ func (a App) Run(args []string) int {
 			code, err = runList(args, entries, checks, services, stdout)
 		case "show":
 			code, err = runShow(args, entries, checks, services, stdout)
+		case "mcp":
+			code, err = runMCP(args, a.Program.Version, entries, checks, services, stdin, stdout, stderr)
 		case "__complete":
 			var ids []string
 			for _, e := range entries {

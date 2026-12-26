@@ -82,9 +82,18 @@ type jsonProblem struct {
 	Risk  string   `json:"risk"`
 	Fix   string   `json:"fix"`
 	Links []string `json:"links,omitempty"`
+	Page  string   `json:"page,omitempty"` // only in the MCP tools
 }
 
 func printCheckJSON(w io.Writer, r check.Report, more []jsonProblem) error {
+	list := append(problemsJSON(r), more...)
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(list)
+}
+
+func problemsJSON(r check.Report) []jsonProblem {
 	list := []jsonProblem{} // so that nothing found prints [], not null
 	for _, f := range r.Findings {
 		for _, p := range f.Places {
@@ -94,9 +103,5 @@ func printCheckJSON(w io.Writer, r check.Report, more []jsonProblem) error {
 			})
 		}
 	}
-	list = append(list, more...)
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(list)
+	return list
 }

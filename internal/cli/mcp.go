@@ -1,0 +1,342 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/explain"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/logs"
+	"github.com/ultradevx/oopsdex/internal/mcp"
+	"github.com/ultradevx/oopsdex/internal/project"
+)
+
+// The website has a page for each error and security check.
+const website = "https://ultradevx.github.io/oopsdex/"
+
+const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and tested by developers. Its answers say only what is known to be true.
+- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Its fixes are tested.
+- To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
+- Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.`
+
+// runMCP lets AI tools use the handbook through the Model Context Protocol. It only reads, and
+// only files in the folder of the project: the one it gets, or the one where it starts.
+func runMCP(args []string, version string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	root, err := projectFolder("mcp", args)
+	if err != nil {
+		return 0, err
+	}
+	if root, err = filepath.Abs(root); err != nil {
+		return 0, err
+	}
+	// Some apps, like Claude Desktop, start it in / or in the home folder. Then the AI could
+	// read every file of the computer.
+	home, _ := os.UserHomeDir()
+	if root == filepath.Dir(root) || (home != "" && root == filepath.Clean(home)) {
+		return 0, fmt.Errorf("mcp reads the files of one project, and this is %s. Give the folder of a project: oopsdex mcp path/to/project", root)
+	}
+	if f, ok := stdin.(*os.File); ok && isTerminal(f) {
+		fmt.Fprintln(stderr, "This is for AI tools like Claude Code, Cursor or VS Code. Add it to their settings, the README says how. Ctrl+C ends it.")
+	}
+	t := mcpTools{root: root, entries: entries, checks: checks, services: services}
+	server := mcp.Server{Name: "oopsdex", Version: version, Instructions: mcpInstructions, Tools: t.list()}
+	return exitOK, server.Serve(stdin, stdout)
+}
+
+type mcpTools struct {
+	root     string // the tools only read files in this folder
+	entries  []handbook.Entry
+	checks   []handbook.Check
+	services []handbook.Service
+}
+
+func (t mcpTools) list() []mcp.Tool {
+	text := func(description string) map[string]any {
+		return map[string]any{"type": "string", "description": description}
+	}
+	schema := func(properties map[string]any, required ...string) map[string]any {
+		s := map[string]any{"type": "object", "properties": properties, "additionalProperties": false}
+		if len(required) > 0 {
+			s["required"] = required
+		}
+		return s
+	}
+	return []mcp.Tool{
+		{
+			Name:  "explain_error",
+			Title: "Explain an error",
+			Description: "Finds known errors in an error message, the output of a command, or a log file, and returns the cause and a tested fix for each one. " +
+				"Use it when a command, a build, a test or an app fails, before you guess a fix. Give text (the error message or the last lines of the output) or file (a log in the project, like storage/logs/laravel.log). " +
+				"If nothing is known, it says so and may name similar entries, which are only guesses.",
+			Input: schema(map[string]any{
+				"text": text("The error message, or the output that contains it. Several lines are fine."),
+				"file": text("A log file in the project, relative to its folder. Use this instead of text for long logs."),
+			}),
+			ReadOnly: true,
+			Call:     t.explain,
+		},
+		{
+			Name:  "search_handbook",
+			Title: "Search the handbook",
+			Description: "Searches the handbook of errors, security checks and services with a few words, like \"laravel csrf\" or \"python circular import\". " +
+				"Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
+			Input:    schema(map[string]any{"query": text("A few words, like the name of a framework and of the problem.")}, "query"),
+			ReadOnly: true,
+			Call:     t.search,
+		},
+		{
+			Name:        "get_entry",
+			Title:       "Get a handbook entry",
+			Description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix, for a service what it is. The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
+			Input:       schema(map[string]any{"id": text(`The ID, like "php/laravel/missing-app-key" or "security/js/predictable-token".`)}, "id"),
+			ReadOnly:    true,
+			Call:        t.get,
+		},
+		{
+			Name:  "check_project",
+			Title: "Check code for security problems",
+			Description: "Finds possible security problems in the code of the project, like SQL injection, unescaped HTML, system commands built from input, and passwords or keys in the code. " +
+				"Returns each problem with the file, the line, the risk and the fix. Each result is possible, not certain: look at the line before you change it. Nothing found doesn't prove that the code is secure. " +
+				"It reads files only, and only in the project folder. Secrets in the results are hidden.",
+			Input:    schema(map[string]any{"path": text("A folder in the project, relative to its folder. Leave it out for the whole project.")}),
+			ReadOnly: true,
+			Call:     t.check,
+		},
+	}
+}
+
+// arguments reads the arguments of a tool. Unknown ones are a mistake that the AI should hear about.
+func arguments(data json.RawMessage, into any) error {
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(into); err != nil {
+		return fmt.Errorf("the arguments don't fit the tool: %v", err)
+	}
+	return nil
+}
+
+// inside returns the path of a file or folder in the project, or why it can't be read.
+func (t mcpTools) inside(given string) (string, error) {
+	name := given
+	if name == "" {
+		name, given = ".", "."
+	}
+	if !filepath.IsAbs(name) {
+		name = filepath.Join(t.root, name)
+	}
+	real, err := filepath.EvalSymlinks(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("there is no file or folder %q in the project", given)
+	}
+	if err != nil {
+		return "", err
+	}
+	if rel, err := filepath.Rel(t.root, real); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("Oopsdex only reads files in %s, the folder where it was started, and not %s", t.root, given)
+	}
+	return real, nil
+}
+
+func (t mcpTools) explain(data json.RawMessage) mcp.Result {
+	var a struct{ Text, File string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if (a.Text == "") == (a.File == "") {
+		return mcp.Failed("Give either text (the error message) or file (a log in the project).")
+	}
+	report, name, err := t.read(a.Text, a.File)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+
+	var out bytes.Buffer
+	printReport(&out, report)
+	similar := []map[string]string{}
+	for _, e := range report.Similar {
+		similar = append(similar, map[string]string{"id": e.ID, "title": e.Title})
+	}
+	unknown := []map[string]any{}
+	for _, u := range report.Unknown {
+		unknown = append(unknown, map[string]any{"line": u.Line, "text": u.Text})
+	}
+	findings := findingsJSON([]source{{name: name, report: report}})
+	for i := range findings {
+		findings[i].Page = website + "errors/" + findings[i].ID + "/"
+	}
+	return mcp.Result{Text: strings.TrimSpace(out.String()), Structured: map[string]any{
+		"found": len(report.Findings) > 0, "findings": findings, "similar": similar, "unknown": unknown,
+	}}
+}
+
+// read explains the text, or the log file in the project.
+func (t mcpTools) read(text, file string) (explain.Report, string, error) {
+	if text != "" {
+		report, err := explain.Text(text, t.entries)
+		return report, "", err
+	}
+	path, err := t.inside(file)
+	if err != nil {
+		return explain.Report{}, "", err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return explain.Report{}, "", err
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.IsDir() {
+		return explain.Report{}, "", fmt.Errorf("%s is a folder. Give a log file", file)
+	}
+	report, err := explain.Log(f, t.entries)
+	if errors.Is(err, logs.ErrDamaged) {
+		err = fmt.Errorf("%s: %w", file, err)
+	}
+	return report, file, err
+}
+
+type searchHit struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"` // "error", "security" or "service"
+	Title string `json:"title"`
+	Page  string `json:"page,omitempty"`
+	score int
+}
+
+var searchWord = regexp.MustCompile(`[\p{L}\p{N}]+`)
+
+// maxHits is how many entries search_handbook returns.
+const maxHits = 8
+
+func (t mcpTools) search(data json.RawMessage) mcp.Result {
+	var a struct{ Query string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	words := searchWord.FindAllString(strings.ToLower(a.Query), -1)
+	if len(words) == 0 {
+		return mcp.Failed("Give a few words to search for.")
+	}
+
+	// A word in the ID or the title counts more than one in the text.
+	score := func(id, title, text string) int {
+		head, body := strings.ToLower(id+" "+title), strings.ToLower(text)
+		found, points := 0, 0
+		for _, w := range words {
+			switch {
+			case strings.Contains(head, w):
+				found, points = found+1, points+3
+			case strings.Contains(body, w):
+				found, points = found+1, points+1
+			}
+		}
+		if found*2 < len(words) { // fewer than half of the words
+			return 0
+		}
+		return points
+	}
+	var hits []searchHit
+	add := func(h searchHit) {
+		if h.score > 0 && !slices.ContainsFunc(hits, func(o searchHit) bool { return o.ID == h.ID }) {
+			hits = append(hits, h)
+		}
+	}
+	// What explain finds in the words comes first: a known error message, or a similar one.
+	if report, err := explain.Text(a.Query, t.entries); err == nil {
+		for _, f := range report.Findings {
+			add(searchHit{ID: f.Entry.ID, Kind: "error", Title: f.Entry.Title, Page: website + "errors/" + f.Entry.ID + "/", score: 1000})
+		}
+		for i, e := range report.Similar {
+			add(searchHit{ID: e.ID, Kind: "error", Title: e.Title, Page: website + "errors/" + e.ID + "/", score: 500 - i})
+		}
+	}
+	for _, e := range t.entries {
+		add(searchHit{ID: e.ID, Kind: "error", Title: e.Title, Page: website + "errors/" + e.ID + "/",
+			score: score(e.ID, e.Title, e.Cause+" "+strings.Join(e.Examples, " "))})
+	}
+	for _, c := range t.checks {
+		add(searchHit{ID: c.ID, Kind: "security", Title: c.Title, Page: website + c.ID + "/", score: score(c.ID, c.Title, c.Risk)})
+	}
+	for _, s := range t.services {
+		add(searchHit{ID: s.ID, Kind: "service", Title: s.Title, score: score(s.ID, s.Title, s.About+" "+strings.Join(s.Hosts, " "))})
+	}
+	slices.SortStableFunc(hits, func(a, b searchHit) int { return b.score - a.score })
+	hits = hits[:min(len(hits), maxHits)]
+
+	if len(hits) == 0 {
+		return mcp.Result{Text: "The handbook has nothing for " + a.Query + ".", Structured: map[string]any{"results": hits}}
+	}
+	var out strings.Builder
+	for _, h := range hits {
+		fmt.Fprintf(&out, "%s (%s): %s\n", h.ID, h.Kind, h.Title)
+	}
+	out.WriteString("\nget_entry gives the whole entry of an ID.")
+	return mcp.Result{Text: out.String(), Structured: map[string]any{"results": hits}}
+}
+
+func (t mcpTools) get(data json.RawMessage) mcp.Result {
+	var a struct{ ID string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if strings.TrimSpace(a.ID) == "" || strings.HasPrefix(a.ID, "-") {
+		return mcp.Failed("Give the ID of an entry. search_handbook finds them.")
+	}
+	var text, asJSON bytes.Buffer
+	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, &text); err != nil {
+		return mcp.Failed("%v. search_handbook finds the IDs.", strings.Replace(err.Error(), `"oopsdex list" shows them all`, "search_handbook finds them", 1))
+	}
+	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, &asJSON)
+	var entry map[string]any
+	if err := json.Unmarshal(asJSON.Bytes(), &entry); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if id, _ := entry["id"].(string); entry["kind"] == "error" {
+		entry["page"] = website + "errors/" + id + "/"
+	} else if entry["kind"] == "security" {
+		entry["page"] = website + id + "/"
+	}
+	return mcp.Result{Text: strings.TrimSpace(text.String()), Structured: entry}
+}
+
+func (t mcpTools) check(data json.RawMessage) mcp.Result {
+	var a struct{ Path string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	folder, err := t.inside(a.Path)
+	if err != nil {
+		return mcp.Failed("%v.", err)
+	}
+	if info, err := os.Stat(folder); err == nil && !info.IsDir() {
+		return mcp.Failed("%s is a file. Give a folder, or leave path out for the whole project.", a.Path)
+	}
+	report, err := check.Project(folder, t.checks)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if report.Files == 0 && len(report.Findings) == 0 {
+		return mcp.Failed("Found no code that Oopsdex can check. It knows %s.", check.Languages(t.checks))
+	}
+	frameworks, err := project.Frameworks(folder)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+	var out bytes.Buffer
+	printCheck(&out, report, frameworks)
+	problems := problemsJSON(report)
+	for i := range problems {
+		problems[i].Page = website + problems[i].ID + "/"
+	}
+	return mcp.Result{Text: strings.TrimSpace(out.String()), Structured: map[string]any{
+		"files": report.Files, "problems": problems,
+	}}
+}
