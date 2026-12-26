@@ -38,6 +38,11 @@ func runMCP(args []string, version string, entries []handbook.Entry, checks []ha
 	if root, err = filepath.Abs(root); err != nil {
 		return 0, err
 	}
+	// The same form as the paths of the files, also on Windows, where a folder can have a short
+	// name like RUNNER~1. Otherwise its own files would look like they are outside.
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
+	}
 	// Some apps, like Claude Desktop, start it in / or in the home folder. Then the AI could
 	// read every file of the computer.
 	home, _ := os.UserHomeDir()
