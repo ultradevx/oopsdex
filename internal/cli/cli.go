@@ -46,7 +46,7 @@ Usage:
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
-  oopsdex list [stack]             list everything in the handbook
+  oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id>                show one handbook entry
   oopsdex mcp [folder]             let AI tools like Claude Code, Cursor or VS Code use the
                                    handbook and the security check. The README says how
@@ -65,8 +65,8 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain, check, watch, packages
-                                   or show as JSON
+  --json                           print the result of explain, check, watch, packages,
+                                   list or show as JSON
   --version, --help
 
 Exit codes:
@@ -652,28 +652,50 @@ func readPort(text string) (int, error) {
 }
 
 func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
+	asJSON := false
 	prefix := ""
-	if len(args) > 0 {
-		prefix = strings.Trim(args[0], "/")
-	}
-	count := 0
-	list := func(id, title string) {
-		if prefix == "" || strings.Contains("/"+id+"/", "/"+prefix+"/") {
-			fmt.Fprintf(stdout, "%-48s %s\n", id, title)
-			count++
+	for _, arg := range args {
+		switch {
+		case arg == "--json":
+			asJSON = true
+		case strings.HasPrefix(arg, "-"):
+			return 0, fmt.Errorf("unknown option %s", arg)
+		case prefix != "":
+			return 0, errors.New("give at most one stack")
+		default:
+			prefix = strings.Trim(arg, "/")
 		}
 	}
+	count := 0
+	var rows []jsonShow
+	list := func(id, title, kind, about string) {
+		if prefix != "" && !strings.Contains("/"+id+"/", "/"+prefix+"/") {
+			return
+		}
+		count++
+		if asJSON {
+			rows = append(rows, jsonShow{ID: id, Title: title, Kind: kind})
+			return
+		}
+		if kind == "service" {
+			title += ": " + about
+		}
+		fmt.Fprintf(stdout, "%-48s %s\n", id, title)
+	}
 	for _, e := range entries {
-		list(e.ID, e.Title)
+		list(e.ID, e.Title, "error", "")
 	}
 	for _, c := range checks {
-		list(c.ID, c.Title)
+		list(c.ID, c.Title, "security", "")
 	}
 	for _, s := range services {
-		list(s.ID, s.Title+": "+s.About)
+		list(s.ID, s.Title, "service", s.About)
 	}
 	if count == 0 {
 		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", prefix)
+	}
+	if asJSON {
+		return exitOK, printHandbookJSON(stdout, rows)
 	}
 	return exitOK, nil
 }
@@ -709,7 +731,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(entries[i].ID, func() error {
 			e := &entries[i]
 			if asJSON {
-				return printShowJSON(stdout, jsonShow{
+				return printHandbookJSON(stdout, jsonShow{
 					ID: e.ID, Kind: "error", Title: e.Title,
 					Cause: e.Cause, Fix: e.Fix, Links: e.Links,
 				})
@@ -722,7 +744,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(checks[i].ID, func() error {
 			c := &checks[i]
 			if asJSON {
-				return printShowJSON(stdout, jsonShow{
+				return printHandbookJSON(stdout, jsonShow{
 					ID: c.ID, Kind: "security", Title: c.Title,
 					Risk: c.Risk, Fix: c.Fix, Links: c.Links,
 				})
@@ -735,7 +757,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(services[i].ID, func() error {
 			s := &services[i]
 			if asJSON {
-				return printShowJSON(stdout, jsonShow{
+				return printHandbookJSON(stdout, jsonShow{
 					ID: s.ID, Kind: "service", Title: s.Title, About: s.About,
 					Hosts: s.Hosts, Warning: s.Warning, Shared: s.Shared, Links: s.Links,
 				})

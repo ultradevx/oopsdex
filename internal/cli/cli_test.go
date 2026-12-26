@@ -313,3 +313,28 @@ func BenchmarkExplain(b *testing.B) {
 		}
 	}
 }
+
+func TestListJSON(t *testing.T) {
+	for _, args := range [][]string{{"list", "--json"}, {"list", "php", "--json"}, {"list", "--json", "php"}} {
+		code, out, stderr := oopsdex("", args...)
+		var rows []struct{ ID, Title, Kind string }
+		if err := json.Unmarshal([]byte(out), &rows); err != nil || code != exitOK || len(rows) == 0 {
+			t.Fatalf("%v: %d %s %v", args, code, stderr, err)
+		}
+		_, text, _ := oopsdex("", slices.DeleteFunc(slices.Clone(args), func(s string) bool { return s == "--json" })...)
+		lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+		if len(rows) != len(lines) {
+			t.Fatalf("%v: got %d entries, want %d", args, len(rows), len(lines))
+		}
+		kinds := map[string]bool{}
+		for i, row := range rows {
+			if row.ID == "" || row.Title == "" || !strings.HasPrefix(lines[i], row.ID+" ") || !strings.Contains(lines[i], row.Title) {
+				t.Fatalf("unexpected row %d: %+v", i, row)
+			}
+			kinds[row.Kind] = true
+		}
+		if len(args) == 2 && (!kinds["error"] || !kinds["security"] || !kinds["service"]) {
+			t.Errorf("missing kinds: %v", kinds)
+		}
+	}
+}
