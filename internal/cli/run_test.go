@@ -224,7 +224,7 @@ func TestRunLogReports(t *testing.T) {
 	}
 
 	code, out, errOut = oopsdex("", "run", "--log", folder, "--", "go", "version")
-	if code != exitFailure || out != "" || !strings.Contains(errOut, "folder") {
+	if code != exitFailure || out != "" || !strings.Contains(errOut, "isn't a normal file") {
 		t.Errorf("a folder as log: exit code %d\n%s\n%s", code, out, errOut)
 	}
 }
