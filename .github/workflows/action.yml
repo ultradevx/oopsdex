@@ -29,7 +29,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Write an app without a problem, and one with a problem in line 2
         run: |
           mkdir -p try/good try/bad

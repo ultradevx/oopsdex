@@ -26,10 +26,10 @@ jobs:
     if: github.repository == 'ultradevx/oopsdex' # not in forks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # all commits, because they say who added each entry
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - run: go test ./website ./internal/news ./internal/discord
@@ -70,10 +70,10 @@ jobs:
       issues: read # the beginner tasks
       pull-requests: read # who to thank, and what waits for a review
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # all commits, because they say when each entry was added
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - uses: actions/download-artifact@v8

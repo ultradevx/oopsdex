@@ -32,11 +32,11 @@ jobs:
       DISCORD_REVIEWERS: ${{ vars.DISCORD_REVIEWERS }}
       NUMBER: ${{ inputs.number || github.event.pull_request.number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false

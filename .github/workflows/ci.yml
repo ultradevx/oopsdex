@@ -19,8 +19,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Check formatting
@@ -35,7 +35,7 @@ jobs:
         run: GOOS=darwin GOARCH=arm64 go vet ./...
       - run: go test ./...
       - run: go build -o oopsdex-bin .
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: matrix.os == 'ubuntu-latest'
         with:
           node-version: 24 # the same as in bot.yml, so that we notice problems here

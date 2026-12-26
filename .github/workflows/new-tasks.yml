@@ -27,7 +27,7 @@ jobs:
       DISCORD_GENERAL: ${{ secrets.DISCORD_GENERAL }}
       DISCORD_TASKS: ${{ vars.DISCORD_TASKS }} # the id of the role that wants a notification
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Wait for more tasks
         run: sleep 300
       - run: ./scripts/discord.sh tasks "$GITHUB_RUN_ID"
