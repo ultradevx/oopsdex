@@ -33,6 +33,17 @@
 <div class="picture"><img src="dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one."></div>
 </div>
 </section>
+<section class="ink">
+<div class="wide">
+<div class="follow">
+<h2>See each error while your app runs</h2>
+<p>Keep Oopsdex open next to your app. When a new error lands in the log, you see its cause and its fix right away. If the same error comes back, it only says so in one line.</p>
+<div class="code"><pre><code>oopsdex explain --follow storage/logs/laravel.log</code></pre></div>
+</div>
+<!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
+<div class="demo"><video src="demos/follow.mp4" poster="demos/follow.jpg" width="916" height="668" muted loop playsinline preload="none" aria-label="A Laravel log gets new lines. Oopsdex explains each new error in the terminal below it, and says only in one line when the same error comes back."></video></div>
+</div>
+</section>
 <section class="wide">
 <h2>Look through all {{len .Site.Errors}} errors</h2>
 <ul class="counts">

@@ -42,7 +42,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
-| `scripts/` | Building releases, the GitHub Action, creating starter issues, and news for our Discord server |
+| `scripts/` | Building releases, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 
 Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:

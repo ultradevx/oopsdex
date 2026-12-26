@@ -379,7 +379,7 @@ func TestCheckPolicy(t *testing.T) {
 	page := html.UnescapeString(string(files["check/index.html"]))
 	policy := `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; ` +
 		`worker-src blob:; connect-src 'self' https://api.osv.dev https://packagist.org; ` +
-		`style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">`
+		`style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">`
 	before, _, ok := strings.Cut(page, policy)
 	if !ok {
 		t.Fatalf("the page doesn't have this rule:\n%s", policy)

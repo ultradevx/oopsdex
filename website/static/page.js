@@ -390,3 +390,16 @@ if (form) {
     }
   });
 }
+
+// The demo videos play while they are on the screen, unless the device asks for less motion.
+// Then they keep showing their picture.
+const demos = document.querySelectorAll(".demo video");
+if (demos.length && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const seen = new IntersectionObserver((changes) => {
+    for (const change of changes) {
+      if (change.isIntersecting) change.target.play().catch(() => {});
+      else change.target.pause();
+    }
+  }, { threshold: 0.4 });
+  demos.forEach((video) => seen.observe(video));
+}
