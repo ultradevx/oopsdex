@@ -35,6 +35,7 @@ node --test website/check.test.js website/browser.test.js
 | `install.go` | The files and commands on the install page |
 | `near.go` | Finds the similar errors for the end of each page |
 | `news.go` | Sorts the [news](https://ultradevx.github.io/oopsdex/news/). [internal/news](../internal/news) finds them |
+| `feed.go` | The Atom feed of the news, `news/feed.xml`, for feed readers |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule |

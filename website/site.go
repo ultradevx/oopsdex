@@ -247,6 +247,9 @@ func (s *site) build() (map[string][]byte, error) {
 		if files["news.json"], err = json.Marshal(s.News); err != nil {
 			return nil, err
 		}
+		if files["news/feed.xml"], err = s.newsFeed(sum); err != nil {
+			return nil, err
+		}
 	}
 	err := errors.Join(
 		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors), Systems: systems,
