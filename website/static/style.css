@@ -140,7 +140,7 @@ main > .people { padding-top: 0; }
 .choose label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 /* Old browsers without :has show all three systems. */
 @supports selector(:has(*)) {
-  .choose ~ [id] { display: none; }
+  .choose ~ :is(#windows, #macos, #linux) { display: none; }
   .choose:has([value="windows"]:checked) ~ #windows,
   .choose:has([value="macos"]:checked) ~ #macos,
   .choose:has([value="linux"]:checked) ~ #linux { display: grid; }
