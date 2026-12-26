@@ -51,31 +51,46 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 
 // read also returns the text of the unknown lines, which is longer than what is shown.
 func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
-	f := finder{entries: entries, found: map[*handbook.Entry]*Finding{}}
-	var unknown []Unknown
-	var lines []string
-
-	err := logs.EachLine(r, func(number int, line []byte) {
-		if !f.line(number, line) && len(f.found) == 0 && len(unknown) < maxUnknown && looksLikeError(line) {
-			line = bytes.TrimSpace(line)
-			text := logs.Excerpt(line)
-			for _, u := range unknown {
-				if u.Text == text {
-					return
-				}
-			}
-			unknown = append(unknown, Unknown{Text: text, Line: number})
-			lines = append(lines, string(line[:min(len(line), maxLine)]))
-		}
-	})
-	if err != nil {
+	c := newCollector(entries)
+	if err := logs.EachLine(r, c.line); err != nil {
 		return Report{}, nil, err
 	}
+	report, lines := c.report()
+	return report, lines, nil
+}
 
-	if len(f.found) == 0 {
-		return Report{Unknown: unknown}, lines, nil
+// collector builds a report from the lines of a log.
+type collector struct {
+	finder  finder
+	unknown []Unknown
+	lines   []string // the text of the unknown lines
+}
+
+func newCollector(entries []handbook.Entry) *collector {
+	return &collector{finder: finder{entries: entries, found: map[*handbook.Entry]*Finding{}}}
+}
+
+func (c *collector) line(number int, line []byte) {
+	if c.finder.line(number, line) || len(c.finder.found) > 0 || len(c.unknown) >= maxUnknown || !looksLikeError(line) {
+		return
 	}
-	return Report{Findings: f.findings()}, nil, nil
+	line = bytes.TrimSpace(line)
+	text := logs.Excerpt(line)
+	for _, u := range c.unknown {
+		if u.Text == text {
+			return
+		}
+	}
+	c.unknown = append(c.unknown, Unknown{Text: text, Line: number})
+	c.lines = append(c.lines, string(line[:min(len(line), maxLine)]))
+}
+
+// report returns the known errors, or without any, the lines that look like errors.
+func (c *collector) report() (Report, []string) {
+	if len(c.finder.found) == 0 {
+		return Report{Unknown: c.unknown}, c.lines
+	}
+	return Report{Findings: c.finder.findings()}, nil
 }
 
 // finder collects the known errors of a log, line by line.

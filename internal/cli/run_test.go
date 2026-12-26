@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -33,6 +35,10 @@ func TestRunHelper(t *testing.T) {
 		os.Exit(1)
 	case "env":
 		fmt.Println("PYTHONUNBUFFERED=" + os.Getenv("PYTHONUNBUFFERED"))
+	case "log": // the other words are the log, what happens to it, the new text and the exit code
+		writeLog(args[1], args[2], args[3])
+		code, _ := strconv.Atoi(args[4])
+		os.Exit(code)
 	}
 	os.Exit(0)
 }
@@ -112,6 +118,117 @@ func TestRunJSON(t *testing.T) {
 	}
 }
 
+// writeLog changes a log like an app does while it runs.
+func writeLog(path, how, text string) {
+	switch how {
+	case "both": // also in the output
+		fmt.Fprint(os.Stderr, text)
+	case "copy": // more text than fits on a command line
+		more, err := os.ReadFile(filepath.Join(filepath.Dir(path), "more.log"))
+		if err != nil {
+			panic(err)
+		}
+		text = string(more)
+	case "truncate":
+		os.Truncate(path, 0)
+	case "rotate":
+		os.Rename(path, path+".1")
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+	f.WriteString(text)
+}
+
+// runWithLog runs a command that does something to the log, prints no error and fails.
+func runWithLog(t *testing.T, path, how, text string, options ...string) (code int, stdout, stderr string) {
+	args := append(helper(t, "log"), path, how, text, "3")
+	return oopsdex("", slices.Concat([]string{"run", "--log", path}, options, args[1:])...)
+}
+
+func TestRunLog(t *testing.T) {
+	const old = "npm error code EACCES\n"
+	const added = "npm error code ERESOLVE\n"
+	long := strings.Repeat("all is fine here\n", 20)
+	for name, tt := range map[string]struct {
+		old, how, text string // without old text, there is no log before the command
+	}{
+		"added":        {old + long, "append", added},
+		"no log yet":   {"", "append", added},
+		"cut short":    {old + long, "truncate", added},
+		"replaced":     {old, "rotate", long + added},
+		"no last line": {old, "append", strings.TrimSuffix(added, "\n")},
+		"very large":   {old, "append", "" /* filled below */},
+	} {
+		t.Run(name, func(t *testing.T) {
+			folder := t.TempDir()
+			path := filepath.Join(folder, "app.log")
+			if tt.old != "" {
+				writeFile(t, folder, "app.log", tt.old)
+			}
+			if name == "very large" {
+				// Too long for the command line, so it is in the log when the command ends.
+				writeFile(t, folder, "more.log", strings.Repeat("all is fine here\n", 500_000)+added)
+				tt.how = "copy"
+			}
+			code, out, errOut := runWithLog(t, path, tt.how, tt.text)
+			if code != 3 || out != "building the app\n" || !strings.Contains(errOut, "failed with exit code 3") ||
+				!strings.Contains(errOut, "In "+path+":\n\n❌ ") || !strings.Contains(errOut, "ERESOLVE") || strings.Contains(errOut, "EACCES") {
+				t.Errorf("only the new error of the log should be explained: exit code %d\n%s\n%s", code, out, errOut)
+			}
+		})
+	}
+}
+
+func TestRunLogReports(t *testing.T) {
+	const inUse = "Error: listen EADDRINUSE: address already in use :::3000"
+	folder := t.TempDir()
+	path := filepath.Join(folder, "app.log")
+	writeFile(t, folder, "app.log", "npm error code EACCES\n")
+
+	code, _, errOut := runWithLog(t, path, "append", "fine\n")
+	if code != 3 || !strings.Contains(errOut, "No errors found.") || strings.Contains(errOut, "EACCES") {
+		t.Errorf("an old error: exit code %d\n%s", code, errOut)
+	}
+
+	_, _, errOut = runWithLog(t, path, "append", "Error: the flux capacitor is empty\n")
+	if !strings.Contains(errOut, "No known error found") || !strings.Contains(errOut, "flux capacitor") {
+		t.Errorf("an unknown error in the log:\n%s", errOut)
+	}
+
+	args := helper(t, "known")
+	_, _, errOut = oopsdex("", append([]string{"run", "--log", path}, args[1:]...)...)
+	if strings.Count(errOut, "❌ ") != 1 || strings.Contains(errOut, "In "+path) {
+		t.Errorf("an error in the output only:\n%s", errOut)
+	}
+
+	code, _, errOut = runWithLog(t, path, "append", "npm error code ERESOLVE\n", "--json")
+	var list []jsonFinding
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(errOut, "\n")), &list); err != nil || code != 3 || len(list) != 1 || list[0].File != path {
+		t.Errorf("JSON: exit code %d, %v\n%s", code, err, errOut)
+	}
+
+	// The same error in the output and in the log is explained once.
+	args = append(helper(t, "log"), path, "both", inUse+"\n", "3")
+	code, _, errOut = oopsdex("", append([]string{"run", "--log", path}, args[1:]...)...)
+	if code != 3 || strings.Count(errOut, "❌ ") != 1 {
+		t.Errorf("the same error twice: exit code %d\n%s", code, errOut)
+	}
+
+	args = helper(t, "log")
+	code, out, errOut := oopsdex("", append([]string{"run", "--log", path}, append(args[1:], path, "append", "npm error code ERESOLVE\n", "0")...)...)
+	if code != exitOK || out != "building the app\n" || errOut != "" {
+		t.Errorf("a command that works must stay silent: exit code %d\n%s\n%s", code, out, errOut)
+	}
+
+	code, out, errOut = oopsdex("", "run", "--log", folder, "--", "go", "version")
+	if code != exitFailure || out != "" || !strings.Contains(errOut, "folder") {
+		t.Errorf("a folder as log: exit code %d\n%s\n%s", code, out, errOut)
+	}
+}
+
 func TestRunArguments(t *testing.T) {
 	// "go" has its own --help, which must reach it and not Oopsdex.
 	code, out, errOut := oopsdex("", "run", "--", "go", "version", "--help")
@@ -128,6 +245,9 @@ func TestRunArguments(t *testing.T) {
 		{[]string{"--json"}, "write the command"},
 		{[]string{"--json", "go"}, "write the command"},
 		{[]string{"--yaml", "--", "go"}, `no option "--yaml"`},
+		{[]string{"--log", "--", "go"}, "--log needs a file"},
+		{[]string{"--log", "--json", "--", "go"}, "--log needs a file"},
+		{[]string{"--log", "a.log", "--log", "b.log", "--", "go"}, "one --log"},
 		{[]string{"--", "oopsdex-no-such-program"}, "can't start"},
 	} {
 		if code, _, errOut := oopsdex("", append([]string{"run"}, tt.args...)...); code != exitFailure || !strings.Contains(errOut, tt.want) {

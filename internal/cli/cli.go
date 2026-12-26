@@ -39,9 +39,11 @@ Usage:
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
-  oopsdex run [--json] -- <command>
+  oopsdex run [--json] [--log <file>] -- <command>
                                    run a command as usual, and explain its errors if it fails,
                                    like: oopsdex run -- npm run build
+                                   --log also explains the errors that the command added to
+                                   this log, like storage/logs/laravel.log
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -91,6 +93,9 @@ const (
 	exitProblem = 1 // check, watch or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
+
+// logPause is how long a followed log rests before it's read again.
+const logPause = 500 * time.Millisecond
 
 // App is the whole program. What it needs from outside is a field, so tests can
 // run it without a terminal.
@@ -343,7 +348,7 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 			select {
 			case <-stop:
 				return false
-			case <-time.After(500 * time.Millisecond):
+			case <-time.After(logPause):
 				return true
 			}
 		}

@@ -9,6 +9,24 @@ import (
 // an error in every request would push the explanation off the screen.
 const quiet = 10
 
+// Added remembers where a log ends now. The function that it returns reads what was added
+// since then, until wait returns false, and reports on it like Log does. See logs.Follow.
+func Added(path string, entries []handbook.Entry) (func(wait func() bool) (Report, error), error) {
+	tail, err := logs.NewTail(path)
+	if err != nil {
+		return nil, err
+	}
+	return func(wait func() bool) (Report, error) {
+		c := newCollector(entries)
+		err := tail.Follow(wait, c.line)
+		report, lines := c.report()
+		if len(report.Findings) == 0 {
+			report.Similar = similar(lines, entries)
+		}
+		return report, err
+	}, nil
+}
+
 // Follow looks for handbook entries in the lines that a program adds to a log. It calls
 // show at once for a new error, and later again when the same error came again. Then Count
 // is higher than 1. It ends when wait returns false, see logs.Follow.
