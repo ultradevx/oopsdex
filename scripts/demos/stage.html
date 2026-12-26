@@ -31,7 +31,7 @@ if(S.log){document.getElementById('logwrap').innerHTML='<p class="label">'+S.log
 const times=[];let t=S.start;for(let i=0;i<S.cmd.length;i++){if(S.paste&&i>S.paste[0]&&i<S.paste[1]){times.push(t);continue}if(S.paste&&i===S.paste[0])t+=0.5;t+=0.045+((i*37)%7)*0.007+(S.cmd[i]===' '?0.04:0);times.push(t)}
 const enter=t+0.35;
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-window.duration=(S.log?Math.max(...S.out.map(o=>o[0]))+enter+S.hold:enter+S.out.length*0.025+S.out[0][0]+S.hold);
+window.duration=(S.log||S.timed?Math.max(...S.out.map(o=>o[0]))+enter+S.hold:enter+S.out.length*0.025+S.out[0][0]+S.hold);
 window.render=function(now){
   if(S.height&&!S.fit){S.rows=Math.floor((term.clientHeight-32)/22);S.fit=true}
   const typed=times.filter(x=>x<=now).length;
@@ -43,7 +43,7 @@ window.render=function(now){
   rows.push(first);
   let shown=0;
   if(running){
-    S.out.forEach((o,i)=>{const at=S.log?enter+o[0]:enter+o[0]+i*0.025; if(at<=now){rows.push(esc(o[1]));shown++}});
+    S.out.forEach((o,i)=>{const at=S.log||S.timed?enter+o[0]:enter+o[0]+i*0.025; if(at<=now){rows.push(esc(o[1]));shown++}});
     if(S.prompt_after&&shown===S.out.length){rows.push('<span class="p">$</span> '+(blink?'<span class="cur"></span>':''))}
   }
   term.innerHTML=rows.slice(-S.rows).join('\n');

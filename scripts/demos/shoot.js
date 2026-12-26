@@ -11,7 +11,7 @@ const fps = 15;
   // The tour shows all demos one after the other, in the same size, for the README.
   const width = Math.max(...Object.values(scenes).map((s) => s.width));
   const height = await measure(browser, { ...scenes.follow, width });
-  const names = ["explain", "follow", "check"].filter((name) => name in scenes);
+  const names = ["explain", "run", "follow", "check"].filter((name) => name in scenes);
   // The videos of the website have no caption: the page says it already.
   const jobs = Object.entries(scenes).map(([name, scene]) => [name, { ...scene, caption: "" }, 0]);
   let next = 0;
@@ -46,7 +46,7 @@ function duration(s) {
     t += 0.045 + ((i * 37) % 7) * 0.007 + (s.cmd[i] === " " ? 0.04 : 0);
   }
   const enter = t + 0.35;
-  return s.log ? Math.max(...s.out.map((o) => o[0])) + enter + s.hold : enter + s.out.length * 0.025 + s.out[0][0] + s.hold;
+  return s.log || s.timed ? Math.max(...s.out.map((o) => o[0])) + enter + s.hold : enter + s.out.length * 0.025 + s.out[0][0] + s.hold;
 }
 
 // measure gives the height of a demo at its natural size.

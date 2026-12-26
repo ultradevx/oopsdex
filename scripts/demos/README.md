@@ -15,5 +15,5 @@ Run it again when the output changes:
 scripts/demos/make.sh
 ```
 
-It needs Go, Python 3, Node.js with [Playwright](https://playwright.dev) and Chrome, and
+It needs Go, Python 3, Node.js and npm with [Playwright](https://playwright.dev) and Chrome, and
 ffmpeg. If Playwright doesn't find Chrome, give its path in `CHROME`.
