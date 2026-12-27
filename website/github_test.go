@@ -38,6 +38,7 @@ func fakeGitHub(t *testing.T) github {
 			t.Errorf("it must only ask for open tasks that want help: %s", r.URL.RawQuery)
 		}
 		fmt.Fprint(w, `[
+			{"number": 10, "title": "Expert task: a language server", "html_url": "https://github.com/x/10", "body": "**You should know:** Go, and the Language Server Protocol.", "labels": [{"name": "go"}]},
 			{"number": 9, "title": "Small task: oopsdex redact --keep", "html_url": "https://github.com/x/9", "body": "**Size:** small. **You should know:** Go, a little.\n\n## Why\n\nSometimes the IP is the clue. Then people keep it.\n\n## What", "labels": [{"name": "go"}]},
 			{"number": 8, "title": "Medium task: a Docker image", "html_url": "https://github.com/x/8", "body": "**You should know:** [Docker](https://docker.com) and `+"`compose.yml`"+`.", "labels": [{"name": "packaging"}]},
 			{"number": 7, "title": "Small task: taken <b>", "html_url": "https://github.com/x/7", "body": "", "assignees": [{"login": "ana"}], "labels": []},
@@ -117,6 +118,7 @@ func TestTasks(t *testing.T) {
 		got[i] = fmt.Sprintf("%d %s|%s|%s|%s|%v|%s|%s|%q", k.Number, k.Title, k.Size, k.Kind, k.Know, k.Taken, k.Level, strings.Join(k.Skills, " "), k.Why)
 	}
 	want := []string{
+		`10 a language server|expert|code|Go, and the Language Server Protocol.|false|expert|go|""`,
 		`9 oopsdex redact --keep|small|code|Go, a little.|false|easy|go|"Sometimes the IP is the clue."`,
 		`8 a Docker image|medium|code|Docker and compose.yml.|false|medium|tools|""`,
 		`7 taken <b>|small|code||true|easy||""`,
@@ -139,8 +141,8 @@ func TestTasks(t *testing.T) {
 	page := string(built["contribute/index.html"])
 	for _, want := range []string{`<li data-level="easy" data-skills="go" data-kind="code"><a href="https://github.com/x/9">`,
 		"<strong>oopsdex redact --keep</strong><span class=\"why\">Sometimes the IP is the clue.</span>", `aria-label="Easy"`,
-		`data-kind="error"`, "<span>Add an error</span>", "<span>No Go needed</span>", "4 open tasks", "1 more task is taken right now",
-		`data-level="hard">Hard</button>`, `data-kind="check">Add a security check</button>`} {
+		`data-kind="error"`, "<span>Add an error</span>", "<span>No Go needed</span>", "5 open tasks", "1 more task is taken right now",
+		`data-level="hard">Hard</button>`, `data-level="expert">Expert</button>`, `aria-label="Expert"><i></i><i></i><i></i><i></i></span>`, `data-kind="check">Add a security check</button>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %q", want)
 		}

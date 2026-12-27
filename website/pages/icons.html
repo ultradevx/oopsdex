@@ -16,7 +16,7 @@
 <path d="M349 84L392 84 384 114 424 134 388 188 394 148 342 128z" fill="#ffcf33" stroke="#ffcf33" stroke-width="6" stroke-linejoin="round"/>
 </svg>{{end}}
 {{define "task-row"}}<li data-level="{{.Level}}" data-skills="{{join .Skills " "}}" data-kind="{{.Kind}}"><a href="{{.Link}}">
-<span class="effort {{.Level}}" role="img" aria-label="{{level .Level}}"><i></i><i></i><i></i></span>
+<span class="effort {{.Level}}" role="img" aria-label="{{level .Level}}"><i></i><i></i><i></i>{{if eq .Level "expert"}}<i></i>{{end}}</span>
 <span class="what"><strong>{{.Title}}</strong>{{with .Why}}<span class="why">{{.}}</span>{{end}}</span>
 <span class="tags">{{if .New}}<em>New</em>{{end}}<span class="tag-{{.Level}}">{{level .Level}}</span>{{with kind .Kind}}<span>{{.}}</span>{{end}}{{range .Skills}}<span>{{skill .}}</span>{{end}}</span>
 </a></li>

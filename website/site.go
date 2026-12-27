@@ -76,7 +76,7 @@ func (s *site) calm(list []task) []task {
 	return list
 }
 
-// Board is every open task for the page contribute/: the code first, from easy to hard, then
+// Board is every open task for the page contribute/: the code first, from easy to expert, then
 // the security checks and the errors. Inside each group, the newest first.
 func (s *site) Board() []task {
 	group := func(t task) int {
@@ -85,12 +85,14 @@ func (s *site) Board() []task {
 			return 0
 		case t.Kind == "code" && t.Level == "medium":
 			return 1
-		case t.Kind == "code":
+		case t.Kind == "code" && t.Level == "hard":
 			return 2
-		case t.Kind == "check":
+		case t.Kind == "code":
 			return 3
+		case t.Kind == "check":
+			return 4
 		}
-		return 4
+		return 5
 	}
 	var list []task
 	for _, t := range s.Tasks {
@@ -471,8 +473,10 @@ var functions = template.FuncMap{
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 	"skill":     func(s string) string { return skillNames[s] },
 	"kind":      func(k string) string { return map[string]string{"error": "Add an error", "check": "Security check"}[k] },
-	"level":     func(l string) string { return map[string]string{"easy": "Easy", "medium": "Medium", "hard": "Hard"}[l] },
-	"join":      strings.Join,
+	"level": func(l string) string {
+		return map[string]string{"easy": "Easy", "medium": "Medium", "hard": "Hard", "expert": "Expert"}[l]
+	},
+	"join": strings.Join,
 	// count writes a number with its word: "1 error", "134 errors".
 	"count": func(n int, one, many string) string {
 		if n == 1 {

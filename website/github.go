@@ -131,12 +131,12 @@ type task struct {
 	Number int
 	Title  string // without "Small task: " or "Add error: " in front
 	Link   string
-	Size   string // small, medium or big, or empty for an entry of the handbook
+	Size   string // small, medium, big or expert, or empty for an entry of the handbook
 	Kind   string // code, error or check
 	Know   string // what you should know, from the task, like "Go, a little."
 	Taken  bool   // somebody works on it
 
-	Level  string   // easy, medium or hard, for the filter
+	Level  string   // easy, medium, hard or expert, for the filter
 	Skills []string // go, web, tests, tools or nocode, for the filter
 	Why    string   // one sentence about what it is: why it matters, the error, or the risky code
 	New    bool     // opened in the last week
@@ -146,11 +146,12 @@ type task struct {
 var skillNames = map[string]string{"go": "Go", "web": "Website", "tests": "Test apps", "tools": "Tools", "nocode": "No Go needed"}
 
 // levels turn the size of a task into how hard it is. An error is one small Markdown file,
-// a security check a pattern with examples.
-var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "error": "easy", "check": "medium"}
+// a security check a pattern with examples. An expert task needs deep knowledge, and a week
+// or more.
+var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "expert": "expert", "error": "easy", "check": "medium"}
 
 var (
-	taskSize = regexp.MustCompile(`^(Small|Medium|Big) task: *`)
+	taskSize = regexp.MustCompile(`^(Small|Medium|Big|Expert) task: *`)
 	taskKind = regexp.MustCompile(`^Add (error|security check): *`)
 	taskKnow = regexp.MustCompile(`\*\*You should know:\*\* *([^\n]+)`)
 	taskWhy  = regexp.MustCompile(`(?s)## Why\s+(.+?)(?:\n\s*\n|$)`)

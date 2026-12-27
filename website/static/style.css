@@ -7,6 +7,7 @@
   /* How hard a task is: the bars, then the text of its label. */
   --easy: #1c9a52; --medium: #b88a00; --hard: #d93a24;
   --easy-ink: #1c7a45; --medium-ink: #8a6100; --hard-ink: #c42c19;
+  --expert: #7b4fd6; --expert-ink: #6a3fc4;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -14,6 +15,7 @@
     --accent: #ff8b7c; --code: #262831; --good: #2f9e5e;
     --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
     --easy-ink: #7ee8a0; --medium-ink: #ffdf73; --hard-ink: #ff9a8c;
+    --expert: #b98cff; --expert-ink: #d4b8ff;
   }
 }
 
@@ -115,8 +117,10 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .filter button[data-level="easy"]::before { background: #3fcf6e; }
 .filter button[data-level="medium"]::before { background: #ffcf33; }
 .filter button[data-level="hard"]::before { background: #ff5f4a; }
+.filter button[data-level="expert"]::before { background: #b98cff; }
 .filter button[data-level="easy"][aria-pressed="true"] { border-color: #3fcf6e; background: #3fcf6e; }
 .filter button[data-level="hard"][aria-pressed="true"] { border-color: #ff5f4a; background: #ff5f4a; }
+.filter button[data-level="expert"][aria-pressed="true"] { border-color: #b98cff; background: #b98cff; }
 .filter button[data-level][aria-pressed="true"]::before { background: #16171d; }
 .board { padding-top: 30px; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px 32px; margin: 0 0 40px; padding: 0 0 30px; border-bottom: 1px solid var(--line); list-style: none; counter-reset: step; }
@@ -137,12 +141,17 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .effort.easy i:nth-child(1) { background: var(--easy); opacity: 1; }
 .effort.medium i:nth-child(-n+2) { background: var(--medium); opacity: 1; }
 .effort.hard i { background: var(--hard); opacity: 1; }
+/* Expert has a fourth bar, and all four are a bit shorter. */
+.effort.expert i { background: var(--expert); opacity: 1; width: 5px; }
+.effort.expert i:nth-child(1) { height: 7px; } .effort.expert i:nth-child(2) { height: 12px; }
+.effort.expert i:nth-child(3) { height: 17px; } .effort.expert i:nth-child(4) { height: 22px; }
 .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 300px; }
 .tags span, .tags em { padding: 3px 10px; border: 1.5px solid var(--line); border-radius: 99px; font-size: 13.5px; font-style: normal; white-space: nowrap; }
 .tags em { border-color: #ffcf33; background: #ffcf33; color: #16171d; font-weight: 600; }
 .tags .tag-easy { border-color: var(--easy); color: var(--easy-ink); }
 .tags .tag-medium { border-color: var(--medium); color: var(--medium-ink); }
 .tags .tag-hard { border-color: var(--hard); color: var(--hard-ink); }
+.tags .tag-expert { border-color: var(--expert); color: var(--expert-ink); }
 .more { margin: 26px 0 0; text-align: center; }
 .more[hidden], .empty[hidden] { display: none; }
 .empty { margin: 30px 0; font-size: 17px; }
