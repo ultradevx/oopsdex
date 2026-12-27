@@ -46,6 +46,8 @@ Usage:
                                    this log, like storage/logs/laravel.log
   oopsdex redact <file>            the log without passwords, keys, emails and public IP
                                    addresses, to share it. --output safe.log writes a file
+  oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
+                                   versions, services. --offline leaves out what needs internet
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -85,6 +87,7 @@ Exit codes:
   explain   0 = explained, 1 = no known error found
   run       the exit code of the command
   redact    0 = done
+  doctor    0 = no problem (warnings are fine), 1 = a problem
   check     0 = nothing found, 1 = possible problems found
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
@@ -107,13 +110,14 @@ const logPause = 500 * time.Millisecond
 // App is the whole program. What it needs from outside is a field, so tests can
 // run it without a terminal.
 type App struct {
-	Handbook   fs.FS              // contains the handbook/ folder
-	Program    update.Program     // this copy of Oopsdex
-	Releases   string             // the address that leads to the newest release
-	Advisories packages.Sources   // who knows the security problems of packages
-	News       string             // the address of the news about versions
-	Wait       func() bool        // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
-	Browse     func(string) error // opens an address in the browser, for show --open. nil = the browser of this system
+	Handbook   fs.FS                                    // contains the handbook/ folder
+	Program    update.Program                           // this copy of Oopsdex
+	Releases   string                                   // the address that leads to the newest release
+	Advisories packages.Sources                         // who knows the security problems of packages
+	News       string                                   // the address of the news about versions
+	Wait       func() bool                              // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
+	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
+	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
@@ -175,7 +179,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "run", "redact", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
+	case "explain", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -200,6 +204,9 @@ func (a App) Run(args []string) int {
 			code, err = runRun(args, entries, stdin, stdout, stderr)
 		case "redact":
 			code, err = runRedact(args, checks, stdin, stdout, stderr)
+		case "doctor":
+			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
+				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
 			code, err = runCheck(args, checks, a.News, stdout)
 		case "watch":

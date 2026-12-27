@@ -60,6 +60,8 @@ oopsdex explain "circular import"            # or search with a few words
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
+oopsdex doctor                               # everything at once: one line for each part of your project
+
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
@@ -164,6 +166,39 @@ $ oopsdex explain storage/logs/laravel.log
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
   `explain` works offline. Your logs never leave your machine.
+
+### Everything at once
+
+`oopsdex doctor` looks at your project from every side that Oopsdex knows, and gives one line
+for each. Below each problem, it names the command that shows the details:
+
+```
+$ oopsdex doctor
+my-shop: Laravel, PHP
+
+✗ Code       1 possible security problem: A variable is put directly into an SQL query
+             → oopsdex check
+! Logs       1 known error in storage/logs/laravel.log
+             → oopsdex explain storage/logs/laravel.log
+✓ Addresses  the code talks to no outside address
+✗ Packages   1 package with known security problems, like lodash 4.17.15
+             → oopsdex packages
+! Versions   PHP 8.1 gets no more security fixes
+             → oopsdex check --online
+✓ Services   Stripe and Docker Hub are up
+✓ Oopsdex    you have the newest version, v0.16.0
+
+2 problems and 2 warnings. The command below each one shows the details.
+```
+
+- **✗ is a problem** to fix: risky code, packages or versions with known security problems,
+  or a service that is down. **!** is a warning: errors in a log (which can be old), an
+  outside address to look at, an old version without fixes, or an old copy of Oopsdex.
+- `--offline` leaves out the four areas that need the internet. It never sends your code: only
+  the names and versions of your packages go to OSV.dev and Packagist, as with
+  `oopsdex packages`.
+- `--exclude` leaves out folders, like `check`. `--json` is for scripts. It exits with 1 if
+  there is a problem, and with 0 for warnings, so it also works in CI.
 
 ### Share a log without its secrets
 
@@ -582,6 +617,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text, also while an app is running
 - [x] `oopsdex run`: runs a command, and explains its errors when it fails
 - [x] `oopsdex redact`: the log without its secrets, to share it
+- [x] `oopsdex doctor`: everything about a project in one view
 - [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
 - [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
 - [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://ultradevx.github.io/oopsdex/news/), or without support

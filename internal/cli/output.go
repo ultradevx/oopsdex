@@ -206,5 +206,8 @@ func plural(n int, word string) string {
 	if n == 1 {
 		return "1 " + word
 	}
+	if strings.HasSuffix(word, "ss") {
+		return thousands(n) + " " + word + "es" // addresses
+	}
 	return thousands(n) + " " + word + "s"
 }

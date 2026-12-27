@@ -10,6 +10,7 @@
 
 <h2>Check your project</h2>
 <p><a href="{{.Root}}check/">The check</a> runs in your browser, and your code stays on your device. The page has a rule that blocks requests to other websites, except to two public lists of security problems: <a href="https://osv.dev">OSV.dev</a>, run by Google, and <a href="https://packagist.org">Packagist</a>. They are only asked when you press the button for it, and they only get the names and versions of your packages, never your code.</p>
+<p><a href="{{.Root}}share/">Share a log</a> hides the secrets of a log in your browser. Its rule blocks every other website, so the log can't leave your device.</p>
 
 <h2>The program</h2>
 <p>Oopsdex works on your computer, without the internet. It sends nothing about you or your project, and it has no telemetry. It only goes online for these commands, and only when you run them:</p>
@@ -18,6 +19,7 @@
 <li><code>oopsdex check --online</code> downloads our list of news from this website, and sends nothing.</li>
 <li><code>oopsdex packages</code> sends the names and versions of your packages to OSV.dev and Packagist, never your code.</li>
 <li><code>oopsdex status</code>, <code>scan</code> and <code>serve</code> ask the public status pages of cloud services whether they are down. They send nothing about your project.</li>
+<li><code>oopsdex doctor</code> does the same as the four above, together. With <code>--offline</code>, it doesn't go online at all.</li>
 </ul>
 <p>What <code>oopsdex watch</code> and the dashboard show stays on your computer, in memory, and secrets are hidden before anything is kept.</p>
 
@@ -29,7 +31,7 @@
 <p>Oopsie runs on the same server. When you use a command like <code>/explain</code>, it gets what you typed, answers and forgets it. It keeps nothing. Discord itself keeps the messages and roles of its servers: see <a href="https://discord.com/privacy">Discord's privacy policy</a>.</p>
 
 <h2>Changes</h2>
-<p>This page is part of the project, so <a href="https://github.com/ultradevx/oopsdex/commits/main/website/pages/privacy.html">every change is public on GitHub</a>. Last changed on 26 December 2026.</p>
+<p>This page is part of the project, so <a href="https://github.com/ultradevx/oopsdex/commits/main/website/pages/privacy.html">every change is public on GitHub</a>. Last changed on 27 December 2026.</p>
 </article>
 <aside>
 <h2>In short</h2>
