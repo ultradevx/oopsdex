@@ -23,9 +23,21 @@ const listen = async (answer) => {
   return { server, address: `http://127.0.0.1:${server.address().port}` };
 };
 
+const silent = "the page said nothing for 40 seconds";
+
 // visit opens a page in Chrome until the page sends something to /told, and returns that.
-// change can edit a file before the browser gets it.
+// change can edit a file before the browser gets it. On GitHub, Chrome sometimes doesn't
+// start for a while, so a page that says nothing gets a second try in a new Chrome.
 async function visit(path, change) {
+  try {
+    return await visitOnce(path, change);
+  } catch (error) {
+    if (error.message !== silent) throw error;
+    return await visitOnce(path, change);
+  }
+}
+
+async function visitOnce(path, change) {
   let tell;
   const told = new Promise((resolve) => { tell = resolve; });
   const { server, address } = await listen((request, response) => {
@@ -47,7 +59,7 @@ async function visit(path, change) {
   const closed = new Promise((resolve) => { browser.on("close", resolve); });
   let timer;
   try {
-    return await Promise.race([told, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("the page said nothing for 40 seconds")), 40_000); })]);
+    return await Promise.race([told, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(silent)), 40_000); })]);
   } finally {
     clearTimeout(timer);
     browser.kill();
