@@ -18,6 +18,6 @@
 {{define "task-row"}}<li data-level="{{.Level}}" data-skills="{{join .Skills " "}}" data-kind="{{.Kind}}"><a href="{{.Link}}">
 <span class="effort {{.Level}}" role="img" aria-label="{{level .Level}}"><i></i><i></i><i></i></span>
 <span class="what"><strong>{{.Title}}</strong>{{with .Why}}<span class="why">{{.}}</span>{{end}}</span>
-<span class="tags">{{if .New}}<em>New</em>{{end}}<span>{{level .Level}}</span>{{with kind .Kind}}<span>{{.}}</span>{{end}}{{range .Skills}}<span>{{skill .}}</span>{{end}}</span>
+<span class="tags">{{if .New}}<em>New</em>{{end}}<span class="tag-{{.Level}}">{{level .Level}}</span>{{with kind .Kind}}<span>{{.}}</span>{{end}}{{range .Skills}}<span>{{skill .}}</span>{{end}}</span>
 </a></li>
 {{end}}

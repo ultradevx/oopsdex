@@ -4,11 +4,16 @@
 :root {
   --page: #fff; --ink: #16171d; --quiet: #55565e; --line: #16171d;
   --accent: #c42c19; --code: #16171d; --good: #1c7a45;
+  /* How hard a task is: the bars, then the text of its label. */
+  --easy: #1c9a52; --medium: #b88a00; --hard: #d93a24;
+  --easy-ink: #1c7a45; --medium-ink: #8a6100; --hard-ink: #c42c19;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --page: #16171d; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4c57;
     --accent: #ff8b7c; --code: #262831; --good: #2f9e5e;
+    --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
+    --easy-ink: #7ee8a0; --medium-ink: #ffdf73; --hard-ink: #ff9a8c;
   }
 }
 
@@ -105,6 +110,14 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .filter button[aria-pressed="true"] { border-color: #ffcf33; background: #ffcf33; color: #16171d; font-weight: 600; }
 .filter button:disabled { opacity: .4; cursor: default; border-color: #4a4c59; }
 .filter b { margin-left: 6px; font-weight: 400; opacity: .7; }
+/* The filters are always on dark, so they use the dark colors of how hard a task is. */
+.filter button[data-level]:not([data-level=""])::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
+.filter button[data-level="easy"]::before { background: #3fcf6e; }
+.filter button[data-level="medium"]::before { background: #ffcf33; }
+.filter button[data-level="hard"]::before { background: #ff5f4a; }
+.filter button[data-level="easy"][aria-pressed="true"] { border-color: #3fcf6e; background: #3fcf6e; }
+.filter button[data-level="hard"][aria-pressed="true"] { border-color: #ff5f4a; background: #ff5f4a; }
+.filter button[data-level][aria-pressed="true"]::before { background: #16171d; }
 .board { padding-top: 30px; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px 32px; margin: 0 0 40px; padding: 0 0 30px; border-bottom: 1px solid var(--line); list-style: none; counter-reset: step; }
 .steps li { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; counter-increment: step; font-size: 15.5px; line-height: 1.45; }
@@ -121,10 +134,15 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .effort { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
 .effort i { width: 6px; border-radius: 2px; background: var(--line); opacity: .35; }
 .effort i:nth-child(1) { height: 10px; } .effort i:nth-child(2) { height: 16px; } .effort i:nth-child(3) { height: 22px; }
-.effort.easy i:nth-child(1), .effort.medium i:nth-child(-n+2), .effort.hard i { background: #ffcf33; opacity: 1; }
+.effort.easy i:nth-child(1) { background: var(--easy); opacity: 1; }
+.effort.medium i:nth-child(-n+2) { background: var(--medium); opacity: 1; }
+.effort.hard i { background: var(--hard); opacity: 1; }
 .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 300px; }
 .tags span, .tags em { padding: 3px 10px; border: 1.5px solid var(--line); border-radius: 99px; font-size: 13.5px; font-style: normal; white-space: nowrap; }
 .tags em { border-color: #ffcf33; background: #ffcf33; color: #16171d; font-weight: 600; }
+.tags .tag-easy { border-color: var(--easy); color: var(--easy-ink); }
+.tags .tag-medium { border-color: var(--medium); color: var(--medium-ink); }
+.tags .tag-hard { border-color: var(--hard); color: var(--hard-ink); }
 .more { margin: 26px 0 0; text-align: center; }
 .more[hidden], .empty[hidden] { display: none; }
 .empty { margin: 30px 0; font-size: 17px; }
@@ -134,7 +152,13 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .join .why { color: #c9cad1; }
 .join .tags span { border-color: #4a4c59; }
 .join .effort i { background: #6b6d78; }
-.join .effort.easy i:nth-child(1), .join .effort.medium i:nth-child(-n+2), .join .effort.hard i { background: #ffcf33; }
+/* The band is always dark. */
+.join .effort.easy i:nth-child(1) { background: #3fcf6e; }
+.join .effort.medium i:nth-child(-n+2) { background: #ffcf33; }
+.join .effort.hard i { background: #ff5f4a; }
+.join .tags .tag-easy { border-color: #3fcf6e; color: #7ee8a0; }
+.join .tags .tag-medium { border-color: #ffcf33; color: #ffdf73; }
+.join .tags .tag-hard { border-color: #ff5f4a; color: #ff9a8c; }
 @media (max-width: 760px) {
   .board-list a { grid-template-columns: 26px minmax(0, 1fr); }
   .tags { grid-column: 2; justify-content: flex-start; max-width: none; }
