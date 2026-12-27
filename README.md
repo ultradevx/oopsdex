@@ -77,6 +77,7 @@ oopsdex list laravel                         # only one stack
 oopsdex list --json                          # array of id, title and kind (error, security or service)
 oopsdex list php --json                      # the same fields for one stack
 oopsdex show missing-app-key                 # one entry
+oopsdex show missing-app-key --open          # the same, and open its page in the browser
 
 oopsdex update                               # is there a newer version? (needs internet)
 ```

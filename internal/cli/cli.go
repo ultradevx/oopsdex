@@ -55,7 +55,8 @@ Usage:
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack] [--json]    list everything in the handbook
-  oopsdex show <id>                show one handbook entry
+  oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
+                                   on the website, and prints the address if no browser opens
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
   oopsdex update                   is there a newer version? (needs internet)
@@ -103,12 +104,13 @@ const logPause = 500 * time.Millisecond
 // App is the whole program. What it needs from outside is a field, so tests can
 // run it without a terminal.
 type App struct {
-	Handbook   fs.FS            // contains the handbook/ folder
-	Program    update.Program   // this copy of Oopsdex
-	Releases   string           // the address that leads to the newest release
-	Advisories packages.Sources // who knows the security problems of packages
-	News       string           // the address of the news about versions
-	Wait       func() bool      // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
+	Handbook   fs.FS              // contains the handbook/ folder
+	Program    update.Program     // this copy of Oopsdex
+	Releases   string             // the address that leads to the newest release
+	Advisories packages.Sources   // who knows the security problems of packages
+	News       string             // the address of the news about versions
+	Wait       func() bool        // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
+	Browse     func(string) error // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
@@ -202,7 +204,7 @@ func (a App) Run(args []string) int {
 		case "list":
 			code, err = runList(args, entries, checks, services, stdout)
 		case "show":
-			code, err = runShow(args, entries, checks, services, stdout)
+			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
 		case "mcp":
 			code, err = runMCP(args, a.Program.Version, entries, checks, services, stdin, stdout, stderr)
 		case "__complete":
@@ -727,13 +729,17 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	return exitOK, nil
 }
 
-func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
-	asJSON := false
+// runShow prints one entry. With --open it also opens its page on the website, with browse,
+// or with the browser of this system if browse is nil.
+func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, browse func(string) error, stdout io.Writer) (int, error) {
+	asJSON, open := false, false
 	var names []string
 	for _, a := range args {
 		switch {
 		case a == "--json":
 			asJSON = true
+		case a == "--open":
+			open = true
 		case strings.HasPrefix(a, "-"):
 			return 0, fmt.Errorf("unknown option %s", a)
 		default:
@@ -747,15 +753,16 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	// The last part is enough, like "missing-app-key", if only one ID ends with it.
 	var ids []string
 	var show func() error
-	add := func(id string, print func() error) {
+	var page string // the address on the website; empty for a service
+	add := func(id, address string, print func() error) {
 		if id == want {
-			ids, show = []string{id}, print
+			ids, show, page = []string{id}, print, address
 		} else if strings.HasSuffix(id, "/"+want) && !slices.Contains(ids, want) {
-			ids, show = append(ids, id), print
+			ids, show, page = append(ids, id), print, address
 		}
 	}
 	for i := range entries {
-		add(entries[i].ID, func() error {
+		add(entries[i].ID, website+"errors/"+entries[i].ID+"/", func() error {
 			e := &entries[i]
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
@@ -768,7 +775,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		})
 	}
 	for i := range checks {
-		add(checks[i].ID, func() error {
+		add(checks[i].ID, website+checks[i].ID+"/", func() error {
 			c := &checks[i]
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
@@ -781,7 +788,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		})
 	}
 	for i := range services {
-		add(services[i].ID, func() error {
+		add(services[i].ID, "", func() error {
 			s := &services[i]
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
@@ -797,7 +804,19 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	case 0:
 		return 0, fmt.Errorf(`there is no entry %q. "oopsdex list" shows them all`, want)
 	case 1:
-		return exitOK, show()
+		if err := show(); err != nil {
+			return 0, err
+		}
+		if !open {
+			return exitOK, nil
+		}
+		if page == "" {
+			return 0, fmt.Errorf("%s is a service, and services have no page of their own, so --open has nothing to open", ids[0])
+		}
+		if err := openPage(page, browse, stdout); err != nil {
+			return 0, err
+		}
+		return exitOK, nil
 	}
 	return 0, fmt.Errorf("%q can mean several entries. Give the whole ID:\n  %s", want, strings.Join(ids, "\n  "))
 }

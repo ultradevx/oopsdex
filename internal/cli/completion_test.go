@@ -31,6 +31,8 @@ func TestComplete(t *testing.T) {
 		{"show missing-app-key missing-a", ""},
 		{"show --j", "--json"},
 		{"show --json missing-a", "missing-app-key"},
+		{"show --open missing-a", "missing-app-key"},
+		{"show --o", "--open"},
 		{"show --json missing-app-key missing-a", ""},
 		{"show --help", "--help"},
 		{"list lar", "laravel"},
