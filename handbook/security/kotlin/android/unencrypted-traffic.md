@@ -2,13 +2,12 @@
 title: The Android app may send data without encryption
 files: 'AndroidManifest.xml'
 match: 'android:usesCleartextTraffic\s*=\s*"true"'
-except: 'tools:targetApi="28" tools:ignore="GoogleAppIndexingWarning"'
 unsafe:
   - '<application android:usesCleartextTraffic="true">'
   - 'android:usesCleartextTraffic="true"'
+  - '<application android:usesCleartextTraffic="true" tools:targetApi="28" tools:ignore="GoogleAppIndexingWarning">'
 safe:
   - '<application android:usesCleartextTraffic="false">'
-  - '<application android:usesCleartextTraffic="true" tools:targetApi="28" tools:ignore="GoogleAppIndexingWarning"/>'
   - 'android:networkSecurityConfig="@xml/network_security_config"'
 links:
   - https://developer.android.com/privacy-and-security/risks/cleartext-communications
