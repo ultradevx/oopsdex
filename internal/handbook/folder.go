@@ -6,6 +6,7 @@ import "strings"
 var folderNames = map[string]string{
 	"js": "JavaScript", "http": "HTTP", "node": "Node.js", "npm": "npm", "php": "PHP", "dotnet": ".NET", "csharp": "C#",
 	"nextjs": "Next.js", "vue": "Vue", "ts": "TypeScript", "fastapi": "FastAPI",
+	"github-actions": "GitHub Actions", "aws": "AWS",
 	"react-native": "React Native", "maui": ".NET MAUI", "ios": "iOS", "nestjs": "NestJS", "mysql": "MySQL", "mongodb": "MongoDB",
 	"postgres": "PostgreSQL", "sqlite": "SQLite", "swiftui": "SwiftUI", "cocoapods": "CocoaPods", "typescript": "TypeScript", "dynamodb": "DynamoDB",
 	"sqlalchemy": "SQLAlchemy", "pytorch": "PyTorch", "entity-framework": "Entity Framework", "tailwind": "Tailwind CSS", "nginx": "nginx", "pip": "pip",
