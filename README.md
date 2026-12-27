@@ -320,6 +320,27 @@ jobs:
 It downloads the newest version of Oopsdex, and your code stays on the computer of GitHub that
 runs the job. GitHub shows at most 10 problems at their line. The summary of the run has all.
 
+**Before every commit, with [pre-commit](https://pre-commit.com):** put this into
+`.pre-commit-config.yaml` in the main folder of your project, then run `pre-commit install` once:
+
+```yaml
+repos:
+  - repo: https://github.com/ultradevx/oopsdex
+    rev: v0.17.0   # the Oopsdex version to use. v0.16.0 and older have no hook
+    hooks:
+      - id: oopsdex-check
+        # args: [--exclude, "examples/**"]   # leave out files and folders
+```
+
+A commit stops when `oopsdex check` finds a possible problem. You don't need to install
+Oopsdex: pre-commit builds it the first time.
+
+- It checks the whole project, not only the files in your commit. So an old problem, or one in
+  a new file that you haven't added to Git, also stops the commit.
+- A password or key in a file that `.gitignore` leaves out doesn't stop it.
+- Your project needs code in a language that Oopsdex can check. If there is none, the commit
+  stops with a message.
+
 ## Packages with known problems
 
 Most of the code in your app isn't yours: it comes from packages. When somebody finds a

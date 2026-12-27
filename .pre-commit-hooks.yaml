@@ -1,0 +1,7 @@
+- id: oopsdex-check
+  name: oopsdex check
+  description: Find passwords, keys and other possible security problems before you commit
+  entry: oopsdex check
+  language: golang
+  # oopsdex check reads a folder, not single files.
+  pass_filenames: false
