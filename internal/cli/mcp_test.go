@@ -157,3 +157,41 @@ func TestMCPFolder(t *testing.T) {
 		t.Errorf("mcp must read the files of the folder that it gets (%d): %s%s", code, out.String(), errOut.String())
 	}
 }
+
+func TestMCPRedact(t *testing.T) {
+	dir := t.TempDir()
+	log := "Login failed for ana@shop.io from 85.12.34.56\npassword=Winter2024\nana@shop.io again\nSQLSTATE[HY000] [2002] Connection refused\n"
+	text, data, failed := callTool(t, dir, "redact", map[string]string{"text": log})
+	want := "[email-1] from [ip-1]\npassword=[hidden]\n[email-1] again\nSQLSTATE[HY000] [2002] Connection refused\n"
+	if failed || data["text"] != "Login failed for "+want || data["cut"] != false || !strings.HasPrefix(text, "Hid 1 secret, 1 email address and 1 public IP address.") {
+		t.Fatalf("redact:\n%s\n%v", text, data)
+	}
+	counts, _ := data["counts"].(map[string]any)
+	if counts["secrets"] != 1.0 || counts["emails"] != 1.0 || counts["ips"] != 1.0 {
+		t.Errorf("counts: %v", counts)
+	}
+
+	// A log in the project, and one outside of it
+	os.WriteFile(filepath.Join(dir, "app.log"), []byte(log), 0o644)
+	if _, data, failed = callTool(t, dir, "redact", map[string]string{"file": "app.log"}); failed || !strings.HasSuffix(data["text"].(string), want) {
+		t.Errorf("redact of a file: %v", data)
+	}
+	outside := filepath.Join(t.TempDir(), "secret.log")
+	os.WriteFile(outside, []byte(log), 0o644)
+	if text, _, failed = callTool(t, dir, "redact", map[string]string{"file": outside}); !failed || !strings.Contains(text, "only reads files in") {
+		t.Errorf("a file outside of the project: %s", text)
+	}
+	if text, _, failed = callTool(t, dir, "redact", map[string]string{}); !failed || !strings.Contains(text, "Give either text") {
+		t.Errorf("without anything: %s", text)
+	}
+
+	// A long log: the first part, in whole lines, and how to get all of it
+	long := strings.Repeat("all is fine here, nothing to hide in this line at all\n", 8000) + "password=Winter2024\n"
+	os.WriteFile(filepath.Join(dir, "long.log"), []byte(long), 0o644)
+	text, data, _ = callTool(t, dir, "redact", map[string]string{"file": "long.log"})
+	clean := data["text"].(string)
+	if data["cut"] != true || len(clean) > maxRedacted || !strings.HasSuffix(clean, "at all\n") || !strings.Contains(text, "oopsdex redact long.log --output safe.log") ||
+		!strings.HasPrefix(text, "Hid 1 secret.") {
+		t.Errorf("a long log: cut %v, %d bytes, ends with %q", data["cut"], len(clean), clean[max(0, len(clean)-20):])
+	}
+}

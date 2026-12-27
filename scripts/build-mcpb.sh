@@ -56,7 +56,8 @@ jq -n --arg version "${version#v}" '{
     { name: "explain_error", description: "Explains an error message, the output of a command, or a log file, with the cause and a tested fix." },
     { name: "search_handbook", description: "Finds errors, security checks and services in the handbook with a few words." },
     { name: "get_entry", description: "Returns one entry of the handbook: the cause and the fix, or the risk and the fix." },
-    { name: "check_project", description: "Finds possible security problems in the code of the project, with file, line, risk and fix." }
+    { name: "check_project", description: "Finds possible security problems in the code of the project, with file, line, risk and fix." },
+    { name: "redact", description: "Hides the passwords, keys, tokens, email addresses and public IP addresses of a log, before it is shared." }
   ],
   compatibility: { platforms: ["darwin", "win32", "linux"] }
 }' > "$work/manifest.json"

@@ -446,7 +446,7 @@ straight to another address, like an API on another port, don't appear.
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
-looks up the tested fix instead of guessing. `oopsdex mcp` gives them four tools:
+looks up the tested fix instead of guessing. `oopsdex mcp` gives them five tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -454,8 +454,9 @@ looks up the tested fix instead of guessing. `oopsdex mcp` gives them four tools
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `check_project` | Finds possible security problems in the code, with file, line, risk and fix |
+| `redact` | Hides the passwords, keys, emails and public IP addresses of a log, before the AI shares it |
 
-All four only read, use no internet, and only read files in the folder of the project.
+All five only read, use no internet, and only read files in the folder of the project.
 Install Oopsdex first, then add it to your AI tool:
 
 **Claude Code**, in the folder of your project:
@@ -540,6 +541,7 @@ If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
 | [`fix-build`](skills/fix-build/SKILL.md) | Runs a failing build, test or install, fixes each error, and runs it again until it passes |
 | [`check-changes`](skills/check-changes/SKILL.md) | Checks only what you changed for security problems and passwords, before a commit or pull request |
 | [`explain-ci`](skills/explain-ci/SKILL.md) | Finds out why a GitHub Actions run failed, from its log |
+| [`share-log`](skills/share-log/SKILL.md) | Hides the secrets of a log before it goes into an issue, a pull request or a chat |
 
 Claude picks the right one when you ask, for example "why does this fail?". You can
 also start one yourself: `/oopsdex:security-check`. The skills include the handbook, so
@@ -592,7 +594,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
   terminal screen, with secrets hidden
 - [x] [Test apps](labs) for Laravel, Node.js and React, Django, Flask, Go, Rust, and Git, which prove the handbook with real errors and real attacks
 - [x] A GitHub Action that shows the results of `oopsdex check` in every pull request
-- [x] Seven skills for Claude Code
+- [x] Eight skills for Claude Code
 - [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
