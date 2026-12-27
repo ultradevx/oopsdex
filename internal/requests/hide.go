@@ -40,6 +40,49 @@ func isSecret(name string) bool {
 // hider hides the secrets of one request and its answer.
 type hider struct {
 	found []string
+
+	replacer *strings.Replacer // hides what is in found; made again when found grows
+	madeFor  int               // len(found) when replacer was made
+}
+
+// Lines hides the secrets in lines of free text, like a log. It remembers each secret
+// that it finds, so the same value is hidden in later lines too, also where nothing
+// names it.
+type Lines struct{ h hider }
+
+// links are addresses in free text, also the path of a request in an access log, like
+// "GET /reset/...". Their query and long random parts can hold secrets.
+var links = regexp.MustCompile(`https?://[^\s"'<>]+|\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) /[^\s"'<>]*`)
+
+// Hide returns the line with its secrets replaced by [hidden].
+func (l *Lines) Hide(line string) string {
+	if MayHaveSecret(line) {
+		line = l.h.text(links.ReplaceAllStringFunc(line, l.h.url))
+	}
+	return l.h.known(line)
+}
+
+// hints are words that every line with a secret has, if it has no long random part. They
+// only decide whether the slower search runs.
+var hints = append(append([]string{"://", "eyj", "bearer", "basic", "begin", "value=", "content="}, secretNames...), exactNames...)
+
+// MayHaveSecret is a quick test that most lines of a log fail: they have no word that names
+// a secret, no address with a password, and no long random part like a key. Only the
+// lines that pass need the slower search for secrets.
+func MayHaveSecret(line string) bool {
+	run := 0
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+		if c == '_' || c == '-' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' {
+			if run++; run >= 16 {
+				return true
+			}
+		} else {
+			run = 0
+		}
+	}
+	lower := strings.ToLower(line)
+	return slices.ContainsFunc(hints, func(h string) bool { return strings.Contains(lower, h) })
 }
 
 // remember keeps a secret, so it is hidden in other places too.
@@ -65,6 +108,14 @@ func (h *hider) known(text string) string {
 	if len(h.found) == 0 || text == "" {
 		return text
 	}
+	if h.replacer == nil || h.madeFor != len(h.found) {
+		h.replacer, h.madeFor = h.makeReplacer(), len(h.found)
+	}
+	return h.replacer.Replace(text)
+}
+
+// makeReplacer hides every secret that was found, in each of its forms.
+func (h *hider) makeReplacer() *strings.Replacer {
 	var forms []string
 	for _, s := range h.found {
 		quoted := quote(s)
@@ -75,7 +126,7 @@ func (h *hider) known(text string) string {
 	for _, f := range forms {
 		pairs = append(pairs, f, hidden)
 	}
-	return strings.NewReplacer(pairs...).Replace(text)
+	return strings.NewReplacer(pairs...)
 }
 
 // headers returns the headers as lines.
@@ -241,9 +292,17 @@ func (h *hider) text(text string) string {
 		return "<" + m[1] + m[2] + hidden
 	})
 	return replace(named, text, func(m []string) string {
+		// "JsonWebTokenError: jwt malformed" is an error, and its message isn't a secret.
+		if name := strings.ToLower(m[1]); strings.HasSuffix(name, "error") || strings.HasSuffix(name, "exception") || strings.HasSuffix(name, "warning") {
+			return m[0]
+		}
 		value := strings.Trim(html.UnescapeString(strings.ReplaceAll(m[3], `\`, "")), `"'`)
 		switch strings.ToLower(value) {
-		case "", "null", "none", "true", "false", "undefined", hidden, "hidden":
+		case "", "null", "none", "true", "false", "yes", "no", "undefined", hidden, "hidden":
+			return m[0] // like MySQL's "(using password: YES)", which only says that there is one
+		case "bearer", "basic", "token", "digest", "negotiate":
+			// The kind of login in "Authorization: Bearer ...". bearer and shapes hide what
+			// comes after it.
 			return m[0]
 		}
 		h.rememberLong(value)

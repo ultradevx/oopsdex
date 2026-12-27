@@ -44,6 +44,8 @@ Usage:
                                    like: oopsdex run -- npm run build
                                    --log also explains the errors that the command added to
                                    this log, like storage/logs/laravel.log
+  oopsdex redact <file>            the log without passwords, keys, emails and public IP
+                                   addresses, to share it. --output safe.log writes a file
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -82,6 +84,7 @@ Options:
 Exit codes:
   explain   0 = explained, 1 = no known error found
   run       the exit code of the command
+  redact    0 = done
   check     0 = nothing found, 1 = possible problems found
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
@@ -172,7 +175,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "run", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
+	case "explain", "run", "redact", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -195,6 +198,8 @@ func (a App) Run(args []string) int {
 			}
 		case "run":
 			code, err = runRun(args, entries, stdin, stdout, stderr)
+		case "redact":
+			code, err = runRedact(args, checks, stdin, stdout, stderr)
 		case "check":
 			code, err = runCheck(args, checks, a.News, stdout)
 		case "watch":

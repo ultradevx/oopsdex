@@ -58,6 +58,7 @@ npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
+oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
@@ -163,6 +164,37 @@ $ oopsdex explain storage/logs/laravel.log
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
   `explain` works offline. Your logs never leave your machine.
+
+### Share a log without its secrets
+
+Before you paste a log into an issue, a chat or an AI tool, let Oopsdex hide what others
+shouldn't see:
+
+```sh
+oopsdex redact storage/logs/laravel.log --output safe.log
+```
+
+```
+Login failed for ana@shop.io from 85.12.34.56     →  Login failed for [email-1] from [ip-1]
+DATABASE_URL=postgresql://shop:Winter24@10.0.0.5   →  DATABASE_URL=postgresql://shop:[hidden]@10.0.0.5
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...       →  Authorization: Bearer [hidden]
+open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/.env'
+```
+
+- **It hides** passwords, keys and tokens (by their name, like `password=`, or by their shape,
+  like `sk_live_...` or `AKIA...`), private keys, email addresses, public IP addresses and
+  user names in paths. A secret that it found is also hidden where it comes again without a
+  name.
+- **The same address gets the same name,** like `[email-1]`, so you still see that the same
+  visitor came back.
+- **It keeps what helps to find the error:** private and local addresses like `127.0.0.1` or
+  `10.0.0.5`, and every error message. `oopsdex explain safe.log` explains it as before.
+- **It never changes the log itself**, and it sends nothing anywhere. At the end, it says
+  what it hid. Read the result before you share it: Oopsdex can miss secrets that it doesn't
+  know.
+- Without `--output`, it prints the result, also for what you pipe in:
+  `cat app.log | oopsdex redact`. On Windows, use `--output` rather than `>`, which writes
+  another encoding in PowerShell.
 
 ## Security checks
 
@@ -548,6 +580,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 - [x] `oopsdex explain`: finds and explains errors in logs, command output or pasted text, also while an app is running
 - [x] `oopsdex run`: runs a command, and explains its errors when it fails
+- [x] `oopsdex redact`: the log without its secrets, to share it
 - [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
 - [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
 - [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://ultradevx.github.io/oopsdex/news/), or without support
@@ -565,8 +598,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour
 - [x] [The same security check in the browser](https://ultradevx.github.io/oopsdex/check/), also on a phone
 
-**Later:** translations, hiding secrets when you share a log, and an integration with
-VS Code.
+**Later:** translations, and an integration with VS Code.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it all fits together.
 Have an opinion on what should come first? Tell us in
