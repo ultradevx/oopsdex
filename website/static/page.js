@@ -403,3 +403,63 @@ if (demos.length && "IntersectionObserver" in window && !matchMedia("(prefers-re
   }, { threshold: 0.4 });
   demos.forEach((video) => seen.observe(video));
 }
+
+// The filters of the page contribute/. Without this script, all tasks are shown.
+const board = document.querySelector(".board .board-list");
+if (board) {
+  const filters = document.querySelector(".filters");
+  const tasks = [...board.children];
+  const keys = ["level", "skill", "kind"];
+  const FIRST = 25;
+  const params = new URLSearchParams(location.search);
+  const chosen = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? ""]));
+  let all = false;
+  const fits = (task, wanted) => (!wanted.level || task.dataset.level === wanted.level) &&
+    (!wanted.skill || task.dataset.skills.split(" ").includes(wanted.skill)) &&
+    (!wanted.kind || task.dataset.kind === wanted.kind);
+  const shown = document.getElementById("shown");
+  const more = document.querySelector(".board .more");
+  const empty = document.querySelector(".board .empty");
+
+  function update() {
+    // Each button says how many tasks it would show, with the other filters as they are.
+    for (const button of filters.querySelectorAll("button")) {
+      const key = keys.find((k) => k in button.dataset);
+      const value = button.dataset[key];
+      const count = tasks.filter((task) => fits(task, { ...chosen, [key]: value })).length;
+      button.setAttribute("aria-pressed", String(chosen[key] === value));
+      button.disabled = count === 0 && chosen[key] !== value;
+      let number = button.querySelector("b");
+      if (!number) button.append(number = document.createElement("b"));
+      number.textContent = count;
+    }
+    let matching = 0;
+    for (const task of tasks) {
+      const fit = fits(task, chosen);
+      if (fit) matching++;
+      task.hidden = !fit || (!all && matching > FIRST);
+    }
+    const filtered = keys.some((key) => chosen[key]);
+    shown.textContent = `${matching} ${matching === 1 ? "open task" : "open tasks"}${filtered ? " fit these filters" : ""}`;
+    empty.hidden = matching > 0;
+    more.hidden = all || matching <= FIRST;
+    more.querySelector("button").textContent = `Show all ${matching}`;
+    const address = new URLSearchParams(keys.filter((key) => chosen[key]).map((key) => [key, chosen[key]]));
+    history.replaceState(null, "", address.size ? `?${address}` : location.pathname);
+  }
+
+  filters.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const key = keys.find((k) => k in button.dataset);
+    chosen[key] = button.dataset[key];
+    all = false;
+    update();
+  });
+  more.querySelector("button").addEventListener("click", () => {
+    all = true;
+    update();
+  });
+  filters.hidden = false;
+  update();
+}

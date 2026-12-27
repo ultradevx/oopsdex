@@ -1,54 +1,40 @@
-{{define "task"}}<li><a href="{{.Link}}">{{.Title}}{{with .Know}}<small>You should know: {{.}}</small>{{end}}</a></li>
-{{end}}
 {{define "main"}}
-<section class="top short"><div class="wide">
-<h1>{{.Title}}</h1><p>{{.Description}}</p>
-</div></section>
-<div class="wide contribute">
+<section class="hero board-top" id="top">
+<div class="wide">
+<h1>Help build Oopsdex</h1>
+{{template "face"}}
+<p class="lead">Pick a task that fits what you know. Each one says why it matters, where to start in the code, and when it's done.</p>
+{{if .Site.Tasks}}<!-- page.js shows the filters, because they do nothing without it. -->
+<div class="filters" hidden>
+<div class="filter" role="group" aria-label="How hard"><span>How hard</span><button type="button" data-level="" aria-pressed="true">All</button><button type="button" data-level="easy">Easy</button><button type="button" data-level="medium">Medium</button><button type="button" data-level="hard">Hard</button></div>
+<div class="filter" role="group" aria-label="What you know"><span>What you know</span><button type="button" data-skill="" aria-pressed="true">All</button><button type="button" data-skill="go">Go</button><button type="button" data-skill="web">Website</button><button type="button" data-skill="tests">Test apps</button><button type="button" data-skill="tools">Tools</button><button type="button" data-skill="nocode">No Go needed</button></div>
+<div class="filter" role="group" aria-label="Kind"><span>Kind</span><button type="button" data-kind="" aria-pressed="true">All</button><button type="button" data-kind="code">Code</button><button type="button" data-kind="error">Add an error</button><button type="button" data-kind="check">Add a security check</button></div>
+</div>
+{{end}}</div>
+</section>
+<div class="wide board">
 <ol class="steps">
-<li><strong>Pick a task below.</strong> <span>Each one says why it matters, what to do, where to start in the code, and when it's done.</span></li>
-<li><strong>Write a comment on it,</strong> <span>so that nobody else starts the same one. We answer quickly.</span></li>
-<li><strong>Open a pull request.</strong> <span><a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> gets you set up in a few minutes.</span></li>
-<li><strong>Get a review,</strong> <span>usually within a day. After the merge, your picture is on our start page.</span></li>
+<li><strong>Pick a task.</strong> <span>Tap it to read all of it on GitHub.</span></li>
+<li><strong>Write a comment on it,</strong> <span>so that nobody else starts the same one.</span></li>
+<li><strong>Open a pull request.</strong> <span><a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> sets you up in minutes.</span></li>
+<li><strong>Get a review,</strong> <span>usually within a day, and your picture on our start page.</span></li>
 </ol>
-{{if .Site.Tasks}}
-{{with .Site.OpenTasks "code" "small"}}<section>
-<h2>Your first pull request</h2>
-<p>Small tasks, made for people who are new to Oopsdex.</p>
-<ul class="entries tasks">
-{{range .}}{{template "task" .}}{{end}}</ul>
-</section>
-{{end}}{{with .Site.OpenTasks "code" "medium" "big"}}<section>
-<h2>Bigger tasks</h2>
-<p>For when you know your way around, or want something to sink your teeth into.</p>
-<ul class="entries tasks">
-{{range .}}{{template "task" .}}{{end}}</ul>
-</section>
-{{end}}{{with .Site.OpenTasks "error"}}<section>
-<h2>Add an error you solved</h2>
-<p>No Go needed: one entry is one short Markdown file, with the cause and a fix that you tested. {{count (len .) "error is" "errors are"}} waiting, and so is any error you solved that isn't in the handbook yet. <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error">How to add one</a></p>
-<ul class="entries tasks">
-{{range $.Site.Few . 8}}{{template "task" .}}{{end}}</ul>
-<p><a href="https://github.com/ultradevx/oopsdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+error%22">All {{len .}} errors that are waiting</a></p>
-</section>
-{{end}}{{with .Site.OpenTasks "check"}}<section>
-<h2>Add a security check</h2>
-<p>A pattern that finds risky code, with the risk, the fix and examples. {{count (len .) "is" "are"}} waiting. <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md">How to add one</a></p>
-<ul class="entries tasks">
-{{range $.Site.Few . 4}}{{template "task" .}}{{end}}</ul>
-<p><a href="https://github.com/ultradevx/oopsdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+security+check%22">All {{len .}} security checks that are waiting</a></p>
-</section>
-{{end}}{{with .Site.TakenTasks}}<p class="taken">{{count . "more task is" "more tasks are"}} taken right now: somebody works on them.</p>
-{{end}}{{else}}
+<p id="shown" role="status">{{with .Site.Board}}{{count (len .) "open task" "open tasks"}}{{end}}</p>
+{{with .Site.Board}}
+<ul class="board-list">
+{{range .}}{{template "task-row" .}}{{end}}</ul>
+<p class="empty" hidden>No open task fits all of these filters. Try another one, or <a href="https://discord.gg/KgAMnmDbje">ask us on Discord</a> what you could do.</p>
+<p class="more" hidden><button type="button" id="all">Show all</button></p>
+{{else}}
 <p class="taken">The open tasks are <a href="https://github.com/ultradevx/oopsdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22">on GitHub</a>.</p>
-{{end}}
-<p class="taken">Questions? Ask on the task, or <a href="https://discord.gg/KgAMnmDbje">on our Discord</a>.</p>
+{{end}}{{with .Site.TakenTasks}}<p class="taken">{{count . "more task is" "more tasks are"}} taken right now: somebody works on them.</p>
+{{end}}<p class="taken">Do you know an error that isn't here yet? <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error">Add it to the handbook</a>. Questions? Ask on the task, or <a href="https://discord.gg/KgAMnmDbje">on our Discord</a>.</p>
 </div>
 {{with .Site.People}}<section class="wide people">
 <h2>Made by developers like you</h2>
 <ul>
 {{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy">{{.Name}}</a></li>
-{{end}}<li><a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md"><span class="you" aria-hidden="true">+</span>You?</a></li>
+{{end}}<li><a href="#top"><span class="you" aria-hidden="true">+</span>You?</a></li>
 </ul>
 </section>
 {{end}}{{end}}
