@@ -178,5 +178,5 @@ func redactLog(book, folder string) (any, error) {
 	if err := redact.Copy(f, &safe, r); err != nil {
 		return nil, err
 	}
-	return map[string]any{"text": safe.String(), "summary": redact.Summary(r.Counts), "counts": r.Counts}, nil
+	return map[string]any{"text": safe.String(), "summary": r.Summary(), "counts": r.Counts}, nil
 }

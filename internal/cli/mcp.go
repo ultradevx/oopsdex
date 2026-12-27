@@ -265,7 +265,7 @@ func (t mcpTools) redact(data json.RawMessage) mcp.Result {
 		return mcp.Failed("%v", err)
 	}
 	clean := out.String()
-	said := redact.Summary(r.Counts)
+	said := r.Summary()
 	text := said + "\n\n" + clean
 	if out.cut {
 		more := "oopsdex redact <file> --output safe.log"

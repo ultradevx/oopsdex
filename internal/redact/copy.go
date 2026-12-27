@@ -48,7 +48,12 @@ func Copy(in io.Reader, out io.Writer, r *Redactor) error {
 }
 
 // Summary says what was hidden, and that a person must still look.
-func Summary(c Counts) string {
+func (r *Redactor) Summary() string {
+	return summary(r.Counts, r.Keep)
+}
+
+// summary doesn't say that it found no emails or IP addresses if it was told to keep them.
+func summary(c Counts, keep Keep) string {
 	var parts []string
 	for _, p := range []struct {
 		n           int
@@ -70,9 +75,22 @@ func Summary(c Counts) string {
 	const look = "Read it before you share it: Oopsdex can miss secrets that it doesn't know."
 	switch len(parts) {
 	case 0:
-		return "Found no secrets, email addresses or public IP addresses. " + look
-	case 1:
-		return "Hid " + parts[0] + ". " + look
+		looked := []string{"secrets"}
+		if !keep.Emails {
+			looked = append(looked, "email addresses")
+		}
+		if !keep.IPs {
+			looked = append(looked, "public IP addresses")
+		}
+		return "Found no " + list(looked, "or") + ". " + look
 	}
-	return "Hid " + strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1] + ". " + look
+	return "Hid " + list(parts, "and") + ". " + look
+}
+
+// list joins words like "a, b and c".
+func list(words []string, last string) string {
+	if len(words) == 1 {
+		return words[0]
+	}
+	return strings.Join(words[:len(words)-1], ", ") + " " + last + " " + words[len(words)-1]
 }

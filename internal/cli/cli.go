@@ -45,7 +45,8 @@ Usage:
                                    --log also explains the errors that the command added to
                                    this log, like storage/logs/laravel.log
   oopsdex redact <file>            the log without passwords, keys, emails and public IP
-                                   addresses, to share it. --output safe.log writes a file
+                                   addresses, to share it. --output safe.log writes a file.
+                                   --keep ips,emails,users leaves those in
   oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
                                    versions, services. --offline leaves out what needs internet
   oopsdex check [folder]           find possible security problems and passwords in your code

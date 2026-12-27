@@ -63,6 +63,61 @@ func TestRedact(t *testing.T) {
 	}
 }
 
+func TestRedactKeep(t *testing.T) {
+	const log = "ana@shop.io from 85.12.34.56 and 2a02:8109::1 in /home/ana/app password=Winter2024\n"
+	for _, tt := range []struct {
+		args, want, said string
+	}{
+		{"--keep ips", "[email-1] from 85.12.34.56 and 2a02:8109::1 in /home/[user]/app password=[hidden]\n",
+			"hid 1 secret, 1 email address and 1 user name in a path."},
+		{"--keep emails", "ana@shop.io from [ip-1] and [ip-2] in /home/[user]/app password=[hidden]\n",
+			"hid 1 secret, 2 public IP addresses and 1 user name in a path."},
+		{"--keep=users", "[email-1] from [ip-1] and [ip-2] in /home/ana/app password=[hidden]\n",
+			"hid 1 secret, 1 email address and 2 public IP addresses."},
+		{"--keep ips,emails,users", "ana@shop.io from 85.12.34.56 and 2a02:8109::1 in /home/ana/app password=[hidden]\n",
+			"hid 1 secret."},
+		{"--keep ips --keep emails", "ana@shop.io from 85.12.34.56 and 2a02:8109::1 in /home/[user]/app password=[hidden]\n",
+			"hid 1 secret and 1 user name in a path."},
+	} {
+		code, out, errOut := oopsdex(log, append([]string{"redact"}, strings.Fields(tt.args)...)...)
+		if code != exitOK || out != tt.want || !strings.Contains(errOut, tt.said) {
+			t.Errorf("%s: exit code %d\n%q\nwant\n%q\n%s", tt.args, code, out, tt.want, errOut)
+		}
+	}
+
+	// It doesn't say that there are no emails or IP addresses, if it didn't look.
+	_, _, errOut := oopsdex("ana@shop.io 85.12.34.56\n", "redact", "--keep", "ips,emails")
+	if !strings.Contains(errOut, "found no secrets. ") {
+		t.Errorf("the summary:\n%s", errOut)
+	}
+}
+
+// TestRedactKeepEmails has addresses that only look a bit like a login.
+func TestRedactKeepEmails(t *testing.T) {
+	const log = "mailto:ana@shop.io to: ana@shop.io {\"email\":\"ana@shop.io\"} from=<ana@shop.io>\n" +
+		"GET http://localhost:3000/invite/ana@shop.io\n"
+	if code, out, _ := oopsdex(log, "redact", "--keep", "emails"); code != exitOK || out != log {
+		t.Errorf("exit code %d\n%q\nwant\n%q", code, out, log)
+	}
+}
+
+// TestRedactKeepNeverKeepsSecrets has passwords and keys that look like, or stand next to,
+// what is kept.
+func TestRedactKeepNeverKeepsSecrets(t *testing.T) {
+	key := "sk_" + "live_51HxAbCdEfGhIjKlMnOpQrStUv"
+	log := "DATABASE_URL=postgres://ana:Winter2024@db.acme.io/shop\n" +
+		"DATABASE_URL=postgres://ana:p@Winter2024@db.acme.io/shop\n" +
+		"password=Winter2024@acme.io\n" +
+		"redis://ana:pass/Winter2024@cache.acme.io\n" +
+		"smtp login ana:Winter2024@mail.acme.io\n" +
+		"GET /reset?token=Winter2024&email=ana@shop.io\n" +
+		"ana@shop.io 85.12.34.56 /home/ana used " + key + "\n"
+	code, out, _ := oopsdex(log, "redact", "--keep", "ips,emails,users")
+	if code != exitOK || strings.Contains(out, "Winter2024") || strings.Contains(out, "AbCdEf") {
+		t.Errorf("exit code %d, a secret is left:\n%s", code, out)
+	}
+}
+
 func TestRedactNothingFound(t *testing.T) {
 	code, out, errOut := oopsdex("npm error code ERESOLVE\n", "redact")
 	if code != exitOK || out != "npm error code ERESOLVE\n" || !strings.Contains(errOut, "found no secrets") {
@@ -105,6 +160,10 @@ func TestRedactMistakes(t *testing.T) {
 		{[]string{log, "--output", log}, "is the log itself"},
 		{[]string{log, "--output"}, "--output needs a file"},
 		{[]string{log, "--json"}, "unknown option --json"},
+		{[]string{log, "--keep"}, "--keep needs a list"},
+		{[]string{log, "--keep="}, "--keep needs a list"},
+		{[]string{log, "--keep", "ips,"}, "--keep needs a list"},
+		{[]string{log, "--keep", "passwords"}, `--keep doesn't know "passwords"`},
 		{[]string{log, log}, "one log at a time"},
 		{[]string{filepath.Join(folder, "missing.log")}, "there is no file"},
 		{[]string{folder}, "is a folder"},

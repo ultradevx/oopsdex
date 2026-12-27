@@ -12,7 +12,7 @@ import (
 // commands are all commands with their own options, for the Tab key.
 var commands = map[string][]string{
 	"explain": {"--json", "--follow"}, "check": {"--json", "--online"}, "watch": {"--json"}, "dashboard": {"--app"},
-	"packages": {"--json"}, "run": {"--json", "--log"}, "redact": {"--output"}, "doctor": {"--json", "--offline"}, "list": {"--json"}, "mcp": nil, "show": {"--json", "--open"}, "update": nil, "status": nil, "scan": nil, "serve": nil,
+	"packages": {"--json"}, "run": {"--json", "--log"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--offline"}, "list": {"--json"}, "mcp": nil, "show": {"--json", "--open"}, "update": nil, "status": nil, "scan": nil, "serve": nil,
 	"completion": nil, "help": nil, "version": nil,
 }
 
@@ -95,6 +95,14 @@ func complete(words, ids []string) []string {
 		all = append([]string{"--help"}, commands[before[0]]...)
 		if before[0] == "check" || before[0] == "dashboard" || before[0] == "doctor" {
 			all = append(all, "--exclude")
+		}
+	case before[0] == "redact" && before[len(before)-1] == "--keep":
+		// The word can be a list, like "ips,em".
+		done := word[:strings.LastIndex(word, ",")+1]
+		for _, kind := range kinds {
+			if !slices.Contains(strings.Split(done, ","), kind) {
+				all = append(all, done+kind)
+			}
 		}
 	case len(before) > 1 && !(before[0] == "show" && !slices.ContainsFunc(before[1:], func(s string) bool { return !strings.HasPrefix(s, "-") })) &&
 		!(before[0] == "list" && len(before) == 2 && before[1] == "--json"):

@@ -23,6 +23,14 @@ type Counts struct {
 	Users   int // user names in paths
 }
 
+// Keep says what personal data stays as it is. Passwords, keys and tokens are always
+// hidden, so there is no field for them.
+type Keep struct {
+	IPs    bool // public IP addresses
+	Emails bool // email addresses
+	Users  bool // user names in paths
+}
+
 // Redactor hides what a log shouldn't show to others, line by line. The same email or IP
 // address gets the same placeholder in every line, so you can still see that the same
 // visitor came back, without seeing who it was.
@@ -32,7 +40,8 @@ type Redactor struct {
 	emails  map[string]string
 	ips     map[string]string
 	inKey   bool // between the lines BEGIN and END of a private key
-	Counts  Counts
+	Keep    Keep
+	Counts  Counts // only what was hidden, not what was kept
 }
 
 // New makes a Redactor. checks are all checks of the handbook. It uses those for secrets.
@@ -53,6 +62,11 @@ var (
 	email = regexp.MustCompile(`[\pL\pN._%+-]+?(?:@|%40)[\pL\pN-]+(?:\.[\pL\pN-]+)*\.\pL{2,}`)
 	ipv4  = regexp.MustCompile(`\b\d{1,3}(?:\.\d{1,3}){3}\b`)
 	ipv6  = regexp.MustCompile(`(?i)[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}`)
+
+	// password matches the text before an "address" that is really the end of a login: after
+	// a hidden password, like in "://ana:p@ssword@host.com", after "ana:", or inside of a
+	// password with a slash, like in "://ana:pass/word@host.com".
+	password = regexp.MustCompile(`(\[hidden\]@|(^|[\s"'=])[\pL\pN_.-]+:|://[^\s/:@"'<>]*:\d*[^\s\d/:@"'<>][^\s@"'<>]*)$`)
 
 	// home are the folders of users on Linux, macOS and Windows. The name in them is often
 	// the real name of a person. Backslashes can be doubled, like in JSON.
@@ -85,14 +99,24 @@ func (r *Redactor) Line(line string) string {
 	r.Counts.Secrets += max(strings.Count(line, Hidden)-before, 0)
 
 	line = replaceEach(email, line, r.email)
-	line = replaceEach(ipv4, line, r.ip)
-	line = replaceEach(ipv6, line, r.ip)
+	if !r.Keep.IPs {
+		line = replaceEach(ipv4, line, r.ip)
+		line = replaceEach(ipv6, line, r.ip)
+	}
+	if r.Keep.Users {
+		return line
+	}
 	return home.ReplaceAllStringFunc(line, r.user)
 }
 
 // email hides an address, but not the user of an SSH address like git@github.com, the
 // examples of the documentation, or the user of a link like https://ana@host.com.
 func (r *Redactor) email(found, before, after string) string {
+	// What looks like an address can be a password and its server. That is hidden even if
+	// emails are kept.
+	if r.Keep.Emails && (strings.HasSuffix(before, "mailto:") || !password.MatchString(before)) {
+		return found
+	}
 	plain := strings.ReplaceAll(found, "%40", "@") // in an address
 	local, domain, _ := strings.Cut(plain, "@")
 	domain = strings.ToLower(domain)

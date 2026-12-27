@@ -225,6 +225,15 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
   visitor came back.
 - **It keeps what helps to find the error:** private and local addresses like `127.0.0.1` or
   `10.0.0.5`, and every error message. `oopsdex explain safe.log` explains it as before.
+- **You can keep a clue.** Sometimes the IP address of a blocked visitor is exactly what you
+  need. `--keep` takes a list of `ips`, `emails` and `users` (user names in paths):
+
+  ```sh
+  oopsdex redact app.log --keep ips
+  oopsdex redact app.log --keep ips,emails
+  ```
+
+  Passwords, keys and tokens are always hidden.
 - **It never changes the log itself**, and it sends nothing anywhere. At the end, it says
   what it hid. Read the result before you share it: Oopsdex can miss secrets that it doesn't
   know.

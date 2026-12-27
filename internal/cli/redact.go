@@ -17,6 +17,7 @@ import (
 func runRedact(args []string, checks []handbook.Check, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	var inputs []string
 	output := ""
+	var keep redact.Keep
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
 		case a == "--output" || a == "-o":
@@ -27,6 +28,18 @@ func runRedact(args []string, checks []handbook.Check, stdin io.Reader, stdout, 
 			output = args[i]
 		case strings.HasPrefix(a, "--output="):
 			output = strings.TrimPrefix(a, "--output=")
+		case a == "--keep":
+			if i+1 == len(args) || strings.HasPrefix(args[i+1], "-") {
+				return 0, errKeepNothing
+			}
+			i++
+			if err := addKept(&keep, args[i]); err != nil {
+				return 0, err
+			}
+		case strings.HasPrefix(a, "--keep="):
+			if err := addKept(&keep, strings.TrimPrefix(a, "--keep=")); err != nil {
+				return 0, err
+			}
 		case strings.HasPrefix(a, "-") && a != "-":
 			return 0, fmt.Errorf("unknown option %s", a)
 		default:
@@ -70,6 +83,7 @@ func runRedact(args []string, checks []handbook.Check, stdin io.Reader, stdout, 
 	}
 
 	r := redact.New(checks)
+	r.Keep = keep
 	if err := redact.Copy(in, out, r); err != nil {
 		if errors.Is(err, logs.ErrDamaged) && name != "" {
 			err = fmt.Errorf("%s: %w", name, err)
@@ -81,9 +95,33 @@ func runRedact(args []string, checks []handbook.Check, stdin io.Reader, stdout, 
 			return 0, err
 		}
 	}
-	said := redact.Summary(r.Counts)
+	said := r.Summary()
 	fmt.Fprintln(stderr, "oopsdex: "+strings.ToLower(said[:1])+said[1:])
 	return exitOK, nil
+}
+
+// kinds are what --keep knows. Secrets are not among them, so they can't be kept.
+var kinds = []string{"emails", "ips", "users"}
+
+var errKeepNothing = errors.New("--keep needs a list, like: oopsdex redact app.log --keep ips,emails")
+
+// addKept reads a list like "ips,emails" into keep.
+func addKept(keep *redact.Keep, list string) error {
+	for _, word := range strings.Split(list, ",") {
+		switch word = strings.TrimSpace(word); word {
+		case "ips":
+			keep.IPs = true
+		case "emails":
+			keep.Emails = true
+		case "users":
+			keep.Users = true
+		case "":
+			return errKeepNothing
+		default:
+			return fmt.Errorf("--keep doesn't know %q. It can keep ips, emails and users. Passwords, keys and tokens are always hidden", word)
+		}
+	}
+	return nil
 }
 
 func sameFile(a, b string) bool {
