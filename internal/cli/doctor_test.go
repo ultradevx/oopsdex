@@ -80,6 +80,17 @@ func doctorApp(t *testing.T, version string, args ...string) (code int, stdout, 
 	return code, out.String(), errOut.String()
 }
 
+// real is the folder as Oopsdex shows it. On Windows, a test folder can have a short name,
+// like RUNNER~1, and Oopsdex shows the long one.
+func real(t *testing.T, folder string) string {
+	t.Helper()
+	long, err := filepath.EvalSymlinks(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return long
+}
+
 // writeIn writes a file, and makes its folders first.
 func writeIn(t *testing.T, folder, name, text string) {
 	t.Helper()
@@ -112,9 +123,9 @@ func TestDoctor(t *testing.T) {
 	for _, want := range []string{
 		filepath.Base(folder) + ": Laravel, PHP",
 		"✗ Code       1 possible security problem: A variable is put directly into an SQL query",
-		"→ oopsdex check " + folder,
+		"→ oopsdex check " + real(t, folder),
 		"! Logs       1 known error in storage/logs/laravel.log",
-		"→ oopsdex explain " + filepath.Join(folder, "storage", "logs", "laravel.log"),
+		"→ oopsdex explain " + filepath.Join(real(t, folder), "storage", "logs", "laravel.log"),
 		"✓ Addresses  the code talks to no outside address",
 		"✗ Packages   1 package with known security problems, like lodash 4.17.15",
 		"! Versions   PHP 8.1 gets no more security fixes",
@@ -172,7 +183,7 @@ func TestDoctorJSON(t *testing.T) {
 		t.Fatalf("exit code %d, %v\n%s", code, err, out)
 	}
 	if report.Project != filepath.Base(folder) || len(report.Areas) != 7 || report.Areas[0].Area != "Code" || report.Areas[0].Status != statusProblem ||
-		report.Areas[0].Command != "oopsdex check "+folder || report.Areas[3].Status != statusSkipped {
+		report.Areas[0].Command != "oopsdex check "+real(t, folder) || report.Areas[3].Status != statusSkipped {
 		t.Errorf("%+v", report)
 	}
 }
@@ -216,7 +227,7 @@ func TestDoctorServiceDown(t *testing.T) {
 	json.Unmarshal([]byte(out), &report)
 	services := report.Areas[5]
 	if code != exitProblem || services.Area != "Services" || services.Status != statusProblem || services.Summary != "GitHub is down" ||
-		services.Command != "oopsdex scan "+folder {
+		services.Command != "oopsdex scan "+real(t, folder) {
 		t.Errorf("exit code %d, %+v", code, services)
 	}
 }
