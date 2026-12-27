@@ -135,12 +135,27 @@ type task struct {
 	Kind   string // code, error or check
 	Know   string // what you should know, from the task, like "Go, a little."
 	Taken  bool   // somebody works on it
+
+	Level  string   // easy, medium or hard, for the filter
+	Skills []string // go, web, tests, tools or nocode, for the filter
+	Why    string   // one sentence about what it is: why it matters, the error, or the risky code
+	New    bool     // opened in the last week
 }
+
+// skillNames are the words of the filter for each skill.
+var skillNames = map[string]string{"go": "Go", "web": "Website", "tests": "Test apps", "tools": "Tools", "nocode": "No Go needed"}
+
+// levels turn the size of a task into how hard it is. An error is one small Markdown file,
+// a security check a pattern with examples.
+var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "error": "easy", "check": "medium"}
 
 var (
 	taskSize = regexp.MustCompile(`^(Small|Medium|Big) task: *`)
 	taskKind = regexp.MustCompile(`^Add (error|security check): *`)
 	taskKnow = regexp.MustCompile(`\*\*You should know:\*\* *([^\n]+)`)
+	taskWhy  = regexp.MustCompile(`(?s)## Why\s+(.+?)(?:\n\s*\n|$)`)
+	taskCode = regexp.MustCompile("(?s)```[a-z]*\\n\\s*([^\\n]+)")
+	taskRisk = regexp.MustCompile(`yet: \*\*([^*]+)\*\*`)
 	mdLink   = regexp.MustCompile(`\[([^\]]+)\]\([^)]*\)`)
 )
 
@@ -158,6 +173,7 @@ func (g github) tasks() ([]task, error) {
 			Title     string
 			URL       string `json:"html_url"`
 			Body      string
+			Created   time.Time  `json:"created_at"`
 			Assignees []struct{} `json:"assignees"`
 			Labels    []struct{ Name string }
 			Pull      *struct{} `json:"pull_request"`
@@ -178,7 +194,9 @@ func (g github) tasks() ([]task, error) {
 			if m := taskKnow.FindStringSubmatch(i.Body); m != nil {
 				t.Know = plain(strings.TrimSpace(m[1]))
 			}
+			var labels []string
 			for _, l := range i.Labels {
+				labels = append(labels, l.Name)
 				switch {
 				case l.Name == "new error" && t.Kind == "code":
 					t.Kind = "error"
@@ -186,12 +204,81 @@ func (g github) tasks() ([]task, error) {
 					t.Kind = "check"
 				}
 			}
+			t.Level = levels[t.Size]
+			if t.Kind != "code" {
+				t.Level = levels[t.Kind]
+			}
+			t.Skills = skillsOf(t, labels)
+			t.Why = whyOf(t.Kind, i.Body)
+			t.New = !i.Created.IsZero() && time.Since(i.Created) < 7*24*time.Hour
 			tasks = append(tasks, t)
 		}
 		if len(list) < 100 {
 			return tasks, nil
 		}
 	}
+}
+
+// skillsOf says what somebody needs to know for a task, from its labels and its text.
+func skillsOf(t task, labels []string) []string {
+	have := map[string]bool{}
+	for _, l := range labels {
+		switch l {
+		case "go":
+			have["go"] = true
+		case "website", "accessibility":
+			have["web"] = true
+		case "test app":
+			have["tests"] = true
+		case "integration", "packaging":
+			have["tools"] = true
+		case "documentation":
+			have["nocode"] = true
+		}
+	}
+	know := strings.ToLower(t.Know)
+	if t.Kind != "code" || strings.Contains(know, "no go needed") || strings.Contains(know, "go isn't needed") {
+		have["nocode"], have["go"] = true, false
+	}
+	if len(have) == 0 && regexp.MustCompile(`\bGo\b`).MatchString(t.Know) {
+		have["go"] = true
+	}
+	var skills []string
+	for _, s := range []string{"go", "web", "tests", "tools", "nocode"} {
+		if have[s] {
+			skills = append(skills, s)
+		}
+	}
+	return skills
+}
+
+// whyOf finds one sentence that says what a task is about: the start of "Why" for code, the
+// message for an error, and the risky code for a security check.
+func whyOf(kind, body string) string {
+	var text string
+	switch kind {
+	case "error":
+		if m := taskCode.FindStringSubmatch(body); m != nil {
+			text = m[1]
+		}
+	case "check":
+		if m := taskRisk.FindStringSubmatch(body); m != nil {
+			text = m[1]
+		}
+	default:
+		if m := taskWhy.FindStringSubmatch(body); m != nil {
+			text = strings.Join(strings.Fields(plain(m[1])), " ")
+			// the first sentence is enough
+			if end := strings.Index(text, ". "); end > 0 {
+				text = text[:end+1]
+			}
+		}
+	}
+	text = strings.TrimSpace(text)
+	if r := []rune(text); len(r) > 160 {
+		text = string(r[:157]) + "..."
+	}
+	return text
 }
 
 // addOnline adds what isn't in the repository.

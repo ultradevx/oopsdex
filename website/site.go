@@ -52,7 +52,54 @@ func (s *site) OpenTasks(kind string, sizes ...string) []task {
 			list = append(list, t)
 		}
 	}
+	return s.calm(list)
+}
+
+// calm takes "New" away if a third or more of the open tasks are new: then it says nothing,
+// and only makes the list loud.
+func (s *site) calm(list []task) []task {
+	open, fresh := 0, 0
+	for _, t := range s.Tasks {
+		if !t.Taken {
+			open++
+			if t.New {
+				fresh++
+			}
+		}
+	}
+	if fresh*3 < open {
+		return list
+	}
+	for i := range list {
+		list[i].New = false
+	}
 	return list
+}
+
+// Board is every open task for the page contribute/: the code first, from easy to hard, then
+// the security checks and the errors. Inside each group, the newest first.
+func (s *site) Board() []task {
+	group := func(t task) int {
+		switch {
+		case t.Kind == "code" && t.Level == "easy":
+			return 0
+		case t.Kind == "code" && t.Level == "medium":
+			return 1
+		case t.Kind == "code":
+			return 2
+		case t.Kind == "check":
+			return 3
+		}
+		return 4
+	}
+	var list []task
+	for _, t := range s.Tasks {
+		if !t.Taken {
+			list = append(list, t)
+		}
+	}
+	slices.SortStableFunc(list, func(a, b task) int { return group(a) - group(b) })
+	return s.calm(list)
 }
 
 // Few are the first of a list, so that a long one doesn't fill the page.
@@ -422,6 +469,10 @@ var functions = template.FuncMap{
 	"date":      date,
 	"checksums": func() string { return newest + "checksums.txt" },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
+	"skill":     func(s string) string { return skillNames[s] },
+	"kind":      func(k string) string { return map[string]string{"error": "Add an error", "check": "Security check"}[k] },
+	"level":     func(l string) string { return map[string]string{"easy": "Easy", "medium": "Medium", "hard": "Hard"}[l] },
+	"join":      strings.Join,
 	// count writes a number with its word: "1 error", "134 errors".
 	"count": func(n int, one, many string) string {
 		if n == 1 {
