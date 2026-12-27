@@ -72,6 +72,7 @@ func TestShelf(t *testing.T) {
 func TestReviews(t *testing.T) {
 	s := start(t)
 	state5, runs := `"state":"open"`, `{"id":10,"event":"pull_request_target","status":"completed"}`
+	gone := false
 	reviews := map[string]string{
 		"6": `[{"state":"APPROVED","commit_id":"new","author_association":"OWNER","user":{"login":"a"}}]`,
 		"7": `[{"state":"APPROVED","commit_id":"new","author_association":"OWNER","user":{"login":"a"}},{"state":"CHANGES_REQUESTED","commit_id":"new","author_association":"COLLABORATOR","user":{"login":"b"}}]`,
@@ -91,12 +92,14 @@ func TestReviews(t *testing.T) {
 			fmt.Fprintf(w, "[%s]", strings.Join(append(list, pull(11, `"draft":true`)), ","))
 		case parts[0] == "pulls" && len(parts) == 3:
 			fmt.Fprint(w, reviews[parts[1]]+map[bool]string{true: "[]"}[reviews[parts[1]] == ""])
+		case parts[0] == "pulls" && gone:
+			http.NotFound(w, r)
 		case parts[0] == "pulls":
 			fmt.Fprint(w, pull(5, state5))
 		case parts[1] == "workflows":
 			fmt.Fprintf(w, `{"workflow_runs":[%s]}`, runs)
 		case parts[3] == "artifacts":
-			fmt.Fprintf(w, `{"artifacts":[{"name":"other"},{"name":"review-%s"}]}`, map[string]string{"20": "5-1", "21": "5-666"}[parts[2]])
+			fmt.Fprintf(w, `{"artifacts":[{"name":"other"},{"name":"review-%s"}]}`, map[string]string{"20": "5-1", "21": "5-666", "23": "5-777"}[parts[2]])
 		default:
 			t.Errorf("unexpected %s", r.URL)
 		}
@@ -140,6 +143,19 @@ func TestReviews(t *testing.T) {
 	run()
 	if s.changed["1"] != "" || len(s.posted) != 2 {
 		t.Error("it is done, and must not change again")
+	}
+
+	// GitHub deleted a pull request that has a message. That doesn't stop the channel.
+	runs = `{"id":23,"event":"pull_request_target","status":"completed"},{"id":22,"event":"pull_request_target","status":"completed"},` + runs[strings.Index(runs, `{"id":21`):]
+	gone = true
+	run()
+	if got := s.changed["777"]; got != "⚪ **Deleted on GitHub:** pull request #5" {
+		t.Errorf("got %q", got)
+	}
+	delete(s.changed, "777")
+	run()
+	if s.changed["777"] != "" {
+		t.Error("it changed the message of a deleted pull request again")
 	}
 }
 

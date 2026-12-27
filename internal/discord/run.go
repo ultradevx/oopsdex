@@ -186,6 +186,14 @@ func (j Job) reviews(s *state) error {
 			return err
 		}
 		r, err := j.GitHub.request(n)
+		if err == errNotFound {
+			// GitHub deleted the pull request, like the ones of an account that it removed.
+			if err := j.Updates.change(id, note("Builder", fmt.Sprintf("⚪ **Deleted on GitHub:** pull request #%d", n))); err != nil {
+				return err
+			}
+			delete(s.Reviews, number)
+			continue
+		}
 		if err != nil {
 			return err
 		}

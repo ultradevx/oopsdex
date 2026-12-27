@@ -1,18 +1,18 @@
 name: macOS
 
 # GitHub can take 15 minutes to find a free Mac, or give up. So the tests run on a
-# Mac after a merge, where they can't hold up a pull request, and apart from CI, so
-# that CI doesn't fail because of a missing Mac.
+# Mac once a night, where they can't hold up a pull request, and apart from CI, so
+# that CI doesn't fail because of a missing Mac. After each merge, a waiting run was
+# cancelled by the next one, and each of those sent an email. CI checks on every pull
+# request that the code compiles for macOS.
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "23 1 * * *" # 04:23 in Iraq
+  workflow_dispatch: # "Run workflow" on the page of this workflow
   pull_request:
 
 permissions:
   contents: read
-
-# After several merges, only the newest one waiting is tested.
-concurrency: macos-${{ github.ref }}
 
 jobs:
   # In a pull request this job is skipped, which counts as passed for the rule that
