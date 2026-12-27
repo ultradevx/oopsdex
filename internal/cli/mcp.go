@@ -128,7 +128,14 @@ func (t mcpTools) list() []mcp.Tool {
 			Description: "Finds possible security problems in the code of the project, like SQL injection, unescaped HTML, system commands built from input, and passwords or keys in the code. " +
 				"Returns each problem with the file, the line, the risk and the fix. Each result is possible, not certain: look at the line before you change it. Nothing found doesn't prove that the code is secure. " +
 				"It reads files only, and only in the project folder. Secrets in the results are hidden.",
-			Input:    schema(map[string]any{"path": text("A folder in the project, relative to its folder. Leave it out for the whole project.")}),
+			Input: schema(map[string]any{
+				"path": text("A folder in the project, relative to its folder. Leave it out for the whole project."),
+				"exclude": map[string]any{
+					"type":        "array",
+					"items":       map[string]any{"type": "string"},
+					"description": `Patterns of files and folders to leave out, like ["tests/fixtures/**", "*.min.js"]. "*" and "**" work as in .gitignore: a pattern without "/" fits a name in every folder, and one that ends with "/" fits only folders. Leave it out to check everything.`,
+				},
+			}),
 			ReadOnly: true,
 			Call:     t.check,
 		},
@@ -402,9 +409,16 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 }
 
 func (t mcpTools) check(data json.RawMessage) mcp.Result {
-	var a struct{ Path string }
+	var a struct {
+		Path    string
+		Exclude []string
+	}
 	if err := arguments(data, &a); err != nil {
 		return mcp.Failed("%v", err)
+	}
+	exclude, err := project.ParseExclude(a.Exclude)
+	if err != nil {
+		return mcp.Failed("%v.", err)
 	}
 	folder, err := t.inside(a.Path)
 	if err != nil {
@@ -413,14 +427,18 @@ func (t mcpTools) check(data json.RawMessage) mcp.Result {
 	if info, err := os.Stat(folder); err == nil && !info.IsDir() {
 		return mcp.Failed("%s is a file. Give a folder, or leave path out for the whole project.", a.Path)
 	}
-	report, err := check.Project(folder, t.checks)
+	report, err := check.ProjectExcept(folder, exclude, t.checks)
 	if err != nil {
 		return mcp.Failed("%v", err)
 	}
 	if report.Files == 0 && len(report.Findings) == 0 {
-		return mcp.Failed("Found no code that Oopsdex can check. It knows %s.", check.Languages(t.checks))
+		var hint string
+		if len(exclude) > 0 {
+			hint = ". The exclude patterns left out all of it, so look at them"
+		}
+		return mcp.Failed("Found no code that Oopsdex can check. It knows %s%s.", check.Languages(t.checks), hint)
 	}
-	frameworks, err := project.Frameworks(folder, nil)
+	frameworks, err := project.Frameworks(folder, exclude)
 	if err != nil {
 		return mcp.Failed("%v", err)
 	}

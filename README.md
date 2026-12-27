@@ -488,7 +488,7 @@ looks up the tested fix instead of guessing. `oopsdex mcp` gives them five tools
 | `explain_error` | Explains an error message, the output of a command, or a log file of the project |
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
-| `check_project` | Finds possible security problems in the code, with file, line, risk and fix |
+| `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
 | `redact` | Hides the passwords, keys, emails and public IP addresses of a log, before the AI shares it |
 
 All five only read, use no internet, and only read files in the folder of the project.

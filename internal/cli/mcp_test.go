@@ -125,6 +125,26 @@ func TestMCPCheck(t *testing.T) {
 	}
 }
 
+func TestMCPCheckExclude(t *testing.T) {
+	dir := t.TempDir()
+	query := "db.query(\"SELECT * FROM orders WHERE id=\" + req.query.id);\n"
+	os.WriteFile(filepath.Join(dir, "orders.js"), []byte(query), 0o644)
+	os.Mkdir(filepath.Join(dir, "fixtures"), 0o755)
+	os.WriteFile(filepath.Join(dir, "fixtures", "orders.js"), []byte(query), 0o644)
+
+	text, data, failed := callTool(t, dir, "check_project", map[string]any{"exclude": []string{"fixtures/**"}})
+	problems, _ := data["problems"].([]any)
+	if failed || len(problems) != 1 || problems[0].(map[string]any)["file"] != "orders.js" {
+		t.Errorf("exclude must leave out fixtures/, and keep orders.js: %s\n%v", text, data)
+	}
+	if text, _, failed := callTool(t, dir, "check_project", map[string]any{"exclude": []string{"../x"}}); !failed || !strings.Contains(text, "invalid --exclude pattern") {
+		t.Errorf("a wrong pattern must give a clear error: %s", text)
+	}
+	if text, _, failed := callTool(t, dir, "check_project", map[string]any{"exclude": "fixtures/**"}); !failed || text == "" {
+		t.Errorf("exclude must be a list of patterns: %s", text)
+	}
+}
+
 func TestMCPWrongArguments(t *testing.T) {
 	dir := t.TempDir()
 	for tool, args := range map[string]any{
