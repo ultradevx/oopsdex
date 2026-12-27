@@ -86,7 +86,7 @@ func (h *hider) body(kind, text string) string {
 			}
 		}
 	}
-	return h.text(strings.ReplaceAll(text, "\r\n", "\n"))
+	return h.Text(strings.ReplaceAll(text, "\r\n", "\n"))
 }
 
 // form writes each field of a form on its own line.
@@ -103,7 +103,7 @@ func (h *hider) field(name, value string) string {
 	switch {
 	case value == "":
 	case isSecret(name):
-		h.remember(value)
+		h.Remember(value)
 		value = hidden
 	default:
 		value = h.body("", value) // it can be JSON
@@ -131,15 +131,6 @@ func (h *hider) parts(data []byte, boundary string) string {
 		lines = append(lines, h.field(part.FormName(), strings.ToValidUTF8(string(value), "\uFFFD")))
 	}
 	return strings.Join(lines, "\n")
-}
-
-// quote writes text as a JSON string that people can read: "é" stays "é".
-func quote(text string) string {
-	var b bytes.Buffer
-	e := json.NewEncoder(&b)
-	e.SetEscapeHTML(false)
-	e.Encode(text) // can't fail for a string
-	return strings.TrimSuffix(b.String(), "\n")
 }
 
 // json lays JSON out on many lines and hides secrets. It also works if the end is
@@ -194,16 +185,16 @@ func (p *printer) value(name string, errors bool, depth int) bool {
 		text, whole := unquote(raw)
 		switch {
 		case secret && !errors && text != "":
-			p.hide.remember(text)
+			p.hide.Remember(text)
 			text = hidden
 		case strings.HasPrefix(text, "{") || strings.HasPrefix(text, "["):
 			if inner, ok := p.hide.json(text, true); ok && whole {
 				text = inner
 				break
 			}
-			text = p.hide.text(text)
+			text = p.hide.Text(text)
 		default:
-			text = p.hide.text(text)
+			text = p.hide.Text(text)
 		}
 		p.out.WriteString(quote(text))
 		return true
@@ -220,7 +211,7 @@ func (p *printer) value(name string, errors bool, depth int) bool {
 	}
 	// "max_tokens": 200 isn't a secret, and "password": null is good to know.
 	if number := strings.Contains("-0123456789", word[:1]); number && secret && !strings.HasSuffix(strings.ToLower(name), "tokens") {
-		p.hide.remember(word)
+		p.hide.Remember(word)
 		word = quote(hidden)
 	}
 	p.out.WriteString(word)
@@ -265,7 +256,7 @@ func (p *printer) list(open byte, name string, errors bool, depth int) bool {
 				return false
 			}
 			child, _ = unquote(p.string())
-			p.out.WriteString(quote(p.hide.text(child)))
+			p.out.WriteString(quote(p.hide.Text(child)))
 			if p.space(); p.rest == "" {
 				return true
 			}
@@ -306,7 +297,7 @@ func (p *printer) skip() {
 		switch p.rest[0] {
 		case '"':
 			if text, ok := unquote(p.string()); ok {
-				p.hide.rememberLong(text)
+				p.hide.RememberLong(text)
 			}
 			continue
 		case '{', '[':

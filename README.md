@@ -168,7 +168,8 @@ $ oopsdex explain storage/logs/laravel.log
 ### Share a log without its secrets
 
 Before you paste a log into an issue, a chat or an AI tool, let Oopsdex hide what others
-shouldn't see:
+shouldn't see. [On our website](https://ultradevx.github.io/oopsdex/share/), it works in your
+browser without installing anything, and with the program:
 
 ```sh
 oopsdex redact storage/logs/laravel.log --output safe.log

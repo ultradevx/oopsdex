@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
-	"github.com/ultradevx/oopsdex/internal/requests"
+	"github.com/ultradevx/oopsdex/internal/hide"
 )
 
 // Hidden replaces a secret, like everywhere else in Oopsdex.
@@ -27,7 +27,7 @@ type Counts struct {
 // address gets the same placeholder in every line, so you can still see that the same
 // visitor came back, without seeing who it was.
 type Redactor struct {
-	secrets requests.Lines
+	secrets hide.Lines
 	checks  []handbook.Check // only the checks for secrets: those find keys by their shape
 	emails  map[string]string
 	ips     map[string]string
@@ -77,7 +77,7 @@ func (r *Redactor) Line(line string) string {
 	}
 
 	before := strings.Count(line, Hidden)
-	maybe := requests.MayHaveSecret(line)
+	maybe := hide.MayHaveSecret(line)
 	line = r.secrets.Hide(line)
 	for i := 0; maybe && i < len(r.checks); i++ {
 		line = r.checks[i].Hide(line)

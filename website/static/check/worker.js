@@ -30,6 +30,8 @@ const jobs = {
     const { tree, name } = await open(source);
     return { ...await run("check", await loaded(), tree, opened), name };
   },
+  // redact is for the page share/. The log is the text that somebody pasted, or a file.
+  redact: async ({ text, file }) => run("redact", await loaded(), fromFiles([["log", file ?? new Blob([text])]])),
   // list is what the page has shown. The project isn't read again.
   ask: async ({ list }) => (await run("ask", await loaded(), fromFiles([["packages.json", new Blob([JSON.stringify(list)])]]))).results,
 };

@@ -182,7 +182,7 @@ func (r *Recorder) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	header := req.Header.Clone()
 	header.Set("Host", req.Host)
 	hide := &hider{}
-	rec.exchange.URL = hide.known(hide.url(req.URL.RequestURI()))
+	rec.exchange.URL = hide.Known(hide.URL(req.URL.RequestURI()))
 
 	part := isPagePart(req)
 	if !part {
@@ -312,16 +312,16 @@ func describe(rec *recording, header http.Header, target string) (link string, r
 		}
 	}()
 	hide := &hider{}
-	link = hide.url(target)
+	link = hide.URL(target)
 	request = hide.message(header, rec.request)
 	response = hide.message(rec.header, rec.response)
 
 	// A secret can appear in other places again, like a wrong password in the answer.
-	link = hide.known(link)
+	link = hide.Known(link)
 	for _, m := range []*Message{&request, &response} {
-		m.Body = hide.known(m.Body)
+		m.Body = hide.Known(m.Body)
 		for i := range m.Headers {
-			m.Headers[i] = hide.known(m.Headers[i])
+			m.Headers[i] = hide.Known(m.Headers[i])
 		}
 	}
 	return link, request, response

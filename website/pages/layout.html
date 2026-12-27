@@ -26,7 +26,7 @@
 <link rel="preload" href="{{.Root}}fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{.Root}}style.css">
 <script type="module" src="{{.Root}}page.js"></script>
-{{if .Policy}}<script type="module" src="report.js"></script>
+{{with .Script}}<script type="module" src="{{.}}"></script>
 {{end}}</head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>

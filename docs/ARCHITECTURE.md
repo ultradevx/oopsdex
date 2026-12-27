@@ -24,7 +24,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `labs/` | Test apps that prove the handbook, and the evidence |
 | `bot/` | Oopsie, the bot of our Discord server |
 | `website/` | Turns the handbook into our website, with one page per entry |
-| `website/browser/` | The part of Oopsdex that the page `check/` runs in the browser |
+| `website/browser/` | The part of Oopsdex that the pages `check/` and `share/` run in the browser |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
@@ -36,6 +36,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/packages/` | Finds the packages of a project that have known security problems |
 | `internal/versions/` | Finds out which versions of languages and databases a project uses |
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
+| `internal/hide/` | Hides secrets in text, by their name or their shape. `requests` and `redact` use it |
+| `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |

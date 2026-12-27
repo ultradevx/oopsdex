@@ -1,0 +1,45 @@
+{{define "main"}}
+<section class="hero share" id="top">
+<div class="wide">
+<h1>Share a log without its secrets</h1>
+<p class="lead">Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.</p>
+<!-- method="dialog" never sends the log anywhere, and the policy of this page blocks every other website. -->
+<form method="dialog" id="clean">
+<label class="hidden" for="log">Your log</label>
+<textarea id="log" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop"></textarea>
+<!-- share.js shows the buttons, because they do nothing without it. -->
+<div class="row"><span id="status" role="status">Stays in your browser. Nothing is sent.</span><span class="buttons" hidden><button type="button" id="file">Open a file</button><button id="hide">Hide secrets</button></span></div>
+<input type="file" id="pick" aria-label="A log file" hidden>
+</form>
+<noscript><p class="note">This page needs JavaScript. You can also <a href="../install/">install Oopsdex</a> and run <code>oopsdex redact app.log</code>.</p></noscript>
+<p class="try" hidden>No log here? <a href="?example" id="example">Try an example</a></p>
+</div>
+</section>
+<section class="wide safe" id="out" hidden>
+<div class="head">
+<p id="summary"></p>
+<div class="buttons"><button type="button" id="copy">Copy</button><button type="button" id="save">Download safe.log</button></div>
+</div>
+<p id="more"></p>
+<pre class="clean"><code id="cleaned"></code></pre>
+</section>
+<section class="ink">
+<div class="wide halves know">
+<div>
+<h2>What it hides</h2>
+<ul>
+<li>Passwords, keys and tokens, by their name, like <code>password=</code> or <code>Authorization</code>, or by their shape, like <code>sk_live_</code> or <code>AKIA</code></li>
+<li>Private keys, and long random parts of addresses, like a link to reset a password</li>
+<li>Email addresses and public IP addresses. The same one gets the same name everywhere, like <code>[email-1]</code>, so you still see that the same visitor came back.</li>
+<li>User names in paths, like <code>/home/ana</code> or <code>C:\Users\Ana</code></li>
+</ul>
+</div>
+<div>
+<h2>What it keeps</h2>
+<p>Every error message, and private and local addresses like <code>127.0.0.1</code> or <code>10.0.0.5</code>. They aren't personal, and they are often the clue. Read the result before you share it: Oopsdex can miss secrets that it doesn't know.</p>
+<p>It's the same as the program, in your terminal:</p>
+<div class="code"><pre><code>oopsdex redact app.log --output safe.log</code></pre></div>
+</div>
+</div>
+</section>
+{{end}}

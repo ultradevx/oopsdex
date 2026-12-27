@@ -22,6 +22,11 @@ const checkPolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; w
 	"connect-src 'self' https://api.osv.dev https://packagist.org; " +
 	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
+// sharePolicy is for the page share/. It is the same, but it can't reach any other website at
+// all: it only hides the secrets of a log, and the log must never leave the device.
+const sharePolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; " +
+	"style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+
 // buildProgram compiles the program in browser/ to WebAssembly. It needs the go command, which
 // is there because "go run" started us.
 func buildProgram() (map[string][]byte, error) {

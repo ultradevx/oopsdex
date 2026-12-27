@@ -96,6 +96,27 @@ test("the page checks the example", { skip }, async () => {
   for (const secret of ["0123456789ABCDEF", "0123456789abcd"]) assert.ok(!page.html.includes(secret), "a key is on the page");
 });
 
+test("the page share/ hides the secrets of the example", { skip }, async () => {
+  const page = await visit("/share/?example", (name, data) => (name !== "/check/share.js" ? data : `${data}
+    const look = setInterval(() => {
+      if (document.getElementById("out").hidden) return;
+      clearInterval(look);
+      fetch("/told", { method: "POST", body: JSON.stringify({ summary: summary.textContent, result: result.textContent,
+        marks: result.querySelectorAll("mark").length, status: status.textContent, html: document.getElementById("out").outerHTML }) });
+    }, 50);`));
+  assert.equal(page.summary, "Hid 3 secrets, 1 email address, 1 public IP address and 1 user name in a path. " +
+    "Read it before you share it: Oopsdex can miss secrets that it doesn't know.");
+  for (const want of ["Login failed for [email-1] from [ip-1]", "postgresql://shop:[hidden]@10.0.0.5:5432/shop", "Authorization: Bearer [hidden]",
+    "?token=[hidden]", "at /home/[user]/shop/", "Connection refused (Connection: mysql, Host: 10.0.0.5)"]) {
+    assert.ok(page.result.includes(want), `the result has no "${want}":\n${page.result}`);
+  }
+  assert.equal(page.marks, 6);
+  assert.equal(page.status, "Stays in your browser. Nothing is sent.");
+  for (const secret of ["ana.lopez", "85.12.34.56", "Winter2024", "eyJhbGci", "8f2a9c1d", "analopez"]) {
+    assert.ok(!page.html.includes(secret), `"${secret}" is still on the page`);
+  }
+});
+
 test("a page that can't load its scripts says it", { skip }, async () => {
   const { say } = await visit("/check/?example", (name, data) => {
     if (name === "/check/run.js") return "this is not JavaScript";
@@ -159,20 +180,24 @@ test("nothing can be sent to another website", { skip }, async () => {
     response.setHeader("Content-Type", "text/javascript");
     response.end();
   });
-  const attack = (policy) => visit("/check/", (name, data) => {
+  // share/ uses the same worker. People trust it with their logs.
+  const attack = (page, script, policy) => visit(page, (name, data) => {
     if (name === "/check/worker.js") return `(async () => { ${escape("worker", other.address)} postMessage({ ready: true }); })();`;
-    if (name === "/check/report.js") return `${data}\n (async () => { await ready; ${escape("page", other.address)} fetch("/told", { method: "POST", body: "{}" }); })();`;
-    if (name === "/check/") return policy ? data : data.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
+    if (name === script) return `${data}\n (async () => { await ready; ${escape("page", other.address)} fetch("/told", { method: "POST", body: "{}" }); })();`;
+    if (name === page) return policy ? data : data.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
     return data;
   });
   try {
-    await attack(true);
-    assert.deepEqual(got, []);
+    for (const [page, script] of [["/check/", "/check/report.js"], ["/share/", "/check/share.js"]]) {
+      got = [];
+      await attack(page, script, true);
+      assert.deepEqual(got, [], page);
 
-    // Without the policy, all of them get out. Otherwise this test would prove nothing.
-    await attack(false);
-    assert.deepEqual([...new Set(got)].sort(), ["page-beacon", "page-fetch", "page-frame", "page-image", "page-import.js", "page-post",
-      "worker-fetch", "worker-import.js", "worker-post"]);
+      // Without the policy, all of them get out. Otherwise this test would prove nothing.
+      await attack(page, script, false);
+      assert.deepEqual([...new Set(got)].sort(), ["page-beacon", "page-fetch", "page-frame", "page-image", "page-import.js", "page-post",
+        "worker-fetch", "worker-import.js", "worker-post"], page);
+    }
   } finally {
     other.server.close();
   }

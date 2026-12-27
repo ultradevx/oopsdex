@@ -85,7 +85,7 @@ func TestURL(t *testing.T) {
 		"http://a.com/?x=1#access_token=leak&y=2":                          "http://a.com/?x=1#access_token=[hidden]&y=2",
 		"/%zz?a=%zz": "/%zz?a=%zz",
 	} {
-		if got := (&hider{}).url(in); got != want {
+		if got := (&hider{}).URL(in); got != want {
 			t.Errorf("%s: got %s, want %s", in, got, want)
 		}
 	}
@@ -112,8 +112,8 @@ X-Api-Key: [hidden]`
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 	// Found in one place, hidden everywhere: also in the form of a link or a web page.
-	h.remember(`a&"b c`)
-	if got := h.known(`leak leakleakleakleak= a%26%22b+c a&amp;&#34;b c a&\"b c`); got != "[hidden] [hidden] [hidden] [hidden] [hidden]" {
+	h.Remember(`a&"b c`)
+	if got := h.Known(`leak leakleakleakleak= a%26%22b+c a&amp;&#34;b c a&\"b c`); got != "[hidden] [hidden] [hidden] [hidden] [hidden]" {
 		t.Errorf("got %s", got)
 	}
 }
@@ -125,8 +125,8 @@ func FuzzBody(f *testing.F) {
 	f.Add("", `[[[[{{{"`)
 	f.Fuzz(func(t *testing.T, kind, body string) {
 		h := &hider{}
-		h.known(h.body(kind, body))
-		h.url(body)
+		h.Known(h.body(kind, body))
+		h.URL(body)
 		h.header("Cookie", body)
 	})
 }

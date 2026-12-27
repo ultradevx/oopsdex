@@ -199,6 +199,7 @@ type page struct {
 	Hint        string // example words for the search in a list
 	News        *newsPage
 	Policy      string // what the browser allows the page to do, see checkPolicy
+	Script      string // the page's own script, next to it
 }
 
 // In says whether the page belongs to a part of the website, like "errors/".
@@ -262,7 +263,9 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: "New versions and security problems of the languages and frameworks that you use, and which version fixes them."}),
 		add("install/index.html", "install.html", page{Path: "install/", Title: "Install Oopsdex", Systems: systems,
 			Description: "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source."}),
-		add("check/index.html", "check.html", page{Path: "check/", Title: "Check your project for security problems", Policy: checkPolicy,
+		add("share/index.html", "share.html", page{Path: "share/", Title: "Share a log without its secrets", Policy: sharePolicy, Script: "../check/share.js",
+			Description: "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser."}),
+		add("check/index.html", "check.html", page{Path: "check/", Title: "Check your project for security problems", Policy: checkPolicy, Script: "report.js",
 			Description: "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device."}),
 		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy",
 			Description: "What Oopsdex knows about you: almost nothing. What the website, the program, the online MCP server and our Discord bot do with what you send."}),
@@ -334,7 +337,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "search.js", "search.json", "check/report.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "page.js", "search.js", "search.json", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/data.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {

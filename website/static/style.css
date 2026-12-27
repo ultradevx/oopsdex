@@ -66,17 +66,32 @@ header nav [aria-current] { color: #ffcf33; }
 [data-mood=unknown] .lid { transform: translate(-24px, 12px) rotate(-17deg); }
 [data-mood=unknown] .lid.small { transform: translate(19px, 10px) rotate(20deg); }
 @media (prefers-reduced-motion: reduce) { .eye { transform: none !important; } .lid { transition: none; } }
-#search, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: left; }
-#search { background: #262831; color: #fff; border: 2px solid #4a4c59; border-radius: 28px; padding: 22px 24px; }
+#search, #clean, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: left; }
+#search, #clean { background: #262831; color: #fff; border: 2px solid #4a4c59; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
-#text { display: block; width: 100%; min-height: 108px; max-height: 45vh; border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
-#text::placeholder, #quick::placeholder { color: #a9abb6; opacity: 1; }
-#text:focus, #quick:focus { outline: none; box-shadow: none; }
-#search:focus-within, #search.over, .quick:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
+#text, #log { display: block; width: 100%; min-height: 108px; max-height: 45vh; border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
+#text::placeholder, #log::placeholder, #quick::placeholder { color: #a9abb6; opacity: 1; }
+#text:focus, #log:focus, #quick:focus { outline: none; box-shadow: none; }
+#search:focus-within, #search.over, #clean:focus-within, #clean.over, .quick:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; font-size: 15px; color: #c9cad1; }
 button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; border-radius: 15px; background: #ffcf33; color: #16171d; padding: 15px 26px; cursor: pointer; }
 .button:hover { background: #ffdc66; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+#log { min-height: 150px; font-size: 15px; white-space: pre; overflow-x: auto; }
+.share h1 { max-width: 15ch; margin-inline: auto; font-size: clamp(40px, 6vw, 76px); text-wrap: balance; }
+.share .lead { max-width: 52ch; margin-bottom: 28px; }
+#clean .buttons[hidden], .share .try[hidden] { display: none; }
+#clean[aria-busy] button { opacity: .6; pointer-events: none; }
+#file { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4c59; }
+#file:hover { background: #3a3c47; }
+.safe { padding-block: 40px 52px; }
+.safe .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 28px; }
+#summary { flex: 1 1 380px; margin: 0; font-size: 19px; font-weight: 600; text-wrap: pretty; }
+#more:not(:empty) { margin: 12px 0 0; color: var(--quiet); font-size: 15.5px; }
+.safe #copy:hover { background: #ffdc66; }
+.safe #save { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.clean { margin: 20px 0 0; max-height: 70vh; overflow: auto; padding: 18px 20px; border: 2px solid var(--line); border-radius: 18px; background: #16171d; color: #e8e8ec; font-size: 14.5px; line-height: 1.6; }
+.clean mark { padding: 0 2px; border-radius: 4px; background: #ffcf33; color: #16171d; font-weight: 600; }
 #open { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4c59; }
 #open:hover { background: #3a3c47; }
 #result, .note { margin-top: 20px; padding: 18px 26px; border-radius: 20px; background: #262831; color: #fff; }
@@ -339,8 +354,8 @@ footer p { margin: 6px 0; }
   .choices ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .choices a { gap: 8px; min-height: 58px; padding: 8px 11px; font-size: 15.5px; }
   .choices .logo { width: 22px; height: 22px; }
-  #search { padding: 20px; border-radius: 24px; }
-  .buttons, #search button { width: 100%; }
+  #search, #clean { padding: 20px; border-radius: 24px; }
+  .buttons, #search button, #clean button, .safe .buttons button { width: 100%; }
   .get .button { flex: 1; flex-direction: column; gap: 8px; padding-inline: 8px; }
   .choose { gap: 8px; }
   .choose label { flex-direction: column; gap: 8px; padding-block: 14px; font-size: 17px; }
