@@ -91,6 +91,8 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .safe #copy:hover { background: #ffdc66; }
 .safe #save { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 .clean { margin: 20px 0 0; max-height: 70vh; overflow: auto; padding: 18px 20px; border: 2px solid var(--line); border-radius: 18px; background: #16171d; color: #e8e8ec; font-size: 14.5px; line-height: 1.6; }
+#fixes { margin-top: 34px; }
+#fixes h2 { font-size: 24px; }
 .clean mark { padding: 0 2px; border-radius: 4px; background: #ffcf33; color: #16171d; font-weight: 600; }
 #open { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4c59; }
 #open:hover { background: #3a3c47; }

@@ -1,5 +1,7 @@
 // The page share/: hides the secrets of a log with the worker, which runs "oopsdex redact".
-// Nothing leaves the browser: the policy of the page blocks every other website.
+// Then it explains the errors in it, with the search of the start page. Nothing leaves the
+// browser: the policy of the page blocks every other website.
+import { explain, prepare } from "../search.js";
 
 const $ = (id) => document.getElementById(id);
 const [form, log, status, pick, out, summary, more, result] =
@@ -100,8 +102,51 @@ function show({ text, summary: said }, name) {
   parts.push(shown.slice(at));
   result.replaceChildren(...parts);
   $("save").textContent = `Download ${safeName(name)}`;
+  explainErrors(text);
   out.hidden = false;
   out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+// The errors come from the same search as the start page. It only needs to load once.
+let searching;
+const canRead = (pattern) => {
+  try {
+    return Boolean(new RegExp(pattern.replace(/^\(\?i\)/, "")));
+  } catch {
+    return false; // an older browser can't read every pattern
+  }
+};
+const loadSearch = () => (searching ??= fetch(new URL("../search.json", import.meta.url))
+  .then((response) => { if (!response.ok) throw new Error(`status ${response.status}`); return response.json(); })
+  .then((handbook) => {
+    for (const entry of handbook.errors) entry.match = entry.match.filter(canRead);
+    return prepare(handbook).errors;
+  })
+  .catch((error) => { searching = undefined; throw error; }));
+
+// explainErrors lists the known errors of the clean log, with links to their fix. The clean
+// log is explained the same way as the original: TestExplainsTheSame makes sure of that.
+async function explainErrors(text) {
+  const fixes = $("fixes");
+  fixes.hidden = true;
+  let errors;
+  try {
+    errors = await loadSearch();
+  } catch {
+    return; // the clean log is the important part, and it is already there
+  }
+  if (text !== safe) return; // another log came meanwhile
+  const found = explain(text, errors).findings;
+  if (!found.length) return;
+  $("fixes-title").textContent = found.length === 1 ? "The error in this log, and how to fix it" : `${found.length} errors in this log, and how to fix them`;
+  fixes.querySelector("ul").replaceChildren(...found.map(({ entry, line }) => {
+    const link = Object.assign(document.createElement("a"), { href: new URL(`../${entry.id}/`, location.href).href, textContent: entry.title });
+    link.append(Object.assign(document.createElement("code"), { textContent: line }));
+    const item = document.createElement("li");
+    item.append(link);
+    return item;
+  }));
+  fixes.hidden = false;
 }
 
 // safeName turns "laravel.log.gz" into "laravel-safe.log".

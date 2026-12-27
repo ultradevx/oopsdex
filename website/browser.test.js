@@ -99,10 +99,11 @@ test("the page checks the example", { skip }, async () => {
 test("the page share/ hides the secrets of the example", { skip }, async () => {
   const page = await visit("/share/?example", (name, data) => (name !== "/check/share.js" ? data : `${data}
     const look = setInterval(() => {
-      if (document.getElementById("out").hidden) return;
+      if (document.getElementById("out").hidden || document.getElementById("fixes").hidden) return;
       clearInterval(look);
       fetch("/told", { method: "POST", body: JSON.stringify({ summary: summary.textContent, result: result.textContent,
-        marks: result.querySelectorAll("mark").length, status: status.textContent, html: document.getElementById("out").outerHTML }) });
+        marks: result.querySelectorAll("mark").length, status: status.textContent, html: document.getElementById("out").outerHTML,
+        fixes: document.getElementById("fixes").innerText, links: [...document.querySelectorAll("#fixes a")].map((a) => new URL(a.href).pathname) }) });
     }, 50);`));
   assert.equal(page.summary, "Hid 3 secrets, 1 email address, 1 public IP address and 1 user name in a path. " +
     "Read it before you share it: Oopsdex can miss secrets that it doesn't know.");
@@ -111,6 +112,10 @@ test("the page share/ hides the secrets of the example", { skip }, async () => {
     assert.ok(page.result.includes(want), `the result has no "${want}":\n${page.result}`);
   }
   assert.equal(page.marks, 6);
+  // Then it explains the errors of the clean log, with links to their pages.
+  assert.match(page.fixes, /The error in this log, and how to fix it/);
+  assert.match(page.fixes, /Laravel can't reach the database server/);
+  assert.deepEqual(page.links, ["/errors/php/laravel/sqlstate-2002-connection-refused/"]);
   assert.equal(page.status, "Stays in your browser. Nothing is sent.");
   for (const secret of ["ana.lopez", "85.12.34.56", "Winter2024", "eyJhbGci", "8f2a9c1d", "analopez"]) {
     assert.ok(!page.html.includes(secret), `"${secret}" is still on the page`);
