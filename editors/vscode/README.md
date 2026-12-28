@@ -58,6 +58,10 @@ The **Get started with Oopsdex** page opens after you install the extension. It 
 - If the fix has a command for the terminal, like `npm install express`, Oopsdex offers to
   paste it there. It is only pasted: it runs when you press Enter.
 
+To see every check at work, open the
+[`examples`](https://github.com/ultradevx/oopsdex/tree/main/examples) folder of the
+repository: one small, real file for each check, in every language Oopsdex knows.
+
 ## Commands
 
 | Command | What it does |

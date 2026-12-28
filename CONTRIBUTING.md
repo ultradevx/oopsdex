@@ -104,6 +104,19 @@ What an attacker could do, in one to four short lines.
 The tests run your check on the `unsafe` and `safe` code. Values follow the same
 quoting rules as errors.
 
+**Add an example file.** Every check has a small, real file in
+[`examples/`](examples), so people can open it in VS Code and see the check work.
+Name it after the check: `handbook/security/python/eval.md` gets
+`examples/python/eval.py`. If the check reads a special file name, like
+`config/app.php`, put it in a folder named after the check:
+`examples/php/laravel/debug-mode-on/config/app.php`.
+
+- Start with a comment that says which line is underlined, and, if the check has a
+  `fix:`, that **Fix it** changes it. Look at
+  [`examples/python/unsafe-yaml-load.py`](examples/python/unsafe-yaml-load.py).
+- Show only this one problem. No other check may find anything in the file.
+- `go test ./internal/check -run TestExamples` fails until the example is there.
+
 **Try it on a real project before you open the pull request:**
 `go run . check <folder>`. A check that reports a lot of good code does more harm
 than good, because people stop reading the results.

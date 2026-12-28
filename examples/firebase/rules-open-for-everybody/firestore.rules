@@ -1,0 +1,14 @@
+// Oopsdex example: Everybody can change this Firebase database or its files
+//
+// Open this file in VS Code with the Oopsdex extension. The allow read, write
+// line below is underlined. Move the mouse over it to read why.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.time < timestamp.date(2027, 1, 31);
+    }
+  }
+}

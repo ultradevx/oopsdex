@@ -1,0 +1,17 @@
+@*
+  Oopsdex example: An ASP.NET page prints a variable as HTML without escaping it (XSS)
+
+  Open this file in VS Code with the Oopsdex extension. The Html.Raw line below
+  is underlined. Move the mouse over it to read why: a comment with a <script>
+  tag would run in the browser of every visitor.
+*@
+@model CommentViewModel
+@{
+    ViewData["Title"] = "Comment";
+}
+
+<article class="comment">
+    <h2>@Model.Author</h2>
+    <p>@Html.Raw(Model.Comment)</p>
+    <time>@Model.PostedAt.ToShortDateString()</time>
+</article>

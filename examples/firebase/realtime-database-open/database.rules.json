@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": true,
+    ".write": true,
+    "products": {
+      ".indexOn": ["category", "price"]
+    },
+    "orders": {
+      ".indexOn": ["customer"]
+    }
+  }
+}
