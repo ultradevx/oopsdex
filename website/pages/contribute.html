@@ -21,7 +21,7 @@
 {{end}}<div class="tasks">
 <p id="shown" role="status">{{with .Site.Board}}{{count (len .) "open task" "open tasks"}}{{end}}</p>
 {{with .Site.Board}}
-<ul class="board-list">
+<ul class="board-list" data-one="open task" data-many="open tasks">
 {{range .}}{{template "task-row" .}}{{end}}</ul>
 <p class="empty" hidden>No open task fits all of these filters. Try another one, or <a href="https://discord.gg/KgAMnmDbje">ask us on Discord</a> what you could do.</p>
 <nav class="pages" aria-label="More tasks" hidden></nav>

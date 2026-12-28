@@ -12,14 +12,53 @@ const (
 	newDays    = 45 // for how long a version is new
 	endingDays = 90 // how long before its end a version is under "Support ends soon"
 	mostRows   = 10 // in the lists of versions
-	mostInARow = 12 // the problems of one product
+	mostInARow = 5  // the problems of one product under "Update now"
 )
 
 // Summary are the news, sorted for people.
 type Summary struct {
-	Urgent, Fixes []Group
-	New, Ending   []Version
-	Current       []Current
+	Urgent      []Group
+	All         []Listed // every problem, the newest day first, and the worst ones of a day first
+	New, Ending []Version
+	Current     []Current
+}
+
+// Listed is a problem in the list of all problems.
+type Listed struct {
+	Problem
+	Logo   string
+	Advice Advice
+}
+
+// Do says what to do about it, like "Update to 8.6.1 or 8.5.14". It is empty if we don't know.
+func (l Listed) Do() string {
+	switch {
+	case len(l.Advice.Update) > 0:
+		return "Update to " + list(l.Advice.Update, "or")
+	case len(l.Advice.Open) > 0:
+		return "No fix yet"
+	}
+	return ""
+}
+
+// Count is how many problems a product has.
+type Count struct {
+	Name     string
+	Problems int
+}
+
+// Counts are the products with problems, from A to Z.
+func (s *Summary) Counts() []Count {
+	numbers := map[string]int{}
+	for _, l := range s.All {
+		numbers[l.Product]++
+	}
+	var out []Count
+	for name, n := range numbers {
+		out = append(out, Count{name, n})
+	}
+	slices.SortFunc(out, func(a, b Count) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return out
 }
 
 // Version is one line of versions, like PHP 8.5.
@@ -55,19 +94,21 @@ func (n *News) Sum(today string) (*Summary, error) {
 		if product == nil || !ok {
 			continue
 		}
-		// A product is once under "Update now", and below that once for each day.
-		list, urgent := &page.Fixes, serious[p.Product] && p.Day >= day(-urgentDays)
-		if urgent {
-			list = &page.Urgent
+		page.All = append(page.All, Listed{p, product.Logo, advice})
+		if !serious[p.Product] || p.Day < day(-urgentDays) {
+			continue
 		}
-		i := slices.IndexFunc(*list, func(f Group) bool { return f.Name == p.Product && (urgent || f.Day == p.Day) })
+		i := slices.IndexFunc(page.Urgent, func(g Group) bool { return g.Name == p.Product })
 		if i < 0 {
-			i = len(*list)
-			*list = append(*list, Group{Name: p.Product, Logo: product.Logo, Day: p.Day})
+			i = len(page.Urgent)
+			page.Urgent = append(page.Urgent, Group{Name: p.Product, Logo: product.Logo, Day: p.Day})
 		}
-		(*list)[i].Add(p, advice)
+		page.Urgent[i].Add(p, advice)
 	}
 	slices.SortStableFunc(page.Urgent, Worse)
+	slices.SortStableFunc(page.All, func(a, b Listed) int {
+		return cmp.Or(cmp.Compare(b.Day, a.Day), bySeverity(a.Severity, b.Severity))
+	})
 
 	for _, p := range Products {
 		c := Current{Name: p.Name, Logo: p.Logo}
@@ -93,6 +134,16 @@ func (n *News) Sum(today string) (*Summary, error) {
 	page.Ending = page.Ending[:min(len(page.Ending), mostRows)]
 	slices.SortStableFunc(page.Current, func(a, b Current) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	return page, nil
+}
+
+// Logos are the logos of the list of all problems, each one once.
+func (s *Summary) Logos() []string {
+	var out []string
+	for _, l := range s.All {
+		out = append(out, l.Logo)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // Newest is its newest version, if that isn't the first one.

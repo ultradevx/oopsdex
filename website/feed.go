@@ -55,18 +55,14 @@ func (s *site) newsFeed(sum *news.Summary) ([]byte, error) {
 			{Rel: "self", Type: "application/atom+xml", Href: page + "feed.xml"},
 		},
 	}
-	for _, groups := range [][]news.Group{sum.Urgent, sum.Fixes} {
-		for _, g := range groups {
-			for _, problem := range g.Problems {
-				feed.Entries = append(feed.Entries, atomEntry{
-					Title:   problem.Product + ": " + problem.Title,
-					ID:      problem.Link() + "#" + problem.Product,
-					Updated: problem.Day + "T00:00:00Z",
-					Link:    atomLink{Rel: "alternate", Type: "text/html", Href: problem.Link()},
-					Summary: "Security problem " + problem.ID + " in " + problem.Product + ".",
-				})
-			}
-		}
+	for _, problem := range sum.All {
+		feed.Entries = append(feed.Entries, atomEntry{
+			Title:   problem.Product + ": " + problem.Title,
+			ID:      problem.Link() + "#" + problem.Product,
+			Updated: problem.Day + "T00:00:00Z",
+			Link:    atomLink{Rel: "alternate", Type: "text/html", Href: problem.Link()},
+			Summary: "Security problem " + problem.ID + " in " + problem.Product + ".",
+		})
 	}
 	for _, v := range sum.New {
 		title, summary := v.Name+" "+v.Line.Name+" is out", ""

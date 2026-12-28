@@ -54,14 +54,16 @@ func TestNews(t *testing.T) {
 	}
 	_, page, _ := strings.Cut(string(files["news/index.html"]), `<main id="main">`)
 	page, _, _ = strings.Cut(page, "</main>")
-	checkTags(t, "news/", page)
+	checkTags(t, "news/", strings.ReplaceAll(page, " hidden>", ">"))
 	rest := page
 	for _, want := range []string{ // in this order
-		"Update now", "PHP fixes 2 security problems", "17 December. Update to 8.5.14.", "&lt;img src=x", "CVERecord?id=CVE-2026-10002",
+		"Update now", "PHP fixes 2 security problems", "17 December. Update to 8.5.14.", "&lt;img src=x", "CVE-2026-10003</small>", "CVERecord?id=CVE-2026-10002",
 		"Redis: 1 security problem, no fix yet", "19 December. It is also in the newest version, 8.12.2.",
 		"Support ends soon", "PHP 8.5", "31 January 2027",
 		"New versions", "Ruby 4.1 is out", "19 December</small>", "PHP 8.6 is out", "1 December. The newest one is 8.6.1",
-		"Other security fixes", "Django: 2 security problems", "PHP fixes 1 security problem", "25 November. Update to 8.5.14.",
+		"All security problems", `<option value="Django">Django (2)</option>`, "6 security problems", // each one, the newest first
+		"no fix", "CVE-2026-10001", "No fix yet", "small", "CVE-2026-10002", "one", "CVE-2026-10005", "Update to 6.1.4", `data-severity="unknown"`, "CVE-2026-10006",
+		`data-severity="critical"`, "CVE-2026-10003", "earlier", "CVE-2026-10004", "25 November", "Update to 8.5.14",
 		"Current versions", "8.6.1", "until 31 December 2030", "20 December at 11:17 UTC",
 	} {
 		_, after, ok := strings.Cut(rest, want)

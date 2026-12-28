@@ -192,11 +192,11 @@ test("a list shows one framework, one language, or what somebody searches", { sk
 test("the tasks have filters and pages", { skip }, async () => {
   // The website of a test has no tasks from GitHub, so this one gets its own: 45 easy errors and 3 hard ones.
   const row = (n) => `<li data-level="${n > 45 ? "hard" : "easy"}" data-kind="${n > 45 ? "code" : "error"}"><a href="#t${n}">Task ${n}</a></li>`;
-  const list = `<ul class="board-list">${Array.from({ length: 48 }, (_, i) => row(i + 1)).join("")}</ul>`;
+  const list = `<ul class="board-list" data-one="open task" data-many="open tasks">${Array.from({ length: 48 }, (_, i) => row(i + 1)).join("")}</ul>`;
   const page = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "contribute.html"), "utf8");
   const filters = page.slice(page.indexOf('<div class="filters"'), page.indexOf("{{end}}<div class=\"tasks\">"));
   const steps = await visit("/contribute/?page=2", (name, data) => name !== "/contribute/index.html" && name !== "/contribute/" ? data : data
-    .replace("</main>", `${filters}<div class="board"><p id="shown"></p>${list}<p class="empty" hidden></p><nav class="pages" hidden></nav></div></main>`)
+    .replace("</main>", `${filters.replace("<div class=\"filter\"", "<input name=\"word\">$&")}<div class="board"><p id="shown"></p>${list}<p class="empty" hidden></p><nav class="pages" hidden></nav></div></main>`)
     .replace("</body>", `<script type="module">
       const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
       const say = () => ({ shown: document.getElementById("shown").textContent, address: location.search,
@@ -208,15 +208,18 @@ test("the tasks have filters and pages", { skip }, async () => {
       document.querySelector('.pages [rel="next"]').click(); await wait(); steps.push({ ...say(), focus: document.activeElement.textContent });
       history.back(); await wait(); await wait(); steps.push(say());
       document.querySelector('[data-level="hard"]').click(); await wait(); steps.push(say());
+      const word = document.querySelector('[name="word"]');
+      word.value = "TASK 47"; word.dispatchEvent(new Event("input", { bubbles: true })); await wait(); steps.push(say());
       const hidden = document.querySelector('[data-kind="check"]').hidden;
       await fetch("/told", { method: "POST", body: JSON.stringify({ steps, hidden }) });
     </script></body>`));
-  const [second, third, back, hard] = steps.steps;
+  const [second, third, back, hard, found] = steps.steps;
   assert.equal(second.shown, "48 open tasks, 21 to 40 here");
   assert.deepEqual([second.tasks.length, second.tasks[0], second.pages], [20, "21", "Back 1 2* 3 Next"]);
   assert.deepEqual([third.address, third.tasks[0], third.tasks.length, third.pages, third.focus], ["?page=3", "41", 8, "Back 1 2 3*", "Task 41"]);
   assert.deepEqual([back.address, back.tasks[0]], ["?page=2", "21"]);
   assert.deepEqual([hard.address, hard.shown, hard.tasks, hard.pages], ["?level=hard", "3 open tasks fit these filters", ["46", "47", "48"], ""]);
+  assert.deepEqual([found.address, found.shown, found.tasks], ["?level=hard&word=TASK+47", "1 open task fits these filters", ["47"]]);
   assert.equal(steps.hidden, true, "a filter that no task fits isn't shown");
 });
 

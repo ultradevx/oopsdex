@@ -404,15 +404,22 @@ if (demos.length && "IntersectionObserver" in window && !matchMedia("(prefers-re
   demos.forEach((video) => seen.observe(video));
 }
 
-// The filters of the page contribute/. Without this script, all tasks are shown.
+// A long list with filters: the tasks of contribute/, and the security problems of news/.
+// Without this script, all of the list is shown.
 const board = document.querySelector(".board .board-list");
 if (board) {
   const filters = document.querySelector(".filters");
   const tasks = [...board.children];
-  const keys = ["level", "kind"];
+  // A button filters by its data-…, and a field by its name.
+  const buttons = [...filters.querySelectorAll("button")];
+  const fields = [...filters.querySelectorAll("input, select")];
+  const keyOf = (button) => Object.keys(button.dataset)[0];
+  const keys = [...new Set([...buttons.map(keyOf), ...fields.map((field) => field.name)])];
+  const texts = new Map(tasks.map((task) => [task, task.textContent.toLowerCase()]));
   const ON_PAGE = 20;
-  const fits = (task, wanted) => (!wanted.level || task.dataset.level === wanted.level) &&
-    (!wanted.kind || task.dataset.kind === wanted.kind);
+  const fits = (task, wanted) => keys.every((key) => !wanted[key] || (key === "word"
+    ? wanted.word.toLowerCase().split(/\s+/).every((word) => texts.get(task).includes(word))
+    : task.dataset[key] === wanted[key]));
   const shown = document.getElementById("shown");
   const pages = document.querySelector(".board .pages");
   const empty = document.querySelector(".board .empty");
@@ -423,6 +430,7 @@ if (board) {
     const params = new URLSearchParams(location.search);
     chosen = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? ""]));
     page = Math.max(1, parseInt(params.get("page"), 10) || 1);
+    for (const field of fields) field.value = chosen[field.name];
   }
   const address = (number) => {
     const params = new URLSearchParams(keys.filter((key) => chosen[key]).map((key) => [key, chosen[key]]));
@@ -457,8 +465,8 @@ if (board) {
 
   function update() {
     // Each button says how many tasks it would show, with the other filters as they are.
-    for (const button of filters.querySelectorAll("button")) {
-      const key = keys.find((k) => k in button.dataset);
+    for (const button of buttons) {
+      const key = keyOf(button);
       const value = button.dataset[key];
       const count = tasks.filter((task) => fits(task, { ...chosen, [key]: value })).length;
       button.setAttribute("aria-pressed", String(chosen[key] === value));
@@ -475,22 +483,25 @@ if (board) {
     const now = new Set(matching.slice(from, from + ON_PAGE));
     for (const task of tasks) task.hidden = !now.has(task);
     const filtered = keys.some((key) => chosen[key]);
-    shown.textContent = `${matching.length} ${matching.length === 1 ? "open task" : "open tasks"}${filtered ? " fit these filters" : ""}` +
+    shown.textContent = `${matching.length} ${matching.length === 1 ? board.dataset.one : board.dataset.many}${filtered ? (matching.length === 1 ? " fits" : " fit") + " these filters" : ""}` +
       (last > 1 ? `, ${from + 1} to ${from + now.size} here` : "");
     empty.hidden = matching.length > 0;
     pages.hidden = last === 1;
     pages.replaceChildren(...pageLinks(last));
   }
 
-  filters.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button) return;
-    const key = keys.find((k) => k in button.dataset);
-    chosen[key] = button.dataset[key];
+  function choose(key, value) {
+    chosen[key] = value;
     page = 1;
     update();
     history.replaceState(null, "", address(page));
+  }
+  filters.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    choose(keyOf(button), button.dataset[keyOf(button)]);
   });
+  filters.addEventListener("input", (event) => choose(event.target.name, event.target.value.trim()));
   pages.addEventListener("click", (event) => {
     const link = event.target.closest("a");
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
