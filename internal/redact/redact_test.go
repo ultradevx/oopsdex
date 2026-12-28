@@ -173,3 +173,16 @@ func BenchmarkLine(b *testing.B) {
 		r.Line(line)
 	}
 }
+
+// Found by FuzzSecrets: the first name took the second one as its value, and the secret
+// stayed.
+func TestNameAsValue(t *testing.T) {
+	for _, line := range []string{
+		"pAsswd= DB_PASSWORD: Zx9qLm2vTr7wKp",
+		"password: token= password: Zx9qLm2vTr7wKp",
+	} {
+		if got := New(nil).Line(line); strings.Contains(got, "Zx9qLm2vTr7wKp") {
+			t.Errorf("%q became %q", line, got)
+		}
+	}
+}

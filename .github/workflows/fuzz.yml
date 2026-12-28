@@ -1,0 +1,42 @@
+name: Fuzz
+
+# Feeds millions of strange inputs to the parts that read outside text (see
+# CONTRIBUTING.md). It never runs on a pull request, so it can't block one.
+on:
+  schedule:
+    - cron: "43 3 * * 3" # every Wednesday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: logs, test: FuzzEachLine }
+          - { package: explain, test: FuzzLog }
+          - { package: redact, test: FuzzSecrets }
+          - { package: redact, test: FuzzPrivateKey }
+          - { package: handbook, test: FuzzPatterns }
+          - { package: requests, test: FuzzBody }
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Fuzz
+        run: go test ./internal/${{ matrix.package }} -run '^$' -fuzz '^${{ matrix.test }}$' -fuzztime 5m
+      # The input that failed. Put it into the same folder in the repository, so that
+      # "go test" tries it from then on.
+      - name: Keep the failing input
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-${{ matrix.test }}
+          path: internal/${{ matrix.package }}/testdata/fuzz/

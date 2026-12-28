@@ -141,7 +141,14 @@ func clean(line []byte) []byte {
 		}
 		r, size := utf8.DecodeRune(line[i:])
 		if !isControl(r) {
-			out = append(out, line[i:i+size]...)
+			// Byte by byte, because bytes that were apart can now be next to each other
+			// and be a control character together, like \xc2 and \x80.
+			for _, b := range line[i : i+size] {
+				out = append(out, b)
+				if last, n := utf8.DecodeLastRune(out); isControl(last) {
+					out = out[:len(out)-n]
+				}
+			}
 		}
 		i += size
 	}

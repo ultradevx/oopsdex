@@ -201,12 +201,21 @@ var (
 	// named is a name and its value, like in code, settings, or JSON inside of a web page.
 	named = regexp.MustCompile(`(?i)([\pL\pN_.\[\]-]*(?:` + looseNames() + `)[\pL\pN_.\[\]-]*)` +
 		`((?:\\*["']|&quot;|&#0?3[49];)?\s*(?:=>|[:=])\s*)` +
-		`(\\+"(?s:.*?)(?:\\+"|$)|"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|&quot;(?s:.*?)(?:&quot;|$)|&#0?34;(?s:.*?)(?:&#0?34;|$)|[^\s"'&,;<>(){}\[\]]+)`)
+		// The value can start with another name, as in "password= DB_PASSWORD: x". Then what
+		// comes after that name is part of it, or the secret would stay.
+		`((?:` + anotherName() + `)*(?:\\+"(?s:.*?)(?:\\+"|$)|"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|&quot;(?s:.*?)(?:&quot;|$)|&#0?34;(?s:.*?)(?:&#0?34;|$)|[^\s"'&,;<>(){}\[\]]+))`)
+
+	nameFirst = regexp.MustCompile(`(?i)^(?:` + anotherName() + `)+`)
 
 	tag       = regexp.MustCompile(`(?i)<(?:input|meta|button)\b(?:"[^"]*"|'[^']*'|[^>"'])*(?:>|$)`)
 	attribute = regexp.MustCompile(`([\w:-]+)(\s*=\s*)("[^"]*(?:"|$)|'[^']*(?:'|$)|[^\s"'>]+)`)
 	element   = regexp.MustCompile(`<([\w:.-]+)((?:\s[^<>]*)?>)([^<]+)`)
 )
+
+// anotherName matches a name of a secret with its ":" or "=" and the space after it.
+func anotherName() string {
+	return `[\pL\pN_.-]*(?:` + looseNames() + `)[\pL\pN_.-]*[:=][ \t]+`
+}
 
 // looseNames allows signs between the words of a name: "api_key" and "api-key".
 func looseNames() string {
@@ -236,7 +245,7 @@ func (h *Hider) Text(text string) string {
 		if name := strings.ToLower(m[1]); strings.HasSuffix(name, "error") || strings.HasSuffix(name, "exception") || strings.HasSuffix(name, "warning") {
 			return m[0]
 		}
-		value := strings.Trim(html.UnescapeString(strings.ReplaceAll(m[3], `\`, "")), `"'`)
+		value := strings.Trim(html.UnescapeString(strings.ReplaceAll(nameFirst.ReplaceAllString(m[3], ""), `\`, "")), `"'`)
 		switch strings.ToLower(value) {
 		case "", "null", "none", "true", "false", "yes", "no", "undefined", Hidden, "hidden":
 			return m[0] // like MySQL's "(using password: YES)", which only says that there is one

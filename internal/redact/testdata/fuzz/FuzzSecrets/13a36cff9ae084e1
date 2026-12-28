@@ -1,0 +1,4 @@
+go test fuzz v1
+string("pAsswd=")
+string("0")
+uint(100)

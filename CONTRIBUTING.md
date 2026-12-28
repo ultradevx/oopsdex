@@ -272,6 +272,21 @@ follow and what is planned.
    Your service should appear with a real status.
 5. **Open a pull request.** Mention the issue it closes, e.g. `Closes #12`.
 
+## Fuzz tests
+
+The parts that read outside text (logs, `explain`, `redact` and the patterns of the
+handbook) also have fuzz tests. `go test ./...` only tries their saved inputs. To search
+for new ones, run one test at a time:
+
+```sh
+go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
+```
+
+The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain),
+`FuzzPatterns` (handbook) and `FuzzBody` (requests). When one fails, Go saves the input
+in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
+[Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.
+
 ## Other ways to help
 
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
