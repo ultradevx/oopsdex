@@ -521,6 +521,9 @@ or search for "Oopsdex" in the Extensions view of VS Code, or run:
 code --install-extension ultradevx.oopsdex
 ```
 
+In VSCodium, Cursor and Windsurf, search for "Oopsdex" in the Extensions view too: it's on
+[Open VSX](https://open-vsx.org/extension/ultradevx/oopsdex).
+
 [editors/vscode](editors/vscode) has the settings and other ways to install it.
 
 ## In your AI tools (MCP)

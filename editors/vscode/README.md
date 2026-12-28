@@ -20,9 +20,9 @@ your computer: nothing is sent anywhere.
 2. Install the extension from the
    [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex):
    search for "Oopsdex" in the Extensions view, or run
-   `code --install-extension ultradevx.oopsdex`. For VSCodium, Cursor and Windsurf, it comes to
-   Open VSX soon. Until then, download
-   `oopsdex.vsix` from the [newest release](https://github.com/ultradevx/oopsdex/releases/latest),
+   `code --install-extension ultradevx.oopsdex`. In VSCodium, Cursor and Windsurf, it's on
+   [Open VSX](https://open-vsx.org/extension/ultradevx/oopsdex): search for "Oopsdex" in their
+   Extensions view. Or download `oopsdex.vsix` from the [newest release](https://github.com/ultradevx/oopsdex/releases/latest),
    then run **Extensions: Install from VSIX…** in VS Code, or:
 
    ```sh
