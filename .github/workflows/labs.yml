@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -35,6 +35,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
+      - uses: actions/setup-python@v6
+        if: matrix.lab == 'python'
+        with:
+          python-version: 3.x
+          check-latest: true
       - name: Install the newest PostgreSQL
         if: matrix.lab == 'postgres'
         run: |
