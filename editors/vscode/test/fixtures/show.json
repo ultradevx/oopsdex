@@ -1,0 +1,10 @@
+{
+  "id": "security/python/eval",
+  "kind": "security",
+  "title": "Text is run as Python code",
+  "risk": "Whoever controls the text controls the program. On a server, they could read its secrets\nand files.",
+  "fix": "1. To read data, use `json.loads(text)`. For a Python list or dict, use\n   `ast.literal_eval(text)`.\n2. To choose an action by name, use a dict: `actions = {\"add\": add}; actions[name]()`\n3. To calculate formulas, use a library that doesn't run code, like `simpleeval`.",
+  "links": [
+    "https://docs.python.org/3/library/ast.html#ast.literal_eval"
+  ]
+}

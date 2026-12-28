@@ -4,8 +4,11 @@
 
 const vscode = require("vscode");
 const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
+const https = require("node:https");
 const os = require("node:os");
+const path = require("node:path");
 const oopsdex = require("./oopsdex");
 
 const SOURCE = "Oopsdex";
@@ -13,42 +16,76 @@ const DELAY = 500; // ms after the last save, so that "Save all" starts one chec
 const CHECK_TIMEOUT = 120_000;
 const EXPLAIN_TIMEOUT = 30_000;
 const MAX_OUTPUT = 64 * 1024 * 1024;
+const MAX_DOWNLOAD = 100 * 1024 * 1024; // the program is about 10 MB
+const DOWNLOAD_TIMEOUT = 5 * 60_000;
 const EXPLANATION = vscode.Uri.from({ scheme: "oopsdex", path: "/Explanation.md" });
 
+let context;
 let diagnostics;
 let output;
+let status;
+let inline;
 let toldMissing = false; // the message about a missing program comes once per session
+let missingNow = false;
 let lastError = "";
+let lastChecked;
 let explanationText = "";
+let installing;
+let lastFound; // what findProgram found the last time, for the Getting Started page
 const explanationChanged = new vscode.EventEmitter();
 
 // The files of each folder that have problems now, so that the next check can clear the
-// ones that have none anymore.
+// ones that have none anymore. details has the problems of each file, for the hover, the
+// message at the end of the line and the quick fixes. counts has the number per folder.
 const owned = new Map();
+const details = new Map();
+const counts = new Map();
 const pending = new Map(); // folders that wait for a check
 let running = false;
 let timer;
 
-function activate(context) {
+function activate(ctx) {
+  context = ctx;
   diagnostics = vscode.languages.createDiagnosticCollection("oopsdex");
   output = vscode.window.createOutputChannel("Oopsdex");
+  status = vscode.window.createStatusBarItem("oopsdex.status", vscode.StatusBarAlignment.Left, 0);
+  status.name = "Oopsdex";
+  inline = vscode.window.createTextEditorDecorationType({
+    after: {
+      margin: "0 0 0 2em",
+      color: new vscode.ThemeColor("editorCodeLens.foreground"),
+      fontStyle: "italic",
+    },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
   context.subscriptions.push(
     diagnostics,
     output,
+    status,
+    inline,
     explanationChanged,
     vscode.workspace.registerTextDocumentContentProvider("oopsdex", {
       onDidChange: explanationChanged.event,
       provideTextDocumentContent: () => explanationText,
     }),
     vscode.commands.registerCommand("oopsdex.explain", explainCommand),
+    vscode.commands.registerCommand("oopsdex.explainTerminal", explainTerminalCommand),
     vscode.commands.registerCommand("oopsdex.check", checkCommand),
+    vscode.commands.registerCommand("oopsdex.showEntry", showEntryCommand),
+    vscode.commands.registerCommand("oopsdex.install", () => installCommand(false)),
+    vscode.commands.registerCommand("oopsdex.update", () => installCommand(true)),
+    vscode.commands.registerCommand("oopsdex.openSample", sampleCommand),
     vscode.languages.registerCodeActionsProvider({ scheme: "file" }, { provideCodeActions }, {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],
     }),
+    vscode.languages.registerHoverProvider({ scheme: "file" }, { provideHover }),
+    vscode.window.onDidChangeVisibleTextEditors(() => decorate()),
     vscode.workspace.onDidSaveTextDocument((doc) => {
       const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
       if (folder && automatic(folder)) {
         schedule(folder, DELAY);
+      } else if (!folder && sampleFolder() && doc.uri.toString().startsWith(sampleFolder().uri.toString() + "/")) {
+        schedule(sampleFolder(), DELAY);
       }
     }),
     vscode.workspace.onDidChangeWorkspaceFolders((e) => {
@@ -56,16 +93,39 @@ function activate(context) {
         forget(folder);
       }
       e.added.filter(automatic).forEach((f) => schedule(f, 0));
+      updateStatus();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("oopsdex")) {
+      if (e.affectsConfiguration("oopsdex.inlineMessages")) {
+        decorate();
+      }
+      if (e.affectsConfiguration("oopsdex.path") || e.affectsConfiguration("oopsdex.checkOnSave") ||
+        e.affectsConfiguration("oopsdex.exclude")) {
         toldMissing = false;
         checkAll();
       }
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(checkAll),
   );
+  findProgram(); // for the Getting Started page
+  updateStatus();
   checkAll();
+  if (context.extensionMode === vscode.ExtensionMode.Test) {
+    // Only for the tests in test/integration: they show a sample output of check, and look
+    // at what VS Code has no API to read.
+    return {
+      showCheck(folderUri, stdout) {
+        const folder = vscode.workspace.getWorkspaceFolder(folderUri);
+        const result = oopsdex.parseCheck({ code: 1, stdout, stderr: "" });
+        show(folder, result.problems);
+        lastChecked = new Date();
+        updateStatus();
+      },
+      inlineMessages: (uri) => inlineFor(uri).map((d) => d.renderOptions.after.contentText),
+      status: () => ({ text: status.text, tooltip: status.tooltip, command: status.command }),
+    };
+  }
+  return undefined;
 }
 
 function deactivate() {
@@ -104,6 +164,7 @@ async function drain() {
     return; // the running loop takes the new ones too
   }
   running = true;
+  updateStatus();
   try {
     while (pending.size > 0) {
       const [key, job] = pending.entries().next().value;
@@ -118,6 +179,7 @@ async function drain() {
     }
   } finally {
     running = false;
+    updateStatus();
   }
 }
 
@@ -138,6 +200,7 @@ async function checkFolder(folder, manual) {
     missing(manual);
     return undefined;
   }
+  missingNow = false;
   const result = oopsdex.parseCheck(run);
   if (!result.ok) {
     report(`Oopsdex couldn't check ${folder.name}: ${result.message}`, manual);
@@ -150,6 +213,7 @@ async function checkFolder(folder, manual) {
     }
   }
   show(folder, result.problems);
+  lastChecked = new Date();
   return { found: result.problems.length, note: result.note };
 }
 
@@ -164,22 +228,30 @@ function show(folder, problems) {
     const uri = vscode.Uri.joinPath(folder.uri, ...parts);
     const key = uri.toString();
     if (!byFile.has(key)) {
-      byFile.set(key, { uri, list: [] });
+      byFile.set(key, { uri, list: [], problems: [] });
     }
     const file = byFile.get(key);
     file.lines ??= linesOf(uri);
     file.list.push(toDiagnostic(p, file.lines));
+    file.problems.push(p);
   }
   const key = folder.uri.toString();
   for (const old of owned.get(key) || []) {
     if (!byFile.has(old)) {
       diagnostics.delete(vscode.Uri.parse(old));
+      details.delete(old);
     }
   }
-  for (const { uri, list } of byFile.values()) {
+  let count = 0;
+  for (const [file, { uri, list, problems: found }] of byFile) {
     diagnostics.set(uri, list);
+    details.set(file, found);
+    count += found.length;
   }
   owned.set(key, new Set(byFile.keys()));
+  counts.set(key, count);
+  decorate();
+  updateStatus();
 }
 
 // linesOf returns the lines of a file as oopsdex read them.
@@ -195,8 +267,12 @@ function forget(folder) {
   const key = folder.uri.toString();
   for (const old of owned.get(key) || []) {
     diagnostics.delete(vscode.Uri.parse(old));
+    details.delete(old);
   }
   owned.delete(key);
+  counts.delete(key);
+  decorate();
+  updateStatus();
 }
 
 function toDiagnostic(p, lines) {
@@ -213,7 +289,84 @@ function toDiagnostic(p, lines) {
   return d;
 }
 
-// provideCodeActions offers to add oopsdex:ignore to a line with a problem.
+// problemsAt returns the problems of a line (from 0) of a file.
+function problemsAt(uri, line) {
+  return (details.get(uri.toString()) || []).filter((p) => p.line - 1 === line);
+}
+
+// provideHover shows the title, the risk and the fix of the problems on a line. The
+// Markdown isn't trusted and has no HTML, so the text of the handbook can't run commands.
+function provideHover(doc, position) {
+  const found = problemsAt(doc.uri, position.line);
+  if (found.length === 0) {
+    return undefined;
+  }
+  const md = new vscode.MarkdownString(oopsdex.hoverMarkdown(found));
+  md.isTrusted = false;
+  md.supportHtml = false;
+  md.supportThemeIcons = false;
+  return new vscode.Hover(md, doc.lineAt(position.line).range);
+}
+
+// inlineFor returns the messages at the end of the lines with problems, for one file.
+function inlineFor(uri) {
+  if (!vscode.workspace.getConfiguration("oopsdex", uri).get("inlineMessages", true)) {
+    return [];
+  }
+  const byLine = new Map();
+  for (const p of details.get(uri.toString()) || []) {
+    byLine.set(p.line - 1, [...(byLine.get(p.line - 1) || []), p]);
+  }
+  const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+  const out = [];
+  for (const [line, found] of byLine) {
+    if (doc && line >= doc.lineCount) {
+      continue;
+    }
+    const end = doc ? doc.lineAt(line).range.end : new vscode.Position(line, Number.MAX_SAFE_INTEGER);
+    out.push({
+      range: new vscode.Range(end, end),
+      renderOptions: { after: { contentText: oopsdex.inlineText(found) } },
+    });
+  }
+  return out;
+}
+
+// decorate puts the short messages at the end of the lines in the visible editors.
+function decorate() {
+  for (const editor of vscode.window.visibleTextEditors) {
+    editor.setDecorations(inline, editor.document.uri.scheme === "file" ? inlineFor(editor.document.uri) : []);
+  }
+}
+
+// updateStatus shows the number of problems in the status bar, or the spinner during a
+// check. Without a folder, there is nothing to show.
+function updateStatus() {
+  const folders = (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === "file");
+  let count = 0;
+  for (const [key, n] of counts) {
+    if (folders.some((f) => f.uri.toString() === key)) {
+      count += n;
+    }
+  }
+  const s = oopsdex.statusBar({ running, missing: missingNow, count, checked: lastChecked });
+  status.text = s.text;
+  status.tooltip = s.tooltip;
+  status.command = {
+    install: { command: "oopsdex.install", title: "Install Oopsdex" },
+    problems: { command: "workbench.actions.view.problems", title: "Show the problems" },
+    check: { command: "oopsdex.check", title: "Check the project" },
+    none: undefined,
+  }[s.click];
+  if (folders.length > 0) {
+    status.show();
+  } else {
+    status.hide();
+  }
+}
+
+// provideCodeActions offers, for a line with a problem: "Fix it" when the problem has a
+// certain fix, to add oopsdex:ignore to the line, and to show the whole entry.
 function provideCodeActions(doc, range, context) {
   const actions = [];
   const lines = new Set();
@@ -222,6 +375,28 @@ function provideCodeActions(doc, range, context) {
       continue;
     }
     lines.add(d.range.start.line);
+    const ours = context.diagnostics.filter((x) => x.source === SOURCE && x.range.start.line === d.range.start.line);
+    const found = problemsAt(doc.uri, d.range.start.line);
+
+    for (const p of found) {
+      const fix = p.autofix;
+      if (!fix) {
+        continue;
+      }
+      const current = fix.line <= doc.lineCount ? doc.lineAt(fix.line - 1).text : undefined;
+      const edit = oopsdex.autofixEdit(fix, current);
+      const action = new vscode.CodeAction(`Fix it: ${fix.title}`, vscode.CodeActionKind.QuickFix);
+      action.diagnostics = ours;
+      if (edit.stale) {
+        action.disabled = { reason: "The line changed since the last check. Save the file to check it again." };
+      } else {
+        action.isPreferred = true;
+        action.edit = new vscode.WorkspaceEdit();
+        action.edit.replace(doc.uri, doc.lineAt(edit.line).range, edit.text);
+      }
+      actions.push(action);
+    }
+
     const all = [];
     for (let i = 0; i < doc.lineCount; i++) {
       all.push(doc.lineAt(i).text);
@@ -233,14 +408,22 @@ function provideCodeActions(doc, range, context) {
       line: d.range.start.line,
       eol: doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n",
     });
-    if (!edit) {
-      continue;
+    if (edit) {
+      const action = new vscode.CodeAction(`Mark this line as fine (${oopsdex.MARK})`, vscode.CodeActionKind.QuickFix);
+      action.edit = new vscode.WorkspaceEdit();
+      action.edit.insert(doc.uri, new vscode.Position(edit.line, edit.character), edit.text);
+      action.diagnostics = ours;
+      actions.push(action);
     }
-    const action = new vscode.CodeAction(`Mark this line as fine (${oopsdex.MARK})`, vscode.CodeActionKind.QuickFix);
-    action.edit = new vscode.WorkspaceEdit();
-    action.edit.insert(doc.uri, new vscode.Position(edit.line, edit.character), edit.text);
-    action.diagnostics = context.diagnostics.filter((x) => x.source === SOURCE && x.range.start.line === d.range.start.line);
-    actions.push(action);
+
+    const ids = [...new Set(found.map((p) => p.id).filter(Boolean))];
+    for (const id of ids) {
+      const title = ids.length > 1 ? `Show the full fix: ${found.find((p) => p.id === id).title}` : "Show the full fix";
+      const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+      action.command = { command: "oopsdex.showEntry", title, arguments: [id] };
+      action.diagnostics = ours;
+      actions.push(action);
+    }
   }
   return actions;
 }
@@ -277,10 +460,32 @@ async function explainCommand(given) {
   if (!text && editor) {
     text = editor.selections.map((s) => editor.document.getText(s)).filter((s) => s.trim()).join("\n");
   }
+  return explain(text);
+}
+
+// explainTerminalCommand explains the text selected in the terminal. VS Code has no stable
+// API to read it, so it copies the selection and puts back the text that was in the
+// clipboard. The menu item is only there when the terminal has a selection.
+async function explainTerminalCommand() {
+  const before = await vscode.env.clipboard.readText();
+  let text = "";
+  try {
+    await vscode.commands.executeCommand("workbench.action.terminal.copySelection");
+    text = await vscode.env.clipboard.readText();
+  } catch {
+    text = "";
+  }
+  if (before && text !== before) {
+    await vscode.env.clipboard.writeText(before);
+  }
+  return explain(text);
+}
+
+async function explain(text) {
   if (!text.trim()) {
     text = await vscode.window.showInputBox({
       title: "Oopsdex: Explain this error",
-      prompt: "Paste the error message. Tip: select it in the editor, then right-click.",
+      prompt: "Paste the error message. Tip: select it in the editor or the terminal, then right-click.",
       ignoreFocusOut: true,
     }) || "";
   }
@@ -300,7 +505,38 @@ async function explainCommand(given) {
     report(`Oopsdex couldn't explain it: ${result.message}`, true);
     return undefined;
   }
-  explanationText = oopsdex.explanation(text, result.findings);
+  const md = oopsdex.explanation(text, result.findings);
+  await showMarkdown(md);
+  offerCommands(result.findings.map((f) => f.fix));
+  return md;
+}
+
+// showEntryCommand opens the whole entry of a problem beside the code: "Show the full fix".
+// It returns the Markdown that it shows.
+async function showEntryCommand(id) {
+  const args = oopsdex.showArgs(id);
+  if (!args) {
+    return undefined;
+  }
+  const program = findProgram();
+  const run = program ? await start(program, args, { timeout: EXPLAIN_TIMEOUT }) : { missing: true };
+  if (run.missing) {
+    missing(true);
+    return undefined;
+  }
+  const result = oopsdex.parseShow(run);
+  if (!result.ok) {
+    report(`Oopsdex couldn't show ${id}: ${result.message}`, true);
+    return undefined;
+  }
+  const md = oopsdex.entryMarkdown(result.entry);
+  await showMarkdown(md);
+  offerCommands([result.entry.fix]);
+  return md;
+}
+
+async function showMarkdown(md) {
+  explanationText = md;
   explanationChanged.fire(EXPLANATION);
   try {
     await vscode.commands.executeCommand("markdown.showPreviewToSide", EXPLANATION);
@@ -309,17 +545,242 @@ async function explainCommand(given) {
     const doc = await vscode.workspace.openTextDocument(EXPLANATION);
     await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
   }
-  return explanationText;
+}
+
+// offerCommands offers to paste the commands of a fix into the terminal. They are only
+// pasted: nothing runs until the user presses Enter.
+async function offerCommands(fixes) {
+  const commands = oopsdex.commandsIn(fixes.join("\n\n"));
+  if (commands.length === 0) {
+    return;
+  }
+  const labels = commands.map((c) => "Paste: " + (c.length > 50 ? c.slice(0, 49) + "…" : c));
+  const choice = await vscode.window.showInformationMessage(
+    "The fix has a command for the terminal. Paste it there? It only runs when you press Enter.", ...labels);
+  const i = labels.indexOf(choice);
+  if (i < 0) {
+    return;
+  }
+  const terminal = vscode.window.activeTerminal || vscode.window.createTerminal({ name: "Oopsdex" });
+  terminal.show();
+  terminal.sendText(commands[i], false);
+}
+
+// The sample is a small file with a problem, in the extension's own folder, for the
+// Getting Started page.
+const SAMPLE = `from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.route("/calc")
+def calc():
+    # Oopsdex underlines the next line. Move the mouse over it, or press Ctrl+. (Cmd+. on a Mac).
+    return str(eval(request.args["formula"]))
+`;
+
+function sampleFolder() {
+  return context.globalStorageUri.scheme === "file"
+    ? { uri: vscode.Uri.joinPath(context.globalStorageUri, "sample"), name: "the sample" }
+    : undefined;
+}
+
+async function sampleCommand() {
+  const folder = sampleFolder();
+  if (!folder) {
+    return undefined;
+  }
+  fs.mkdirSync(folder.uri.fsPath, { recursive: true });
+  const file = vscode.Uri.joinPath(folder.uri, "app.py");
+  fs.writeFileSync(file.fsPath, SAMPLE);
+  const doc = await vscode.workspace.openTextDocument(file);
+  await vscode.window.showTextDocument(doc);
+  return schedule(folder, 0, true);
+}
+
+// downloaded is where the extension keeps the program that it downloaded.
+function downloaded() {
+  if (context.globalStorageUri.scheme !== "file") {
+    return "";
+  }
+  return path.join(context.globalStorageUri.fsPath, "bin", oopsdex.programName(process.platform));
+}
+
+// installCommand downloads the program from the newest release on GitHub, checks it with
+// checksums.txt of the same release, and uses it from then on. With update, it does that
+// only if the downloaded copy is older than the release.
+function installCommand(update) {
+  installing ??= vscode.window.withProgress({
+    location: vscode.ProgressLocation.Notification,
+    title: "Oopsdex",
+    cancellable: true,
+  }, (progress, token) => install(update, progress, token)).then((message) => {
+    if (message) {
+      vscode.window.showInformationMessage(message);
+    }
+  }, (err) => {
+    output.appendLine(`Installing Oopsdex failed: ${err.message}`);
+    vscode.window.showErrorMessage(`Oopsdex couldn't be installed: ${err.message}`, "Open the install page")
+      .then((choice) => choice && vscode.env.openExternal(vscode.Uri.parse(oopsdex.INSTALL)));
+  }).finally(() => {
+    installing = undefined;
+  });
+  return installing;
+}
+
+async function install(update, progress, token) {
+  const name = oopsdex.releaseName(process.platform, process.arch);
+  const target = downloaded();
+  if (!name || !target) {
+    throw new Error(`there is no download for ${process.platform} ${process.arch}`);
+  }
+  const controller = new AbortController();
+  const stop = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT);
+  token.onCancellationRequested(() => controller.abort());
+  try {
+    const program = findProgram();
+    if (program && !update) {
+      return `Oopsdex is already installed: ${program}.`;
+    }
+    if (program && program !== target) {
+      return `VS Code uses Oopsdex from ${program}. Update it the way you installed it: "oopsdex update" says how.`;
+    }
+    progress.report({ message: "Looking for the newest version…" });
+    const tag = await latestTag(controller.signal);
+    if (update && program === target) {
+      const run = await start(target, ["version"], { timeout: EXPLAIN_TIMEOUT });
+      if (oopsdex.versionFrom(run.stdout) === tag) {
+        return `Oopsdex ${tag} is the newest version.`;
+      }
+    }
+    progress.report({ message: `Downloading ${tag}…` });
+    const sums = oopsdex.parseChecksums(
+      (await download(oopsdex.releaseUrl(tag, "checksums.txt"), 64 * 1024, controller.signal)).toString("utf8"));
+    const want = sums.get(name);
+    if (!want) {
+      throw new Error(`checksums.txt of ${tag} has no ${name}`);
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const temp = target + ".download";
+    try {
+      const got = await download(oopsdex.releaseUrl(tag, name), MAX_DOWNLOAD, controller.signal, temp);
+      if (got !== want) {
+        throw new Error(`the download of ${name} doesn't match checksums.txt, so it was deleted`);
+      }
+      if (process.platform !== "win32") {
+        fs.chmodSync(temp, 0o755);
+      }
+      fs.renameSync(temp, target);
+    } finally {
+      fs.rmSync(temp, { force: true });
+    }
+    const run = await start(target, ["version"], { timeout: EXPLAIN_TIMEOUT });
+    if (run.missing || run.code !== 0) {
+      fs.rmSync(target, { force: true });
+      throw new Error("the downloaded program doesn't start");
+    }
+    output.appendLine(`Installed ${oopsdex.versionFrom(run.stdout) || tag} in ${target}`);
+    toldMissing = false;
+    missingNow = false;
+    updateStatus();
+    checkAll();
+    const used = findProgram();
+    return used === target
+      ? `Oopsdex ${tag} is installed. VS Code uses it from now on.`
+      : `Oopsdex ${tag} is downloaded, but VS Code uses the one in ${used}.`;
+  } catch (err) {
+    if (token.isCancellationRequested) {
+      return ""; // the user stopped it
+    }
+    throw err;
+  } finally {
+    clearTimeout(stop);
+  }
+}
+
+// latestTag asks GitHub for the version of the newest release: releases/latest leads to
+// the page of its tag.
+async function latestTag(signal) {
+  const res = await get(oopsdex.LATEST, signal);
+  res.resume();
+  const tag = oopsdex.tagFrom(res.headers.location ? new URL(res.headers.location, oopsdex.LATEST).toString() : "");
+  if (!tag) {
+    throw new Error(`GitHub didn't say which release is the newest (status ${res.statusCode})`);
+  }
+  return tag;
+}
+
+// download gets a file of a release, following the redirects to GitHub's servers only. It
+// returns the file, or with file, writes it there and returns its sha256.
+async function download(address, limit, signal, file) {
+  for (let hop = 0; hop < 5; hop++) {
+    if (!oopsdex.allowedDownload(address, hop === 0)) {
+      throw new Error(`the download went to ${new URL(address).host}, which isn't GitHub`);
+    }
+    const res = await get(address, signal);
+    if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+      res.resume();
+      address = new URL(res.headers.location, address).toString();
+      continue;
+    }
+    if (res.statusCode !== 200) {
+      res.resume();
+      throw new Error(`GitHub answered ${res.statusCode} for ${path.posix.basename(new URL(address).pathname)}`);
+    }
+    if (Number(res.headers["content-length"]) > limit) {
+      res.destroy();
+      throw new Error("the file is too big");
+    }
+    const hash = crypto.createHash("sha256");
+    const chunks = [];
+    const out = file ? fs.openSync(file, "w") : undefined;
+    try {
+      let size = 0;
+      for await (const chunk of res) {
+        size += chunk.length;
+        if (size > limit) {
+          res.destroy();
+          throw new Error("the file is too big");
+        }
+        hash.update(chunk);
+        if (out === undefined) {
+          chunks.push(chunk);
+        } else {
+          fs.writeSync(out, chunk);
+        }
+      }
+    } finally {
+      if (out !== undefined) {
+        fs.closeSync(out);
+      }
+    }
+    return file ? hash.digest("hex") : Buffer.concat(chunks);
+  }
+  throw new Error("too many redirects");
+}
+
+function get(address, signal) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(address, {
+      headers: { "User-Agent": "oopsdex-vscode", Accept: "*/*" },
+      timeout: 30_000,
+      signal,
+    }, resolve);
+    req.on("timeout", () => req.destroy(new Error("GitHub didn't answer in time")));
+    req.on("error", (err) => reject(err.name === "AbortError" ? new Error("stopped") : err));
+  });
 }
 
 // findProgram returns the full path of oopsdex, or "". oopsdex.path can only be set in the
 // user settings (its scope is "machine"), so an opened project can't choose the program.
+// The downloaded copy is used only without oopsdex.path and when there is none in PATH.
 function findProgram() {
-  return oopsdex.findProgram({
+  const found = oopsdex.findProgram({
     setting: vscode.workspace.getConfiguration("oopsdex").get("path", ""),
     platform: process.platform,
     env: process.env,
     home: os.homedir(),
+    downloaded: downloaded(),
     isFile: (file) => {
       try {
         return fs.statSync(file).isFile();
@@ -328,6 +789,11 @@ function findProgram() {
       }
     },
   });
+  if (found !== lastFound) {
+    lastFound = found;
+    vscode.commands.executeCommand("setContext", "oopsdex.found", Boolean(found));
+  }
+  return found;
 }
 
 // start runs the program directly, never through a shell, with a full path and each value
@@ -362,16 +828,22 @@ function start(program, args, { input, timeout }) {
 // missing says once per session that oopsdex isn't there, or every time the user asked for
 // something.
 async function missing(manual) {
+  missingNow = true;
+  updateStatus();
   if (toldMissing && !manual) {
     return;
   }
   toldMissing = true;
-  const install = "Install Oopsdex";
+  const forMe = "Install it for me";
+  const page = "Open the install page";
   const settings = "Set the path";
+  const buttons = oopsdex.releaseName(process.platform, process.arch) && downloaded() ? [forMe, page, settings] : [page, settings];
   const choice = await vscode.window.showWarningMessage(
     "Oopsdex isn't installed, or VS Code can't find it. Install it, or set oopsdex.path in your user settings.",
-    install, settings);
-  if (choice === install) {
+    ...buttons);
+  if (choice === forMe) {
+    installCommand(false);
+  } else if (choice === page) {
     vscode.env.openExternal(vscode.Uri.parse(oopsdex.INSTALL));
   } else if (choice === settings) {
     vscode.commands.executeCommand("workbench.action.openSettings", "oopsdex.path");

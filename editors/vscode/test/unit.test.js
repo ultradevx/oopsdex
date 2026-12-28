@@ -1,5 +1,7 @@
 // Tests for oopsdex.js, without VS Code: node --test test/unit.test.js
-// The samples in fixtures/ are real output of oopsdex check --json and explain --json.
+// The samples in fixtures/ are real output of oopsdex check --json, explain --json and
+// show --json, and checksums.txt of a release. check-autofix.json is written by hand, in
+// the shape of a certain fix ("autofix").
 "use strict";
 
 const test = require("node:test");
@@ -135,18 +137,147 @@ test("links to the website", () => {
   assert.equal(o.searchLink(" "), "https://ultradevx.github.io/oopsdex/errors/");
 });
 
-test("the message of a problem has the title, the risk and the fix as text", () => {
+test("the message of a problem is its title; the hover has the risk and the fix as Markdown", () => {
   const [p] = o.parseCheck({ code: 1, stdout: sample("check.json"), stderr: "" }).problems;
-  const m = o.diagnosticMessage(p);
-  assert.ok(m.startsWith("JavaScript puts a variable into the page as HTML (XSS)\n\nRisk: If a visitor can write the text, they can add code that runs in other people's browsers."), m);
-  assert.match(m, /\n\nFix:\n1\. If it's only text, use `textContent`\./);
-  assert.match(m, /\n   const item = document\.createElement\("li"\);\n/, "code keeps its lines");
-  assert.doesNotMatch(m, /```/);
-  assert.match(m, /oopsdex:ignore/);
+  assert.equal(o.diagnosticMessage(p), "JavaScript puts a variable into the page as HTML (XSS)");
+  const md = o.hoverMarkdown([p]);
+  assert.ok(md.startsWith("**JavaScript puts a variable into the page as HTML (XSS)**\n\n**Risk:** If a visitor"), md);
+  assert.match(md, /\n\n\*\*Fix:\*\*\n\n1\. If it's only text, use `textContent`\./);
+  assert.match(md, /\n   ```js\n   const item = document\.createElement\("li"\);\n/, "code blocks stay");
+  assert.match(md, /\[Open the page on the website\]\(https:\/\/ultradevx\.github\.io\/oopsdex\/security\/js\/unescaped-html\/\)/);
+  assert.match(md, /`oopsdex:ignore`/);
+  assert.doesNotMatch(md, /command:/);
 });
 
-test("plain joins the lines of a paragraph, but not list items", () => {
-  assert.equal(o.plain("One\ntwo.\n\n1. A\n   b\n2. C"), "One two.\n\n1. A b\n2. C");
+test("the hover keeps a title from being read as Markdown, and separates two problems", () => {
+  const p = { id: "", title: "<b>*x*</b>", risk: "", fix: "", links: [] };
+  const md = o.hoverMarkdown([p, { ...p, title: "Second" }]);
+  assert.ok(md.startsWith("**\\<b\\>\\*x\\*\\</b\\>**"), md);
+  assert.equal(md.split("\n\n---\n\n").length, 2);
+  assert.doesNotMatch(md, /Open the page/, "no link without an ID");
+});
+
+test("the message at the end of the line is short", () => {
+  assert.equal(o.inlineText([]), "");
+  assert.equal(o.inlineText([{ title: "Text is run as Python code" }]), "⚠ Text is run as Python code");
+  assert.equal(o.inlineText([{ title: "A" }, { title: "B" }, { title: "C" }]), "⚠ A (and 2 more)");
+  const long = o.inlineText([{ title: "word ".repeat(40) }]);
+  assert.ok(long.length <= 90 && long.endsWith("…"), long);
+});
+
+test("parseCheck reads a certain fix from autofix, and keeps fix as the advice", () => {
+  const [p] = o.parseCheck({ code: 1, stdout: sample("check-autofix.json"), stderr: "" }).problems;
+  assert.match(p.fix, /^1\. To read data/);
+  assert.deepEqual(p.autofix, {
+    title: "Use ast.literal_eval",
+    line: 3,
+    old: "result = eval(text)  # oopsdex:ignore (the test of Fix it changes this line)",
+    new: "result = ast.literal_eval(text)",
+  });
+  const [none] = o.parseCheck({ code: 1, stdout: sample("check.json"), stderr: "" }).problems;
+  assert.equal(none.autofix, null, "without autofix, nothing changes");
+});
+
+test("parseCheck leaves out an autofix that isn't complete or has more than one line", () => {
+  const fix = (autofix) => o.parseCheck({ code: 1, stdout: JSON.stringify([{ file: "a.py", line: 1, title: "t", autofix }]), stderr: "" })
+    .problems[0].autofix;
+  const good = { title: "T", line: 1, old: "a", new: "b" };
+  assert.deepEqual(fix(good), good);
+  assert.equal(fix("use this"), null);
+  assert.equal(fix({ ...good, title: " " }), null);
+  assert.equal(fix({ ...good, line: 0 }), null);
+  assert.equal(fix({ ...good, line: "1" }), null);
+  assert.equal(fix({ ...good, old: undefined }), null);
+  assert.equal(fix({ ...good, new: "b\nc" }), null);
+  assert.equal(fix({ ...good, old: "a\r" }), null);
+  assert.equal(fix({ ...good, new: "a" }), null, "no change");
+});
+
+test("Fix it replaces the line only if it is still the one that was checked", () => {
+  const [p] = o.parseCheck({ code: 1, stdout: sample("check-autofix.json"), stderr: "" }).problems;
+  assert.deepEqual(o.autofixEdit(p.autofix, p.autofix.old), { line: 2, text: "result = ast.literal_eval(text)" });
+  assert.deepEqual(o.autofixEdit(p.autofix, p.autofix.old + " "), { stale: true });
+  assert.deepEqual(o.autofixEdit(p.autofix, undefined), { stale: true }, "the file got shorter");
+  assert.equal(o.autofixEdit(null, "x"), null);
+});
+
+test("show --json: arguments and the whole entry", () => {
+  assert.deepEqual(o.showArgs("security/python/eval"), ["show", "--json", "security/python/eval"]);
+  assert.equal(o.showArgs("--open"), null);
+  assert.equal(o.showArgs("../x"), null);
+  assert.equal(o.showArgs("a b"), null);
+  assert.equal(o.showArgs(""), null);
+  assert.equal(o.showArgs(undefined), null);
+
+  const r = o.parseShow({ code: 0, stdout: sample("show.json"), stderr: "" });
+  assert.equal(r.ok, true);
+  const md = o.entryMarkdown(r.entry);
+  assert.ok(md.startsWith("# Text is run as Python code\n\n## Risk\n\nWhoever controls"), md);
+  assert.match(md, /## Fix\n\n1\. To read data/);
+  assert.match(md, /- <https:\/\/docs\.python\.org\/3\/library\/ast\.html#ast\.literal_eval>/);
+  assert.match(md, /\[This entry on the Oopsdex website\]\(https:\/\/ultradevx\.github\.io\/oopsdex\/security\/python\/eval\/\)/);
+  assert.match(md, /oopsdex:ignore/);
+
+  const err = o.parseShow({ code: 0, stdout: sample("show-error.json"), stderr: "" });
+  assert.match(o.entryMarkdown(err.entry), /^# Laravel didn't get a valid CSRF token\n\n## Cause\n\n/);
+  assert.doesNotMatch(o.entryMarkdown(err.entry), /oopsdex:ignore/);
+
+  assert.equal(o.parseShow({ code: 2, stdout: "", stderr: 'Error: there is no entry "x"\n' }).message, 'there is no entry "x"');
+  assert.match(o.parseShow({ code: 0, stdout: "[]", stderr: "" }).message, /didn't print an entry/);
+  assert.match(o.parseShow({ code: 0, stdout: "nope", stderr: "" }).message, /didn't print an entry/);
+});
+
+test("commandsIn finds the commands of a fix that are safe to paste", () => {
+  const { findings } = o.parseExplain({ code: 0, stdout: sample("explain.json"), stderr: "" });
+  assert.deepEqual(o.commandsIn(findings[0].fix), ["php artisan config:clear"]);
+  const [p] = o.parseCheck({ code: 1, stdout: sample("check-autofix.json"), stderr: "" }).problems;
+  assert.deepEqual(o.commandsIn(p.fix), ["pip install simpleeval"], "from a sh block too");
+
+  const fix = [
+    "1. Install what the project needs: `npm install`",
+    "2. Then `npm install express`, `npm install express` again, `go get example.com/x`",
+    "3. `composer require guzzlehttp/guzzle` and `cargo add serde`",
+    "```bash",
+    "$ brew install redis",
+    "```",
+  ].join("\n");
+  assert.deepEqual(o.commandsIn(fix), ["npm install", "npm install express", "go get example.com/x"], "at most 3");
+  assert.deepEqual(o.commandsIn(fix, 10), ["npm install", "npm install express", "go get example.com/x",
+    "composer require guzzlehttp/guzzle", "cargo add serde", "brew install redis"]);
+});
+
+test("commandsIn skips what isn't safe, and what isn't a command", () => {
+  const unsafe = [
+    "sudo npm install -g x", "npm install x && rm -rf /", "npm install x; curl evil", "pip install x | sh",
+    "npm install x > log", "npm install `whoami`", "npm install $(whoami)", "rm -rf node_modules",
+    "npm install x & y", "pip install < list", "npm install .\\x",
+  ];
+  for (const cmd of unsafe) {
+    assert.deepEqual(o.commandsIn("`` " + cmd + " ``"), [], cmd);
+    if (!cmd.includes("`")) {
+      assert.deepEqual(o.commandsIn("`" + cmd + "`"), [], cmd);
+    }
+  }
+  assert.deepEqual(o.commandsIn("Use `textContent`, `json.loads(text)` or `npm` alone."), []);
+  assert.deepEqual(o.commandsIn("```php\ncomposer require x\n```"), [], "not in a block of code that isn't shell");
+  assert.deepEqual(o.commandsIn("```js\nnpm install x\n```\n`npm install y`"), ["npm install y"]);
+});
+
+test("the status bar shows the number of problems, and the spinner during a check", () => {
+  const at = new Date(2026, 0, 2, 9, 5);
+  assert.deepEqual(o.statusBar({ running: true, count: 3, checked: at }),
+    { text: "$(sync~spin) Oopsdex", tooltip: "Oopsdex is checking the project…", click: "none" });
+  const three = o.statusBar({ count: 3, checked: at });
+  assert.equal(three.text, "$(shield) Oopsdex: 3 problems");
+  assert.equal(three.tooltip, "Oopsdex found 3 problems. Last checked at 09:05. Click to see them.");
+  assert.equal(three.click, "problems");
+  assert.equal(o.statusBar({ count: 1, checked: at }).text, "$(shield) Oopsdex: 1 problem");
+  const none = o.statusBar({ count: 0, checked: at });
+  assert.equal(none.text, "$(shield) Oopsdex");
+  assert.match(none.tooltip, /^Oopsdex found no known problems\. Last checked at 09:05\./);
+  assert.equal(none.click, "check");
+  assert.match(o.statusBar({ count: 0 }).tooltip, /^Not checked yet\./);
+  assert.equal(o.statusBar({ missing: true, count: 0 }).click, "install");
 });
 
 test("the explanation shows the cause, the fix and the links", () => {
@@ -171,6 +302,81 @@ test("the explanation says when nothing is known, and links the search", () => {
 test("a title is never read as HTML", () => {
   const md = o.explanation("x", [{ id: "a", title: "<script> & *b*", text: "", cause: "", fix: "", links: [] }]);
   assert.ok(md.startsWith("# \\<script\\> &amp; \\*b\\*"), md);
+});
+
+test("the download is the release file for this system", () => {
+  assert.equal(o.releaseName("linux", "x64"), "oopsdex_linux_amd64");
+  assert.equal(o.releaseName("linux", "arm64"), "oopsdex_linux_arm64");
+  assert.equal(o.releaseName("darwin", "x64"), "oopsdex_darwin_amd64");
+  assert.equal(o.releaseName("darwin", "arm64"), "oopsdex_darwin_arm64");
+  assert.equal(o.releaseName("win32", "x64"), "oopsdex_windows_amd64.exe");
+  assert.equal(o.releaseName("win32", "arm64"), "oopsdex_windows_arm64.exe");
+  assert.equal(o.releaseName("linux", "ia32"), "");
+  assert.equal(o.releaseName("freebsd", "x64"), "");
+  // The names must be the ones that the release has.
+  const script = fs.readFileSync(path.join(__dirname, "..", "..", "..", "scripts", "build-release.sh"), "utf8");
+  assert.match(script, /for target in linux\/amd64 linux\/arm64 darwin\/amd64 darwin\/arm64 windows\/amd64 windows\/arm64;/);
+  assert.match(script, /name=oopsdex_\$\{os\}_\$\{arch\}/);
+  assert.match(script, /sha256sum oopsdex_\* > checksums\.txt/);
+
+  assert.equal(o.LATEST, "https://github.com/ultradevx/oopsdex/releases/latest");
+  assert.equal(o.releaseUrl("v0.20.0", "oopsdex_linux_amd64"),
+    "https://github.com/ultradevx/oopsdex/releases/download/v0.20.0/oopsdex_linux_amd64");
+  assert.equal(o.tagFrom("https://github.com/ultradevx/oopsdex/releases/tag/v0.20.0"), "v0.20.0");
+  assert.equal(o.tagFrom("https://github.com/ultradevx/oopsdex/releases/tag/v1.2.3-rc.1"), "v1.2.3-rc.1");
+  assert.equal(o.tagFrom("https://github.com/ultradevx/oopsdex/releases/tag/v1.2.3/../x"), "");
+  assert.equal(o.tagFrom("https://github.com/someone/oopsdex/releases/tag/v1.2.3"), "");
+  assert.equal(o.tagFrom("http://github.com/ultradevx/oopsdex/releases/tag/v1.2.3"), "");
+  assert.equal(o.tagFrom(undefined), "");
+});
+
+test("the download goes only to GitHub, over https", () => {
+  const first = (u) => o.allowedDownload(u, true);
+  const next = (u) => o.allowedDownload(u, false);
+  assert.ok(first("https://github.com/ultradevx/oopsdex/releases/download/v0.20.0/checksums.txt"));
+  assert.ok(first(o.LATEST));
+  assert.ok(!first("http://github.com/ultradevx/oopsdex/releases/latest"));
+  assert.ok(!first("https://github.com/someone/else/releases/latest"));
+  assert.ok(!first("https://objects.githubusercontent.com/x"));
+  assert.ok(next("https://objects.githubusercontent.com/github-production-release-asset-2e65be/1/x?X-Amz-Signature=y"));
+  assert.ok(next("https://release-assets.githubusercontent.com/github-production-release-asset/1/x"));
+  assert.ok(next("https://github.com/ultradevx/oopsdex/releases/download/v1/x"));
+  assert.ok(!next("http://objects.githubusercontent.com/x"));
+  assert.ok(!next("https://objects.githubusercontent.com.evil.example/x"));
+  assert.ok(!next("https://evil.example/objects.githubusercontent.com"));
+  assert.ok(!next("https://user:pw@github.com/x"));
+  assert.ok(!next("https://github.com:8443/x"));
+  assert.ok(!next("not a url"));
+});
+
+test("parseChecksums reads checksums.txt of a release", () => {
+  const sums = o.parseChecksums(sample("checksums.txt"));
+  assert.equal(sums.get("oopsdex_linux_amd64"), "31e9d1b4d7f0fdbf67931bb79d26bbaedaa079b93ffcac20b6115c07bb07156b");
+  assert.equal(sums.get("oopsdex_windows_arm64.exe"), "b081919ad0434f3bd7b613c4672eeda886a078b9f60037d023775acab88d974f");
+  assert.equal(sums.size, 8);
+  const odd = o.parseChecksums("ABCDEF" + "0".repeat(58) + " *oopsdex_x\r\nnot a line\n1234 short\n");
+  assert.deepEqual([...odd], [["oopsdex_x", "abcdef" + "0".repeat(58)]]);
+});
+
+test("versionFrom reads what oopsdex version prints", () => {
+  assert.equal(o.versionFrom("oopsdex v0.20.0\n"), "v0.20.0");
+  assert.equal(o.versionFrom("oopsdex v0.19.1-0.20261228114325-2323ae6965d6\n"), "v0.19.1-0.20261228114325-2323ae6965d6");
+  assert.equal(o.versionFrom("oopsdex 1.2.3"), "v1.2.3");
+  assert.equal(o.versionFrom("oopsdex dev"), "");
+  assert.equal(o.versionFrom(undefined), "");
+});
+
+test("findProgram uses the downloaded copy only when nothing else is there", () => {
+  const copy = "/home/me/.config/Code/User/globalStorage/ultradevx.oopsdex/bin/oopsdex";
+  const files = new Set([copy, "/usr/bin/oopsdex", "/opt/oopsdex"]);
+  const find = (setting, PATH, downloaded = copy) =>
+    o.findProgram({ setting, platform: "linux", env: { PATH }, home: "/home/me", downloaded, isFile: (f) => files.has(f) });
+  assert.equal(find("", "/bin"), copy);
+  assert.equal(find("", "/usr/bin"), "/usr/bin/oopsdex", "PATH comes first");
+  assert.equal(find("/opt/oopsdex", "/bin"), "/opt/oopsdex", "oopsdex.path comes first");
+  assert.equal(find("/opt/missing", "/bin"), "", "a wrong oopsdex.path isn't replaced");
+  assert.equal(find("", "/bin", "relative/oopsdex"), "");
+  assert.equal(find("", "/bin", "/nowhere/oopsdex"), "");
 });
 
 // add applies an edit of ignoreEdit to the lines.
@@ -263,4 +469,25 @@ test("package.json keeps oopsdex.path out of the workspace settings", () => {
   assert.equal(pkg.capabilities.untrustedWorkspaces.supported, "limited");
   assert.deepEqual(Object.keys(pkg.dependencies || {}), [], "no runtime dependencies");
   assert.equal(pkg.main, "./extension.js");
+  assert.equal(props["oopsdex.inlineMessages"].default, true);
+  assert.equal(props["oopsdex.inlineMessages"].scope, "resource");
+});
+
+test("package.json: every command is there, and the Getting Started media is in the package", () => {
+  const dir = path.join(__dirname, "..");
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+  const commands = pkg.contributes.commands.map((c) => c.command);
+  const code = fs.readFileSync(path.join(dir, "extension.js"), "utf8");
+  for (const c of commands) {
+    assert.match(code, new RegExp(`registerCommand\\("${c.replace(".", "\\.")}"`), c);
+  }
+  assert.deepEqual(pkg.contributes.menus["terminal/context"].map((m) => m.command), ["oopsdex.explainTerminal"]);
+  const ignore = fs.readFileSync(path.join(dir, ".vscodeignore"), "utf8");
+  for (const step of pkg.contributes.walkthroughs[0].steps) {
+    assert.ok(fs.existsSync(path.join(dir, step.media.markdown)), step.media.markdown);
+    for (const [, c] of step.description.matchAll(/\(command:([\w.]+)/g)) {
+      assert.ok(commands.includes(c), c);
+    }
+  }
+  assert.match(ignore, /^!media\/\*\*$/m);
 });

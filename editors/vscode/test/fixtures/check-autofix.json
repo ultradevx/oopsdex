@@ -1,0 +1,20 @@
+[
+  {
+    "file": "fixit.py",
+    "line": 3,
+    "text": "result = eval(text)  # oopsdex:ignore (the test of Fix it changes this line)",
+    "id": "security/python/eval",
+    "title": "Text is run as Python code",
+    "risk": "Whoever controls the text controls the program. On a server, they could read its secrets\nand files.",
+    "fix": "1. To read data, use `json.loads(text)`. For a Python list or dict, use\n   `ast.literal_eval(text)`.\n2. To calculate formulas, use a library that doesn't run code:\n   ```sh\n   pip install simpleeval\n   ```",
+    "links": [
+      "https://docs.python.org/3/library/ast.html#ast.literal_eval"
+    ],
+    "autofix": {
+      "title": "Use ast.literal_eval",
+      "line": 3,
+      "old": "result = eval(text)  # oopsdex:ignore (the test of Fix it changes this line)",
+      "new": "result = ast.literal_eval(text)"
+    }
+  }
+]

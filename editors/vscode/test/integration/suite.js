@@ -2,12 +2,14 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const vscode = require("vscode");
 
 // waitFor asks until the answer isn't empty, at most for 60 seconds.
 async function waitFor(what, ask) {
   for (let i = 0; i < 240; i++) {
-    const answer = ask();
+    const answer = await ask();
     if (answer) {
       return answer;
     }
@@ -20,6 +22,19 @@ function oopsdexProblems(uri) {
   return vscode.languages.getDiagnostics(uri).filter((d) => d.source === "Oopsdex");
 }
 
+// api is what the extension gives to the tests only: VS Code has no API to read the status
+// bar or the decorations.
+async function api() {
+  const ext = vscode.extensions.getExtension("ultradevx.oopsdex");
+  const exports = await ext.activate();
+  assert.ok(exports && exports.showCheck, "the extension runs in test mode");
+  return exports;
+}
+
+function hoverText(hovers) {
+  return hovers.flatMap((h) => h.contents).map((c) => (typeof c === "string" ? c : c.value)).join("\n");
+}
+
 const tests = [
   ["shows the problem in app.py, and the quick fix marks the line", async () => {
     const [folder] = vscode.workspace.workspaceFolders;
@@ -27,14 +42,42 @@ const tests = [
     const [problem] = await waitFor("the problem in app.py", () => oopsdexProblems(uri).length && oopsdexProblems(uri));
     assert.equal(problem.range.start.line, 3);
     assert.equal(problem.severity, vscode.DiagnosticSeverity.Warning);
-    assert.match(problem.message, /^Text is run as Python code\n\nRisk: /);
-    assert.match(problem.message, /\n\nFix:\n1\. /);
+    assert.equal(problem.message, "Text is run as Python code");
     assert.equal(problem.code.value, "security/python/eval");
     assert.equal(problem.code.target.toString(true), "https://ultradevx.github.io/oopsdex/security/python/eval/");
 
     const doc = await vscode.workspace.openTextDocument(uri);
     await vscode.window.showTextDocument(doc);
+
+    // The hover shows the title, the risk and the fix as Markdown.
+    const hovers = await vscode.commands.executeCommand("vscode.executeHoverProvider", uri, problem.range.start);
+    const hover = hoverText(hovers);
+    assert.match(hover, /\*\*Text is run as Python code\*\*/);
+    assert.match(hover, /\*\*Risk:\*\* Whoever controls the text/);
+    assert.match(hover, /\*\*Fix:\*\*\n\n1\. To read data, use `json\.loads\(text\)`/);
+    assert.match(hover, /\[Open the page on the website\]\(https:\/\/ultradevx\.github\.io\/oopsdex\/security\/python\/eval\/\)/);
+
+    // The short message at the end of the line, and the number in the status bar.
+    const ext = await api();
+    assert.deepEqual(ext.inlineMessages(uri), ["⚠ Text is run as Python code"]);
+    await waitFor("the status bar", () => ext.status().text === "$(shield) Oopsdex: 1 problem");
+    assert.equal(ext.status().command.command, "workbench.actions.view.problems");
+    assert.match(ext.status().tooltip, /Last checked at \d\d:\d\d\./);
+
     const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, problem.range);
+
+    // "Show the full fix" opens the whole entry beside the code.
+    const full = actions.find((a) => a.title === "Show the full fix");
+    assert.ok(full && full.command, "Show the full fix: " + actions.map((a) => a.title).join(", "));
+    const md = await vscode.commands.executeCommand(full.command.command, ...full.command.arguments);
+    assert.ok(md.startsWith("# Text is run as Python code\n\n## Risk\n\n"), md);
+    assert.match(md, /## Fix/);
+    const shown = await vscode.workspace.openTextDocument(vscode.Uri.from({ scheme: "oopsdex", path: "/Explanation.md" }));
+    assert.equal(shown.getText(), md);
+    await waitFor("the preview", () => vscode.window.tabGroups.all.flatMap((g) => g.tabs)
+      .some((t) => t.label.includes("Explanation.md")));
+    assert.ok(!actions.some((a) => a.title.startsWith("Fix it")), "no Fix it without a certain fix");
+
     const fix = actions.find((a) => a.title.includes("oopsdex:ignore"));
     assert.ok(fix, "a quick fix: " + actions.map((a) => a.title).join(", "));
     assert.ok(await vscode.workspace.applyEdit(fix.edit));
@@ -45,6 +88,38 @@ const tests = [
 
   ["the command checks the project", async () => {
     assert.equal(await vscode.commands.executeCommand("oopsdex.check"), 0);
+    const ext = await api();
+    assert.equal(ext.status().text, "$(shield) Oopsdex");
+    assert.equal(ext.status().command.command, "oopsdex.check");
+  }],
+
+  ["Fix it replaces the line when the problem has a certain fix", async () => {
+    const [folder] = vscode.workspace.workspaceFolders;
+    const uri = vscode.Uri.joinPath(folder.uri, "fixit.py");
+    const ext = await api();
+    // The program doesn't give this fix yet, so the test shows a sample output of check.
+    const sample = fs.readFileSync(path.join(__dirname, "..", "fixtures", "check-autofix.json"), "utf8");
+    ext.showCheck(folder.uri, sample);
+    const doc = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(doc);
+    const [problem] = oopsdexProblems(uri);
+    assert.equal(problem.range.start.line, 2);
+    assert.equal(ext.status().text, "$(shield) Oopsdex: 1 problem");
+
+    let actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, problem.range);
+    const fix = actions.find((a) => a.title === "Fix it: Use ast.literal_eval");
+    assert.ok(fix, "Fix it: " + actions.map((a) => a.title).join(", "));
+    assert.equal(fix.isPreferred, true);
+    assert.ok(await vscode.workspace.applyEdit(fix.edit));
+    assert.equal(doc.lineAt(2).text, "result = ast.literal_eval(text)");
+    assert.equal(doc.lineAt(0).text, "import ast", "only that line changes");
+
+    // Now the line isn't the one that was checked: no edit anymore.
+    actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, problem.range);
+    assert.ok(!actions.some((a) => a.title.startsWith("Fix it") && a.edit), actions.map((a) => a.title).join(", "));
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+    assert.equal(await vscode.commands.executeCommand("oopsdex.check"), 0);
+    assert.deepEqual(ext.inlineMessages(uri), []);
   }],
 
   ["explains a known error", async () => {
@@ -54,6 +129,24 @@ const tests = [
     assert.match(md, /## Fix/);
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.from({ scheme: "oopsdex", path: "/Explanation.md" }));
     assert.equal(doc.getText(), md);
+  }],
+
+  ["explains the error selected in the terminal, and puts the clipboard back", async () => {
+    const terminal = vscode.window.createTerminal({ name: "Oopsdex test" });
+    terminal.show();
+    terminal.sendText("echo 'CSRF token mismatch.'", true);
+    // Wait until the terminal shows the text: select all of it and copy it.
+    await waitFor("the text in the terminal", async () => {
+      await vscode.commands.executeCommand("workbench.action.terminal.selectAll");
+      await vscode.commands.executeCommand("workbench.action.terminal.copySelection");
+      return (await vscode.env.clipboard.readText()).includes("CSRF token mismatch.");
+    });
+    await vscode.env.clipboard.writeText("what was in the clipboard");
+    await vscode.commands.executeCommand("workbench.action.terminal.selectAll");
+    const md = await vscode.commands.executeCommand("oopsdex.explainTerminal");
+    assert.ok(md && md.startsWith("# Laravel didn't get a valid CSRF token\n"), md);
+    assert.equal(await vscode.env.clipboard.readText(), "what was in the clipboard");
+    terminal.dispose();
   }],
 
   ["says when an error is unknown", async () => {

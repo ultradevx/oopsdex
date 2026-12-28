@@ -55,8 +55,33 @@
         "category": "Oopsdex"
       },
       {
+        "command": "oopsdex.explainTerminal",
+        "title": "Explain this error",
+        "category": "Oopsdex"
+      },
+      {
         "command": "oopsdex.check",
         "title": "Check the project",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.showEntry",
+        "title": "Show the full fix",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.install",
+        "title": "Install the program",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.update",
+        "title": "Update the program",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.openSample",
+        "title": "Open a sample with a problem",
         "category": "Oopsdex"
       }
     ],
@@ -66,6 +91,23 @@
           "command": "oopsdex.explain",
           "when": "editorHasSelection",
           "group": "oopsdex"
+        }
+      ],
+      "terminal/context": [
+        {
+          "command": "oopsdex.explainTerminal",
+          "when": "terminalTextSelected",
+          "group": "oopsdex"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "oopsdex.explainTerminal",
+          "when": "false"
+        },
+        {
+          "command": "oopsdex.showEntry",
+          "when": "false"
         }
       ]
     },
@@ -84,6 +126,12 @@
           "scope": "resource",
           "markdownDescription": "Check the project when it opens and after each save. Without it, use **Oopsdex: Check the project**."
         },
+        "oopsdex.inlineMessages": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Show a short message at the end of each line with a possible problem."
+        },
         "oopsdex.exclude": {
           "type": "array",
           "items": {
@@ -94,7 +142,52 @@
           "markdownDescription": "Files and folders to leave out, like `examples/**`. The same as `oopsdex check --exclude`."
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "start",
+        "title": "Get started with Oopsdex",
+        "description": "Find possible security problems in your code, and understand error messages.",
+        "steps": [
+          {
+            "id": "install",
+            "title": "Install the program",
+            "description": "The extension uses the program `oopsdex`. It runs on your computer and sends nothing anywhere.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://ultradevx.github.io/oopsdex/install/)",
+            "media": {
+              "markdown": "media/install.md"
+            },
+            "completionEvents": [
+              "onContext:oopsdex.found",
+              "onCommand:oopsdex.install"
+            ]
+          },
+          {
+            "id": "problem",
+            "title": "See a problem in your code",
+            "description": "Oopsdex underlines lines that may be unsafe, and shows the risk and the fix.\n[Open a sample](command:oopsdex.openSample)\n[Check the project](command:oopsdex.check)",
+            "media": {
+              "markdown": "media/problem.md"
+            },
+            "completionEvents": [
+              "onCommand:oopsdex.openSample",
+              "onCommand:oopsdex.check"
+            ]
+          },
+          {
+            "id": "explain",
+            "title": "Explain an error",
+            "description": "Select an error message in the editor or the terminal, right-click and choose **Oopsdex: Explain this error**.\n[Try it with an example](command:oopsdex.explain?%5B%22Error%3A%20Cannot%20find%20module%20'express'%22%5D)",
+            "media": {
+              "markdown": "media/explain.md"
+            },
+            "completionEvents": [
+              "onCommand:oopsdex.explain",
+              "onCommand:oopsdex.explainTerminal"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "test": "node --test test/unit.test.js",

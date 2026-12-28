@@ -4,19 +4,24 @@
 developers, for every stack. This extension brings it into your editor:
 
 - **Possible security problems in your code** are underlined, like SQL injection, unescaped
-  HTML or a password in the code. Move the mouse over the line to see the risk and the fix.
-  The project is checked when you open it and after each save.
-- **Explain an error:** select an error message, right-click and choose
-  **Oopsdex: Explain this error**. The cause and the tested fix open next to your code. From
-  the Command Palette, you can also paste the message.
+  HTML or a password in the code. A short message shows at the end of the line. Move the
+  mouse over it to see the risk and the fix. The project is checked when you open it and
+  after each save.
+- **Quick fixes:** **Fix it** changes the line when the fix is certain. **Show the full fix**
+  opens the whole entry next to your code.
+- **Explain an error:** select an error message in the editor or in the terminal,
+  right-click and choose **Oopsdex: Explain this error**. The cause and the tested fix open
+  next to your code. From the Command Palette, you can also paste the message.
 
 The extension only starts the program `oopsdex` and shows what it says. Everything stays on
-your computer: nothing is sent anywhere.
+your computer: nothing is sent anywhere. Only **Install it for me** and **Update the program**
+connect to GitHub, to download the program.
 
 ## Install
 
 1. Install the program Oopsdex. The [install page](https://ultradevx.github.io/oopsdex/install/)
-   has one command for each system. The extension tells you if it can't find it.
+   has one command for each system. Or let the extension do it: when it can't find the
+   program, click **Install it for me**.
 2. Install the extension from the
    [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex):
    search for "Oopsdex" in the Extensions view, or run
@@ -29,15 +34,39 @@ your computer: nothing is sent anywhere.
    code --install-extension oopsdex.vsix
    ```
 
+The **Get started with Oopsdex** page opens after you install the extension. It is also in
+**Help: Welcome**.
+
 ## Use
 
-- A problem in the code shows up in the editor and in the **Problems** panel. Its link opens
-  the page of the check on the website.
-- If a line is fine, use the quick fix (the light bulb, or `Ctrl+.`): it adds the comment
-  `oopsdex:ignore` to the line. Add the reason after it.
+- A problem in the code shows up in the editor, with a short message at the end of the
+  line, and in the **Problems** panel. Its link opens the page of the check on the website.
+- Move the mouse over the line to see the risk and the fix, and a link to the website.
+- The quick fixes (the light bulb, or `Ctrl+.`):
+  - **Fix it: …** when the handbook knows the certain fix for the line. It changes only that
+    line, and only if it is still the same as when it was checked. Save, and the project is
+    checked again.
+  - **Mark this line as fine (oopsdex:ignore)** adds the comment `oopsdex:ignore` to the line.
+    Add the reason after it.
+  - **Show the full fix** opens the whole entry next to your code.
+- The status bar shows how many problems the project has. Click it to see them in the
+  **Problems** panel, or to check the project when there are none.
 - **Oopsdex: Check the project** checks it now.
-- **Oopsdex: Explain this error** explains the selected text, or asks for the message.
-  If the handbook doesn't know it yet, it links the search on the website.
+- **Oopsdex: Explain this error** explains the selected text, or asks for the message. In
+  the terminal, select the error, right-click and choose it there. If the handbook doesn't
+  know the error yet, it links the search on the website.
+- If the fix has a command for the terminal, like `npm install express`, Oopsdex offers to
+  paste it there. It is only pasted: it runs when you press Enter.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| **Oopsdex: Check the project** | Checks all open folders now. |
+| **Oopsdex: Explain this error** | Explains the selected text, in the editor or the terminal, or the message you paste. |
+| **Oopsdex: Install the program** | Downloads `oopsdex` for your system from the newest release on GitHub. |
+| **Oopsdex: Update the program** | Downloads the newest release again, if the copy that the extension downloaded is older. |
+| **Oopsdex: Open a sample with a problem** | Opens a small file with a problem, to try it out. |
 
 ## Settings
 
@@ -45,6 +74,7 @@ your computer: nothing is sent anywhere.
 | --- | --- | --- |
 | `oopsdex.path` | empty | The full path of the `oopsdex` program, if it isn't in your `PATH`. |
 | `oopsdex.checkOnSave` | `true` | Check the project when it opens and after each save. |
+| `oopsdex.inlineMessages` | `true` | Show a short message at the end of each line with a problem. |
 | `oopsdex.exclude` | `[]` | Files and folders to leave out, like `examples/**`. The same as `oopsdex check --exclude`. |
 
 ## Safety
@@ -57,6 +87,14 @@ your computer: nothing is sent anywhere.
   never in the open project.
 - In a folder that you don't trust (Restricted Mode), the code isn't checked by itself. The
   commands still work when you start them.
+- The hover shows the handbook's text without HTML and without command links.
+- A command from a fix is only pasted into the terminal, never run. Commands with `sudo`,
+  `rm`, `|`, `>`, `;`, `&&` or `$(` are never offered.
+- **Install it for me** downloads only over https from the releases of
+  `github.com/ultradevx/oopsdex`, and follows redirects only to GitHub. It checks the
+  file against the release's `checksums.txt` and deletes it if it doesn't match. The
+  program goes into the extension's own folder, and is used only if `oopsdex.path` is empty
+  and there is no `oopsdex` in your `PATH`.
 
 ## Work on the extension
 

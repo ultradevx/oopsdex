@@ -16,8 +16,9 @@ function programName(platform) {
 
 // findProgram returns the full path of oopsdex, or "" if it isn't there. setting is
 // oopsdex.path. Without it, it looks in the folders of PATH, but only in full paths: a
-// relative one like "." would start a program that the open project contains.
-function findProgram({ setting, platform, env, home, isFile }) {
+// relative one like "." would start a program that the open project contains. downloaded
+// is the copy that the extension downloaded, used only when nothing else is there.
+function findProgram({ setting, platform, env, home, isFile, downloaded }) {
   const p = platform === "win32" ? path.win32 : path.posix;
   setting = (setting || "").trim();
   if (setting) {
@@ -35,7 +36,7 @@ function findProgram({ setting, platform, env, home, isFile }) {
       return p.join(dir, name);
     }
   }
-  return "";
+  return downloaded && p.isAbsolute(downloaded) && isFile(downloaded) ? downloaded : "";
 }
 
 // checkArgs are the arguments for checking a folder. Each value is one argument, and the
@@ -104,6 +105,7 @@ function parseCheck(run) {
       risk: str(p.risk),
       fix: str(p.fix),
       links: strings(p.links),
+      autofix: autofix(p.autofix),
     }));
   return { ok: true, problems };
 }
@@ -126,6 +128,62 @@ function parseExplain(run) {
       links: strings(f.links),
     }));
   return { ok: true, findings };
+}
+
+// autofix reads the certain fix of a problem: { title, line, old, new }, where old and new
+// are the whole line before and after. null if there is none or it isn't complete.
+function autofix(v) {
+  if (!v || typeof v !== "object" || typeof v.title !== "string" || !v.title.trim() ||
+    !Number.isInteger(v.line) || v.line < 1 || typeof v.old !== "string" || typeof v.new !== "string" ||
+    /[\r\n]/.test(v.old + v.new) || v.old === v.new) {
+    return null;
+  }
+  return { title: v.title.trim(), line: v.line, old: v.old, new: v.new };
+}
+
+// autofixEdit says what "Fix it" does with the line as it is in the editor now: { line, text }
+// to replace line (from 0) with text, { stale: true } if the line isn't the one that was
+// checked anymore, or null without a certain fix.
+function autofixEdit(fix, current) {
+  if (!fix) {
+    return null;
+  }
+  if (current !== fix.old) {
+    return { stale: true };
+  }
+  return { line: fix.line - 1, text: fix.new };
+}
+
+// showArgs are the arguments to print one entry of the handbook. null for an ID that
+// could be read as an option or isn't one.
+function showArgs(id) {
+  if (typeof id !== "string" || !/^[a-z0-9][a-z0-9._/-]*$/i.test(id) || id.includes("..")) {
+    return null;
+  }
+  return ["show", "--json", id];
+}
+
+// parseShow reads the output of show --json: one entry. Exit code 0 means found.
+function parseShow(run) {
+  if (run.timedOut || run.tooLong || run.code !== 0) {
+    return result(run, [0]);
+  }
+  let e;
+  try {
+    e = JSON.parse(run.stdout);
+  } catch {
+    e = undefined;
+  }
+  if (!e || typeof e !== "object" || Array.isArray(e) || typeof e.title !== "string" || !e.title) {
+    return { ok: false, message: "Oopsdex didn't print an entry. Is it up to date?" };
+  }
+  return {
+    ok: true,
+    entry: {
+      id: str(e.id), kind: str(e.kind), title: e.title, cause: str(e.cause), risk: str(e.risk),
+      fix: str(e.fix), links: strings(e.links),
+    },
+  };
 }
 
 function str(v) {
@@ -163,46 +221,69 @@ function searchLink(text) {
   return WEBSITE + "errors/" + (words ? "?" + new URLSearchParams({ find: words }) : "");
 }
 
-// plain turns handbook Markdown into text for a hover, like the command line prints it:
-// without the ``` lines, and with the lines of a paragraph joined.
-function plain(markdown) {
-  const out = [];
-  let code = false;
-  let joinable = false;
-  for (const line of String(markdown).split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith("```")) {
-      code = !code;
-      joinable = false;
-      continue;
-    }
-    if (code) {
-      out.push(line);
-      joinable = false;
-    } else if (!trimmed) {
-      out.push("");
-      joinable = false;
-    } else if (joinable && !/^([-*+]|\d+[.)])\s/.test(trimmed)) {
-      out[out.length - 1] += " " + trimmed;
-    } else {
-      out.push(line.trimEnd());
-      joinable = true;
-    }
-  }
-  return out.join("\n").trim();
+// diagnosticMessage is what VS Code shows for a problem in the Problems panel: the title.
+// The risk and the fix are in the hover.
+function diagnosticMessage(p) {
+  return p.title;
 }
 
-// diagnosticMessage is what VS Code shows for a problem: the title, the risk and the fix.
-function diagnosticMessage(p) {
-  const parts = [p.title];
-  if (p.risk) {
-    parts.push("Risk: " + plain(p.risk));
+// hoverMarkdown is the hover of the problems on one line: the title, the risk, the fix and
+// a link to the page. It is shown without trust and without HTML, so the handbook text
+// can't run commands.
+function hoverMarkdown(problems) {
+  return problems.map((p) => {
+    const parts = [`**${escape(p.title)}**`];
+    if (p.risk) {
+      parts.push("**Risk:** " + p.risk);
+    }
+    if (p.fix) {
+      parts.push("**Fix:**\n\n" + p.fix);
+    }
+    const page = pageLink(p.id);
+    const more = [];
+    if (page) {
+      more.push(`[Open the page on the website](${page})`);
+    }
+    more.push(`If this line is fine, add a comment with \`${MARK}\` and the reason.`);
+    parts.push(more.join(" · "));
+    return parts.join("\n\n");
+  }).join("\n\n---\n\n");
+}
+
+// inlineText is the short message at the end of a line with problems.
+function inlineText(problems) {
+  if (problems.length === 0) {
+    return "";
   }
-  if (p.fix) {
-    parts.push("Fix:\n" + plain(p.fix));
+  let text = "⚠ " + problems[0].title.replace(/\s+/g, " ").trim();
+  if (text.length > 90) {
+    text = text.slice(0, 89).trimEnd() + "…";
   }
-  parts.push(`If this line is fine, add a comment with ${MARK} and the reason.`);
-  return parts.join("\n\n");
+  return problems.length > 1 ? `${text} (and ${problems.length - 1} more)` : text;
+}
+
+// statusBar is the text, tooltip and kind of click of the status bar item. state has
+// running, missing, count (problems in all folders) and checked (a Date, or undefined).
+function statusBar({ running, missing, count, checked }) {
+  if (running) {
+    return { text: "$(sync~spin) Oopsdex", tooltip: "Oopsdex is checking the project…", click: "none" };
+  }
+  if (missing) {
+    return { text: "$(warning) Oopsdex", tooltip: "The program oopsdex isn't installed. Click to install it.",
+      click: "install" };
+  }
+  const when = checked ? `Last checked at ${time(checked)}.` : "Not checked yet.";
+  if (count > 0) {
+    const n = count === 1 ? "1 problem" : `${count} problems`;
+    return { text: `$(shield) Oopsdex: ${n}`, tooltip: `Oopsdex found ${n}. ${when} Click to see them.`,
+      click: "problems" };
+  }
+  return { text: "$(shield) Oopsdex", tooltip: `${checked ? "Oopsdex found no known problems. " : ""}${when} ` +
+    "Click to check the project.", click: "check" };
+}
+
+function time(d) {
+  return [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
 // fence returns ``` or longer, so that the text can't end the code block.
@@ -222,6 +303,77 @@ function codeBlock(text) {
 // escape keeps a title from being read as Markdown or HTML.
 function escape(text) {
   return String(text).replace(/[\\`*_{}[\]<>#|&]/g, (c) => (c === "&" ? "&amp;" : "\\" + c));
+}
+
+// entryMarkdown is the page for one whole entry of the handbook, from show --json.
+function entryMarkdown(e) {
+  const parts = [`# ${escape(e.title)}`];
+  if (e.risk) {
+    parts.push("## Risk\n\n" + e.risk);
+  }
+  if (e.cause) {
+    parts.push("## Cause\n\n" + e.cause);
+  }
+  if (e.fix) {
+    parts.push("## Fix\n\n" + e.fix);
+  }
+  const more = e.links.map((l) => `- <${l}>`);
+  const page = pageLink(e.id);
+  if (page) {
+    more.push(`- [This entry on the Oopsdex website](${page})`);
+  }
+  if (e.kind === "security") {
+    more.push(`- If a line is fine, add a comment with \`${MARK}\` and the reason.`);
+  }
+  if (more.length) {
+    parts.push("## More\n\n" + more.join("\n"));
+  }
+  return parts.join("\n\n") + "\n";
+}
+
+// The commands that a fix may give to paste into the terminal. Only installs and tools of
+// a project, never anything that deletes or needs sudo.
+const COMMANDS = [
+  /^npm (install|i|ci|uninstall|update|rebuild|run) /, /^npm (install|ci|rebuild)$/, /^(pnpm|yarn) (add|install|remove)( |$)/,
+  /^(pip|pip3) install /, /^python3? -m pip install /, /^composer (require|install|update|dump-autoload)( |$)/,
+  /^php artisan [a-z]/, /^go (get|install|mod tidy|mod download)( |$)/, /^cargo (add|install|update) /,
+  /^brew (install|upgrade) /, /^gem install /, /^bundle (install|update|add)( |$)/, /^dotnet add /,
+];
+const UNSAFE = /\bsudo\b|\brm\b|[|><;&`]|\$\(|\\/;
+
+// commandsIn finds up to max commands in the code of a fix that are safe to paste into
+// the terminal. They are pasted, never run: the user presses Enter.
+function commandsIn(markdown, max = 3) {
+  const found = [];
+  const add = (cmd) => {
+    cmd = cmd.trim().replace(/^\$\s+/, "").replace(/\s+/g, " ");
+    if (cmd.length > 0 && cmd.length <= 200 && !UNSAFE.test(cmd) && COMMANDS.some((re) => re.test(cmd)) &&
+      !found.includes(cmd)) {
+      found.push(cmd);
+    }
+  };
+  let code = null;
+  for (const line of String(markdown).split(/\r?\n/)) {
+    const trimmed = line.trim();
+    const open = /^(`{3,}|~{3,})\s*([\w-]*)/.exec(trimmed);
+    if (code !== null) {
+      if (open && trimmed.startsWith(code.fence) && !open[2]) {
+        code = null;
+      } else if (code.shell) {
+        add(trimmed);
+      }
+      continue;
+    }
+    if (open) {
+      code = { fence: open[1], shell: ["", "sh", "bash", "shell", "zsh", "console", "terminal", "powershell", "ps", "cmd"]
+        .includes(open[2].toLowerCase()) };
+      continue;
+    }
+    for (const m of line.matchAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) {
+      add(m[2]);
+    }
+  }
+  return found.slice(0, max);
 }
 
 // explanation is the Markdown page for explain: the cause and the fix of each known error,
@@ -406,22 +558,100 @@ function ignoreEdit({ languageId, fileName, lines, line, eol = "\n" }) {
   return { line, character: content.length, text: " " + comment };
 }
 
+// The download of the program, from the releases on GitHub.
+const RELEASES = "https://github.com/ultradevx/oopsdex/releases/";
+const LATEST = RELEASES + "latest";
+const DOWNLOAD_HOSTS = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
+
+// releaseName is the name of the release file for a system, like oopsdex_linux_amd64, or
+// "" if there is none. The names come from scripts/build-release.sh.
+function releaseName(platform, arch) {
+  const os = { linux: "linux", darwin: "darwin", win32: "windows" }[platform];
+  const cpu = { x64: "amd64", arm64: "arm64" }[arch];
+  if (!os || !cpu) {
+    return "";
+  }
+  return `oopsdex_${os}_${cpu}` + (os === "windows" ? ".exe" : "");
+}
+
+// tagFrom reads the version from where github.com/…/releases/latest leads, like
+// https://github.com/ultradevx/oopsdex/releases/tag/v0.20.0. "" if it isn't that.
+function tagFrom(location) {
+  const m = /^https:\/\/github\.com\/ultradevx\/oopsdex\/releases\/tag\/(v\d+\.\d+\.\d+[0-9A-Za-z.+-]*)$/.exec(String(location));
+  return m ? m[1] : "";
+}
+
+// releaseUrl is the address of one file of a release.
+function releaseUrl(tag, name) {
+  return `${RELEASES}download/${encodeURIComponent(tag)}/${encodeURIComponent(name)}`;
+}
+
+// allowedDownload says if the download may go to an address: https only, and only to
+// GitHub. The first address must be a release of Oopsdex.
+function allowedDownload(address, first) {
+  let u;
+  try {
+    u = new URL(address);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) {
+    return false;
+  }
+  if (first) {
+    return u.hostname === "github.com" && u.pathname.startsWith("/ultradevx/oopsdex/releases/");
+  }
+  return DOWNLOAD_HOSTS.includes(u.hostname);
+}
+
+// parseChecksums reads checksums.txt, as sha256sum writes it, into a Map of name to hash.
+function parseChecksums(text) {
+  const sums = new Map();
+  for (const line of String(text).split(/\r?\n/)) {
+    const m = /^([0-9a-fA-F]{64}) [ *]?(\S+)\s*$/.exec(line);
+    if (m) {
+      sums.set(m[2], m[1].toLowerCase());
+    }
+  }
+  return sums;
+}
+
+// versionFrom reads the version from what "oopsdex version" prints, like "oopsdex v0.20.0".
+function versionFrom(stdout) {
+  const m = /^oopsdex (v?\d+\.\d+\.\d+\S*)/m.exec(String(stdout));
+  return m ? (m[1].startsWith("v") ? m[1] : "v" + m[1]) : "";
+}
+
 module.exports = {
   INSTALL,
+  LATEST,
   MARK,
   WEBSITE,
+  allowedDownload,
+  autofixEdit,
   checkArgs,
+  commandsIn,
   commentStyle,
   diagnosticMessage,
+  entryMarkdown,
   explainArgs,
   explanation,
   fileParts,
   findProgram,
+  hoverMarkdown,
   ignoreEdit,
+  inlineText,
   pageLink,
   parseCheck,
+  parseChecksums,
   parseExplain,
-  plain,
+  parseShow,
   programName,
+  releaseName,
+  releaseUrl,
   searchLink,
+  showArgs,
+  statusBar,
+  tagFrom,
+  versionFrom,
 };
