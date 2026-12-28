@@ -19,7 +19,9 @@
 <path d="M-38 6C-12 12 16 8 36 -12" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <clipPath id="h">
-<rect width="512" height="512" rx="133"/>
+<rect x="48" y="84" width="416" height="338" rx="92"/>
 </clipPath>
-<path d="M408 -23L380 31L398 55L369 92L394 117L366 147L379 169L362 206L389 171L382 153L414 119L395 96L426 61L412 37L440 -5zM397 121L420 128L446 154L428 118L403 107zM377 139L348 145L330 170L352 155L379 153z" fill="#ffcf33" clip-path="url(#h)"/>
+<g clip-path="url(#h)">
+<path d="M346 60L398 60 384 114 424 134 388 188 394 148 342 128z" fill="#ffcf33" stroke="#ffcf33" stroke-width="6" stroke-linejoin="round"/>
+</g>
 </svg>
