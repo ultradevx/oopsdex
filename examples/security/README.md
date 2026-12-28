@@ -122,6 +122,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A secret Stripe key is in the code | [`secrets/stripe-live-key.php`](secrets/stripe-live-key.php) |  |
 | A secret key is written in the code | [`secrets/key-in-code.py`](secrets/key-in-code.py) |  |
 | An AWS access key is in the code | [`secrets/aws-access-key.js`](secrets/aws-access-key.js) |  |
+| An AWS access key is in a Terraform file | [`secrets/aws-access-key.tf`](secrets/aws-access-key.tf) |  |
 | Git doesn't ignore a settings file with secrets | [`secrets/settings-file-in-git/.env`](secrets/settings-file-in-git/.env) |  |
 | The address of a database contains its password | [`secrets/password-in-address.js`](secrets/password-in-address.js) |  |
 | The secret for login tokens is written in the code | [`secrets/login-token-secret.js`](secrets/login-token-secret.js) |  |

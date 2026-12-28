@@ -90,3 +90,31 @@ func TestExamples(t *testing.T) {
 		}
 	}
 }
+
+// The AWS key check must also read Terraform files, so it has a second example in Terraform.
+func TestAWSKeyTerraformExample(t *testing.T) {
+	const id = "security/secrets/aws-access-key"
+	const file = "../../examples/security/secrets/aws-access-key.tf"
+	if _, err := os.Stat(file); err != nil {
+		t.Fatalf("%s has no Terraform example: examples/security/secrets/aws-access-key.tf is missing", id)
+	}
+	checks, err := handbook.LoadChecks(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := Project("../../examples/security/secrets", checks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range report.Findings {
+		if f.Check.ID != id {
+			continue
+		}
+		for _, p := range f.Places {
+			if strings.HasSuffix(p.File, ".tf") {
+				return
+			}
+		}
+	}
+	t.Errorf("%s finds nothing in examples/security/secrets/aws-access-key.tf", id)
+}
