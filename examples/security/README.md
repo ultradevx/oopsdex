@@ -1,11 +1,11 @@
-# Examples
+# Security examples
 
 One small, real file for each security check. Open this folder in VS Code with the
 [Oopsdex extension](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex), then open a file:
 the risky line is underlined. Move the mouse over it to read why. Where the table says **Fix it**, press
 Ctrl+. (Cmd+. on a Mac) on the line, and Oopsdex changes it for you.
 
-Without VS Code, run `oopsdex check examples` to see them all in the terminal.
+Without VS Code, run `oopsdex check examples/security` to see them all in the terminal.
 
 These files are made to be unsafe. Don't copy them into a real project.
 

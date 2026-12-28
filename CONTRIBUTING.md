@@ -105,15 +105,15 @@ The tests run your check on the `unsafe` and `safe` code. Values follow the same
 quoting rules as errors.
 
 **Add an example file.** Every check has a small, real file in
-[`examples/`](examples), so people can open it in VS Code and see the check work.
+[`examples/security/`](examples/security), so people can open it in VS Code and see the check work.
 Name it after the check: `handbook/security/python/eval.md` gets
-`examples/python/eval.py`. If the check reads a special file name, like
+`examples/security/python/eval.py`. If the check reads a special file name, like
 `config/app.php`, put it in a folder named after the check:
-`examples/php/laravel/debug-mode-on/config/app.php`.
+`examples/security/php/laravel/debug-mode-on/config/app.php`.
 
 - Start with a comment that says which line is underlined, and, if the check has a
   `fix:`, that **Fix it** changes it. Look at
-  [`examples/python/unsafe-yaml-load.py`](examples/python/unsafe-yaml-load.py).
+  [`examples/security/python/unsafe-yaml-load.py`](examples/security/python/unsafe-yaml-load.py).
 - Show only this one problem. No other check may find anything in the file.
 - `go test ./internal/check -run TestExamples` fails until the example is there.
 

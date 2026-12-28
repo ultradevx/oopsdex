@@ -11,15 +11,16 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
-// Every check has a real file in examples/ that people can open in their editor to see
-// it work. The file of security/python/eval is examples/python/eval.py, or, when the
-// check reads a special file name, the files under examples/python/eval/.
+// Every check has a real file in examples/security/ that people can open in their editor
+// to see it work. The file of security/python/eval is examples/security/python/eval.py,
+// or, when the check reads a special file name, the files under
+// examples/security/python/eval/.
 func TestExamples(t *testing.T) {
 	checks, err := handbook.LoadChecks(os.DirFS("../.."))
 	if err != nil {
 		t.Fatal(err)
 	}
-	const dir = "../../examples"
+	const dir = "../../examples/security"
 	var files []string
 	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -52,11 +53,11 @@ func TestExamples(t *testing.T) {
 	mine := map[string][]string{} // check ID → its example files
 	for _, f := range files {
 		if !strings.Contains(string(readme), "("+strings.ReplaceAll(f, " ", "%20")+")") {
-			t.Errorf("examples/README.md doesn't link to %s. Add it to the table", f)
+			t.Errorf("examples/security/README.md doesn't link to %s. Add it to the table", f)
 		}
 		c := owner(f)
 		if c == nil {
-			t.Errorf("examples/%s belongs to no check. Name it after the check, like examples/python/eval.py", f)
+			t.Errorf("examples/security/%s belongs to no check. Name it after the check, like examples/security/python/eval.py", f)
 			continue
 		}
 		mine[c.ID] = append(mine[c.ID], f)
@@ -81,7 +82,7 @@ func TestExamples(t *testing.T) {
 		c := &checks[i]
 		switch {
 		case len(mine[c.ID]) == 0:
-			t.Errorf("%s has no example. Add a real file to examples/, like examples/%s.py", c.ID, strings.TrimPrefix(c.ID, "security/"))
+			t.Errorf("%s has no example. Add a real file to examples/security/, like examples/security/%s.py", c.ID, strings.TrimPrefix(c.ID, "security/"))
 		case len(found[c.ID]) == 0:
 			t.Errorf("%s finds nothing in its example %v", c.ID, mine[c.ID])
 		case c.AutoFix != nil && !slices.ContainsFunc(found[c.ID], func(p Place) bool { return p.Fix != nil }):
