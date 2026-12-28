@@ -87,28 +87,24 @@ oopsdex update                               # is there a newer version? (needs 
 
 ### In GitHub Actions
 
-Use `oopsdex run` around your build or test command. If the command fails, the workflow keeps its exit code and adds a tested explanation below the command output. This example installs Oopsdex on the runner and runs the test command. Replace `npm test` with your project build or test command.
+Use `oopsdex run` around your build or test command. If the command fails, the job still fails with the same exit code, and the log explains the error right below it, with the cause and the fix. Copy this into `.github/workflows/test.yml`, and replace `npm test` with the build or test command of your project:
 
 ```yaml
-name: Build
+name: Test
 on: [push, pull_request]
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
+      - uses: actions/checkout@v7
       - name: Install Oopsdex
         run: |
-          go install github.com/ultradevx/oopsdex@latest
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: Run tests with Oopsdex
+          curl -fsSL -o oopsdex https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_linux_amd64
+          sudo install oopsdex /usr/local/bin/
+      - name: Run the tests
         run: oopsdex run -- npm test
 ```
 
-The command's output stays on the job log. Oopsdex writes its explanation after a failure, so CI still reports the original non-zero exit code.
 **To complete commands and entries with the Tab key,** add one line to the settings of your
 shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missing-app-key`.
 

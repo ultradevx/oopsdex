@@ -22,7 +22,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Dart variable is put directly into an SQL query | [`dart/sql-injection.dart`](dart/sql-injection.dart) |  |
-| Dart doesn't check who it is talking to | [`dart/tls-check-off.dart`](dart/tls-check-off.dart)  Fix it |
+| Dart doesn't check who it is talking to | [`dart/tls-check-off.dart`](dart/tls-check-off.dart) | Fix it |
 | The Flutter app saves a login token without encryption | [`dart/flutter/token-not-encrypted.dart`](dart/flutter/token-not-encrypted.dart) |  |
 
 ## Firebase
@@ -67,7 +67,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Every website may use this API in the visitor's name | [`js/node/cors-allows-every-website.js`](js/node/cors-allows-every-website.js) |  |
 | JavaScript makes a password or token with Math.random | [`js/predictable-token.js`](js/predictable-token.js) |  |
 | JavaScript puts a variable into the page as HTML (XSS) | [`js/unescaped-html.js`](js/unescaped-html.js) |  |
-| Node.js doesn't check who it is talking to | [`js/node/tls-check-off.js`](js/node/tls-check-off.js)  Fix it |
+| Node.js doesn't check who it is talking to | [`js/node/tls-check-off.js`](js/node/tls-check-off.js) | Fix it |
 | Node.js reads a login token without checking its signature | [`js/node/login-token-not-checked.js`](js/node/login-token-not-checked.js) |  |
 | Scripts in the browser can read this cookie | [`js/node/cookie-readable-by-scripts.js`](js/node/cookie-readable-by-scripts.js) |  |
 | Text is run as JavaScript code | [`js/node/eval.js`](js/node/eval.js) |  |
@@ -84,7 +84,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 
 | Check | File | |
 | --- | --- | --- |
-| The app doesn't check who its MongoDB server is | [`mongodb/tls-check-off.js`](mongodb/tls-check-off.js)  Fix it |
+| The app doesn't check who its MongoDB server is | [`mongodb/tls-check-off.js`](mongodb/tls-check-off.js) | Fix it |
 
 ## MySQL
 
@@ -100,9 +100,9 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A PHP page prints a visitor's input without escaping it (XSS) | [`php/unescaped-output.php`](php/unescaped-output.php) |  |
 | A PHP variable is put into a system command | [`php/shell-command.php`](php/shell-command.php) |  |
 | A variable is put directly into an SQL query | [`php/sql-injection.php`](php/sql-injection.php) |  |
-| Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production)  Fix it |
-| Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php)  Fix it |
-| PHP doesn't check who it is talking to | [`php/tls-check-off.php`](php/tls-check-off.php)  Fix it |
+| Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production) | Fix it |
+| Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php) | Fix it |
+| PHP doesn't check who it is talking to | [`php/tls-check-off.php`](php/tls-check-off.php) | Fix it |
 | PHP saves an uploaded file under the name from the visitor | [`php/upload-keeps-name.php`](php/upload-keeps-name.php) |  |
 | PHP saves passwords with md5 or sha1 | [`php/password-with-md5.php`](php/password-with-md5.php) |  |
 | PHP sends people to an address from the request | [`php/redirect-from-request.php`](php/redirect-from-request.php) |  |
@@ -142,9 +142,9 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Python variable is put directly into an SQL query | [`python/sql-injection.py`](python/sql-injection.py) |  |
 | A Python variable is put into a system command | [`python/shell-command.py`](python/shell-command.py) |  |
 | Django's debug mode is switched on in the code | [`python/django/debug-mode-on/settings.py`](python/django/debug-mode-on/settings.py) |  |
-| Flask's debug mode is switched on in the code | [`python/flask-debug-mode-on.py`](python/flask-debug-mode-on.py)  Fix it |
-| Python doesn't check who it is talking to | [`python/tls-check-off.py`](python/tls-check-off.py)  Fix it |
-| Python loads YAML in a way that can run code | [`python/unsafe-yaml-load.py`](python/unsafe-yaml-load.py)  Fix it |
+| Flask's debug mode is switched on in the code | [`python/flask-debug-mode-on.py`](python/flask-debug-mode-on.py) | Fix it |
+| Python doesn't check who it is talking to | [`python/tls-check-off.py`](python/tls-check-off.py) | Fix it |
+| Python loads YAML in a way that can run code | [`python/unsafe-yaml-load.py`](python/unsafe-yaml-load.py) | Fix it |
 | Python loads data from a visitor with pickle | [`python/pickle-from-input.py`](python/pickle-from-input.py) |  |
 | Python reads a login token without checking its signature | [`python/jwt-not-verified.py`](python/jwt-not-verified.py) |  |
 | Python saves passwords with md5 or sha1 | [`python/weak-password-hash.py`](python/weak-password-hash.py) |  |
