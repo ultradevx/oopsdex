@@ -507,6 +507,13 @@ app answered, laid out to be read:
 Scripts, styles and images are left out unless they fail. Requests that a page sends
 straight to another address, like an API on another port, don't appear.
 
+## In VS Code
+
+The [Oopsdex extension](editors/vscode) underlines possible security problems in your code
+while you write it, with the risk and the fix. To explain an error, select it, right-click and
+choose **Oopsdex: Explain this error**: the cause and the fix open next to your code. It uses
+the program, so install Oopsdex first. [editors/vscode](editors/vscode) says how to add the extension.
+
 ## In your AI tools (MCP)
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
@@ -662,12 +669,13 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] A GitHub Action that shows the results of `oopsdex check` in every pull request
 - [x] Eight skills for Claude Code
 - [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI
+- [x] [An extension for VS Code](editors/vscode) that shows the security problems in the editor and explains errors
 - [x] Downloads for Windows, macOS and Linux
 - [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
 - [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour
 - [x] [The same security check in the browser](https://ultradevx.github.io/oopsdex/check/), also on a phone
 
-**Later:** translations, and an integration with VS Code.
+**Later:** translations.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it all fits together.
 Have an opinion on what should come first? Tell us in
