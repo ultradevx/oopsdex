@@ -1,0 +1,3 @@
+# VS Code for the tests, and the packaged extension
+.vscode-test/
+*.vsix

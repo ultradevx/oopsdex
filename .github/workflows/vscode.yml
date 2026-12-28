@@ -1,0 +1,63 @@
+name: VS Code extension
+
+# Tests the extension in editors/vscode on Linux and Windows, with oopsdex built from
+# this repo, and packages it. The .vsix of each run is under "Artifacts".
+on:
+  push:
+    branches: [main]
+    paths: ["editors/vscode/**", ".github/workflows/vscode.yml"]
+  pull_request:
+    paths: ["editors/vscode/**", ".github/workflows/vscode.yml"]
+
+permissions:
+  contents: read
+
+# The same as in ci.yml: a new push to a pull request stops the run for the old one.
+concurrency:
+  group: vscode-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build oopsdex and put it in the PATH
+        working-directory: .
+        run: |
+          go build -o "$RUNNER_TEMP/bin/" .
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Tests without VS Code
+        run: npm test
+      # Downloads VS Code, opens a project with an unsafe line and waits for the problem.
+      - name: Tests in VS Code
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a npm run test:integration
+          else
+            npm run test:integration
+          fi
+      - name: Package
+        run: npx vsce package --no-dependencies
+      - uses: actions/upload-artifact@v7
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: oopsdex-vsix
+          path: editors/vscode/*.vsix
+          retention-days: 7

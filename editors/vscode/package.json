@@ -1,0 +1,109 @@
+{
+  "name": "oopsdex",
+  "displayName": "Oopsdex",
+  "description": "Shows possible security problems in your code, and explains error messages with the tested fixes of the Oopsdex handbook.",
+  "version": "0.0.0",
+  "publisher": "ultradevx",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "homepage": "https://ultradevx.github.io/oopsdex/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ultradevx/oopsdex.git",
+    "directory": "editors/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/ultradevx/oopsdex/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "security",
+    "error",
+    "explain",
+    "xss",
+    "sql injection",
+    "secrets",
+    "laravel",
+    "django",
+    "node"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In a folder that you don't trust, Oopsdex doesn't check the code by itself. \"Oopsdex: Check the project\" and \"Oopsdex: Explain this error\" still work when you start them."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Oopsdex reads the files of the project on this computer."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "oopsdex.explain",
+        "title": "Explain this error",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.check",
+        "title": "Check the project",
+        "category": "Oopsdex"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "oopsdex.explain",
+          "when": "editorHasSelection",
+          "group": "oopsdex"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Oopsdex",
+      "properties": {
+        "oopsdex.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "The full path of the `oopsdex` program, if it isn't in your `PATH`. Only your user settings can set it, so a project that you open can't choose another program."
+        },
+        "oopsdex.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Check the project when it opens and after each save. Without it, use **Oopsdex: Check the project**."
+        },
+        "oopsdex.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "Files and folders to leave out, like `examples/**`. The same as `oopsdex check --exclude`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/unit.test.js",
+    "test:integration": "node test/integration/run.js",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.5.0"
+  }
+}
