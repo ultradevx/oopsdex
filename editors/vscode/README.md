@@ -39,6 +39,20 @@ The **Get started with Oopsdex** page opens after you install the extension. It 
 
 ## Use
 
+**The Oopsdex icon on the left** opens a view of the whole project. The number on it says how
+many possible security problems there are.
+
+- **Project health**: the frameworks, and one line each for the code, the logs and the
+  addresses that the code talks to. Click one for the details. **Check online** adds the
+  packages, the versions and the services.
+- **Problems**: every possible security problem, by kind. Click one to open its line. The
+  wand makes all the certain fixes, after asking.
+- **Errors in logs**: the known errors in the logs of the project. Click one to open the log
+  at the error, with the cause and the fix beside it.
+- **Tools**: explain an error, get a copy of a log without its secrets, or open a sample.
+
+In the editor:
+
 - A problem in the code shows up in the editor, with a short message at the end of the
   line, and in the **Problems** panel. Its link opens the page of the check on the website.
 - Move the mouse over the line to see the risk and the fix, and a link to the website.
@@ -49,8 +63,8 @@ The **Get started with Oopsdex** page opens after you install the extension. It 
   - **Mark this line as fine (oopsdex:ignore)** adds the comment `oopsdex:ignore` to the line.
     Add the reason after it.
   - **Show the full fix** opens the whole entry next to your code.
-- The status bar shows how many problems the project has. Click it to see them in the
-  **Problems** panel, or to check the project when there are none.
+- The status bar shows how many problems the project has. Click it to see them on the left,
+  or to check the project when there are none.
 - **Oopsdex: Check the project** checks it now.
 - **Oopsdex: Explain this error** explains the selected text, or asks for the message. In
   the terminal, select the error, right-click and choose it there. If the handbook doesn't
@@ -69,6 +83,9 @@ with errors to explain.
 | --- | --- |
 | **Oopsdex: Check the project** | Checks all open folders now. |
 | **Oopsdex: Explain this error** | Explains the selected text, in the editor or the terminal, or the message you paste. |
+| **Oopsdex: Fix all certain problems** | Shows the lines that have a certain fix, and changes them if you agree. |
+| **Oopsdex: Check packages and versions online** | Also checks what needs the internet, and shows it in **Project health**. |
+| **Oopsdex: Hide secrets in a log** | Opens a copy of a log without passwords, keys, email and IP addresses. The log stays as it is. |
 | **Oopsdex: Install the program** | Downloads `oopsdex` for your system from the newest release on GitHub. |
 | **Oopsdex: Update the program** | Downloads the newest release again, if the copy that the extension downloaded is older. |
 | **Oopsdex: Open a sample with a problem** | Opens a small file with a problem, to try it out. |
@@ -90,6 +107,9 @@ with errors to explain.
   extension start another program.
 - Without `oopsdex.path`, it only looks for the program in the folders of your `PATH`, and
   never in the open project.
+- Nothing asks the internet by itself. **Check online** sends the names and versions of your
+  packages to [OSV.dev](https://osv.dev), and says so the first time. Your code stays on your
+  computer.
 - In a folder that you don't trust (Restricted Mode), the code isn't checked by itself. The
   commands still work when you start them.
 - The hover shows the handbook's text without HTML and without command links.

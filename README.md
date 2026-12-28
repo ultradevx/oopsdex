@@ -561,9 +561,10 @@ straight to another address, like an API on another port, don't appear.
 ## In VS Code
 
 The [Oopsdex extension](editors/vscode) underlines possible security problems in your code
-while you write it, with the risk and the fix. To explain an error, select it, right-click and
-choose **Oopsdex: Explain this error**: the cause and the fix open next to your code. It uses
-the program, so install Oopsdex first.
+while you write it, with the risk and the fix. Its icon on the left shows the whole project:
+the problems, the known errors in the logs, and more. To explain an error, select it,
+right-click and choose **Oopsdex: Explain this error**: the cause and the fix open next to
+your code. It uses the program, so install Oopsdex first.
 
 Get it on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex),
 or search for "Oopsdex" in the Extensions view of VS Code, or run:

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **An Oopsdex view on the left**, with its own icon: the health of the project, all possible
+  problems, the known errors in the logs, and tools. The number on the icon is the number of
+  problems.
+- **Fix all certain problems** changes every line that has a certain fix, after asking.
+- **Hide secrets in a log** opens a copy of a log that you can share.
+- **Check packages and versions online** starts only when you click it.
+- A click on the status bar opens the view on the left instead of the Problems panel.
 - The hover shows the title, the risk and the fix as formatted text, with a link to the
   website. The message in the Problems panel is now only the title.
 - A short message at the end of each line with a problem. The setting
