@@ -148,8 +148,9 @@ func (a App) Run(args []string) int {
 	if cmd == "__complete" { // its arguments are only what somebody typed so far
 		own = nil
 	}
+	about := ""
 	if slices.Contains(own, "--help") || slices.Contains(own, "-h") {
-		cmd = "help"
+		about, cmd = cmd, "help"
 	}
 
 	// The others print what a program prints, or something for a program.
@@ -162,7 +163,17 @@ func (a App) Run(args []string) int {
 
 	switch cmd {
 	case "help", "--help", "-h":
-		fmt.Fprint(stdout, usage)
+		text := commandHelp(about)
+		if about == "" && len(args) > 0 {
+			text = commandHelp(args[0]) // like "oopsdex help check"
+		}
+		switch {
+		case slices.Contains(args, "--all"):
+			text = usage
+		case text == "":
+			text = shortHelp
+		}
+		fmt.Fprint(stdout, text)
 		return exitOK
 
 	case "version", "--version":
@@ -292,7 +303,7 @@ func (a App) Run(args []string) int {
 		return fail(outage.Serve(title, list, stdout))
 	}
 
-	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, usage)
+	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
 	return exitFailure
 }
 

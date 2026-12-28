@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/packages"
 )
 
@@ -66,11 +67,12 @@ func printPackages(w io.Writer, l packages.List, results []packages.Result) {
 		fmt.Fprintln(w, "the lists only have the problems that somebody found and reported.")
 		return
 	}
-	fmt.Fprintf(w, "%s in %d of %s. Your app may not use the part\n",
+	fmt.Fprintf(w, "%s in %d of %s.\n\n",
 		plural(problems, "known security problem"), len(results), plural(len(l.Packages), "package"))
-	fmt.Fprintln(w, "with the problem, so begin with the critical and high ones. Run your tests after an")
-	fmt.Fprintln(w, "update. If a version stays the same, your project asks for exactly that one, or another")
-	fmt.Fprintln(w, "package needs it: change that first.")
+	fmt.Fprintln(w, "- Begin with the critical and high ones. Your app may not use the part with the problem.")
+	fmt.Fprintln(w, "- Run your tests after an update.")
+	fmt.Fprintln(w, "- If a version stays the same, your project or another package asks for exactly that one.")
+	fmt.Fprintln(w, "  Change that first.")
 }
 
 func printPackage(w io.Writer, r packages.Result) {
@@ -83,10 +85,15 @@ func printPackage(w io.Writer, r packages.Result) {
 		}
 		fmt.Fprintf(w, "     %-8s  %s\n               %s\n", p.Severity, shorten(printable(p.Title), maxTitle), printable(p.Link))
 	}
-	fmt.Fprintf(w, "\n   Fix:\n")
+	fmt.Fprintln(w)
+	dashboard.Heading(w, "Fix")
 	fix := r.Fix()
 	for _, line := range slices.Concat(strings.Split(fix.Todo, "\n"), fix.Updates, []string{fix.Else}) {
-		if line != "" {
+		switch {
+		case line == "":
+		case slices.Contains(fix.Updates, line):
+			dashboard.Command(w, printable(line))
+		default:
 			fmt.Fprintf(w, "     %s\n", printable(line))
 		}
 	}

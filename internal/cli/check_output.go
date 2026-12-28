@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 )
@@ -28,6 +29,7 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	places, fixes := 0, 0
 	for _, f := range r.Findings {
 		places += len(f.Places)
+		dashboard.Rule(w)
 		fmt.Fprintf(w, "⚠️  Possible problem: %s\n", f.Check.Title)
 		for i, p := range f.Places {
 			if p.Fix != nil {
@@ -36,7 +38,8 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 			if i >= maxPlaces {
 				continue
 			}
-			fmt.Fprintf(w, "   %s:%d\n     %s\n", printable(p.File), p.Line, p.Text)
+			fmt.Fprintf(w, "   %s:%d\n", printable(p.File), p.Line)
+			dashboard.Quote(w, "     ", p.Text)
 			if p.Fix != nil {
 				fmt.Fprintf(w, "     Fix it: %s\n", logs.Excerpt([]byte(strings.TrimSpace(p.Fix.New))))
 			}
@@ -57,13 +60,17 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 		fmt.Fprintln(w, "finds the patterns in its handbook.")
 		return
 	}
-	fmt.Fprintf(w, "%s in %s. Look at each one: Oopsdex reads single lines and\n",
-		plural(len(r.Findings), "possible problem"), plural(places, "place"))
-	fmt.Fprintln(w, "can't know where a value comes from. If one is fine, add this comment to its line:")
-	fmt.Fprintln(w, "oopsdex:ignore and the reason.")
+	dashboard.Rule(w)
+	// The end is what people see first after a long result, so it says everything once more.
+	fmt.Fprintf(w, "%s in %s:\n\n", plural(len(r.Findings), "possible problem"), plural(places, "place"))
+	for _, f := range r.Findings {
+		fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
+	}
+	fmt.Fprintln(w, "\nOopsdex reads single lines, so some of them can be fine. Look at each one.")
+	fmt.Fprintln(w, "To hide one that is fine, add this comment to its line: oopsdex:ignore and the reason")
 	if fixes > 0 {
 		fmt.Fprintf(w, "\nOopsdex can fix %s by itself: oopsdex check --fix\n", plural(fixes, "place"))
-		fmt.Fprintln(w, "To see the changes first, without changing anything: oopsdex check --fix --dry-run")
+		fmt.Fprintln(w, "Only show the changes: oopsdex check --fix --dry-run")
 	}
 }
 

@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"fmt"
 	"io"
 	"os"
 	"reflect"
@@ -197,10 +196,11 @@ func TestLogo(t *testing.T) {
 }
 
 func TestPainter(t *testing.T) {
-	const text = "❌ A title\n   (line 1)\n\n   Cause:\n     Use `a` and `a long\n     piece` of code. A single ` here\n     colors one line\n     only\n" +
-		"✗ Code       3 problems\n             → oopsdex check\n! Logs  x\n– Packages\n   app/User.php:12\n     $x = `ls`;\n     https://example.com/a\n  oopsdex list   all\nno end"
+	const text = "❌ A title\n   (line 1)\n\n" +
+		"✗ Code       3 problems\n             → oopsdex check\n! Logs  x\n– Packages\n   app/User.php:12\n     https://example.com/a\n" +
+		"  oopsdex list   all\n     8  A problem\nFix them: oopsdex check --fix\n     high    bad\nno end"
 	var out strings.Builder
-	p := &painter{out: &out}
+	p := &painter{out: &out, columns: 60}
 	for part := range slices.Chunk([]byte(text), 7) {
 		if n, err := p.Write(part); n != len(part) || err != nil {
 			t.Fatal(n, err)
@@ -211,16 +211,56 @@ func TestPainter(t *testing.T) {
 		t.Errorf("the text changed: %q", got)
 	}
 	for _, want := range []string{
-		"\x1b[1m❌ A title\x1b[0m\n", "\x1b[1m   Cause:\x1b[0m\n", "\x1b[36m`a`\x1b[0m", "\x1b[36m`a long\x1b[0m\n", "\x1b[36m     piece`\x1b[0m of",
-		"     only\n", "\x1b[31m✗\x1b[0m Code", "\x1b[36moopsdex check\x1b[0m", "\x1b[33m!\x1b[0m", "\x1b[36mapp/User.php:12\x1b[0m",
+		"\x1b[1m❌ A title\x1b[0m\n", "\x1b[31m✗\x1b[0m Code", "\x1b[36moopsdex check\x1b[0m", "\x1b[33m!\x1b[0m", "\x1b[36mapp/User.php:12\x1b[0m",
+		"\x1b[1m     8\x1b[0m  A", "them: \x1b[36moopsdex check --fix\x1b[0m", "\x1b[31mhigh\x1b[0m",
 	} {
 		if !strings.Contains(out.String(), want) {
-			t.Errorf("%q is missing in %s", want, fmt.Sprintf("%q", out.String()))
+			t.Errorf("%q is missing in %q", want, out.String())
 		}
 	}
 	if out, done := Colors(io.Discard); out != io.Discard {
 		t.Error("colors without a terminal")
 	} else {
 		done()
+	}
+}
+
+func TestParts(t *testing.T) {
+	print := func(w io.Writer) {
+		Heading(w, "Fix")
+		Quote(w, "  ", "db.query(`SELECT 1`)")
+		Rule(w)
+	}
+	var plainText, colored strings.Builder
+	print(&plainText)
+	if want := "   Fix:\n  db.query(`SELECT 1`)\n"; plainText.String() != want {
+		t.Errorf("without a terminal: got %q", plainText.String())
+	}
+	if Markdown(&plainText, "text") {
+		t.Error("Markdown was laid out without a terminal")
+	}
+
+	p := &painter{out: &colored, columns: 60}
+	print(p)
+	if !strings.HasPrefix(colored.String(), "   \x1b[1;32mFix\x1b[0m\n  db.query(`SELECT 1`)\n") {
+		t.Errorf("somebody's code changed: %q", colored.String())
+	}
+	colored.Reset()
+	Markdown(p, "1. Run `npm ci`, which\n   is quick.\n2. Try it again, and then wait until all of it is done and ready for you:\n   ```sh\n   echo `date`\n   ```\n")
+	got := terminalCodes.ReplaceAllString(colored.String(), "")
+	if want := "   1. Run npm ci, which is quick.\n\n   2. Try it again, and then wait until all of it is done\n      and ready for you:\n      echo `date`\n"; !strings.HasPrefix(got, want) {
+		t.Errorf("got %q", got)
+	}
+	colored.Reset()
+	Markdown(p, "1. Create the tables: `php artisan migrate`\n   Don't lose your data.")
+	if got := terminalCodes.ReplaceAllString(colored.String(), ""); got != "   1. Create the tables: php artisan migrate\n      Don't lose your data.\n" {
+		t.Errorf("a sentence after a command: got %q", got)
+	}
+	colored.Reset()
+	Quote(p, "  ", strings.Repeat("word ", 20))
+	Links(p, []string{"https://example.com/" + strings.Repeat("a", 70), "https://example.com/b"})
+	rows := strings.Split(terminalCodes.ReplaceAllString(colored.String(), ""), "\n")
+	if len(rows) != 5 || !strings.HasPrefix(rows[1], "  word") || rows[3] != "   https://example.com/b" {
+		t.Errorf("got %q", rows)
 	}
 }

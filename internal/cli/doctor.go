@@ -437,12 +437,33 @@ func printDoctorMarkdown(w io.Writer, title string, lines []doctorLine) {
 	}
 }
 
+// wrapWords splits a text into lines of at most this many letters, if its words allow it.
+func wrapWords(text string, most int) []string {
+	lines := []string{""}
+	for _, word := range strings.Fields(text) {
+		last := &lines[len(lines)-1]
+		switch {
+		case *last == "":
+			*last = word
+		case len([]rune(*last))+1+len([]rune(word)) <= most:
+			*last += " " + word
+		default:
+			lines = append(lines, word)
+		}
+	}
+	return lines
+}
+
 func printDoctor(w io.Writer, title string, lines []doctorLine) {
 	fmt.Fprintf(w, "%s\n\n", title)
 	count := map[string]int{}
 	for _, l := range lines {
 		count[l.Status]++
-		fmt.Fprintf(w, "%s %-10s %s\n", doctorIcons[l.Status], l.Area, l.Summary)
+		summary := wrapWords(l.Summary, 75)
+		fmt.Fprintf(w, "%s %-10s %s\n", doctorIcons[l.Status], l.Area, summary[0])
+		for _, more := range summary[1:] {
+			fmt.Fprintf(w, "  %-10s %s\n", "", more)
+		}
 		if l.Command != "" && l.Status != statusOK && l.Status != statusSkipped {
 			fmt.Fprintf(w, "  %-10s → %s\n", "", l.Command)
 		}

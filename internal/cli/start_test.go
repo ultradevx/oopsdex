@@ -39,7 +39,7 @@ func TestStartCommands(t *testing.T) {
 func TestStartWithoutTerminal(t *testing.T) {
 	var out strings.Builder
 	code := App{Handbook: os.DirFS("../.."), Stdin: strings.NewReader(""), Stdout: &out, Stderr: &out}.Run(nil)
-	if code != exitOK || out.String() != usage {
+	if code != exitOK || out.String() != shortHelp {
 		t.Errorf("got %d and %q", code, out.String())
 	}
 }

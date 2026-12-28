@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -33,9 +34,10 @@ func printReportIn(w io.Writer, r explain.Report, lines bool) {
 	for i, f := range r.Findings {
 		if i > 0 {
 			fmt.Fprintln(w)
+			dashboard.Rule(w)
 		}
 		fmt.Fprintf(w, "❌ %s\n", f.Entry.Title)
-		fmt.Fprintf(w, "   %s\n", f.Text)
+		dashboard.Quote(w, "   ", f.Text)
 		if lines {
 			fmt.Fprintf(w, "   (%s)\n", where(f))
 		}
@@ -84,7 +86,9 @@ func printFollowed(w io.Writer, f explain.Finding) {
 		fmt.Fprintf(w, "\n↻ Again: %s (seen on %s lines)\n", f.Entry.Title, thousands(f.Count))
 		return
 	}
-	fmt.Fprintf(w, "\n❌ %s\n   %s\n\n", f.Entry.Title, f.Text)
+	fmt.Fprintf(w, "\n❌ %s\n", f.Entry.Title)
+	dashboard.Quote(w, "   ", f.Text)
+	fmt.Fprintln(w)
 	printBody(w, f.Entry)
 }
 
@@ -107,19 +111,24 @@ func printBody(w io.Writer, e *handbook.Entry) {
 }
 
 func printSections(w io.Writer, name, text, fix string, links []string) {
-	fmt.Fprintf(w, "   %s:\n", name)
+	dashboard.Heading(w, name)
 	printIndented(w, text)
-	fmt.Fprintln(w, "\n   Fix:")
+	fmt.Fprintln(w)
+	dashboard.Heading(w, "Fix")
 	printIndented(w, fix)
 	if len(links) > 0 {
-		fmt.Fprintln(w, "\n   More:")
-		printIndented(w, strings.Join(links, "\n"))
+		fmt.Fprintln(w)
+		dashboard.Heading(w, "More")
+		dashboard.Links(w, links)
 	}
 }
 
 // printIndented prints Markdown as it is, minus the ``` lines, which only
-// matter on GitHub.
+// matter on GitHub. In a terminal it is laid out.
 func printIndented(w io.Writer, text string) {
+	if dashboard.Markdown(w, text) {
+		return
+	}
 	for _, line := range strings.Split(text, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "```") {
 			continue

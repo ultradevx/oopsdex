@@ -11,7 +11,8 @@ import (
 )
 
 // Colors returns a writer that adds colors to what Oopsdex prints, if out is a terminal
-// that shows them. It only adds colors: the text stays the same. Call done at the end.
+// that shows them. Everywhere else, for example in a pipe or a file, it is out itself, and
+// Heading and Markdown leave the text as it is. Call done at the end.
 func Colors(out io.Writer) (colored io.Writer, done func()) {
 	screen, ok := out.(*os.File)
 	if !ok || !term.IsTerminal(int(screen.Fd())) || os.Getenv("TERM") == "dumb" || !useColor() {
@@ -21,30 +22,129 @@ func Colors(out io.Writer) (colored io.Writer, done func()) {
 	if err != nil {
 		return out, func() {}
 	}
-	p := &painter{out: out}
+	columns, _, err := term.GetSize(int(screen.Fd()))
+	if err != nil || columns <= 0 {
+		columns = 80
+	}
+	p := &painter{out: out, columns: columns}
 	return p, func() {
 		p.flush()
 		restore()
 	}
 }
 
-// painter colors one line after the other.
+// Heading prints the name of a part, like "Cause". In a terminal the color shows that it is
+// one, and elsewhere the colon does.
+func Heading(w io.Writer, name string) {
+	p, ok := w.(*painter)
+	if !ok {
+		io.WriteString(w, "   "+name+":\n")
+		return
+	}
+	codes := "1"
+	switch name {
+	case "Cause":
+		codes = "1;33"
+	case "Risk":
+		codes = "1;31"
+	case "Fix":
+		codes = "1;32"
+	}
+	p.write("   \x1b[" + codes + "m" + name + "\x1b[0m\n")
+}
+
+// Markdown prints a text of the handbook. In a terminal it is laid out for the width of the
+// window. It returns false if w isn't one: then the text is still to be printed.
+func Markdown(w io.Writer, text string) bool {
+	p, ok := w.(*painter)
+	if !ok {
+		return false
+	}
+	lines := markdown(text, max(20, min(maxText, p.columns)-len(partMargin)-1), true)
+	steps := 0
+	for _, l := range lines {
+		if len(l) > 0 && stepMark.MatchString(l[0].text) {
+			steps++
+		}
+	}
+	var b strings.Builder
+	seen := 0
+	for i, l := range lines {
+		if len(l) == 0 {
+			b.WriteString("\n")
+			continue
+		}
+		if stepMark.MatchString(l[0].text) {
+			// Space between the steps, if they aren't one line each.
+			if seen++; seen > 1 && len(lines) > steps && len(lines[i-1]) > 0 {
+				b.WriteString("\n")
+			}
+			l[0].style = strong
+		}
+		b.WriteString(partMargin + l.encode(true) + "\n")
+	}
+	p.write(b.String())
+	return true
+}
+
+// Rule draws a line between two results. Without a terminal, the empty line before is enough.
+func Rule(w io.Writer) {
+	if p, ok := w.(*painter); ok {
+		p.write(line{{strings.Repeat("─", max(10, min(maxStart, p.columns-1))), faint}}.encode(true) + "\n\n")
+	}
+}
+
+// Command prints a command to copy.
+func Command(w io.Writer, command string) {
+	if p, ok := w.(*painter); ok {
+		p.write("     " + line{{command, code}}.encode(true) + "\n")
+		return
+	}
+	io.WriteString(w, "     "+command+"\n")
+}
+
+// Links prints one address in each line.
+func Links(w io.Writer, links []string) {
+	p, ok := w.(*painter)
+	for _, l := range links {
+		if ok {
+			p.write(partMargin + line{{l, code}}.encode(true) + "\n")
+		} else {
+			io.WriteString(w, "     "+l+"\n")
+		}
+	}
+}
+
+// Quote prints a line of somebody's code or log exactly as it is. In a terminal, a long one
+// continues below its start.
+func Quote(w io.Writer, indent, text string) {
+	if p, ok := w.(*painter); ok {
+		for _, l := range (line{{text, plain}}).wrap(max(20, p.columns-len(indent)-1)) {
+			p.write(indent + l.encode(true) + "\n")
+		}
+		return
+	}
+	io.WriteString(w, indent+text+"\n")
+}
+
+const partMargin = "   " // of the text below a heading
+
+var stepMark = regexp.MustCompile(`^[0-9]+\. $`)
+
+// painter colors one line after the other. It never changes the text.
 type painter struct {
 	out     io.Writer
+	columns int
 	rest    []byte // a line that isn't complete yet
-	quoting bool   // a `piece of code` continues on the next line
 }
 
 func (p *painter) Write(b []byte) (int, error) {
 	p.rest = append(p.rest, b...)
 	end := bytes.LastIndexByte(p.rest, '\n') + 1
-	if end == 0 {
-		return len(b), nil
-	}
 	var out strings.Builder
 	for _, l := range strings.SplitAfter(string(p.rest[:end]), "\n") {
 		if text, ok := strings.CutSuffix(l, "\n"); ok {
-			out.WriteString(p.paint(text) + "\n")
+			out.WriteString(paint(text) + "\n")
 		}
 	}
 	p.rest = append(p.rest[:0], p.rest[end:]...)
@@ -54,87 +154,55 @@ func (p *painter) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
+// write prints text that has its colors already.
+func (p *painter) write(text string) {
+	p.flush()
+	io.WriteString(p.out, text)
+}
+
 func (p *painter) flush() {
-	io.WriteString(p.out, p.paint(string(p.rest)))
-	p.rest = nil
+	if len(p.rest) > 0 {
+		io.WriteString(p.out, paint(string(p.rest)))
+		p.rest = p.rest[:0]
+	}
 }
 
-var (
-	titleLine   = regexp.MustCompile(`^\s{0,3}(❌|⚠️|✅)`)
-	labelLine   = regexp.MustCompile(`^\s{0,5}[A-Z][A-Za-z ]{1,40}:$`)
-	statusLine  = regexp.MustCompile(`^([✓✗!–]) (\S.*)$`)
-	commandLine = regexp.MustCompile(`^(\s+→ )(oopsdex .*)$`)
-	usageLine   = regexp.MustCompile(`^(  )(oopsdex .*?)(\s{2,}.*)?$`)
-	placeLine   = regexp.MustCompile(`^(\s+)([^\s:]+\.[^\s:]+:\d+|https?://\S+)$`)
-	moreLine    = regexp.MustCompile(`^\s+(… and |\(line)`)
-	numbered    = regexp.MustCompile(`^\s+(\d+\.|-) `)
-)
-
-var statusStyles = map[string]style{"✓": green, "✗": red, "!": yellow}
-
-func (p *painter) paint(l string) string {
-	if strings.TrimSpace(l) == "" || numbered.MatchString(l) {
-		p.quoting = false
-	}
-	paint := func(st style, text string) string {
-		if text == "" {
-			return ""
-		}
-		return "\x1b[" + st.codes(true) + "m" + text + "\x1b[0m"
-	}
-	switch {
-	case titleLine.MatchString(l), labelLine.MatchString(l):
-		p.quoting = false
-		return paint(strong, l)
-	case moreLine.MatchString(l):
-		return paint(faint, l)
-	}
-	if m := statusLine.FindStringSubmatch(l); m != nil {
-		if m[1] == "–" {
-			return paint(faint, l)
-		}
-		return paint(statusStyles[m[1]], m[1]) + " " + m[2]
-	}
-	if m := commandLine.FindStringSubmatch(l); m != nil {
-		return paint(faint, m[1]) + paint(code, m[2])
-	}
-	if m := usageLine.FindStringSubmatch(l); m != nil {
-		return m[1] + paint(code, m[2]) + m[3]
-	}
-	if m := placeLine.FindStringSubmatch(l); m != nil {
-		return m[1] + paint(code, m[2])
-	}
-	return p.quotes(l, paint)
+// looks are the kinds of lines that get a color. Each group in a pattern gets one style.
+var looks = []struct {
+	pattern *regexp.Regexp
+	styles  []style
+}{
+	{regexp.MustCompile(`^(\s{0,3}(?:❌|⚠️|✅).*)$`), []style{strong}},            // the title of a result
+	{regexp.MustCompile(`^(\s{0,3}[A-Z][A-Za-z, ]{1,40}:?)$`), []style{strong}}, // a heading
+	{regexp.MustCompile(`^(–.*|(?:Found:|Read|Looked for) .*|\s*(?:… and |\(line ).*)$`), []style{faint}},
+	{regexp.MustCompile(`^(✓)( .*)$`), []style{green, plain}},
+	{regexp.MustCompile(`^(✗)( .*)$`), []style{red, plain}},
+	{regexp.MustCompile(`^(!)( .*)$`), []style{yellow, plain}},
+	{regexp.MustCompile(`^(\s+→ )(oopsdex .*)$`), []style{faint, code}},
+	{regexp.MustCompile(`^(  )(oopsdex .*?|<command> .*?)(\s{2,}.*)?$`), []style{plain, code, plain}}, // in the help
+	{regexp.MustCompile(`^(.*[a-z]: )(oopsdex:ignore|oopsdex .*)(.*)$`), []style{plain, code, plain}},
+	{regexp.MustCompile(`^(\s+)([^\s:]+\.[^\s:]+:\d+|https?://\S+)$`), []style{plain, code}},
+	{regexp.MustCompile(`^([\d,]+ (?:possible|known) .* in .*[:.]|\d+ (?:problem|warning)s?.*)$`), []style{strong}}, // the sum
+	{regexp.MustCompile(`^((?:[a-z0-9-]+/)+[a-z0-9-]+)(\s{2,}.*)$`), []style{code, plain}},                          // in the list of entries
+	{regexp.MustCompile(`^(\s+\d+)(  .*)$`), []style{strong, plain}},                                                // how often
+	{regexp.MustCompile(`^(\s+)(critical|high)(  .*)$`), []style{plain, red, plain}},
+	{regexp.MustCompile(`^(\s+)(medium)(  .*)$`), []style{plain, yellow, plain}},
 }
 
-// quotes colors the `pieces of code` in a line.
-func (p *painter) quotes(l string, paint func(style, string) string) string {
-	var out strings.Builder
-	for l != "" {
-		i := strings.IndexByte(l, '`')
-		if p.quoting {
-			if i < 0 {
-				p.quoting = out.Len() > 0 // only one line, so a single ` can't color the rest
-				out.WriteString(paint(code, l))
-				return out.String()
+func paint(text string) string {
+	for _, look := range looks {
+		m := look.pattern.FindStringSubmatch(text)
+		if m == nil {
+			continue
+		}
+		var out strings.Builder
+		for i, part := range m[1:] {
+			if codes := look.styles[i].codes(true); codes != "" && part != "" {
+				part = "\x1b[" + codes + "m" + part + "\x1b[0m"
 			}
-			out.WriteString(paint(code, l[:i+1]))
-			l, p.quoting = l[i+1:], false
-			continue
+			out.WriteString(part)
 		}
-		if i < 0 {
-			out.WriteString(l)
-			break
-		}
-		out.WriteString(l[:i])
-		if end := strings.IndexByte(l[i+1:], '`'); end >= 0 {
-			out.WriteString(paint(code, l[i:i+end+2]))
-			l = l[i+end+2:]
-			continue
-		}
-		p.quoting = true
-		out.WriteString(paint(code, l[i:]))
-		break
+		return out.String()
 	}
-	return out.String()
+	return text
 }

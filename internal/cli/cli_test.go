@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -293,8 +294,29 @@ func TestMistakes(t *testing.T) {
 
 func TestHelpAndVersion(t *testing.T) {
 	for _, args := range [][]string{nil, {"help"}, {"--help"}, {"check", "--help"}, {"explain", "-h"}} {
-		if code, out, _ := oopsdex("", args...); code != exitOK || !strings.Contains(out, "Usage:") {
+		if code, out, _ := oopsdex("", args...); code != exitOK || !strings.Contains(out, "oopsdex explain") && !strings.Contains(out, "Usage:\n  oopsdex check") {
 			t.Errorf("%v: exit code %d", args, code)
+		}
+	}
+	if _, out, _ := oopsdex("", "help", "--all"); out != usage {
+		t.Error("help --all doesn't print everything")
+	}
+	_, out, _ := oopsdex("", "run", "--help")
+	for _, want := range []string{"  oopsdex run [--json]", "--log also explains", "  run       the exit code of the command\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the help about run doesn't have %q", want)
+		}
+	}
+	if strings.Contains(out, "redact") || strings.Contains(out, "doctor") {
+		t.Errorf("the help about run has other commands too: %s", out)
+	}
+	// Every command is in the short help, and nothing else.
+	for _, m := range regexp.MustCompile(`(?m)^  oopsdex ([a-z]+)`).FindAllStringSubmatch(shortHelp, -1) {
+		if _, ok := commands[m[1]]; !ok {
+			t.Errorf("there is no command %q", m[1])
+		}
+		if commandHelp(m[1]) == "" {
+			t.Errorf("there is no help about %q", m[1])
 		}
 	}
 	if code, out, _ := oopsdex("", "--version"); code != exitOK || !strings.HasPrefix(out, "oopsdex ") {

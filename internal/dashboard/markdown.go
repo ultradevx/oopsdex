@@ -41,8 +41,10 @@ func markdown(text string, columns int, color bool) []line {
 		case body == "":
 			flush()
 			out = append(out, nil)
-		case para == "" || strings.HasSuffix(para, ":") || listMark.MatchString(raw):
-			// After a colon, the handbook puts a command on its own line.
+		case para == "" || strings.HasSuffix(para, ":") || listMark.MatchString(raw) ||
+			strings.HasSuffix(para, "`") && body[0] >= 'A' && body[0] <= 'Z':
+			// After a colon, the handbook puts a command on its own line. And after a command,
+			// a new sentence would look like a part of it.
 			flush()
 			para, hang = raw, len(raw)-len(body)
 			if mark := listMark.FindString(raw); mark != "" {

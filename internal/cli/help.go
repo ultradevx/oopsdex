@@ -1,0 +1,71 @@
+package cli
+
+import (
+	"regexp"
+	"strings"
+)
+
+// shortHelp is what "oopsdex help" prints: every command once. "oopsdex help --all" prints
+// usage, with every option.
+const shortHelp = `Oopsdex tells you what is wrong with your app, why, and how to fix it.
+
+Errors
+  oopsdex explain <file>       explain the errors in a log
+  oopsdex explain "<error>"    explain an error you paste, or search with a few words
+  oopsdex run -- <command>     run a command, and explain its errors if it fails
+  oopsdex redact <file>        a log without passwords and personal data, to share it
+
+Your project
+  oopsdex check [folder]       possible security problems and passwords in your code
+  oopsdex packages [folder]    packages with known security problems
+  oopsdex watch [folder]       the outside addresses in your code
+  oopsdex doctor [folder]      all of it, in a few lines
+  oopsdex dashboard [folder]   errors and security problems in one screen
+
+Handbook
+  oopsdex list [stack]         everything that Oopsdex knows, like: oopsdex list laravel
+  oopsdex show <id>            one entry, with its cause and fix
+
+More
+  oopsdex                      the start screen: paste an error, or choose from a menu
+  oopsdex status               are GitHub, npm and other services down right now?
+  oopsdex mcp                  let AI tools use the handbook
+  oopsdex update               is there a newer version?
+
+The options of a command, like check: oopsdex check --help
+Everything on one page: oopsdex help --all
+`
+
+var usageOf = regexp.MustCompile(`^  (?:<command> .*)?oopsdex ([a-z]+)`)
+
+// commandHelp returns the part of usage about one command, or "" if there is none.
+func commandHelp(cmd string) string {
+	var about, codes []string
+	mine, exitCodes := false, false
+	for _, l := range strings.Split(usage, "\n") {
+		switch m := usageOf.FindStringSubmatch(l); {
+		case strings.HasPrefix(l, "Exit codes:"):
+			exitCodes, mine = true, false
+		case exitCodes && !strings.HasPrefix(l, "      "):
+			mine = strings.HasPrefix(l, "  "+cmd+" ")
+		case exitCodes: // the next line of the same one
+		case m != nil:
+			mine = m[1] == cmd
+		case !strings.HasPrefix(l, "      "):
+			mine = false
+		}
+		if mine && exitCodes {
+			codes = append(codes, l)
+		} else if mine {
+			about = append(about, l)
+		}
+	}
+	if len(about) == 0 {
+		return ""
+	}
+	text := "Usage:\n" + strings.Join(about, "\n") + "\n"
+	if len(codes) > 0 {
+		text += "\nExit codes:\n" + strings.Join(codes, "\n") + "\n"
+	}
+	return text + "\nEverything on one page: oopsdex help --all\n"
+}
