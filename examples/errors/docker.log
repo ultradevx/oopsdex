@@ -1,0 +1,5 @@
+$ docker compose up -d
+Bind for 0.0.0.0:3306 failed: port is already allocated
+
+$ docker ps
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?

@@ -1,0 +1,7 @@
+[2026-12-28 10:04:01] production.INFO: Login for ana.lopez@gmail.com from 85.12.34.56
+[2026-12-28 10:04:05] production.INFO: Login failed for karwan.aziz@outlook.com from 31.44.120.7
+[2026-12-28 10:04:07] production.ERROR: SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 10.0.0.5)
+[2026-12-28 10:04:07] production.DEBUG: DATABASE_URL=postgresql://shop:Winter2024@10.0.0.5:5432/shop
+[2026-12-28 10:04:09] production.DEBUG: Request headers: Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlLXZhbHVl
+[2026-12-28 10:04:12] production.INFO: Upload to S3 with key AKIA0123456789ABCDEF
+[2026-12-28 10:04:15] production.INFO: Order 1042 paid

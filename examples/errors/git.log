@@ -1,0 +1,5 @@
+$ git push origin main
+ ! [rejected]        main -> main (fetch first)
+
+$ git clone git@github.com:me/shop.git
+git@github.com: Permission denied (publickey).

@@ -1,0 +1,6 @@
+[2026-12-28 09:14:02] production.INFO: Queue worker started
+[2026-12-28 09:14:05] production.ERROR: No application encryption key has been specified. {"exception":"[object] (Illuminate\\Encryption\\MissingAppKeyException(code: 0)
+[2026-12-28 09:20:41] production.INFO: User 214 logged in
+[2026-12-28 09:31:10] production.ERROR: SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: laravel, SQL: select * from `users`)
+[2026-12-28 09:45:52] production.ERROR: View [posts.index] not found.
+[2026-12-28 09:46:00] production.INFO: Daily report sent

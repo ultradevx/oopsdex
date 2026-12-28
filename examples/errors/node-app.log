@@ -1,0 +1,8 @@
+> shop-api@1.4.0 start
+> node server.js
+
+Error: listen EADDRINUSE: address already in use :::3000
+
+Error: Cannot find module 'express'
+
+(node:4242) UnhandledPromiseRejectionWarning: Unhandled promise rejection. This error originated either by

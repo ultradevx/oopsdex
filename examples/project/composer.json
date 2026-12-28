@@ -1,0 +1,8 @@
+{
+    "name": "example/broken-shop",
+    "description": "A small Laravel shop with a few problems, to try oopsdex doctor and the dashboard.",
+    "require": {
+        "php": "^8.2",
+        "laravel/framework": "^12.0"
+    }
+}

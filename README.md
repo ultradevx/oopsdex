@@ -575,8 +575,8 @@ code --install-extension ultradevx.oopsdex
 In VSCodium, Cursor and Windsurf, search for "Oopsdex" in the Extensions view too: it's on
 [Open VSX](https://open-vsx.org/extension/ultradevx/oopsdex).
 
-To try it, open the [`examples`](examples) folder: it has one small, real file for each
-security check, in every language Oopsdex knows.
+To try it, open the [`examples`](examples) folder: one small, real file for each security
+check in every language Oopsdex knows, and logs with errors to explain.
 
 [editors/vscode](editors/vscode) has the settings and other ways to install it.
 

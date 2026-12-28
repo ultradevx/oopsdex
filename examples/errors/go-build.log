@@ -1,0 +1,5 @@
+$ go build ./...
+./main.go:4:2: declared and not used: name
+
+$ go run .
+main.go:2:8: missing go.sum entry for module providing package golang.org/x/text/language (imported by x); to add:
