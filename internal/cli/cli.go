@@ -49,6 +49,7 @@ Usage:
                                    --keep ips,emails,users leaves those in
   oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
                                    versions, services. --offline leaves out what needs internet
+                                   --markdown prints a table for a GitHub job summary
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -84,7 +85,7 @@ Outage check (needs internet):
 
 Options:
   --json                           print the result of explain, check, watch, packages,
-                                   list or show as JSON. run prints it to standard error,
+                                   doctor, list or show as JSON. run prints it to standard error,
                                    after the output of the command, and only if that fails
   --version, --help
 

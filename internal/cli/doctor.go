@@ -57,11 +57,14 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	offline := slices.Contains(args, "--offline")
-	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--offline" })
+	var offline, markdown bool
+	args = takeFlags(args, map[string]*bool{"--offline": &offline, "--markdown": &markdown})
 	folder, asJSON, err := folderAndJSON("doctor", args)
 	if err != nil {
 		return 0, err
+	}
+	if markdown && asJSON {
+		return 0, fmt.Errorf("--markdown and --json cannot be used together")
 	}
 	// The commands in the lines must work where the person is now.
 	in := ""
@@ -105,14 +108,22 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	if slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status == statusProblem }) {
 		code = exitProblem
 	}
+	abs, _ := filepath.Abs(folder)
+	title := filepath.Base(abs)
 	if asJSON {
-		abs, _ := filepath.Abs(folder)
 		enc := json.NewEncoder(stdout)
 		enc.SetEscapeHTML(false)
 		enc.SetIndent("", "  ")
-		return code, enc.Encode(map[string]any{"project": filepath.Base(abs), "frameworks": nonNil(frameworks), "areas": lines})
+		return code, enc.Encode(map[string]any{"project": title, "frameworks": nonNil(frameworks), "areas": lines})
 	}
-	printDoctor(stdout, folder, frameworks, lines)
+	if len(frameworks) > 0 {
+		title += ": " + strings.Join(frameworks, ", ")
+	}
+	if markdown {
+		printDoctorMarkdown(stdout, title, lines)
+	} else {
+		printDoctor(stdout, title, lines)
+	}
 	return code, nil
 }
 
@@ -395,12 +406,22 @@ func nonNil(list []string) []string {
 
 var doctorIcons = map[string]string{statusOK: "✓", statusWarning: "!", statusProblem: "✗", statusSkipped: "–"}
 
-func printDoctor(w io.Writer, folder string, frameworks []string, lines []doctorLine) {
-	abs, _ := filepath.Abs(folder)
-	title := filepath.Base(abs)
-	if len(frameworks) > 0 {
-		title += ": " + strings.Join(frameworks, ", ")
+func printDoctorMarkdown(w io.Writer, title string, lines []doctorLine) {
+	// A file name can contain a pipe or a line break. Keep it in one cell.
+	text := strings.NewReplacer(
+		"\r\n", " ", "\r", " ", "\n", " ", "|", "\\|", "\\", "&#92;",
+		"&", "&amp;", "<", "&lt;", ">", "&gt;", "`", "\\`",
+		"[", "\\[", "*", "\\*", "_", "\\_", "~", "\\~",
+	).Replace
+	fmt.Fprintf(w, "### %s\n\n", text(title))
+	fmt.Fprintln(w, "| Status | Area | Finding | Command |")
+	fmt.Fprintln(w, "| --- | --- | --- | --- |")
+	for _, l := range lines {
+		fmt.Fprintf(w, "| %s | %s | %s | %s |\n", doctorIcons[l.Status], text(l.Area), text(l.Summary), text(l.Command))
 	}
+}
+
+func printDoctor(w io.Writer, title string, lines []doctorLine) {
 	fmt.Fprintf(w, "%s\n\n", title)
 	count := map[string]int{}
 	for _, l := range lines {

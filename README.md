@@ -200,6 +200,13 @@ my-shop: Laravel, PHP
 - `--exclude` leaves out folders, like `check`. `--json` is for scripts. It exits with 1 if
   there is a problem, and with 0 for warnings, so it also works in CI.
 
+To put the report in a GitHub Actions job summary, use `--markdown` instead of `--json`.
+The table has one row per area. The exit code stays the same.
+
+```sh
+oopsdex doctor --markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
 ### Share a log without its secrets
 
 Before you paste a log into an issue, a chat or an AI tool, let Oopsdex hide what others

@@ -188,6 +188,39 @@ func TestDoctorJSON(t *testing.T) {
 	}
 }
 
+func TestDoctorMarkdown(t *testing.T) {
+	folder := sickShop(t)
+	code, out, errOut := doctorApp(t, "v0.5.0", "--markdown", folder, "--offline")
+	if code != exitProblem || strings.Count(out, "\n|") != 9 {
+		t.Fatalf("exit code %d, %s\n%s", code, errOut, out)
+	}
+	for _, want := range []string{
+		"### " + filepath.Base(folder) + ": Laravel, PHP",
+		"| Status | Area | Finding | Command |\n| --- | --- | --- | --- |",
+		"| ✗ | Code | 1 possible security problem:",
+		"| ! | Logs | 1 known error in storage/logs/laravel.log | oopsdex explain ",
+		"| ✓ | Addresses | the code talks to no outside address |  |",
+		"| " + doctorIcons[statusSkipped] + " | Packages | needs the internet, left out because of --offline |  |",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if code, _, errOut := doctorApp(t, "v0.6.0", t.TempDir(), "--offline", "--markdown"); code != exitOK {
+		t.Errorf("empty project: exit code %d, %s", code, errOut)
+	}
+}
+
+func TestDoctorMarkdownCells(t *testing.T) {
+	var out bytes.Buffer
+	printDoctorMarkdown(&out, "shop", []doctorLine{
+		{Area: "Logs", Status: statusWarning, Summary: "a|b\r\n<details>", Command: "oopsdex explain a|b.log"},
+	})
+	if !strings.Contains(out.String(), "| ! | Logs | a\\|b &lt;details&gt; | oopsdex explain a\\|b.log |\n") {
+		t.Error(out.String())
+	}
+}
+
 func TestDoctorExclude(t *testing.T) {
 	folder := sickShop(t)
 	code, out, _ := doctorApp(t, "v0.6.0", folder, "--offline", "--exclude", "app/**", "--exclude", "storage/**")
@@ -203,6 +236,7 @@ func TestDoctorMistakes(t *testing.T) {
 		want string
 	}{
 		{[]string{"--yaml"}, "unknown option --yaml"},
+		{[]string{"--json", "--markdown"}, "--markdown and --json"},
 		{[]string{folder, folder}, "one folder at a time"},
 		{[]string{filepath.Join(folder, "missing")}, "there is no folder"},
 	} {
