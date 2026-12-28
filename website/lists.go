@@ -91,5 +91,6 @@ func logo(name string) template.HTML {
 	if m == nil {
 		return ""
 	}
+	// oopsdex:ignore: the drawing comes from our own logo files, which are built into the program
 	return template.HTML(m[1])
 }

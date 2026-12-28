@@ -78,6 +78,7 @@ func markdown(text string) template.HTML {
 	}
 	flush()
 	leave(0)
+	// oopsdex:ignore: paragraph, inline and codeBlock escape every piece of text, and only add our own tags
 	return template.HTML(out.String())
 }
 
