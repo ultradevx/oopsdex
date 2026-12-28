@@ -86,6 +86,7 @@ func TestIsTestFile(t *testing.T) {
 		"UserTest.php": true, "User.php": false, "a.test.tsx": true, "a.spec.js": true, "contest.js": false,
 		"UserTest.kt": true, "CartTests.cs": true, "CartTests.swift": true, "Contest.java": false, "Latest.kt": false,
 		"cart_test.dart": true, "cart.dart": false, "user_spec.rb": true, "user.rb": false,
+		"user.e2e-spec.ts": true, "playwright.config.ts": true, "vite.config.ts": false,
 	} {
 		if IsTestFile(name) != want {
 			t.Errorf("IsTestFile(%q) = %v", name, !want)

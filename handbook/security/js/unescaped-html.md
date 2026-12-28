@@ -14,6 +14,8 @@ match:
   - '\bdocument\.write(ln)?\(\s*(`[^`]*\$\{|("[^"]*"|''[^'']*'')\s*\+\s*[a-zA-Z_$]|[a-zA-Z_$][\w$.]*\s*[)+])'
 except:
   - '(?i)(sanitize|purify|escape)'
+  - 'HTML\s*\+?=\s*[A-Z][A-Z0-9_]+\s*;?\s*$'
+  - 'HTML\s*\+?=\s*`<style>\$\{[^{}]*\}</style>`\s*;?\s*$'
   - 'HTML\s*=\s*(null|undefined|[\w$.]+\.innerHTML)\s*;?\s*$'
 unsafe:
   - 'list.innerHTML = `<li>${name}</li>`;'
@@ -22,6 +24,8 @@ unsafe:
   - 'list.insertAdjacentHTML("beforeend", `<li>${name}</li>`);'
   - 'document.write("<h1>" + title + "</h1>");'
 safe:
+  - 'button.innerHTML = CLOSE_ICON;'
+  - 'head.innerHTML += `<style>${css}</style>`;'
   - 'list.textContent = name;'
   - 'list.innerHTML = "";'
   - 'list.innerHTML = "<li>Loading...</li>";'

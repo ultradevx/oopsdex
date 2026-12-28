@@ -6,11 +6,13 @@ files:
 match:
   - 'mark_safe\(\s*([fF][''"]|[a-zA-Z_][\w.\[\]]*\s*[,)+%]|[''"][^''"]*[''"]\s*(%|\+|\.format))'
   - '\{\{[^}]*\|\s*safe\b'
+except: '^[^{+%]*(?:\{(?:conditional_)?escape\([^{}]*\)\}[^{+%]*)+$'
 unsafe:
   - 'return mark_safe(comment.body)'
   - 'return mark_safe(f"<b>{name}</b>")'
   - '<p>{{ comment.body|safe }}</p>'
 safe:
+  - 'return mark_safe(f''<b>{escape(name)}</b>'')'
   - 'return format_html("<b>{}</b>", name)'
   - 'return mark_safe("<b>New</b>")'
   - '<p>{{ comment.body }}</p>'

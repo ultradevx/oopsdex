@@ -6,14 +6,21 @@ match:
   - '\.(Query|QueryRow|Exec|Raw)(Context)?\(([^"`]*,\s*)?("[^"]*"|`[^`]*`)\s*\+\s*[a-zA-Z]'
   - 'fmt\.Sprintf\(\s*["`]\s*(SELECT|INSERT INTO|UPDATE|DELETE FROM)\s'
   - '["`]\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*["`]\s*\+\s*[a-zA-Z]'
-except: 'QuoteIdentifier\('
+except:
+  - 'QuoteIdentifier\('
+  - '^[^"`]*(?:"[^"]*"|`[^`]*`)(?:\s*\+\s*(?:(?:"[^"]*"|`[^`]*`)|strings\.Join\((?:[\w.]+,\s*" (?:AND|OR) "|\w*(?:[Pp]laceholder|[Ff]ield|[Cc]ol|[Ss]et|[Ww]here|[Cc]ond|[Cc]lause|[Aa]ssign)\w*,\s*"[^"]*")\)|[Pp]laceholders?\((?:[^()]|\([^()]*\))*\)))+\s*(?:[,);]|$)'
 unsafe:
+  - 'rows, err := db.Query("SELECT * FROM users WHERE id IN (" + strings.Join(ids, ",") + ")")'
+  - 'rows, err := db.Query("SELECT * FROM users WHERE "+strings.Join(where, " AND ")+order, args...)'
   - 'rows, err := db.Query(fmt.Sprintf("SELECT * FROM users WHERE name = ''%s''", name))'
   - 'row := db.QueryRowContext(ctx, "SELECT * FROM users WHERE id = "+id)'
   - '_, err := db.Exec("DELETE FROM users WHERE id = " + id)'
   - 'query := fmt.Sprintf("SELECT * FROM users WHERE id = %s", id)'
   - 'query := "DELETE FROM users WHERE id = " + id'
 safe:
+  - '_, err := db.Exec("UPDATE users SET "+strings.Join(set, ", ")+" WHERE id = ?", args...)'
+  - 'query := "SELECT id FROM users WHERE " + strings.Join(where, " AND ") + " ORDER BY id"'
+  - 'stmt := "INSERT INTO users (" + strings.Join(fields, ", ") + ") VALUES (" + placeholders(len(args)) + ")"'
   - 'rows, err := db.Query("SELECT * FROM users WHERE name = ?", name)'
   - 'row := db.QueryRowContext(ctx, "SELECT * FROM users WHERE id = $1", id)'
   - '_, err := db.Exec(query, status, fmt.Sprintf("%d days", days))'

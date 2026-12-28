@@ -6,11 +6,16 @@ files:
   - '*.js'
   - '*.ts'
 match: 'dangerouslySetInnerHTML=\{\{\s*__html:\s*[^''"\s]'
-except: '(?i)(sanitize|purify)'
+except:
+  - '(?i)(sanitize|purify)'
+  - '<style\b[^>]*\bdangerouslySetInnerHTML'
+  - '__html:\s*[A-Z][A-Z0-9_]+\s*\}'
 unsafe:
   - '<div dangerouslySetInnerHTML={{ __html: comment.body }} />'
   - '<div dangerouslySetInnerHTML={{__html: `<b>${name}</b>`}} />'
 safe:
+  - '<span dangerouslySetInnerHTML={{ __html: CLOSE_ICON }} />'
+  - '<style dangerouslySetInnerHTML={{ __html: styles }} />'
   - '<div>{comment.body}</div>'
   - '<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comment.body) }} />'
 links: https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html

@@ -27,7 +27,8 @@ func IsGenerated(name string) bool {
 // IsTestDir reports whether a folder holds only tests.
 func IsTestDir(name string) bool {
 	switch name {
-	case "test", "tests", "__tests__", "spec", "testdata", "androidTest", "integration_test":
+	case "test", "tests", "__tests__", "spec", "testdata", "androidTest", "integration_test",
+		"e2e", "e2e-tests", "cypress", "playwright":
 		return true
 	}
 	return false
@@ -50,7 +51,8 @@ func IsTestFile(name string) bool {
 	case ".java", ".kt", ".cs", ".swift":
 		return strings.HasSuffix(base, "Test") || strings.HasSuffix(base, "Tests")
 	case ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs":
-		return strings.HasSuffix(base, ".test") || strings.HasSuffix(base, ".spec")
+		return strings.HasSuffix(base, ".test") || strings.HasSuffix(base, ".spec") ||
+			strings.HasSuffix(base, "-spec") || strings.HasSuffix(base, "-test") || base == "playwright.config"
 	}
 	return false
 }

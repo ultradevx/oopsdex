@@ -2,11 +2,14 @@
 title: A private key is in the project
 files: '*'
 match: '-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(.*)'
-except: 'KEY-----(?:\\n)?["'']\s*[.+,;)]'
+except:
+  - 'KEY-----(?:\\n)?["'']\s*[.+,;)]'
+  - '(?i)placeholder["'']?\s*[:=]'
 unsafe:
   - '-----BEGIN OPENSSH PRIVATE KEY-----'
   - '"private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq",'
 safe:
+  - '<textarea placeholder="-----BEGIN PRIVATE KEY-----">'
   - '-----BEGIN PUBLIC KEY-----'
   - 'return "-----BEGIN PRIVATE KEY-----\n" . $body;'
   - '-----BEGIN CERTIFICATE-----'

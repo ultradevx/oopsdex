@@ -2,10 +2,12 @@
 title: Go prints a variable as HTML without escaping it (XSS)
 files: '*.go'
 match: 'template\.(HTML|JS|HTMLAttr|URL|CSS)\(\s*([a-zA-Z_]|"[^"]*"\s*\+)'
+except: '(?i)(sanitize|escape)'
 unsafe:
   - 'data.Body = template.HTML(comment.Body)'
   - 'return template.HTML("<b>" + name + "</b>")'
 safe:
+  - 'return template.HTML(policy.Sanitize(comment.Body))'
   - 'data.Body = comment.Body'
   - 'data.Icon = template.HTML("<b>New</b>")'
 links: https://pkg.go.dev/html/template

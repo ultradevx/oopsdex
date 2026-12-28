@@ -22,6 +22,7 @@ match: '(?:[Pp]ass(?:word|wd|wort)?|PASS(?:WORD|WD)?)["'']?\]?\s*(?:=>|:=|[:=])\
 except:
   - '\bmin:\d|\bmax:\d|\brequired\b|\$\{|\{\{'
   - '(?i)example|change_?me|your[_-]?pass|["'']test'
+  - '(?i)(?:com|by|sur|tres|over|under)pass["'']?\]?\s*(?:=>|:=|[:=])'
   - '["''][~^>=]*\d+\.\d+\.\d+'
 unsafe:
   - 'const db = mysql.createConnection({ host: "db", user: "root", password: "Winter2024!" });'
@@ -29,6 +30,7 @@ unsafe:
   - '''password'' => ''Kx7-rosen-bad'','
   - 'DB_PASSWORD = "hunter22"'
 safe:
+  - '"compass": "u1f9ed",'
   - 'password: process.env.DB_PASSWORD,'
   - '''password'' => ''required|string|min:8'','
   - '''password'' => ''hashed'','
