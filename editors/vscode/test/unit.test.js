@@ -128,13 +128,13 @@ test("fileParts keeps the names inside the folder", () => {
 });
 
 test("links to the website", () => {
-  assert.equal(o.pageLink("security/python/eval"), "https://ultradevx.github.io/oopsdex/security/python/eval/");
+  assert.equal(o.pageLink("security/python/eval"), "https://oopsdex.ultradevx.dev/security/python/eval/");
   assert.equal(o.pageLink("php/laravel/csrf-token-mismatch"),
-    "https://ultradevx.github.io/oopsdex/errors/php/laravel/csrf-token-mismatch/");
+    "https://oopsdex.ultradevx.dev/errors/php/laravel/csrf-token-mismatch/");
   assert.equal(o.pageLink(""), "");
   assert.equal(o.searchLink("\n  Cannot find module 'x' & more\nline 2"),
-    "https://ultradevx.github.io/oopsdex/errors/?find=Cannot+find+module+%27x%27+%26+more");
-  assert.equal(o.searchLink(" "), "https://ultradevx.github.io/oopsdex/errors/");
+    "https://oopsdex.ultradevx.dev/errors/?find=Cannot+find+module+%27x%27+%26+more");
+  assert.equal(o.searchLink(" "), "https://oopsdex.ultradevx.dev/errors/");
 });
 
 test("the message of a problem is its title; the hover has the risk and the fix as Markdown", () => {
@@ -144,7 +144,7 @@ test("the message of a problem is its title; the hover has the risk and the fix 
   assert.ok(md.startsWith("**JavaScript puts a variable into the page as HTML (XSS)**\n\n**Risk:** If a visitor"), md);
   assert.match(md, /\n\n\*\*Fix:\*\*\n\n1\. If it's only text, use `textContent`\./);
   assert.match(md, /\n   ```js\n   const item = document\.createElement\("li"\);\n/, "code blocks stay");
-  assert.match(md, /\[Open the page on the website\]\(https:\/\/ultradevx\.github\.io\/oopsdex\/security\/js\/unescaped-html\/\)/);
+  assert.match(md, /\[Open the page on the website\]\(https:\/\/oopsdex\.ultradevx\.dev\/security\/js\/unescaped-html\/\)/);
   assert.match(md, /`oopsdex:ignore`/);
   assert.doesNotMatch(md, /command:/);
 });
@@ -215,7 +215,7 @@ test("show --json: arguments and the whole entry", () => {
   assert.ok(md.startsWith("# Text is run as Python code\n\n## Risk\n\nWhoever controls"), md);
   assert.match(md, /## Fix\n\n1\. To read data/);
   assert.match(md, /- <https:\/\/docs\.python\.org\/3\/library\/ast\.html#ast\.literal_eval>/);
-  assert.match(md, /\[This entry on the Oopsdex website\]\(https:\/\/ultradevx\.github\.io\/oopsdex\/security\/python\/eval\/\)/);
+  assert.match(md, /\[This entry on the Oopsdex website\]\(https:\/\/oopsdex\.ultradevx\.dev\/security\/python\/eval\/\)/);
   assert.match(md, /oopsdex:ignore/);
 
   const err = o.parseShow({ code: 0, stdout: sample("show-error.json"), stderr: "" });
@@ -286,7 +286,7 @@ test("the explanation shows the cause, the fix and the links", () => {
   assert.ok(md.startsWith("# Laravel didn't get a valid CSRF token\n\n```text\nCSRF token mismatch.\n```\n\n## Cause\n\nLaravel checks"), md);
   assert.match(md, /## Fix\n\n1\. Put the token/);
   assert.match(md, /- <https:\/\/laravel\.com\/docs\/csrf>/);
-  assert.match(md, /\[This error on the Oopsdex website\]\(https:\/\/ultradevx\.github\.io\/oopsdex\/errors\/php\/laravel\/csrf-token-mismatch\/\)/);
+  assert.match(md, /\[This error on the Oopsdex website\]\(https:\/\/oopsdex\.ultradevx\.dev\/errors\/php\/laravel\/csrf-token-mismatch\/\)/);
 
   const two = o.parseExplain({ code: 0, stdout: sample("explain-two.json"), stderr: "" }).findings;
   assert.equal(o.explanation("x", two).split("\n---\n").length, 2);
@@ -296,7 +296,7 @@ test("the explanation says when nothing is known, and links the search", () => {
   const md = o.explanation("Something ```odd``` broke\nat line 2", []);
   assert.match(md, /^# Oopsdex doesn't know this error yet/);
   assert.match(md, /````text\nSomething ```odd``` broke\nat line 2\n````/, "the text can't end the code block");
-  assert.match(md, /\(https:\/\/ultradevx\.github\.io\/oopsdex\/errors\/\?find=Something\+/);
+  assert.match(md, /\(https:\/\/oopsdex\.ultradevx\.dev\/errors\/\?find=Something\+/);
 });
 
 test("a title is never read as HTML", () => {

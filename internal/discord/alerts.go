@@ -19,7 +19,7 @@ const (
 	quiet = 45 * time.Minute
 )
 
-const newsPage = "https://ultradevx.github.io/oopsdex/news/"
+const newsPage = "https://oopsdex.ultradevx.dev/news/"
 
 // alert is a message about a product, and the notes for state.Told after it is posted.
 type alert struct {

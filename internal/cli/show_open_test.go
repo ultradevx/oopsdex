@@ -27,7 +27,7 @@ func TestShowOpenAddress(t *testing.T) {
 
 	// An error entry opens its page on the website.
 	code, out, errOut := showOpen(t, browse, "missing-app-key", "--open")
-	want := "https://ultradevx.github.io/oopsdex/errors/php/laravel/missing-app-key/"
+	want := "https://oopsdex.ultradevx.dev/errors/php/laravel/missing-app-key/"
 	if code != exitOK || errOut != "" || !strings.Contains(out, "key:generate") {
 		t.Fatalf("show --open: exit code %d, output %q, error %q", code, out, errOut)
 	}
@@ -61,7 +61,7 @@ func TestShowOpenAddress(t *testing.T) {
 func TestShowOpenFallbackPrintsAddress(t *testing.T) {
 	failing := func(string) error { return errors.New("no browser") }
 	code, out, errOut := showOpen(t, failing, "missing-app-key", "--open")
-	want := "https://ultradevx.github.io/oopsdex/errors/php/laravel/missing-app-key/"
+	want := "https://oopsdex.ultradevx.dev/errors/php/laravel/missing-app-key/"
 	if code != exitOK || errOut != "" || !strings.Contains(out, "No browser could be opened") || !strings.Contains(out, "\n  "+want+"\n") {
 		t.Fatalf("show --open without a browser: exit code %d, output %q, error %q", code, out, errOut)
 	}

@@ -5,7 +5,7 @@ extension downloads it from the newest release on GitHub. It checks the file aga
 release's `checksums.txt` before it uses it.
 
 You can also install it yourself: the
-[install page](https://ultradevx.github.io/oopsdex/install/) has one command for each
+[install page](https://oopsdex.ultradevx.dev/install/) has one command for each
 system. With Go:
 
 ```sh

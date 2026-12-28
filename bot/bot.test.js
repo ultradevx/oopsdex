@@ -419,7 +419,7 @@ test("the MCP tools explain, search, show and check", async () => {
   assert.equal(explained.structuredContent.found, true);
   assert.equal(explained.structuredContent.findings[0].id, "errors/js/npm/eresolve");
   assert.match(explained.content[0].text, /^❌ npm packages need different versions/);
-  assert.match(explained.content[0].text, /Page: https:\/\/ultradevx\.github\.io\/oopsdex\/errors\/js\/npm\/eresolve\//);
+  assert.match(explained.content[0].text, /Page: https:\/\/oopsdex\.ultradevx\.dev\/errors\/js\/npm\/eresolve\//);
 
   const unknown = await tool("explain_error", { text: "Error: the flux capacitor is out of plutonium" });
   assert.equal(unknown.structuredContent.found, false);

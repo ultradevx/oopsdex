@@ -1,7 +1,7 @@
 // Writes Oopsie's answers in the format of Discord.
 
 const REPO = "https://github.com/ultradevx/oopsdex";
-const SITE = "https://ultradevx.github.io/oopsdex";
+const SITE = "https://oopsdex.ultradevx.dev";
 export const TASKS = `${REPO}/issues?q=is%3Aopen+label%3A%22good+first+issue%22`;
 
 const RED = 0xff4a36;

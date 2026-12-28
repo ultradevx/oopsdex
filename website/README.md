@@ -1,6 +1,6 @@
 # The website
 
-**https://ultradevx.github.io/oopsdex/**
+**https://oopsdex.ultradevx.dev/**
 
 It has one page for each error and each security check in the [handbook](../handbook), and a
 box to paste an error or open a log file. Nobody has to write a page: add an entry to the
@@ -18,7 +18,7 @@ go test ./website
 
 After a change, stop it with Ctrl+C and start it again.
 
-The page [check/](https://ultradevx.github.io/oopsdex/check/) and the lists have their own tests.
+The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their own tests.
 They need Node.js 22 or newer, and Chrome:
 
 ```sh
@@ -34,7 +34,7 @@ node --test website/check.test.js website/browser.test.js
 | `logos/` | The logos in these lists. A new folder in the handbook works without one |
 | `install.go` | The files and commands on the install page |
 | `near.go` | Finds the similar errors for the end of each page |
-| `news.go` | Sorts the [news](https://ultradevx.github.io/oopsdex/news/). [internal/news](../internal/news) finds them |
+| `news.go` | Sorts the [news](https://oopsdex.ultradevx.dev/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feed of the news, `news/feed.xml`, for feed readers |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |

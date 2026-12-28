@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	address := flag.String("url", "https://ultradevx.github.io/oopsdex/", "the address of the website, with / at the end")
+	address := flag.String("url", "https://oopsdex.ultradevx.dev/", "the address of the website, with / at the end")
 	serve := flag.Bool("serve", false, "show the website on http://localhost:8080")
 	online := flag.Bool("online", false, "also ask for the newest version, the contributors and the news")
 	flag.Parse()

@@ -6,7 +6,7 @@
   "publisher": "ultradevx",
   "license": "MIT",
   "icon": "images/icon.png",
-  "homepage": "https://ultradevx.github.io/oopsdex/",
+  "homepage": "https://oopsdex.ultradevx.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/ultradevx/oopsdex.git",
@@ -152,7 +152,7 @@
           {
             "id": "install",
             "title": "Install the program",
-            "description": "The extension uses the program `oopsdex`. It runs on your computer and sends nothing anywhere.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://ultradevx.github.io/oopsdex/install/)",
+            "description": "The extension uses the program `oopsdex`. It runs on your computer and sends nothing anywhere.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://oopsdex.ultradevx.dev/install/)",
             "media": {
               "markdown": "media/install.md"
             },

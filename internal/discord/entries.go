@@ -10,7 +10,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
-const website = "https://ultradevx.github.io/oopsdex/"
+const website = "https://oopsdex.ultradevx.dev/"
 
 // Entry is an error, a security check or a service of the handbook.
 type Entry struct {

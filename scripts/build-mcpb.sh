@@ -26,7 +26,7 @@ jq -n --arg version "${version#v}" '{
   long_description: "Oopsdex is a handbook of errors and security problems, written and tested by developers. Claude can explain an error or a log with it, search it, and check the code of your project for possible security problems like SQL injection or passwords in the code. It only reads, needs no internet, and only reads the files of the project folder that you choose.",
   author: { name: "The Oopsdex contributors", url: "https://github.com/ultradevx/oopsdex" },
   repository: { type: "git", url: "https://github.com/ultradevx/oopsdex" },
-  homepage: "https://ultradevx.github.io/oopsdex/",
+  homepage: "https://oopsdex.ultradevx.dev/",
   documentation: "https://github.com/ultradevx/oopsdex#in-your-ai-tools-mcp",
   support: "https://github.com/ultradevx/oopsdex/issues",
   icon: "icon.png",

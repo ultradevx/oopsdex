@@ -6,7 +6,7 @@
 // It only reads the handbook, so it needs no login. It saves nothing, and never logs what
 // people send: an error or code can contain names, paths or passwords.
 
-const SITE = "https://ultradevx.github.io/oopsdex";
+const SITE = "https://oopsdex.ultradevx.dev";
 export const VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 const STATELESS = "2026-07-28"; // the first version without a handshake
 const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";

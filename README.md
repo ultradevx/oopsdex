@@ -13,14 +13,14 @@ outside addresses that it talks to.
 > 🚧 **Early stage.** `oopsdex explain`, `run`, `check`, `packages`, `watch` and `dashboard` work, and the
 > handbook is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
 
-**[Paste your error](https://ultradevx.github.io/oopsdex/)** or **[check your project](https://ultradevx.github.io/oopsdex/check/)** on our website, without installing anything. Your code stays on your device.
+**[Paste your error](https://oopsdex.ultradevx.dev/)** or **[check your project](https://oopsdex.ultradevx.dev/check/)** on our website, without installing anything. Your code stays on your device.
 **[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
 
 <p align="center"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First it explains a pasted database error of Laravel. Then it runs npm run build, which fails, and explains why below the output. Then it watches the log of a running app and explains each new error once. Last, it finds an SQL injection in a small project."></p>
 
 ## Install
 
-The [install page](https://ultradevx.github.io/oopsdex/install/) has one command for each system.
+The [install page](https://oopsdex.ultradevx.dev/install/) has one command for each system.
 
 **Download it** (you don't need Go):
 
@@ -203,7 +203,7 @@ my-shop: Laravel, PHP
 ### Share a log without its secrets
 
 Before you paste a log into an issue, a chat or an AI tool, let Oopsdex hide what others
-shouldn't see. [On our website](https://ultradevx.github.io/oopsdex/share/), it works in your
+shouldn't see. [On our website](https://oopsdex.ultradevx.dev/share/), it works in your
 browser without installing anything, and with the program:
 
 ```sh
@@ -266,7 +266,7 @@ Looked for passwords and keys in 9 other files too.
 There are checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, for problems
 like SQL injection, unescaped HTML and system commands built from input.
 
-**[Do the same in your browser](https://ultradevx.github.io/oopsdex/check/)**, without installing
+**[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
 anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
 
 ![The page shows an AWS key in the code, with the key hidden, the risk and the fix](docs/check.png)
@@ -625,7 +625,7 @@ In Codex: `codex mcp add oopsdex --url https://oopsie.oopsdex.workers.dev/mcp`. 
 `gemini mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`. The online version has
 `explain_error`, `search_handbook`, `get_entry` and `check_code`, which checks a piece of code that
 you give it. It can't read your files, so it has no `check_project`. What you send goes to our
-server on Cloudflare, which saves nothing: see [privacy](https://ultradevx.github.io/oopsdex/privacy/).
+server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.ultradevx.dev/privacy/).
 
 If the AI tool can't find `oopsdex`, write its whole path in `command`, like
 `/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
@@ -693,9 +693,9 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex run`: runs a command, and explains its errors when it fails
 - [x] `oopsdex redact`: the log without its secrets, to share it
 - [x] `oopsdex doctor`: everything about a project in one view
-- [x] [Errors](https://ultradevx.github.io/oopsdex/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
-- [x] `oopsdex check`: [security checks](https://ultradevx.github.io/oopsdex/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
-- [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://ultradevx.github.io/oopsdex/news/), or without support
+- [x] [Errors](https://oopsdex.ultradevx.dev/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
+- [x] `oopsdex check`: [security checks](https://oopsdex.ultradevx.dev/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
+- [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://oopsdex.ultradevx.dev/news/), or without support
 - [x] `oopsdex packages`: known security problems in the packages that a project installs
 - [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
   contacts while it runs
@@ -707,9 +707,9 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex mcp`: the handbook and the security check in AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI
 - [x] [An extension for VS Code](editors/vscode) that shows the security problems in the editor and explains errors
 - [x] Downloads for Windows, macOS and Linux
-- [x] [A website](https://ultradevx.github.io/oopsdex/) with one page per error and security check
-- [x] [A news page](https://ultradevx.github.io/oopsdex/news/) with new versions and security problems, checked every hour
-- [x] [The same security check in the browser](https://ultradevx.github.io/oopsdex/check/), also on a phone
+- [x] [A website](https://oopsdex.ultradevx.dev/) with one page per error and security check
+- [x] [A news page](https://oopsdex.ultradevx.dev/news/) with new versions and security problems, checked every hour
+- [x] [The same security check in the browser](https://oopsdex.ultradevx.dev/check/), also on a phone
 
 **Later:** translations.
 
@@ -731,7 +731,7 @@ oopsdex serve                       # the same as a web page at http://localhost
 
 ## Contributing
 
-All contributions are welcome. [Help build Oopsdex](https://ultradevx.github.io/oopsdex/contribute/)
+All contributions are welcome. [Help build Oopsdex](https://oopsdex.ultradevx.dev/contribute/)
 lists the open tasks for your first pull request, the bigger ones, and the errors that are
 waiting. Start with [CONTRIBUTING.md](CONTRIBUTING.md), look for issues labeled
 [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22),

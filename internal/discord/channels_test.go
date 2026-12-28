@@ -32,7 +32,7 @@ func TestShelf(t *testing.T) {
 	}
 	board := all(errorShelf.board(entries, at(t, "2026-12-17 10:00")))
 	has(t, "errors", board, "Oopsdex knows **3 errors**", "**PHP** 2, **JavaScript** 1",
-		"• [about two](<https://ultradevx.github.io/oopsdex/errors/php/two/>)\n• Service: [about four](<https://github.com/ultradevx/oopsdex/blob/main/handbook/services/four.md>)")
+		"• [about two](<https://oopsdex.ultradevx.dev/errors/php/two/>)\n• Service: [about four](<https://github.com/ultradevx/oopsdex/blob/main/handbook/services/four.md>)")
 	if strings.Contains(board, "five") {
 		t.Error("a security check is in #errors")
 	}
