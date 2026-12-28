@@ -164,9 +164,9 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .pages a[aria-current] { border-color: #ffcf33; background: #ffcf33; color: #16171d; font-weight: 700; }
 .pages span { min-width: 20px; text-align: center; color: var(--quiet); }
 @media (max-width: 480px) {
-  .pages { gap: 5px; }
-  .pages a { min-width: 38px; padding: 10px 7px; font-size: 15px; }
-  .pages span { min-width: 12px; }
+  /* All numbers don't fit in one line, so it says "3 of 18" between Back and Next. */
+  .pages a:not([rel], [aria-current]), .pages span { display: none; }
+  .pages a[aria-current]::after { content: " of " attr(data-of); font-weight: 500; }
 }
 #shown { scroll-margin-top: 24px; }
 .empty { margin: 30px 0; font-size: 17px; }

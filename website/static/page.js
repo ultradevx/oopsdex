@@ -444,7 +444,10 @@ if (board) {
       if (n !== 1 && n !== last && Math.abs(n - page) > 1) continue;
       if (n - before > 1) links.push(node("span", { ariaHidden: "true" }, "…"));
       const a = link(n, String(n), { ariaLabel: `Page ${n}` });
-      if (n === page) a.setAttribute("aria-current", "page");
+      if (n === page) {
+        a.setAttribute("aria-current", "page");
+        a.dataset.of = last; // for a phone
+      }
       links.push(a);
       before = n;
     }
