@@ -1,0 +1,4 @@
+# What the code scanning leaves out: these files are unsafe or broken on purpose.
+paths-ignore:
+  - examples
+  - labs

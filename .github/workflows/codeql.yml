@@ -1,0 +1,59 @@
+name: Code scanning
+
+# Looks for security problems in our own code with GitHub's CodeQL. The results are under
+# "Security and quality", then "Code scanning".
+on:
+  push:
+    branches: [main]
+    paths: &code
+      - "**.go"
+      - "**.js"
+      - ".github/workflows/**"
+      - ".github/codeql.yml"
+      - "!examples/**"
+      - "!labs/**"
+  pull_request:
+    paths: *code
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+# The same as in ci.yml: a new push to a pull request stops the run for the old one.
+concurrency:
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: go
+            build-mode: autobuild
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
+    name: scan (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql.yml
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: ${{ matrix.language }}
