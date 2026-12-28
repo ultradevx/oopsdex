@@ -1,6 +1,6 @@
 // Tests for oopsdex.js, without VS Code: node --test test/unit.test.js
-// The samples in fixtures/ are real output of oopsdex check --json, explain --json and
-// show --json, and checksums.txt of a release. check-autofix.json is written by hand, in
+// The samples in fixtures/ are real output of oopsdex check, doctor, explain and
+// show with --json, and checksums.txt of a release. check-autofix.json is written by hand, in
 // the shape of a certain fix ("autofix").
 "use strict";
 
@@ -485,9 +485,126 @@ test("package.json: every command is there, and the Getting Started media is in 
   const ignore = fs.readFileSync(path.join(dir, ".vscodeignore"), "utf8");
   for (const step of pkg.contributes.walkthroughs[0].steps) {
     assert.ok(fs.existsSync(path.join(dir, step.media.markdown)), step.media.markdown);
-    for (const [, c] of step.description.matchAll(/\(command:([\w.]+)/g)) {
-      assert.ok(commands.includes(c), c);
-    }
+    // The test of the views checks the commands in these texts.
   }
   assert.match(ignore, /^!media\/\*\*$/m);
+});
+
+const ran = (stdout, code = 1) => ({ code, stdout, stderr: "" });
+const doctor = (areas, more = {}) => ran(JSON.stringify({ project: "shop", frameworks: ["Laravel", "PHP"], areas, logs: [], ...more }));
+
+test("healthArgs asks the internet only when told to", () => {
+  assert.deepEqual(o.healthArgs("/p", [], false), ["doctor", "--json", "--offline", "/p"]);
+  assert.deepEqual(o.healthArgs("/p", ["examples/**"], true), ["doctor", "--json", "--exclude=examples/**", "/p"]);
+});
+
+test("detailsArgs only knows the areas with details, and a folder is never an option", () => {
+  assert.deepEqual(o.detailsArgs("Packages", "/p"), ["packages", "/p"]);
+  assert.deepEqual(o.detailsArgs("Versions", "-x"), ["check", "--online", "./-x"]);
+  assert.equal(o.detailsArgs("Code", "/p"), null);
+  assert.equal(o.detailsArgs("constructor", "/p"), null);
+});
+
+test("parseHealth reads doctor --json", () => {
+  const { ok, health } = o.parseHealth(ran(sample("doctor.json")));
+  assert.equal(ok, true);
+  assert.equal(health.project, "project");
+  assert.deepEqual(health.frameworks, ["Laravel", "PHP"]);
+  assert.deepEqual(health.areas[0], { area: "Code", status: "problem",
+    summary: "1 possible security problem: A variable is put directly into an SQL query", details: false });
+  assert.deepEqual(health.logs, [{ file: "storage/logs/laravel.log", id: "php/laravel/sqlstate-2002-connection-refused",
+    title: "Laravel can't reach the database server", line: 2, count: 1 }]);
+});
+
+test("parseHealth survives an old program and strange output", () => {
+  assert.equal(o.parseHealth(doctor([], { logs: undefined })).health.logs, undefined, "too old to list the logs");
+  assert.equal(o.parseHealth(ran("[]")).ok, false);
+  assert.equal(o.parseHealth(ran("no JSON")).ok, false);
+  assert.match(o.parseHealth({ code: 2, stdout: "", stderr: "Error: unknown option --offline" }).message, /unknown option/);
+  const { areas, logs } = o.parseHealth(doctor([null, { area: "New", status: "great" }],
+    { logs: [{ file: "../../etc/passwd", title: "x" }, { file: "a.log", title: "x", line: -1 }, 5] })).health;
+  assert.deepEqual(areas, [{ area: "New", status: "skipped", summary: "", details: false }]);
+  assert.deepEqual(logs, [{ file: "a.log", id: "", title: "x", line: 0, count: 1 }], "a log outside of the project is left out");
+});
+
+test("healthRows is short where a view below shows the rest", () => {
+  const rows = o.healthRows(o.parseHealth(ran(sample("doctor.json"))).health);
+  assert.deepEqual(rows.slice(1, 4).map((r) => [r.label, r.description, r.view]), [
+    ["Code", "1 possible security problem", "problems"],
+    ["Logs", "1 known error", "logs"],
+    ["Addresses", "1 outside address, none to look at", ""],
+  ]);
+  assert.match(rows[1].tooltip, /^1 possible security problem: A variable is put/);
+  const fine = o.healthRows(o.parseHealth(doctor([{ area: "Code", status: "ok", summary: "no possible security problems in 9 files" }])).health);
+  assert.equal(fine[1].description, "no possible security problems in 9 files");
+});
+
+test("an offline check keeps what the last online check found", () => {
+  const offline = o.parseHealth(doctor([{ area: "Code", status: "ok", summary: "fine" }, { area: "Packages", status: "skipped", summary: "offline" }])).health;
+  const online = o.parseHealth(doctor([{ area: "Code", status: "problem", summary: "old" }, { area: "Packages", status: "problem", summary: "lodash", command: "oopsdex packages /p" }])).health;
+  const at = new Date(2026, 11, 28, 9, 5);
+
+  const first = o.mergeHealth(undefined, offline, false);
+  assert.deepEqual(o.healthRows(first).map((r) => r.label), ["shop", "Code", "Check online"], "one row for what needs the internet");
+
+  const second = o.mergeHealth(o.mergeHealth(first, online, true, at), offline, false);
+  const rows = o.healthRows(second);
+  assert.deepEqual(rows.map((r) => [r.label, r.status, r.description]),
+    [["shop", undefined, "Laravel, PHP"], ["Code", "ok", "fine"], ["Packages", "problem", "lodash"]]);
+  assert.equal(rows[2].details, true);
+  assert.equal(rows[2].tooltip, "lodash\nChecked online at 09:05.");
+});
+
+test("problemGroups puts the problems together by check", () => {
+  const p = (id, file, line, autofix) => ({ id, title: "T " + id, file, line, text: "code", autofix });
+  const groups = o.problemGroups([p("a", "app/x.php", 3), p("b", "y.php", 1), p("a", "app/z.php", 9, { line: 9 })]);
+  assert.deepEqual(groups.map((g) => [g.label, g.description, g.places.map((x) => [x.label, x.description, x.canFix])]), [
+    ["T a", "2", [["x.php", "line 3, app", false], ["z.php", "line 9, app", true]]],
+    ["T b", "", [["y.php", "line 1", false]]],
+  ]);
+  assert.equal(groups[0].places[0].tooltip, "app/x.php:3\ncode");
+});
+
+test("logGroups puts the errors together by log, also with two folders", () => {
+  const l = (folder, file, line, count) => ({ folder, file, line, count, id: "x", title: "Error" });
+  assert.deepEqual(o.logGroups([l("1", "logs/a.log", 2, 1), l("1", "logs/a.log", 9, 14), l("2", "logs/a.log", 0, 3)])
+    .map((g) => [g.label, g.description, g.errors.map((e) => e.description)]), [
+    ["a.log", "logs", ["line 2", "14 times, last in line 9"]],
+    ["a.log", "logs", ["3 times"]],
+  ]);
+});
+
+test("certainFixes takes one fix for each line", () => {
+  const p = (file, line, fix, folder = "1") => ({ file, line, folder, autofix: fix ? { line } : null });
+  const all = [p("a", 1, true), p("a", 1, true), p("a", 2, false), p("a", 3, true), p("a", 1, true, "2")];
+  assert.deepEqual(o.certainFixes(all), [all[0], all[3], all[4]]);
+});
+
+test("redactSummary is one sentence", () => {
+  assert.equal(o.redactSummary("oopsdex: hid 3 secrets. Read it before you share it.\n"), "Oopsdex hid 3 secrets. Read it before you share it.");
+  assert.equal(o.redactSummary(""), "");
+});
+
+test("every command, view and file in package.json exists", () => {
+  const p = require("../package.json");
+  const code = fs.readFileSync(path.join(__dirname, "..", "extension.js"), "utf8");
+  const views = p.contributes.views.oopsdex.map((v) => v.id);
+  const known = new Set(p.contributes.commands.map((c) => c.command));
+  for (const command of known) {
+    assert.ok(code.includes(`registerCommand("${command}"`), command);
+  }
+  for (const view of views) {
+    known.add(view + ".focus");
+  }
+  const text = JSON.stringify(p.contributes) + fs.readFileSync(path.join(__dirname, "..", "sidebar.js"), "utf8");
+  for (const [, command] of text.matchAll(/command:(oopsdex\.[\w.]+)/g)) {
+    assert.ok(known.has(command), command);
+  }
+  for (const item of Object.values(p.contributes.menus).flat()) {
+    assert.ok(known.has(item.command), item.command);
+  }
+  for (const { view } of p.contributes.viewsWelcome) {
+    assert.ok(views.includes(view), view);
+  }
+  assert.ok(fs.existsSync(path.join(__dirname, "..", p.contributes.viewsContainers.activitybar[0].icon)));
 });

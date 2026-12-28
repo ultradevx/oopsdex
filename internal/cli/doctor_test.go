@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/outage"
 	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/update"
@@ -178,6 +179,7 @@ func TestDoctorJSON(t *testing.T) {
 		Project    string
 		Frameworks []string
 		Areas      []doctorLine
+		Logs       []doctorLog
 	}
 	if err := json.Unmarshal([]byte(out), &report); err != nil || code != exitProblem {
 		t.Fatalf("exit code %d, %v\n%s", code, err, out)
@@ -185,6 +187,29 @@ func TestDoctorJSON(t *testing.T) {
 	if report.Project != filepath.Base(folder) || len(report.Areas) != 7 || report.Areas[0].Area != "Code" || report.Areas[0].Status != statusProblem ||
 		report.Areas[0].Command != "oopsdex check "+real(t, folder) || report.Areas[3].Status != statusSkipped {
 		t.Errorf("%+v", report)
+	}
+	if len(report.Logs) != 1 || report.Logs[0].Title == "" {
+		t.Fatalf("logs: %+v", report.Logs)
+	}
+	report.Logs[0].Title = ""
+	if want := (doctorLog{File: "storage/logs/laravel.log", ID: "php/laravel/sqlstate-2002-connection-refused", Line: 1, Count: 1}); report.Logs[0] != want {
+		t.Errorf("logs: %+v, want %+v", report.Logs[0], want)
+	}
+}
+
+// Of a big log, only the end is read. Then the numbers of the lines aren't the ones that
+// an editor shows, so they are left out.
+func TestDoctorJSONBigLog(t *testing.T) {
+	folder := t.TempDir()
+	writeIn(t, folder, "app.log", strings.Repeat("all good, "+strings.Repeat("x", 990)+"\n", explain.MaxTail/1000+100)+
+		"SQLSTATE[HY000] [2002] Connection refused\n")
+	_, out, errOut := doctorApp(t, "v0.6.0", folder, "--json", "--offline")
+	var report struct{ Logs []map[string]any }
+	if err := json.Unmarshal([]byte(out), &report); err != nil || len(report.Logs) != 1 {
+		t.Fatalf("%v %s\n%s", err, errOut, out)
+	}
+	if line, ok := report.Logs[0]["line"]; ok {
+		t.Errorf("line %v of a log that wasn't read from the start", line)
 	}
 }
 

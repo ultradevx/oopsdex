@@ -50,7 +50,7 @@ function checkArgs(folder, exclude) {
   }
   // The folder always comes from VS Code as a full path. If not, a name that starts
   // with "-" would be read as an option.
-  args.push(folder.startsWith("-") ? "./" + folder : folder);
+  args.push(folderArg(folder));
   return args;
 }
 
@@ -184,6 +184,194 @@ function parseShow(run) {
       fix: str(e.fix), links: strings(e.links),
     },
   };
+}
+
+// AREAS are the lines of oopsdex doctor. Those with online need the internet, so they are
+// only checked when the user asks for it. details are the arguments that show the whole
+// result of a line, in front of the folder.
+const AREAS = {
+  Code: { view: "problems" },
+  Logs: { view: "logs" },
+  Addresses: { details: ["watch"] },
+  Packages: { details: ["packages"], online: true },
+  Versions: { details: ["check", "--online"], online: true },
+  Services: { details: ["scan"], online: true },
+  Oopsdex: { online: true },
+};
+
+// folderArg keeps a folder name from being read as an option.
+function folderArg(folder) {
+  return folder.startsWith("-") ? "./" + folder : folder;
+}
+
+// healthArgs are the arguments for looking at a project from every side.
+function healthArgs(folder, exclude, online) {
+  const args = ["doctor", "--json"];
+  if (!online) {
+    args.push("--offline");
+  }
+  // The same as for check: --exclude=… and the folder.
+  return [...args, ...checkArgs(folder, exclude).slice(2)];
+}
+
+// detailsArgs are the arguments that show everything about one area, or null.
+function detailsArgs(area, folder) {
+  const args = Object.hasOwn(AREAS, area) && AREAS[area].details;
+  return args ? [...args, folderArg(folder)] : null;
+}
+
+// parseHealth reads the output of doctor --json. logs is undefined if the program is too
+// old to list the errors in the logs.
+function parseHealth(run) {
+  if (run.timedOut || run.tooLong || ![0, 1].includes(run.code)) {
+    return result(run, []);
+  }
+  let d;
+  try {
+    d = JSON.parse(run.stdout);
+  } catch {
+    d = undefined;
+  }
+  if (!d || typeof d !== "object" || !Array.isArray(d.areas)) {
+    return { ok: false, message: "Oopsdex didn't print the health of the project. Is it up to date?" };
+  }
+  const areas = d.areas
+    .filter((a) => a && typeof a.area === "string" && a.area)
+    .map((a) => ({
+      area: a.area,
+      status: ["ok", "warning", "problem"].includes(a.status) ? a.status : "skipped",
+      summary: str(a.summary),
+      details: Boolean(str(a.command)) && Boolean(detailsArgs(a.area, "/")),
+    }));
+  const logs = Array.isArray(d.logs)
+    ? d.logs
+      .filter((l) => l && typeof l.file === "string" && fileParts(l.file) && typeof l.title === "string" && l.title)
+      .map((l) => ({
+        file: l.file,
+        id: str(l.id),
+        title: l.title,
+        line: Number.isInteger(l.line) && l.line > 0 ? l.line : 0,
+        count: Number.isInteger(l.count) && l.count > 0 ? l.count : 1,
+      }))
+    : undefined;
+  return { ok: true, health: { project: str(d.project), frameworks: strings(d.frameworks), areas, logs } };
+}
+
+// mergeHealth takes over what the last online check said about the areas that an offline
+// check leaves out, so that a save doesn't clear them. online is when that was.
+function mergeHealth(old, fresh, online, now) {
+  if (online) {
+    return { ...fresh, online: now };
+  }
+  if (!old || !old.online) {
+    return { ...fresh, online: undefined };
+  }
+  const before = new Map(old.areas.map((a) => [a.area, a]));
+  return {
+    ...fresh,
+    online: old.online,
+    areas: fresh.areas.map((a) => (AREAS[a.area]?.online && before.has(a.area) ? before.get(a.area) : a)),
+  };
+}
+
+// healthRows are the rows of "Project health" for one folder.
+function healthRows(health) {
+  const rows = [{
+    kind: "project",
+    label: health.project || "This project",
+    description: health.frameworks.join(", "),
+    tooltip: health.frameworks.length > 0 ? "What Oopsdex found in this project." : "Oopsdex knows no framework in this project.",
+  }];
+  for (const a of health.areas) {
+    const online = Boolean(AREAS[a.area]?.online);
+    if (online && !health.online) {
+      continue; // one row below stands for all of them
+    }
+    rows.push({
+      kind: "area",
+      area: a.area,
+      status: a.status,
+      label: a.area,
+      // A view below lists what comes after the number.
+      description: AREAS[a.area]?.view ? a.summary.replace(/^(\d+ [^:]*?)(:| in ).*$/s, "$1") : a.summary,
+      tooltip: a.summary + (online ? `\nChecked online at ${time(health.online)}.` : ""),
+      details: a.details,
+      view: AREAS[a.area]?.view || "",
+    });
+  }
+  if (!health.online) {
+    rows.push({
+      kind: "online",
+      label: "Check online",
+      description: "packages, versions and services",
+      tooltip: "These need the internet, so Oopsdex only checks them when you ask for it.",
+    });
+  }
+  return rows;
+}
+
+// shortPlace splits a file into its name and its folder, for a row.
+function shortPlace(file) {
+  const dir = path.posix.dirname(file);
+  return { name: path.posix.basename(file), dir: dir === "." ? "" : dir };
+}
+
+// problemGroups puts the problems of all folders together by check, in the order they come.
+// Each place keeps its problem and what the caller added to it, like the folder.
+function problemGroups(problems) {
+  const groups = new Map();
+  for (const p of problems) {
+    const key = p.id || p.title;
+    if (!groups.has(key)) {
+      groups.set(key, { id: p.id, label: p.title, places: [] });
+    }
+    const { name, dir } = shortPlace(p.file);
+    groups.get(key).places.push({
+      problem: p,
+      label: name,
+      description: `line ${p.line}` + (dir ? `, ${dir}` : ""),
+      tooltip: `${p.file}:${p.line}\n${p.text}`.trim(),
+      canFix: Boolean(p.autofix),
+    });
+  }
+  return [...groups.values()].map((g) => ({ ...g, description: g.places.length > 1 ? String(g.places.length) : "" }));
+}
+
+// logGroups puts the known errors of the logs together by file.
+function logGroups(logs) {
+  const files = new Map();
+  for (const l of logs) {
+    const key = JSON.stringify([l.folder ? String(l.folder) : "", l.file]);
+    if (!files.has(key)) {
+      const { name, dir } = shortPlace(l.file);
+      files.set(key, { label: name, description: dir, tooltip: l.file, errors: [] });
+    }
+    const often = l.count > 1 ? `${l.count} times` : "";
+    const where = l.line ? `${l.count > 1 ? "last in " : ""}line ${l.line}` : "";
+    files.get(key).errors.push({ log: l, label: l.title, description: [often, where].filter(Boolean).join(", "), tooltip: l.title });
+  }
+  return [...files.values()];
+}
+
+// certainFixes are the problems that "Fix all" changes: the ones with a certain fix, at most
+// one for each line. Another one on the same line comes with the next check.
+function certainFixes(problems) {
+  const seen = new Set();
+  return problems.filter((p) => {
+    const key = p.autofix && JSON.stringify([p.folder ? String(p.folder) : "", p.file, p.autofix.line]);
+    if (!key || seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
+// redactSummary is what redact says at the end, without the name of the program.
+function redactSummary(stderr) {
+  const last = String(stderr).trim().split(/\r?\n/).filter(Boolean).pop() || "";
+  const text = last.replace(/^oopsdex:\s*/, "").trim();
+  return text ? "Oopsdex " + text : "";
 }
 
 function str(v) {
@@ -629,24 +817,33 @@ module.exports = {
   WEBSITE,
   allowedDownload,
   autofixEdit,
+  certainFixes,
   checkArgs,
   commandsIn,
   commentStyle,
+  detailsArgs,
   diagnosticMessage,
   entryMarkdown,
   explainArgs,
   explanation,
   fileParts,
   findProgram,
+  healthArgs,
+  healthRows,
   hoverMarkdown,
   ignoreEdit,
   inlineText,
+  logGroups,
+  mergeHealth,
   pageLink,
   parseCheck,
   parseChecksums,
   parseExplain,
+  parseHealth,
   parseShow,
+  problemGroups,
   programName,
+  redactSummary,
   releaseName,
   releaseUrl,
   searchLink,

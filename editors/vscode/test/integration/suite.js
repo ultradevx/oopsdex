@@ -35,7 +35,56 @@ function hoverText(hovers) {
   return hovers.flatMap((h) => h.contents).map((c) => (typeof c === "string" ? c : c.value)).join("\n");
 }
 
+// find returns the row with this label in the view on the left, also below other rows.
+function find(rows, label) {
+  for (const r of rows) {
+    const found = r.label === label ? r : find(r.children, label);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
 const tests = [
+  ["the view on the left shows the health, the problems and the errors in the logs", async () => {
+    const [folder] = vscode.workspace.workspaceFolders;
+    const ext = await api();
+    await vscode.commands.executeCommand("oopsdex.health.focus"); // before that, nobody needs oopsdex doctor
+    let view = await waitFor("the health and the problems", () => {
+      const s = ext.sidebar();
+      return s.health.length > 0 && s.problems.length > 0 && s;
+    });
+    assert.equal(find(view.health, "Code").description, "1 possible security problem");
+    assert.equal(find(view.health, "Code").command, "oopsdex.problems.focus");
+    assert.equal(find(view.health, "Logs").description, "1 known error");
+    assert.equal(find(view.health, "Check online").command, "oopsdex.checkOnline", "nothing asks the internet by itself");
+    assert.equal(find(view.health, "Packages"), undefined);
+    assert.equal(view.badge, 1);
+
+    // A click on a problem opens its line.
+    const place = find(view.problems, "app.py");
+    assert.equal(place.description, "line 4");
+    assert.equal(place.context, "place", "no Fix it without a certain fix");
+    await vscode.commands.executeCommand(place.command, place.row);
+    const editor = await waitFor("app.py", () => vscode.window.activeTextEditor?.document.fileName.endsWith("app.py") && vscode.window.activeTextEditor);
+    assert.equal(editor.selection.active.line, 3);
+
+    // A click on an error opens the log at its line, and the fix beside it.
+    const error = find(view.logs, "Laravel can't reach the database server");
+    assert.equal(error.description, "line 2");
+    const md = await vscode.commands.executeCommand(error.command, error.row);
+    assert.match(md, /^# Laravel can't reach the database server/);
+    const log = vscode.window.visibleTextEditors.find((e) => e.document.fileName.endsWith("laravel.log"));
+    assert.ok(log, "the log is open");
+    assert.equal(log.selection.active.line, 1);
+
+    // The details of an area are what the program prints.
+    const text = await vscode.commands.executeCommand("oopsdex.showDetails", { data: { area: "Addresses", folder: { uri: folder.uri } } });
+    assert.match(text, /outside address/);
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  }],
+
   ["shows the problem in app.py, and the quick fix marks the line", async () => {
     const [folder] = vscode.workspace.workspaceFolders;
     const uri = vscode.Uri.joinPath(folder.uri, "app.py");
@@ -61,7 +110,7 @@ const tests = [
     const ext = await api();
     assert.deepEqual(ext.inlineMessages(uri), ["⚠ Text is run as Python code"]);
     await waitFor("the status bar", () => ext.status().text === "$(shield) Oopsdex: 1 problem");
-    assert.equal(ext.status().command.command, "workbench.actions.view.problems");
+    assert.equal(ext.status().command.command, "oopsdex.problems.focus");
     assert.match(ext.status().tooltip, /Last checked at \d\d:\d\d\./);
 
     const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, problem.range);
@@ -120,6 +169,29 @@ const tests = [
     await vscode.commands.executeCommand("workbench.action.files.revert");
     assert.equal(await vscode.commands.executeCommand("oopsdex.check"), 0);
     assert.deepEqual(ext.inlineMessages(uri), []);
+  }],
+
+  ["Fix all changes the certain ones, and only those", async () => {
+    const [folder] = vscode.workspace.workspaceFolders;
+    const uri = vscode.Uri.joinPath(folder.uri, "fixit.py");
+    const ext = await api();
+    ext.showCheck(folder.uri, fs.readFileSync(path.join(__dirname, "..", "fixtures", "check-autofix.json"), "utf8"));
+    assert.equal(find(ext.sidebar().problems, "fixit.py").context, "place fix");
+    assert.equal(await ext.fixAll(), 1);
+    const doc = await vscode.workspace.openTextDocument(uri);
+    assert.equal(doc.lineAt(2).text, "result = ast.literal_eval(text)");
+    await doc.save();
+    await waitFor("the problem to go away", () => ext.sidebar().problems.length === 0 && ext.sidebar().badge === undefined);
+    assert.equal(await ext.fixAll(), 0);
+  }],
+
+  ["hides the secrets of a log in a copy", async () => {
+    const ext = await api();
+    const text = await ext.redact({ input: "DB_PASSWORD=Winter2024 for ana.lopez@gmail.com\n" });
+    assert.equal(text, "DB_PASSWORD=[hidden] for [email-1]\n");
+    assert.equal(vscode.window.activeTextEditor.document.getText(), text);
+    assert.equal(vscode.window.activeTextEditor.document.isUntitled, true);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   }],
 
   ["explains a known error", async () => {

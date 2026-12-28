@@ -30,6 +30,16 @@ type doctorLine struct {
 	Command string `json:"command,omitempty"`
 }
 
+// A doctorLog is one known error in a log, for --json. A program like the VS Code extension
+// can list all of them with it, and open the log at the line.
+type doctorLog struct {
+	File  string `json:"file"` // relative to the project, with "/"
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Line  int    `json:"line,omitempty"` // the last one with this error, or 0 if only the end of a big log was read
+	Count int    `json:"count"`
+}
+
 const (
 	statusOK      = "ok"
 	statusWarning = "warning"
@@ -76,9 +86,10 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	logLine, logs := doctorLogs(folder, exclude, d.entries)
 	lines := []doctorLine{
 		doctorCode(folder, exclude, d.checks, in),
-		doctorLogs(folder, exclude, d.entries),
+		logLine,
 		doctorAddresses(folder, d.services, in),
 	}
 	online := []func() doctorLine{
@@ -114,7 +125,7 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 		enc := json.NewEncoder(stdout)
 		enc.SetEscapeHTML(false)
 		enc.SetIndent("", "  ")
-		return code, enc.Encode(map[string]any{"project": title, "frameworks": nonNil(frameworks), "areas": lines})
+		return code, enc.Encode(map[string]any{"project": title, "frameworks": nonNil(frameworks), "areas": lines, "logs": logs})
 	}
 	if len(frameworks) > 0 {
 		title += ": " + strings.Join(frameworks, ", ")
@@ -145,21 +156,21 @@ func doctorCode(folder string, exclude project.Exclude, checks []handbook.Check,
 		line.Status = statusProblem
 		line.Summary = fmt.Sprintf("%s: %s", plural(places, "possible security problem"), report.Findings[0].Check.Title)
 		if len(report.Findings) > 1 {
-			line.Summary += fmt.Sprintf(", and %d more kinds", len(report.Findings)-1)
+			line.Summary += ", and " + plural(len(report.Findings)-1, "more kind")
 		}
 	}
 	return line
 }
 
-func doctorLogs(folder string, exclude project.Exclude, entries []handbook.Entry) doctorLine {
-	line := doctorLine{Area: "Logs"}
+func doctorLogs(folder string, exclude project.Exclude, entries []handbook.Entry) (doctorLine, []doctorLog) {
+	line, found := doctorLine{Area: "Logs"}, []doctorLog{}
 	report, err := explain.Project(folder, exclude, entries)
 	if err != nil {
-		return failedLine(line, err)
+		return failedLine(line, err), found
 	}
 	if len(report.Logs) == 0 {
 		line.Status, line.Summary = statusSkipped, "found no logs in the project"
-		return line
+		return line, found
 	}
 	var withErrors []explain.ProjectLog
 	known := map[string]bool{}
@@ -168,12 +179,17 @@ func doctorLogs(folder string, exclude project.Exclude, entries []handbook.Entry
 			withErrors = append(withErrors, l)
 			for _, f := range l.Report.Findings {
 				known[f.Entry.ID] = true
+				one := doctorLog{File: l.File, ID: f.Entry.ID, Title: f.Entry.Title, Line: f.LastLine, Count: f.Count}
+				if l.Cut {
+					one.Line = 0
+				}
+				found = append(found, one)
 			}
 		}
 	}
 	if len(withErrors) == 0 {
 		line.Status, line.Summary = statusOK, "no known errors in "+plural(len(report.Logs), "log")
-		return line
+		return line, found
 	}
 	// Errors in a log can be old, so they are a warning: the command says when each happened.
 	newest := withErrors[0] // the logs come newest first
@@ -183,7 +199,7 @@ func doctorLogs(folder string, exclude project.Exclude, entries []handbook.Entry
 		line.Summary = fmt.Sprintf("%s in %s, the newest is %s", plural(len(known), "known error"), plural(len(withErrors), "log"), newest.File)
 	}
 	line.Command = "oopsdex explain " + quoteArg(filepath.Join(folder, filepath.FromSlash(newest.File)))
-	return line
+	return line, found
 }
 
 func doctorAddresses(folder string, services []handbook.Service, in string) doctorLine {

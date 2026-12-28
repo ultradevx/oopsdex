@@ -10,6 +10,7 @@ const https = require("node:https");
 const os = require("node:os");
 const path = require("node:path");
 const oopsdex = require("./oopsdex");
+const { Sidebar } = require("./sidebar");
 
 const SOURCE = "Oopsdex";
 const DELAY = 500; // ms after the last save, so that "Save all" starts one check
@@ -29,7 +30,8 @@ let toldMissing = false; // the message about a missing program comes once per s
 let missingNow = false;
 let lastError = "";
 let lastChecked;
-let explanationText = "";
+let sidebar;
+const texts = new Map(); // what the read-only documents of this extension say, by path
 let installing;
 let lastFound; // what findProgram found the last time, for the Getting Started page
 const explanationChanged = new vscode.EventEmitter();
@@ -40,6 +42,10 @@ const explanationChanged = new vscode.EventEmitter();
 const owned = new Map();
 const details = new Map();
 const counts = new Map();
+const results = new Map(); // folder → its problems, for the view on the left
+const healths = new Map(); // folder → what oopsdex doctor said, for the view on the left
+const stale = new Set(); // folders that were checked again after that
+const looking = new Map(); // folder → its running oopsdex doctor, so that only one runs at a time
 const pending = new Map(); // folders that wait for a check
 let running = false;
 let timer;
@@ -58,7 +64,10 @@ function activate(ctx) {
     },
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
   });
+  sidebar = new Sidebar(sidebarFolders, () => looking.size > 0);
   context.subscriptions.push(
+    sidebar,
+    sidebar.onNeedsHealth(lookAtAll),
     diagnostics,
     output,
     status,
@@ -66,7 +75,7 @@ function activate(ctx) {
     explanationChanged,
     vscode.workspace.registerTextDocumentContentProvider("oopsdex", {
       onDidChange: explanationChanged.event,
-      provideTextDocumentContent: () => explanationText,
+      provideTextDocumentContent: (uri) => texts.get(uri.path) || "",
     }),
     vscode.commands.registerCommand("oopsdex.explain", explainCommand),
     vscode.commands.registerCommand("oopsdex.explainTerminal", explainTerminalCommand),
@@ -75,6 +84,15 @@ function activate(ctx) {
     vscode.commands.registerCommand("oopsdex.install", () => installCommand(false)),
     vscode.commands.registerCommand("oopsdex.update", () => installCommand(true)),
     vscode.commands.registerCommand("oopsdex.openSample", sampleCommand),
+    vscode.commands.registerCommand("oopsdex.refresh", refreshCommand),
+    vscode.commands.registerCommand("oopsdex.checkOnline", checkOnlineCommand),
+    vscode.commands.registerCommand("oopsdex.showDetails", (row) => showDetails(row?.data)),
+    vscode.commands.registerCommand("oopsdex.openPlace", (row) => openLine(row?.item?.resourceUri, row?.data?.line)),
+    vscode.commands.registerCommand("oopsdex.openLog", openLogCommand),
+    vscode.commands.registerCommand("oopsdex.showRowEntry", (row) => showEntryCommand(row?.data?.id)),
+    vscode.commands.registerCommand("oopsdex.fixRow", (row) => row?.data?.problem && fix([row.data.problem])),
+    vscode.commands.registerCommand("oopsdex.fixAll", () => fixAllCommand(true)),
+    vscode.commands.registerCommand("oopsdex.redact", redactCommand),
     vscode.languages.registerCodeActionsProvider({ scheme: "file" }, { provideCodeActions }, {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],
     }),
@@ -123,6 +141,10 @@ function activate(ctx) {
       },
       inlineMessages: (uri) => inlineFor(uri).map((d) => d.renderOptions.after.contentText),
       status: () => ({ text: status.text, tooltip: status.tooltip, command: status.command }),
+      sidebar: () => sidebar.snapshot(),
+      lookAt: (online) => Promise.all(localFolders().map((f) => lookAt(f, { online, manual: true }))),
+      fixAll: () => fixAllCommand(false),
+      redact: redactText,
     };
   }
   return undefined;
@@ -201,6 +223,10 @@ async function checkFolder(folder, manual) {
     return undefined;
   }
   missingNow = false;
+  stale.add(folder.uri.toString());
+  if (sidebar.needsHealth) {
+    lookAt(folder, {});
+  }
   const result = oopsdex.parseCheck(run);
   if (!result.ok) {
     report(`Oopsdex couldn't check ${folder.name}: ${result.message}`, manual);
@@ -250,8 +276,235 @@ function show(folder, problems) {
   }
   owned.set(key, new Set(byFile.keys()));
   counts.set(key, count);
+  results.set(key, problems.filter((p) => oopsdex.fileParts(p.file)));
   decorate();
   updateStatus();
+}
+
+// localFolders are the open folders that Oopsdex can read.
+function localFolders() {
+  return (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === "file");
+}
+
+// sidebarFolders is what the view on the left shows.
+function sidebarFolders() {
+  return localFolders().map((f) => {
+    const key = f.uri.toString();
+    return { key, name: f.name, uri: f.uri, problems: results.get(key), health: healths.get(key) };
+  });
+}
+
+// lookAtAll runs oopsdex doctor for the folders where the view on the left shows nothing or
+// something old. It is called when somebody opens the view: before that, nobody needs it.
+function lookAtAll() {
+  for (const folder of localFolders()) {
+    const key = folder.uri.toString();
+    if (automatic(folder) && (stale.has(key) || !healths.has(key))) {
+      lookAt(folder, {});
+    }
+  }
+}
+
+// lookAt runs oopsdex doctor for one folder and shows the result on the left. Only online
+// asks the internet, and only a click starts that.
+function lookAt(folder, { online = false, manual = false }) {
+  const key = folder.uri.toString();
+  const next = (looking.get(key) || Promise.resolve())
+    .then(() => {
+      // The run before this one may have seen everything already.
+      if (online || manual || stale.has(key) || !healths.has(key)) {
+        return askDoctor(folder, online, manual);
+      }
+      return undefined;
+    })
+    .catch((err) => report(`Oopsdex couldn't look at ${folder.name}: ${err.message}`, manual))
+    .finally(() => {
+      if (looking.get(key) === next) {
+        looking.delete(key);
+      }
+      sidebar.update();
+    });
+  looking.set(key, next);
+  sidebar.update();
+  return next;
+}
+
+async function askDoctor(folder, online, manual) {
+  const program = findProgram();
+  if (!program) {
+    return;
+  }
+  const key = folder.uri.toString();
+  stale.delete(key);
+  const exclude = vscode.workspace.getConfiguration("oopsdex", folder.uri).get("exclude", []);
+  const run = await start(program, oopsdex.healthArgs(folder.uri.fsPath, Array.isArray(exclude) ? exclude : [], online),
+    { timeout: CHECK_TIMEOUT });
+  if (run.missing || !localFolders().some((f) => f.uri.toString() === key)) {
+    return;
+  }
+  const result = oopsdex.parseHealth(run);
+  if (!result.ok) {
+    report(`Oopsdex couldn't look at ${folder.name}: ${result.message}`, manual);
+    return;
+  }
+  healths.set(key, oopsdex.mergeHealth(healths.get(key), result.health, online, new Date()));
+}
+
+// refreshCommand is the button on the left: it checks everything again, without a message.
+async function refreshCommand() {
+  await Promise.all(localFolders().flatMap((f) => [schedule(f, 0, true), sidebar.needsHealth && lookAt(f, { manual: true })]));
+}
+
+// checkOnlineCommand also checks what needs the internet. The first time, it says what is
+// sent, because the names of the packages leave the computer.
+async function checkOnlineCommand() {
+  const KEY = "oopsdex.onlineIsFine";
+  if (!context.globalState.get(KEY)) {
+    const choice = await vscode.window.showInformationMessage("Check online?", {
+      modal: true,
+      detail: "Oopsdex sends the names and versions of your packages to OSV.dev, which knows their security " +
+        "problems. It also reads the security news and the newest version of Oopsdex, and the status pages of the " +
+        "services that the project uses. Your code stays on this computer.",
+    }, "Check online");
+    if (!choice) {
+      return;
+    }
+    await context.globalState.update(KEY, true);
+  }
+  await vscode.window.withProgress({ location: { viewId: "oopsdex.health" } }, () =>
+    Promise.all(localFolders().map((f) => lookAt(f, { online: true, manual: true }))));
+}
+
+// showDetails opens what oopsdex says about one area, like the packages, as a text.
+async function showDetails(data) {
+  const args = data?.folder && oopsdex.detailsArgs(data.area, data.folder.uri.fsPath);
+  const program = args && findProgram();
+  if (!program) {
+    return undefined;
+  }
+  const run = await vscode.window.withProgress({ location: { viewId: "oopsdex.health" } }, () =>
+    start(program, args, { timeout: CHECK_TIMEOUT }));
+  if (run.missing || !run.stdout.trim()) {
+    report(`Oopsdex couldn't show the details: ${run.stderr.trim() || "it printed nothing"}`, true);
+    return undefined;
+  }
+  const uri = vscode.Uri.from({ scheme: "oopsdex", path: `/${data.area}.txt` });
+  texts.set(uri.path, run.stdout);
+  explanationChanged.fire(uri);
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), { preview: true });
+  return run.stdout;
+}
+
+// openLine opens a file at a line (from 1), or at its start. vscode.open also opens a log
+// that is too big for extensions.
+async function openLine(uri, line) {
+  if (!uri) {
+    return;
+  }
+  const at = new vscode.Position(Math.max(0, (line || 1) - 1), 0);
+  await vscode.commands.executeCommand("vscode.open", uri, { selection: new vscode.Range(at, at), preview: true });
+}
+
+// openLogCommand opens the log at the error, and the cause and the fix beside it.
+async function openLogCommand(row) {
+  await openLine(row?.data?.uri, row?.data?.line);
+  return showEntryCommand(row?.data?.id);
+}
+
+// fixAllCommand makes every certain fix of the project, after asking.
+async function fixAllCommand(ask) {
+  const all = oopsdex.certainFixes(sidebarFolders().flatMap((f) => (f.problems || []).map((p) => ({ ...p, folder: f.key }))));
+  if (all.length === 0) {
+    vscode.window.showInformationMessage("Oopsdex has no certain fix for the problems in this project. " +
+      "\"Show the full fix\" says what to do.");
+    return 0;
+  }
+  const lines = all.length === 1 ? "1 line" : `${all.length} lines`;
+  if (ask) {
+    const list = all.slice(0, 10).map((p) => `${p.file}, line ${p.line}: ${p.autofix.title}`);
+    if (all.length > list.length) {
+      list.push(`and ${all.length - list.length} more`);
+    }
+    const choice = await vscode.window.showWarningMessage(`Fix ${lines}?`, { modal: true, detail: list.join("\n") }, `Fix ${lines}`);
+    if (!choice) {
+      return 0;
+    }
+  }
+  return fix(all);
+}
+
+// fix changes the lines of these problems, if each line is still the one that was checked.
+// VS Code saves the files if the user's settings say so (files.refactoring.autoSave).
+async function fix(problems) {
+  const edit = new vscode.WorkspaceEdit();
+  let fixed = 0;
+  for (const p of problems) {
+    const uri = vscode.Uri.joinPath(vscode.Uri.parse(p.folder), ...oopsdex.fileParts(p.file));
+    let doc;
+    try {
+      doc = await vscode.workspace.openTextDocument(uri);
+    } catch {
+      continue; // the file is gone since the last check
+    }
+    const current = p.autofix && p.autofix.line <= doc.lineCount ? doc.lineAt(p.autofix.line - 1) : undefined;
+    const change = oopsdex.autofixEdit(p.autofix, current?.text);
+    if (change && !change.stale) {
+      edit.replace(uri, current.range, change.text);
+      fixed++;
+    }
+  }
+  if (fixed > 0 && !(await vscode.workspace.applyEdit(edit, { isRefactoring: true }))) {
+    fixed = 0;
+  }
+  const left = problems.length - fixed;
+  if (left > 0) {
+    vscode.window.showWarningMessage(`Oopsdex didn't change ${left === 1 ? "1 line" : `${left} lines`}: ` +
+      "the code isn't the same as in the last check. Save your files and check again.");
+  }
+  return fixed;
+}
+
+// redactCommand makes a copy of a log without secrets, in a new editor. The log itself
+// never changes.
+async function redactCommand() {
+  // An explanation beside the log can have the focus. Then the log is still the open file.
+  const editor = vscode.window.activeTextEditor ||
+    vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === "file");
+  const open = editor && { label: "$(file) " + (editor.document.fileName.split(/[\\/]/).pop() || "This editor"), description: "the open file" };
+  const file = { label: "$(folder-opened) Choose a file…" };
+  const clipboard = { label: "$(clippy) What you copied", description: "the text in the clipboard" };
+  const choice = await vscode.window.showQuickPick([...(open ? [open] : []), file, clipboard],
+    { title: "Oopsdex: Hide secrets in a log", placeHolder: "Which log? It stays as it is: you get a copy." });
+  if (!choice) {
+    return undefined;
+  }
+  if (choice === file) {
+    const [uri] = await vscode.window.showOpenDialog({ title: "Hide the secrets in this log", openLabel: "Hide secrets" }) || [];
+    return uri && redactText({ file: uri.fsPath });
+  }
+  return redactText({ input: choice === clipboard ? await vscode.env.clipboard.readText() : editor.document.getText() });
+}
+
+async function redactText({ file, input = "" }) {
+  if (!file && !input.trim()) {
+    vscode.window.showInformationMessage("There is no text to hide secrets in.");
+    return undefined;
+  }
+  const program = findProgram();
+  const run = program
+    ? await start(program, ["redact", file || "-"], { input, timeout: CHECK_TIMEOUT })
+    : { missing: true };
+  if (run.missing) {
+    missing(true);
+    return undefined;
+  }
+  if (run.code !== 0) {
+    report(`Oopsdex couldn't hide the secrets: ${run.stderr.trim().replace(/^Error:\s*/, "")}`, true);
+    return undefined;
+  }
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: "log", content: run.stdout }));
+  vscode.window.showInformationMessage(oopsdex.redactSummary(run.stderr) || "Oopsdex found no secrets in it.");
+  return run.stdout;
 }
 
 // linesOf returns the lines of a file as oopsdex read them.
@@ -271,6 +524,9 @@ function forget(folder) {
   }
   owned.delete(key);
   counts.delete(key);
+  results.delete(key);
+  healths.delete(key);
+  stale.delete(key);
   decorate();
   updateStatus();
 }
@@ -342,7 +598,8 @@ function decorate() {
 // updateStatus shows the number of problems in the status bar, or the spinner during a
 // check. Without a folder, there is nothing to show.
 function updateStatus() {
-  const folders = (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === "file");
+  const folders = localFolders();
+  sidebar.update();
   let count = 0;
   for (const [key, n] of counts) {
     if (folders.some((f) => f.uri.toString() === key)) {
@@ -354,7 +611,7 @@ function updateStatus() {
   status.tooltip = s.tooltip;
   status.command = {
     install: { command: "oopsdex.install", title: "Install Oopsdex" },
-    problems: { command: "workbench.actions.view.problems", title: "Show the problems" },
+    problems: { command: "oopsdex.problems.focus", title: "Show the problems" },
     check: { command: "oopsdex.check", title: "Check the project" },
     none: undefined,
   }[s.click];
@@ -431,7 +688,7 @@ function provideCodeActions(doc, range, context) {
 // checkCommand checks every folder now, also in a folder that isn't trusted, because the
 // user asked for it. It returns how many problems it found, for the tests.
 async function checkCommand() {
-  const folders = (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === "file");
+  const folders = localFolders();
   if (folders.length === 0) {
     vscode.window.showInformationMessage("Open a folder first. Oopsdex checks the code of a project.");
     return undefined;
@@ -536,7 +793,7 @@ async function showEntryCommand(id) {
 }
 
 async function showMarkdown(md) {
-  explanationText = md;
+  texts.set(EXPLANATION.path, md);
   explanationChanged.fire(EXPLANATION);
   try {
     await vscode.commands.executeCommand("markdown.showPreviewToSide", EXPLANATION);

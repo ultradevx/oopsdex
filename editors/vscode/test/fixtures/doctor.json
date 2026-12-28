@@ -1,0 +1,55 @@
+{
+  "areas": [
+    {
+      "area": "Code",
+      "status": "problem",
+      "summary": "1 possible security problem: A variable is put directly into an SQL query",
+      "command": "oopsdex check examples/project"
+    },
+    {
+      "area": "Logs",
+      "status": "warning",
+      "summary": "1 known error in storage/logs/laravel.log",
+      "command": "oopsdex explain examples/project/storage/logs/laravel.log"
+    },
+    {
+      "area": "Addresses",
+      "status": "ok",
+      "summary": "1 outside address, none to look at"
+    },
+    {
+      "area": "Packages",
+      "status": "skipped",
+      "summary": "needs the internet, left out because of --offline"
+    },
+    {
+      "area": "Versions",
+      "status": "skipped",
+      "summary": "needs the internet, left out because of --offline"
+    },
+    {
+      "area": "Services",
+      "status": "skipped",
+      "summary": "needs the internet, left out because of --offline"
+    },
+    {
+      "area": "Oopsdex",
+      "status": "skipped",
+      "summary": "needs the internet, left out because of --offline"
+    }
+  ],
+  "frameworks": [
+    "Laravel",
+    "PHP"
+  ],
+  "logs": [
+    {
+      "file": "storage/logs/laravel.log",
+      "id": "php/laravel/sqlstate-2002-connection-refused",
+      "title": "Laravel can't reach the database server",
+      "line": 2,
+      "count": 1
+    }
+  ],
+  "project": "project"
+}

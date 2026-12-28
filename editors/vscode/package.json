@@ -83,6 +83,124 @@
         "command": "oopsdex.openSample",
         "title": "Open a sample with a problem",
         "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.redact",
+        "title": "Hide secrets in a log",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.fixAll",
+        "title": "Fix all certain problems",
+        "category": "Oopsdex",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "oopsdex.checkOnline",
+        "title": "Check packages and versions online",
+        "category": "Oopsdex",
+        "icon": "$(cloud)"
+      },
+      {
+        "command": "oopsdex.refresh",
+        "title": "Check again",
+        "category": "Oopsdex",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "oopsdex.showRowEntry",
+        "title": "Show the full fix",
+        "category": "Oopsdex",
+        "icon": "$(book)"
+      },
+      {
+        "command": "oopsdex.fixRow",
+        "title": "Fix it",
+        "category": "Oopsdex",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "oopsdex.openPlace",
+        "title": "Open the line",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.openLog",
+        "title": "Open the log at the error",
+        "category": "Oopsdex"
+      },
+      {
+        "command": "oopsdex.showDetails",
+        "title": "Show the details",
+        "category": "Oopsdex"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "oopsdex",
+          "title": "Oopsdex",
+          "icon": "images/sidebar.svg"
+        }
+      ]
+    },
+    "views": {
+      "oopsdex": [
+        {
+          "id": "oopsdex.health",
+          "name": "Project health",
+          "icon": "images/sidebar.svg"
+        },
+        {
+          "id": "oopsdex.problems",
+          "name": "Problems",
+          "when": "oopsdex.found",
+          "icon": "images/sidebar.svg"
+        },
+        {
+          "id": "oopsdex.logs",
+          "name": "Errors in logs",
+          "when": "oopsdex.found",
+          "icon": "images/sidebar.svg"
+        },
+        {
+          "id": "oopsdex.tools",
+          "name": "Tools",
+          "when": "oopsdex.found",
+          "icon": "images/sidebar.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "oopsdex.health",
+        "when": "!oopsdex.found",
+        "contents": "Oopsdex finds possible security problems in your code, and explains the errors in your logs.\n\nIt needs the program oopsdex. It runs on this computer and never sends your code anywhere.\n[Install it for me](command:oopsdex.install)\nOr [install it yourself](https://oopsdex.ultradevx.dev/install/)."
+      },
+      {
+        "view": "oopsdex.health",
+        "when": "oopsdex.found && workspaceFolderCount == 0",
+        "contents": "Open a project, and Oopsdex looks at its code and its logs.\n[Open a folder](command:vscode.openFolder)\n[Open a sample with a problem](command:oopsdex.openSample)"
+      },
+      {
+        "view": "oopsdex.health",
+        "when": "oopsdex.found && workspaceFolderCount != 0 && !oopsdex.busy",
+        "contents": "This project isn't checked yet.\n[Check the project](command:oopsdex.refresh)"
+      },
+      {
+        "view": "oopsdex.problems",
+        "when": "oopsdex.checked",
+        "contents": "No known problems found.\n\nThat doesn't prove the code is secure: Oopsdex only finds the patterns in its handbook."
+      },
+      {
+        "view": "oopsdex.logs",
+        "when": "oopsdex.logs == read",
+        "contents": "No known errors in the logs of this project."
+      },
+      {
+        "view": "oopsdex.logs",
+        "when": "oopsdex.logs == old",
+        "contents": "Your copy of the program is too old to list the errors in the logs.\n[Update the program](command:oopsdex.update)"
       }
     ],
     "menus": {
@@ -108,6 +226,69 @@
         {
           "command": "oopsdex.showEntry",
           "when": "false"
+        },
+        {
+          "command": "oopsdex.refresh",
+          "when": "false"
+        },
+        {
+          "command": "oopsdex.showRowEntry",
+          "when": "false"
+        },
+        {
+          "command": "oopsdex.fixRow",
+          "when": "false"
+        },
+        {
+          "command": "oopsdex.openPlace",
+          "when": "false"
+        },
+        {
+          "command": "oopsdex.openLog",
+          "when": "false"
+        },
+        {
+          "command": "oopsdex.showDetails",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "oopsdex.checkOnline",
+          "when": "view == oopsdex.health && oopsdex.found && workspaceFolderCount != 0",
+          "group": "navigation@1"
+        },
+        {
+          "command": "oopsdex.refresh",
+          "when": "view == oopsdex.health && oopsdex.found && workspaceFolderCount != 0",
+          "group": "navigation@2"
+        },
+        {
+          "command": "oopsdex.fixAll",
+          "when": "view == oopsdex.problems && oopsdex.canFix",
+          "group": "navigation@1"
+        },
+        {
+          "command": "oopsdex.refresh",
+          "when": "view == oopsdex.problems && workspaceFolderCount != 0",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "oopsdex.fixRow",
+          "when": "view == oopsdex.problems && viewItem == 'place fix'",
+          "group": "inline@1"
+        },
+        {
+          "command": "oopsdex.showRowEntry",
+          "when": "view == oopsdex.problems && viewItem =~ /^(check|place)/",
+          "group": "inline@2"
+        },
+        {
+          "command": "oopsdex.showRowEntry",
+          "when": "view == oopsdex.logs && viewItem == log",
+          "group": "inline@1"
         }
       ]
     },
@@ -164,7 +345,7 @@
           {
             "id": "problem",
             "title": "See a problem in your code",
-            "description": "Oopsdex underlines lines that may be unsafe, and shows the risk and the fix.\n[Open a sample](command:oopsdex.openSample)\n[Check the project](command:oopsdex.check)",
+            "description": "Oopsdex underlines lines that may be unsafe, and shows the risk and the fix. The Oopsdex icon on the left lists all of them.\n[Open the Oopsdex view](command:oopsdex.health.focus)\n[Open a sample](command:oopsdex.openSample)\n[Check the project](command:oopsdex.check)",
             "media": {
               "markdown": "media/problem.md"
             },
