@@ -10,11 +10,14 @@ get the cause and the fix. Point it at your project, and it shows possible
 security problems in the code, known ones in the packages it installs, and the
 outside addresses that it talks to.
 
-> 🚧 **Early stage.** `oopsdex explain`, `run`, `check`, `packages`, `watch` and `dashboard` work, and the
-> handbook is small but growing. [Add an error you have solved](CONTRIBUTING.md#adding-an-error).
+- **[Paste your error](https://oopsdex.ultradevx.dev/)** or **[check your project](https://oopsdex.ultradevx.dev/check/)** on the website, without installing anything. Your code stays on your device.
+- **[Get it for VS Code](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex)**: it underlines possible security problems while you work.
+- **[Install it](#install)** for your terminal.
 
-**[Paste your error](https://oopsdex.ultradevx.dev/)** or **[check your project](https://oopsdex.ultradevx.dev/check/)** on our website, without installing anything. Your code stays on your device.
-**[Join us on Discord](https://discord.gg/KgAMnmDbje)** to ask questions, share an error or build with us.
+> 🚧 **Oopsdex is young, and your help matters.** It knows about 300 errors and has more than 80
+> security checks, and a lot is still missing.
+> **[Pick a task](https://oopsdex.ultradevx.dev/contribute/)**: many are one small text file, and good
+> for a first pull request. Questions are welcome on [Discord](https://discord.gg/KgAMnmDbje).
 
 <p align="center"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First it explains a pasted database error of Laravel. Then it runs npm run build, which fails, and explains why below the output. Then it watches the log of a running app and explains each new error once. Last, it finds an SQL injection in a small project."></p>
 
@@ -290,8 +293,9 @@ Looked for passwords and keys in 9 other files too.
      …
 ```
 
-There are checks for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, for problems
-like SQL injection, unescaped HTML and system commands built from input.
+There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, Swift and Ruby,
+with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
+injection, unescaped HTML and system commands built from input.
 
 **[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
 anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
@@ -724,8 +728,8 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] `oopsdex run`: runs a command, and explains its errors when it fails
 - [x] `oopsdex redact`: the log without its secrets, to share it
 - [x] `oopsdex doctor`: everything about a project in one view
-- [x] [Errors](https://oopsdex.ultradevx.dev/errors/) for Laravel, PHP, JavaScript, Node, npm, Python, Docker, Git and Go
-- [x] `oopsdex check`: [security checks](https://oopsdex.ultradevx.dev/security/) for Laravel/PHP, Node.js/React, Django/Python, Go and Rust, and passwords and keys in every language
+- [x] [Errors](https://oopsdex.ultradevx.dev/errors/) for more than 20 languages and tools, from Laravel and React to Docker and Git
+- [x] `oopsdex check`: [security checks](https://oopsdex.ultradevx.dev/security/) for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart and more, and passwords and keys in every language
 - [x] `oopsdex check --online`: also versions of languages and databases with [known security problems](https://oopsdex.ultradevx.dev/news/), or without support
 - [x] `oopsdex packages`: known security problems in the packages that a project installs
 - [x] `oopsdex watch`: the outside addresses in your code, and the ones that your app
@@ -742,7 +746,18 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 - [x] [A news page](https://oopsdex.ultradevx.dev/news/) with new versions and security problems, checked every hour
 - [x] [The same security check in the browser](https://oopsdex.ultradevx.dev/check/), also on a phone
 
-**Later:** translations.
+**Planned, and open for you to build**
+
+- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Neovim](https://github.com/ultradevx/oopsdex/issues/668), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
+  [all of them with a language server](https://github.com/ultradevx/oopsdex/issues/1062)
+- Easier to install: [Homebrew](https://github.com/ultradevx/oopsdex/issues/661), [Scoop](https://github.com/ultradevx/oopsdex/issues/662), [winget](https://github.com/ultradevx/oopsdex/issues/663), [npx](https://github.com/ultradevx/oopsdex/issues/664), [Docker](https://github.com/ultradevx/oopsdex/issues/665)
+- [A browser extension](https://github.com/ultradevx/oopsdex/issues/1077) that explains a selected error
+- [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
+- Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
+- [The website in more languages](https://github.com/ultradevx/oopsdex/issues/1081)
+
+[All open tasks](https://oopsdex.ultradevx.dev/contribute/), from small to expert. Write a comment on
+a task before you start, so nobody else works on the same one.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it all fits together.
 Have an opinion on what should come first? Tell us in
