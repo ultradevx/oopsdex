@@ -70,6 +70,8 @@ jobs:
             echo "There is no secret OVSX_PAT, so the extension isn't published to Open VSX."
             exit 0
           fi
+          # The first time, the namespace ultradevx doesn't exist yet. Later this says that it does.
+          npx ovsx create-namespace ultradevx || true
           npx ovsx publish ../../dist/oopsdex.vsix
       - name: Announce it on Discord
         continue-on-error: true # the release is out, even if Discord is down
