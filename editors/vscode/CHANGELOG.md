@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new icon with a transparent background.
 - **An Oopsdex view on the left**, with its own icon: the health of the project, all possible
   problems, the known errors in the logs, and tools. The number on the icon is the number of
   problems.
