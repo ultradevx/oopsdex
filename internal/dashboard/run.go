@@ -83,25 +83,9 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 		return err
 	}
 
-	input, inputErr, stop := make(chan []byte), make(chan error, 1), make(chan struct{})
-	defer close(stop)
-	go func() {
-		for {
-			buf := make([]byte, 256)
-			n, err := t.keys.Read(buf)
-			if n > 0 {
-				select {
-				case input <- buf[:n]:
-				case <-stop:
-					return
-				}
-			}
-			if err != nil {
-				inputErr <- err
-				return
-			}
-		}
-	}()
+	keyboard := listen(t.keys)
+	defer keyboard.stop()
+	keyboard.next()
 
 	columns, rows := t.size()
 	screen := NewScreen(columns, rows, color)
@@ -127,19 +111,22 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 		}
 
 		var pressed []Key
+		typed := false
 		select {
-		case b := <-input:
-			pressed = keys.read(b)
+		case r := <-keyboard.reads:
+			if errors.Is(r.err, io.EOF) {
+				return nil // the window was closed
+			}
+			if r.err != nil {
+				return fmt.Errorf("can't read the keyboard: %w", r.err)
+			}
+			typed = true
+			pressed = keys.read(r.bytes)
 			if keys.waiting() {
 				escTimer.Reset(escWait)
 			}
 		case <-escTimer.C:
 			pressed = keys.giveUp()
-		case err := <-inputErr:
-			if errors.Is(err, io.EOF) {
-				return nil // the window was closed
-			}
-			return fmt.Errorf("can't read the keyboard: %w", err)
 		case <-sizes.C:
 			if c, r := t.size(); c != columns || r != rows {
 				columns, rows = c, r
@@ -173,6 +160,9 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 			case Reload:
 				project = readInBackground(read)
 			}
+		}
+		if typed {
+			keyboard.next()
 		}
 	}
 }

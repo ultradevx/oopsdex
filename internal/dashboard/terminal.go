@@ -111,12 +111,18 @@ func encode(rows []line, color bool) string {
 	var b strings.Builder
 	for i, l := range rows {
 		fmt.Fprintf(&b, "\x1b[%d;1H\x1b[0m\x1b[K", i+1)
-		for _, s := range l {
-			if codes := s.style.codes(color); codes != "" {
-				fmt.Fprintf(&b, "\x1b[%sm%s\x1b[0m", codes, clean(s.text))
-			} else {
-				b.WriteString(clean(s.text))
-			}
+		b.WriteString(l.encode(color))
+	}
+	return b.String()
+}
+
+func (l line) encode(color bool) string {
+	var b strings.Builder
+	for _, s := range l {
+		if codes := s.style.codes(color); codes != "" {
+			fmt.Fprintf(&b, "\x1b[%sm%s\x1b[0m", codes, clean(s.text))
+		} else {
+			b.WriteString(clean(s.text))
 		}
 	}
 	return b.String()

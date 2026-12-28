@@ -316,7 +316,21 @@ shows what they return. The package has three parts:
 
 Log lines and file names come from outside and could contain codes that control the
 terminal. So text is cleaned before it is laid out, and `encode` cleans it once more: it
-is the only function that writes terminal codes.
+is the only function that writes terminal codes for such text.
+
+### The start screen and the colors
+
+The same package has what people see when they only type `oopsdex`:
+
+- `start.go` draws the name, the line for an error and the menu, and `typing.go` reads what
+  is typed or pasted. It only returns what the user chose. `internal/cli/start.go` runs it as
+  a normal command, and shows the screen again after that. Without a terminal, for example in
+  a pipe, it prints the help.
+- `logo.go` is the name as pixels. The eyes look at what the user does.
+- `paint.go` colors the results of the commands. It gets the finished text and only adds
+  colors, so the commands don't know about them. Pipes, files and `NO_COLOR` get no colors.
+- `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
+  would take the first key of the next one.
 
 ### The requests to an app
 

@@ -2,6 +2,8 @@ package dashboard
 
 import (
 	"bytes"
+	"io"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -25,6 +27,12 @@ const (
 	KeyThirdTab
 	KeyReload
 	KeyQuit
+	KeyLeft // this one and those below are only for text
+	KeyRight
+	KeyErase
+	KeyEraseNext
+	KeyEraseWord
+	KeyEraseAll
 )
 
 const esc = 0x1b
@@ -40,6 +48,7 @@ var plainKeys = map[rune]Key{
 var escapeKeys = map[string]Key{
 	"A": KeyUp, "B": KeyDown, "5~": KeyPageUp, "6~": KeyPageDown, "Z": KeyTabBack,
 	"H": KeyHome, "1~": KeyHome, "7~": KeyHome, "F": KeyEnd, "4~": KeyEnd, "8~": KeyEnd,
+	"C": KeyRight, "D": KeyLeft, "3~": KeyEraseNext,
 }
 
 // keyReader turns the bytes that a terminal sends into keys.
@@ -102,3 +111,35 @@ func nextKey(b []byte) (key Key, size int) {
 	}
 	return escapeKeys[string(b[2:2+end+1])], 2 + end + 1
 }
+
+// keyboard reads what the user types, but only when it is asked to. So nothing reads it
+// anymore when a screen closes after a key, and the next one gets everything.
+type keyboard struct {
+	reads chan keyRead
+	asked chan bool
+}
+
+type keyRead struct {
+	bytes []byte
+	err   error
+}
+
+func listen(keys io.Reader) *keyboard {
+	k := &keyboard{reads: make(chan keyRead, 1), asked: make(chan bool, 1)}
+	go func() {
+		buf := make([]byte, 64<<10)
+		for range k.asked {
+			n, err := keys.Read(buf)
+			if n > 0 {
+				err = nil // it comes again with the next read
+			}
+			k.reads <- keyRead{slices.Clone(buf[:n]), err}
+		}
+	}()
+	return k
+}
+
+// next asks for the next key. It must only be called when the last one arrived.
+func (k *keyboard) next() { k.asked <- true }
+
+func (k *keyboard) stop() { close(k.asked) }

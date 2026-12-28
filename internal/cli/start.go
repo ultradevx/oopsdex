@@ -1,0 +1,113 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/ultradevx/oopsdex/internal/dashboard"
+	"github.com/ultradevx/oopsdex/internal/explain"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
+)
+
+var startMenu = []dashboard.MenuItem{
+	{Title: "Check my code", Args: []string{"check"}, About: "Finds possible security problems and passwords in this folder, offline"},
+	{Title: "Look at the whole project", Args: []string{"doctor"}, About: "Code, logs, packages, versions and services in a few lines. Uses the internet"},
+	{Title: "Check my packages", Args: []string{"packages"}, About: "Asks OSV.dev about known problems. Sends only names and versions of packages"},
+	{Title: "Open the dashboard", Args: []string{"dashboard"}, About: "Errors and security problems of this folder in one screen"},
+	{Title: "See all commands", Args: []string{"help"}, About: "Everything that Oopsdex can do, with examples"},
+}
+
+// start shows the start screen again and again, until the user leaves it. Without a
+// terminal, for example in a pipe, it prints the help.
+func (a App) start() int {
+	folder, err := os.Getwd()
+	if err != nil {
+		folder = "."
+	}
+	screen := &dashboard.Start{Version: a.Program.Version, Folder: filepath.Base(folder), Menu: startMenu}
+	if _, err := os.Stat(filepath.Join(folder, ".git")); err == nil {
+		// Only in a project: somebody's home folder can have a million files.
+		screen.Uses = func() string {
+			found, _ := project.Frameworks(folder, nil)
+			return strings.Join(found, ", ")
+		}
+	}
+	for {
+		choice, err := screen.Ask(a.Stdin, a.Stdout)
+		if errors.Is(err, dashboard.ErrNoTerminal) {
+			return a.Run([]string{"help"})
+		}
+		if err != nil {
+			fmt.Fprintln(a.Stderr, "Error:", err)
+			return exitFailure
+		}
+		args, text := choice.Args, choice.Text
+		if len(args) == 0 && text == "" {
+			return exitOK
+		}
+		if len(args) == 0 {
+			if args = typedCommand(text); len(args) == 1 && args[0] == "exit" {
+				return exitOK
+			}
+		}
+		if len(args) > 0 {
+			a.Run(args)
+		} else if err := a.explainText(text); err != nil {
+			fmt.Fprintln(a.Stderr, "Error:", err)
+		}
+	}
+}
+
+// typedCommand returns the command that somebody typed instead of an error, like "check"
+// or "oopsdex list laravel".
+func typedCommand(text string) []string {
+	if strings.Contains(text, "\n") {
+		return nil
+	}
+	words := strings.Fields(text)
+	switch first := strings.TrimPrefix(words[0], "/"); {
+	case words[0] == "oopsdex":
+		if len(words) > 1 {
+			return words[1:]
+		}
+		return []string{"help"}
+	case len(words) > 1:
+		return nil
+	case first == "exit", first == "quit":
+		return []string{"exit"}
+	case slices.Contains(startCommands, first):
+		return []string{first}
+	}
+	return nil
+}
+
+// startCommands work without anything behind them.
+var startCommands = []string{"check", "doctor", "watch", "packages", "dashboard", "list", "status", "scan", "update", "version", "help"}
+
+func (a App) explainText(text string) error {
+	entries, err := handbook.LoadErrors(a.Handbook)
+	if err != nil {
+		return err
+	}
+	var s source
+	if info, err := os.Stat(text); err == nil && info.Mode().IsRegular() { // files can be dropped on a terminal
+		if s, err = explainInput(text, true, entries, a.Stdin, a.Stderr); err != nil {
+			return err
+		}
+	} else if s.report, err = explain.Text(text, entries); err != nil {
+		return err
+	}
+	out, done := dashboard.Colors(a.Stdout)
+	defer done()
+	printReports(out, []source{s})
+	if hint := ageHint(a.Program, time.Now()); hint != "" && len(s.report.Findings) == 0 {
+		fmt.Fprintf(out, "\n%s A newer version may know this error: oopsdex update\n", hint)
+	}
+	return nil
+}

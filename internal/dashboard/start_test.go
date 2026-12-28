@@ -1,0 +1,226 @@
+package dashboard
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+var terminalCodes = regexp.MustCompile("\x1b\\[[?0-9;]*[A-Za-z]")
+
+func testStart() *Start {
+	return &Start{Version: "v1.2.3", Folder: "shop", Menu: []MenuItem{
+		{Title: "Check my code", About: "Finds problems", Args: []string{"check"}},
+		{Title: "See all commands", About: "Everything", Args: []string{"help"}},
+	}}
+}
+
+// ask types into the start screen, one string after the other, and returns the choice.
+func ask(t *testing.T, s *Start, typed ...string) (Choice, *memory) {
+	t.Helper()
+	m := newMemory()
+	type answer struct {
+		choice Choice
+		err    error
+	}
+	done := make(chan answer, 1)
+	go func() {
+		choice, err := s.ask(m.terminal, make(chan os.Signal), true)
+		done <- answer{choice, err}
+	}()
+	go func() {
+		for _, text := range typed {
+			io.WriteString(m.keys, text)
+		}
+	}()
+	select {
+	case a := <-done:
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		if m.restored.Load() != 1 {
+			t.Errorf("the terminal was restored %d times", m.restored.Load())
+		}
+		return a.choice, m
+	case <-time.After(5 * time.Second):
+		t.Fatal("the start screen didn't close")
+	}
+	return Choice{}, nil
+}
+
+func TestStart(t *testing.T) {
+	const down, up = "\x1b[B", "\x1b[A"
+	for name, test := range map[string]struct {
+		typed []string
+		want  Choice
+	}{
+		"menu":                 {[]string{down, "\r"}, Choice{Args: []string{"check"}}},
+		"last item":            {[]string{down, down, down, "\r"}, Choice{Args: []string{"help"}}},
+		"Enter without text":   {[]string{"\r", "\r"}, Choice{Args: []string{"check"}}},
+		"text":                 {[]string{"npm", " ERR!", "\r"}, Choice{Text: "npm ERR!"}},
+		"text after the menu":  {[]string{down, "a", "\r"}, Choice{Text: "a"}},
+		"back from the menu":   {[]string{"a", down, up, "b", "\r"}, Choice{Text: "ab"}},
+		"erase":                {[]string{"abc", "\x7f", "\x1b[D", "\x7f", "\r"}, Choice{Text: "b"}},
+		"erase a word":         {[]string{"one two ", "\x17", "\r"}, Choice{Text: "one"}},
+		"pasted lines":         {[]string{"\x1b[200~first\r\nsecond\rthird\n\x1b[201~", "\r"}, Choice{Text: "first\nsecond\nthird"}},
+		"paste in two parts":   {[]string{"\x1b[200~fir", "st\n2\x1b[2", "01~", "\r"}, Choice{Text: "first\n2"}},
+		"paste without marks":  {[]string{"first\r\nsecond\r\n", "\r"}, Choice{Text: "first\nsecond"}},
+		"codes in a paste":     {[]string{"\x1b[200~\x1b[31mred\x07\x1b[201~", "\r"}, Choice{Text: "[31mred"}},
+		"Esc clears, then end": {[]string{"abc", "\x1b", "\x1b"}, Choice{}},
+		"Ctrl+C":               {[]string{"abc", "\x03"}, Choice{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if strings.HasPrefix(name, "Esc") {
+				// Two Esc in one read are two keys, but these are two moments.
+				m := newMemory()
+				done := make(chan Choice, 1)
+				go func() {
+					choice, _ := testStart().ask(m.terminal, make(chan os.Signal), true)
+					done <- choice
+				}()
+				for _, text := range test.typed {
+					io.WriteString(m.keys, text)
+					time.Sleep(2 * escWait)
+				}
+				if got := <-done; !reflect.DeepEqual(got, test.want) {
+					t.Errorf("got %+v", got)
+				}
+				return
+			}
+			if got, _ := ask(t, testStart(), test.typed...); !reflect.DeepEqual(got, test.want) {
+				t.Errorf("got %+v, want %+v", got, test.want)
+			}
+		})
+	}
+}
+
+// The name is only shown once, and what the user chose stays above the result.
+func TestStartAgain(t *testing.T) {
+	s := testStart()
+	s.Uses = func() string { return "Laravel" }
+	_, first := ask(t, s, "\x1b[B", "\r")
+	text := terminalCodes.ReplaceAllString(first.String(), "")
+	for _, want := range []string{"v1.2.3  shop", "Paste an error", "Finds problems", "› oopsdex check\r\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%q is missing", want)
+		}
+	}
+	_, second := ask(t, s, "x\ty", "\r")
+	if text := second.String(); strings.Contains(text, "v1.2.3") || strings.Contains(text, "█") {
+		t.Error("the name was shown again")
+	}
+}
+
+// After the dashboard and the start screen closed, nothing may read the keyboard anymore:
+// else the next command loses what the user types first.
+func TestKeysAfterClosing(t *testing.T) {
+	check := func(name string, m *memory) {
+		t.Helper()
+		go io.WriteString(m.keys, "next")
+		got := make(chan string, 1)
+		go func() {
+			buf := make([]byte, 10)
+			n, _ := m.terminal.keys.Read(buf)
+			got <- string(buf[:n])
+		}()
+		select {
+		case text := <-got:
+			if text != "next" {
+				t.Errorf("%s: got %q", name, text)
+			}
+		case <-time.After(time.Second):
+			t.Errorf("%s took the next key", name)
+		}
+	}
+	_, m := ask(t, testStart(), "\x1b[B", "\r")
+	check("the start screen", m)
+
+	m = newMemory()
+	go io.WriteString(m.keys, "q")
+	if err := m.terminal.run(func() Data { return Data{} }, nil, make(chan os.Signal), true); err != nil {
+		t.Fatal(err)
+	}
+	check("the dashboard", m)
+}
+
+func TestStartFits(t *testing.T) {
+	for _, columns := range []int{20, 40, logoWidth, logoWidth + 1, 80, 200} {
+		for _, rows := range []int{5, 14, 20, 40} {
+			s := testStart()
+			s.uses = strings.Repeat("Laravel, ", 12)
+			f := &form{Start: s, columns: columns, rows: rows, color: true, selected: -1}
+			f.insert([]rune(strings.Repeat("データベース error\n", 20)))
+			var out strings.Builder
+			if err := f.draw(&out); err != nil {
+				t.Fatal(err)
+			}
+			drawn := strings.Split(terminalCodes.ReplaceAllString(out.String(), ""), "\r\n")
+			if len(drawn) > max(rows, 8) {
+				t.Errorf("%dx%d: %d rows", columns, rows, len(drawn))
+			}
+			for i, row := range drawn {
+				if w := width(strings.Trim(row, "\r")); w > columns {
+					t.Errorf("%dx%d: row %d is %d wide", columns, rows, i, w)
+				}
+			}
+		}
+	}
+}
+
+func TestLogo(t *testing.T) {
+	for _, color := range []bool{true, false} {
+		for x := range 3 {
+			for y := range 3 {
+				for _, closed := range []bool{true, false} {
+					rows := logo(gaze{x, y, closed}, color)
+					if len(rows) != 5 {
+						t.Fatalf("got %d rows", len(rows))
+					}
+					for _, row := range rows {
+						if w := width(terminalCodes.ReplaceAllString(row, "")); w > logoWidth {
+							t.Errorf("a row is %d wide", w)
+						}
+					}
+				}
+			}
+		}
+	}
+	if slices.Equal(logo(gaze{x: 0}, true), logo(gaze{x: 2}, true)) {
+		t.Error("the eyes don't move")
+	}
+}
+
+func TestPainter(t *testing.T) {
+	const text = "❌ A title\n   (line 1)\n\n   Cause:\n     Use `a` and `a long\n     piece` of code. A single ` here\n     colors one line\n     only\n" +
+		"✗ Code       3 problems\n             → oopsdex check\n! Logs  x\n– Packages\n   app/User.php:12\n     $x = `ls`;\n     https://example.com/a\n  oopsdex list   all\nno end"
+	var out strings.Builder
+	p := &painter{out: &out}
+	for part := range slices.Chunk([]byte(text), 7) {
+		if n, err := p.Write(part); n != len(part) || err != nil {
+			t.Fatal(n, err)
+		}
+	}
+	p.flush()
+	if got := terminalCodes.ReplaceAllString(out.String(), ""); got != text {
+		t.Errorf("the text changed: %q", got)
+	}
+	for _, want := range []string{
+		"\x1b[1m❌ A title\x1b[0m\n", "\x1b[1m   Cause:\x1b[0m\n", "\x1b[36m`a`\x1b[0m", "\x1b[36m`a long\x1b[0m\n", "\x1b[36m     piece`\x1b[0m of",
+		"     only\n", "\x1b[31m✗\x1b[0m Code", "\x1b[36moopsdex check\x1b[0m", "\x1b[33m!\x1b[0m", "\x1b[36mapp/User.php:12\x1b[0m",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("%q is missing in %s", want, fmt.Sprintf("%q", out.String()))
+		}
+	}
+	if out, done := Colors(io.Discard); out != io.Discard {
+		t.Error("colors without a terminal")
+	} else {
+		done()
+	}
+}

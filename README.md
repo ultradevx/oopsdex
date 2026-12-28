@@ -51,6 +51,12 @@ command for your computer.
 
 ## Use
 
+Type `oopsdex` in your project. Paste an error, or choose from the menu:
+
+![The start screen of Oopsdex: its name with two eyes, a line to paste an error in, and a menu](docs/start.png)
+
+Everything also works as a command:
+
 ```sh
 oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
