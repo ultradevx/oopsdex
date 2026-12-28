@@ -194,7 +194,7 @@ test("the tasks have filters and pages", { skip }, async () => {
   const row = (n) => `<li data-level="${n > 45 ? "hard" : "easy"}" data-kind="${n > 45 ? "code" : "error"}"><a href="#t${n}">Task ${n}</a></li>`;
   const list = `<ul class="board-list">${Array.from({ length: 48 }, (_, i) => row(i + 1)).join("")}</ul>`;
   const page = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "contribute.html"), "utf8");
-  const filters = page.slice(page.indexOf('<div class="filters"'), page.indexOf("{{end}}</div>\n</section>"));
+  const filters = page.slice(page.indexOf('<div class="filters"'), page.indexOf("{{end}}<div class=\"tasks\">"));
   const steps = await visit("/contribute/?page=2", (name, data) => name !== "/contribute/index.html" && name !== "/contribute/" ? data : data
     .replace("</main>", `${filters}<div class="board"><p id="shown"></p>${list}<p class="empty" hidden></p><nav class="pages" hidden></nav></div></main>`)
     .replace("</body>", `<script type="module">
@@ -218,6 +218,36 @@ test("the tasks have filters and pages", { skip }, async () => {
   assert.deepEqual([back.address, back.tasks[0]], ["?page=2", "21"]);
   assert.deepEqual([hard.address, hard.shown, hard.tasks, hard.pages], ["?level=hard", "3 open tasks fit these filters", ["46", "47", "48"], ""]);
   assert.equal(steps.hidden, true, "a filter that no task fits isn't shown");
+});
+
+test("the menu is one line on every computer, and no page is wider than its window", { skip }, async () => {
+  // Each width is a frame, because the window of the test has one size.
+  const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : data.replace("</body>", `<script type="module">
+    if (self === top) {
+      const seen = {};
+      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
+        const frame = document.createElement("iframe");
+        frame.style = "width:" + width + "px;height:800px;border:0";
+        frame.src = page;
+        await new Promise((resolve) => { frame.onload = resolve; document.body.append(frame); });
+        const inside = frame.contentDocument;
+        await frame.contentWindow.document.fonts.ready;
+        const top = (el) => Math.round(el.getBoundingClientRect().top);
+        const links = [...inside.querySelectorAll("header nav a")].filter((a) => a.offsetParent);
+        const nav = inside.querySelector("header nav");
+        seen[page + " " + width] = { wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
+          broken: links.some((a) => a.offsetHeight > 50), beside: top(nav) < inside.querySelector(".brand").getBoundingClientRect().bottom - 5 };
+        frame.remove();
+      }
+      await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
+    }
+  </script></body>`)));
+  for (const [where, { wide, lines, broken, beside }] of Object.entries(seen)) {
+    const width = Number(where.split(" ")[1]);
+    assert.equal(wide, false, `${where}: the page is wider than its window`);
+    assert.deepEqual([lines, broken], [1, false], `${where}: the menu has more than one line`);
+    if (width >= 1240) assert.equal(beside, true, `${where}: the menu is not next to the name`);
+  }
 });
 
 test("nothing can be sent to another website", { skip }, async () => {
