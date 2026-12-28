@@ -55,6 +55,10 @@ Usage:
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
+                                   certificate check that is off. It changes only files that
+                                   Git has as they are, so you can undo it. --force changes
+                                   the others too. --dry-run only shows the changes
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -89,7 +93,7 @@ Exit codes:
   run       the exit code of the command
   redact    0 = done
   doctor    0 = no problem (warnings are fine), 1 = a problem
-  check     0 = nothing found, 1 = possible problems found
+  check     0 = nothing found, 1 = possible problems found (with --fix: left after it)
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
   packages  0 = nothing found, 1 = known security problems found
@@ -445,16 +449,35 @@ func folderAndJSON(cmd string, args []string) (folder string, asJSON bool, err e
 	return folder, asJSON, err
 }
 
+// takeFlags sets the options that are in the arguments, and returns the other arguments.
+func takeFlags(args []string, flags map[string]*bool) []string {
+	var rest []string
+	for _, a := range args {
+		if f, ok := flags[a]; ok {
+			*f = true
+		} else {
+			rest = append(rest, a)
+		}
+	}
+	return rest
+}
+
 func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
 	}
-	online := slices.Contains(args, "--online")
-	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--online" })
+	var online, fix, dryRun, force bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
+	}
+	switch {
+	case (dryRun || force) && !fix:
+		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
+	case fix && asJSON:
+		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
 	}
 
 	report, err := check.ProjectExcept(folder, exclude, checks)
@@ -479,6 +502,23 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 			hint = ". --exclude left out part of the folder, so look at your patterns"
 		}
 		return 0, fmt.Errorf("found no code in %s that Oopsdex can check. It knows %s%s", folder, check.Languages(checks), hint)
+	}
+	if fix {
+		fixed, err := runFix(stdout, folder, report, checks, dryRun, force)
+		if err != nil {
+			return 0, err
+		}
+		if dryRun {
+			if len(report.Findings) > 0 {
+				return exitProblem, nil
+			}
+			return exitOK, nil
+		}
+		if fixed {
+			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
+				return 0, err
+			}
+		}
 	}
 	code := exitOK
 	if len(report.Findings) > 0 {

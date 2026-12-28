@@ -103,7 +103,7 @@ func checkProject(book, root string) (any, error) {
 	for _, f := range found.Findings {
 		places := make([]place, len(f.Places))
 		for i, p := range f.Places {
-			places[i] = place(p)
+			places[i] = place{File: p.File, Line: p.Line, Text: p.Text}
 		}
 		out.Findings = append(out.Findings, finding{f.Check.ID, places})
 	}

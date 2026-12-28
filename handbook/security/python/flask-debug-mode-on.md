@@ -17,6 +17,21 @@ safe:
   - 'app.run(debug=os.environ.get("FLASK_DEBUG") == "1")'
   - 'app.config["DEBUG"] = False'
   - 'if app.debug == True:'
+fix:
+  title: Switch debug mode off
+  replace: '(\bdebug\s*=\s*|\[[''"]DEBUG[''"]\]\s*=\s*)True\b'
+  with: '${1}False'
+  fixed:
+    - unsafe: 'app.run(debug=True)'
+      fixed: 'app.run(debug=False)'
+    - unsafe: 'app.run(host="0.0.0.0", port=5000, debug=True)'
+      fixed: 'app.run(host="0.0.0.0", port=5000, debug=False)'
+    - unsafe: 'socketio.run(app, debug=True)'
+      fixed: 'socketio.run(app, debug=False)'
+    - unsafe: 'app.debug = True'
+      fixed: 'app.debug = False'
+    - unsafe: 'app.config["DEBUG"] = True'
+      fixed: 'app.config["DEBUG"] = False'
 links: https://flask.palletsprojects.com/en/stable/debugging/
 ---
 

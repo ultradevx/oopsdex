@@ -11,6 +11,19 @@ safe:
   - 'final client = HttpClient();'
   - 'final client = HttpClient(context: context);'
   - 'client.badCertificateCallback = (cert, host, port) => false;'
+fix:
+  title: Don't accept a bad certificate
+  replace: '([bB]adCertificate(Callback)?\s*[=:]\s*\(?\([^)]*\)\s*(=>\s*|\{\s*return\s+))true\b'
+  with: '${1}false'
+  fixed:
+    - unsafe: 'client.badCertificateCallback = (cert, host, port) => true;'
+      fixed: 'client.badCertificateCallback = (cert, host, port) => false;'
+    - unsafe: '..badCertificateCallback = (X509Certificate cert, String host, int port) => true;'
+      fixed: '..badCertificateCallback = (X509Certificate cert, String host, int port) => false;'
+    - unsafe: 'client.badCertificateCallback = (cert, host, port) { return true; };'
+      fixed: 'client.badCertificateCallback = (cert, host, port) { return false; };'
+    - unsafe: 'SecureSocket.connect(host, 443, onBadCertificate: (_) => true);'
+      fixed: 'SecureSocket.connect(host, 443, onBadCertificate: (_) => false);'
 links:
   - https://api.dart.dev/dart-io/HttpClient/badCertificateCallback.html
   - https://api.dart.dev/dart-io/SecurityContext/setTrustedCertificatesBytes.html

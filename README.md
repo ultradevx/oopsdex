@@ -289,6 +289,30 @@ comes from, so some results are fine, and it misses problems that it has no patt
 for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
 comment to the line: `oopsdex:ignore` and the reason.
 
+**Fix it by itself:** for a few problems, the fix is always the same and always right, like a
+certificate check that is switched off. `oopsdex check` shows these with `Fix it:`, and
+`--fix` makes the change:
+
+```
+$ oopsdex check --fix --dry-run
+--- a/src/api.js
++++ b/src/api.js
+@@ -12 +12 @@ Check the certificate again
+-const agent = new https.Agent({ rejectUnauthorized: false });
++const agent = new https.Agent({ rejectUnauthorized: true });
+
+--fix would change 1 line in 1 file. Nothing was changed.
+```
+
+- Without `--dry-run`, it changes the lines and then shows what is left, like `oopsdex check`.
+  The exit code is about what is left.
+- It only changes files that Git has as they are, so you can see each change with `git diff`
+  and undo it. Commit first, or add `--force`.
+- It only changes the lines that `check` reports, and never files outside the folder, links,
+  or lines with `oopsdex:ignore`. Each file keeps its line endings and permissions.
+- Where the right fix depends on your project, like SQL injection, it changes nothing. The
+  fix is in the result, as before.
+
 **Leave out files and folders**, like examples with unsafe code on purpose. Give `--exclude`
 once for each pattern, to `check` or `dashboard`:
 

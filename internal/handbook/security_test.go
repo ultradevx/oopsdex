@@ -3,6 +3,7 @@ package handbook
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -65,6 +66,9 @@ func TestHandbookSecurity(t *testing.T) {
 					t.Errorf("no safe example needs the except '%s'; add one or remove it", re)
 				}
 			}
+			if c.AutoFix != nil {
+				testAutoFix(t, c, checks)
+			}
 			for n, line := range strings.Split(c.Risk+"\n"+c.Fix, "\n") {
 				if len([]rune(line)) > 90 {
 					t.Errorf("line %d of the text is longer than 90 characters, which is hard to read in a terminal: %s", n+1, line)
@@ -82,6 +86,47 @@ func TestHandbookSecurity(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// testAutoFix proves a fix with the examples of its check. It must turn each listed unsafe
+// example into exactly its fixed line, which no check finds anymore. It must leave all other
+// examples alone.
+func testAutoFix(t *testing.T, c *Check, checks []Check) {
+	listed := map[string]bool{}
+	for _, ex := range c.AutoFix.Fixed {
+		listed[ex.Unsafe] = true
+		if !c.AutoFix.Replace.MatchString(ex.Unsafe) {
+			t.Errorf("fix: replace doesn't match the unsafe example: %s", ex.Unsafe)
+		}
+		got, ok := c.FixLine(ex.Unsafe)
+		switch {
+		case !ok:
+			t.Errorf("fix: it doesn't fix %s\nIt must change the line, and then the check must not find it anymore", ex.Unsafe)
+		case got != ex.Fixed:
+			t.Errorf("fix: %s\nbecomes %s\nwant    %s", ex.Unsafe, got, ex.Fixed)
+		}
+		if c.Finds([]byte(ex.Fixed)) {
+			t.Errorf("fix: the check still finds the fixed line: %s", ex.Fixed)
+		}
+		for j := range checks {
+			if &checks[j] != c && sameLanguage(c, &checks[j]) && checks[j].Finds([]byte(ex.Fixed)) &&
+				!checks[j].Finds([]byte(ex.Unsafe)) {
+				t.Errorf("fix: %s finds a new problem in the fixed line: %s", checks[j].ID, ex.Fixed)
+			}
+		}
+	}
+	// An unsafe example that isn't listed shows where the fix isn't certain, so it must not
+	// change it.
+	for _, line := range c.Unsafe {
+		if _, ok := c.FixLine(line); ok && !listed[line] {
+			t.Errorf(`fix: it changes this unsafe example, so add it below "fixed:": %s`, line)
+		}
+	}
+	for _, line := range c.Safe {
+		if fixed, ok := c.FixLine(line); ok {
+			t.Errorf("fix: it changes the safe example %s into %s", line, fixed)
+		}
 	}
 }
 
@@ -134,6 +179,30 @@ func TestSecurityTemplateIsValid(t *testing.T) {
 	}
 }
 
+func TestParseFix(t *testing.T) {
+	const text = "---\ntitle: a\nfiles: '*.go'\nmatch: 'abc'\nunsafe:\n  - 'abc'\n  - 'xabc'\nsafe: 'x'\n" +
+		"fix:\n  title: Write acc\n  replace: 'a(b)c'\n  with: 'a${1}b'\n  fixed:\n" +
+		"    - unsafe: 'abc'\n      fixed: 'abb'\nlinks: https://example.com\n---\n## Risk\na\n## Fix\nb\n"
+	c, err := ParseCheck("go/a", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []FixedExample{{"abc", "abb"}}
+	if c.AutoFix == nil || c.AutoFix.Title != "Write acc" || c.AutoFix.With != "a${1}b" ||
+		!slices.Equal(c.AutoFix.Fixed, want) || len(c.Links) != 1 {
+		t.Fatalf("got %+v %+v", c.AutoFix, c.Links)
+	}
+	if got, ok := c.FixLine("  abc // x"); !ok || got != "  abb // x" {
+		t.Errorf("got %q %v", got, ok)
+	}
+	if _, ok := c.FixLine("nothing"); ok {
+		t.Error("a line that the check doesn't find must not be fixed")
+	}
+	if _, err := ParseCheck("secrets/a", strings.Replace(text, "'*.go'", "'*'", 1)); err == nil {
+		t.Error("a check for passwords and keys must not have a fix")
+	}
+}
+
 func TestReads(t *testing.T) {
 	c := Check{Files: []string{"*.blade.php", "config/app.php"}}
 	for name, want := range map[string]bool{
@@ -173,6 +242,18 @@ func TestParseCheckMistakes(t *testing.T) {
 		{"safe: 'x'", "safe: 'x'\nexcept: '('", "not a valid regular expression"},
 		{"## Risk", "## Cause", `use "## Risk" and "## Fix"`},
 		{"title: a", "title: a\nexample: 'x'", "unknown key"},
+		{"safe: 'x'", "safe: 'x'\nfix: a", "lines below"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: 'b'\n  with: 'c'", "fixed is missing"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: 'b'\n  with: 'c'\n  fixed:", "add the unsafe examples"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: 'b'\n  fixed:\n    - unsafe: 'abc'\n      fixed: 'acc'", "with is missing"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: '('\n  with: 'c'\n  fixed:\n    - unsafe: 'abc'\n      fixed: 'acc'", "not a valid regular expression"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: 'b'\n  with: 'c'\n  fixed:\n    - unsafe: 'abc'", "no \"fixed:\" line"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: 'b'\n  with: 'c'\n  fixed:\n    - unsafe: 'xyz'\n      fixed: 'xyz'", "not one of the unsafe examples"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  replace: 'b'\n  with: c\n  fixed:\n    - unsafe: 'abc'\n      fixed: 'acc'", "single quotes"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  change: 'b'", "unknown key"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  title: b", "twice"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  fixed:\n    - 'abc'", "starts with"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n- title: a", "unexpected list item"},
 	} {
 		text := strings.Replace(good, tt.old, tt.new, 1)
 		if tt.old == "safe: 'x'\n" { // not the end of "unsafe"

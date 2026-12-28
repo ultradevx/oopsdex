@@ -127,6 +127,7 @@ func (t mcpTools) list() []mcp.Tool {
 			Title: "Check code for security problems",
 			Description: "Finds possible security problems in the code of the project, like SQL injection, unescaped HTML, system commands built from input, and passwords or keys in the code. " +
 				"Returns each problem with the file, the line, the risk and the fix. Each result is possible, not certain: look at the line before you change it. Nothing found doesn't prove that the code is secure. " +
+				"Some problems have an autofix: the whole line before (old) and after (new) a change that is always right. Apply it only if the line is still old. " +
 				"It reads files only, and only in the project folder. Secrets in the results are hidden.",
 			Input: schema(map[string]any{
 				"path": text("A folder in the project, relative to its folder. Leave it out for the whole project."),

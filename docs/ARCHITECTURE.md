@@ -117,6 +117,13 @@ projects, because false alarms make people stop reading.
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
 
+`check --fix` is in `fix.go` in `internal/check`. A check may have a `fix` in the handbook, only
+for a change that is right in every project. The report has it for each line it fits. `Fixes`
+reads each file again and changes only those lines, and only if they are still the same. It
+leaves out a whole file if one of its lines can't be fixed, and files outside the project or
+behind a link. The file is then written to a new file first, and renamed. Without `--force`,
+`internal/cli` only lets it change files that `git status` says are committed.
+
 `--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
 through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
 don't have the option.

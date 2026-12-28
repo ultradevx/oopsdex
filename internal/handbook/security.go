@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -21,12 +22,27 @@ type Check struct {
 	Safe     []string         // lines the check must not find
 	Links    []string
 	Risk     string
-	Fix      string
+	Fix      string   // how to fix it by hand
+	AutoFix  *AutoFix // nil if there is no fix that is always right
 }
 
+// AutoFix changes a line that a check finds into safe code. A check only has one if the
+// change is right in every project, whatever it uses. A wrong change in somebody's code is
+// worse than none.
+type AutoFix struct {
+	Title   string         // what it does, in a few words, like "Check the certificate again"
+	Replace *regexp.Regexp // what to change in the line
+	With    string         // what to write instead; $1 is the first group ( )
+	Fixed   []FixedExample // unsafe examples of the check, and how they look after the fix
+}
+
+// FixedExample is an unsafe example of a check, before and after its fix.
+type FixedExample struct{ Unsafe, Fixed string }
+
 var securityFormat = format{
-	keys:     []string{"files", "match", "except", "unsafe", "safe"},
+	keys:     []string{"files", "match", "except", "unsafe", "safe", "fix"},
 	quoted:   []string{"files", "match", "except", "unsafe", "safe"},
+	blocks:   []string{"fix"},
 	sections: []string{"Risk", "Fix"},
 }
 
@@ -81,6 +97,20 @@ func ParseCheck(id, text string) (Check, error) {
 		}
 		except = append(except, re)
 	}
+	var fix *AutoFix
+	if lines, ok := d.header["fix"]; ok {
+		if secret {
+			return Check{}, errors.New("fix: a check for passwords and keys can't have one, because it would show them")
+		}
+		if fix, err = parseFix(lines); err != nil {
+			return Check{}, fmt.Errorf("fix: %w", err)
+		}
+		for _, ex := range fix.Fixed {
+			if !slices.Contains(d.header["unsafe"], ex.Unsafe) {
+				return Check{}, fmt.Errorf("fix: %q is not one of the unsafe examples; use the same text", ex.Unsafe)
+			}
+		}
+	}
 	return Check{
 		ID:       "security/" + id,
 		Title:    d.header["title"][0],
@@ -92,7 +122,110 @@ func ParseCheck(id, text string) (Check, error) {
 		Links:    d.header["links"],
 		Risk:     d.sections["Risk"],
 		Fix:      d.sections["Fix"],
+		AutoFix:  fix,
 	}, nil
+}
+
+// parseFix reads the lines below "fix:":
+//
+//	title: Check the certificate again
+//	replace: 'pattern'
+//	with: 'new text'
+//	fixed:
+//	  - unsafe: 'an unsafe example'
+//	    fixed: 'the same line after the fix'
+func parseFix(lines []string) (*AutoFix, error) {
+	fix := &AutoFix{}
+	var replace string
+	seen := map[string]bool{}
+	for _, line := range lines {
+		text := strings.TrimSpace(line)
+		item, isItem := strings.CutPrefix(text, "- ")
+		key, value, ok := strings.Cut(item, ":")
+		value = strings.TrimSpace(value)
+		last := len(fix.Fixed) - 1
+		switch {
+		case !ok && !isItem:
+			return nil, fmt.Errorf("can't read %q", text)
+		case isItem && seen["fixed"] && key == "unsafe":
+			unsafe, err := singleQuoted(value)
+			if err != nil {
+				return nil, fmt.Errorf("unsafe: %w", err)
+			}
+			fix.Fixed = append(fix.Fixed, FixedExample{Unsafe: unsafe})
+			continue
+		case isItem:
+			return nil, fmt.Errorf(`each example below "fixed:" starts with "- unsafe:", not %q`, text)
+		case key == "fixed" && value != "" && last >= 0 && fix.Fixed[last].Fixed == "":
+			fixed, err := singleQuoted(value)
+			if err != nil {
+				return nil, fmt.Errorf("fixed: %w", err)
+			}
+			fix.Fixed[last].Fixed = fixed
+			continue
+		}
+		if seen[key] {
+			return nil, fmt.Errorf("%q is there twice", key)
+		}
+		seen[key] = true
+		var err error
+		switch key {
+		case "title":
+			fix.Title = value
+			if strings.Contains(value, ": ") {
+				err = errors.New(`title can't contain ": "`)
+			}
+		case "replace":
+			replace, err = singleQuoted(value)
+		case "with":
+			fix.With, err = singleQuoted(value)
+		case "fixed":
+			if value != "" {
+				err = errors.New(`write the examples on the lines below "fixed:", each with "- unsafe:" and "fixed:"`)
+			}
+		default:
+			err = fmt.Errorf("unknown key %q (use title, replace, with and fixed)", key)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", key, err)
+		}
+	}
+	for _, key := range []string{"title", "replace", "with", "fixed"} {
+		if !seen[key] {
+			return nil, fmt.Errorf("%s is missing", key)
+		}
+	}
+	if len([]rune(fix.Title)) > 50 {
+		return nil, errors.New("title is longer than 50 characters")
+	}
+	if len(fix.Fixed) == 0 {
+		return nil, errors.New(`add the unsafe examples that it changes below "fixed:"`)
+	}
+	for _, ex := range fix.Fixed {
+		if ex.Fixed == "" {
+			return nil, fmt.Errorf(`the example %q has no "fixed:" line`, ex.Unsafe)
+		}
+	}
+	re, err := regexp.Compile(replace)
+	if err != nil {
+		return nil, fmt.Errorf("replace '%s' is not a valid regular expression: %w", replace, err)
+	}
+	fix.Replace = re
+	return fix, nil
+}
+
+// FixLine returns the line with the problem fixed, if this check has a fix for it: the check
+// finds the line, the fix changes it, and then the check doesn't find it anymore. Everything
+// else in the line stays as it is.
+func (c *Check) FixLine(line string) (string, bool) {
+	if c.AutoFix == nil || !c.Finds([]byte(line)) {
+		return "", false
+	}
+	fixed := c.AutoFix.Replace.ReplaceAllString(line, c.AutoFix.With)
+	if fixed == line || c.Finds([]byte(fixed)) {
+		return "", false
+	}
+	return fixed, true
 }
 
 // Reads reports whether the check is about this file. The name is relative to

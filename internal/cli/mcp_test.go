@@ -125,6 +125,22 @@ func TestMCPCheck(t *testing.T) {
 	}
 }
 
+func TestMCPCheckFix(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "app.js"), []byte(unsafeAgent+"\n"), 0o644)
+	text, data, failed := callTool(t, dir, "check_project", map[string]any{})
+	problems, _ := data["problems"].([]any)
+	if failed || len(problems) != 1 || !strings.Contains(text, "Fix it: "+safeAgent) {
+		t.Fatalf("check_project:\n%s\n%v", text, data)
+	}
+	if fix, _ := problems[0].(map[string]any)["autofix"].(map[string]any); fix["old"] != unsafeAgent || fix["new"] != safeAgent {
+		t.Errorf("autofix: %v", problems[0])
+	}
+	if data, _ := os.ReadFile(filepath.Join(dir, "app.js")); string(data) != unsafeAgent+"\n" {
+		t.Errorf("check_project must not change files: %q", data)
+	}
+}
+
 func TestMCPCheckExclude(t *testing.T) {
 	dir := t.TempDir()
 	query := "db.query(\"SELECT * FROM orders WHERE id=\" + req.query.id);\n"

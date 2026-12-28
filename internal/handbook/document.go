@@ -20,6 +20,7 @@ type document struct {
 type format struct {
 	keys     []string // allowed header keys besides title and links
 	quoted   []string // keys whose values must be in 'single quotes'
+	blocks   []string // keys whose value is the indented lines below them, read by the caller
 	sections []string // required sections; without any, the file is only a header
 }
 
@@ -85,9 +86,14 @@ func (f format) parseHeader(header string) (map[string][]string, error) {
 		if trimmed == "" {
 			continue
 		}
+		block := slices.Contains(f.blocks, key)
+		if block && (line[0] == ' ' || line[0] == '\t') {
+			values[key] = append(values[key], line) // indented, so it belongs to the block
+			continue
+		}
 		value, isItem := strings.CutPrefix(trimmed, "- ")
 		if isItem {
-			if key == "" || key == "title" {
+			if key == "" || key == "title" || block {
 				return nil, fmt.Errorf("unexpected list item %q", trimmed)
 			}
 		} else {
@@ -106,6 +112,9 @@ func (f format) parseHeader(header string) (map[string][]string, error) {
 			if strings.TrimSpace(value) == "" {
 				continue // the values follow as a list
 			}
+			if slices.Contains(f.blocks, key) {
+				return nil, fmt.Errorf("%s: write its keys on the lines below, with spaces in front", key)
+			}
 		}
 		value = strings.TrimSpace(value)
 		if slices.Contains(f.quoted, key) {
@@ -122,7 +131,7 @@ func (f format) parseHeader(header string) (map[string][]string, error) {
 		return nil, errors.New("title is missing")
 	}
 	for _, key := range allowed {
-		if !slices.Contains(f.quoted, key) && strings.Contains(strings.Join(values[key], "\n"), ": ") {
+		if !slices.Contains(f.quoted, key) && !slices.Contains(f.blocks, key) && strings.Contains(strings.Join(values[key], "\n"), ": ") {
 			return nil, fmt.Errorf(`%s can't contain ": " (GitHub can't show the file then)`, key)
 		}
 	}

@@ -15,6 +15,15 @@ safe:
   - 'mongoose.connect(url, { tlsCAFile: ''ca.pem'' });'
   - 'client = MongoClient(url, tls=True, tlsCAFile="ca.pem")'
   - 'tlsAllowInvalidCertificates: false,'
+fix:
+  title: Check the certificate again
+  replace: '\b((tlsAllowInvalidCertificates|tlsAllowInvalidHostnames|tlsInsecure)["'']?\s*[:=]\s*["'']?)true\b'
+  with: '${1}false'
+  fixed:
+    - unsafe: 'mongoose.connect(url, { tlsAllowInvalidCertificates: true });'
+      fixed: 'mongoose.connect(url, { tlsAllowInvalidCertificates: false });'
+    - unsafe: 'const url = "mongodb://db.example.com/shop?tls=true&tlsInsecure=true";'
+      fixed: 'const url = "mongodb://db.example.com/shop?tls=true&tlsInsecure=false";'
 links:
   - https://www.mongodb.com/docs/drivers/node/current/security/tls/
   - https://www.mongodb.com/docs/languages/python/pymongo-driver/current/security/tls/

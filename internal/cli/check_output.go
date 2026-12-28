@@ -9,6 +9,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/logs"
 )
 
 // maxPlaces is how many places are printed for one problem. --json has all.
@@ -24,16 +25,24 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	}
 	fmt.Fprintln(w)
 
-	places := 0
+	places, fixes := 0, 0
 	for _, f := range r.Findings {
 		places += len(f.Places)
 		fmt.Fprintf(w, "⚠️  Possible problem: %s\n", f.Check.Title)
 		for i, p := range f.Places {
-			if i == maxPlaces {
-				fmt.Fprintf(w, "   … and %s (--json shows all)\n", plural(len(f.Places)-i, "more place"))
-				break
+			if p.Fix != nil {
+				fixes++
+			}
+			if i >= maxPlaces {
+				continue
 			}
 			fmt.Fprintf(w, "   %s:%d\n     %s\n", printable(p.File), p.Line, p.Text)
+			if p.Fix != nil {
+				fmt.Fprintf(w, "     Fix it: %s\n", logs.Excerpt([]byte(strings.TrimSpace(p.Fix.New))))
+			}
+		}
+		if len(f.Places) > maxPlaces {
+			fmt.Fprintf(w, "   … and %s (--json shows all)\n", plural(len(f.Places)-maxPlaces, "more place"))
 		}
 		fmt.Fprintln(w)
 		printSections(w, "Risk", f.Check.Risk, f.Check.Fix, f.Check.Links)
@@ -52,6 +61,10 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 		plural(len(r.Findings), "possible problem"), plural(places, "place"))
 	fmt.Fprintln(w, "can't know where a value comes from. If one is fine, add this comment to its line:")
 	fmt.Fprintln(w, "oopsdex:ignore and the reason.")
+	if fixes > 0 {
+		fmt.Fprintf(w, "\nOopsdex can fix %s by itself: oopsdex check --fix\n", plural(fixes, "place"))
+		fmt.Fprintln(w, "To see the changes first, without changing anything: oopsdex check --fix --dry-run")
+	}
 }
 
 func printCheckEntry(w io.Writer, c *handbook.Check) {
@@ -83,6 +96,16 @@ type jsonProblem struct {
 	Fix   string   `json:"fix"`
 	Links []string `json:"links,omitempty"`
 	Page  string   `json:"page,omitempty"` // only in the MCP tools
+	// Autofix is a change that always fixes the problem. A program that applies it must
+	// first check that the line is still Old, and leave it alone if not.
+	Autofix *jsonAutofix `json:"autofix,omitempty"`
+}
+
+type jsonAutofix struct {
+	Title string `json:"title"` // like "Check the certificate again"
+	Line  int    `json:"line"`  // the same as in jsonProblem, counted from 1
+	Old   string `json:"old"`   // the whole line, without its line ending
+	New   string `json:"new"`
 }
 
 func printCheckJSON(w io.Writer, r check.Report, more []jsonProblem) error {
@@ -97,10 +120,14 @@ func problemsJSON(r check.Report) []jsonProblem {
 	list := []jsonProblem{} // so that nothing found prints [], not null
 	for _, f := range r.Findings {
 		for _, p := range f.Places {
-			list = append(list, jsonProblem{
+			problem := jsonProblem{
 				File: p.File, Line: p.Line, Text: p.Text, ID: f.Check.ID,
 				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Links: f.Check.Links,
-			})
+			}
+			if p.Fix != nil {
+				problem.Autofix = &jsonAutofix{Title: f.Check.AutoFix.Title, Line: p.Line, Old: p.Fix.Old, New: p.Fix.New}
+			}
+			list = append(list, problem)
 		}
 	}
 	return list

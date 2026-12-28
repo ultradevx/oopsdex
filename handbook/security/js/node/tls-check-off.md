@@ -11,8 +11,18 @@ match:
 unsafe:
   - 'const agent = new https.Agent({ rejectUnauthorized: false });'
   - 'process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";'
+  - 'const options = { "rejectUnauthorized": false };'
 safe:
   - 'const agent = new https.Agent({ ca: fs.readFileSync("company-ca.pem") });'
+fix:
+  title: Check the certificate again
+  replace: '^([^?]*\brejectUnauthorized[''"]?\s*:\s*)false\b'
+  with: '${1}true'
+  fixed:
+    - unsafe: 'const agent = new https.Agent({ rejectUnauthorized: false });'
+      fixed: 'const agent = new https.Agent({ rejectUnauthorized: true });'
+    - unsafe: 'const options = { "rejectUnauthorized": false };'
+      fixed: 'const options = { "rejectUnauthorized": true };'
 links: https://nodejs.org/api/tls.html
 ---
 

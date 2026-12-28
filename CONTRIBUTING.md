@@ -49,6 +49,7 @@ The header:
 | `match` | The part of the message that is always the same. It is a [regular expression](https://pkg.go.dev/regexp/syntax), so put `\` before `. [ ] ( ) * + ? $`, and use `\d+` for a number that changes. |
 | `example` | A real line that contains the error. Remove passwords, names and private paths. |
 | `links` | Optional: the official page about it. |
+| `fix` | Optional: a change that Oopsdex makes by itself, see below. |
 
 - Put `match` and `example` in `'single quotes'`. Write a quote inside them
   twice: `'can''t'`.
@@ -109,6 +110,44 @@ than good, because people stop reading the results.
 
 **Looking for an idea?** `go test -v -run TestMistakes ./internal/check` shows typical
 mistakes that no check finds yet.
+
+### A fix that Oopsdex makes by itself
+
+`oopsdex check --fix` changes the line, if the check has a `fix`. Add one **only if the change is
+right in every project**, whatever it uses. A wrong change in somebody's code is worse than
+none. If the right fix depends on the project, like which database library it uses, leave
+`fix` out: then `## Fix` says what to do, as before. A fix may only remove the risk. Everything
+else that the code does must stay the same.
+
+```yaml
+fix:
+  title: Check the certificate again
+  replace: '^([^?]*\brejectUnauthorized[''"]?\s*:\s*)false\b'
+  with: '${1}true'
+  fixed:
+    - unsafe: 'const agent = new https.Agent({ rejectUnauthorized: false });'
+      fixed: 'const agent = new https.Agent({ rejectUnauthorized: true });'
+```
+
+| Key | What to write |
+| --- | --- |
+| `title` | What the fix does, in a few words. VS Code shows it on a button: "Fix it: Check the certificate again". At most 50 characters. |
+| `replace` | A regular expression for the part of the line to change. Make it strict: if it doesn't match, nothing changes, and that is fine. |
+| `with` | What to write instead. `${1}` is what the first group `( )` found. Write `$$` for a `$`. |
+| `fixed` | Each `unsafe` example that the fix changes, and the line after the fix. |
+
+The tests prove it with your examples:
+
+- Each `unsafe` example below `fixed` becomes exactly its `fixed` line, and the check doesn't
+  find that line anymore.
+- The fix must not change any other `unsafe` example. Leave out an example on purpose if the fix
+  isn't certain there, like `verify=False` alone on a line, where Oopsdex can't see which
+  function gets it.
+- It never changes a `safe` example.
+
+Oopsdex only offers the fix if the check finds the line, the line changes, and no check finds a
+problem in it afterwards. It never changes a line with a password or key, a comment, or a line
+with `oopsdex:ignore`. Checks for passwords and keys can't have a fix.
 
 ### Passwords and keys
 

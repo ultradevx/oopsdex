@@ -12,6 +12,17 @@ safe:
   - 'APP_DEBUG=false'
   - '#APP_DEBUG=true'
   - 'APP_DEBUG='
+fix:
+  title: Switch debug mode off
+  replace: '^(\s*(export\s+)?APP_DEBUG\s*=\s*["'']?)(true|TRUE|on|1)\b'
+  with: '${1}false'
+  fixed:
+    - unsafe: 'APP_DEBUG=true'
+      fixed: 'APP_DEBUG=false'
+    - unsafe: 'APP_DEBUG="true"'
+      fixed: 'APP_DEBUG="false"'
+    - unsafe: 'export APP_DEBUG=1'
+      fixed: 'export APP_DEBUG=false'
 links: https://laravel.com/docs/configuration#debug-mode
 ---
 

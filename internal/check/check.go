@@ -47,8 +47,12 @@ type Finding struct {
 type Place struct {
 	File string // relative to the project, with "/"
 	Line int
-	Text string // shortened, and without passwords and keys
+	Text string   // shortened, and without passwords and keys
+	Fix  *LineFix // nil if Oopsdex can't fix it by itself
 }
+
+// LineFix is a certain fix for a line: the whole line before and after it.
+type LineFix struct{ Old, New string }
 
 // Report is the result of checking a project.
 type Report struct {
@@ -95,7 +99,11 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 				continue
 			}
 			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
-			places[i] = append(places[i], Place{File: line.File, Line: line.Number, Text: text})
+			place := Place{File: line.File, Line: line.Number, Text: text}
+			if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
+				place.Fix = &LineFix{Old: string(line.Text), New: fixed}
+			}
+			places[i] = append(places[i], place)
 		}
 	})
 	if err != nil {
@@ -109,6 +117,23 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 		}
 	}
 	return report, nil
+}
+
+// fixLine fixes what checks[i] finds in a line, if that is certain. use are the checks that
+// read the file. A line with a password or key is never fixed, because the fix would show it.
+// Nor is a line in which another check would find a new problem after the fix.
+func fixLine(line string, i int, use []int, checks []handbook.Check) (string, bool) {
+	fixed, ok := checks[i].FixLine(line)
+	if !ok {
+		return "", false
+	}
+	for _, j := range use {
+		if checks[j].IsSecret() && checks[j].Finds([]byte(line)) ||
+			checks[j].Finds([]byte(fixed)) && !checks[j].Finds([]byte(line)) {
+			return "", false
+		}
+	}
+	return fixed, true
 }
 
 // named is a text in quotes that belongs to a name like "secretAccessKey". It leaves out a

@@ -16,7 +16,7 @@ func TestComplete(t *testing.T) {
 		{"s", "scan serve show status"},
 		{"--", "--help --version"},
 		{"__", ""},
-		{"check --", "--exclude --help --json --online"},
+		{"check --", "--dry-run --exclude --fix --force --help --json --online"},
 		{"explain --", "--follow --help --json"},
 		{"pack", "packages"},
 		{"run --j", "--json"},
