@@ -122,7 +122,8 @@ const tests = [
     assert.ok(md.startsWith("# Text is run as Python code\n\n## Risk\n\n"), md);
     assert.match(md, /## Fix/);
     const shown = await vscode.workspace.openTextDocument(vscode.Uri.from({ scheme: "oopsdex", path: "/Explanation.md" }));
-    assert.equal(shown.getText(), md);
+    // Another explanation can be open already. VS Code changes its text a moment later.
+    await waitFor("the entry in the document", () => shown.getText() === md);
     await waitFor("the preview", () => vscode.window.tabGroups.all.flatMap((g) => g.tabs)
       .some((t) => t.label.includes("Explanation.md")));
     assert.ok(!actions.some((a) => a.title.startsWith("Fix it")), "no Fix it without a certain fix");
