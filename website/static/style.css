@@ -110,6 +110,7 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .filter button { padding: 9px 16px; border: 2px solid #4a4c59; border-radius: 99px; background: #262831; color: #fff; font-size: 16px; font-weight: 500; }
 .filter button:hover { border-color: #c9cad1; }
 .filter button[aria-pressed="true"] { border-color: #ffcf33; background: #ffcf33; color: #16171d; font-weight: 600; }
+.filter button[hidden] { display: none; }
 .filter button:disabled { opacity: .4; cursor: default; border-color: #4a4c59; }
 .filter b { margin-left: 6px; font-weight: 400; opacity: .7; }
 /* The filters are always on dark, so they use the dark colors of how hard a task is. */
@@ -133,6 +134,10 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .board-list a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; padding: 18px 12px; margin: 0 -12px; border-bottom: 1px solid var(--line); border-radius: 0; text-decoration: none; }
 .board-list a:hover strong, .board-list a:focus-visible strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .board-list strong { display: block; font-size: 18.5px; font-weight: 600; line-height: 1.35; }
+/* The number, the date and who opened it: smaller than the sentence about the task. */
+.facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 7px; color: var(--quiet); font-size: 13.5px; line-height: 1.5; }
+.facts span:first-child { font-variant-numeric: tabular-nums; }
+.facts .talk::before { content: ""; display: inline-block; width: 11px; height: 8px; margin-right: 6px; border: 1.5px solid currentColor; border-radius: 3px 3px 3px 0; vertical-align: 0; }
 .why { display: block; margin-top: 4px; color: var(--quiet); font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
 /* How hard it is, readable at a glance: one, two or three bars. */
 .effort { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
@@ -152,13 +157,23 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .tags .tag-medium { border-color: var(--medium); color: var(--medium-ink); }
 .tags .tag-hard { border-color: var(--hard); color: var(--hard-ink); }
 .tags .tag-expert { border-color: var(--expert); color: var(--expert-ink); }
-.more { margin: 26px 0 0; text-align: center; }
-.more[hidden], .empty[hidden] { display: none; }
+.pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 30px; }
+.pages[hidden], .empty[hidden] { display: none; }
+.pages a { min-width: 44px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 13px; text-align: center; font-size: 16px; font-weight: 500; line-height: 1.25; text-decoration: none; font-variant-numeric: tabular-nums; }
+.pages a:hover { border-color: currentColor; }
+.pages a[aria-current] { border-color: #ffcf33; background: #ffcf33; color: #16171d; font-weight: 700; }
+.pages span { min-width: 20px; text-align: center; color: var(--quiet); }
+@media (max-width: 480px) {
+  .pages { gap: 5px; }
+  .pages a { min-width: 38px; padding: 10px 7px; font-size: 15px; }
+  .pages span { min-width: 12px; }
+}
+#shown { scroll-margin-top: 24px; }
 .empty { margin: 30px 0; font-size: 17px; }
 .taken { margin-top: 30px; color: var(--quiet); }
 .join .board-list { margin: 18px 0 26px; }
 .join .board-list a { border-color: #3a3c47; }
-.join .why { color: #c9cad1; }
+.join .why, .join .facts { color: #c9cad1; }
 .join .tags span { border-color: #4a4c59; }
 .join .effort i { background: #6b6d78; }
 /* The band is always dark. */

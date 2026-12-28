@@ -7,8 +7,7 @@
 {{if .Site.Tasks}}<!-- page.js shows the filters, because they do nothing without it. -->
 <div class="filters" hidden>
 <div class="filter" role="group" aria-label="How hard"><span>How hard</span><button type="button" data-level="" aria-pressed="true">All</button><button type="button" data-level="easy">Easy</button><button type="button" data-level="medium">Medium</button><button type="button" data-level="hard">Hard</button><button type="button" data-level="expert">Expert</button></div>
-<div class="filter" role="group" aria-label="What you know"><span>What you know</span><button type="button" data-skill="" aria-pressed="true">All</button><button type="button" data-skill="go">Go</button><button type="button" data-skill="web">Website</button><button type="button" data-skill="tests">Test apps</button><button type="button" data-skill="tools">Tools</button><button type="button" data-skill="nocode">No Go needed</button></div>
-<div class="filter" role="group" aria-label="Kind"><span>Kind</span><button type="button" data-kind="" aria-pressed="true">All</button><button type="button" data-kind="code">Code</button><button type="button" data-kind="error">Add an error</button><button type="button" data-kind="check">Add a security check</button></div>
+<div class="filter" role="group" aria-label="Kind"><span>Kind</span><button type="button" data-kind="" aria-pressed="true">All</button><button type="button" data-kind="code">Code</button><button type="button" data-kind="error">Add an error</button><button type="button" data-kind="check">Add a security check</button><button type="button" data-kind="example">Add an example</button><button type="button" data-kind="fix">Add a fix</button></div>
 </div>
 {{end}}</div>
 </section>
@@ -24,10 +23,10 @@
 <ul class="board-list">
 {{range .}}{{template "task-row" .}}{{end}}</ul>
 <p class="empty" hidden>No open task fits all of these filters. Try another one, or <a href="https://discord.gg/KgAMnmDbje">ask us on Discord</a> what you could do.</p>
-<p class="more" hidden><button type="button" id="all">Show all</button></p>
+<nav class="pages" aria-label="More tasks" hidden></nav>
 {{else}}
 <p class="taken">The open tasks are <a href="https://github.com/ultradevx/oopsdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22">on GitHub</a>.</p>
-{{end}}{{with .Site.TakenTasks}}<p class="taken">{{count . "more task is" "more tasks are"}} taken right now: somebody works on them.</p>
+{{end}}{{with .Site.TakenTasks}}<p class="taken">{{count . "more task is" "more tasks are"}} taken right now: somebody works on {{if eq . 1}}it{{else}}them{{end}}.</p>
 {{end}}<p class="taken">Do you know an error that isn't here yet? <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error">Add it to the handbook</a>. Questions? Ask on the task, or <a href="https://discord.gg/KgAMnmDbje">on our Discord</a>.</p>
 </div>
 {{with .Site.People}}<section class="wide people">

@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -83,16 +84,20 @@ func (s *site) Board() []task {
 		switch {
 		case t.Kind == "code" && t.Level == "easy":
 			return 0
-		case t.Kind == "code" && t.Level == "medium":
+		case t.Kind == "fix":
 			return 1
-		case t.Kind == "code" && t.Level == "hard":
+		case t.Kind == "example":
 			return 2
-		case t.Kind == "code":
+		case t.Kind == "code" && t.Level == "medium":
 			return 3
-		case t.Kind == "check":
+		case t.Kind == "code" && t.Level == "hard":
 			return 4
+		case t.Kind == "code":
+			return 5
+		case t.Kind == "check":
+			return 6
 		}
-		return 5
+		return 7
 	}
 	var list []task
 	for _, t := range s.Tasks {
@@ -471,8 +476,13 @@ var functions = template.FuncMap{
 	"date":      date,
 	"checksums": func() string { return newest + "checksums.txt" },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
-	"skill":     func(s string) string { return skillNames[s] },
-	"kind":      func(k string) string { return map[string]string{"error": "Add an error", "check": "Security check"}[k] },
+	"day": func(t time.Time) string {
+		return date(t.UTC().Format(time.DateOnly), time.Now().UTC().Format(time.DateOnly))
+	},
+	"skill": func(s string) string { return skillNames[s] },
+	"kind": func(k string) string {
+		return map[string]string{"error": "Add an error", "check": "Security check", "example": "Add an example", "fix": "Add a fix"}[k]
+	},
 	"level": func(l string) string {
 		return map[string]string{"easy": "Easy", "medium": "Medium", "hard": "Hard", "expert": "Expert"}[l]
 	},

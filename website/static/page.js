@@ -409,17 +409,48 @@ const board = document.querySelector(".board .board-list");
 if (board) {
   const filters = document.querySelector(".filters");
   const tasks = [...board.children];
-  const keys = ["level", "skill", "kind"];
-  const FIRST = 25;
-  const params = new URLSearchParams(location.search);
-  const chosen = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? ""]));
-  let all = false;
+  const keys = ["level", "kind"];
+  const ON_PAGE = 20;
   const fits = (task, wanted) => (!wanted.level || task.dataset.level === wanted.level) &&
-    (!wanted.skill || task.dataset.skills.split(" ").includes(wanted.skill)) &&
     (!wanted.kind || task.dataset.kind === wanted.kind);
   const shown = document.getElementById("shown");
-  const more = document.querySelector(".board .more");
+  const pages = document.querySelector(".board .pages");
   const empty = document.querySelector(".board .empty");
+  let chosen, page;
+
+  // The address has the filters and the page, so links and the back button work.
+  function read() {
+    const params = new URLSearchParams(location.search);
+    chosen = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? ""]));
+    page = Math.max(1, parseInt(params.get("page"), 10) || 1);
+  }
+  const address = (number) => {
+    const params = new URLSearchParams(keys.filter((key) => chosen[key]).map((key) => [key, chosen[key]]));
+    if (number > 1) params.set("page", number);
+    return location.pathname + (params.size ? `?${params}` : "");
+  };
+
+  // pageLinks makes "Back 1 … 4 5 6 … 18 Next".
+  function pageLinks(last) {
+    const link = (number, text, props = {}) => {
+      const a = node("a", { href: address(number), ...props }, text);
+      a.dataset.page = number;
+      return a;
+    };
+    const links = [];
+    if (page > 1) links.push(link(page - 1, "Back", { rel: "prev" }));
+    let before = 0;
+    for (let n = 1; n <= last; n++) {
+      if (n !== 1 && n !== last && Math.abs(n - page) > 1) continue;
+      if (n - before > 1) links.push(node("span", { ariaHidden: "true" }, "…"));
+      const a = link(n, String(n), { ariaLabel: `Page ${n}` });
+      if (n === page) a.setAttribute("aria-current", "page");
+      links.push(a);
+      before = n;
+    }
+    if (page < last) links.push(link(page + 1, "Next", { rel: "next" }));
+    return links;
+  }
 
   function update() {
     // Each button says how many tasks it would show, with the other filters as they are.
@@ -429,23 +460,23 @@ if (board) {
       const count = tasks.filter((task) => fits(task, { ...chosen, [key]: value })).length;
       button.setAttribute("aria-pressed", String(chosen[key] === value));
       button.disabled = count === 0 && chosen[key] !== value;
+      button.hidden = button.disabled && !tasks.some((task) => fits(task, { [key]: value })); // no task at all has it
       let number = button.querySelector("b");
       if (!number) button.append(number = document.createElement("b"));
       number.textContent = count;
     }
-    let matching = 0;
-    for (const task of tasks) {
-      const fit = fits(task, chosen);
-      if (fit) matching++;
-      task.hidden = !fit || (!all && matching > FIRST);
-    }
+    const matching = tasks.filter((task) => fits(task, chosen));
+    const last = Math.max(1, Math.ceil(matching.length / ON_PAGE));
+    page = Math.min(page, last);
+    const from = (page - 1) * ON_PAGE;
+    const now = new Set(matching.slice(from, from + ON_PAGE));
+    for (const task of tasks) task.hidden = !now.has(task);
     const filtered = keys.some((key) => chosen[key]);
-    shown.textContent = `${matching} ${matching === 1 ? "open task" : "open tasks"}${filtered ? " fit these filters" : ""}`;
-    empty.hidden = matching > 0;
-    more.hidden = all || matching <= FIRST;
-    more.querySelector("button").textContent = `Show all ${matching}`;
-    const address = new URLSearchParams(keys.filter((key) => chosen[key]).map((key) => [key, chosen[key]]));
-    history.replaceState(null, "", address.size ? `?${address}` : location.pathname);
+    shown.textContent = `${matching.length} ${matching.length === 1 ? "open task" : "open tasks"}${filtered ? " fit these filters" : ""}` +
+      (last > 1 ? `, ${from + 1} to ${from + now.size} here` : "");
+    empty.hidden = matching.length > 0;
+    pages.hidden = last === 1;
+    pages.replaceChildren(...pageLinks(last));
   }
 
   filters.addEventListener("click", (event) => {
@@ -453,13 +484,26 @@ if (board) {
     if (!button) return;
     const key = keys.find((k) => k in button.dataset);
     chosen[key] = button.dataset[key];
-    all = false;
+    page = 1;
+    update();
+    history.replaceState(null, "", address(page));
+  });
+  pages.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
+    event.preventDefault();
+    history.pushState(null, "", link.href);
+    page = Number(link.dataset.page);
+    update();
+    // The next tasks start at the top of the list, also for the keyboard.
+    shown.scrollIntoView();
+    board.querySelector("li:not([hidden]) a")?.focus({ preventScroll: true });
+  });
+  addEventListener("popstate", () => {
+    read();
     update();
   });
-  more.querySelector("button").addEventListener("click", () => {
-    all = true;
-    update();
-  });
+  read();
   filters.hidden = false;
   update();
 }

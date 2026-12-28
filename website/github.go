@@ -9,9 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // person is somebody who helped to build Oopsdex.
@@ -129,30 +132,38 @@ func (g github) people() (people []person, commits map[string]string, pictures m
 // task is an open task on GitHub that somebody can take, for the page contribute/.
 type task struct {
 	Number int
-	Title  string // without "Small task: " or "Add error: " in front
+	Title  string // without "Small task: ", "Add error: " or "Add an example: " in front
 	Link   string
 	Size   string // small, medium, big or expert, or empty for an entry of the handbook
-	Kind   string // code, error or check
+	Kind   string // code, error, check, example or fix
 	Know   string // what you should know, from the task, like "Go, a little."
 	Taken  bool   // somebody works on it
 
 	Level  string   // easy, medium, hard or expert, for the filter
-	Skills []string // go, web, tests, tools or nocode, for the filter
+	Skills []string // go, web, tests, tools or nocode, for the words at the task
 	Why    string   // one sentence about what it is: why it matters, the error, or the risky code
 	New    bool     // opened in the last week
+
+	Created  time.Time
+	Author   string // the GitHub name of who opened it
+	Comments int    // somebody may already be interested
 }
 
-// skillNames are the words of the filter for each skill.
+// skillNames are the words for each skill.
 var skillNames = map[string]string{"go": "Go", "web": "Website", "tests": "Test apps", "tools": "Tools", "nocode": "No Go needed"}
 
 // levels turn the size of a task into how hard it is. An error is one small Markdown file,
-// a security check a pattern with examples. An expert task needs deep knowledge, and a week
+// a security check a pattern with examples. An example or a fix for a check is one small
+// file or a few lines. An expert task needs deep knowledge, and a week
 // or more.
-var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "expert": "expert", "error": "easy", "check": "medium"}
+var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "expert": "expert", "error": "easy", "check": "medium", "example": "easy", "fix": "easy"}
+
+// kinds are the starts of a title that say what somebody adds.
+var kinds = map[string]string{"error": "error", "security check": "check", "an example": "example", "a Fix it button": "fix"}
 
 var (
 	taskSize = regexp.MustCompile(`^(Small|Medium|Big|Expert) task: *`)
-	taskKind = regexp.MustCompile(`^Add (error|security check): *`)
+	taskKind = regexp.MustCompile(`^Add (error|security check|an example|a Fix it button): *`)
 	taskKnow = regexp.MustCompile(`\*\*You should know:\*\* *([^\n]+)`)
 	taskWhy  = regexp.MustCompile(`(?s)## Why\s+(.+?)(?:\n\s*\n|$)`)
 	taskCode = regexp.MustCompile("(?s)```[a-z]*\\n\\s*([^\\n]+)")
@@ -176,6 +187,8 @@ func (g github) tasks() ([]task, error) {
 			Body      string
 			Created   time.Time  `json:"created_at"`
 			Assignees []struct{} `json:"assignees"`
+			User      struct{ Login string }
+			Comments  int
 			Labels    []struct{ Name string }
 			Pull      *struct{} `json:"pull_request"`
 		}
@@ -186,11 +199,15 @@ func (g github) tasks() ([]task, error) {
 			if i.Pull != nil {
 				continue // GitHub lists pull requests as issues too
 			}
-			t := task{Number: i.Number, Title: i.Title, Link: i.URL, Kind: "code", Taken: len(i.Assignees) > 0}
+			t := task{Number: i.Number, Title: i.Title, Link: i.URL, Kind: "code", Taken: len(i.Assignees) > 0,
+				Created: i.Created, Author: i.User.Login, Comments: i.Comments}
 			if m := taskSize.FindStringSubmatch(t.Title); m != nil {
 				t.Size, t.Title = strings.ToLower(m[1]), t.Title[len(m[0]):]
 			} else if m := taskKind.FindStringSubmatch(t.Title); m != nil {
-				t.Kind, t.Title = map[string]string{"error": "error", "security check": "check"}[m[1]], t.Title[len(m[0]):]
+				t.Kind, t.Title = kinds[m[1]], t.Title[len(m[0]):]
+			}
+			if t.Kind != "error" {
+				t.Title = upperFirst(t.Title) // an error is a message, so it stays as it is
 			}
 			if m := taskKnow.FindStringSubmatch(i.Body); m != nil {
 				t.Know = plain(strings.TrimSpace(m[1]))
@@ -209,6 +226,13 @@ func (g github) tasks() ([]task, error) {
 			if t.Kind != "code" {
 				t.Level = levels[t.Kind]
 			}
+			if t.Level == "" {
+				// A task with another title still needs a level, or no filter finds it.
+				t.Level = "medium"
+				if slices.Contains(labels, "good first issue") {
+					t.Level = "easy"
+				}
+			}
 			t.Skills = skillsOf(t, labels)
 			t.Why = whyOf(t.Kind, i.Body)
 			t.New = !i.Created.IsZero() && time.Since(i.Created) < 7*24*time.Hour
@@ -218,6 +242,16 @@ func (g github) tasks() ([]task, error) {
 			return tasks, nil
 		}
 	}
+}
+
+// upperFirst starts a title with a big letter, but not with the name of a command.
+func upperFirst(title string) string {
+	first, _, _ := strings.Cut(title, " ")
+	if first == "oopsdex" || first == "eval" || title == "" {
+		return title
+	}
+	r, size := utf8.DecodeRuneInString(title)
+	return string(unicode.ToUpper(r)) + title[size:]
 }
 
 // skillsOf says what somebody needs to know for a task, from its labels and its text.
@@ -254,11 +288,12 @@ func skillsOf(t task, labels []string) []string {
 }
 
 // whyOf finds one sentence that says what a task is about: the start of "Why" for code, the
-// message for an error, and the risky code for a security check.
+// message for an error, the risk for a security check, and the line of code for an example or
+// a fix.
 func whyOf(kind, body string) string {
 	var text string
 	switch kind {
-	case "error":
+	case "error", "example", "fix":
 		if m := taskCode.FindStringSubmatch(body); m != nil {
 			text = m[1]
 		}
@@ -269,9 +304,12 @@ func whyOf(kind, body string) string {
 	default:
 		if m := taskWhy.FindStringSubmatch(body); m != nil {
 			text = strings.Join(strings.Fields(plain(m[1])), " ")
-			// the first sentence is enough
-			if end := strings.Index(text, ". "); end > 0 {
-				text = text[:end+1]
+			// The first sentence is enough. One that ends inside of quotes isn't the end.
+			for i := range text {
+				if strings.HasPrefix(text[i:], ". ") && strings.Count(text[:i], `"`)%2 == 0 {
+					text = text[:i+1]
+					break
+				}
 			}
 		}
 	}

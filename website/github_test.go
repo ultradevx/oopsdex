@@ -39,11 +39,14 @@ func fakeGitHub(t *testing.T) github {
 		}
 		fmt.Fprint(w, `[
 			{"number": 10, "title": "Expert task: a language server", "html_url": "https://github.com/x/10", "body": "**You should know:** Go, and the Language Server Protocol.", "labels": [{"name": "go"}]},
-			{"number": 9, "title": "Small task: oopsdex redact --keep", "html_url": "https://github.com/x/9", "body": "**Size:** small. **You should know:** Go, a little.\n\n## Why\n\nSometimes the IP is the clue. Then people keep it.\n\n## What", "labels": [{"name": "go"}]},
+			{"number": 9, "title": "Small task: oopsdex redact --keep", "html_url": "https://github.com/x/9", "created_at": "2025-03-04T21:30:00Z", "user": {"login": "ana"}, "comments": 2, "body": "**Size:** small. **You should know:** Go, a little.\n\n## Why\n\nSometimes the IP is the clue. Then people keep it.\n\n## What", "labels": [{"name": "go"}]},
 			{"number": 8, "title": "Medium task: a Docker image", "html_url": "https://github.com/x/8", "body": "**You should know:** [Docker](https://docker.com) and `+"`compose.yml`"+`.", "labels": [{"name": "packaging"}]},
 			{"number": 7, "title": "Small task: taken <b>", "html_url": "https://github.com/x/7", "body": "", "assignees": [{"login": "ana"}], "labels": []},
 			{"number": 6, "title": "Add error: Could not resolve host", "html_url": "https://github.com/x/6", "body": "This error is missing:\n\n`+"```"+`\nfatal: Could not resolve host: github.com\n`+"```"+`", "labels": [{"name": "new error"}]},
 			{"number": 5, "title": "Add security check: A token in localStorage", "html_url": "https://github.com/x/5", "body": "`+"`oopsdex check`"+` doesn't find this problem yet: **A token is in localStorage.**", "labels": [{"name": "new security check"}]},
+			{"number": 14, "title": "Add an example: a shell command in Echo", "html_url": "https://github.com/x/14", "body": "One example.\n\n`+"```go"+`\nexec.Command(\"sh\", \"-c\", cmd)\n`+"```"+`", "labels": [{"name": "good first issue"}]},
+			{"number": 13, "title": "Add a Fix it button: Go checks the certificate again", "html_url": "https://github.com/x/13", "body": "`+"```"+`\nInsecureSkipVerify: true\n`+"```"+`", "labels": []},
+			{"number": 12, "title": "another kind of title", "html_url": "https://github.com/x/12", "body": "## Why\n\nIt says \"is a file. Stop\" today. Bad.", "labels": [{"name": "good first issue"}]},
 			{"number": 4, "title": "Add a feature", "html_url": "https://github.com/x/4", "body": "", "labels": [], "pull_request": {}}]`)
 	})
 	mux.HandleFunc("/picture", func(w http.ResponseWriter, r *http.Request) {
@@ -118,12 +121,15 @@ func TestTasks(t *testing.T) {
 		got[i] = fmt.Sprintf("%d %s|%s|%s|%s|%v|%s|%s|%q", k.Number, k.Title, k.Size, k.Kind, k.Know, k.Taken, k.Level, strings.Join(k.Skills, " "), k.Why)
 	}
 	want := []string{
-		`10 a language server|expert|code|Go, and the Language Server Protocol.|false|expert|go|""`,
+		`10 A language server|expert|code|Go, and the Language Server Protocol.|false|expert|go|""`,
 		`9 oopsdex redact --keep|small|code|Go, a little.|false|easy|go|"Sometimes the IP is the clue."`,
-		`8 a Docker image|medium|code|Docker and compose.yml.|false|medium|tools|""`,
-		`7 taken <b>|small|code||true|easy||""`,
+		`8 A Docker image|medium|code|Docker and compose.yml.|false|medium|tools|""`,
+		`7 Taken <b>|small|code||true|easy||""`,
 		`6 Could not resolve host||error||false|easy|nocode|"fatal: Could not resolve host: github.com"`,
 		`5 A token in localStorage||check||false|medium|nocode|"A token is in localStorage."`,
+		`14 A shell command in Echo||example||false|easy|nocode|"exec.Command(\"sh\", \"-c\", cmd)"`,
+		`13 Go checks the certificate again||fix||false|easy|nocode|"InsecureSkipVerify: true"`,
+		`12 Another kind of title||code||false|easy||"It says \"is a file. Stop\" today."`,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -139,15 +145,17 @@ func TestTasks(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(built["contribute/index.html"])
-	for _, want := range []string{`<li data-level="easy" data-skills="go" data-kind="code"><a href="https://github.com/x/9">`,
+	for _, want := range []string{`<li data-level="easy" data-kind="code"><a href="https://github.com/x/9">`,
+		`<span>#9</span><span>Opened on <time datetime="2025-03-04">4 March 2025</time> by ana</span><span class="talk">2 comments</span>`,
+		`<span class="facts"><span>#10</span></span>`, // GitHub didn't say more about this one
 		"<strong>oopsdex redact --keep</strong><span class=\"why\">Sometimes the IP is the clue.</span>", `aria-label="Easy"`,
-		`data-kind="error"`, "<span>Add an error</span>", "<span>No Go needed</span>", "5 open tasks", "1 more task is taken right now",
+		`data-kind="error"`, "<span>Add an error</span>", "<span>No Go needed</span>", "8 open tasks", "1 more task is taken right now",
 		`data-level="hard">Hard</button>`, `data-level="expert">Expert</button>`, `aria-label="Expert"><i></i><i></i><i></i><i></i></span>`, `data-kind="check">Add a security check</button>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %q", want)
 		}
 	}
-	if strings.Contains(page, "taken &lt;b&gt;") || strings.Contains(page, "Add a feature") {
+	if strings.Contains(page, "Taken &lt;b&gt;") || strings.Contains(page, "Add a feature") {
 		t.Error("a taken task or a pull request is on the page")
 	}
 	if !strings.Contains(string(built["index.html"]), `href="contribute/">See all open tasks</a>`) {
