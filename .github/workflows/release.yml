@@ -36,11 +36,34 @@ jobs:
         run: ./scripts/build-release.sh "$VERSION"
       - name: Build the bundle for Claude Desktop and the MCP Registry
         run: ./scripts/build-mcpb.sh "$VERSION"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # The owner uploads oopsdex.vsix to the Visual Studio Marketplace by hand.
+      - name: Build the VS Code extension
+        working-directory: editors/vscode
+        run: |
+          npm ci
+          npm version "${VERSION#v}" --no-git-tag-version
+          npx vsce package --no-dependencies --out ../../dist/oopsdex.vsix
+          (cd ../../dist && sha256sum oopsdex.vsix >> checksums.txt)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         # Creates the tag too, if it doesn't exist yet.
         run: gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --generate-notes
+      # Open VSX is the store of VSCodium, Cursor and other editors: https://open-vsx.org
+      - name: Publish the VS Code extension to Open VSX
+        continue-on-error: true # the release is out, even if Open VSX is down
+        working-directory: editors/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "There is no secret OVSX_PAT, so the extension isn't published to Open VSX."
+            exit 0
+          fi
+          npx ovsx publish ../../dist/oopsdex.vsix
       - name: Announce it on Discord
         continue-on-error: true # the release is out, even if Discord is down
         env:
