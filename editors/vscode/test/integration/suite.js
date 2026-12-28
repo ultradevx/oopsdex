@@ -127,8 +127,9 @@ const tests = [
     assert.ok(md.startsWith("# Laravel didn't get a valid CSRF token\n"), md);
     assert.match(md, /## Cause/);
     assert.match(md, /## Fix/);
+    // VS Code updates the open document a moment after the change, so wait for the new text.
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.from({ scheme: "oopsdex", path: "/Explanation.md" }));
-    assert.equal(doc.getText(), md);
+    await waitFor("the new explanation in the document", () => doc.getText() === md);
   }],
 
   ["explains the error selected in the terminal, and puts the clipboard back", async () => {
