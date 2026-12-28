@@ -304,6 +304,27 @@ test("a title is never read as HTML", () => {
   assert.ok(md.startsWith("# \\<script\\> &amp; \\*b\\*"), md);
 });
 
+test("reads the update command, and only one that Oopsdex makes", () => {
+  const says = (cmd) => `You have v0.21.0. The newest version is v0.22.0.\n\nTo update, run:\n  ${cmd}\n\nWhat is new: …\n`;
+  const latest = "https://github.com/ultradevx/oopsdex/releases/latest/download/";
+  for (const cmd of [
+    "go install github.com/ultradevx/oopsdex@v0.22.0",
+    `curl.exe -fL -o "C:\\Program Files\\Oopsdex\\oopsdex.exe" ${latest}oopsdex_windows_amd64.exe`,
+    `curl -fL -o /tmp/oopsdex ${latest}oopsdex_linux_amd64 && sudo install /tmp/oopsdex /usr/local/bin/oopsdex`,
+    `curl -fL -o /tmp/oopsdex ${latest}oopsdex_darwin_arm64 && sudo install /tmp/oopsdex '/Users/me/it'\\''s here/oopsdex'`,
+  ]) {
+    assert.equal(o.updateCommand(says(cmd)), cmd);
+    assert.equal(o.updateCommand(says(cmd).replaceAll("\n", "\r\n")), cmd);
+    assert.equal(o.updateCommand(says(cmd + "; whoami")), "");
+  }
+  assert.equal(o.updateCommand(says(`curl.exe -fL -o "C:\\oopsdex.exe" https://example.com/oopsdex_windows_amd64.exe`)), "");
+  assert.equal(o.updateCommand("You have v0.22.0. It is the newest version.\n"), "");
+  assert.equal(o.updateCommand(undefined), "");
+  // The words must be the ones that the program prints.
+  const cli = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "cli", "cli.go"), "utf8");
+  assert.ok(cli.includes('"\\nTo update, run:\\n  %s\\n"'));
+});
+
 test("the download is the release file for this system", () => {
   assert.equal(o.releaseName("linux", "x64"), "oopsdex_linux_amd64");
   assert.equal(o.releaseName("linux", "arm64"), "oopsdex_linux_arm64");

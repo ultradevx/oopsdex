@@ -810,6 +810,19 @@ function versionFrom(stdout) {
   return m ? (m[1].startsWith("v") ? m[1] : "v" + m[1]) : "";
 }
 
+// updateCommand reads the command from what "oopsdex update" prints. "" if there is none,
+// or if it isn't one that Oopsdex makes (see Command in internal/update).
+function updateCommand(stdout) {
+  const m = /^To update, run:\r?\n {2}(.+?)\r?$/m.exec(String(stdout));
+  const file = String.raw`https://github\.com/ultradevx/oopsdex/releases/latest/download/oopsdex_[a-z0-9_]+`;
+  const known = [
+    /^go install github\.com\/ultradevx\/oopsdex@v\d+\.\d+\.\d+$/,
+    new RegExp(`^curl\\.exe -fL -o "[^"]+" ${file}\\.exe$`),
+    new RegExp(`^curl -fL -o /tmp/oopsdex ${file} && sudo install /tmp/oopsdex ([A-Za-z0-9/._-]+|'([^']|'\\\\'')+')$`),
+  ];
+  return m && known.some((re) => re.test(m[1])) ? m[1] : "";
+}
+
 module.exports = {
   INSTALL,
   LATEST,
@@ -850,5 +863,6 @@ module.exports = {
   showArgs,
   statusBar,
   tagFrom,
+  updateCommand,
   versionFrom,
 };

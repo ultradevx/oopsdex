@@ -33,6 +33,7 @@ let lastChecked;
 let sidebar;
 const texts = new Map(); // what the read-only documents of this extension say, by path
 let installing;
+let stopWaiting; // ends the wait for an update that the user runs in the terminal
 let lastFound; // what findProgram found the last time, for the Getting Started page
 const explanationChanged = new vscode.EventEmitter();
 
@@ -145,12 +146,15 @@ function activate(ctx) {
       lookAt: (online) => Promise.all(localFolders().map((f) => lookAt(f, { online, manual: true }))),
       fixAll: () => fixAllCommand(false),
       redact: redactText,
+      downloaded,
+      findProgram,
     };
   }
   return undefined;
 }
 
 function deactivate() {
+  stopWaiting?.();
   clearTimeout(timer);
 }
 
@@ -855,9 +859,10 @@ async function sampleCommand() {
   return schedule(folder, 0, true);
 }
 
-// downloaded is where the extension keeps the program that it downloaded.
+// downloaded is where the extension keeps the program that it downloaded. On a desktop, VS
+// Code names that folder vscode-userdata:/…, and not file:/…. Both are on this disk.
 function downloaded() {
-  if (context.globalStorageUri.scheme !== "file") {
+  if (!["file", "vscode-userdata"].includes(context.globalStorageUri.scheme)) {
     return "";
   }
   return path.join(context.globalStorageUri.fsPath, "bin", oopsdex.programName(process.platform));
@@ -888,9 +893,6 @@ function installCommand(update) {
 async function install(update, progress, token) {
   const name = oopsdex.releaseName(process.platform, process.arch);
   const target = downloaded();
-  if (!name || !target) {
-    throw new Error(`there is no download for ${process.platform} ${process.arch}`);
-  }
   const controller = new AbortController();
   const stop = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT);
   token.onCancellationRequested(() => controller.abort());
@@ -900,7 +902,14 @@ async function install(update, progress, token) {
       return `Oopsdex is already installed: ${program}.`;
     }
     if (program && program !== target) {
-      return `VS Code uses Oopsdex from ${program}. Update it the way you installed it: "oopsdex update" says how.`;
+      progress.report({ message: "Looking for the newest version…" });
+      return await updateInTerminal(program);
+    }
+    if (!name) {
+      throw new Error(`there is no download for ${process.platform} ${process.arch}`);
+    }
+    if (!target) {
+      throw new Error("VS Code has no folder on this computer for it");
     }
     progress.report({ message: "Looking for the newest version…" });
     const tag = await latestTag(controller.signal);
@@ -953,6 +962,57 @@ async function install(update, progress, token) {
   } finally {
     clearTimeout(stop);
   }
+}
+
+// updateInTerminal updates a copy that the user installed. The program knows the command
+// for that. It is only pasted into the terminal: nothing runs until the user presses Enter.
+async function updateInTerminal(program) {
+  const run = await start(program, ["update"], { timeout: EXPLAIN_TIMEOUT });
+  const command = oopsdex.updateCommand(run.stdout);
+  if (!command) {
+    const line = (run.stdout.trim() || run.stderr.trim()).split(/\r?\n/)[0];
+    if (run.code === 0 && line) {
+      return line; // like "You have v0.22.0. It is the newest version."
+    }
+    throw new Error(line || `${program} didn't say how to update it`);
+  }
+  const terminal = vscode.window.createTerminal({ name: "Oopsdex update" });
+  terminal.show();
+  terminal.sendText(command, false);
+  waitForUpdate(program);
+  return "The command for the update is in the terminal. Press Enter there to run it.";
+}
+
+// waitForUpdate checks everything again when the file of the program has changed, for at
+// most 15 minutes.
+function waitForUpdate(program) {
+  stopWaiting?.();
+  let done;
+  const changed = (now) => {
+    clearTimeout(done);
+    if (now.size === 0) {
+      return;
+    }
+    // The download writes the file bit by bit. It is complete when it stops changing.
+    done = setTimeout(async () => {
+      const run = await start(program, ["version"], { timeout: EXPLAIN_TIMEOUT });
+      const version = run.code === 0 && oopsdex.versionFrom(run.stdout);
+      if (version) {
+        stopWaiting?.();
+        output.appendLine(`Updated ${program} to ${version}`);
+        vscode.window.showInformationMessage(`Oopsdex ${version} is installed.`);
+        refreshCommand();
+      }
+    }, 3000);
+  };
+  fs.watchFile(program, { interval: 1000 }, changed);
+  const end = setTimeout(() => stopWaiting?.(), 15 * 60_000);
+  stopWaiting = () => {
+    clearTimeout(done);
+    clearTimeout(end);
+    fs.unwatchFile(program, changed);
+    stopWaiting = undefined;
+  };
 }
 
 // latestTag asks GitHub for the version of the newest release: releases/latest leads to

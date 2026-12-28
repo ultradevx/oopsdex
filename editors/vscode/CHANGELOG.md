@@ -21,6 +21,7 @@
   only when you press Enter.
 - **Install it for me** downloads the program when it's missing, and checks it with the
   release's `checksums.txt`. **Oopsdex: Update the program** gets a newer one.
+  If you installed it yourself, it puts the command for the update into the terminal.
 - A **Get started with Oopsdex** page.
 - First version: possible security problems from `oopsdex check` in the editor, with a
   quick fix that adds `oopsdex:ignore`, and **Oopsdex: Explain this error**.

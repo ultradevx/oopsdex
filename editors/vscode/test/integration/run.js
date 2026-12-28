@@ -1,5 +1,6 @@
 // Starts VS Code with the extension and runs suite.js in it: node test/integration/run.js
-// It downloads VS Code the first time. oopsdex must be in the PATH. On Linux without a
+// It downloads VS Code the first time. oopsdex must be in the PATH, and OOPSDEX_OLD must be
+// a folder with a copy that says it is old (see .github/workflows/vscode.yml). On Linux without a
 // screen, start it with xvfb-run -a.
 "use strict";
 

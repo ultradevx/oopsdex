@@ -87,7 +87,7 @@ with errors to explain.
 | **Oopsdex: Check packages and versions online** | Also checks what needs the internet, and shows it in **Project health**. |
 | **Oopsdex: Hide secrets in a log** | Opens a copy of a log without passwords, keys, email and IP addresses. The log stays as it is. |
 | **Oopsdex: Install the program** | Downloads `oopsdex` for your system from the newest release on GitHub. |
-| **Oopsdex: Update the program** | Downloads the newest release again, if the copy that the extension downloaded is older. |
+| **Oopsdex: Update the program** | Gets the newest release. If you installed `oopsdex` yourself, it puts the right command into the terminal, and you press Enter. |
 | **Oopsdex: Open a sample with a problem** | Opens a small file with a problem, to try it out. |
 
 ## Settings
@@ -114,7 +114,8 @@ with errors to explain.
   commands still work when you start them.
 - The hover shows the handbook's text without HTML and without command links.
 - A command from a fix is only pasted into the terminal, never run. Commands with `sudo`,
-  `rm`, `|`, `>`, `;`, `&&` or `$(` are never offered.
+  `rm`, `|`, `>`, `;`, `&&` or `$(` are never offered. The command that updates Oopsdex
+  itself is also only pasted.
 - **Install it for me** downloads only over https from the releases of
   `github.com/ultradevx/oopsdex`, and follows redirects only to GitHub. It checks the
   file against the release's `checksums.txt` and deletes it if it doesn't match. The

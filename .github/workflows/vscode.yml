@@ -39,6 +39,8 @@ jobs:
         run: |
           go build -o "$RUNNER_TEMP/bin/" .
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          go build -ldflags "-X main.version=v0.1.0" -o "$RUNNER_TEMP/old/" .
+          echo "OOPSDEX_OLD=$RUNNER_TEMP/old" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: 24

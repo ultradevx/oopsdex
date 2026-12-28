@@ -2,6 +2,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const vscode = require("vscode");
@@ -44,6 +45,19 @@ function find(rows, label) {
     }
   }
   return undefined;
+}
+
+// withPath runs something while only these folders are in the PATH. On Windows, the name can
+// be "Path".
+async function withPath(folders, run) {
+  const key = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH") || "PATH";
+  const before = process.env[key];
+  process.env[key] = folders;
+  try {
+    await run();
+  } finally {
+    process.env[key] = before;
+  }
 }
 
 const tests = [
@@ -220,6 +234,34 @@ const tests = [
     const md = await vscode.commands.executeCommand("oopsdex.explainTerminal");
     assert.ok(md && md.startsWith("# Laravel didn't get a valid CSRF token\n"), md);
     assert.equal(await vscode.env.clipboard.readText(), "what was in the clipboard");
+    terminal.dispose();
+  }],
+
+  ["installs the program from the newest release, and uses it", async () => {
+    const { downloaded, findProgram } = await api();
+    const file = downloaded();
+    assert.ok(path.isAbsolute(file), `a folder for the download: "${file}"`);
+    await withPath("", async () => {
+      assert.equal(findProgram(), "");
+      await vscode.commands.executeCommand("oopsdex.install");
+      assert.ok(fs.existsSync(file), "the program is there");
+      assert.equal(findProgram(), file);
+      assert.match(childProcess.execFileSync(file, ["version"], { encoding: "utf8" }), /^oopsdex v\d/);
+    });
+    fs.rmSync(file);
+  }],
+
+  ["puts the update of a copy that the user installed into the terminal", async () => {
+    const old = process.env.OOPSDEX_OLD; // the folder of a copy that says it is v0.1.0
+    assert.ok(old, "OOPSDEX_OLD is set");
+    await withPath(old, () => vscode.commands.executeCommand("oopsdex.update"));
+    const terminal = await waitFor("the terminal", () => vscode.window.terminals.find((t) => t.name === "Oopsdex update"));
+    terminal.show();
+    await waitFor("the command in the terminal", async () => {
+      await vscode.commands.executeCommand("workbench.action.terminal.selectAll");
+      await vscode.commands.executeCommand("workbench.action.terminal.copySelection");
+      return /releases\/latest\/download\/oopsdex_/.test((await vscode.env.clipboard.readText()).replace(/\s+/g, ""));
+    });
     terminal.dispose();
   }],
 
