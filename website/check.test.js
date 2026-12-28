@@ -19,7 +19,7 @@ const KEY = "AKIA" + "0123456789ABCDEF"; // in two parts, so no scanner takes it
 const UPLOAD = `const s3 = new S3Client({ credentials: { accessKeyId: "${KEY}" } });\n`;
 const PROJECT = {
   "src/upload.js": UPLOAD,
-  "src/ignored.js": UPLOAD.replace("\n", " // oopsdex:ignore for a test\n"),
+  "src/ignored.js": UPLOAD.replaceAll("\n", " // oopsdex:ignore for a test\n"),
   "src/sum.js": "// eval(old)\nconst total = eval(req.body.formula);\n",
   "src/<img src=x onerror=alert(1)>.js": "eval(a);\n",
   "src/wide.js": Buffer.from("\ufeffeval(b);\n", "utf16le"),

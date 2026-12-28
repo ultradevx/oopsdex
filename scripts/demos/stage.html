@@ -26,7 +26,7 @@ if(S.step)document.getElementById('step').textContent=S.step;
 const term=document.getElementById('term');
 if(S.height){document.getElementById('stage').classList.add('fixed');document.getElementById('stage').style.height=S.height+'px'}
 else term.style.height=(S.rows*22+32)+'px';
-if(S.log){document.getElementById('logwrap').innerHTML='<p class="label">'+S.logfile+', written by your app</p><div class="panel log" id="log" style="height:'+(3*22+20)+'px"></div>'}
+if(S.log){document.getElementById('logwrap').innerHTML='<p class="label"></p><div class="panel log" id="log" style="height:'+(3*22+20)+'px"></div>';document.querySelector('.label').textContent=S.logfile+', written by your app'}
 // typing times: a steady hand with small, fixed variations
 const times=[];let t=S.start;for(let i=0;i<S.cmd.length;i++){if(S.paste&&i>S.paste[0]&&i<S.paste[1]){times.push(t);continue}if(S.paste&&i===S.paste[0])t+=0.5;t+=0.045+((i*37)%7)*0.007+(S.cmd[i]===' '?0.04:0);times.push(t)}
 const enter=t+0.35;

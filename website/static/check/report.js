@@ -221,7 +221,7 @@ function answers(results, all, { direct, left }) {
     const problems = r.problems.map((p) => node("li", {}, level(p.severity), node("a", { href: p.link, target: "_blank", rel: "noreferrer" }, p.title)));
     return node("details", {},
       node("summary", {}, level(r.problems[0].severity), node("strong", {}, `${r.name} ${r.version}`), node("small", {}, plural(problems.length, "problem"))),
-      node("div", { className: "todo" }, node("p", {}, r.todo.replace("\n", " ")),
+      node("div", { className: "todo" }, node("p", {}, r.todo.replaceAll("\n", " ")),
         ...(r.updates ? [node("div", { className: "code" }, node("pre", {}, node("code", {}, r.updates.join("\n"))))] : []),
         ...(r.else ? [node("p", {}, r.else)] : []),
         ...(r.files.length > 1 || r.files[0].includes("/") ? [node("p", {}, `It is in ${r.files.slice(0, 3).join(", ")}${r.files.length > 3 ? " and more" : ""}.`)] : [])),
@@ -246,7 +246,7 @@ function markdown(findings, { packages: { list, results, left }, unread }, name)
   if (list) lines.push("### Packages with known security problems", "");
   if (list && !results?.length) lines.push(results ? "None today." : "Not checked.");
   for (const { name, version, problems, todo, updates } of results ?? []) {
-    lines.push(`- ${safe(`${name} ${version}`)} (${problems[0].severity}, ${plural(problems.length, "problem")}): ${todo.replace("\n", " ")} ${(updates ?? []).map(safe).join(" or ")}`.trimEnd());
+    lines.push(`- ${safe(`${name} ${version}`)} (${problems[0].severity}, ${plural(problems.length, "problem")}): ${todo.replaceAll("\n", " ")} ${(updates ?? []).map(safe).join(" or ")}`.trimEnd());
   }
   if (left) lines.push("", left);
   if (unread) lines.push("", `Couldn't read ${plural(unread.length, "file or folder", "files or folders")}.`);
