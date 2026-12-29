@@ -50,11 +50,42 @@ only the place:
 A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
 tells you. It only reads the files as they are now, not the old commits.
 
+## Following a value
+
+For SQL injection in JavaScript and TypeScript (`.js`, `.ts`, `.mjs`, `.cjs`), Oopsdex knows more than
+one line. Inside one function, it follows where a value comes from:
+
+```js
+const id = req.query.id; // a visitor can choose it
+const where = " WHERE id = " + id;
+db.query("SELECT * FROM users".concat(where)); // found here
+```
+
+```
+   src/users.js:3
+     db.query("SELECT * FROM users".concat(where)); // found here
+     A visitor can choose the value. It comes from line 1.
+```
+
+It also sees when a query is fine, and doesn't report it:
+
+- The value is only text or numbers from the code, like `const TABLE = "users"`.
+- It went through a function that cleans it, like `parseInt`, `Number` or `mysql.escape`.
+
+| It follows a value through | It doesn't follow it |
+| --- | --- |
+| Variables, also with `+=`, and `const { id } = req.query` | Into another function or file. The arguments of a function are unknown |
+| `` `…${id}` ``, `+`, `join`, `concat`, `trim` and the like | Through functions it doesn't know, like `clean(id)` |
+| `if`, loops, and functions inside of the function | In files with JSX, or with code that it can't read |
+| Lists with `push`, and objects | Through a check, like `if (!allowed.includes(sort)) return`. Then the value counts as unknown |
+
+If it isn't sure about a value, the patterns decide, as for all other code.
+
 ## What it can't do
 
-Except for YAML files, Oopsdex reads one line at a time. It doesn't know where a value
-comes from, so some results are fine, and it misses problems that it has no pattern
-for. "Nothing found" doesn't mean that an app is secure.
+Except for YAML files and [the values it can follow](#following-a-value), Oopsdex reads one line
+at a time. It doesn't know where a value comes from, so some results are fine, and it misses
+problems that it has no pattern for. "Nothing found" doesn't mean that an app is secure.
 
 If a result is fine, add a comment to the end of the line: `oopsdex:ignore` and the reason. It
 counts only for this line. Where a comment can't come after code, like in `.env`, write it alone

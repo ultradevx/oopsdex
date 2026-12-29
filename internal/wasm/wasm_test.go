@@ -77,6 +77,7 @@ func TestRun(t *testing.T) {
 		"empty place":    {code: []byte{i64, 0, i32, 1, 0x11, 0, 0}, wrong: "it called a function that isn't there"},
 		"no place":       {code: []byte{i64, 0, i32, 5, 0x11, 0, 0}, wrong: "it called a function that isn't there"},
 		"wrong type":     {code: []byte{i32, 0, 0x11, 1, 0, i64, 0}, wrong: "it called a function in the wrong way"},
+		"negative place": {code: []byte{i32, 0, i64, 0x7b, 0x26, 0, i64, 0, i32, 0, 0x11, 0, 0}, wrong: "it called a function in the wrong way"},
 		"forever":        {code: []byte{0x03, 0x40, 0x0c, 0, 0x0b, i64, 0}, wrong: "it ran for too long"},
 		"deep":           {code: []byte{get, 0, 0x10, 1}, wrong: "call each other too often"},
 		"stop":           {code: []byte{0x00}, wrong: "it stopped itself"},
@@ -153,6 +154,29 @@ func TestStart(t *testing.T) {
 	}
 }
 
+// TestManyBlocks makes sure that a small file with a lot of blocks doesn't need a lot of memory.
+func TestManyBlocks(t *testing.T) {
+	for _, c := range []struct {
+		blocks int
+		wrong  string
+	}{{99_999, ""}, {100_000, "too many blocks"}} {
+		m := &Module{types: []signature{{}}, typeCodes: []string{"\x00\x00"}}
+		code := "\x00" + strings.Repeat("\x02\x40", c.blocks) + strings.Repeat("\x0b", c.blocks+1)
+		err := func() (err error) {
+			defer func() {
+				if b, ok := recover().(broken); ok {
+					err = b.error
+				}
+			}()
+			m.compile(&function{}, []byte(code))
+			return nil
+		}()
+		if c.wrong == "" && err != nil || c.wrong != "" && (err == nil || !strings.Contains(err.Error(), c.wrong)) {
+			t.Errorf("%d blocks: %v", c.blocks, err)
+		}
+	}
+}
+
 // FuzzRead makes sure that no file can crash Oopsdex itself, or run longer than its limit.
 func FuzzRead(f *testing.F) {
 	f.Add(module(0x20, 0))
@@ -160,6 +184,7 @@ func FuzzRead(f *testing.F) {
 	f.Add(module(0x02, 0x40, 0x02, 0x40, 0x20, 0, 0xa7, 0x0e, 1, 0, 1, 0x0b, 0x42, 5, 0x0f, 0x0b, 0x42, 6))
 	f.Add(module(0x41, 0, 0x41, 1, 0x41, 9, 0xfc, 10, 0, 0, 0x41, 0, 0x41, 1, 0x41, 9, 0xfc, 11, 0, 0x41, 1, 0x40, 0, 0xac))
 	f.Add(module(0xd0, 0x70, 0x41, 3, 0xfc, 15, 0, 0x1a, 0x41, 0, 0xd2, 1, 0x26, 0, 0x41, 0, 0x25, 0, 0xd1, 0xac))
+	f.Add(module(0x41, 0, 0x42, 1, 0x26, 0, 0x42, 0, 0x41, 0, 0x11, 0, 0))
 	f.Fuzz(tryFile)
 }
 

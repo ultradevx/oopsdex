@@ -17,7 +17,7 @@ permissions:
   attestations: write # to write down where the files were built
   packages: write # for the Docker image
   actions: write # to start npm.yml and rebuild.yml
-  id-token: write # for the MCP Registry and the Visual Studio Marketplace, which check that the release comes from this repo
+  id-token: write # for the signatures, the MCP Registry and the Visual Studio Marketplace. It proves that the release comes from this repo
   pull-requests: write # for the new version in Scoop
 
 # Never publish two releases at the same time.
@@ -60,6 +60,11 @@ jobs:
         uses: actions/attest@v4
         with:
           subject-path: dist/*
+      # The same proof in another form, for people without an account at GitHub: a signature from
+      # Sigstore for each file, next to it. It needs no secret key.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the files
+        run: ./scripts/sign-release.sh
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -171,8 +176,6 @@ jobs:
           fi
           ./scripts/homebrew.sh "$VERSION" --push
       # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-        continue-on-error: true
       - name: Publish to the MCP Registry
         id: registry
         continue-on-error: true # the release is out, even if the registry is down

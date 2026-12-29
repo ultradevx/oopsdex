@@ -342,7 +342,7 @@ func (p page) SearchData() any {
 	return object{"@context": "https://schema.org", "@graph": []object{
 		{"@type": "BreadcrumbList", "itemListElement": path},
 		{"@type": "TechArticle", "headline": p.Entry.Title, "description": p.Description, "url": p.URL,
-			"image": p.Site.URL + "preview.png", "inLanguage": "en"},
+			"image": p.URL + "share.png", "inLanguage": "en"},
 	}}
 }
 
@@ -437,6 +437,11 @@ func (s *site) build() (map[string][]byte, error) {
 	if files["check/data.json"], err = s.checkData(); err != nil {
 		return nil, err
 	}
+	cards, err := s.shareCards()
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(files, cards)
 	maps.Copy(files, s.pictures)
 	maps.Copy(files, s.program)
 	err = fs.WalkDir(staticFiles, "static", func(name string, d fs.DirEntry, err error) error {

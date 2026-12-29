@@ -92,6 +92,7 @@ var ErrLarge = errors.New("the file is larger than 8 MB")
 const (
 	maxList     = 1 << 20
 	maxLocals   = 50_000
+	maxBlocks   = 100_000 // inside of each other
 	maxTable    = 1 << 20
 	pageSize    = 1 << 16
 	maxPages    = 1 << 16 // 4 GB, the most that WebAssembly knows

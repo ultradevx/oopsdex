@@ -219,11 +219,12 @@ func (in *Instance) callTable(table uint32, at uint32, kind uint32, base int) {
 	if ref == 0 {
 		panic(trap("it called a function that isn't there"))
 	}
-	n := int(ref - 1)
-	if n >= len(in.imports)+len(in.module.functions) || !in.module.same(n, int(kind)) {
+	// A module with wrong types can put any number here, also one that is negative as an int.
+	n := ref - 1
+	if n >= uint64(len(in.imports)+len(in.module.functions)) || !in.module.same(int(n), int(kind)) {
 		panic(trap("it called a function in the wrong way"))
 	}
-	in.call(n, base)
+	in.call(int(n), base)
 }
 
 func f32(v uint64) float32 { return math.Float32frombits(uint32(v)) }

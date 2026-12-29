@@ -153,6 +153,9 @@ func (c *compiler) begin(op byte) {
 		b.otherwise = len(c.f.code)
 		c.emit(instruction{op: opJumpIfNot, b: uint64(c.f.locals + c.height + s.params)})
 	}
+	if len(c.blocks) == maxBlocks {
+		fail("a function has too many blocks inside of each other")
+	}
 	c.blocks = append(c.blocks, b)
 	c.use(0, s.params)
 }

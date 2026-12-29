@@ -51,8 +51,19 @@ that is in your `PATH`. On macOS and Linux, also run `chmod +x oopsdex`. The
 files aren't signed yet, so Windows or macOS may warn you the first time. ARM
 versions and checksums are on the
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest).
-[Check a download](docs/check-a-download.md) shows how to see that a file really comes from here,
-and how to build exactly the same file from the code.
+
+**To see that a file really comes from here,** ask GitHub or [cosign](https://docs.sigstore.dev/cosign/system_config/installation/).
+[Check a download](docs/check-a-download.md) explains it, and how to build exactly the same file from
+the code.
+
+```sh
+gh attestation verify oopsdex_linux_amd64 --repo ultradevx/oopsdex
+
+# For releases after v0.24.0, without an account. Also download oopsdex_linux_amd64.sigstore.json
+cosign verify-blob oopsdex_linux_amd64 --bundle oopsdex_linux_amd64.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/ultradevx/oopsdex/\.github/workflows/release\.yml@refs/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 **Or start it with npx**, without installing it, if you have [Node.js](https://nodejs.org). Each
 command below works like this too:
@@ -143,7 +154,9 @@ Oopsdex runs on your computer. `explain` and `check` work offline, and your code
 leave it. The few commands that need the internet say what they send.
 
 **It doesn't find everything.** Oopsdex reads code line by line, so some results are fine, and
-"nothing found" doesn't mean that an app is secure.
+"nothing found" doesn't mean that an app is secure. For SQL injection in JavaScript and TypeScript,
+it also follows a value inside one function, from the request of a visitor to the query. It
+[can't follow a value](docs/security-checks.md#following-a-value) into another function or file.
 
 ## In VS Code
 

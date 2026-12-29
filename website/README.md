@@ -48,6 +48,8 @@ kind of page, add it to `PAGES` in `browser.test.js`.
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
 | `preview.html` | The source of that picture |
+| `share.go` | Makes the picture of each error and security check, with its title |
+| `share/` | The card and the letters for these pictures, and the files that make them |
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
 matches exactly, it shows up to three that look similar. The search runs in
