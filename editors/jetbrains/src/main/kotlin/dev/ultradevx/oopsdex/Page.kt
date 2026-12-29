@@ -1,7 +1,6 @@
 package dev.ultradevx.oopsdex
 
 import com.intellij.openapi.util.text.StringUtil.escapeXmlEntities as escape
-import java.net.URLEncoder
 
 const val WEBSITE = "https://oopsdex.ultradevx.dev/"
 private const val NEW_ENTRY = "https://github.com/ultradevx/oopsdex/issues/new/choose"
@@ -13,7 +12,7 @@ fun html(answer: Answer): String = when (answer) {
     is Answer.Known -> answer.findings.joinToString("<hr>") { html(it) }
     is Answer.Unknown -> "<h2>Oopsdex doesn't know this error yet</h2>" +
         error(answer.error.trim().lines().take(20)) +
-        "<p>Maybe a similar one helps: ${link(search(answer.error), "search the website")}.</p>" +
+        "<p>Maybe a similar one helps: ${link(WEBSITE + "errors/", "search the website")}.</p>" +
         "<p>Solved it? Help the next developer and ${link(NEW_ENTRY, "add it")}. Remove passwords, " +
         "keys and personal data before you share an error.</p>"
     is Answer.Failed -> "<h2>Oopsdex couldn't explain it</h2><p>${escape(answer.message)}</p>"
@@ -40,12 +39,6 @@ fun page(id: String): String? = when {
     id.isEmpty() -> null
     id.startsWith("security/") -> "$WEBSITE$id/"
     else -> "${WEBSITE}errors/$id/"
-}
-
-/** Searches the website for the first line of an error. */
-private fun search(error: String): String {
-    val first = error.trim().lines().first().take(100).trim()
-    return WEBSITE + "errors/?find=" + URLEncoder.encode(first, Charsets.UTF_8)
 }
 
 private fun link(address: String, text: String) = "<a href=\"${escape(address)}\">${escape(text)}</a>"

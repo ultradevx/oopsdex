@@ -16,6 +16,10 @@ updates:
     directory: /editors/vscode
     schedule: { interval: monthly }
     groups: { extension: { patterns: ["*"] } }
+  - package-ecosystem: gradle
+    directory: /editors/jetbrains
+    schedule: { interval: monthly }
+    groups: { jetbrains: { patterns: ["*"] } }
   - package-ecosystem: cargo
     directory: /editors/zed
     schedule: { interval: monthly }

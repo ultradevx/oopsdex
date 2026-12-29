@@ -80,7 +80,9 @@ class PageTest {
             assertTrue(part, part in page)
         }
         val unknown = html(Answer.Unknown("\n<b>odd</b> & new\nsecond"))
-        assertTrue(unknown, "?find=%3Cb%3Eodd%3C%2Fb%3E+%26+new\"" in unknown)
+        // The error isn't in the address, because an address goes over the internet.
+        assertTrue(unknown, "<a href=\"https://oopsdex.ultradevx.dev/errors/\">" in unknown)
+        assertFalse(unknown, "odd" in unknown.substringAfter("</code>"))
         assertFalse(unknown, "<b>odd" in unknown)
         assertTrue("oopsdex.ultradevx.dev/install/" in html(Answer.NotInstalled))
     }
