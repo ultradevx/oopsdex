@@ -159,13 +159,15 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 like `::error file=…,line=…::…` for each problem. GitHub shows that at the line in the pull
 request. Somebody who writes a version instead of `main` gets exactly that version.
 
-It runs in other people's projects, on code that strangers send. So three rules matter:
+It runs in other people's projects, on code that strangers send. So these rules matter:
 
 - **A download is only started if it fits `checksums.txt`** of the same release.
 - **Values never become a part of a command.** `action.yml` passes them on as environment
   variables. A folder can't become an option either.
 - **Names of files are escaped,** because a line break in one could start another command of
-  GitHub.
+  GitHub. In the comment on the pull request, they are inside `<pre>`, so they can't become Markdown.
+- **It only changes a comment of its own.** Somebody else could write one with the same mark. A
+  problem with the comment never fails the job.
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
 

@@ -46,6 +46,27 @@ jobs:
 It downloads the newest version of Oopsdex, and your code stays on the computer of GitHub that
 runs the job. GitHub shows at most 10 problems at their line. The summary of the run has all.
 
+**One comment with everything:** many people never open the run. With `comment: true`, the action
+also writes one comment on the pull request, and changes it on each push. When everything is fine
+again, it says so. For that, the job needs one more permission:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ultradevx/oopsdex@main
+        with:
+          comment: true
+```
+
+In a pull request from a fork, GitHub doesn't let the job write. Then the action leaves out the
+comment, and does the rest as usual.
+
 [Security checks](security-checks.md) explains what it finds, and how to leave out files.
 
 ## The report of your project
