@@ -158,6 +158,26 @@ fix:
 | `with` | What to write instead. `${1}` is what the first group `( )` found. Write `$$` for a `$`. |
 | `fixed` | Each `unsafe` example that the fix changes, and the line after the fix. |
 
+Some checks find the same problem in several forms, and each form needs another text. Then
+write a list, where each fix starts with `- title:`. Oopsdex takes the first one that fixes the
+line. See [unsafe-yaml-load.md](handbook/security/python/unsafe-yaml-load.md?plain=1).
+
+```yaml
+fix:
+  - title: Load only plain data
+    replace: '(\bLoader\s*=\s*yaml\.C?)(Unsafe)?Loader\b'
+    with: '${1}SafeLoader'
+    fixed:
+      - unsafe: 'config = yaml.load(file, Loader=yaml.Loader)'
+        fixed: 'config = yaml.load(file, Loader=yaml.SafeLoader)'
+  - title: Use the safe function
+    replace: '\byaml\.unsafe_load(_all)?\('
+    with: 'yaml.safe_load${1}('
+    fixed:
+      - unsafe: 'config = yaml.unsafe_load(file)'
+        fixed: 'config = yaml.safe_load(file)'
+```
+
 The tests prove it with your examples:
 
 - Each `unsafe` example below `fixed` becomes exactly its `fixed` line, and the check doesn't
@@ -166,6 +186,8 @@ The tests prove it with your examples:
   isn't certain there, like `verify=False` alone on a line, where Oopsdex can't see which
   function gets it.
 - It never changes a `safe` example.
+- With several fixes, each one has its own examples and its own title, and no two of them change
+  the same example.
 
 Oopsdex only offers the fix if the check finds the line, the line changes, and no check finds a
 problem in it afterwards. It never changes a line with a password or key, a comment, or a line

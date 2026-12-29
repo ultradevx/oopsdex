@@ -146,7 +146,7 @@ func problemsJSON(r check.Report) []jsonProblem {
 				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Links: f.Check.Links,
 			}
 			if p.Fix != nil {
-				problem.Autofix = &jsonAutofix{Title: f.Check.AutoFix.Title, Line: p.Line, Old: p.Fix.Old, New: p.Fix.New}
+				problem.Autofix = &jsonAutofix{Title: p.Fix.Title, Line: p.Line, Old: p.Fix.Old, New: p.Fix.New}
 			}
 			list = append(list, problem)
 		}
