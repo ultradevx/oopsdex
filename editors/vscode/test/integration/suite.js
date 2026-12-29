@@ -258,6 +258,28 @@ const tests = [
     await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
   }],
 
+  ["opens an example from the list, and shows its problem", async () => {
+    const open = async (file) => {
+      assert.equal((await vscode.commands.executeCommand("oopsdex.openExample", file)).found, 1, file);
+      const doc = vscode.window.activeTextEditor.document;
+      assert.ok(doc.uri.path.endsWith("/" + file), doc.uri.path);
+      const [problem] = await waitFor("the problem in " + file, () => oopsdexProblems(doc.uri).length && oopsdexProblems(doc.uri));
+      return { doc, problem };
+    };
+    const { doc, problem } = await open("python/sql-injection.fastapi.py");
+    assert.equal(problem.code.value, "security/python/sql-injection");
+    // It is checked again after a save, like the sample.
+    const edit = new vscode.WorkspaceEdit();
+    edit.delete(doc.uri, doc.lineAt(problem.range.start.line).range);
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    assert.ok(await doc.save());
+    await waitFor("the problem to go away after the save", () => oopsdexProblems(doc.uri).length === 0);
+    // A file with a name that starts with a dot, and one whose folder counts for the check.
+    await open("php/laravel/debug-mode-in-production/.env.production");
+    await open("php/laravel/debug-mode-on/config/app.php");
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  }],
+
   ["explains a known error", async () => {
     const md = await vscode.commands.executeCommand("oopsdex.explain", "CSRF token mismatch.");
     assert.ok(md.startsWith("# Laravel didn't get a valid CSRF token\n"), md);

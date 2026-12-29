@@ -5,6 +5,9 @@ One small, real file for each security check. Open this folder in VS Code with t
 the risky line is underlined. Move the mouse over it to read why. Where the table says **Fix it**, press
 Ctrl+. (Cmd+. on a Mac) on the line, and Oopsdex changes it for you.
 
+With the extension, you don't need a copy of this folder: run **Oopsdex: Open an example** and
+choose a check.
+
 Without VS Code, run `oopsdex check examples/security` to see them all in the terminal.
 
 These files are made to be unsafe. Don't copy them into a real project.

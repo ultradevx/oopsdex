@@ -738,6 +738,42 @@ test("no ignore comment where it isn't safe or isn't needed", () => {
   assert.deepEqual(add("jsonc", "settings.json", ['"k": "v"'], 0), ['"k": "v" // oopsdex:ignore']);
 });
 
+test("parseExamples reads the tables of the examples", () => {
+  const list = o.parseExamples([
+    "# Security examples", "", "| Not | here |", "", "## PHP and Laravel", "", "| Check | File | |", "| --- | --- | --- |",
+    "| Debug mode is on | [`php/.env.production`](php/.env.production) | Fix it |",
+    "| A variable | in SQL | [`php/sql.php`](php/sql.php) |  |", "",
+    "## Python", "", "| Text is run | [`python/eval.py`](python/eval.py) |  |",
+    "| Outside | [`../x.py`](../x.py) |  |", "| Another file | [`a.py`](b.py) |  |",
+  ].join("\r\n"));
+  assert.deepEqual(list, [
+    { group: "PHP and Laravel", title: "Debug mode is on", file: "php/.env.production" },
+    { group: "PHP and Laravel", title: "A variable | in SQL", file: "php/sql.php" },
+    { group: "Python", title: "Text is run", file: "python/eval.py" },
+  ]);
+  assert.deepEqual(o.parseExamples(""), []);
+});
+
+test("every example in the repo is in the list, also two for one check", () => {
+  const folder = path.join(__dirname, "..", "..", "..", "examples", "security");
+  const list = o.parseExamples(fs.readFileSync(path.join(folder, "README.md"), "utf8"));
+  const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile())
+    .map((f) => path.relative(folder, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
+  const left = files.filter((f) => !list.some((e) => e.file === f));
+  assert.deepEqual(left.sort(), ["README.md", ...o.LEFT_OUT].sort());
+  assert.ok(list.every((e) => e.group && e.title));
+  assert.equal(list.filter((e) => /^python\/sql-injection\./.test(e.file)).length, 2);
+  const folders = list.map((e) => o.exampleFolder(e.file));
+  assert.equal(new Set(folders).size, list.length, "each example has a folder of its own");
+  assert.ok(folders.every((f) => /^[\w.-]+$/.test(f)));
+  // The stores refuse an extension with something that looks like a real key.
+  for (const e of list) {
+    const text = fs.readFileSync(path.join(folder, e.file), "utf8");
+    assert.doesNotMatch(text, /sk_live|AKIA|gh[pousr]_|sk-(ant|proj)|BEGIN [A-Z ]*PRIVATE KEY|xox[bp]-/, e.file);
+  }
+});
+
 test("the comment style follows the file name before the language", () => {
   assert.equal(o.commentStyle("php", "resources/views/home.blade.php").start, "{{-- ");
   assert.equal(o.commentStyle("plaintext", "C:\\app\\.env.local").above, true);

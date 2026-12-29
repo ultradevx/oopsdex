@@ -33,6 +33,7 @@ let lastError = "";
 let lastChecked;
 let sidebar;
 const texts = new Map(); // what the read-only documents of this extension say, by path
+let allExamples; // the list for "Open an example"
 let installing;
 let stopWaiting; // ends the wait for an update that the user runs in the terminal
 let lastFound; // what findProgram found the last time, for the Getting Started page
@@ -92,6 +93,7 @@ function activate(ctx) {
     vscode.commands.registerCommand("oopsdex.install", () => installCommand(false)),
     vscode.commands.registerCommand("oopsdex.update", () => installCommand(true)),
     vscode.commands.registerCommand("oopsdex.openSample", sampleCommand),
+    vscode.commands.registerCommand("oopsdex.openExample", exampleCommand),
     vscode.commands.registerCommand("oopsdex.refresh", refreshCommand),
     vscode.commands.registerCommand("oopsdex.checkOnline", checkOnlineCommand),
     vscode.commands.registerCommand("oopsdex.showDetails", (row) => showDetails(row?.data)),
@@ -119,8 +121,8 @@ function activate(ctx) {
       const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
       if (folder && automatic(folder)) {
         schedule(folder, DELAY);
-      } else if (!folder && sampleFolder() && doc.uri.toString().startsWith(sampleFolder().uri.toString() + "/")) {
-        schedule(sampleFolder(), DELAY);
+      } else if (!folder && ownFolder(doc.uri)) {
+        schedule(ownFolder(doc.uri), DELAY);
       }
     }),
     vscode.workspace.onDidChangeWorkspaceFolders((e) => {
@@ -953,15 +955,71 @@ function sampleFolder() {
   return folder ? { uri: vscode.Uri.file(path.join(folder, "sample")), name: "the sample" } : undefined;
 }
 
-async function sampleCommand() {
-  const folder = sampleFolder();
-  if (!folder) {
-    vscode.window.showWarningMessage("Oopsdex can't open the sample: VS Code has no folder on this computer for it.");
+// exampleFolder is the folder of one file from examples/security. Each example has its own:
+// some checks go by the name of the folder too, and the problems of one that was opened
+// before would be in the way.
+function exampleFolder(file) {
+  const folder = oopsdex.localFolder(context.globalStorageUri);
+  return folder ? { uri: vscode.Uri.file(path.join(folder, "examples", oopsdex.exampleFolder(file))), name: "the example" } : undefined;
+}
+
+// ownFolder returns the folder of the sample or of an example, if this file is in one.
+function ownFolder(uri) {
+  const inside = (folder) => folder && uri.toString().startsWith(folder.uri.toString() + "/");
+  return [sampleFolder(), ...examples().map((e) => exampleFolder(e.file))].find(inside);
+}
+
+// examples reads the list that scripts/examples.js has written: { group, title, file, text }.
+function examples() {
+  try {
+    allExamples ??= JSON.parse(fs.readFileSync(path.join(context.extensionPath, "examples.json"), "utf8"));
+  } catch (err) {
+    output.appendLine(`Oopsdex can't read its examples: ${err.message}`);
+    allExamples = []; // a copy of the repo, before npm run examples
+  }
+  return allExamples;
+}
+
+// exampleCommand shows the list of examples and opens one of them. given is the name of a
+// file, for the tests.
+async function exampleCommand(given) {
+  const all = examples();
+  if (all.length === 0) {
+    vscode.window.showWarningMessage("Oopsdex can't find its examples. In a copy of the repo, run npm run examples in editors/vscode first.");
     return undefined;
   }
-  fs.mkdirSync(folder.uri.fsPath, { recursive: true });
-  const file = vscode.Uri.joinPath(folder.uri, "app.py");
-  fs.writeFileSync(file.fsPath, SAMPLE);
+  let example = typeof given === "string" ? all.find((e) => e.file === given) : undefined;
+  if (!example) {
+    const items = [];
+    for (const e of all) {
+      if (items.at(-1)?.example.group !== e.group) {
+        items.push({ label: e.group, kind: vscode.QuickPickItemKind.Separator, example: e });
+      }
+      items.push({ label: e.title, description: e.file, example: e });
+    }
+    const choice = await vscode.window.showQuickPick(items, {
+      title: "Oopsdex: Open an example",
+      placeHolder: "One small file for each security check. Type to search, like \"sql\" or \"react\".",
+      matchOnDescription: true,
+    });
+    example = choice?.example;
+  }
+  return example && openOwn(exampleFolder(example.file), example.file, example.text);
+}
+
+async function sampleCommand() {
+  return openOwn(sampleFolder(), "app.py", SAMPLE);
+}
+
+// openOwn writes a file into a folder of the extension, opens it and checks it.
+async function openOwn(folder, name, text) {
+  if (!folder) {
+    vscode.window.showWarningMessage("Oopsdex can't open the file: VS Code has no folder on this computer for it.");
+    return undefined;
+  }
+  const file = vscode.Uri.joinPath(folder.uri, ...oopsdex.fileParts(name));
+  fs.mkdirSync(path.dirname(file.fsPath), { recursive: true });
+  fs.writeFileSync(file.fsPath, text);
   const doc = await vscode.workspace.openTextDocument(file);
   await vscode.window.showTextDocument(doc);
   return schedule(folder, 0, true);

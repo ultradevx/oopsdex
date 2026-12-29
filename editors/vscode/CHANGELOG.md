@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Open an example** shows a list with a small, real file for each security check. Type to
+  search it, like "sql" or "react". It works without internet.
 - The hints stay at the right line while you type, also before you save, and **Mark this line
   as fine** writes its comment there. A line that you change has no hint until the next check.
 - The project is also checked when its files change outside of VS Code, like with

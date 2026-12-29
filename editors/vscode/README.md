@@ -50,7 +50,8 @@ many possible security problems there are.
   wand makes all the certain fixes, after asking.
 - **Errors in logs**: the known errors in the logs of the project. Click one to open the log
   at the error, with the cause and the fix beside it.
-- **Tools**: explain an error, get a copy of a log without its secrets, or open a sample.
+- **Tools**: explain an error, get a copy of a log without its secrets, open a sample, or
+  open an example of any check.
 
 In the editor:
 
@@ -75,10 +76,10 @@ In the editor:
 - If the fix has a command for the terminal, like `npm install express`, Oopsdex offers to
   paste it there. It is only pasted: it runs when you press Enter.
 
-To try it all, open the
+To try it all, run **Oopsdex: Open an example**: it has one small, real file for almost every check,
+in every language Oopsdex knows. The
 [`examples`](https://github.com/ultradevx/oopsdex/tree/main/examples) folder of the
-repository: one small, real file for each check in every language Oopsdex knows, and logs
-with errors to explain.
+repository has them all, and logs with errors to explain.
 
 ## Commands
 
@@ -92,6 +93,7 @@ with errors to explain.
 | **Oopsdex: Install the program** | Downloads `oopsdex` for your system from the newest release on GitHub. |
 | **Oopsdex: Update the program** | Gets the newest release. If you installed `oopsdex` yourself, it puts the right command into the terminal, and you press Enter. |
 | **Oopsdex: Open a sample with a problem** | Opens a small file with a problem, to try it out. |
+| **Oopsdex: Open an example** | Shows a list of the security checks, and opens a small, real file for the one you pick. |
 
 ## Settings
 
@@ -134,6 +136,7 @@ VS Code, `extension.js` the rest.
 ```sh
 cd editors/vscode
 npm ci
+npm run examples            # makes the list for "Open an example", from examples/security
 npm test                    # the tests without VS Code
 npm run test:integration    # starts VS Code with the extension. oopsdex must be in your PATH
 npx vsce package --no-dependencies   # makes oopsdex-<version>.vsix
