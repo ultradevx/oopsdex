@@ -113,6 +113,9 @@ func (p Program) Command(newest string) string {
 	if scoop.MatchString(folders) {
 		return "scoop update oopsdex"
 	}
+	if winget.MatchString(folders) {
+		return "winget upgrade ultradevx.oopsdex"
+	}
 	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
 		// It works in PowerShell and in the old command prompt.
@@ -126,6 +129,9 @@ func (p Program) Command(newest string) string {
 // scoop finds the folder where Scoop on Windows keeps each version. "current" is a link to the
 // newest one. The folder before "apps" can have any name.
 var scoop = regexp.MustCompile(`(?i)/apps/oopsdex/(current|\d[^/]*)/oopsdex\.exe$`)
+
+// winget finds the folder of winget on Windows, and its folder with links to all programs.
+var winget = regexp.MustCompile(`(?i)/winget/(packages/ultradevx\.oopsdex_[^/]*|links)/oopsdex\.exe$`)
 
 var plain = regexp.MustCompile(`^[A-Za-z0-9/._-]+$`)
 
