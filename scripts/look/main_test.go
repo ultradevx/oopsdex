@@ -126,7 +126,7 @@ func TestLook(t *testing.T) {
 	}
 
 	got := pull("Closes #7", map[string]string{"handbook/errors/shop/closed.md": entry})
-	for _, want := range []string{sign, "Welcome, @ana", "pass the tests"} {
+	for _, want := range []string{sign + "\n<a href", "docs/oopsie/logo.png", "Welcome, @ana", "pass the tests"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("a good entry: want %q in\n%s", want, got)
 		}

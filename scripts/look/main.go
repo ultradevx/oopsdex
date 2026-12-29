@@ -13,6 +13,7 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -312,16 +313,22 @@ func fence(text string) string {
 // sign is how first-look.yml finds the comment again.
 const sign = "<!-- oopsie: first look -->"
 
+// name is the first line of each comment of Oopsie, with the logo. GitHub doesn't show the picture
+// of the bot on a phone. take.sh and quiet.sh use it too.
+//
+//go:embed name.md
+var name string
+
 func write(pull Pull, hints []string, tested bool) string {
 	var b strings.Builder
-	b.WriteString(sign + "\n")
+	b.WriteString(sign + "\n" + name + "\n")
 	switch pull.Known {
 	case "NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR":
 		fmt.Fprintf(&b, "Welcome, @%s, and thank you for your first pull request here! 💛", pull.User.Login)
 	default:
 		fmt.Fprintf(&b, "Thank you, @%s! 💛", pull.User.Login)
 	}
-	b.WriteString(" I'm Oopsie, the bot of Oopsdex, and I took a first look.\n\n")
+	b.WriteString(" I'm the bot of Oopsdex, and I took a first look.\n\n")
 	switch {
 	case len(hints) == 1:
 		b.WriteString("One small thing:\n\n")

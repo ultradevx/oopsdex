@@ -34,7 +34,9 @@ if [ "${1:-}" = what ]; then
 fi
 [ "$want" = nothing ] && exit
 
-say() { gh api "repos/$REPO/issues/$ISSUE/comments" -f body="$1" --silent; }
+# The name of Oopsie with the logo, because GitHub doesn't show the picture of the bot on a phone.
+name=$(< "$(dirname "$0")/look/name.md")
+say() { gh api "repos/$REPO/issues/$ISSUE/comments" -f body="$name"$'\n\n'"$1" --silent; }
 
 issue=$(gh api "repos/$REPO/issues/$ISSUE")
 has=$(jq -r '[.assignees[].login] | join(" ")' <<< "$issue")

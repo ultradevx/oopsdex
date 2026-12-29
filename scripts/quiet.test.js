@@ -40,7 +40,7 @@ esac
 
 test("quiet.sh asks after a quiet week, and only once", () => {
   assert.equal(run([assigned(6)]).calls, "");
-  assert.match(run([assigned(8)]).calls, /issues\/7\/comments -f body=<!-- oopsie: quiet @ana -->\nHi @ana! 💛 How is it going/);
+  assert.match(run([assigned(8)]).calls, /issues\/7\/comments -f body=<a [^\n]*logo\.png[^\n]*Oopsie\*\*\n\n<!-- oopsie: quiet @ana -->\nHi @ana! 💛 How is it going/);
   assert.equal(run([assigned(12), question(4)]).calls, "");
 });
 
