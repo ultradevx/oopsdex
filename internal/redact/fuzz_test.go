@@ -21,6 +21,12 @@ var secretLines = []struct{ before, secret, after string }{
 	{"using ", "gh" + "p_" + "Zx9qLm2vTr7wKp8sNd4fZx9qLm2vTr7wKp8s", ""},
 	{"key ", "AK" + "IA" + "ZX9QLM2VTR7WKP8S", " rejected"},
 	{"", "ey" + "J" + "hbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.Zx9qLm2vTr7wKp", ""},
+	{"DB_PASS=", "Zx9qLm2vTr7wKp", ""},
+	{"DB_PASSWORD=", "k(Tq9;Zr4&Lm2,Xw8", ""},
+	{"Authorization: token ", "Zx9qLm2vTr7wKp", ""},
+	{"Cookie: theme=dark; connect.sid=", "Zx9qLm2vTr7wKp", ""},
+	{"app --password ", "Zx9qLm2vTr7wKp", ""},
+	{"body=user%3Dana%26password%3D", "Zx9qLm2vTr7wKp", ""},
 }
 
 // A known secret never comes out of redact, whatever is before and after it in the line
@@ -35,6 +41,10 @@ func FuzzSecrets(f *testing.F) {
 	f.Add("-----BEGIN PRIVATE KEY-----", "-----END PRIVATE KEY-----", uint(3))
 	f.Add("http://", "?a=b", uint(5))
 	f.Add("password=[hidden]", "/home/ana a@b.co 8.8.8.8", uint(4))
+	f.Add("monkey=1 (", ") x@y.png", uint(9))
+	f.Add("DB_PASS=a,b", ";c=d", uint(10))
+	f.Add("curl -H 'Authorization:", "' -v", uint(11))
+	f.Add("Set-Cookie: a=b;", "; Path=/, c=d;", uint(12))
 	f.Fuzz(func(t *testing.T, before, after string, which uint) {
 		if len(before)+len(after) > 2000 || strings.ContainsAny(before+after, "\r\n") {
 			return

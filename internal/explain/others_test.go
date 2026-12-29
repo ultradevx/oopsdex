@@ -81,3 +81,16 @@ func TestOthersAreCountedAndHidden(t *testing.T) {
 		t.Error("the known error is missing")
 	}
 }
+
+// TestOthersHideSecrets checks that a password stays hidden in a line without its name, if a
+// known error before it had the name.
+func TestOthersHideSecrets(t *testing.T) {
+	entries := []handbook.Entry{entry(t, "a", "first problem")}
+	report, err := Log(strings.NewReader("first problem password=hunter2x99\n\nError: login failed with hunter2x99\n"), entries)
+	if err != nil || len(report.Others) != 1 {
+		t.Fatalf("%v: %+v", err, report)
+	}
+	if text := report.Findings[0].Text + report.Others[0].Text; strings.Contains(text, "hunter2x99") {
+		t.Errorf("the password is shown: %s", text)
+	}
+}

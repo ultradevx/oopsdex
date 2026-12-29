@@ -10,12 +10,13 @@ import (
 	"golang.org/x/term"
 )
 
-// Colors returns a writer that adds colors to what Oopsdex prints, if out is a terminal
-// that shows them. Everywhere else, for example in a pipe or a file, it is out itself, and
-// Heading and Markdown leave the text as it is. Call done at the end.
+// Colors returns a writer that lays out what Oopsdex prints for the width of the window, and
+// adds colors, if out is a terminal. With NO_COLOR, it leaves out only the colors. Everywhere
+// else, for example in a pipe or a file, it is out itself, and Heading and Markdown leave the
+// text as it is. Call done at the end.
 func Colors(out io.Writer) (colored io.Writer, done func()) {
 	screen, ok := out.(*os.File)
-	if !ok || !term.IsTerminal(int(screen.Fd())) || os.Getenv("TERM") == "dumb" || !useColor() {
+	if !ok || !term.IsTerminal(int(screen.Fd())) || os.Getenv("TERM") == "dumb" {
 		return out, func() {}
 	}
 	restore, err := prepareOutput(screen)
@@ -26,7 +27,7 @@ func Colors(out io.Writer) (colored io.Writer, done func()) {
 	if err != nil || columns <= 0 {
 		columns = 80
 	}
-	p := &painter{out: out, columns: columns}
+	p := &painter{out: out, columns: columns, color: useColor()}
 	return p, func() {
 		p.flush()
 		restore()
@@ -42,12 +43,13 @@ func Heading(w io.Writer, name string) {
 		return
 	}
 	codes := "1"
-	switch name {
-	case "Cause":
+	switch {
+	case !p.color:
+	case name == "Cause":
 		codes = "1;33"
-	case "Risk":
+	case name == "Risk":
 		codes = "1;31"
-	case "Fix":
+	case name == "Fix":
 		codes = "1;32"
 	}
 	p.write("   \x1b[" + codes + "m" + name + "\x1b[0m\n")
@@ -60,7 +62,7 @@ func Markdown(w io.Writer, text string) bool {
 	if !ok {
 		return false
 	}
-	lines := markdown(text, max(20, min(maxText, p.columns)-len(partMargin)-1), true)
+	lines := markdown(text, max(20, min(maxText, p.columns)-len(partMargin)-1), p.color)
 	steps := 0
 	for _, l := range lines {
 		if len(l) > 0 && stepMark.MatchString(l[0].text) {
@@ -81,7 +83,7 @@ func Markdown(w io.Writer, text string) bool {
 			}
 			l[0].style = strong
 		}
-		b.WriteString(partMargin + l.encode(true) + "\n")
+		b.WriteString(partMargin + l.encode(p.color) + "\n")
 	}
 	p.write(b.String())
 	return true
@@ -90,14 +92,14 @@ func Markdown(w io.Writer, text string) bool {
 // Rule draws a line between two results. Without a terminal, the empty line before is enough.
 func Rule(w io.Writer) {
 	if p, ok := w.(*painter); ok {
-		p.write(line{{strings.Repeat("─", max(10, min(maxStart, p.columns-1))), faint}}.encode(true) + "\n\n")
+		p.write(line{{strings.Repeat("─", max(10, min(maxStart, p.columns-1))), faint}}.encode(p.color) + "\n\n")
 	}
 }
 
 // Command prints a command to copy.
 func Command(w io.Writer, command string) {
 	if p, ok := w.(*painter); ok {
-		p.write("     " + line{{command, code}}.encode(true) + "\n")
+		p.write("     " + line{{command, code}}.encode(p.color) + "\n")
 		return
 	}
 	io.WriteString(w, "     "+command+"\n")
@@ -108,7 +110,7 @@ func Links(w io.Writer, links []string) {
 	p, ok := w.(*painter)
 	for _, l := range links {
 		if ok {
-			p.write(partMargin + line{{l, code}}.encode(true) + "\n")
+			p.write(partMargin + line{{l, code}}.encode(p.color) + "\n")
 		} else {
 			io.WriteString(w, "     "+l+"\n")
 		}
@@ -120,7 +122,7 @@ func Links(w io.Writer, links []string) {
 func Quote(w io.Writer, indent, text string) {
 	if p, ok := w.(*painter); ok {
 		for _, l := range (line{{text, plain}}).wrap(max(20, p.columns-len(indent)-1)) {
-			p.write(indent + l.encode(true) + "\n")
+			p.write(indent + l.encode(p.color) + "\n")
 		}
 		return
 	}
@@ -135,6 +137,7 @@ var stepMark = regexp.MustCompile(`^[0-9]+\. $`)
 type painter struct {
 	out     io.Writer
 	columns int
+	color   bool   // false with NO_COLOR: then it only uses bold and faint text
 	rest    []byte // a line that isn't complete yet
 }
 
@@ -144,7 +147,7 @@ func (p *painter) Write(b []byte) (int, error) {
 	var out strings.Builder
 	for _, l := range strings.SplitAfter(string(p.rest[:end]), "\n") {
 		if text, ok := strings.CutSuffix(l, "\n"); ok {
-			out.WriteString(paint(text) + "\n")
+			out.WriteString(p.paint(text) + "\n")
 		}
 	}
 	p.rest = append(p.rest[:0], p.rest[end:]...)
@@ -162,7 +165,7 @@ func (p *painter) write(text string) {
 
 func (p *painter) flush() {
 	if len(p.rest) > 0 {
-		io.WriteString(p.out, paint(string(p.rest)))
+		io.WriteString(p.out, p.paint(string(p.rest)))
 		p.rest = p.rest[:0]
 	}
 }
@@ -189,7 +192,7 @@ var looks = []struct {
 	{regexp.MustCompile(`^(\s+)(medium)(  .*)$`), []style{plain, yellow, plain}},
 }
 
-func paint(text string) string {
+func (p *painter) paint(text string) string {
 	for _, look := range looks {
 		m := look.pattern.FindStringSubmatch(text)
 		if m == nil {
@@ -197,7 +200,7 @@ func paint(text string) string {
 		}
 		var out strings.Builder
 		for i, part := range m[1:] {
-			if codes := look.styles[i].codes(true); codes != "" && part != "" {
+			if codes := look.styles[i].codes(p.color); codes != "" && part != "" {
 				part = "\x1b[" + codes + "m" + part + "\x1b[0m"
 			}
 			out.WriteString(part)

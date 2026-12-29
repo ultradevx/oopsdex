@@ -69,7 +69,6 @@ func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 // collector builds a report from the lines of a log.
 type collector struct {
 	finder  finder
-	hide    hide.Lines
 	others  others
 	unknown []Unknown
 	lines   []string // the text of the unknown lines
@@ -96,9 +95,10 @@ func (c *collector) line(number int, line []byte) {
 	c.lines = append(c.lines, string(line[:min(len(line), maxLine)]))
 }
 
-// show returns a line as people may see it: short, and without secrets.
+// show returns a line as people may see it: short, and without secrets. A password that was
+// hidden in a known error is hidden here too, also without its name in front of it.
 func (c *collector) show(line []byte) string {
-	return logs.Excerpt([]byte(c.hide.Hide(string(bytes.TrimSpace(line)))))
+	return logs.Excerpt([]byte(c.finder.hide.Hide(string(bytes.TrimSpace(line)))))
 }
 
 // report returns the known errors, or without any, the lines that look like errors.
