@@ -330,7 +330,8 @@ The same package has what people see when they only type `oopsdex`:
 - `logo.go` is the name as pixels. The eyes look at what the user does.
 - `paint.go` colors the results of the commands. Most lines get their color from how they
   look. For headings, texts of the handbook and code, the commands call `Heading`,
-  `Markdown` and `Quote`. Pipes, files and `NO_COLOR` get the same text without colors.
+  `Markdown` and `Quote`. Pipes and files get the same text without colors and
+  layout. `NO_COLOR` turns off only the colors.
 - `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
   would take the first key of the next one.
 - `clipboard_windows.go` reads the clipboard for Ctrl+V in the older console window of
