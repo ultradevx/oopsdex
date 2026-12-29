@@ -15,6 +15,7 @@ oopsdex run --log storage/logs/laravel.log -- php artisan migrate   # errors tha
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
+oopsdex explain --clipboard                  # or explain what you copied
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
@@ -110,6 +111,9 @@ $ oopsdex explain storage/logs/laravel.log
     `.env` files count, because a wrong setting is often what you have to fix.
   - Some commands write files themselves. If a file changes in each run, only a change between two
     runs starts the command again.
+- **Explains what you copied.** `oopsdex explain --clipboard` reads the clipboard. So you don't
+  paste a long error into the terminal, where quotes in it can break the command. On Linux, it
+  needs a small program: `wl-paste` (the package `wl-clipboard`) for Wayland, or `xclip` for X11.
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
