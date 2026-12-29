@@ -54,6 +54,7 @@ type Place struct {
 	File string // relative to the project, with "/"
 	Line int
 	Text string   // shortened, and without passwords and keys
+	From int      // the line where the value comes from a visitor, if it is another one, or 0
 	Fix  *LineFix // nil if Oopsdex can't fix it by itself
 }
 
@@ -150,7 +151,7 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 			if private(i, h) {
 				continue
 			}
-			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, Fix: h.fix})
+			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix})
 		}
 	}
 	for i := range checks {
@@ -178,34 +179,79 @@ func checkFile(root, name string, checks []handbook.Check, cache *resultCache) f
 		}
 	}
 	r := fileResult{key: key}
-	var s settings
+	var s whole
 	_, err = project.Lines(name, content, func(line project.Line) {
 		if !r.HasLines {
 			r.HasLines = true
-			s = readSettings(line.Whole, use, checks)
+			s = readWhole(line.Whole, use, checks)
 			r.IsCode, r.Unclear = s.isCode, s.unclear
 		}
-		r.Hits = append(r.Hits, checkLine(line, use, checks, s)...)
+		r.Hits = append(r.Hits, checkLine(line, use, checks, &s)...)
 	})
 	r.unread = err != nil
 	return r
 }
 
-// settings is what the checks for YAML find in a file. They need the whole file, and the others
-// only a line.
-type settings struct {
-	lines   map[int][]int // the number of a line → the checks that found it
+// whole is what some checks find in a whole file: the ones for YAML, and the ones that follow a
+// value. The others only need a line.
+type whole struct {
+	lines   map[int][]hit // by the number of the line. Their Text is empty
+	fine    map[int][]int // the number of a check → the lines about which its patterns are wrong
 	isCode  bool          // whether a check reads the file for more than passwords and keys
 	unclear string        // why the file can't be read
 }
 
-func readSettings(text []byte, use []int, checks []handbook.Check) settings {
-	s := settings{}
+// lineOf returns a function that gives the line with a number.
+func lineOf(text []byte) func(number int) []byte {
+	lines := bytes.Split(text, []byte("\n"))
+	return func(number int) []byte { return lines[number-1] }
+}
+
+// follow runs check number i, which follows values.
+func (w *whole) follow(i int, c *handbook.Check, text []byte) {
+	found, fine := c.FollowIn(text, lineOf(text))
+	for _, f := range found {
+		h := hit{Check: i, Line: f.Line, From: f.From}
+		if h.From == h.Line {
+			h.From = 0
+		}
+		w.add(h)
+	}
+	if w.fine == nil {
+		w.fine = map[int][]int{}
+	}
+	w.fine[i] = fine
+}
+
+// isFine reports whether the patterns of check number i are wrong about a line. A file without a
+// call that the check knows is only read now, when a pattern has found something in it.
+func (w *whole) isFine(i int, c *handbook.Check, line project.Line) bool {
+	if c.Follow == nil {
+		return false
+	}
+	if _, ok := w.fine[i]; !ok {
+		w.follow(i, c, line.Whole)
+	}
+	return slices.Contains(w.fine[i], line.Number)
+}
+
+func (w *whole) add(h hit) {
+	if w.lines == nil {
+		w.lines = map[int][]hit{}
+	}
+	w.lines[h.Line] = append(w.lines[h.Line], h)
+}
+
+func readWhole(text []byte, use []int, checks []handbook.Check) whole {
+	s := whole{}
 	var ours []int
 	for _, i := range use {
 		switch c := &checks[i]; {
 		case c.YAML == nil:
 			s.isCode = s.isCode || !c.IsSecret()
+			if c.Follow != nil && c.MayFollowIn(text) {
+				s.follow(i, c, text)
+			}
 		case c.MayFindIn(text):
 			s.isCode = true
 			ours = append(ours, i)
@@ -219,22 +265,22 @@ func readSettings(text []byte, use []int, checks []handbook.Check) settings {
 		s.unclear = err.Error()
 		return s
 	}
-	lines := bytes.Split(text, []byte("\n"))
-	s.lines = map[int][]int{}
+	line := lineOf(text)
 	for _, i := range ours {
-		for _, number := range checks[i].FindsIn(documents, func(n int) []byte { return lines[n-1] }) {
-			s.lines[number] = append(s.lines[number], i)
+		for _, number := range checks[i].FindsIn(documents, line) {
+			s.add(hit{Check: i, Line: number})
 		}
 	}
 	return s
 }
 
 // checkLine gives what the checks in use find in a line. s is from the file of the line.
-func checkLine(line project.Line, use []int, checks []handbook.Check, s settings) []hit {
+func checkLine(line project.Line, use []int, checks []handbook.Check, s *whole) []hit {
 	var hits []hit
 	if !line.Comment {
-		for _, i := range s.lines[line.Number] {
-			hits = append(hits, hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))})
+		for _, h := range s.lines[line.Number] {
+			h.Text = logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
+			hits = append(hits, h)
 		}
 		delete(s.lines, line.Number) // a very long line comes in parts
 	}
@@ -244,7 +290,7 @@ func checkLine(line project.Line, use []int, checks []handbook.Check, s settings
 		if secret {
 			code = line.Text // a password in a comment is still in the file
 		}
-		if line.Comment && !secret || !checks[i].Finds(code) {
+		if line.Comment && !secret || !checks[i].Finds(code) || s.isFine(i, &checks[i], line) {
 			continue
 		}
 		h := hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))}
@@ -276,7 +322,7 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 	read func(reads func(name string) bool, line func(project.Line)) (project.Code, error)) (Report, error) {
 	places := make([][]Place, len(checks))
 	var use []int // the checks that are about the current file
-	var s settings
+	var s whole
 	reads := func(name string) bool {
 		use = use[:0]
 		for i := range checks {
@@ -291,7 +337,7 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 	code, err := read(reads, func(line project.Line) {
 		if line.File != last {
 			last = line.File
-			s = readSettings(line.Whole, use, checks)
+			s = readWhole(line.Whole, use, checks)
 			if s.unclear != "" {
 				report.Unclear = append(report.Unclear, Unclear{line.File, s.unclear})
 			}
@@ -301,11 +347,11 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 				report.Others++
 			}
 		}
-		for _, h := range checkLine(line, use, checks, s) {
+		for _, h := range checkLine(line, use, checks, &s) {
 			if checks[h.Check].IsSecret() && ignored(line.File) {
 				continue
 			}
-			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, Fix: h.fix})
+			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix})
 		}
 	})
 	if err != nil {

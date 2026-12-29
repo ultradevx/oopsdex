@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Draws the letters that share.go writes titles with, because Go can't read fonts by itself.
+     After a change, run in this folder: node letters.js -->
+<meta charset="utf-8">
+<pre id="out"></pre>
+<script>
+const characters = [...Array(95).keys()].map((i) => String.fromCharCode(32 + i)).join("") + "…’‘“”–—·é×→←≠≤≥";
+const font = new FontFace("Rubik", "url(../static/fonts/rubik.woff2)", { weight: "400 800" });
+font.load().then(() => {
+  document.fonts.add(font);
+  const out = {};
+  for (const size of [64, 48, 30]) {
+    const cell = Math.ceil(size * 1.4), columns = 16;
+    const canvas = document.createElement("canvas");
+    canvas.width = columns * cell;
+    canvas.height = Math.ceil([...characters].length / columns) * cell;
+    const c = canvas.getContext("2d");
+    c.font = `800 ${size}px Rubik`;
+    c.fillStyle = "#fff";
+    const widths = [...characters].map((letter, i) => {
+      // A little room on the left, for letters that start before their place.
+      c.fillText(letter, (i % columns) * cell + size / 8, Math.floor(i / columns) * cell + size);
+      return Math.round(c.measureText(letter).width);
+    });
+    out[size] = { widths, png: canvas.toDataURL().split(",")[1] };
+  }
+  document.getElementById("out").textContent = JSON.stringify({ characters, sizes: out });
+});
+</script>

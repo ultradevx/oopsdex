@@ -1,0 +1,48 @@
+name: Signatures
+
+# Tries scripts/sign-release.sh with a key that only exists in this run. So the release doesn't
+# stop at a mistake in it, or at a new version of cosign.
+on:
+  push:
+    branches: [main]
+    paths: &paths [scripts/sign-release.sh, .github/workflows/sign.yml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # The same version as in release.yml.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign two files
+        run: |
+          mkdir dist && echo one > dist/one && echo two > dist/two.exe
+          COSIGN_PASSWORD="" cosign generate-key-pair --output-key-prefix test
+          COSIGN_PASSWORD="" ./scripts/sign-release.sh test
+          [ "$(cd dist && echo *)" = "one one.sigstore.json two.exe two.exe.sigstore.json" ]
+      - name: A changed file must fail
+        run: |
+          check() { cosign verify-blob --key test.pub --insecure-ignore-tlog --bundle "$1.sigstore.json" "$2"; }
+          check dist/one dist/one
+          if check dist/one dist/two.exe; then echo "::error::It takes the signature of another file."; exit 1; fi
+          echo three >> dist/one
+          if check dist/one dist/one; then echo "::error::It takes a changed file."; exit 1; fi
+      # The command of docs/check-a-download.md must not take a signature of somebody else.
+      - name: A signature of another project must fail
+        run: |
+          file=mcp-publisher_linux_amd64.tar.gz
+          for name in "$file" "$file.sigstore.json"; do
+            curl --fail --location --silent --show-error --remote-name "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.28/$name"
+          done
+          check() {
+            cosign verify-blob "$file" --bundle "$file.sigstore.json" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity-regexp "^https://github\.com/$1/\.github/workflows/release\.yml@refs/(heads/main|tags/v[0-9.]+)$"
+          }
+          check modelcontextprotocol/registry
+          if check ultradevx/oopsdex; then echo "::error::It takes the signature of another project."; exit 1; fi

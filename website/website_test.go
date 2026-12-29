@@ -265,14 +265,20 @@ func TestSharedLinks(t *testing.T) {
 	for _, want := range []string{
 		`property="og:title" content="No application encryption key has been specified"`,
 		`property="og:url" content="` + testURL + `errors/php/laravel/missing-app-key/"`,
-		`property="og:image" content="` + testURL + `preview.png"`,
+		`property="og:image" content="` + testURL + `errors/php/laravel/missing-app-key/share.png"`,
+		`property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: `,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %s", want)
 		}
 	}
-	if len(files["preview.png"]) == 0 {
-		t.Error("preview.png is missing")
+	for _, name := range []string{"preview.png", "errors/php/laravel/missing-app-key/share.png"} {
+		if len(files[name]) == 0 {
+			t.Errorf("%s is missing", name)
+		}
+	}
+	if !strings.Contains(string(files["index.html"]), `property="og:image" content="`+testURL+`preview.png"`) {
+		t.Error("the start page must keep the picture of the website")
 	}
 	if strings.Contains(string(files["404.html"]), "og:") {
 		t.Error("404.html must not look like a page to share")

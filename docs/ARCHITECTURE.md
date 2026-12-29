@@ -37,6 +37,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
+| `internal/follow/` | Finds out where a value in JavaScript comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
@@ -134,9 +135,17 @@ time of the file says that it is new.
 
 It reads a project's own code line by line and tries the checks for that kind of
 file. That is simple, fast, and lets anyone add a check, but it can't follow a value
-through the program. So every check proves two things in the tests: it finds its
+through the program. Every check proves two things in the tests: it finds its
 `unsafe` code and leaves its `safe` code alone. New checks are also tried on real
 projects, because false alarms make people stop reading.
+
+Two kinds of checks need the whole file, so they run before its first line: those with `yaml`, and
+those with `from`, which follow a value. `internal/follow` has no full parser for JavaScript. It
+splits the code into words and signs, and walks through each function once, from top to bottom. For
+each variable it knows one of four states: fixed, safe, unknown, or from a visitor. When two ways
+come together, like after an `if`, the worse one counts. If the code doesn't fit together, it says
+nothing about the file, and the patterns decide alone. Only files with a call that the check knows
+are read like this, so a big project takes about as long as before.
 
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.

@@ -67,7 +67,10 @@ jobs:
             mkdir "$RUNNER_TEMP/logs"
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
             for job in $(jq '.jobs[] | select(.conclusion == "failure") | .id' "$RUNNER_TEMP/jobs.json"); do
-              gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/logs/$job.log"
+              log="repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs"
+              # A newer gh refuses a log with colors without this flag, and an older one doesn't know it.
+              gh api --allow-escape-sequences "$log" > "$RUNNER_TEMP/logs/$job.log" ||
+                gh api "$log" > "$RUNNER_TEMP/logs/$job.log"
             done
             go run ./scripts/failed "$PERSON" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/logs" > comment.md
           fi

@@ -10,25 +10,28 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/follow"
 	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
 // Check finds one kind of possible security problem in code. It is one file in
 // handbook/security/, described in CONTRIBUTING.md.
 type Check struct {
-	ID       string // e.g. "security/php/laravel/sql-injection"
-	Title    string
-	Files    []string         // names it reads, like "*.php" or "config/app.php"
-	Patterns Patterns         // for one line at a time. Empty if it has YAML
-	YAML     []yaml.Rule      // for settings in YAML files, by their place in the file
-	When     []yaml.Rule      // with YAML: one of these must be in the file too
-	Except   []*regexp.Regexp // lines that match one of these are fine
-	Unsafe   []string         // lines the check must find, or whole files for YAML
-	Safe     []string         // lines the check must not find, or whole files
-	Links    []string
-	Risk     string
-	Fix      string    // how to fix it by hand
-	AutoFix  []AutoFix // the fixes that are always right, for the different forms of the problem
+	ID        string // e.g. "security/php/laravel/sql-injection"
+	Title     string
+	Files     []string         // names it reads, like "*.php" or "config/app.php"
+	Patterns  Patterns         // for one line at a time. Empty if it has YAML
+	YAML      []yaml.Rule      // for settings in YAML files, by their place in the file
+	When      []yaml.Rule      // with YAML: one of these must be in the file too
+	Follow    *follow.Rules    // with Patterns: how to follow a value over several lines. Can be nil
+	intoWords [][]byte         // each name that Follow.Into matches has one of these
+	Except    []*regexp.Regexp // lines that match one of these are fine
+	Unsafe    []string         // lines the check must find, or whole files for YAML
+	Safe      []string         // lines the check must not find, or whole files
+	Links     []string
+	Risk      string
+	Fix       string    // how to fix it by hand
+	AutoFix   []AutoFix // the fixes that are always right, for the different forms of the problem
 }
 
 // AutoFix changes a line that a check finds into safe code. A check only has one if the
@@ -45,8 +48,8 @@ type AutoFix struct {
 type FixedExample struct{ Unsafe, Fixed string }
 
 var securityFormat = format{
-	keys:     []string{"files", "match", "yaml", "when", "except", "unsafe", "safe", "fix"},
-	quoted:   []string{"files", "match", "yaml", "when", "except", "unsafe", "safe"},
+	keys:     []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "except", "unsafe", "safe", "fix"},
+	quoted:   []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "except", "unsafe", "safe"},
 	blocks:   []string{"fix"},
 	texts:    []string{"unsafe", "safe"},
 	sections: []string{"Risk", "Fix"},
@@ -92,6 +95,10 @@ func ParseCheck(id, text string) (Check, error) {
 			return Check{}, err
 		}
 	}
+	rulesForValues, words, err := parseFollow(d.header, secret)
+	if err != nil {
+		return Check{}, err
+	}
 	for _, key := range []string{"files", "unsafe", "safe"} {
 		if len(d.header[key]) == 0 {
 			return Check{}, fmt.Errorf("%s is missing", key)
@@ -130,20 +137,116 @@ func ParseCheck(id, text string) (Check, error) {
 		}
 	}
 	return Check{
-		ID:       "security/" + id,
-		Title:    d.header["title"][0],
-		Files:    d.header["files"],
-		Patterns: patterns,
-		YAML:     rules,
-		When:     when,
-		Except:   except,
-		Unsafe:   d.header["unsafe"],
-		Safe:     d.header["safe"],
-		Links:    d.header["links"],
-		Risk:     d.sections["Risk"],
-		Fix:      d.sections["Fix"],
-		AutoFix:  fixes,
+		ID:        "security/" + id,
+		Title:     d.header["title"][0],
+		Files:     d.header["files"],
+		Patterns:  patterns,
+		YAML:      rules,
+		When:      when,
+		Follow:    rulesForValues,
+		intoWords: words,
+		Except:    except,
+		Unsafe:    d.header["unsafe"],
+		Safe:      d.header["safe"],
+		Links:     d.header["links"],
+		Risk:      d.sections["Risk"],
+		Fix:       d.sections["Fix"],
+		AutoFix:   fixes,
 	}, nil
+}
+
+// followed are the names of the files in which Oopsdex can follow a value.
+var followed = []string{".js", ".ts", ".mjs", ".cjs"}
+
+// parseFollow reads the keys that say how to follow a value. Without them, it gives nil.
+func parseFollow(header map[string][]string, secret bool) (rules *follow.Rules, intoWords [][]byte, err error) {
+	keys := []string{"from", "clean", "into", "text"}
+	if !slices.ContainsFunc(keys, func(key string) bool { return header[key] != nil }) {
+		return nil, nil, nil
+	}
+	if secret || header["match"] == nil {
+		return nil, nil, errors.New("from, clean, into and text only work together with match, and not for passwords and keys")
+	}
+	for _, f := range header["files"] {
+		if !slices.Contains(followed, path.Ext(f)) {
+			return nil, nil, fmt.Errorf("files: Oopsdex can only follow values in files that end with %s, not in %q", strings.Join(followed, ", "), f)
+		}
+	}
+	var all []*regexp.Regexp
+	for _, key := range keys {
+		list := header[key]
+		if len(list) == 0 {
+			return nil, nil, fmt.Errorf("%s is missing; from, clean, into and text belong together", key)
+		}
+		for _, expr := range list {
+			if re, err := regexp.Compile(expr); err != nil {
+				return nil, nil, fmt.Errorf("%s '%s' is not a valid regular expression: %w", key, expr, err)
+			} else if re.MatchString("") {
+				return nil, nil, fmt.Errorf("%s '%s' matches everything", key, expr)
+			}
+		}
+		all = append(all, regexp.MustCompile("(?:"+strings.Join(list, ")|(?:")+")"))
+	}
+	into, err := newPatterns(header["into"], 3)
+	if err != nil {
+		return nil, nil, fmt.Errorf("into: %w", err)
+	}
+	for _, p := range into {
+		intoWords = append(intoWords, p.literals...)
+	}
+	return &follow.Rules{From: all[0], Safe: all[1], Into: all[2], Text: all[3]}, intoWords, nil
+}
+
+// Flow is a value from a visitor that reaches a line, for example of a query.
+type Flow struct{ Line, From int }
+
+// called matches what comes after the start of a name if it is a call, like query<User>(a).
+var called = regexp.MustCompile(`^\w*\s*[(<?!/]`)
+
+// MayFollowIn reports whether FollowIn can find something in a file. It only looks for a call of
+// one of the functions, which is much faster than reading the file.
+func (c *Check) MayFollowIn(text []byte) bool {
+	for _, word := range c.intoWords {
+		for rest := text; ; {
+			i := bytes.Index(rest, word)
+			if i < 0 {
+				break
+			}
+			rest = rest[i+len(word):]
+			if called.Match(rest[:min(len(rest), 60)]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// FollowIn follows the values in a whole file. found are the places where one from a visitor
+// arrives, and that Finds alone doesn't see. fine are lines that Finds reports, although every
+// value in them is safe.
+func (c *Check) FollowIn(text []byte, line func(number int) []byte) (found []Flow, fine []int) {
+	if c.Follow == nil {
+		return nil, nil
+	}
+	r, ok := follow.JavaScript(text, *c.Follow)
+	if !ok {
+		return nil, nil
+	}
+	reported := func(number int) bool { return !r.Safe[number] && c.Finds(line(number)) }
+	for _, f := range r.Found {
+		if reported(f.Line) || slices.ContainsFunc(f.Through, reported) || // the same problem
+			slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(f.Line)) }) ||
+			slices.ContainsFunc(found, func(other Flow) bool { return other.Line == f.Line }) {
+			continue
+		}
+		found = append(found, Flow{f.Line, f.From})
+	}
+	for number := range r.Safe {
+		if c.Finds(line(number)) {
+			fine = append(fine, number)
+		}
+	}
+	return found, fine
 }
 
 // parseYAMLRules reads the keys of a check for YAML files.

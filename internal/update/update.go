@@ -80,14 +80,29 @@ func (p Program) Command(newest string) string {
 	if command, ok := p.managed(newest); ok {
 		return command
 	}
-	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
-		// It works in PowerShell and in the old command prompt.
-		return fmt.Sprintf(`curl.exe -fL -o "%s" %s/download/%s.exe`, p.Path, Releases, file)
+		// Checking a download takes different commands in PowerShell and in the old command prompt.
+		return "oopsdex update --install"
 	}
+	return p.download(newest, "oopsdex_"+p.System+"_"+p.Processor, `sudo install "$tmp" `+Quote(p.Path))
+}
+
+// download returns a command for a shell that downloads a file of a release, and only installs it
+// if it fits checksums.txt. If there is no line for the file, or no internet, the check fails too.
+func (p Program) download(newest, file, install string) string {
 	// A new file each time. With a fixed name in /tmp, another user of the computer could put
 	// their own program there before sudo installs it.
-	return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/download/%s && sudo install "$tmp" %s && rm "$tmp"`, Releases, file, Quote(p.Path))
+	temp := "$(mktemp)"
+	if strings.HasSuffix(file, ".rpm") {
+		temp = "$(mktemp -d)/oopsdex.rpm" // dnf wants this ending
+	}
+	check := "sha256sum -c"
+	if p.System == "darwin" {
+		check = "shasum -a 256 -c"
+	}
+	from := "https://github.com/ultradevx/oopsdex/releases/download/" + newest
+	return fmt.Sprintf(`tmp=%s && curl -fL -o "$tmp" %s/%s && curl -fsL %s/checksums.txt | sed -n "s|  %s$|  $tmp|p" | %s && %s && rm "$tmp"`,
+		temp, from, file, from, file, check, install)
 }
 
 // Managed says whether another program installed this copy, like npm or Homebrew. Then only that
@@ -124,13 +139,13 @@ func (p Program) managed(newest string) (command string, ok bool) {
 	}
 	// These need the version in the name of the file. The package has to change, and not only the
 	// program in it.
-	switch download := "https://github.com/ultradevx/oopsdex/releases/download/" + newest; p.Package {
+	switch p.Package {
 	case "deb":
-		return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/oopsdex_%s_%s.deb && sudo dpkg -i "$tmp" && rm "$tmp"`, download, newest[1:], p.Processor), true
+		return p.download(newest, fmt.Sprintf("oopsdex_%s_%s.deb", newest[1:], p.Processor), `sudo dpkg -i "$tmp"`), true
 	case "rpm":
 		processor := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[p.Processor]
 		// Not with rpm itself: newer versions of it only take packages with a signature.
-		return fmt.Sprintf("sudo dnf install %s/oopsdex-%s-1.%s.rpm", download, newest[1:], processor), true
+		return p.download(newest, fmt.Sprintf("oopsdex-%s-1.%s.rpm", newest[1:], processor), `sudo dnf install "$tmp"`), true
 	}
 	return "", false
 }

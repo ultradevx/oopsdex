@@ -51,6 +51,9 @@
 scoop install oopsdex</code></pre></div>
 <p>Do you have Go? Then this works too:</p>
 <div class="code"><pre><code>go install github.com/ultradevx/oopsdex@latest</code></pre></div>
+<p>Every file has a proof from GitHub that it comes from our release workflow and nobody changed it. This checks it:</p>
+<div class="code"><pre><code>gh attestation verify oopsdex_linux_amd64 --repo ultradevx/oopsdex</code></pre></div>
+<p><a href="https://github.com/ultradevx/oopsdex/blob/main/docs/check-a-download.md">Check a download</a> also shows it without an account at GitHub, with <code>cosign verify-blob</code>.</p>
 <p><a href="{{checksums}}">Checksums</a> and <a href="https://github.com/ultradevx/oopsdex/releases">older versions</a></p>
 </div>
 </section>
