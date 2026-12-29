@@ -2,7 +2,6 @@ package outage
 
 import (
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -57,8 +56,8 @@ func Scan(root string) ([]Detection, error) {
 			}
 		}
 
-		if !d.IsDir() && manifestFiles[d.Name()] {
-			data, err := os.ReadFile(path)
+		if d.Type().IsRegular() && manifestFiles[d.Name()] {
+			data, err := project.ReadFile(path, project.MaxFile)
 			if err != nil {
 				return nil
 			}

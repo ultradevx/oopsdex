@@ -44,7 +44,7 @@ func (a App) start() int {
 			return a.Run([]string{"help"})
 		}
 		if err != nil {
-			fmt.Fprintln(a.Stderr, "Error:", err)
+			fmt.Fprintln(a.Stderr, "Error:", printableError(err))
 			return exitFailure
 		}
 		args, text := choice.Args, choice.Text
@@ -59,7 +59,7 @@ func (a App) start() int {
 		if len(args) > 0 {
 			a.Run(args)
 		} else if err := a.explainText(text); err != nil {
-			fmt.Fprintln(a.Stderr, "Error:", err)
+			fmt.Fprintln(a.Stderr, "Error:", printableError(err))
 		}
 	}
 }

@@ -173,3 +173,6 @@ func Excerpt(line []byte) string {
 	}
 	return string(line)
 }
+
+// Clean makes a text from inside a line, like one in JSON, as clean as the lines of EachLine.
+func Clean(text []byte) []byte { return clean(text) }

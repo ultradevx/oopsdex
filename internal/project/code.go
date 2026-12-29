@@ -11,9 +11,9 @@ import (
 	"github.com/ultradevx/oopsdex/internal/logs"
 )
 
-// maxFile is the largest file that is read. Code written by people is smaller;
+// MaxFile is the largest file that is read. Code written by people is smaller;
 // bigger files are generated.
-const maxFile = 1 << 20
+const MaxFile = 1 << 20
 
 // ignoreMark in a comment says that somebody looked at the code and it is fine.
 var ignoreMark = []byte("oopsdex:ignore")
@@ -41,6 +41,7 @@ type Line struct {
 	File    string // relative to the project, with "/"
 	Number  int
 	Text    []byte // only valid during the call
+	Code    []byte // the same, but with spaces in place of comments like /* */
 	Comment bool   // the whole line is a comment
 }
 
@@ -68,7 +69,7 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 		if !d.Type().IsRegular() || IsTestFile(d.Name()) || IsGenerated(name) || !reads(name) {
 			return nil
 		}
-		if info, err := d.Info(); err == nil && info.Size() > maxFile {
+		if info, err := d.Info(); err == nil && info.Size() > MaxFile {
 			return nil
 		}
 		f, err := os.Open(file)
@@ -81,22 +82,42 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 			return nil
 		}
 
-		code.Files++
-		ignoreNext := false
-		err = logs.EachLine(f, func(number int, text []byte) {
-			ignore := ignoreNext
-			ignoreThis, next := Ignores(name, text)
-			ignoreNext = next
-			if !ignore && !ignoreThis {
-				line(Line{name, number, text, isComment(name, text)})
-			}
-		})
-		if err != nil {
-			code.Unread = append(code.Unread, name)
-		}
+		code.read(name, f, line)
 		return nil
 	})
 	return code, err
+}
+
+// piece is a line in the text of a file, or a part of a very long one.
+type piece struct{ number, start, end int }
+
+// read calls line for each line of one file.
+func (code *Code) read(name string, f io.Reader, line func(Line)) {
+	code.Files++
+	// A comment can end many lines later, so this needs the whole file first.
+	var text []byte
+	var pieces []piece
+	err := logs.EachLine(f, func(number int, part []byte) {
+		if last := len(pieces) - 1; last >= 0 && pieces[last].number == number {
+			text = text[:len(text)-1] // more of the same line
+		}
+		pieces = append(pieces, piece{number, len(text), len(text) + len(part)})
+		text = append(append(text, part...), '\n')
+	})
+	if err != nil {
+		code.Unread = append(code.Unread, name)
+	}
+	clean := withoutComments(name, text)
+	ignoreNext := false
+	for _, p := range pieces {
+		full, rest := text[p.start:p.end:p.end], clean[p.start:p.end:p.end]
+		ignore := ignoreNext
+		ignoreThis, next := Ignores(name, full)
+		ignoreNext = next
+		if !ignore && !ignoreThis {
+			line(Line{name, p.number, full, rest, isComment(name, rest)})
+		}
+	}
 }
 
 // isText looks for a zero byte at the start, like Git does. Text has none, except in UTF-16,
@@ -122,9 +143,13 @@ var comments = []struct{ start, end string }{
 var hashFile = regexp.MustCompile(`\.(?:py|rb|rake|sh|ya?ml|conf)$|(?:^|/)\.env[^/]*$`)
 
 // isComment reports whether the whole line is a comment, so that code which is
-// switched off isn't reported. Code can also come after a comment, like after "/* a */".
+// switched off isn't reported. Code can also come after a comment, like after "/* a */". An
+// empty line has nothing to report either.
 func isComment(file string, line []byte) bool {
 	line = bytes.TrimSpace(line)
+	if len(line) == 0 {
+		return true
+	}
 	if bytes.HasPrefix(line, []byte("#")) && hashFile.MatchString(file) {
 		return true
 	}
