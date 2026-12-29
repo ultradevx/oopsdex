@@ -508,6 +508,7 @@ test("the MCP server says clearly what is wrong", async () => {
     assert.equal(result.isError, true, `${name} ${JSON.stringify(args)}`);
     assert.ok(result.content[0].text.length > 5);
   }
+  assert.equal((await tool("explain_error", {})).content[0].text, '"text" is missing. It must be a text.');
   assert.equal((await mcp({ method: "tools/call", params: { name: "nope" } })).body.error.code, -32602);
   assert.equal((await mcp({ method: "resources/list" })).body.error.code, -32601);
   assert.equal((await mcp("not json")).status, 400);

@@ -88,6 +88,17 @@ In Codex: `codex mcp add oopsdex --url https://oopsie.oopsdex.workers.dev/mcp`. 
 you give it. It can't read your files, so it has no `check_project`. What you send goes to our
 server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.ultradevx.dev/privacy/).
 
+You can ask, for example:
+
+- "Explain this error with Oopsdex: `SQLSTATE[HY000] [2002] Connection refused`" gives the cause,
+  and how to check the database and `DB_HOST`.
+- "Search Oopsdex for laravel csrf" lists the entries about it, and your AI can open each one.
+- "Check this Python code with Oopsdex: `app.run(debug=True)`" says that Flask's debug mode is on,
+  what somebody could do with it, and the fix.
+
+If the connector gives no answer, remove it and add it again. Something else is wrong? Ask on
+[Discord](https://discord.gg/KgAMnmDbje), or [open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose).
+
 If the AI tool can't find `oopsdex`, write its whole path in `command`, like
 `/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
 its AI model.

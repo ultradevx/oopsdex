@@ -19,9 +19,9 @@ const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list o
 const LANGUAGES = ["php", "js", "python", "go", "rust", "java", "csharp"];
 
 const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
-- To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
-- To look for possible security problems in a piece of code, call check_code. Each result is possible, not certain: look at the line before you change it.
+- explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes, and tested many of them on a real app.
+- search_handbook finds entries by a few words. get_entry gives the whole entry.
+- check_code looks for possible security problems in a piece of code. Each result is possible, not certain: look at the line before you change it.
 This online version can't read files. For a whole project, the program Oopsdex has the tool check_project: ${SITE}/install/#ai`;
 
 // CORS lets AI tools in the browser call it too, like the MCP Inspector or Glama's test.
@@ -135,7 +135,8 @@ const readOnly = (title) => ({ title, readOnlyHint: true, openWorldHint: false }
 function text(args, name, { optional = false } = {}) {
   const value = args[name];
   if (value === undefined && optional) return "";
-  if (typeof value !== "string" || value.trim() === "") throw failed(`Give ${name} as text.`);
+  if (value === undefined) throw failed(`"${name}" is missing. It must be a text.`);
+  if (typeof value !== "string" || value.trim() === "") throw failed(`"${name}" must be a text, and not empty.`);
   return value;
 }
 
@@ -162,7 +163,7 @@ const TOOLS = [
     name: "explain_error",
     title: "Explain an error",
     description: "Finds known errors in an error message or the output of a command, and returns the cause and a reviewed fix for each one. " +
-      "Use it when a command, a build, a test or an app fails, before you guess a fix. Give the error message, or the last lines of the output. " +
+      "Use it when a command, a build, a test or an app fails. Give the error message, or the last lines of the output. " +
       "If nothing is known, it says so and may name similar entries, which are only guesses.",
     inputSchema: schema({ text: string("The error message, or the output that contains it. Several lines are fine.") }, "text"),
     annotations: readOnly("Explain an error"),
