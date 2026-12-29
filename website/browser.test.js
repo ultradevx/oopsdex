@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { test } from "node:test";
@@ -28,16 +29,16 @@ const silent = "the page said nothing for 40 seconds";
 // visit opens a page in Chrome until the page sends something to /told, and returns that.
 // change can edit a file before the browser gets it. On GitHub, Chrome sometimes doesn't
 // start for a while, so a page that says nothing gets a second try in a new Chrome.
-async function visit(path, change) {
+async function visit(path, change, options = []) {
   try {
-    return await visitOnce(path, change);
+    return await visitOnce(path, change, options);
   } catch (error) {
     if (error.message !== silent) throw error;
-    return await visitOnce(path, change);
+    return await visitOnce(path, change, options);
   }
 }
 
-async function visitOnce(path, change) {
+async function visitOnce(path, change, options) {
   let tell;
   const told = new Promise((resolve) => { tell = resolve; });
   const { server, address } = await listen((request, response) => {
@@ -55,7 +56,7 @@ async function visitOnce(path, change) {
   });
   const profile = mkdtempSync(join(tmpdir(), "oopsdex-chrome-"));
   const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-proxy-server", `--user-data-dir=${profile}`,
-    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", address + path], { stdio: "ignore" });
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", ...options, address + path], { stdio: "ignore" });
   const closed = new Promise((resolve) => { browser.on("close", resolve); });
   let timer;
   try {
@@ -251,6 +252,39 @@ test("the menu is one line on every computer, and no page is wider than its wind
     assert.deepEqual([lines, broken], [1, false], `${where}: the menu has more than one line`);
     if (width >= 1240) assert.equal(beside, true, `${where}: the menu is not next to the name`);
   }
+});
+
+// axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see
+// well: https://github.com/dequelabs/axe-core. It can't find everything, so also try a new page
+// yourself, with only the Tab key.
+const PAGES = {
+  "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true",
+  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/privacy/": "true", "/404.html": "true",
+  "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
+  "/share/?example": '!document.getElementById("fixes").hidden',
+};
+test("everybody can use the pages", { skip, concurrency: 3 }, async (t) => {
+  const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8").replaceAll("</script", "<\\/script");
+  const look = async (page, ready, dark) => {
+    const script = `
+      const wait = () => new Promise((done) => setTimeout(done, 100));
+      while (!(${ready})) await wait();
+      for (const more of document.querySelectorAll("details")) more.open = true;
+      await document.fonts.ready;
+      await wait();
+      const { violations } = await axe.run(document, { resultTypes: ["violations"] });
+      const problems = violations.filter(({ impact }) => impact === "serious" || impact === "critical")
+        .map(({ id, help, nodes }) => ({ id, help, places: nodes.map((node) => node.html.slice(0, 200) + ": " + node.failureSummary) }));
+      await fetch("/told", { method: "POST", body: JSON.stringify({ problems, dark: matchMedia("(prefers-color-scheme: dark)").matches }) });`;
+    const seen = await visit(page, (name, data) => (name !== page.replace("?example", "") ? data : data
+      .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
+      .replaceAll('"https://oopsdex.ultradevx.dev/', '"/') // the page for wrong addresses has full links, also to its style
+      .replace("</body>", () => `<script>${axe}</script><script type="module">${script}</script></body>`)),
+    [`--blink-settings=preferredColorScheme=${dark ? 0 : 1}`]);
+    assert.deepEqual(seen, { problems: [], dark });
+  };
+  await Promise.all(Object.entries(PAGES).flatMap(([page, ready]) =>
+    [false, true].map((dark) => t.test(`${page} ${dark ? "dark" : "light"}`, () => look(page, ready, dark)))));
 });
 
 test("nothing can be sent to another website", { skip }, async () => {

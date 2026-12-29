@@ -22,9 +22,14 @@ The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their
 They need Node.js 22 or newer, and Chrome:
 
 ```sh
+npm ci --prefix website   # only axe-core, which the website itself doesn't use
 go run ./website
 node --test website/check.test.js website/browser.test.js
 ```
+
+One of them checks the pages with [axe-core](https://github.com/dequelabs/axe-core), so that
+everybody can use them: with a keyboard, with a screen reader, or without seeing well. For a new
+kind of page, add it to `PAGES` in `browser.test.js`.
 
 | File | What is in it |
 | --- | --- |
