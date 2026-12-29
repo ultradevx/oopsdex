@@ -135,6 +135,7 @@ type entry struct {
 	Fix       template.HTML
 	Unsafe    []string // code that a security check finds
 	Safe      []string
+	Examples  []string // the files of a security check in examples/security/
 	Links     []string
 	TestedOn  string // like "Laravel 13.49.0, PHP 8.3.6"
 	Evidence  bool
@@ -224,7 +225,32 @@ func load(files fs.FS, url string) (*site, error) {
 	}
 	addNear(s.Errors)
 	addNear(s.Checks)
-	return s, nil
+	return s, s.addExamples()
+}
+
+// addExamples finds the files that show each security check at work.
+func (s *site) addExamples() error {
+	const dir = "examples/security"
+	return fs.WalkDir(s.files, dir, func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		file := strings.TrimPrefix(name, dir+"/")
+		if c := check.ExampleFor(file, s.checks); c != nil {
+			i := slices.IndexFunc(s.Checks, func(e entry) bool { return e.Path == c.ID })
+			s.Checks[i].Examples = append(s.Checks[i].Examples, file)
+		}
+		return nil
+	})
+}
+
+// ExampleName is the short name of an example: "sql-injection.py", or with its folders if the
+// check reads a special file name, "config/app.php".
+func (e entry) ExampleName(file string) string {
+	if name, ok := strings.CutPrefix(file, strings.TrimPrefix(e.Path, "security/")+"/"); ok {
+		return name
+	}
+	return path.Base(file)
 }
 
 // message returns what the patterns find in the example, without the parts around it

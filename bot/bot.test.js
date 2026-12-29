@@ -42,6 +42,27 @@ test("reads a real log", () => {
     { findings: [], unknown: ["TypeError: x is wrong"] });
 });
 
+// internal/explain/json_test.go tests the same.
+test("finds every error in a JSON log", () => {
+  const ids = (text) => explain(text, errors).findings.map((f) => f.entry.id);
+  for (const entry of errors) {
+    for (const line of entry.found) {
+      const docker = JSON.stringify({ log: `${line}\n`, stream: "stderr" });
+      const pino = JSON.stringify({ level: 50, err: { stack: `at start (a.js:1)\n${line}` }, msg: "request failed" });
+      assert.deepEqual(ids(docker), ids(line), docker);
+      assert.deepEqual(ids(pino), ids(line), pino);
+      assert.deepEqual(ids(JSON.stringify({ log: pino })), ids(line), pino);
+    }
+  }
+  assert.deepEqual(explain('{"msg":"fine"} {"a b":', errors), { findings: [], unknown: [] });
+
+  const example = errors[0].found[0];
+  assert.deepEqual(ids(JSON.stringify({ [example]: 1 })), ids(example), "in a name");
+  const deep = `{"a":${"[".repeat(100_000)}${JSON.stringify(example)}${"]".repeat(100_000)}}`;
+  assert.deepEqual(ids(deep), ids(example), "very deep");
+  assert.deepEqual(ids(JSON.stringify({ log: JSON.stringify({ msg: "a b\n".repeat(200_000) + example }) })), ids(example), "many lines");
+});
+
 // internal/explain/explain_test.go has the same lines.
 test("sees an error that was pasted without a word like \"error\"", () => {
   const unknown = (line) => explain(line, []).unknown;

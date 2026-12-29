@@ -70,6 +70,7 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | java/null-pointer | Java code uses an object that is null |
 | Not tested yet | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
 | Not tested yet | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
+| Not tested yet | js/angular/inject-context | Angular inject() is called outside an injection context |
 | Not tested yet | js/angular/not-a-known-property | Angular doesn't know this property |
 | Not tested yet | js/assignment-to-constant | JavaScript cannot reassign a const variable |
 | Not tested yet | js/blocked-by-cors | The browser blocks a request to another address (CORS) |
@@ -166,12 +167,12 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | mysql/table-already-exists | This MySQL table is already there |
 | Not tested yet | mysql/unknown-column | MySQL doesn't know this column |
 | Not tested yet | mysql/unknown-database | MySQL has no database with this name |
-| Not tested yet | nginx/arguments | An nginx setting has too many or too few values |
-| Not tested yet | nginx/bind | nginx can't listen on this address |
-| Not tested yet | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
-| Not tested yet | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
-| Not tested yet | nginx/no-such-file | nginx doesn't find a file |
-| Not tested yet | nginx/unknown-directive | nginx doesn't know a word in its settings |
+| ✓ [Evidence](nginx/arguments.md) | nginx/arguments | An nginx setting has too many or too few values |
+| ✓ [Evidence](nginx/bind.md) | nginx/bind | nginx can't listen on this address |
+| ✓ [Evidence](nginx/directive-not-allowed.md) | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
+| ✓ [Evidence](nginx/host-not-found-in-upstream.md) | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
+| ✓ [Evidence](nginx/no-such-file.md) | nginx/no-such-file | nginx doesn't find a file |
+| ✓ [Evidence](nginx/unknown-directive.md) | nginx/unknown-directive | nginx doesn't know a word in its settings |
 | ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | Not tested yet | php/array-to-string | PHP can't print a list as text |
 | Not tested yet | php/call-on-null | PHP calls a function on something that is empty |
