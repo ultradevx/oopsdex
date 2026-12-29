@@ -26,6 +26,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `website/` | Turns the handbook into our website, with one page per entry |
 | `website/browser/` | The part of Oopsdex that the pages `check/` and `share/` run in the browser |
 | `editors/vscode/` | The extension for VS Code. It starts `oopsdex check` and `oopsdex explain` and shows what they print |
+| `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |

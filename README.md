@@ -147,6 +147,11 @@ with the risk and the fix. It also explains an error that you select. It uses th
 To try it, open the [`examples`](examples) folder. It has a small, real file for each security
 check.
 
+## In Neovim
+
+The [Oopsdex plugin](editors/neovim) explains the error under the cursor or in the selected lines:
+`:Oopsdex` shows the cause and the fix in a small window. It uses the program too.
+
 ## In your AI tools (MCP)
 
 With Oopsdex, AI tools like Claude Code, Cursor, Codex and Gemini CLI look up a reviewed fix
@@ -178,7 +183,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 These are planned, and open for you to build:
 
-- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Neovim](https://github.com/ultradevx/oopsdex/issues/668), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
+- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
   [all of them with a language server](https://github.com/ultradevx/oopsdex/issues/1062)
 - Easier to install: [Homebrew](https://github.com/ultradevx/oopsdex/issues/661), [winget](https://github.com/ultradevx/oopsdex/issues/663), [npx](https://github.com/ultradevx/oopsdex/issues/664), [Docker](https://github.com/ultradevx/oopsdex/issues/665)
 - [A browser extension](https://github.com/ultradevx/oopsdex/issues/1077) that explains a selected error
