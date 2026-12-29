@@ -3,8 +3,9 @@
 //	go run ./scripts/post <news.json> <discord.json>   all channels. website.yml runs it. The
 //	                                                   first file is from the website, and the
 //	                                                   second one is what it remembers
-//	go run ./scripts/post review <number>              asks for a review of a pull request, for
-//	                                                   review.yml. It prints the name for an
+//	go run ./scripts/post review <run>                 asks for a review of the new pull requests,
+//	                                                   for this run of review.yml. It writes
+//	                                                   numbers.json, and prints the name for an
 //	                                                   artifact, which says where the message is
 //
 // The webhooks are in DISCORD_VERSIONS, DISCORD_GENERAL, DISCORD_ERRORS, DISCORD_SECURITY and
@@ -29,7 +30,7 @@ import (
 
 func main() {
 	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "Usage: go run ./scripts/post <news.json> <discord.json>, or go run ./scripts/post review <number>")
+		fmt.Fprintln(os.Stderr, "Usage: go run ./scripts/post <news.json> <discord.json>, or go run ./scripts/post review <run>")
 		os.Exit(2)
 	}
 	run := update
@@ -83,7 +84,7 @@ func update(newsFile, file string) error {
 var roleID = regexp.MustCompile(`^\d+$`)
 
 func review(_, text string) error {
-	number, err := strconv.Atoi(text)
+	this, err := strconv.ParseInt(text, 10, 64)
 	if err != nil {
 		return err
 	}
@@ -92,11 +93,20 @@ func review(_, text string) error {
 		fmt.Fprintln(os.Stderr, "::notice::The variable DISCORD_REVIEWERS isn't the number of a role, so nobody is mentioned.")
 		role = ""
 	}
-	name, err := discord.AskForReview(github(), webhook("DISCORD_GITHUB"), role, number)
-	if err == nil {
-		fmt.Println(name)
+	name, numbers, err := discord.AskForReview(github(), webhook("DISCORD_GITHUB"), role, this)
+	if err != nil {
+		return err
 	}
-	return err
+	if name == "" {
+		fmt.Fprintln(os.Stderr, "::notice::There is no new pull request.")
+		return nil
+	}
+	data, err := json.Marshal(numbers)
+	if err != nil {
+		return err
+	}
+	fmt.Println(name)
+	return os.WriteFile("numbers.json", data, 0o644)
 }
 
 // entries are all entries of the handbook. Git knows when each one was added.

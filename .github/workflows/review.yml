@@ -1,6 +1,8 @@
 name: Ask for a review
+run-name: "Ask for a review of #${{ github.event.pull_request.number || inputs.number }}" # the program reads it
 
-# Tells the reviewers in our Discord server about a new pull request.
+# Tells the reviewers in our Discord server about new pull requests, with one message for all
+# that were opened around the same time.
 #
 # pull_request_target may use our secrets, also for pull requests from other people. So this
 # must never run code from the pull request: the checkout takes our own main, and the program
@@ -15,22 +17,31 @@ on:
         required: true
 
 permissions:
+  actions: read # to find the pull requests since the last message
   contents: read
   pull-requests: read
 
 jobs:
-  post:
-    # Not in forks, not for drafts, and not for the owner, who is a reviewer already.
-    if: >-
-      github.repository == 'ultradevx/oopsdex' && (github.event_name == 'workflow_dispatch'
-      || !github.event.pull_request.draft
-      && github.event.pull_request.user.login != github.repository_owner)
+  # A newer pull request stops this one and starts the wait again. So only the last one posts.
+  wait:
+    if: github.repository == 'ultradevx/oopsdex' # not in forks
     runs-on: ubuntu-latest
+    concurrency:
+      group: review-wait
+      cancel-in-progress: true
+    steps:
+      - name: Wait for more pull requests
+        run: sleep 300
+
+  # Nothing stops this one, so that no pull request comes twice.
+  post:
+    needs: wait
+    runs-on: ubuntu-latest
+    concurrency: review-post
     env:
       GH_TOKEN: ${{ github.token }}
       DISCORD_GITHUB: ${{ secrets.DISCORD_GITHUB }}
       DISCORD_REVIEWERS: ${{ vars.DISCORD_REVIEWERS }}
-      NUMBER: ${{ inputs.number || github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,11 +53,12 @@ jobs:
           cache: false
       - id: post
         run: |
-          name=$(go run ./scripts/post review "$NUMBER")
+          name=$(go run ./scripts/post review "$GITHUB_RUN_ID")
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "$name" > name.txt
-      # The name says which message it is. After the merge, website.yml changes that one.
-      - uses: actions/upload-artifact@v7
+      # The name says which message it is, and the file which pull requests are in it. After a
+      # merge, website.yml changes that message.
+      - if: steps.post.outputs.name
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.post.outputs.name }}
-          path: name.txt
+          path: numbers.json

@@ -1,12 +1,13 @@
 package discord
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"os"
+	"slices"
 	"strconv"
 	"time"
 
@@ -21,7 +22,8 @@ type state struct {
 	Commit  string               `json:"commit"` // we thanked for everything until this one
 	Thanks  thanks               `json:"thanks"`
 	New     map[string]arrivals  `json:"new"`     // of each shelf
-	Reviews map[string]string    `json:"reviews"` // the message about each open pull request
+	Reviews map[string]string    `json:"reviews"` // the message about each open pull request, from before Asked
+	Asked   map[string][]request `json:"asked"`   // the pull requests in each message, until all are closed
 	Run     int64                `json:"run"`     // the last one of review.yml that we looked at
 }
 
@@ -56,15 +58,15 @@ func (j Job) Run(file string, now time.Time) error {
 	if s.New == nil {
 		s.New = map[string]arrivals{}
 	}
-	if s.Reviews == nil {
-		s.Reviews = map[string]string{}
+	if s.Asked == nil {
+		s.Asked = map[string][]request{}
 	}
 	err = errors.Join(
 		j.channel("#version-news", j.Versions, func() error { return errors.Join(j.alerts(&s, now), j.versions(&s, now)) }),
 		j.channel("#general", j.General, func() error { return errors.Join(j.thank(&s, now), j.tasks(&s, now)) }),
 		j.channel("#errors", j.Errors, func() error { return j.shelf(&s, errorShelf, j.Errors, now) }),
 		j.channel("#security-checks", j.Security, func() error { return j.shelf(&s, securityShelf, j.Security, now) }),
-		j.channel("#github-updates", j.Updates, func() error { return errors.Join(j.reviews(&s), j.requests(&s, now)) }),
+		j.channel("#github-updates", j.Updates, func() error { return j.requests(&s, now) }),
 	)
 	data, wrong := json.Marshal(s)
 	if wrong == nil {
@@ -169,41 +171,78 @@ func (j Job) requests(s *state, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	return j.board(s, "requests", j.Updates, requestBoard(list, now))
+	return errors.Join(j.reviews(s, list), j.board(s, "requests", j.Updates, requestBoard(list, now)))
 }
 
 // reviews changes the messages about pull requests that are merged or closed now.
-func (j Job) reviews(s *state) error {
+func (j Job) reviews(s *state, open []request) error {
 	found, last, err := j.GitHub.posted(s.Run)
-	maps.Copy(s.Reviews, found)
+	for id, numbers := range found {
+		s.Asked[id] = nil
+		for _, n := range numbers {
+			s.Asked[id] = append(s.Asked[id], request{Number: n})
+		}
+	}
 	s.Run = last
+	for number, id := range s.Reviews {
+		if n, err := strconv.Atoi(number); err == nil {
+			s.Asked[id] = append(s.Asked[id], request{Number: n})
+		}
+	}
+	s.Reviews = nil
 	if err != nil {
 		return err
 	}
-	for number, id := range s.Reviews {
-		n, err := strconv.Atoi(number)
-		if err != nil {
+	for id, list := range s.Asked {
+		if err := j.review(s, id, list, open); err != nil {
 			return err
 		}
-		r, err := j.GitHub.request(n)
+	}
+	return nil
+}
+
+// review changes one message, if something is new.
+func (j Job) review(s *state, id string, list, open []request) error {
+	list, changed, left := slices.Clone(list), false, 0
+	for i, r := range list {
+		if r.State == "closed" {
+			continue // we know that already
+		}
+		at := slices.IndexFunc(open, func(o request) bool { return o.Number == r.Number })
+		if at >= 0 {
+			list[i], left = open[at], left+1
+			continue
+		}
+		now, err := j.GitHub.request(r.Number)
 		if err == errNotFound {
 			// GitHub deleted the pull request, like the ones of an account that it removed.
-			if err := j.Updates.change(id, note("Builder", fmt.Sprintf("⚪ **Deleted on GitHub:** pull request #%d", n))); err != nil {
-				return err
+			if len(list) == 1 {
+				delete(s.Asked, id)
+				return j.Updates.change(id, note("Builder", fmt.Sprintf("⚪ **Deleted on GitHub:** pull request #%d", r.Number)))
 			}
-			delete(s.Reviews, number)
-			continue
+			now, err = r, nil
+			now.State = "closed"
+			now.Title = cmp.Or(r.Title, fmt.Sprintf("Pull request %d", r.Number)) + " (deleted on GitHub)"
+			now.User.Login = cmp.Or(r.User.Login, "somebody")
 		}
 		if err != nil {
 			return err
 		}
-		if r.State != "closed" {
-			continue
+		list[i] = now
+		if now.State == "closed" {
+			changed = true
+		} else {
+			left++ // a draft
 		}
-		if err := j.Updates.change(id, r.message()); err != nil {
+	}
+	if changed {
+		if err := j.Updates.change(id, together(list)); err != nil {
 			return err
 		}
-		delete(s.Reviews, number)
+	}
+	s.Asked[id] = list
+	if left == 0 {
+		delete(s.Asked, id)
 	}
 	return nil
 }

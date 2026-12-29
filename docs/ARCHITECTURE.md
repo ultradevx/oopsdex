@@ -344,8 +344,12 @@ kinds of messages:
   requests. New entries and thank-yous come once a day. If there is more later, a longer message
   takes the place of the first one.
 
-The message about a pull request changes to "Merged" after the merge. For that, `review.yml`
-leaves an artifact whose name has the number of the pull request and of the message.
+New pull requests wait five minutes for others, so that somebody who opens 50 of them sends one
+message with a list, and not 50. Each one starts a run of `review.yml` and stops the one before
+it. The last run finds the stopped ones by their names.
+
+The message changes after a merge. For that, `review.yml` leaves an artifact with the number of
+the message and of its pull requests.
 
 Our server only sends a notification if somebody is mentioned. So the news about versions mention
 the role in the variable `DISCORD_NEWS`, once for each run. Without it, they mention nobody.

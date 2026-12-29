@@ -31,6 +31,7 @@ type message struct {
 	Picture    string `json:"avatar_url,omitempty"`
 	Content    string `json:"content,omitempty"`
 	Components []part `json:"components,omitempty"`
+	Boxes      []box  `json:"embeds,omitempty"`
 	Flags      int    `json:"flags"`
 	Mentions   struct {
 		Parse []string `json:"parse"`           // always empty: a text can't mention anybody
@@ -47,6 +48,12 @@ type part struct {
 	Style   int    `json:"style,omitempty"`
 	Label   string `json:"label,omitempty"`
 	URL     string `json:"url,omitempty"`
+}
+
+// box is a text below the message, with room for twice as much. Discord calls it an embed.
+type box struct {
+	Color int    `json:"color,omitempty"`
+	Text  string `json:"description"`
 }
 
 const (
