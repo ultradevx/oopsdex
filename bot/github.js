@@ -13,7 +13,7 @@ const SITE = "https://oopsdex.ultradevx.dev";
 const WRONG = "https://github.com/ultradevx/oopsdex/issues/new/choose";
 
 const MAX_LOG = 256 * 1024; // bytes from the end of a log
-const MAX_TEXT = 40_000; // letters to search in, for all jobs of a run together: Cloudflare gives us little time
+const MAX_TEXT = 25_000; // letters to search in, for all jobs of a run together: Cloudflare gives us little time
 const MAX_JOBS = 5; // of one run: more of them mostly fail for the same reason
 const MAX_ERRORS = 3; // in one comment
 const MAX_PAGES = 10; // of 100 comments, to find our own
