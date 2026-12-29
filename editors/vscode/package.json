@@ -1,7 +1,7 @@
 {
   "name": "oopsdex",
   "displayName": "Oopsdex",
-  "description": "Shows possible security problems in your code, and explains error messages with the tested fixes of the Oopsdex handbook.",
+  "description": "Shows possible security problems in your code, and explains error messages with the fixes of the Oopsdex handbook.",
   "version": "0.0.0",
   "publisher": "ultradevx",
   "license": "MIT",
@@ -333,7 +333,7 @@
           {
             "id": "install",
             "title": "Install the program",
-            "description": "The extension uses the program `oopsdex`. It runs on your computer and sends nothing anywhere.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://oopsdex.ultradevx.dev/install/)",
+            "description": "The extension uses the program `oopsdex`. It runs on your computer, and your code stays there.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://oopsdex.ultradevx.dev/install/)",
             "media": {
               "markdown": "media/install.md"
             },

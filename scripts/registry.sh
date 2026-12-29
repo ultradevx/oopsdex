@@ -13,7 +13,7 @@ jq -n --arg version "${version#v}" --arg tag "$version" --arg sha "$sha" '{
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   name: "io.github.ultradevx/oopsdex",
   title: "Oopsdex",
-  description: "Explains errors with tested fixes, and finds security problems in your code.",
+  description: "Explains errors, with the cause and the fix, and finds security problems in your code.",
   version: $version,
   repository: { url: "https://github.com/ultradevx/oopsdex", source: "github" },
   websiteUrl: "https://oopsdex.ultradevx.dev/",

@@ -4,11 +4,23 @@
 
 <p align="center"><b>Find out what is wrong with your app, why, and how to fix it.</b></p>
 
+<p align="center">
+<a href="https://github.com/ultradevx/oopsdex/releases/latest"><img src="https://img.shields.io/github/v/release/ultradevx/oopsdex?label=release&color=ff4b33" alt="Newest release"></a>
+<a href="https://github.com/ultradevx/oopsdex/actions/workflows/ci.yml"><img src="https://github.com/ultradevx/oopsdex/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff4b33" alt="License: MIT"></a>
+</p>
+
 Oopsdex is a handbook of problems written by developers, for every stack:
 Laravel, Django, Node, Docker, Go, Rust… Point it at a log or paste an error, and
 get the cause and the fix. Point it at your project, and it shows possible
 security problems in the code, known ones in the packages it installs, and the
 outside addresses that it talks to.
+
+- **Reviewed:** a developer looked at every fix, and [many are proven on a real app](labs/evidence/README.md).
+- **Private:** it runs on your computer, also without internet. Your code and logs stay there.
+- **Always the same answer,** also in your CI and inside your AI tool.
+
+Three ways to start:
 
 - **[Paste your error](https://oopsdex.ultradevx.dev/)** or **[check your project](https://oopsdex.ultradevx.dev/check/)** on the website, without installing anything. Your code stays on your device.
 - **[Get it for VS Code](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex)**: it underlines possible security problems while you work.
@@ -101,7 +113,7 @@ check.
 
 ## In your AI tools (MCP)
 
-With Oopsdex, AI tools like Claude Code, Cursor, Codex and Gemini CLI look up the tested fix
+With Oopsdex, AI tools like Claude Code, Cursor, Codex and Gemini CLI look up a reviewed fix
 instead of guessing. For example, in Claude Code:
 
 ```sh

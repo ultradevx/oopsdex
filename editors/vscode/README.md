@@ -10,12 +10,13 @@ developers, for every stack. This extension brings it into your editor:
 - **Quick fixes:** **Fix it** changes the line when the fix is certain. **Show the full fix**
   opens the whole entry next to your code.
 - **Explain an error:** select an error message in the editor or in the terminal,
-  right-click and choose **Oopsdex: Explain this error**. The cause and the tested fix open
+  right-click and choose **Oopsdex: Explain this error**. The cause and the fix open
   next to your code. From the Command Palette, you can also paste the message.
 
-The extension only starts the program `oopsdex` and shows what it says. Everything stays on
-your computer: nothing is sent anywhere. Only **Install it for me** and **Update the program**
-connect to GitHub, to download the program.
+The extension only starts the program `oopsdex` and shows what it says. Your code
+stays on your computer. The internet is only used when you click on something that needs it:
+**Install it for me** and **Update the program** download the program from GitHub, and
+**Check online** sends the names and versions of your packages to OSV.dev and Packagist.
 
 ## Install
 

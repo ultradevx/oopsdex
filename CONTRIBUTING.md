@@ -39,7 +39,12 @@ Stuck, or not sure where to start? Ask on [Discord](https://discord.gg/KgAMnmDbj
    2. The next one to try.
    ```
 
-4. **Open a pull request.** The tests check your entry and say what to change.
+4. **Do you have Go?** Then try it first. The second command must show your entry:
+   ```sh
+   go test -run TestHandbook ./internal/handbook
+   go run . explain "the error line of your example"
+   ```
+5. **Open a pull request.** The tests check your entry and say what to change.
 
 The header:
 
@@ -227,8 +232,9 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
    ```sh
    go test ./...
    go run . explain internal/cli/testdata/laravel.log
-   go run . check .
+   go run . check examples/security/python
    ```
+   The last one finds problems: they are in the examples on purpose.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows where things are, the rules we
 follow and what is planned.

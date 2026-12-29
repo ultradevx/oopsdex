@@ -18,8 +18,8 @@ const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list o
 // program hides what they find, but here it would be sent back.
 const LANGUAGES = ["php", "js", "python", "go", "rust", "java", "csharp"];
 
-const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and tested by developers. Its answers say only what is known to be true.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Its fixes are tested.
+const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
+- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
 - To look for possible security problems in a piece of code, call check_code. Each result is possible, not certain: look at the line before you change it.
 This online version can't read files. For a whole project, the program Oopsdex has the tool check_project: ${SITE}/install/#ai`;
@@ -161,7 +161,7 @@ const TOOLS = [
   {
     name: "explain_error",
     title: "Explain an error",
-    description: "Finds known errors in an error message or the output of a command, and returns the cause and a tested fix for each one. " +
+    description: "Finds known errors in an error message or the output of a command, and returns the cause and a reviewed fix for each one. " +
       "Use it when a command, a build, a test or an app fails, before you guess a fix. Give the error message, or the last lines of the output. " +
       "If nothing is known, it says so and may name similar entries, which are only guesses.",
     inputSchema: schema({ text: string("The error message, or the output that contains it. Several lines are fine.") }, "text"),

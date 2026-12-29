@@ -6,7 +6,7 @@
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
-looks up the tested fix instead of guessing. `oopsdex mcp` gives them six tools:
+looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them six tools:
 
 | Tool | What it does |
 | --- | --- |

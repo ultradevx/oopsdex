@@ -26,8 +26,8 @@ import (
 // The website has a page for each error and security check.
 const website = "https://oopsdex.ultradevx.dev/"
 
-const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and tested by developers. Its answers say only what is known to be true.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Its fixes are tested.
+const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
+- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
 - Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
 - Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.
@@ -86,7 +86,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "explain_error",
 			Title: "Explain an error",
-			Description: "Finds known errors in an error message, the output of a command, or a log file, and returns the cause and a tested fix for each one. " +
+			Description: "Finds known errors in an error message, the output of a command, or a log file, and returns the cause and a reviewed fix for each one. " +
 				"Use it when a command, a build, a test or an app fails, before you guess a fix. Give text (the error message or the last lines of the output) or file (a log in the project, like storage/logs/laravel.log). " +
 				"If nothing is known, it says so and may name similar entries, which are only guesses.",
 			Input: schema(map[string]any{
