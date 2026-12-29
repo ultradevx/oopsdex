@@ -305,7 +305,7 @@
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "markdownDescription": "Check the project when it opens and after each save. Without it, use **Oopsdex: Check the project**."
+          "markdownDescription": "Check the project when it opens, after each save, and when its files change outside of VS Code. Without it, use **Oopsdex: Check the project**."
         },
         "oopsdex.inlineMessages": {
           "type": "boolean",

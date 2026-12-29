@@ -12,4 +12,5 @@ def calc():
   certain, **Show the full fix**, or mark the line as fine with `oopsdex:ignore`.
 - The status bar shows how many problems the project has. Click it to see them.
 
-The project is checked when you open it and after each save.
+The project is checked when you open it, after each save, and when its files change outside of
+VS Code.

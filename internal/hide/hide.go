@@ -57,7 +57,7 @@ func containsAny(text string, parts []string) bool {
 // MySQL's "(using password: YES)".
 func nothing(value string) bool {
 	switch strings.ToLower(value) {
-	case "", "null", "none", "true", "false", "yes", "no", "undefined", Hidden, "hidden":
+	case "", "null", "none", "true", "false", "yes", "no", "undefined", Hidden, "hidden", "[card]", "[iban]":
 		return true
 	}
 	return false
@@ -311,8 +311,9 @@ var (
 	named = regexp.MustCompile(`(?i)([\pL\pN_.\[\]-]*(?:(?:` + looseNames() + `)[\pL\pN_.\[\]-]*|(?:` + strings.Join(exactNames, "|") + `)\]?))` +
 		`((?:\\*["']|&quot;|&#0?3[49];)?\s*(?:=>|[:=])\s*)` +
 		// The value can start with another name, as in "password= DB_PASSWORD: x". Then what
-		// comes after that name is part of it, or the secret would stay.
-		`((?:` + anotherName() + `)*(?:\\+"(?s:.*?)(?:\\+"|$)|"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.|'')*(?:'|$)|&quot;(?s:.*?)(?:&quot;|$)|&#0?34;(?s:.*?)(?:&#0?34;|$)|[^\s"'&,;<>(){}\[\]]+))`)
+		// comes after that name is part of it, or the secret would stay. The same for what comes
+		// after a card number that is hidden already.
+		`((?:` + anotherName() + `)*(?:\\+"(?s:.*?)(?:\\+"|$)|"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.|'')*(?:'|$)|&quot;(?s:.*?)(?:&quot;|$)|&#0?34;(?s:.*?)(?:&#0?34;|$)|(?:\[(?:card|iban)\]|[^\s"'&,;<>(){}\[\]])+))`)
 
 	nameFirst = regexp.MustCompile(`(?i)^(?:` + anotherName() + `)+`)
 
