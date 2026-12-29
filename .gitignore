@@ -1,6 +1,6 @@
 # Built binaries
-oopsdex
-oopsdex.exe
+/oopsdex
+/oopsdex.exe
 dist/
 
 # Editors and OS

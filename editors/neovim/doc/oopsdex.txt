@@ -1,0 +1,25 @@
+*oopsdex.txt*  Explains an error, with its cause and its fix
+
+                                                             *oopsdex* *:Oopsdex*
+:Oopsdex                Explain the error on the line under the cursor.
+:{range}Oopsdex         Explain the error in these lines, like in a selection.
+:Oopsdex {text}         Explain this error.
+
+It works in every window, also in a |terminal| and in the |quickfix| list. In a
+terminal, a long line that goes on in the next one is read as one line.
+
+The answer is in a window next to the cursor. It closes when you move the
+cursor. To go into it, for example to copy a command, run `:Oopsdex` once more.
+Press `q` there to close it.
+
+A key for it, for the current line and for a selection: >lua
+  vim.keymap.set({ "n", "x" }, "<leader>oe", ":Oopsdex<CR>")
+<
+                                                                *g:oopsdex*
+It needs the program `oopsdex`: https://oopsdex.ultradevx.dev/install/
+If it isn't in the PATH, say where it is: >lua
+  vim.g.oopsdex = { path = "/home/ana/bin/oopsdex" }
+<
+Run `:checkhealth oopsdex` to see whether Neovim finds it.
+
+ vim:tw=78:ts=8:ft=help:norl:

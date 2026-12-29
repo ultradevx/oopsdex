@@ -19,13 +19,13 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | dart/flutter/missing-plugin | The native part of a Flutter package is missing |
 | Not tested yet | dart/flutter/no-provider-scope | Riverpod has no ProviderScope around the app |
 | Not tested yet | dart/flutter/no-route-for-location | go_router has no page for this address (Flutter) |
-| Not tested yet | dart/flutter/null-is-not-a-subtype | A value has another type than your Dart code expects |
-| Not tested yet | dart/flutter/overflow | A Row or Column holds more than fits (Flutter) |
+| ✓ [Evidence](dart/flutter/null-is-not-a-subtype.md) | dart/flutter/null-is-not-a-subtype | A value has another type than your Dart code expects |
+| ✓ [Evidence](dart/flutter/overflow.md) | dart/flutter/overflow | A Row or Column holds more than fits (Flutter) |
 | Not tested yet | dart/flutter/provider-not-found | No Provider above this widget (Flutter) |
-| Not tested yet | dart/flutter/set-state-after-dispose | setState ran after the page was closed (Flutter) |
-| Not tested yet | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
-| Not tested yet | dart/null-check-operator | A value marked with ! was null |
-| Not tested yet | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
+| ✓ [Evidence](dart/flutter/set-state-after-dispose.md) | dart/flutter/set-state-after-dispose | setState ran after the page was closed (Flutter) |
+| ✓ [Evidence](dart/flutter/unbounded-height.md) | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
+| ✓ [Evidence](dart/null-check-operator.md) | dart/null-check-operator | A value marked with ! was null |
+| ✓ [Evidence](dart/version-solving-failed.md) | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
 | ✓ [Evidence](docker/cannot-connect-to-daemon.md) | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
 | ✓ [Evidence](docker/exec-not-found.md) | docker/exec-not-found | The container can't find the program it should start |
 | ✓ [Evidence](docker/port-already-allocated.md) | docker/port-already-allocated | Another container or program already uses this port |
