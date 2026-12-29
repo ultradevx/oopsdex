@@ -22,9 +22,14 @@ The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their
 They need Node.js 22 or newer, and Chrome:
 
 ```sh
+npm ci --prefix website   # only axe-core, which the website itself doesn't use
 go run ./website
 node --test website/check.test.js website/browser.test.js
 ```
+
+One of them checks the pages with [axe-core](https://github.com/dequelabs/axe-core), so that
+everybody can use them: with a keyboard, with a screen reader, or without seeing well. For a new
+kind of page, add it to `PAGES` in `browser.test.js`.
 
 | File | What is in it |
 | --- | --- |
@@ -35,7 +40,7 @@ node --test website/check.test.js website/browser.test.js
 | `install.go` | The files and commands on the install page |
 | `near.go` | Finds the similar errors for the end of each page |
 | `news.go` | Sorts the [news](https://oopsdex.ultradevx.dev/news/). [internal/news](../internal/news) finds them |
-| `feed.go` | The Atom feed of the news, `news/feed.xml`, for feed readers |
+| `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule |

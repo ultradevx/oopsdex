@@ -5,6 +5,7 @@ package redact
 import (
 	"fmt"
 	"net"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -56,8 +57,8 @@ func New(checks []handbook.Check) *Redactor {
 }
 
 var (
-	keyBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`)
-	keyEnd   = regexp.MustCompile(`-----END [A-Z0-9 ]*PRIVATE KEY-----`)
+	keyBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
+	keyEnd   = regexp.MustCompile(`-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
 
 	email = regexp.MustCompile(`[\pL\pN._%+-]+?(?:@|%40)[\pL\pN-]+(?:\.[\pL\pN-]+)*\.\pL{2,}`)
 	ipv4  = regexp.MustCompile(`\b\d{1,3}(?:\.\d{1,3}){3}\b`)
@@ -69,8 +70,38 @@ var (
 	password = regexp.MustCompile(`(\[hidden\]@|(^|[\s"'=])[\pL\pN_.-]+:|://[^\s/:@"'<>]*:\d*[^\s\d/:@"'<>][^\s@"'<>]*)$`)
 
 	// home are the folders of users on Linux, macOS and Windows. The name in them is often
-	// the real name of a person. Backslashes can be doubled, like in JSON.
-	home = regexp.MustCompile(`(?i)(/home/|/Users/|\b[A-Z]:(?:\\+|/)Users(?:\\+|/))([^\\/\s"':*?<>|]+)`)
+	// the real name of a person. Backslashes can be doubled, like in JSON. On Windows and
+	// macOS the name can have spaces. It then ends at the next slash, so that the words after
+	// a path stay: "open /Users/ana failed".
+	home = regexp.MustCompile(`(` + windowsHome + `)(` + homeName + `(?: ` + homeName + `){1,3})([\\/])` +
+		`|(` + windowsHome + `|/(?i:Users)/)(` + homeName + `(?: \p{Lu}[^\\/\s"':*?<>|,;]*)+)([\\/"'>])` +
+		`|(` + windowsHome + `|/(?i:home|Users)/)([^\\/\s"'` + "`" + `:*?<>|]+)`)
+
+	number = regexp.MustCompile(`^\d+$`)
+
+	// version is what stands before a number that looks like an IP address, but is a version:
+	// "Version=13.0.0.0", "types-requests==2.31.0.6", "app-1.2.3.4.jar".
+	version = regexp.MustCompile(`(?i)(?:\bv|\.|version["']?(?:\s*[:=(]\s*|\s+)["']?|[\w\])][=~<>!]=|[\w.]*\pL[\w.]*-|[^\W\d][\w.-]*/)$`)
+	// packageEnd comes after the version of a Debian package: "2.3.3.4+dfsg-1", "0.9.9.9-9build3"
+	packageEnd = regexp.MustCompile(`^(?:[+~][A-Za-z]|-\d+[a-z])`)
+	// address stands before a real address, although version matches too: "ip-85.12.34.56",
+	// "remote_addr==85.12.34.56"
+	address = regexp.MustCompile(`(?i)(?:\b|_)(?:(?:ip|host|addr|address)(?:-|/|==)|(?:client|peer|server|node|user|visitor)-)$`)
+
+	// notDomain are the ends of names that look like an email address, but are a unit of
+	// systemd or a file: "postgresql@14-main.service", "icon@2x.png".
+	notDomain = regexp.MustCompile(`\.(?:service|socket|timer|mount|automount|target|scope|slice|device|swap|png|webp|avif|jpe?g|gif|svg|ico|m?js|cjs|jsx|tsx?|css|json|html|map|lock|tgz|gz|jar|log|conf|ya?ml)$`)
+	// aVersion is the start of what comes after the @ of a package: "react@18.2.0-rc.next"
+	aVersion = regexp.MustCompile(`^v?\d+\.\d+[.-]`)
+
+	// encodedSign is a sign in a link that can't be in an address, like the "=" in
+	// "email%3Dana%40shop.io".
+	encodedSign = regexp.MustCompile(`(?i)%(?:3D|26|3A|2F|22|3C|20|2C|3B)`)
+)
+
+const (
+	windowsHome = `\b[A-Za-z]:(?:\\+|/)(?i:Users)(?:\\+|/)`
+	homeName    = `[^\\/\s"'` + "`" + `:*?<>|,;]+`
 )
 
 // Line returns the line with its secrets and personal data replaced.
@@ -98,12 +129,15 @@ func (r *Redactor) Line(line string) string {
 	}
 	r.Counts.Secrets += max(strings.Count(line, Hidden)-before, 0)
 
-	line = replaceEach(email, line, r.email)
+	// Most lines don't have these, and the patterns are slower than a look at the text.
+	if strings.Contains(line, "@") || strings.Contains(line, "%40") {
+		line = replaceEach(email, line, r.email)
+	}
 	if !r.Keep.IPs {
 		line = replaceEach(ipv4, line, r.ip)
 		line = replaceEach(ipv6, line, r.ip)
 	}
-	if r.Keep.Users {
+	if lower := strings.ToLower(line); r.Keep.Users || !strings.Contains(lower, "home") && !strings.Contains(lower, "users") {
 		return line
 	}
 	return home.ReplaceAllStringFunc(line, r.user)
@@ -112,32 +146,47 @@ func (r *Redactor) Line(line string) string {
 // email hides an address, but not the user of an SSH address like git@github.com, the
 // examples of the documentation, or the user of a link like https://ana@host.com.
 func (r *Redactor) email(found, before, after string) string {
+	before = before[max(0, len(before)-4096):] // enough for the pattern, also in very long lines
 	// What looks like an address can be a password and its server. That is hidden even if
 	// emails are kept.
 	if r.Keep.Emails && (strings.HasSuffix(before, "mailto:") || !password.MatchString(before)) {
 		return found
 	}
+	link := ""
+	if signs := encodedSign.FindAllStringIndex(found, -1); signs != nil {
+		link = found[:signs[len(signs)-1][1]]
+		found = found[len(link):]
+	}
 	plain := strings.ReplaceAll(found, "%40", "@") // in an address
+	if p, err := url.PathUnescape(found); err == nil {
+		plain = p
+	}
 	local, domain, _ := strings.Cut(plain, "@")
 	domain = strings.ToLower(domain)
+	if (notDomain.MatchString(domain) || aVersion.MatchString(domain)) && !password.MatchString(before) {
+		return link + found
+	}
 	if local == "git" || strings.HasSuffix(before, "://") || domain == "example.com" || domain == "example.org" ||
 		domain == "example.net" || strings.HasSuffix(domain, ".example") || strings.HasSuffix(domain, ".test") ||
 		strings.HasSuffix(domain, ".invalid") || strings.HasSuffix(domain, ".localhost") {
-		return found
+		return link + found
 	}
-	return placeholder(r.emails, strings.ToLower(plain), "email", &r.Counts.Emails)
+	return link + placeholder(r.emails, strings.ToLower(plain), "email", &r.Counts.Emails)
 }
 
 // ip hides a public IP address. Private and local ones stay, like 127.0.0.1, 10.0.0.5 or
 // 192.168.1.20: they aren't personal, and they are often the clue, like in "Connection
 // refused". A version like 1.2.3.4 after a name, as in "Chrome/1.2.3.4", stays too.
 func (r *Redactor) ip(found, before, after string) string {
-	if before != "" && strings.ContainsAny(before[len(before)-1:], "/vV.") || strings.HasPrefix(after, ".") && len(after) > 1 && after[1] >= '0' && after[1] <= '9' {
+	if strings.HasPrefix(after, ".") && len(after) > 1 && isDigit(after[1]) {
 		return found
 	}
 	ip := net.ParseIP(found)
 	if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() {
 		return found
+	}
+	if v4 := ip.To4(); v4 != nil && v4[0] >= 240 {
+		return found // the size of a network, like 255.255.255.0
 	}
 	// Code like std::fmt::Display or an address with a port like ::1:3306 can look like
 	// IPv6. Public IPv6 addresses start with 2 or 3 (2000::/3), and stand on their own.
@@ -146,21 +195,33 @@ func (r *Redactor) ip(found, before, after string) string {
 			return found
 		}
 	}
+	before = before[max(0, len(before)-100):] // enough for both patterns, also in very long lines
+	// Java writes an address as "name/1.2.3.4:80".
+	java := strings.HasSuffix(before, "/") && strings.HasPrefix(after, ":") && len(after) > 1 && isDigit(after[1])
+	if packageEnd.MatchString(after) || version.MatchString(before) && !address.MatchString(before) && !java {
+		return found
+	}
 	return placeholder(r.ips, ip.String(), "ip", &r.Counts.IPs)
 }
 
+func isDigit(b byte) bool { return b >= '0' && b <= '9' }
+
 func isWordByte(b byte) bool {
-	return b == '_' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
+	return b == '_' || isDigit(b) || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
 }
 
 func (r *Redactor) user(found string) string {
 	m := home.FindStringSubmatch(found)
-	switch strings.ToLower(m[2]) {
-	case "[user]", "public", "default", "shared", "all users":
+	folder, name, end := m[1]+m[4]+m[7], m[2]+m[5]+m[8], m[3]+m[6]
+	switch strings.ToLower(name) {
+	case "[user]", "public", "default", "default user", "shared", "all users":
 		return found
 	}
+	if number.MatchString(name) {
+		return found // an address of an app, like "GET /users/5"
+	}
 	r.Counts.Users++
-	return m[1] + "[user]"
+	return folder + "[user]" + end
 }
 
 // placeholder gives the same value the same name, like [email-1], everywhere.

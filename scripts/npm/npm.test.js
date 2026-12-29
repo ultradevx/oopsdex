@@ -25,7 +25,7 @@ test("npm installs Oopsdex and starts it, without install scripts", () => {
       encoding: "utf8",
       env: { ...process.env, OOPSDEX_ONE_SYSTEM: "1" },
     }).trim().split("\n");
-    assert.deepEqual(names, [`oopsdex-${process.platform}-${process.arch}`, "oopsdex"]);
+    assert.deepEqual(names, [`oopsdex-${go}-${process.arch}`, "oopsdex"]);
 
     const app = path.join(work, "app");
     fs.mkdirSync(app);

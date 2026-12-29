@@ -79,6 +79,9 @@ func (p Program) Command(newest string) string {
 	case strings.Contains(folders, "/node_modules/"):
 		return "npm install -g oopsdex@latest"
 	}
+	if scoop.MatchString(folders) {
+		return "scoop update oopsdex"
+	}
 	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
 		// It works in PowerShell and in the old command prompt.
@@ -86,6 +89,10 @@ func (p Program) Command(newest string) string {
 	}
 	return fmt.Sprintf("curl -fL -o /tmp/oopsdex %s/download/%s && sudo install /tmp/oopsdex %s", Releases, file, quote(p.Path))
 }
+
+// scoop finds the folder where Scoop on Windows keeps each version. "current" is a link to the
+// newest one. The folder before "apps" can have any name.
+var scoop = regexp.MustCompile(`(?i)/apps/oopsdex/(current|\d[^/]*)/oopsdex\.exe$`)
 
 var plain = regexp.MustCompile(`^[A-Za-z0-9/._-]+$`)
 
