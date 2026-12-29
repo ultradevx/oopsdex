@@ -31,6 +31,7 @@ oopsdex check --exclude "examples/**"        # leave out files and folders
 oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
+oopsdex packages --offline-db problems.zip   # the same without internet, with a file that you downloaded before
 
 oopsdex watch                                # the outside addresses in this folder's code
 oopsdex watch -- npm run dev                 # start your app and see which ones it contacts

@@ -47,6 +47,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
+| `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
 | `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
@@ -223,6 +224,9 @@ don't copy them into the handbook, because they change every hour.
   has every kind. To support a new one, add a line there and a function in `formats.go`.
 - `settings.go` decides which packages are private. Many lists don't say it, so it reads the
   settings of the package manager, like `.npmrc`, also in the home folder.
+- `offline.go` reads a file instead of asking, and downloads that file. It has the ZIP files of
+  OSV.dev as they are. Which versions a record names is the only thing that it decides itself;
+  everything after that is the same code.
 - `osv.go` asks OSV.dev, and `packagist.go` asks Packagist about PHP packages. Both have some
   problems under different names, and `merge` makes one out of them. Then it asks about the
   version that it wants to suggest, because that can have problems of its own.
