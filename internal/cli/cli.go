@@ -39,6 +39,8 @@ Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   oopsdex explain --clipboard      explain the error you copied
+  oopsdex explain                  explain the last command that failed, with the hook below.
+                                   Without it, paste the error
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
@@ -87,6 +89,8 @@ Usage:
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
   oopsdex update                   is there a newer version? (needs internet)
+  oopsdex hook <shell>             remember what the last failed command printed, for oopsdex
+                                   explain, in bash, zsh or fish. The README says how
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
                                    fish or powershell. The README says how
 
@@ -216,6 +220,13 @@ func (a App) Run(args []string) int {
 
 	case "packages":
 		code, err := runPackages(args, a.Advisories, stdout, stderr)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "hook":
+		code, err := runHook(args, stdout)
 		if err != nil {
 			return fail(err)
 		}
@@ -374,6 +385,14 @@ func runExplain(args []string, entries []handbook.Entry, ageHint string, copied 
 		}
 		sources = append(sources, source{report: report})
 	case len(inputs) == 0:
+		s, ok, err := lastFailed(entries, stdin, stderr)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			sources = append(sources, s)
+			break
+		}
 		inputs = []string{"-"}
 	}
 	for _, in := range inputs {

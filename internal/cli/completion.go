@@ -13,7 +13,7 @@ import (
 var commands = map[string][]string{
 	"explain": {"--json", "--follow", "--clipboard"}, "check": {"--json", "--online", "--staged", "--since", "--fix", "--dry-run", "--force", "--sarif", "--no-cache"}, "watch": {"--json", "--docker"}, "dashboard": {"--app"},
 	"packages": {"--json", "--offline-db", "--download-db"}, "run": {"--json", "--log", "--watch"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--markdown", "--offline"}, "list": {"--json"}, "mcp": nil, "show": {"--json", "--open"}, "update": nil, "status": nil, "scan": nil, "serve": nil,
-	"completion": nil, "help": {"--all"}, "version": nil,
+	"completion": nil, "hook": nil, "help": {"--all"}, "version": nil,
 }
 
 // completionScripts connect the Tab key of a shell with "oopsdex __complete", which gets the
@@ -114,6 +114,8 @@ func complete(words, ids []string) []string {
 		}
 	case before[0] == "list":
 		all = stacks(ids, strings.Contains(word, "/"))
+	case before[0] == "hook":
+		all = []string{"bash", "zsh", "fish"}
 	case before[0] == "completion":
 		for shell := range completionScripts {
 			all = append(all, shell)

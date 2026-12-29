@@ -34,6 +34,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |

@@ -13,6 +13,7 @@ Errors
   oopsdex explain <file>       explain the errors in a log
   oopsdex explain "<error>"    explain an error you paste, or search with a few words
   oopsdex explain --clipboard  explain the error you copied
+  oopsdex explain              explain the last command that failed. It needs: oopsdex hook
   oopsdex run -- <command>     run a command, and explain its errors if it fails
   oopsdex run --watch -- <command>   the same, and again after each change in this folder
   oopsdex redact <file>        a log without passwords and personal data, to share it
