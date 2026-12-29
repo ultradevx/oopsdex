@@ -18,12 +18,16 @@ const explainText = (text) => explained({ ...explain(text, errors), similar: sim
 export default {
   async fetch(request, env, context) {
     // The online MCP server for AI tools. See mcp.js.
-    if (["/mcp", GLAMA].includes(new URL(request.url).pathname)) return serveMCP(request, { handbook: ready, explain, check });
+    const { pathname } = new URL(request.url);
+    if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
+    // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and
+    // /register. We have none, and only a 404 tells them so.
+    if (!["/", "/github"].includes(pathname)) return new Response("There is nothing at this address.\n", { status: 404 });
     if (request.method !== "POST") {
       return new Response("I'm Oopsie, the Discord bot of Oopsdex: https://github.com/ultradevx/oopsdex\n" +
         "AI tools can use the handbook at /mcp.\n");
     }
-    if (new URL(request.url).pathname === "/github") return receive(request, env, context, errors);
+    if (pathname === "/github") return receive(request, env, context, errors);
     const body = await request.text();
     if (!(await fromDiscord(request, body, env.DISCORD_PUBLIC_KEY))) {
       return new Response("This request isn't from Discord.\n", { status: 401 });

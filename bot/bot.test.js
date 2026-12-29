@@ -526,6 +526,18 @@ test("the MCP server says clearly what is wrong", async () => {
   assert.match(options.headers.get("Access-Control-Allow-Headers"), /MCP-Protocol-Version/);
 });
 
+test("AI tools see that the online MCP server needs no sign-in", async () => {
+  for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server", "/.well-known/openid-configuration", "/authorize"]) {
+    assert.equal((await worker.fetch(new Request("https://bot.example" + path), {})).status, 404, path);
+  }
+  for (const path of ["/register", "/token"]) {
+    const response = await worker.fetch(new Request("https://bot.example" + path, { method: "POST", body: "{}" }), {});
+    assert.equal(response.status, 404, path);
+  }
+  assert.equal((await worker.fetch(new Request("https://bot.example/"), {})).status, 200);
+});
+
 test("Glama can see that the online MCP server is ours", async () => {
   const { GLAMA, serve } = await import("./mcp.js");
   const response = await serve(new Request("https://oopsie.example" + GLAMA), { handbook: prepare(handbook), explain, check });
