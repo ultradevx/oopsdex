@@ -11,7 +11,7 @@ import (
 
 // commands are all commands with their own options, for the Tab key.
 var commands = map[string][]string{
-	"explain": {"--json", "--follow"}, "check": {"--json", "--online", "--fix", "--dry-run", "--force"}, "watch": {"--json"}, "dashboard": {"--app"},
+	"explain": {"--json", "--follow", "--clipboard"}, "check": {"--json", "--online", "--fix", "--dry-run", "--force"}, "watch": {"--json"}, "dashboard": {"--app"},
 	"packages": {"--json"}, "run": {"--json", "--log"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--markdown", "--offline"}, "list": {"--json"}, "mcp": nil, "show": {"--json", "--open"}, "update": nil, "status": nil, "scan": nil, "serve": nil,
 	"completion": nil, "help": {"--all"}, "version": nil,
 }
