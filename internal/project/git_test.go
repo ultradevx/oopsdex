@@ -222,6 +222,10 @@ func TestCommittedStartsNoProgram(t *testing.T) {
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
+			// Without its tree, Git can't compare the commit, and has to say so.
+			if _, err := Since(folder, "HEAD"); (err == nil) != tt.want {
+				t.Errorf("Since: %v", err)
+			}
 			if data, err := os.ReadFile(ran); err == nil {
 				t.Errorf("Git has started the program:\n%s", data)
 			}

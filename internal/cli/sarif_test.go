@@ -113,6 +113,7 @@ func TestCheckSARIFMistakes(t *testing.T) {
 		{[]string{"--sarif", "--json"}, "two formats"},
 		{[]string{"--sarif", "--fix"}, "doesn't work with --fix"},
 		{[]string{"--sarif", "--staged"}, "doesn't work with --fix, --staged"},
+		{[]string{"--sarif", "--since", "main"}, "doesn't work with --fix, --staged, --since"},
 		{[]string{"--sarif", "--online"}, "or --online"},
 	} {
 		code, out, errOut := oopsdex("", append([]string{"check", folder}, tt.args...)...)

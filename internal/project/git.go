@@ -2,6 +2,8 @@ package project
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,11 +21,6 @@ const gitTime = 30 * time.Second
 // change can be seen with "git diff" and undone. It is false for a file with changes, a new
 // file, a file that Git ignores, and a project without Git, or if Git isn't installed. The
 // name is relative to the project and uses "/".
-//
-// The settings in the .git folder can name programs that Git starts, for example as
-// core.fsmonitor or as a filter. A project from the internet can bring them. So Git compares
-// the file from an empty folder of our own, with its own settings: it only borrows the objects
-// and the index of the project, which have no programs in them.
 func Committed(root, name string) bool {
 	folder, err := filepath.Abs(filepath.Dir(filepath.Join(root, filepath.FromSlash(name))))
 	if err != nil {
@@ -32,40 +29,70 @@ func Committed(root, name string) bool {
 	ctx, stop := context.WithTimeout(context.Background(), gitTime)
 	defer stop()
 
+	compare, err := newComparison(ctx, folder)
+	if err != nil {
+		return false
+	}
+	defer compare.close()
+	out, err := compare.git("status", "--porcelain", "-z", "--ignored", "--untracked-files=all",
+		"--ignore-submodules=all", "--", filepath.Base(filepath.FromSlash(name)))
+	return err == nil && len(out) == 0
+}
+
+// comparison compares the files of a folder with what Git has.
+//
+// The settings in the .git folder can name programs that Git starts, for example as
+// core.fsmonitor or as a filter. A project from the internet can bring them. So Git compares
+// from an empty folder of our own, with its own settings: it only borrows the objects and the
+// index of the project, which have no programs in them.
+type comparison struct {
+	ctx         context.Context
+	folder, own string
+	env, args   []string
+}
+
+func newComparison(ctx context.Context, folder string) (comparison, error) {
+	c := comparison{ctx: ctx, folder: folder}
 	// These two only read settings and where HEAD is. They start no program.
 	out, err := git(ctx, folder, nil, "rev-parse", "--show-toplevel", "--git-path", "index", "--git-path", "objects", "HEAD")
 	found := strings.Split(strings.TrimSpace(string(out)), "\n")
-	if err != nil || len(found) != 4 {
-		return false
+	if err != nil {
+		return c, err
+	}
+	if len(found) != 4 {
+		return c, fmt.Errorf("git rev-parse printed something unknown: %q", out)
 	}
 	top, index, objects, head := found[0], inFolder(folder, found[1]), inFolder(folder, found[2]), found[3]
 	settings, _ := git(ctx, folder, nil, "config", "-z", "--get-regexp", harmless) // it fails if there are none
 
-	own, err := os.MkdirTemp("", "oopsdex-*")
-	if err != nil {
-		return false
+	if c.own, err = os.MkdirTemp("", "oopsdex-*"); err != nil {
+		return c, err
 	}
-	defer os.RemoveAll(own)
 	config := ""
 	if len(head) == 64 {
 		config = "[core]\nrepositoryformatversion = 1\n[extensions]\nobjectformat = sha256\n"
 	}
-	if os.Mkdir(filepath.Join(own, "refs"), 0o700) != nil ||
-		os.WriteFile(filepath.Join(own, "HEAD"), []byte(head+"\n"), 0o600) != nil ||
-		os.WriteFile(filepath.Join(own, "config"), []byte(config), 0o600) != nil {
-		return false
+	if err := errors.Join(
+		os.Mkdir(filepath.Join(c.own, "refs"), 0o700),
+		os.WriteFile(filepath.Join(c.own, "HEAD"), []byte(head+"\n"), 0o600),
+		os.WriteFile(filepath.Join(c.own, "config"), []byte(config), 0o600)); err != nil {
+		c.close()
+		return c, err
 	}
-	var args []string
 	for _, setting := range strings.Split(strings.TrimSuffix(string(settings), "\x00"), "\x00") {
 		if setting != "" {
-			args = append(args, "-c", strings.Replace(setting, "\n", "=", 1))
+			c.args = append(c.args, "-c", strings.Replace(setting, "\n", "=", 1))
 		}
 	}
-	env := []string{"GIT_DIR=" + own, "GIT_WORK_TREE=" + top, "GIT_INDEX_FILE=" + index, "GIT_OBJECT_DIRECTORY=" + objects}
-	out, err = git(ctx, folder, env, append(args, "status", "--porcelain", "-z", "--ignored", "--untracked-files=all",
-		"--ignore-submodules=all", "--", filepath.Base(filepath.FromSlash(name)))...)
-	return err == nil && len(out) == 0
+	c.env = []string{"GIT_DIR=" + c.own, "GIT_WORK_TREE=" + top, "GIT_INDEX_FILE=" + index, "GIT_OBJECT_DIRECTORY=" + objects}
+	return c, nil
 }
+
+func (c comparison) git(args ...string) ([]byte, error) {
+	return git(c.ctx, c.folder, c.env, append(slices.Clone(c.args), args...)...)
+}
+
+func (c comparison) close() { os.RemoveAll(c.own) }
 
 // harmless are the settings of a project that decide how Git compares a file, and that can't
 // start anything. On Windows and macOS, "git init" writes some of them.
