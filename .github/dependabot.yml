@@ -1,0 +1,15 @@
+# GitHub opens one pull request a month for each of these, if there is something new.
+version: 2
+updates:
+  - package-ecosystem: gomod # also the version of Go that builds the releases
+    directory: /
+    schedule: { interval: monthly }
+    groups: { go: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /editors/vscode
+    schedule: { interval: monthly }
+    groups: { extension: { patterns: ["*"] } }

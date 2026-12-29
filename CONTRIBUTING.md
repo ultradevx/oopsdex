@@ -216,7 +216,7 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
 
 ## Setup for working on the code
 
-1. Install [Go](https://go.dev/dl/) 1.24+ and [Git](https://git-scm.com/).
+1. Install [Go](https://go.dev/dl/) 1.25+ and [Git](https://git-scm.com/).
 2. Fork this repo on GitHub (the **Fork** button, top right), then clone
    **your fork**:
    ```sh

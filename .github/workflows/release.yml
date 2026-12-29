@@ -37,6 +37,8 @@ jobs:
         run: ./scripts/build-release.sh "$VERSION"
       - name: Build the bundle for Claude Desktop and the MCP Registry
         run: ./scripts/build-mcpb.sh "$VERSION"
+      - name: Try the programs
+        run: ./scripts/try-release.sh "$VERSION"
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -57,11 +59,13 @@ jobs:
       # publisher ultradevx must have a policy for this repo and release.yml. Check the page
       # of the extension after a release: vsce can say "Published" when it wasn't.
       - name: Publish the VS Code extension to the Visual Studio Marketplace
+        id: marketplace
         continue-on-error: true # the release is out, even if the Marketplace is down
         working-directory: editors/vscode
         run: npx vsce publish --oidc --packagePath ../../dist/oopsdex.vsix --skip-duplicate
       # Open VSX is the store of VSCodium, Cursor and other editors: https://open-vsx.org
       - name: Publish the VS Code extension to Open VSX
+        id: openvsx
         continue-on-error: true # the release is out, even if Open VSX is down
         working-directory: editors/vscode
         env:
@@ -76,11 +80,13 @@ jobs:
           npx ovsx publish ../../dist/oopsdex.vsix
       # A workflow of its own, because npm only trusts one file.
       - name: Start publishing on npm
+        id: npm
         continue-on-error: true # the release is out, even if this fails
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run npm.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION"
       - name: Announce it on Discord
+        id: discord
         continue-on-error: true # the release is out, even if Discord is down
         env:
           DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
@@ -89,6 +95,7 @@ jobs:
       - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
         continue-on-error: true
       - name: Publish to the MCP Registry
+        id: registry
         continue-on-error: true # the release is out, even if the registry is down
         env:
           MCP_PUBLISHER_VERSION: v1.8.28 # change it on purpose, after reading what changed
@@ -107,3 +114,12 @@ jobs:
           cd "$GITHUB_WORKSPACE/dist"
           "$RUNNER_TEMP/mcp-publisher" login github-oidc
           "$RUNNER_TEMP/mcp-publisher" publish
+      # The steps above may fail without stopping the release. This says so on its page.
+      - name: Say what wasn't published
+        if: always()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          jq -r 'to_entries[] | select(.value.outcome == "failure") | .key' <<< "$STEPS" | while read -r step; do
+            echo "::warning title=Not published: $step::The release is out, but this step failed. Its log says why."
+          done

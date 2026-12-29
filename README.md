@@ -40,7 +40,7 @@ files aren't signed yet, so Windows or macOS may warn you the first time. ARM
 versions and checksums are on the
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest).
 
-**Or install it with [Go](https://go.dev/dl/)** 1.24 or newer:
+**Or install it with [Go](https://go.dev/dl/)** 1.25 or newer:
 
 ```sh
 go install github.com/ultradevx/oopsdex@latest
