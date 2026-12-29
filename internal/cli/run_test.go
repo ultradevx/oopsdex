@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestRunHelper is the command that the tests of run start. It is this test program again,
@@ -131,6 +132,9 @@ func writeLog(path, how, text string) {
 		text = string(more)
 	case "truncate":
 		os.Truncate(path, 0)
+	case "again": // like "command > app.log", at a later time than the last one
+		os.Truncate(path, 0)
+		defer os.Chtimes(path, time.Time{}, time.Now().Add(time.Hour))
 	case "rotate":
 		os.Rename(path, path+".1")
 	}
@@ -179,6 +183,18 @@ func TestRunLog(t *testing.T) {
 				t.Errorf("only the new error of the log should be explained: exit code %d\n%s\n%s", code, out, errOut)
 			}
 		})
+	}
+}
+
+// The second run writes exactly the same log as the first one.
+func TestRunLogTwice(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "build.log")
+	for run := range 2 {
+		code, _, errOut := runWithLog(t, path, "again", "npm error code ERESOLVE\n")
+		if code != 3 || !strings.Contains(errOut, "In "+path+":\n\n❌ ") {
+			t.Errorf("run %d: exit code %d\n%s", run+1, code, errOut)
+		}
+		os.Chtimes(path, time.Time{}, time.Now().Add(-time.Hour))
 	}
 }
 

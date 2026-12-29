@@ -92,7 +92,7 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 }
 
 // watchLog reads what is added to a log while the command runs, like explain --follow. So
-// it also gets the lines of a log that is emptied or replaced in the meantime. finish
+// it also gets the lines of a log that is emptied, written again or replaced in the meantime. finish
 // reads the rest and returns what was found.
 func watchLog(path string, entries []handbook.Entry) (finish func() (explain.Report, error), err error) {
 	read, err := explain.Added(path, entries)
@@ -103,15 +103,15 @@ func watchLog(path string, entries []handbook.Entry) (finish func() (explain.Rep
 	var report explain.Report
 	result := make(chan error, 1)
 	go func() {
-		ended := false
+		looks := 0 // since the end
 		var err error
 		report, err = read(func() bool {
-			if ended {
+			if looks == 2 {
 				return false
 			}
 			select {
 			case <-done:
-				ended = true // read once more, what was added just before the end
+				looks++ // for what was added just before the end, and for a log with only a new time
 			case <-time.After(logPause):
 			}
 			return true

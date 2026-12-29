@@ -95,7 +95,9 @@ project → logs
 It looks at the size of the log twice a second, and reads what is new:
 
 - `follow.go` in `internal/logs` starts at the end of the log and waits for more. It also goes
-  on if the log is emptied or replaced by a new one, as many tools do once a day.
+  on if the log is emptied or replaced by a new one, as many tools do once a day. It remembers
+  the first and the last bytes that it read, because a log that is written again can be longer
+  than the old one.
 - `follow.go` in `internal/explain` decides what to show: a new error at once, and the same
   one again at most every five seconds, only as a number.
 
@@ -105,7 +107,9 @@ if they came less than half a second before. The tests pass in a function that w
 the next step of the app in it. So they never wait for real time.
 
 `oopsdex run --log <file>` reads the log in the same way while the command runs. It starts
-where the log ended before the command, and says what it found only if the command fails.
+where the log ended before the command, and says what it found only if the command fails. A
+command that fails twice in the same way can write exactly the same log again. Then only the
+time of the file says that it is new.
 
 ## How `oopsdex check` works
 
