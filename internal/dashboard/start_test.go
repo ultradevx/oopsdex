@@ -149,23 +149,26 @@ func TestKeysAfterClosing(t *testing.T) {
 }
 
 func TestStartFits(t *testing.T) {
-	for _, columns := range []int{20, 40, logoWidth, logoWidth + 1, 80, 200} {
-		for _, rows := range []int{5, 14, 20, 40} {
+	for _, columns := range []int{20, 40, 48, 60, 77, 78, 80, 200} {
+		for _, rows := range []int{5, 10, 12, 14, 16, 18, 20, 22, 24, 40} {
 			s := testStart()
 			s.uses = strings.Repeat("Laravel, ", 12)
-			f := &form{Start: s, columns: columns, rows: rows, color: true, selected: -1}
-			f.insert([]rune(strings.Repeat("データベース error\n", 20)))
-			var out strings.Builder
-			if err := f.draw(&out); err != nil {
-				t.Fatal(err)
-			}
-			drawn := strings.Split(terminalCodes.ReplaceAllString(out.String(), ""), "\r\n")
-			if len(drawn) > max(rows, 8) {
-				t.Errorf("%dx%d: %d rows", columns, rows, len(drawn))
-			}
-			for i, row := range drawn {
-				if w := width(strings.Trim(row, "\r")); w > columns {
-					t.Errorf("%dx%d: row %d is %d wide", columns, rows, i, w)
+			for _, menu := range []bool{false, true} {
+				f := &form{Start: s, columns: columns, rows: rows, color: true, selected: -1}
+				f.insert([]rune(strings.Repeat("データベース error\n", 20)))
+				f.menu = menu
+				var out strings.Builder
+				if err := f.draw(&out); err != nil {
+					t.Fatal(err)
+				}
+				drawn := strings.Split(terminalCodes.ReplaceAllString(out.String(), ""), "\r\n")
+				if len(drawn) > max(rows, 7) {
+					t.Errorf("%dx%d: %d rows", columns, rows, len(drawn))
+				}
+				for i, row := range drawn {
+					if w := width(strings.Trim(row, "\r")); w > columns {
+						t.Errorf("%dx%d: row %d is %d wide", columns, rows, i, w)
+					}
 				}
 			}
 		}

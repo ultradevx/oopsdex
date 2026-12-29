@@ -267,7 +267,35 @@ func (f *form) gaze() gaze {
 	return gaze{x: min(2, column/13), y: 2}
 }
 
-func (f *form) showsLogo() bool { return f.columns > logoWidth && f.rows >= 20 }
+// menuRows are the rows of the menu and the empty one below it.
+func (f *form) menuRows() int { return len(f.Menu) + 1 }
+
+// inputRows are the line for the text, the rules around it, the hint and the empty first row.
+const inputRows = 5
+
+// logoRows are the name, the line about the project and the empty ones around that.
+func (f *form) logoRows() int { return len(letters)/2 + 3 }
+
+// showsLogo reports whether there is room for the big name. The menu is more important, if
+// the user opened it.
+func (f *form) showsLogo() bool {
+	needed := inputRows + f.logoRows()
+	if f.menu {
+		needed += f.menuRows()
+	}
+	return f.columns > logoWidth && f.rows > needed
+}
+
+func (f *form) showsMenu() bool {
+	needed := inputRows + f.menuRows() + 2
+	if f.small {
+		return f.menu && f.rows >= needed-2
+	}
+	if !f.menu && f.columns > logoWidth && f.rows > inputRows+f.logoRows() {
+		needed = inputRows + f.logoRows() + f.menuRows() + 1
+	}
+	return f.rows >= needed
+}
 
 // input returns the text as it fits in one row, and the column of the cursor in it.
 func (f *form) input() (string, int) {
@@ -341,7 +369,7 @@ func (f *form) draw(w io.Writer) error {
 		add(line{{prompt, accent}, {text, plain}})
 	}
 	add(rule)
-	if (!f.small || f.menu) && f.rows >= len(rows)+len(f.Menu)+4 {
+	if f.showsMenu() {
 		longest := 0
 		for _, item := range f.Menu {
 			longest = max(longest, width(item.Title))
@@ -401,8 +429,10 @@ func (f *form) resize(columns, rows int) {
 // hint says what the keys do right now.
 func (f *form) hint() string {
 	switch lines := strings.Count(strings.TrimSpace(string(f.text)), "\n") + 1; {
-	case f.selected >= 0:
+	case f.selected >= 0 && f.showsMenu():
 		return f.Menu[f.selected].About
+	case f.selected >= 0:
+		return "oopsdex " + strings.Join(f.Menu[f.selected].Args, " ") + ": " + f.Menu[f.selected].About
 	case lines > 1:
 		return fmt.Sprintf("Enter explains these %d lines, Esc clears them", lines)
 	case len(f.text) > 0:
