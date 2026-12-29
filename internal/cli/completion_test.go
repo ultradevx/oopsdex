@@ -24,7 +24,7 @@ func TestComplete(t *testing.T) {
 		{"run --l", "--log"},
 		{"run --w", "--watch"},
 		{"run --json -- npm --", ""},
-		{"packages --", "--help --json"},
+		{"packages --", "--download-db --help --json --offline-db"},
 		{"dashboard --a", "--app"},
 		{"redact --k", "--keep"},
 		{"redact --keep ", "emails ips users"},
