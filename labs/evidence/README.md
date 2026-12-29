@@ -26,9 +26,9 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
 | Not tested yet | dart/null-check-operator | A value marked with ! was null |
 | Not tested yet | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
-| Not tested yet | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
-| Not tested yet | docker/exec-not-found | The container can't find the program it should start |
-| Not tested yet | docker/port-already-allocated | Another container or program already uses this port |
+| ✓ [Evidence](docker/cannot-connect-to-daemon.md) | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
+| ✓ [Evidence](docker/exec-not-found.md) | docker/exec-not-found | The container can't find the program it should start |
+| ✓ [Evidence](docker/port-already-allocated.md) | docker/port-already-allocated | Another container or program already uses this port |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
 | Not tested yet | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
 | Not tested yet | dotnet/no-definition | This C# type doesn't have a method or value with this name |
@@ -306,6 +306,8 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | sqlite/no-such-table | SQLite can't find the table |
 | Not tested yet | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | terraform/undeclared-resource | Terraform cannot find the referenced resource |
+| Not tested yet | unity/missing-reference | Unity code uses an object that was already destroyed |
+| Not tested yet | unity/unassigned-reference | A field in the Unity Inspector is empty |
 
 ## Security checks
 
