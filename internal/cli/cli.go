@@ -1234,9 +1234,13 @@ func runUpdate(args []string, p update.Program, releases string, stdout io.Write
 			return 0, err
 		}
 		fmt.Fprintf(stdout, "\nYour user may not change %s, so nothing was changed.\n", printable(filepath.Dir(p.Path)))
+		if p.System == "windows" {
+			fmt.Fprintln(stdout, "Open a terminal as administrator, and run it there: oopsdex update --install")
+			return exitProblem, nil
+		}
 	}
 	fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
-	if !install && !p.Managed() {
+	if !install && !p.Managed() && p.System != "windows" { // there, it is the command
 		fmt.Fprintln(stdout, "\nOr let Oopsdex do it: oopsdex update --install")
 	}
 	fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
