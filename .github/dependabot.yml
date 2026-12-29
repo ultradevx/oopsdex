@@ -20,6 +20,11 @@ updates:
     directory: /editors/jetbrains
     schedule: { interval: monthly }
     groups: { jetbrains: { patterns: ["*"] } }
+    ignore:
+      # Kotlin 2.5 is the first that doesn't want API version 2.2, and IDEs from 2025.3 need that.
+      # When build.gradle.kts asks for a newer IDE, change both there, and delete this.
+      - dependency-name: org.jetbrains.kotlin.jvm
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: cargo
     directory: /editors/zed
     schedule: { interval: monthly }

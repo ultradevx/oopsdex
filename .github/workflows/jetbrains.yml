@@ -37,10 +37,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - id: gradle # Dependabot updates the version in this file
+        run: sed -nE 's/^distributionUrl=.*gradle-([0-9.]+)-bin.*/version=\1/p' gradle/wrapper/gradle-wrapper.properties >> "$GITHUB_OUTPUT"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic # the open source one
-          gradle-version: 9.9.2 # the same as in gradle-wrapper.properties
+          gradle-version: ${{ steps.gradle.outputs.version }}
       - run: gradle test buildPlugin
       - run: gradle verifyPlugin
       - uses: actions/upload-artifact@v7
