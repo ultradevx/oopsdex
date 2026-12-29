@@ -72,7 +72,7 @@ func TestExamples(t *testing.T) {
 			t.Errorf("%s has no example. Add a real file to examples/security/, like examples/security/%s.py", c.ID, strings.TrimPrefix(c.ID, "security/"))
 		case len(found[c.ID]) == 0:
 			t.Errorf("%s finds nothing in its example %v", c.ID, mine[c.ID])
-		case c.AutoFix != nil && !slices.ContainsFunc(found[c.ID], func(p Place) bool { return p.Fix != nil }):
+		case len(c.AutoFix) > 0 && !slices.ContainsFunc(found[c.ID], func(p Place) bool { return p.Fix != nil }):
 			t.Errorf("%s can fix lines by itself, so its example should have a line that Fix it changes", c.ID)
 		}
 	}

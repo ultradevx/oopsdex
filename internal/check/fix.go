@@ -134,9 +134,9 @@ func fixFile(root, name string, todo map[int]*lineTodo, checks []handbook.Check)
 		fixed := FixedLine{Line: number, Old: text, New: text}
 		for _, i := range t.checks {
 			// After the first fix, another check may not find the line anymore.
-			if s, ok := fixLine(fixed.New, i, use, checks); ok {
+			if s, title, ok := fixLine(fixed.New, i, use, checks); ok {
 				fixed.New = s
-				fixed.Titles = append(fixed.Titles, checks[i].AutoFix.Title)
+				fixed.Titles = append(fixed.Titles, title)
 			}
 		}
 		if fixed.New == text {

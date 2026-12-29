@@ -22,8 +22,8 @@ type Check struct {
 	Safe     []string         // lines the check must not find
 	Links    []string
 	Risk     string
-	Fix      string   // how to fix it by hand
-	AutoFix  *AutoFix // nil if there is no fix that is always right
+	Fix      string    // how to fix it by hand
+	AutoFix  []AutoFix // the fixes that are always right, for the different forms of the problem
 }
 
 // AutoFix changes a line that a check finds into safe code. A check only has one if the
@@ -97,17 +97,19 @@ func ParseCheck(id, text string) (Check, error) {
 		}
 		except = append(except, re)
 	}
-	var fix *AutoFix
+	var fixes []AutoFix
 	if lines, ok := d.header["fix"]; ok {
 		if secret {
 			return Check{}, errors.New("fix: a check for passwords and keys can't have one, because it would show them")
 		}
-		if fix, err = parseFix(lines); err != nil {
+		if fixes, err = parseFixes(lines); err != nil {
 			return Check{}, fmt.Errorf("fix: %w", err)
 		}
-		for _, ex := range fix.Fixed {
-			if !slices.Contains(d.header["unsafe"], ex.Unsafe) {
-				return Check{}, fmt.Errorf("fix: %q is not one of the unsafe examples; use the same text", ex.Unsafe)
+		for _, fix := range fixes {
+			for _, ex := range fix.Fixed {
+				if !slices.Contains(d.header["unsafe"], ex.Unsafe) {
+					return Check{}, fmt.Errorf("fix: %q is not one of the unsafe examples; use the same text", ex.Unsafe)
+				}
 			}
 		}
 	}
@@ -122,11 +124,46 @@ func ParseCheck(id, text string) (Check, error) {
 		Links:    d.header["links"],
 		Risk:     d.sections["Risk"],
 		Fix:      d.sections["Fix"],
-		AutoFix:  fix,
+		AutoFix:  fixes,
 	}, nil
 }
 
-// parseFix reads the lines below "fix:":
+// parseFixes reads the lines below "fix:". They are one fix, or a list of them, in which each
+// one starts with "- title:".
+func parseFixes(lines []string) ([]AutoFix, error) {
+	isStart := func(line string) bool { return strings.HasPrefix(strings.TrimSpace(line), "- title:") }
+	if len(lines) == 0 || !isStart(lines[0]) {
+		if i := slices.IndexFunc(lines, isStart); i >= 0 {
+			return nil, errors.New(`with several fixes, the first one starts with "- title:" too`)
+		}
+		fix, err := parseFix(lines)
+		if err != nil {
+			return nil, err
+		}
+		return []AutoFix{*fix}, nil
+	}
+	var fixes []AutoFix
+	for len(lines) > 0 {
+		end := slices.IndexFunc(lines[1:], isStart) + 1
+		if end == 0 {
+			end = len(lines)
+		}
+		one := slices.Clone(lines[:end])
+		one[0] = strings.Replace(one[0], "- ", "  ", 1)
+		fix, err := parseFix(one)
+		if err != nil {
+			return nil, fmt.Errorf("number %d: %w", len(fixes)+1, err)
+		}
+		if slices.ContainsFunc(fixes, func(f AutoFix) bool { return f.Title == fix.Title }) {
+			return nil, fmt.Errorf("two fixes have the title %q; say what is different", fix.Title)
+		}
+		fixes = append(fixes, *fix)
+		lines = lines[end:]
+	}
+	return fixes, nil
+}
+
+// parseFix reads the lines of one fix:
 //
 //	title: Check the certificate again
 //	replace: 'pattern'
@@ -214,18 +251,21 @@ func parseFix(lines []string) (*AutoFix, error) {
 	return fix, nil
 }
 
-// FixLine returns the line with the problem fixed, if this check has a fix for it: the check
-// finds the line, the fix changes it, and then the check doesn't find it anymore. Everything
-// else in the line stays as it is.
-func (c *Check) FixLine(line string) (string, bool) {
-	if c.AutoFix == nil || !c.Finds([]byte(line)) {
-		return "", false
+// FixLine returns the line with the problem fixed, and the title of the fix that did it, if
+// this check has a fix for it: the check finds the line, the fix changes it, and then the check
+// doesn't find it anymore. The first such fix is used. Everything else in the line stays as it
+// is.
+func (c *Check) FixLine(line string) (fixed, title string, ok bool) {
+	if len(c.AutoFix) == 0 || !c.Finds([]byte(line)) {
+		return "", "", false
 	}
-	fixed := c.AutoFix.Replace.ReplaceAllString(line, c.AutoFix.With)
-	if fixed == line || c.Finds([]byte(fixed)) {
-		return "", false
+	for _, fix := range c.AutoFix {
+		fixed := fix.Replace.ReplaceAllString(line, fix.With)
+		if fixed != line && !c.Finds([]byte(fixed)) {
+			return fixed, fix.Title, true
+		}
 	}
-	return fixed, true
+	return "", "", false
 }
 
 // Reads reports whether the check is about this file. The name is relative to

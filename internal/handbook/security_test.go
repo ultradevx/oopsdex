@@ -66,7 +66,7 @@ func TestHandbookSecurity(t *testing.T) {
 					t.Errorf("no safe example needs the except '%s'; add one or remove it", re)
 				}
 			}
-			if c.AutoFix != nil {
+			if len(c.AutoFix) > 0 {
 				testAutoFix(t, c, checks)
 			}
 			for n, line := range strings.Split(c.Risk+"\n"+c.Fix, "\n") {
@@ -89,20 +89,53 @@ func TestHandbookSecurity(t *testing.T) {
 	}
 }
 
-// testAutoFix proves a fix with the examples of its check. It must turn each listed unsafe
-// example into exactly its fixed line, which no check finds anymore. It must leave all other
-// examples alone.
+// testAutoFix proves the fixes of a check with its examples. Each fix must turn each unsafe
+// example that it lists into exactly its fixed line, which no check finds anymore. It must leave
+// all other examples alone, also the ones of another fix.
 func testAutoFix(t *testing.T, c *Check, checks []Check) {
 	listed := map[string]bool{}
-	for _, ex := range c.AutoFix.Fixed {
-		listed[ex.Unsafe] = true
-		if !c.AutoFix.Replace.MatchString(ex.Unsafe) {
+	for _, fix := range c.AutoFix {
+		for _, ex := range fix.Fixed {
+			listed[ex.Unsafe] = true
+		}
+	}
+	for i := range c.AutoFix {
+		testOneFix(t, c, &c.AutoFix[i], checks)
+	}
+	// An unsafe example that isn't listed shows where the fix isn't certain, so it must not
+	// change it.
+	for _, line := range c.Unsafe {
+		if _, _, ok := c.FixLine(line); ok && !listed[line] {
+			t.Errorf(`fix: it changes this unsafe example, so add it below "fixed:": %s`, line)
+		}
+	}
+	for _, line := range c.Safe {
+		if fixed, _, ok := c.FixLine(line); ok {
+			t.Errorf("fix: it changes the safe example %s into %s", line, fixed)
+		}
+	}
+}
+
+func testOneFix(t *testing.T, c *Check, fix *AutoFix, checks []Check) {
+	alone := *c // so that no other fix can do its work
+	alone.AutoFix = []AutoFix{*fix}
+	for _, other := range c.AutoFix {
+		for _, ex := range other.Fixed {
+			if _, _, ok := alone.FixLine(ex.Unsafe); ok && other.Title != fix.Title {
+				t.Errorf("fix: %q and %q both change this example, so make one of them stricter: %s", fix.Title, other.Title, ex.Unsafe)
+			}
+		}
+	}
+	for _, ex := range fix.Fixed {
+		if !fix.Replace.MatchString(ex.Unsafe) {
 			t.Errorf("fix: replace doesn't match the unsafe example: %s", ex.Unsafe)
 		}
-		got, ok := c.FixLine(ex.Unsafe)
+		got, title, ok := c.FixLine(ex.Unsafe)
 		switch {
 		case !ok:
 			t.Errorf("fix: it doesn't fix %s\nIt must change the line, and then the check must not find it anymore", ex.Unsafe)
+		case title != fix.Title:
+			t.Errorf("fix: %q changes the example of %q: %s", title, fix.Title, ex.Unsafe)
 		case got != ex.Fixed:
 			t.Errorf("fix: %s\nbecomes %s\nwant    %s", ex.Unsafe, got, ex.Fixed)
 		}
@@ -114,18 +147,6 @@ func testAutoFix(t *testing.T, c *Check, checks []Check) {
 				!checks[j].Finds([]byte(ex.Unsafe)) {
 				t.Errorf("fix: %s finds a new problem in the fixed line: %s", checks[j].ID, ex.Fixed)
 			}
-		}
-	}
-	// An unsafe example that isn't listed shows where the fix isn't certain, so it must not
-	// change it.
-	for _, line := range c.Unsafe {
-		if _, ok := c.FixLine(line); ok && !listed[line] {
-			t.Errorf(`fix: it changes this unsafe example, so add it below "fixed:": %s`, line)
-		}
-	}
-	for _, line := range c.Safe {
-		if fixed, ok := c.FixLine(line); ok {
-			t.Errorf("fix: it changes the safe example %s into %s", line, fixed)
 		}
 	}
 }
@@ -188,14 +209,14 @@ func TestParseFix(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []FixedExample{{"abc", "abb"}}
-	if c.AutoFix == nil || c.AutoFix.Title != "Write acc" || c.AutoFix.With != "a${1}b" ||
-		!slices.Equal(c.AutoFix.Fixed, want) || len(c.Links) != 1 {
+	if len(c.AutoFix) != 1 || c.AutoFix[0].Title != "Write acc" || c.AutoFix[0].With != "a${1}b" ||
+		!slices.Equal(c.AutoFix[0].Fixed, want) || len(c.Links) != 1 {
 		t.Fatalf("got %+v %+v", c.AutoFix, c.Links)
 	}
-	if got, ok := c.FixLine("  abc // x"); !ok || got != "  abb // x" {
+	if got, title, ok := c.FixLine("  abc // x"); !ok || got != "  abb // x" || title != "Write acc" {
 		t.Errorf("got %q %v", got, ok)
 	}
-	if _, ok := c.FixLine("nothing"); ok {
+	if _, _, ok := c.FixLine("nothing"); ok {
 		t.Error("a line that the check doesn't find must not be fixed")
 	}
 	if _, err := ParseCheck("secrets/a", strings.Replace(text, "'*.go'", "'*'", 1)); err == nil {
@@ -228,6 +249,28 @@ func TestExcept(t *testing.T) {
 	}
 }
 
+// A check can find the same problem in several forms, and each form can have its own fix.
+func TestSeveralFixes(t *testing.T) {
+	const text = "---\ntitle: a\nfiles: '*.py'\nmatch: '(load|open)_bad'\nunsafe:\n  - 'load_bad(x)'\n  - 'open_bad(x)'\n  - 'load_bad, open_bad'\nsafe: 'x'\n" +
+		"fix:\n  - title: Load it well\n    replace: 'load_bad'\n    with: 'load'\n    fixed:\n      - unsafe: 'load_bad(x)'\n        fixed: 'load(x)'\n" +
+		"  - title: Open it well\n    replace: 'open_bad'\n    with: 'open'\n    fixed:\n      - unsafe: 'open_bad(x)'\n        fixed: 'open(x)'\n" +
+		"---\n## Risk\na\n## Fix\nb\n"
+	c, err := ParseCheck("python/a", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct{ line, fixed, title string }{
+		{"load_bad(1)", "load(1)", "Load it well"},
+		{"open_bad(1)", "open(1)", "Open it well"},
+		{"load_bad, open_bad", "", ""}, // one fix alone doesn't make this line safe
+		{"load(1)", "", ""},
+	} {
+		if fixed, title, ok := c.FixLine(tt.line); fixed != tt.fixed || title != tt.title || ok != (tt.fixed != "") {
+			t.Errorf("FixLine(%q) = %q, %q, %v, want %q, %q", tt.line, fixed, title, ok, tt.fixed, tt.title)
+		}
+	}
+}
+
 func TestParseCheckMistakes(t *testing.T) {
 	const good = "---\ntitle: a\nfiles: '*.go'\nmatch: 'abc'\nunsafe: 'abc'\nsafe: 'x'\n---\n## Risk\na\n## Fix\nb\n"
 	if _, err := ParseCheck("go/a", good); err != nil {
@@ -254,6 +297,9 @@ func TestParseCheckMistakes(t *testing.T) {
 		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  title: b", "twice"},
 		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  fixed:\n    - 'abc'", "starts with"},
 		{"safe: 'x'", "safe: 'x'\nfix:\n- title: a", "unexpected list item"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  - title: a\n    replace: 'b'\n    with: 'c'\n    fixed:\n      - unsafe: 'abc'\n        fixed: 'acc'\n  - title: d", "number 2: replace is missing"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  - title: b", "starts with \"- title:\" too"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n" + strings.Repeat("  - title: a\n    replace: 'b'\n    with: 'c'\n    fixed:\n      - unsafe: 'abc'\n        fixed: 'acc'\n", 2), "two fixes have the title"},
 	} {
 		text := strings.Replace(good, tt.old, tt.new, 1)
 		if tt.old == "safe: 'x'\n" { // not the end of "unsafe"

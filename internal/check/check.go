@@ -56,8 +56,9 @@ type Place struct {
 	Fix  *LineFix // nil if Oopsdex can't fix it by itself
 }
 
-// LineFix is a certain fix for a line: the whole line before and after it.
-type LineFix struct{ Old, New string }
+// LineFix is a certain fix for a line: the whole line before and after it, and what it does,
+// like "Check the certificate again".
+type LineFix struct{ Old, New, Title string }
 
 // Report is the result of checking a project.
 type Report struct {
@@ -178,8 +179,8 @@ func checkLine(line project.Line, use []int, checks []handbook.Check) []hit {
 			continue
 		}
 		h := hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))}
-		if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
-			h.fix = &LineFix{Old: string(line.Text), New: fixed}
+		if fixed, title, ok := fixLine(string(line.Text), i, use, checks); ok {
+			h.fix = &LineFix{Old: string(line.Text), New: fixed, Title: title}
 		}
 		hits = append(hits, h)
 	}
@@ -251,18 +252,18 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 // fixLine fixes what checks[i] finds in a line, if that is certain. use are the checks that
 // read the file. A line with a password or key is never fixed, because the fix would show it.
 // Nor is a line in which another check would find a new problem after the fix.
-func fixLine(line string, i int, use []int, checks []handbook.Check) (string, bool) {
-	fixed, ok := checks[i].FixLine(line)
+func fixLine(line string, i int, use []int, checks []handbook.Check) (fixed, title string, ok bool) {
+	fixed, title, ok = checks[i].FixLine(line)
 	if !ok {
-		return "", false
+		return "", "", false
 	}
 	for _, j := range use {
 		if checks[j].IsSecret() && checks[j].Finds([]byte(line)) ||
 			checks[j].Finds([]byte(fixed)) && !checks[j].Finds([]byte(line)) {
-			return "", false
+			return "", "", false
 		}
 	}
-	return fixed, true
+	return fixed, title, true
 }
 
 // named is a text in quotes that belongs to a name like "secretAccessKey". It leaves out a
