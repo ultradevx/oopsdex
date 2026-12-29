@@ -27,6 +27,7 @@ type Program struct {
 	Installed time.Time // or updated
 	System    string    // like windows
 	Processor string    // like amd64
+	AUR       bool      // whether the package oopsdex-bin of Arch Linux installed it
 }
 
 // This returns the running copy. release is the version of a release build, or empty.
@@ -47,6 +48,11 @@ func This(release string) Program {
 		path = real
 	}
 	p.Path = path
+	if path == "/usr/bin/oopsdex" {
+		// pacman has a folder for each package, like oopsdex-bin-0.24.0-1.
+		found, _ := filepath.Glob("/var/lib/pacman/local/oopsdex-bin-*")
+		p.AUR = len(found) > 0
+	}
 	// Every way to install Oopsdex writes the file again, so its age tells how old the
 	// copy is, without the internet.
 	// Packages of npm can keep a date of 1985, which says nothing.
@@ -71,6 +77,9 @@ func (p Program) Command(newest string) string {
 	if !p.Release {
 		// Not @latest, because Go needs some time to notice a new release.
 		return "go install github.com/ultradevx/oopsdex@" + newest
+	}
+	if p.AUR {
+		return "yay -S oopsdex-bin"
 	}
 	folders := strings.ReplaceAll(p.Path, `\`, "/")
 	switch {

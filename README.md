@@ -60,6 +60,13 @@ scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
 scoop install oopsdex
 ```
 
+**Or install [oopsdex-bin](https://aur.archlinux.org/packages/oopsdex-bin) from the AUR** on Arch
+Linux. It has the Tab key too, and gets each new release:
+
+```sh
+yay -S oopsdex-bin
+```
+
 **Or install it with [Go](https://go.dev/dl/)** 1.25 or newer:
 
 ```sh
