@@ -170,6 +170,27 @@ safe: |
 - In a script after `run: |`, the regular expression is tried on each line, and Oopsdex shows the
   line that matches.
 
+### A check that follows a value
+
+Some problems are split over several lines: one line reads what a visitor sent, and a later one puts
+it into a query. For JavaScript and TypeScript, a check can follow the value inside one function. Add
+these four keys to a check with `match`, see
+[sql-injection.md](handbook/security/js/node/sql-injection.md?plain=1). Each one has one or more
+regular expressions:
+
+| Key | What to write |
+| --- | --- |
+| `from` | What comes from a visitor, like `^req\.query$`. The answer of a function has `()` at the end: `^req\.get\(\)$` |
+| `clean` | Functions that make the value safe **for this problem**, like `^parseInt$` |
+| `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts |
+| `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out |
+
+The names are written as in the code, with dots, and without what is in the brackets. Add `unsafe` and
+`safe` examples with several lines after `|`. A line that `match` finds is no longer reported if every
+value in it is fixed or clean, so be careful with `clean`.
+
+**Another language** needs its own reader in [internal/follow](internal/follow). The keys stay the same.
+
 ### A fix that Oopsdex makes by itself
 
 `oopsdex check --fix` changes the line, if the check has a `fix`. Add one **only if the change is

@@ -1,7 +1,6 @@
 package follow
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,7 +12,7 @@ import (
 
 var sql = Rules{
 	From: regexp.MustCompile(`^(?:req|request|ctx\.request|ctx)\.(?:query|body|params|headers|cookies)$|^req\.(?:get|param)\(\)$`),
-	Safe: regexp.MustCompile(`^(?:parseInt|Number|encodeURIComponent)$|(?i:escape|quote|sanitize)`),
+	Safe: regexp.MustCompile(`^(?:parseInt|Number)$|(?i:escape|quote|sanitize)`),
 	Into: regexp.MustCompile(`(?:^|\.)(?:query|execute|raw)$`),
 	Text: regexp.MustCompile(`(?i)\b(?:select|insert into|update|delete from|where|order by|and|limit)\b`),
 }
@@ -66,9 +65,10 @@ func TestFound(t *testing.T) {
 					return this.db.query<User[]>(sql); // <
 				}
 			}`,
-		"either":   `function a(req) { const sort = req.query.sort ? req.query.sort : "id"; db.query("SELECT a ORDER BY " + sort); } // <`,
-		"with ||":  `function a(req) { const sort = req.query.sort || "id"; db.raw("SELECT a ORDER BY " + sort); } // <`,
-		"a header": `function a(req) { const id = req.get("x-id"); db.query("SELECT " + id); } // <`,
+		"either":              `function a(req) { const sort = req.query.sort ? req.query.sort : "id"; db.query("SELECT a ORDER BY " + sort); } // <`,
+		"with ||":             `function a(req) { const sort = req.query.sort || "id"; db.raw("SELECT a ORDER BY " + sort); } // <`,
+		"after a calculation": `function a(req) { const s = 2 * 3 + "SELECT " + 4 / 2 + req.query.a; for (let i = 0; i + 1 / 2 < 3 - 1; i++) db.query(s) } // <`,
+		"a header":            `function a(req) { const id = req.get("x-id"); db.query("SELECT " + id); } // <`,
 		"no semicolons": `
 			function a(req) {
 				const id = req.query.id
@@ -102,6 +102,7 @@ func TestNotFound(t *testing.T) {
 		"the length":                          `function a(req) { const v = [req.query.a]; let s = "SELECT a WHERE b = $" + v.length; db.query(s, v); }`,
 		"the argument of a function":          `function find(id) { const s = "SELECT " + id; db.query(s); }`,
 		"another function":                    `function a(req) { const s = "SELECT " + clean(req.query.id); db.query(s); }`,
+		"one calculation":                     `function a(req) { const s = "SELECT " + (req.query.a + 1 - 1) + req.query.b * 2 + -req.query.c; db.query(s); }`,
 		"no SQL":                              `function a(req) { const term = req.query.q; cache.query("users:" + term); client.query(term); }`,
 		"another variable with this name":     `function a(req) { const id = req.query.id; use(id); } function b(id) { const s = "SELECT " + id; db.query(s); }`,
 		"a template with a function":          "function a(req) { const s = sql`SELECT ${req.query.id}`; db.query(s); }",
@@ -125,6 +126,9 @@ func check(t *testing.T, name, code string) {
 	}
 	for _, f := range r.Found {
 		got = append(got, f.Line)
+		if from := strings.Split(code, "\n")[f.From-1]; f.From > f.Line || !strings.Contains(from, "req") {
+			t.Errorf("%s: the value doesn't come from line %d: %s", name, f.From, from)
+		}
 	}
 	slices.Sort(got)
 	if !slices.Equal(slices.Compact(got), want) {
@@ -190,9 +194,14 @@ func TestSafeObjects(t *testing.T) {
 		"let T = 'a';\nfunction a() { db.query('SELECT ' + T) }\nfunction b(x) { ({ T } = x) }":           false,
 		"const T = load();\nfunction a() { db.query('SELECT ' + T) }":                                     false,
 		"import { T } from './t';\nfunction a() { db.query('SELECT ' + T) }":                              false,
-		"const [T] = ['a'];\nfunction a() { db.query('SELECT ' + T) }":                                    true,
 		"const T = 'a';\nfunction a(T) { db.query('SELECT ' + T) }":                                       false,
 		"const T = 'a';\nfunction a() { const { T } = load(); db.query('SELECT ' + T) }":                  false,
+		"const T = ['a'];\nfunction a() { db.query('SELECT ' + T.join()) }\nfill(T);":                     false,
+		"const T = ['a'];\nfunction a() { db.query('SELECT ' + T.join()) }\nfor (const b of T) c(b);":     true,
+		"const T = Object.freeze({ a: 'a' });\nfunction a() { db.query('SELECT ' + T.a) }\nfill(T);":      true,
+		"const T = { a: 'a' };\nfunction a() { db.query('SELECT ' + T.a) }\nconst b = T\nb.a = c":         false,
+		"const T = 'a';\nfunction a() { db.query('SELECT ' + T) }\nfill(T);":                              true,
+		"const f = <A,>(a: A) => a;\nfunction a(b) { db.query('SELECT ' + b.map(Number).join()) }":        true,
 	} {
 		r, ok := JavaScript([]byte(code), sql)
 		if line := 2; !ok || r.Safe[line] != want {
@@ -278,13 +287,32 @@ func TestFolder(t *testing.T) {
 		size += len(code)
 		if ok {
 			read++
-		} else if testing.Verbose() && read%20 == 0 {
+		} else {
 			t.Logf("can't read %s", file)
 		}
 		for _, f := range r.Found {
-			fmt.Printf("%s:%d %v\n", file, f.Line, f.Through)
+			t.Logf("%s:%d from line %d", file, f.Line, f.From)
 		}
 		return nil
 	})
 	t.Logf("%d of %d files, %d KB in %v", read, files, size>>10, took)
+}
+
+// Nobody writes such code, but it must not stop the check of a project.
+func TestFast(t *testing.T) {
+	const size = 1 << 19
+	for _, tt := range []struct{ start, again, end string }{
+		{"a", ".b", ""}, {"a", ".b()", ""}, {"a", ".push()", ""}, {"a", "[0]", " = 1"}, {"", "a?b:", "c"}, {"a", " + b", ""}, {"a = ", "'b' + ", "c"},
+		{"", "interface a ", ""}, {"", "class a ", ""}, {"", "type a = b\n", ""}, {"", "a = b;", ""}, {"", "for (a of b) ", "c"}, {"", "function a(): b ", ""},
+		{"let a = `", "${a}", "`"}, {"", "a<b, ", "c"}, {"[", "a,", "]"}, {"({", "a: b,", "})"}, {"", "a.includes(a) || ", "a"}, {"", "a => ", "a"},
+		{"", "while (a) { a += b; }", ""}, {"", "const a = [b, a]; ", ""}, {"", "x.query(a, () => {", ""}, {"let a: ", "b | ", "c"}, {"", "a as b, ", "c"},
+		{"function a(", "{b, c: [d]}, ", ") {}"}, {"", "if (a === 'b') ", "c"}, {"", "/", ""}, {"", "'", ""}, {"", "/*", ""}, {"", "a!", ""},
+	} {
+		code := tt.start + strings.Repeat(tt.again, size/len(tt.again)) + tt.end
+		start := time.Now()
+		JavaScript([]byte(code), sql)
+		if took := time.Since(start); took > 5*time.Second {
+			t.Errorf("%s%s%s%s… took %v", tt.start, tt.again, tt.again, tt.again, took)
+		}
+	}
 }

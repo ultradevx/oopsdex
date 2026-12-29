@@ -36,6 +36,7 @@ var signs = []string{">>>=", "...", "===", "!==", "**=", "<<=", ">>=", ">>>", "&
 func tokenize(code []byte) ([]token, bool) {
 	var list []token
 	var open []int // the brackets that aren't closed yet
+	code = bytes.TrimPrefix(code, []byte("\ufeff"))
 	line, first := 1, true
 	add := func(k kind, s string) {
 		list = append(list, token{kind: k, text: s, line: line, first: first, pair: -1})

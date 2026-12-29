@@ -22,6 +22,7 @@ type hit struct {
 	Check int // its number in the list of checks
 	Line  int
 	Text  string // without passwords and keys, as it is shown
+	From  int    // the same as in Place
 	fix   *LineFix
 }
 
