@@ -295,13 +295,15 @@ async function checkFolder(folder, manual) {
       vscode.window.showInformationMessage(`Oopsdex ${result.note}.`);
     }
   }
-  show(folder, result.problems);
+  show(folder, result.problems, began);
   lastChecked = new Date();
   return { found: result.problems.length, note: result.note };
 }
 
-// show replaces the problems of a folder.
-function show(folder, problems) {
+// show replaces the problems of a folder. began is when their check started: a file that was
+// saved since then can have other lines, and only keeps the problems that still fit. Another
+// check follows such a save, and finds the rest again.
+function show(folder, problems, began = Infinity) {
   const byFile = new Map();
   for (const p of problems) {
     const parts = oopsdex.fileParts(p.file);
@@ -311,9 +313,12 @@ function show(folder, problems) {
     const uri = vscode.Uri.joinPath(folder.uri, ...parts);
     const key = uri.toString();
     if (!byFile.has(key)) {
-      byFile.set(key, { uri, lines: linesOf(uri), problems: [], now: [] });
+      byFile.set(key, { uri, lines: linesOf(uri), problems: [], now: [], changed: changedSince(uri, began) });
     }
-    byFile.get(key).problems.push(p);
+    const file = byFile.get(key);
+    if (!file.changed || oopsdex.sameLine(p.text, file.lines[p.line - 1])) {
+      file.problems.push(p);
+    }
   }
   const key = folder.uri.toString();
   for (const old of owned.get(key) || []) {
@@ -608,6 +613,14 @@ function linesOf(uri) {
     return fs.readFileSync(uri.fsPath, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
   } catch {
     return [];
+  }
+}
+
+function changedSince(uri, time) {
+  try {
+    return fs.statSync(uri.fsPath).mtimeMs >= time;
+  } catch {
+    return true;
   }
 }
 

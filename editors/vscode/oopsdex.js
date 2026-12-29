@@ -199,6 +199,26 @@ function problemsNow(problems, before, now) {
   })).filter((p) => p.line !== undefined);
 }
 
+// sameLine says if a line can be the one of this text, as oopsdex check printed it: without the
+// spaces around it, a long line cut with "…", and secrets written as [hidden].
+function sameLine(text, line) {
+  const current = String(line ?? "").trim();
+  const cut = text.endsWith("…");
+  const parts = (cut ? text.slice(0, -1) : text).split("[hidden]");
+  if (!current.startsWith(parts[0])) {
+    return false;
+  }
+  let at = parts[0].length;
+  for (const part of parts.slice(1)) {
+    const found = current.indexOf(part, at);
+    if (found < 0) {
+      return false;
+    }
+    at = found + part.length;
+  }
+  return cut || (parts.length === 1 ? current === parts[0] : current.endsWith(parts[parts.length - 1]));
+}
+
 // lineMap returns a function that finds a line of before in now (both from 0), or undefined.
 // The lines above the first change and below the last one are the same, only moved. Between
 // them, a line is still there if its text is there as often as before.
@@ -216,15 +236,18 @@ function lineMap(before, now) {
     below++;
   }
   // Without the spaces around it: a line that only moved to the right is the same code.
-  const places = (lines, text) => {
-    const found = [];
+  const places = (lines) => {
+    const found = new Map();
     for (let i = above; i < lines.length - below; i++) {
-      if (lines[i].trim() === text) {
-        found.push(i);
+      const text = lines[i].trim();
+      if (!found.has(text)) {
+        found.set(text, []);
       }
+      found.get(text).push(i);
     }
     return found;
   };
+  let old, there; // only made if they are needed, and once for all problems of a file
   return (line) => {
     if (line < above) {
       return line;
@@ -232,9 +255,11 @@ function lineMap(before, now) {
     if (line >= before.length - below) {
       return line < before.length ? line + now.length - before.length : undefined;
     }
+    old ??= places(before);
+    there ??= places(now);
     const text = before[line].trim();
-    const [old, there] = [places(before, text), places(now, text)];
-    return old.length === there.length ? there[old.indexOf(line)] : undefined;
+    const [was, is] = [old.get(text), there.get(text)];
+    return was.length === is?.length ? is[was.indexOf(line)] : undefined;
   };
 }
 
@@ -1234,6 +1259,7 @@ module.exports = {
   pathProblem,
   problemGroups,
   problemsNow,
+  sameLine,
   programName,
   redactSummary,
   releaseName,

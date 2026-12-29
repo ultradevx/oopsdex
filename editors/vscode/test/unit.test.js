@@ -254,6 +254,24 @@ test("problemsNow survives a file that is gone, or shorter than the check says",
   assert.deepEqual(o.problemsNow([{ line: 7, title: "t" }], ["a"], ["a"]), []);
 });
 
+test("problemsNow is quick in a big file with many problems", () => {
+  const checked = Array.from({ length: 50_000 }, (_, i) => (i % 100 ? `line ${i % 700}` : `eval(x${i})`));
+  const problems = checked.flatMap((line, i) => (line.startsWith("eval") ? [{ line: i + 1 }] : []));
+  const began = Date.now();
+  const now = o.problemsNow(problems, checked, ["# new", ...checked.slice(0, -1), "# new"]);
+  assert.deepEqual([now.length, now[1].line], [500, 102]);
+  assert.ok(Date.now() - began < 2000, `it took ${Date.now() - began} ms`);
+});
+
+test("sameLine compares a line with the text that oopsdex check printed", () => {
+  const same = [["a = eval(x)", "    a = eval(x)  "], ["key = [hidden]", "key = 'abc'"], ["f([hidden], [hidden])", "f(1, 2)"],
+    ["abc…", "  abcdef"], ["a = [hidden], b…", "a = 'x', bcd"]];
+  const other = [["a = eval(x)", "a = eval(x) + 1"], ["key = [hidden];", "key = 'abc'"], ["key = [hidden]", "keys = 1"],
+    ["abc…", "ab"], ["f([hidden], [hidden])", "f(1)"], ["a", undefined]];
+  same.forEach(([text, line]) => assert.equal(o.sameLine(text, line), true, `${text} | ${line}`));
+  other.forEach(([text, line]) => assert.equal(o.sameLine(text, line), false, `${text} | ${line}`));
+});
+
 test("a certain fix moves with its line", () => {
   const [p] = o.parseCheck({ code: 1, stdout: sample("check-autofix.json"), stderr: "" }).problems;
   const checked = ["import ast", "", p.autofix.old];
