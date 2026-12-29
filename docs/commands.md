@@ -9,6 +9,7 @@ everything. `oopsdex check --help` explains only `check`, and it works the same 
 oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
+oopsdex run --watch -- npm test              # the same, and again after each change
 oopsdex run --json -- npm run build          # the same, with the explanation as JSON
 oopsdex run --log storage/logs/laravel.log -- php artisan migrate   # errors that go to a log
 npm run build 2>&1 | oopsdex explain         # what a command prints
@@ -101,6 +102,14 @@ $ oopsdex explain storage/logs/laravel.log
   oopsdex run --log storage/logs/laravel.log -- php artisan migrate
   ```
   With `--json`, the errors from the log have its name in `file`.
+- **Runs a command again after each change.** While you fix an error, `oopsdex run --watch -- npm test`
+  starts the command again when you save a file in the current folder, and explains each failure.
+  Ctrl+C ends it.
+  - It waits until no more files change, so several changes at the same time start it only once.
+  - It leaves out installed packages, build results like `dist/`, and what Git ignores. Only
+    `.env` files count, because a wrong setting is often what you have to fix.
+  - Some commands write files themselves. If a file changes in each run, only a change between two
+    runs starts the command again.
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
