@@ -44,7 +44,9 @@ safe:
   - 'const [rows] = await db.query("SELECT * FROM users WHERE name LIKE ?", ["%" + name + "%"]);'
   - 'const rows = await pool.query(''SELECT * FROM users WHERE name LIKE $1'', [''%'' + name + ''%'']);'
   - 'const rows = await db.query(`SELECT * FROM users WHERE name LIKE $1`, [`%${name}%`]);'
-  - 'const sql = "SELECT id FROM users WHERE name = " + mysql.escape(name);'
+  - |
+    const name = mysql.escape(req.query.name);
+    const rows = await db.query("SELECT id FROM users WHERE name = " + name);
   - |
     const id = parseInt(req.query.id, 10);
     const rows = await db.query("SELECT * FROM users WHERE id = " + id);
