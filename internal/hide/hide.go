@@ -57,7 +57,7 @@ func containsAny(text string, parts []string) bool {
 // MySQL's "(using password: YES)".
 func nothing(value string) bool {
 	switch strings.ToLower(value) {
-	case "", "null", "none", "true", "false", "yes", "no", "undefined", Hidden, "hidden":
+	case "", "null", "none", "true", "false", "yes", "no", "undefined", Hidden, "hidden", "[card]", "[iban]":
 		return true
 	}
 	return false
