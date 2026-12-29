@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, dotnet]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, dotnet, flutter]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -54,6 +54,33 @@ jobs:
         if: matrix.lab == 'dotnet'
         with:
           dotnet-version: latest
+      - name: Find the newest Flutter
+        id: flutter
+        if: matrix.lab == 'flutter'
+        run: |
+          list=https://storage.googleapis.com/flutter_infra_release/releases
+          curl -fsSL "$list/releases_linux.json" |
+            jq -r '.current_release.stable as $newest | first(.releases[] | select(.hash == $newest and .channel == "stable")) |
+              "version=\(.version)\nsha256=\(.sha256)\nurl='"$list"'/\(.archive)"' | tee -a "$GITHUB_OUTPUT"
+      - name: Keep Flutter, because it is a big download
+        id: flutter-cache
+        if: matrix.lab == 'flutter'
+        uses: actions/cache@v6
+        with:
+          path: ~/flutter
+          key: flutter-${{ steps.flutter.outputs.version }}
+      - name: Install the newest Flutter
+        if: matrix.lab == 'flutter' && steps.flutter-cache.outputs.cache-hit != 'true'
+        env:
+          URL: ${{ steps.flutter.outputs.url }}
+          SHA256: ${{ steps.flutter.outputs.sha256 }}
+        run: |
+          curl -fsSL -o flutter.tar.xz "$URL"
+          echo "$SHA256  flutter.tar.xz" | sha256sum --check
+          tar -xf flutter.tar.xz -C ~
+          rm flutter.tar.xz
+      - if: matrix.lab == 'flutter'
+        run: echo ~/flutter/bin >> "$GITHUB_PATH"
       - name: Install the newest PostgreSQL
         if: matrix.lab == 'postgres'
         run: |

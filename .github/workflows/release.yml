@@ -51,6 +51,8 @@ jobs:
           node-version: 24
       - name: Build the VS Code extension
         run: ./scripts/build-vsix.sh "$VERSION"
+      - name: Build the browser extension
+        run: ./scripts/build-browser.sh "$VERSION"
       # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
       # nobody can change that together with a file. docs/check-a-download.md says how to check it.
       # Before publishing, so a release without it never comes out.

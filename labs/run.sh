@@ -53,7 +53,8 @@ clean() {
 # shorten keeps the first and the last lines of a long output.
 shorten() {
   cat "$1" |
-    grep -v '^[[:space:]]*$' | cut -c1-220 | awk -v max="${2:-25}" '
+    # cut counts bytes, so it can leave a part of a letter like ═. iconv removes that part.
+    grep -v '^[[:space:]]*$' | cut -c1-220 | iconv -c -f UTF-8 -t UTF-8 | awk -v max="${2:-25}" '
       { line[NR] = $0 }
       END {
         if (NR <= max) { head = NR; tail = 0 } else { tail = int(max / 2); head = max - tail }

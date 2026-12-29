@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light dark;
+  --page: #fff; --ink: #16171d; --quiet: #55565e; --line: #c9cad1; --code: #16171d;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #16171d; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4c57; --code: #262831; }
+}
+* { box-sizing: border-box; min-width: 0; }
+/* Without a width, the small window under the button of the extension would be as narrow as it can. */
+body { min-width: 460px; margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; overflow-wrap: break-word; }
+header { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: #16171d; color: #fff; }
+h1 { margin: 0; font-size: 19px; }
+main { padding: 14px 18px 22px; }
+label { display: block; margin-bottom: 6px; color: var(--quiet); }
+textarea { width: 100%; padding: 9px 11px; border: 2px solid var(--line); border-radius: 10px; background: var(--page); color: inherit; resize: vertical; }
+code, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+:focus-visible { outline: 3px solid #b88a00; outline-offset: 2px; }
+h2 { margin: 20px 0 0; font-size: 19px; line-height: 1.25; }
+h3 { margin: 16px 0 0; font-size: 15px; }
+p, ul, ol { margin: 8px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+pre { overflow-x: auto; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--code); color: #fff; }
+.found { color: var(--quiet); }
+summary { margin-top: 14px; font-weight: 600; cursor: pointer; }
+article + article { margin-top: 24px; border-top: 2px solid var(--line); }
+a { color: inherit; }
