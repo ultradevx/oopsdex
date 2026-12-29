@@ -302,10 +302,12 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | solidity/compiler-version | The pragma line doesn't allow this compiler |
 | Not tested yet | solidity/expected-semicolon | Solidity expects a missing semicolon |
 | Not tested yet | solidity/undeclared-identifier | Solidity does not know a name you use |
-| Not tested yet | sqlite/database-is-locked | Another connection is writing to the SQLite database |
-| Not tested yet | sqlite/no-such-table | SQLite can't find the table |
-| Not tested yet | sqlite/readonly-database | SQLite may not write to the database file |
+| ✓ [Evidence](sqlite/database-is-locked.md) | sqlite/database-is-locked | Another connection is writing to the SQLite database |
+| ✓ [Evidence](sqlite/no-such-table.md) | sqlite/no-such-table | SQLite can't find the table |
+| ✓ [Evidence](sqlite/readonly-database.md) | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | terraform/undeclared-resource | Terraform cannot find the referenced resource |
+| Not tested yet | unity/missing-reference | Unity code uses an object that was already destroyed |
+| Not tested yet | unity/unassigned-reference | A field in the Unity Inspector is empty |
 
 ## Security checks
 
