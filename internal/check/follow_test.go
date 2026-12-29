@@ -62,4 +62,10 @@ db.query("SELECT a FROM b LIMIT " + page;
 			t.Errorf("%s: got %+v", what, r.Findings)
 		}
 	}
+
+	// In an editor, the whole line is marked.
+	marks := Text("a.js", []byte("function a(req) {\n  const s = 'SELECT '.concat(req.query.a);\n  db.query(s);\n}"), checks)
+	if len(marks) != 1 || marks[0].Line != 3 || marks[0].Start != 2 || marks[0].End != 14 {
+		t.Errorf("in an editor: got %+v", marks)
+	}
 }
