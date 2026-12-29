@@ -29,7 +29,15 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
-	os.Exit(m.Run())
+	// The tests don't write into the cache of the person who runs them.
+	dir, err := os.MkdirTemp("", "oopsdex-cache")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("OOPSDEX_CACHE_DIR", dir)
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
 }
 
 func TestWatchDocker(t *testing.T) {
