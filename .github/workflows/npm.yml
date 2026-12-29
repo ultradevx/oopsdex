@@ -1,0 +1,43 @@
+name: npm
+
+# Publishes a release on npm, so that "npx oopsdex" works. The release starts it. It can also
+# be started by hand, for a release that isn't on npm yet: Actions > npm > Run workflow.
+# See scripts/npm/README.md for the settings that it needs.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A version that is already released, like v0.1.0
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # npm checks with it that this workflow of this repo publishes
+
+concurrency: npm
+
+jobs:
+  publish:
+    if: github.repository == 'ultradevx/oopsdex' # not in forks
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # The programs on npm are exactly those of the release, and aren't built again.
+      - name: Download the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$VERSION" --dir programs --pattern 'oopsdex_*' --pattern checksums.txt
+          cd programs
+          sha256sum --check --strict --ignore-missing checksums.txt
+      - name: Make the packages
+        run: node scripts/npm/build.js "$VERSION" programs packages > names.txt
+      - name: Publish
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # only for the first time
+        run: ./scripts/npm/publish.sh names.txt packages

@@ -49,7 +49,8 @@ func This(release string) Program {
 	p.Path = path
 	// Every way to install Oopsdex writes the file again, so its age tells how old the
 	// copy is, without the internet.
-	if info, err := os.Stat(path); err == nil {
+	// Packages of npm can keep a date of 1985, which says nothing.
+	if info, err := os.Stat(path); err == nil && info.ModTime().Year() > 2000 {
 		p.Installed = info.ModTime()
 	}
 	return p
@@ -70,6 +71,13 @@ func (p Program) Command(newest string) string {
 	if !p.Release {
 		// Not @latest, because Go needs some time to notice a new release.
 		return "go install github.com/ultradevx/oopsdex@" + newest
+	}
+	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	switch {
+	case strings.Contains(folders, "/_npx/"): // where npx keeps what it started once
+		return "npx oopsdex@latest"
+	case strings.Contains(folders, "/node_modules/"):
+		return "npm install -g oopsdex@latest"
 	}
 	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {

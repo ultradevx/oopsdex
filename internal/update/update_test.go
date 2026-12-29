@@ -48,6 +48,10 @@ func TestCommand(t *testing.T) {
 			`curl.exe -fL -o "C:\Users\Ana Ali\oopsdex.exe" ` + latest + "oopsdex_windows_amd64.exe"},
 		{"macOS", Program{Release: true, System: "darwin", Processor: "arm64", Path: "/usr/local/bin/oopsdex"},
 			"curl -fL -o /tmp/oopsdex " + latest + "oopsdex_darwin_arm64 && sudo install /tmp/oopsdex /usr/local/bin/oopsdex"},
+		{"npm", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\Users\Ana\AppData\Roaming\npm\node_modules\oopsdex\node_modules\oopsdex-win32-x64\oopsdex.exe`},
+			"npm install -g oopsdex@latest"},
+		{"npx", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/.npm/_npx/1f0c/node_modules/oopsdex-linux-x64/oopsdex"},
+			"npx oopsdex@latest"},
 		{"strange folder", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/it's mine/oopsdex"},
 			"curl -fL -o /tmp/oopsdex " + latest + `oopsdex_linux_amd64 && sudo install /tmp/oopsdex '/home/ana/it'\''s mine/oopsdex'`},
 	} {
