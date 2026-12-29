@@ -150,6 +150,44 @@ const tests = [
     await waitFor("the problem to go away after the save", () => oopsdexProblems(uri).length === 0);
   }],
 
+  ["the hints stay at their lines while somebody types, and follow changes outside of VS Code", async () => {
+    const [folder] = vscode.workspace.workspaceFolders;
+    const uri = vscode.Uri.joinPath(folder.uri, "moves.py");
+    const ext = await api();
+    // Nothing in VS Code saves this file, so only a look at the files can find it.
+    fs.writeFileSync(uri.fsPath, 'import app\n\nanswer = eval(app.text)\n');
+    await waitFor("the problem in a file from outside", () => oopsdexProblems(uri).length === 1);
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const editor = await vscode.window.showTextDocument(doc);
+    const lines = () => oopsdexProblems(uri).map((d) => d.range.start.line);
+    assert.deepEqual(lines(), [2]);
+
+    // A new line above: everything moves, and the comment goes to the right line.
+    assert.ok(await editor.edit((e) => e.insert(new vscode.Position(0, 0), "# new\n")));
+    await waitFor("the hint to move", () => lines()[0] === 3);
+    assert.equal(doc.isDirty, true);
+    assert.deepEqual(ext.inlineMessages(uri), ["⚠ Text is run as Python code"]);
+    const hovers = await vscode.commands.executeCommand("vscode.executeHoverProvider", uri, new vscode.Position(3, 0));
+    assert.match(hoverText(hovers), /Text is run as Python code/);
+    const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, oopsdexProblems(uri)[0].range);
+    const mark = actions.find((a) => a.title.includes("oopsdex:ignore"));
+    assert.equal(mark.edit.get(uri)[0].range.start.line, 3);
+
+    // The line itself changes: no hint, until it is the old line again.
+    assert.ok(await editor.edit((e) => e.replace(doc.lineAt(3).range, "answer = int(app.text)")));
+    await waitFor("the hint to go away", () => lines().length === 0);
+    assert.deepEqual(ext.inlineMessages(uri), []);
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+    await waitFor("the hint to come back", () => lines()[0] === 2);
+
+    // Like git checkout: the file changes on the disk, and nobody saves it here.
+    fs.writeFileSync(uri.fsPath, 'import app\n\n\n\nanswer = eval(app.text)\n');
+    await waitFor("the hint in the new file", () => lines()[0] === 4);
+    await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+    fs.rmSync(uri.fsPath);
+    await waitFor("the problem to go away with its file", () => oopsdexProblems(uri).length === 0);
+  }],
+
   ["the command checks the project", async () => {
     assert.equal(await vscode.commands.executeCommand("oopsdex.check"), 0);
     const ext = await api();

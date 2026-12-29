@@ -225,6 +225,77 @@ test("Fix it replaces the line only if it is still the one that was checked", ()
   assert.equal(o.autofixEdit(null, "x"), null);
 });
 
+test("problemsNow finds the lines of the last check in the text of the editor", () => {
+  const checked = ["import app", "", "a = eval(x)", "b = 1", "a = eval(x)", ""];
+  const problems = [{ line: 3, title: "first" }, { line: 5, title: "second" }];
+  const lines = (now) => o.problemsNow(problems, checked, now).map((p) => [p.title, p.line]);
+  const both = (first, second) => [["first", first], ["second", second]];
+
+  assert.deepEqual(lines(checked), both(3, 5), "nothing changed");
+  assert.deepEqual(lines(["# new", ...checked]), both(4, 6), "a line above");
+  assert.deepEqual(lines(checked.slice(1)), both(2, 4), "a line less above");
+  assert.deepEqual(lines([...checked, "c = 2"]), both(3, 5), "a line below");
+  assert.deepEqual(lines(["import app", "", "a = eval(x)", "new", "b = 1", "a = eval(x)", ""]), both(3, 6), "a line between them");
+  assert.deepEqual(lines(["# new", "import app", "", "a = eval(x)", "b = 1", "a = eval(x)", "", "# new"]), both(4, 6), "both ends changed");
+  assert.deepEqual(lines(["import app", "", "if y:", "    a = eval(x)", "    b = 1", "    a = eval(x)", ""]), both(4, 6), "moved to the right");
+  assert.deepEqual(lines(["import app", "", "a = int(x)", "b = 1", "a = eval(x)", ""]), [["second", 5]], "the first line changed");
+  assert.deepEqual(lines(["import app", "", "b = 1", "a = eval(x)", ""]), [["second", 4]], "the first line is gone");
+  assert.deepEqual(lines([""]), [], "all gone");
+});
+
+test("problemsNow never guesses between two lines that are the same", () => {
+  const checked = ["x", "eval(a)", "y", "eval(a)", "z"];
+  const now = ["1", "eval(a)", "2"];
+  assert.deepEqual(o.problemsNow([{ line: 2 }, { line: 4 }], checked, now), []);
+});
+
+test("problemsNow survives a file that is gone, or shorter than the check says", () => {
+  assert.deepEqual(o.problemsNow([{ line: 7, title: "t" }], [], ["a"]).map((p) => p.line), [7]);
+  assert.deepEqual(o.problemsNow([{ line: 7, title: "t" }], ["a"], ["a"]), []);
+});
+
+test("problemsNow is quick in a big file with many problems", () => {
+  const checked = Array.from({ length: 50_000 }, (_, i) => (i % 100 ? `line ${i % 700}` : `eval(x${i})`));
+  const problems = checked.flatMap((line, i) => (line.startsWith("eval") ? [{ line: i + 1 }] : []));
+  const began = Date.now();
+  const now = o.problemsNow(problems, checked, ["# new", ...checked.slice(0, -1), "# new"]);
+  assert.deepEqual([now.length, now[1].line], [500, 102]);
+  assert.ok(Date.now() - began < 2000, `it took ${Date.now() - began} ms`);
+});
+
+test("sameLine compares a line with the text that oopsdex check printed", () => {
+  const same = [["a = eval(x)", "    a = eval(x)  "], ["key = [hidden]", "key = 'abc'"], ["f([hidden], [hidden])", "f(1, 2)"],
+    ["abc…", "  abcdef"], ["a = [hidden], b…", "a = 'x', bcd"]];
+  const other = [["a = eval(x)", "a = eval(x) + 1"], ["key = [hidden];", "key = 'abc'"], ["key = [hidden]", "keys = 1"],
+    ["abc…", "ab"], ["f([hidden], [hidden])", "f(1)"], ["a", undefined]];
+  same.forEach(([text, line]) => assert.equal(o.sameLine(text, line), true, `${text} | ${line}`));
+  other.forEach(([text, line]) => assert.equal(o.sameLine(text, line), false, `${text} | ${line}`));
+});
+
+test("a certain fix moves with its line", () => {
+  const [p] = o.parseCheck({ code: 1, stdout: sample("check-autofix.json"), stderr: "" }).problems;
+  const checked = ["import ast", "", p.autofix.old];
+  const now = ["# new", ...checked];
+  const [moved] = o.problemsNow([p], checked, now);
+  assert.equal(moved.line, 4);
+  assert.deepEqual(o.autofixEdit(moved.autofix, now[3]), { line: 3, text: "result = ast.literal_eval(text)" });
+  assert.equal(p.line, 3, "the problem of the last check stays as it is");
+  // Moved to the right, the line is the same code, but the fix would take away the spaces.
+  const [right] = o.problemsNow([p], checked, ["import ast", "if y:", "    " + p.autofix.old]);
+  assert.deepEqual(o.autofixEdit(right.autofix, "    " + p.autofix.old), { stale: true });
+  assert.equal(o.problemsNow([{ line: 1, autofix: null }], ["a"], ["a"])[0].autofix, null);
+});
+
+test("only a change of code outside of VS Code starts a check", () => {
+  for (const file of ["app.py", "src/page.js", "src\\page.js", "config.json", ".env", "Dockerfile", "src", ".github/workflows/ci.yml", ""]) {
+    assert.equal(o.worthACheck(file), true, file);
+  }
+  for (const file of [".git/index", ".git/HEAD", "node_modules/a/index.js", "web\\node_modules\\a.js", "dist/app.js",
+    "storage/logs/laravel.log", "storage/framework/views/1a2b.php", "database/database.sqlite", "logo.png"]) {
+    assert.equal(o.worthACheck(file), false, file);
+  }
+});
+
 test("show --json: arguments and the whole entry", () => {
   assert.deepEqual(o.showArgs("security/python/eval"), ["show", "--json", "security/python/eval"]);
   assert.equal(o.showArgs("--open"), null);
