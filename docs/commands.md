@@ -22,6 +22,7 @@ oopsdex doctor                               # everything at once: one line for 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
+oopsdex check --staged                       # only what is staged for the next commit
 oopsdex check --exclude "examples/**"        # leave out files and folders
 
 oopsdex packages                             # known security problems in installed packages (needs internet)

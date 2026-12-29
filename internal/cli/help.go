@@ -17,6 +17,7 @@ Errors
 
 Your project
   oopsdex check [folder]       possible security problems and passwords in your code
+  oopsdex check --staged       only what is staged for the next commit
   oopsdex packages [folder]    packages with known security problems
   oopsdex watch [folder]       the outside addresses in your code
   oopsdex doctor [folder]      all of it, in a few lines

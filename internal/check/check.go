@@ -58,6 +58,7 @@ type LineFix struct{ Old, New string }
 type Report struct {
 	project.Code           // Files has only the code, not the Others
 	Others       int       // files that were only read to look for passwords and keys
+	Staged       int       // files in the next commit, also those that weren't read. Only from Staged
 	Findings     []Finding // in the order of the handbook
 }
 
@@ -68,6 +69,30 @@ func Project(root string, checks []handbook.Check) (Report, error) {
 
 // ProjectExcept is like Project, but leaves out what is excluded.
 func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
+	ignored := project.NewIgnored(root)
+	return run(checks, ignored.Has, func(reads func(string) bool, line func(project.Line)) (project.Code, error) {
+		return project.ReadCode(root, exclude, reads, line)
+	})
+}
+
+// Staged checks only the files in a folder that are staged for the next commit, as they are
+// staged. A file that Git ignores can only be staged by force. Then other people will get it,
+// so a password in it counts too.
+func Staged(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
+	files, err := project.StagedFiles(root)
+	if err != nil {
+		return Report{}, err
+	}
+	report, err := run(checks, func(string) bool { return false }, func(reads func(string) bool, line func(project.Line)) (project.Code, error) {
+		return files.ReadCode(exclude, reads, line)
+	})
+	report.Staged = len(files.List)
+	return report, err
+}
+
+// run checks what read gives it. ignored are files that stay on this computer.
+func run(checks []handbook.Check, ignored func(name string) bool,
+	read func(reads func(name string) bool, line func(project.Line)) (project.Code, error)) (Report, error) {
 	places := make([][]Place, len(checks))
 	var use []int // the checks that are about the current file
 	var isCode bool
@@ -83,8 +108,7 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 	}
 	var report Report
 	last := ""
-	ignored := project.NewIgnored(root)
-	code, err := project.ReadCode(root, exclude, reads, func(line project.Line) {
+	code, err := read(reads, func(line project.Line) {
 		if line.File != last {
 			last = line.File
 			if isCode {
@@ -95,7 +119,7 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 		}
 		for _, i := range use {
 			secret := checks[i].IsSecret()
-			if line.Comment && !secret || !checks[i].Finds(line.Text) || secret && ignored.Has(line.File) {
+			if line.Comment && !secret || !checks[i].Finds(line.Text) || secret && ignored(line.File) {
 				continue
 			}
 			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
