@@ -31,7 +31,7 @@ One of them checks the pages with [axe-core](https://github.com/dequelabs/axe-co
 everybody can use them: with a keyboard, with a screen reader, or without seeing well. For a new
 kind of page, add it to `PAGES` in `browser.test.js`.
 
-The pages are also in other languages, like [Spanish](https://oopsdex.ultradevx.dev/es/). Write
+The pages are also in other languages, like [Kurdish](https://oopsdex.ultradevx.dev/ckb/). Write
 every new text in English, as you would without them: the build finds the texts by itself, also
 `t("…")` in the scripts. Until somebody translates a new text, it is in English on every page. How
 to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website).

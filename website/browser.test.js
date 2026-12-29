@@ -139,17 +139,17 @@ test("the page share/ hides the secrets of the example", { skip }, async () => {
 });
 
 test("the scripts speak the language of the page", { skip }, async () => {
-  const check = await visit("/es/check/?example", (name, data) => (name !== "/check/report.js" ? data : `${data}
+  const check = await visit("/ku/check/?example", (name, data) => (name !== "/check/report.js" ? data : `${data}
     const look = setInterval(() => {
       if (!hero.classList.contains("done")) return;
       clearInterval(look);
       fetch("/told", { method: "POST", body: JSON.stringify({ say: say.textContent, report: report.lang, link: report.querySelector(".text a").href }) });
     }, 50);`));
-  assert.equal(check.say, "Se encontraron 4 posibles problemas en el ejemplo.");
+  assert.equal(check.say, "Di nimûne de 4 pirsgirêkên gengaz hatin dîtin.");
   assert.equal(check.report, "en"); // it comes from the handbook
   assert.match(new URL(check.link).pathname, /^\/security\//);
 
-  const search = await visit("/es/", (name, data) => (name !== "/page.js" ? data : `${data}
+  const search = await visit("/ku/", (name, data) => (name !== "/page.js" ? data : `${data}
     const ask = async (value) => {
       text.value = value;
       const { words, entries } = await lookUp(value, false);
@@ -158,10 +158,10 @@ test("the scripts speak the language of the page", { skip }, async () => {
     };
     const text = document.getElementById("text");
     fetch("/told", { method: "POST", body: JSON.stringify([await ask("npm error code ERESOLVE"), await ask("Zorblax quux failed: 0x1234 flim")]) });`));
-  assert.equal(search[0].words, "Encontrado:");
+  assert.equal(search[0].words, "Hat dîtin:");
   assert.match(new URL(search[0].first).pathname, /^\/errors\/js\/npm\/eresolve\//);
-  assert.match(search[1].words, /^Oopsdex todavía no conoce este error\..* cuéntanos cómo, para que/);
-  assert.equal(search[1].link, "cuéntanos cómo");
+  assert.match(search[1].words, /^Oopsdex hîn vê çewtiyê nas nake\..* ji me re bibêje çawa, da ku/);
+  assert.equal(search[1].link, "ji me re bibêje çawa");
 });
 
 test("a page that can't load its scripts says it", { skip }, async () => {
@@ -258,7 +258,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
   const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
     if (self === top) {
       const seen = {};
-      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/es/", "/es/install/", "/ar/", "/ar/check/", "/ar/errors/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
+      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:800px;border:0";
         frame.src = page;

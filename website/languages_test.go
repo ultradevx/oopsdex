@@ -142,10 +142,10 @@ func TestLanguages(t *testing.T) {
 		}
 	}
 	for page, want := range map[string][]string{
-		"es/index.html":            {`<html lang="es">`, "<h1>Pega tu error</h1>", `<a href="./contribute/">Colaborar</a>`, `"Copied":"Copiado"`, `placeholder="SQLSTATE`},
+		"ku/index.html":            {`<html lang="ku">`, "<h1>Çewtiya xwe pêve bike</h1>", `<a href="./contribute/">Beşdarî</a>`, `"Copied":"Hat kopîkirin"`, `placeholder="SQLSTATE`},
 		"ar/index.html":            {`<html lang="ar" dir="rtl">`, "<h1>الصق الخطأ</h1>", `href="../errors/js/npm/eresolve/"`},
-		"es/errors/index.html":     {`<ul class="entries" lang="en" dir="ltr">`, `<a href="../../errors/`},
-		"es/contribute/index.html": {"4 de marzo 2025</time> por ana", "2 comentarios", `data-many="{1} tareas abiertas"`, `<strong lang="en" dir="ltr">A Docker image</strong>`},
+		"ku/errors/index.html":     {`<ul class="entries" lang="en" dir="ltr">`, `<a href="../../errors/`},
+		"ku/contribute/index.html": {"4 Adar 2025</time> ji aliyê ana", "2 şîrove", `data-many="{1} karên vekirî"`, `<strong lang="en" dir="ltr">A Docker image</strong>`},
 		"news/index.html":          {`<html lang="en">`},
 	} {
 		for _, text := range want {

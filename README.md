@@ -222,7 +222,7 @@ These are planned, and open for you to build:
 - Easier to install on Windows, with [winget](https://github.com/ultradevx/oopsdex/issues/663)
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
-- [The website in more languages](https://github.com/ultradevx/oopsdex/issues/1081)
+- [The website in your language](https://github.com/ultradevx/oopsdex/labels/translation)
 
 [All open tasks](https://oopsdex.ultradevx.dev/contribute/), from small to expert. Write `/take` in a
 comment on a task, and it is yours.

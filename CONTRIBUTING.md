@@ -399,9 +399,10 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
 ## Translating the website
 
 The website is also in [Arabic](https://oopsdex.ultradevx.dev/ar/),
-[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/), [Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/)
-and [Spanish](https://oopsdex.ultradevx.dev/es/). Each language is one file in
-[`website/languages`](website/languages), and you only need that file. A text that isn't
+[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/) and
+[Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/). Yours may be
+[one of the open tasks](https://github.com/ultradevx/oopsdex/labels/translation). Each language is one
+file in [`website/languages`](website/languages), and you only need that file. A text that isn't
 translated yet shows up in English, so a part of a language is already a help.
 
 **Fix a translation:** search for the text in the file of the language, and change it. If you
