@@ -12,6 +12,7 @@ their line while you write, with the risk and the fix. It works in every editor 
 - [Helix](#helix)
 - [Emacs](#emacs)
 - [Another editor](#another-editor)
+- **Zed:** use the [extension](../editors/zed), which also gets the program for you.
 - **VS Code, Cursor, VSCodium and Windsurf:** use the [extension](../editors/vscode). It does the
   same and more, and needs no settings.
 

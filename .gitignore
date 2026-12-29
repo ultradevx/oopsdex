@@ -18,3 +18,7 @@ website/public/
 discord.json
 
 node_modules/
+
+# Made by building editors/zed
+editors/zed/target/
+editors/zed/extension.wasm

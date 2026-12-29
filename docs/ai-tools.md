@@ -52,6 +52,12 @@ codex mcp add oopsdex -- oopsdex mcp
 gemini mcp add oopsdex oopsdex mcp
 ```
 
+**Zed**, in its settings:
+
+```json
+{ "context_servers": { "oopsdex": { "command": "oopsdex", "args": ["mcp"] } } }
+```
+
 **Claude Desktop:** download [oopsdex.mcpb](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex.mcpb)
 and open it. Claude Desktop installs it and asks for the folder of your project. You don't
 need to install Oopsdex for this. Or add it to `claude_desktop_config.json` yourself, with the
