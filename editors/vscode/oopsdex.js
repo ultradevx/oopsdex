@@ -182,6 +182,55 @@ function autofixEdit(fix, current) {
   return { line: fix.line - 1, text: fix.new };
 }
 
+// sameLine says if a line of the editor is still the one with this text, as check printed it:
+// without the spaces around it, long lines cut with "…", and secrets written as [hidden].
+function sameLine(text, line) {
+  const current = line.trim();
+  const cut = text.endsWith("…");
+  const parts = (cut ? text.slice(0, -1) : text).split("[hidden]");
+  if (parts.length === 1) {
+    return cut ? current.startsWith(parts[0]) : current === parts[0];
+  }
+  if (!current.startsWith(parts[0])) {
+    return false;
+  }
+  let at = parts[0].length;
+  for (const part of parts.slice(1)) {
+    const found = current.indexOf(part, at);
+    if (found < 0) {
+      return false;
+    }
+    at = found + part.length;
+  }
+  return cut || current.endsWith(parts[parts.length - 1]);
+}
+
+// findLine returns where a line is now (from 0): line itself if it matches, or else the
+// nearest one that does. -1 if there is none, for example after it was changed.
+function findLine(lines, line, matches) {
+  for (let step = 0; step <= Math.max(line, lines.length - 1 - line); step++) {
+    for (const at of [line - step, line + step]) {
+      if (at >= 0 && at < lines.length && matches(lines[at])) {
+        return at;
+      }
+    }
+  }
+  return -1;
+}
+
+// problemLine is where a problem of check is now in these lines (from 0), or -1. Without a
+// text to compare, it stays where check found it.
+function problemLine(problem, lines) {
+  const line = problem.line - 1;
+  return problem.text ? findLine(lines, line, (l) => sameLine(problem.text, l)) : line;
+}
+
+// outsideChange says if a change of this file, as a path inside the folder with "/", is a
+// reason to check again. Folders that tools fill, and logs, change all the time.
+function outsideChange(file) {
+  return !/(^|\/)(\.git|node_modules|vendor|\.next|\.nuxt|dist|build|out|target|coverage|\.dart_tool|__pycache__|\.venv|venv)(\/|$)|\.log$/.test(file);
+}
+
 // showArgs are the arguments to print one entry of the handbook. null for an ID that
 // could be read as an option or isn't one.
 function showArgs(id) {
@@ -1133,6 +1182,10 @@ module.exports = {
   WEBSITE,
   allowedDownload,
   autofixEdit,
+  findLine,
+  outsideChange,
+  problemLine,
+  sameLine,
   certainFixes,
   checkArgs,
   commandsIn,

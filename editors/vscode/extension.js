@@ -14,6 +14,8 @@ const { Sidebar } = require("./sidebar");
 
 const SOURCE = "Oopsdex";
 const DELAY = 500; // ms after the last save, so that "Save all" starts one check
+// ms without a change on disk, so that a big change like git checkout starts one check
+const OUTSIDE_DELAY = 2000;
 const CHECK_TIMEOUT = 120_000;
 const EXPLAIN_TIMEOUT = 30_000;
 const MAX_OUTPUT = 64 * 1024 * 1024;
@@ -48,6 +50,8 @@ const healths = new Map(); // folder → what oopsdex doctor said, for the view 
 const stale = new Set(); // folders that were checked again after that
 const looking = new Map(); // folder → its running oopsdex doctor, so that only one runs at a time
 const pending = new Map(); // folders that wait for a check
+const outside = new Map(); // folder → the timer for a change on disk
+const saved = new Set(); // files that the editor has just saved
 let running = false;
 let timer;
 
@@ -100,6 +104,8 @@ function activate(ctx) {
     vscode.languages.registerHoverProvider({ scheme: "file" }, { provideHover }),
     vscode.window.onDidChangeVisibleTextEditors(() => decorate()),
     vscode.workspace.onDidSaveTextDocument((doc) => {
+      saved.add(doc.uri.toString()); // the watcher sees this change too
+      setTimeout(() => saved.delete(doc.uri.toString()), OUTSIDE_DELAY);
       const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
       if (folder && automatic(folder)) {
         schedule(folder, DELAY);
@@ -107,6 +113,14 @@ function activate(ctx) {
         schedule(sampleFolder(), DELAY);
       }
     }),
+    // While somebody types, the hints move with their lines.
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.contentChanges.length > 0 && details.has(e.document.uri.toString())) {
+        place(e.document.uri);
+        decorate();
+      }
+    }),
+    watchFiles(),
     vscode.workspace.onDidChangeWorkspaceFolders((e) => {
       for (const folder of e.removed) {
         forget(folder);
@@ -156,6 +170,30 @@ function activate(ctx) {
 function deactivate() {
   stopWaiting?.();
   clearTimeout(timer);
+  outside.forEach(clearTimeout);
+}
+
+// watchFiles checks a folder again when its files change outside of the editor, like after
+// git checkout. A save in the editor comes here too, and its own check is enough then.
+function watchFiles() {
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*");
+  const changed = (uri) => {
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    if (!folder || !automatic(folder) || !oopsdex.outsideChange(path.relative(folder.uri.fsPath, uri.fsPath).replace(/\\/g, "/"))) {
+      return;
+    }
+    const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+    const key = folder.uri.toString();
+    if (open && saved.delete(uri.toString())) {
+      return;
+    }
+    clearTimeout(outside.get(key));
+    outside.set(key, setTimeout(() => {
+      outside.delete(key);
+      schedule(folder, 0);
+    }, OUTSIDE_DELAY));
+  };
+  return vscode.Disposable.from(watcher, watcher.onDidChange(changed), watcher.onDidCreate(changed), watcher.onDidDelete(changed));
 }
 
 // automatic says if a folder is checked without being asked. Not in a folder that isn't
@@ -258,12 +296,12 @@ function show(folder, problems) {
     const uri = vscode.Uri.joinPath(folder.uri, ...parts);
     const key = uri.toString();
     if (!byFile.has(key)) {
-      byFile.set(key, { uri, list: [], problems: [] });
+      byFile.set(key, { uri, problems: [] });
     }
     const file = byFile.get(key);
     file.lines ??= linesOf(uri);
-    file.list.push(toDiagnostic(p, file.lines));
-    file.problems.push(p);
+    // A text that isn't in the file as it was checked can't be followed later.
+    file.problems.push(oopsdex.problemLine(p, file.lines) < 0 ? { ...p, text: "" } : p);
   }
   const key = folder.uri.toString();
   for (const old of owned.get(key) || []) {
@@ -273,9 +311,9 @@ function show(folder, problems) {
     }
   }
   let count = 0;
-  for (const [file, { uri, list, problems: found }] of byFile) {
-    diagnostics.set(uri, list);
+  for (const [file, { uri, lines, problems: found }] of byFile) {
     details.set(file, found);
+    place(uri, lines);
     count += found.length;
   }
   owned.set(key, new Set(byFile.keys()));
@@ -450,7 +488,8 @@ async function fix(problems) {
     } catch {
       continue; // the file is gone since the last check
     }
-    const current = p.autofix && p.autofix.line <= doc.lineCount ? doc.lineAt(p.autofix.line - 1) : undefined;
+    const at = p.autofix ? oopsdex.findLine(doc.getText().split(/\r?\n/), p.autofix.line - 1, (l) => l === p.autofix.old) : -1;
+    const current = at >= 0 ? doc.lineAt(at) : undefined;
     const change = oopsdex.autofixEdit(p.autofix, current?.text);
     if (change && !change.stale) {
       edit.replace(uri, current.range, change.text);
@@ -535,8 +574,28 @@ function forget(folder) {
   updateStatus();
 }
 
-function toDiagnostic(p, lines) {
-  const line = p.line - 1;
+// currentLines are the lines as they are in the editor, or else on disk.
+function currentLines(uri) {
+  const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+  return doc ? doc.getText().split(/\r?\n/) : linesOf(uri);
+}
+
+// place underlines the problems of a file where their lines are now. A problem whose line
+// was changed has no hint until the next check.
+function place(uri, disk) {
+  const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+  const lines = doc || !disk ? currentLines(uri) : disk;
+  const list = [];
+  for (const p of details.get(uri.toString()) || []) {
+    const line = oopsdex.problemLine(p, lines);
+    if (line >= 0) {
+      list.push(toDiagnostic(p, line, lines));
+    }
+  }
+  diagnostics.set(uri, list);
+}
+
+function toDiagnostic(p, line, lines) {
   // The underline starts after the spaces at the start of the line.
   const text = lines[line];
   const range = typeof text === "string"
@@ -551,7 +610,8 @@ function toDiagnostic(p, lines) {
 
 // problemsAt returns the problems of a line (from 0) of a file.
 function problemsAt(uri, line) {
-  return (details.get(uri.toString()) || []).filter((p) => p.line - 1 === line);
+  const lines = currentLines(uri);
+  return (details.get(uri.toString()) || []).filter((p) => oopsdex.problemLine(p, lines) === line);
 }
 
 // provideHover shows the title, the risk and the fix of the problems on a line. The
@@ -574,8 +634,12 @@ function inlineFor(uri) {
     return [];
   }
   const byLine = new Map();
+  const lines = currentLines(uri);
   for (const p of details.get(uri.toString()) || []) {
-    byLine.set(p.line - 1, [...(byLine.get(p.line - 1) || []), p]);
+    const line = oopsdex.problemLine(p, lines);
+    if (line >= 0) {
+      byLine.set(line, [...(byLine.get(line) || []), p]);
+    }
   }
   const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
   const out = [];
@@ -644,8 +708,9 @@ function provideCodeActions(doc, range, context) {
       if (!fix) {
         continue;
       }
-      const current = fix.line <= doc.lineCount ? doc.lineAt(fix.line - 1).text : undefined;
-      const edit = oopsdex.autofixEdit(fix, current);
+      const at = d.range.start.line;
+      const current = at < doc.lineCount ? doc.lineAt(at).text : undefined;
+      const edit = oopsdex.autofixEdit({ ...fix, line: at + 1 }, current);
       const action = new vscode.CodeAction(`Fix it: ${fix.title}`, vscode.CodeActionKind.QuickFix);
       action.diagnostics = ours;
       if (edit.stale) {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Hints stay at the right line while you type, also before you save.
+- The project is checked again when files change outside of VS Code, like after
+  `git checkout`.
 - After an explanation, only commands that are a step of the fix are offered: never one that
   deletes, like `php artisan migrate:fresh`, or one with a name to replace, like
   `pip install PACKAGE`.

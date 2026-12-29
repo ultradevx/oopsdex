@@ -813,3 +813,33 @@ test("every command, view and file in package.json exists", () => {
   }
   assert.ok(fs.existsSync(path.join(__dirname, "..", p.contributes.viewsContainers.activitybar[0].icon)));
 });
+
+test("a problem follows its line when lines are added above it", () => {
+  const p = { line: 2, text: "eval(data)" };
+  assert.equal(o.problemLine(p, ["import os", "    eval(data)"]), 1);
+  assert.equal(o.problemLine(p, ["import os", "", "", "    eval(data)"]), 3);
+  assert.equal(o.problemLine(p, ["    eval(data)"]), 0);
+  assert.equal(o.problemLine(p, ["import os", "    json.loads(data)"]), -1);
+  assert.equal(o.problemLine({ line: 3, text: "" }, []), 2);
+});
+
+test("the nearest of two equal lines is taken", () => {
+  assert.equal(o.problemLine({ line: 2, text: "x()" }, ["", "", "x()", "", "", "x()"]), 2);
+});
+
+test("a line is compared without its secrets and after being cut", () => {
+  assert.equal(o.sameLine('password = "[hidden]"', '  password = "Winter2024!"  '), true);
+  assert.equal(o.sameLine('password = "[hidden]"', 'password = env("X")'), false);
+  assert.equal(o.sameLine("key=[hidden] secret=[hidden];", "key=abc secret=def;"), true);
+  assert.equal(o.sameLine("abcdef…", "abcdefghij"), true);
+  assert.equal(o.sameLine("abcdef…", "abc"), false);
+});
+
+test("folders of tools and logs don't start a check", () => {
+  for (const file of ["node_modules/a/index.js", ".git/index", "web/dist/app.js", "storage/logs/laravel.log"]) {
+    assert.equal(o.outsideChange(file), false, file);
+  }
+  for (const file of ["app.py", "src/build.go", ".env", ".github/workflows/ci.yml"]) {
+    assert.equal(o.outsideChange(file), true, file);
+  }
+});
