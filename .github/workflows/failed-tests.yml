@@ -1,8 +1,7 @@
 name: Failed tests
 
-# When the tests of a pull request from outside of the team fail, Oopsie shows the few lines of the
-# log that matter, and how to try it at home. When they pass again, it updates the comment.
-# scripts/failed writes the text.
+# When the tests of a pull request fail, Oopsie shows the few lines of the log that matter, and how
+# to try it at home. When they pass again, it updates the comment. scripts/failed writes the text.
 #
 # This starts after CI, with our own code from main. The log comes from code that a stranger wrote,
 # so the job that reads it has no secrets and can't change anything. The other one only gets the
@@ -42,7 +41,7 @@ jobs:
         run: |
           gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$HEAD" |
             jq -r --arg sha "$SHA" 'map(select(.head.sha == $sha and (.draft | not) and .user.type == "User"
-              and (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR") | not))) | first // empty
+              and .author_association != "OWNER")) | first // empty
               | "number=\(.number)", "person=\(.user.login)"' | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: steps.pull.outputs.number

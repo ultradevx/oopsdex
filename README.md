@@ -98,7 +98,8 @@ go install github.com/ultradevx/oopsdex@latest
 ```
 
 **To update,** run `oopsdex update`. It asks GitHub for the newest version and shows the
-command for your computer.
+command for your computer. If you downloaded Oopsdex from GitHub, `oopsdex update --install` does
+it for you: it checks the download with `checksums.txt` before it replaces anything.
 
 ## Use
 
@@ -112,6 +113,7 @@ Everything also works as a command:
 oopsdex explain storage/logs/laravel.log     # the errors in a log, with their causes and fixes
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
+oopsdex explain                              # the last command that failed, with a hook in your shell
 oopsdex watch --docker shop-app-1            # the errors of a container, as they happen
 oopsdex check                                # possible security problems in this folder
 oopsdex check --since main                   # only on the lines that you changed
@@ -119,7 +121,8 @@ oopsdex packages                             # known security problems in instal
 oopsdex doctor                               # everything at once, one line for each part
 ```
 
-**[All commands](docs/commands.md)**, also for scripts and the Tab key.
+**[All commands](docs/commands.md)**, also for scripts, the Tab key and
+[the hook for your shell](docs/commands.md#the-last-command-that-failed).
 
 ## What it can do
 

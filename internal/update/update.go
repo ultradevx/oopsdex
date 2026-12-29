@@ -1,5 +1,5 @@
 // Package update finds out whether this copy of Oopsdex is old, and how to get a newer
-// one. It never changes anything on the computer.
+// one. Only Install changes something on the computer.
 package update
 
 import (
@@ -77,44 +77,8 @@ func (p Program) Old(now time.Time) (days int, old bool) {
 // Command returns what the user can run to replace this copy with the newest version.
 // It updates the file where it is, so nobody gets a second copy.
 func (p Program) Command(newest string) string {
-	folders := strings.ReplaceAll(p.Path, `\`, "/")
-	if strings.HasPrefix(folders, "/nix/store/") { // Nix builds it from the code
-		return "nix profile upgrade oopsdex"
-	}
-	if !p.Release {
-		// Not @latest, because Go needs some time to notice a new release.
-		return "go install github.com/ultradevx/oopsdex@" + newest
-	}
-	if p.AUR {
-		return "yay -S oopsdex-bin"
-	}
-	switch {
-	case strings.Contains(folders, "/_npx/"): // where npx keeps what it started once
-		return "npx oopsdex@latest"
-	case strings.Contains(folders, "/node_modules/"):
-		return "npm install -g oopsdex@latest"
-	}
-	if strings.Contains(folders, "/Cellar/oopsdex/") {
-		return "brew upgrade oopsdex"
-	}
-	if p.System == "linux" && p.Path == "/oopsdex" { // see Dockerfile
-		return "docker pull ghcr.io/ultradevx/oopsdex"
-	}
-	// These need the version in the name of the file. The package has to change, and not only the
-	// program in it.
-	switch download := "https://github.com/ultradevx/oopsdex/releases/download/" + newest; p.Package {
-	case "deb":
-		return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/oopsdex_%s_%s.deb && sudo dpkg -i "$tmp" && rm "$tmp"`, download, newest[1:], p.Processor)
-	case "rpm":
-		processor := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[p.Processor]
-		// Not with rpm itself: newer versions of it only take packages with a signature.
-		return fmt.Sprintf("sudo dnf install %s/oopsdex-%s-1.%s.rpm", download, newest[1:], processor)
-	}
-	if scoop.MatchString(folders) {
-		return "scoop update oopsdex"
-	}
-	if winget.MatchString(folders) {
-		return "winget upgrade ultradevx.oopsdex"
+	if command, ok := p.managed(newest); ok {
+		return command
 	}
 	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
@@ -124,6 +88,51 @@ func (p Program) Command(newest string) string {
 	// A new file each time. With a fixed name in /tmp, another user of the computer could put
 	// their own program there before sudo installs it.
 	return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/download/%s && sudo install "$tmp" %s && rm "$tmp"`, Releases, file, Quote(p.Path))
+}
+
+// Managed says whether another program installed this copy, like npm or Homebrew. Then only that
+// program may update it.
+func (p Program) Managed() bool {
+	_, ok := p.managed("v0.0.0")
+	return ok
+}
+
+// managed returns the command of the program that installed this copy, or false if somebody
+// downloaded it from GitHub.
+func (p Program) managed(newest string) (command string, ok bool) {
+	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	switch {
+	case strings.HasPrefix(folders, "/nix/store/"): // Nix builds it from the code
+		return "nix profile upgrade oopsdex", true
+	case !p.Release:
+		// Not @latest, because Go needs some time to notice a new release.
+		return "go install github.com/ultradevx/oopsdex@" + newest, true
+	case p.AUR:
+		return "yay -S oopsdex-bin", true
+	case strings.Contains(folders, "/_npx/"): // where npx keeps what it started once
+		return "npx oopsdex@latest", true
+	case strings.Contains(folders, "/node_modules/"):
+		return "npm install -g oopsdex@latest", true
+	case strings.Contains(folders, "/Cellar/oopsdex/"):
+		return "brew upgrade oopsdex", true
+	case p.System == "linux" && p.Path == "/oopsdex": // see Dockerfile
+		return "docker pull ghcr.io/ultradevx/oopsdex", true
+	case scoop.MatchString(folders):
+		return "scoop update oopsdex", true
+	case winget.MatchString(folders):
+		return "winget upgrade ultradevx.oopsdex", true
+	}
+	// These need the version in the name of the file. The package has to change, and not only the
+	// program in it.
+	switch download := "https://github.com/ultradevx/oopsdex/releases/download/" + newest; p.Package {
+	case "deb":
+		return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/oopsdex_%s_%s.deb && sudo dpkg -i "$tmp" && rm "$tmp"`, download, newest[1:], p.Processor), true
+	case "rpm":
+		processor := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[p.Processor]
+		// Not with rpm itself: newer versions of it only take packages with a signature.
+		return fmt.Sprintf("sudo dnf install %s/oopsdex-%s-1.%s.rpm", download, newest[1:], processor), true
+	}
+	return "", false
 }
 
 // scoop finds the folder where Scoop on Windows keeps each version. "current" is a link to the

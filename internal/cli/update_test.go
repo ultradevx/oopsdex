@@ -53,6 +53,18 @@ func TestUpdate(t *testing.T) {
 	}
 }
 
+// The tests of internal/update install a program. This is about what the command says when it can't.
+func TestUpdateInstall(t *testing.T) {
+	code, out, errOut, _ := copyOf(t, "v0.6.0", 0, "update", "--install")
+	if code != exitOK || !strings.Contains(out, "You have the newest version") || errOut != "" {
+		t.Errorf("the newest version: exit code %d, %q, %q", code, out, errOut)
+	}
+	code, out, errOut, _ = copyOf(t, "v0.5.0", 0, "update", "--install") // Go built it
+	if code != exitProblem || !strings.Contains(out, "installed another way") || !strings.Contains(out, "go install") || errOut != "" {
+		t.Errorf("go install: exit code %d, %q, %q", code, out, errOut)
+	}
+}
+
 func TestAgeHint(t *testing.T) {
 	const hint = "Your copy of Oopsdex is 45 days old."
 	const unknown = "Error: the flux capacitor is empty"

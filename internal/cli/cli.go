@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -40,6 +41,8 @@ Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   oopsdex explain --clipboard      explain the error you copied
+  oopsdex explain                  explain the last command that failed, with the hook below.
+                                   Without it, paste the error
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
@@ -88,8 +91,12 @@ Usage:
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
   oopsdex update                   is there a newer version? (needs internet)
+  oopsdex update --install         download it, check it with checksums.txt, and replace this
+                                   program
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
                                    fish or powershell. The README says how
+  oopsdex hook <shell>             remember what the last failed command printed, for oopsdex
+                                   explain, in bash, zsh or fish. The README says how
 
 Packages with known security problems (needs internet):
   oopsdex packages [folder]        ask OSV.dev about the packages your project installs,
@@ -124,6 +131,7 @@ Exit codes:
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
+            with --install: 0 = you have the newest version now
   all       2 = something went wrong
 `
 
@@ -217,6 +225,13 @@ func (a App) Run(args []string) int {
 
 	case "packages":
 		code, err := runPackages(args, a.Advisories, stdout, stderr)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "hook":
+		code, err := runHook(args, stdout)
 		if err != nil {
 			return fail(err)
 		}
@@ -375,6 +390,14 @@ func runExplain(args []string, entries []handbook.Entry, ageHint string, copied 
 		}
 		sources = append(sources, source{report: report})
 	case len(inputs) == 0:
+		s, ok, err := lastFailed(entries, stdin, stderr)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			sources = append(sources, s)
+			break
+		}
 		inputs = []string{"-"}
 	}
 	for _, in := range inputs {
@@ -1168,10 +1191,12 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	return 0, fmt.Errorf("%q can mean several entries. Give the whole ID:\n  %s", want, strings.Join(ids, "\n  "))
 }
 
-// runUpdate shows whether there is a newer version, and the command that installs it.
+// runUpdate shows whether there is a newer version, and the command that installs it. With
+// --install, it installs it.
 func runUpdate(args []string, p update.Program, releases string, stdout io.Writer) (int, error) {
-	if len(args) > 0 {
-		return 0, fmt.Errorf("update needs nothing after it, but got %q", args[0])
+	install := false
+	if args = takeFlags(args, map[string]*bool{"--install": &install}); len(args) > 0 {
+		return 0, fmt.Errorf("update only knows --install, but got %q", args[0])
 	}
 	newest, err := update.Newest(releases)
 	if err != nil {
@@ -1190,7 +1215,26 @@ func runUpdate(args []string, p update.Program, releases string, stdout io.Write
 	default:
 		fmt.Fprintf(stdout, "You have %s. The newest version is %s.\n", p.Version, newest)
 	}
+	switch {
+	case install && p.Managed():
+		fmt.Fprintln(stdout, "\n--install only updates a program that you downloaded from GitHub. This one was installed another way.")
+	case install:
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer stop()
+		err := p.Install(ctx, releases, newest, func(text string) { fmt.Fprintln(stdout, text) })
+		if err == nil {
+			fmt.Fprintf(stdout, "Updated %s from %s to %s.\n", printable(p.Path), p.Version, newest)
+			return exitOK, nil
+		}
+		if !errors.Is(err, update.ErrRights) {
+			return 0, err
+		}
+		fmt.Fprintf(stdout, "\nYour user may not change %s, so nothing was changed.\n", printable(filepath.Dir(p.Path)))
+	}
 	fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
+	if !install && !p.Managed() {
+		fmt.Fprintln(stdout, "\nOr let Oopsdex do it: oopsdex update --install")
+	}
 	fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
 	return exitProblem, nil
 }

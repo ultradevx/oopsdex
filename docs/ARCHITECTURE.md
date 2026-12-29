@@ -34,6 +34,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
@@ -441,7 +442,7 @@ winget reads its programs from [microsoft/winget-pkgs](https://github.com/micros
 Microsoft checks every new version there. So this part needs a person, after each release:
 
 1. Start [winget.yml](https://github.com/ultradevx/oopsdex/actions/workflows/winget.yml). It installs
-   the newest release with winget on Intel and ARM, and shows three links at the end.
+   the newest release with winget, and shows three links at the end.
 2. Delete your old copy of winget-pkgs, or its branch `patch-1`. The links need that name.
 3. Open the first link, and press "Propose new file". Go back without opening the pull request.
 4. Open the other two links, and press "Commit changes" for the branch `patch-1`.

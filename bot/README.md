@@ -22,10 +22,10 @@ the [handbook](../handbook), without AI.
 | --- | --- |
 | `/take` or `/drop` in a task | Gives the task to the person, or takes it back |
 | A task was quiet for a week | Asks the person how it is going. After another week, the task is free again |
-| A new pull request from outside of the team | Takes a first look: is the task linked, is the Go code formatted, and do the files of the handbook pass our tests |
+| A new pull request, also of the team | Takes a first look: is the task linked, is the Go code formatted, and do the files of the handbook pass our tests |
 | Its tests fail | Shows the few lines of the log that matter, and how to try it at home. Says so when they pass |
-| It is merged | Says thanks, and shows a free task that is similar |
-| Nobody answered our review for a week | Asks once if the person needs help |
+| It is merged, and the person isn't in the team | Says thanks, and shows a free task that is similar |
+| Somebody outside of the team didn't answer our review for a week | Asks once if the person needs help |
 
 It never approves or merges anything, and never runs code from a pull request. It runs in GitHub
 Actions and not in the worker below:
