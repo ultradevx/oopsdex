@@ -33,6 +33,7 @@ oopsdex packages                             # known security problems in instal
 
 oopsdex watch                                # the outside addresses in this folder's code
 oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
+oopsdex watch --docker shop-app-1            # new errors of an app that runs in a container
 
 oopsdex dashboard                            # errors and security problems, in one screen
 oopsdex dashboard --app 8000                 # also the requests to your app on this port
@@ -94,6 +95,9 @@ $ oopsdex explain storage/logs/laravel.log
 - **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
   terminal. It explains each new error in the moment it happens. If the same error comes
   again, it only counts it. Ctrl+C ends it.
+- **Explains the errors of a container.** Many apps run in Docker, and write their errors only
+  to the log of the container. `oopsdex watch --docker shop-app-1` does the same as `--follow` for
+  this log. When the container stops, it waits until it starts again. `docker ps` shows the names.
 - **Explains a command when it fails.** `oopsdex run -- npm run build` runs the command as
   usual, with its output and colors. If it fails, Oopsdex explains the known errors below the
   output. If it works, Oopsdex says nothing. The exit code stays the command's own, so it

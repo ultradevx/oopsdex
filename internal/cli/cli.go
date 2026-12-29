@@ -74,6 +74,9 @@ Usage:
                                    for GitLab and for editors
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
+  oopsdex watch --docker <container>
+                                   wait for new errors in the log of a Docker container, and
+                                   explain each one once. Ctrl+C ends it
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack] [--json]    list everything in the handbook
@@ -109,6 +112,7 @@ Exit codes:
   check     0 = nothing found, 1 = possible problems found (with --fix: left after it)
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
+            with --docker: 0 = explained, 1 = no known error found
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -248,7 +252,13 @@ func (a App) Run(args []string) int {
 		case "check":
 			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
 		case "watch":
-			code, err = runWatch(args, services, stdin, stdout, stderr)
+			if container, ok, wrong := takeContainer(args); wrong != nil {
+				err = wrong
+			} else if ok {
+				code, err = runWatchContainer(container, entries, a.Wait, stdout, stderr)
+			} else {
+				code, err = runWatch(args, services, stdin, stdout, stderr)
+			}
 		case "dashboard":
 			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
@@ -443,6 +453,54 @@ func untilStopped() (wait func() bool, done func()) {
 			return true
 		}
 	}, func() { signal.Stop(stop) }
+}
+
+// takeContainer returns the name after "watch --docker". ok is false without this option.
+func takeContainer(args []string) (name string, ok bool, err error) {
+	if i := slices.Index(args, "--"); i >= 0 {
+		args = args[:i] // the command after it can have such an option too
+	}
+	i := slices.IndexFunc(args, func(a string) bool { return a == "--docker" || strings.HasPrefix(a, "--docker=") })
+	if i < 0 {
+		return "", false, nil
+	}
+	name, joined := strings.CutPrefix(args[i], "--docker=")
+	rest := args[i+1:]
+	if !joined {
+		if name = ""; len(rest) > 0 {
+			name, rest = rest[0], rest[1:]
+		}
+	}
+	switch {
+	case slices.Contains(args, "--json"):
+		return "", true, errors.New("--docker can't print JSON, because it has no end. Use one of the two")
+	case name == "" || strings.HasPrefix(name, "-") || i > 0 || len(rest) > 0:
+		return "", true, errors.New(`--docker needs the name of one container, like: oopsdex watch --docker shop-app-1. "docker ps" shows the names`)
+	}
+	return name, true, nil
+}
+
+// runWatchContainer explains the errors that an app writes to the log of its container, until
+// the user stops it.
+func runWatchContainer(name string, entries []handbook.Entry, wait func() bool, stdout, stderr io.Writer) (int, error) {
+	if wait == nil {
+		var done func()
+		wait, done = untilStopped()
+		defer done()
+	}
+	code, first := exitNothing, true
+	container := logs.Container{Name: name, Say: func(message string) { fmt.Fprintln(stderr, message) }}
+	err := explain.FollowLines(container.Follow, entries, func() bool {
+		if first { // now it's sure that there is such a container
+			first = false
+			fmt.Fprintf(stderr, "Waiting for new errors in the log of %s that the handbook knows. Ctrl+C ends it.\n", name)
+		}
+		return wait()
+	}, func(f explain.Finding) {
+		code = exitOK
+		printFollowed(stdout, f)
+	})
+	return code, err
 }
 
 func isFolder(name string) error {

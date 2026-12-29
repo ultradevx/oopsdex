@@ -33,6 +33,12 @@ func Added(path string, entries []handbook.Entry) (func(wait func() bool) (Repor
 // show at once for a new error, and later again when the same error came again. Then Count
 // is higher than 1. It ends when wait returns false, see logs.Follow.
 func Follow(path string, entries []handbook.Entry, wait func() bool, show func(Finding)) error {
+	return FollowLines(func(wait func() bool, fn func(int, []byte)) error { return logs.Follow(path, wait, fn) }, entries, wait, show)
+}
+
+// FollowLines is like Follow, but the lines can come from somewhere else, like a container.
+// follow gives them to fn, and calls wait when there is nothing new.
+func FollowLines(follow func(wait func() bool, fn func(number int, line []byte)) error, entries []handbook.Entry, wait func() bool, show func(Finding)) error {
 	type state struct {
 		shown  int  // the Count that show got
 		waited int  // since then
@@ -50,7 +56,7 @@ func Follow(path string, entries []handbook.Entry, wait func() bool, show func(F
 			}
 		}
 	}
-	err := logs.Follow(path, func() bool {
+	err := follow(func() bool {
 		for entry, s := range states {
 			if s.first {
 				// Apps often write the message of one error on several lines. They came
