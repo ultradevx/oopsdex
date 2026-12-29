@@ -15,7 +15,12 @@ import (
 // The page check/ runs Oopsdex in the browser. For that, it needs the program in browser/,
 // the security checks of the handbook, and an example.
 
-// checkPolicy is a rule for the browser: it blocks requests to other websites, except to the two
+// pagePolicy is a rule for the browser. The search box on every page says "Nothing is sent", and
+// this makes sure of it: a page can only load files from our own website, and reach nothing else.
+const pagePolicy = "default-src 'none'; script-src 'self'; connect-src 'self'; " +
+	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+
+// checkPolicy is the rule of the page check/: it blocks requests to other websites, except to the two
 // lists of security problems. Never add an address without a very good reason, because people
 // trust this page with their code.
 const checkPolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; " +

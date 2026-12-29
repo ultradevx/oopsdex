@@ -226,7 +226,7 @@ func TestPainter(t *testing.T) {
 		"✗ Code       3 problems\n             → oopsdex check\n! Logs  x\n– Packages\n   app/User.php:12\n     https://example.com/a\n" +
 		"  oopsdex list   all\n     8  A problem\nFix them: oopsdex check --fix\n     high    bad\nno end"
 	var out strings.Builder
-	p := &painter{out: &out, columns: 60}
+	p := &painter{out: &out, columns: 60, color: true}
 	for part := range slices.Chunk([]byte(text), 7) {
 		if n, err := p.Write(part); n != len(part) || err != nil {
 			t.Fatal(n, err)
@@ -266,7 +266,7 @@ func TestParts(t *testing.T) {
 		t.Error("Markdown was laid out without a terminal")
 	}
 
-	p := &painter{out: &colored, columns: 60}
+	p := &painter{out: &colored, columns: 60, color: true}
 	print(p)
 	if !strings.HasPrefix(colored.String(), "   \x1b[1;32mFix\x1b[0m\n  db.query(`SELECT 1`)\n") {
 		t.Errorf("somebody's code changed: %q", colored.String())
@@ -288,5 +288,35 @@ func TestParts(t *testing.T) {
 	rows := strings.Split(terminalCodes.ReplaceAllString(colored.String(), ""), "\n")
 	if len(rows) != 5 || !strings.HasPrefix(rows[1], "  word") || rows[3] != "   https://example.com/b" {
 		t.Errorf("got %q", rows)
+	}
+}
+
+// NO_COLOR turns off the colors, and not the layout.
+func TestLayoutWithoutColors(t *testing.T) {
+	print := func(color bool) string {
+		var out strings.Builder
+		p := &painter{out: &out, columns: 60, color: color}
+		io.WriteString(p, "❌ A title\n✗ Code       3 problems\n             → oopsdex check\n   app/User.php:12\n     high    bad\n")
+		for _, name := range []string{"Cause", "Risk", "Fix", "More"} {
+			Heading(p, name)
+		}
+		Markdown(p, "1. Try `npm ci` again, and then wait until all of it is done and ready for you.")
+		Command(p, "npm ci")
+		Links(p, []string{"https://example.com/a"})
+		Quote(p, "  ", strings.Repeat("word ", 20))
+		Rule(p)
+		p.flush()
+		return out.String()
+	}
+	colored, plain := print(true), print(false)
+	// Without a color, code keeps its `backticks`.
+	if a, b := terminalCodes.ReplaceAllString(colored, ""), terminalCodes.ReplaceAllString(plain, ""); a != strings.ReplaceAll(b, "`", "") {
+		t.Errorf("the layout should be the same:\n%q\n%q", a, b)
+	}
+	if !strings.Contains(terminalCodes.ReplaceAllString(plain, ""), "\n      ") {
+		t.Errorf("a long line should go on below its start: %q", plain)
+	}
+	if color := regexp.MustCompile("\x1b\\[[0-9;]*[34][0-9]").FindString(plain); color != "" || !strings.Contains(plain, "\x1b[1mFix\x1b[0m") {
+		t.Errorf("only bold and faint text is left without colors, got %q in %q", color, plain)
 	}
 }

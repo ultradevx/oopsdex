@@ -4,8 +4,9 @@ files: '*.go'
 match:
   - '\.(Query|QueryRow|Exec|Raw)(Context)?\(\s*((ctx|[\w.]+Context\(\)),\s*)?fmt\.Sprintf\('
   - '\.(Query|QueryRow|Exec|Raw)(Context)?\(([^"`]*,\s*)?("[^"]*"|`[^`]*`)\s*\+\s*[a-zA-Z]'
-  - 'fmt\.Sprintf\(\s*["`]\s*(SELECT|INSERT INTO|UPDATE|DELETE FROM)\s'
-  - '["`]\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*["`]\s*\+\s*[a-zA-Z]'
+  - 'fmt\.Sprintf\(\s*["`]\s*(SELECT\s|INSERT INTO\s|UPDATE\s(?:.*\sSET\b|\s*\S+\s*$)|DELETE FROM\s)'
+  - '"\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^"\\]|\\.|"\s*\+\s*")*"\s*\+\s*[a-zA-Z]'
+  - '`\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s[^`]*`\s*\+\s*[a-zA-Z]'
 except:
   - 'QuoteIdentifier\('
   - '^[^"`]*(?:"[^"]*"|`[^`]*`)(?:\s*\+\s*(?:(?:"[^"]*"|`[^`]*`)|strings\.Join\((?:[\w.]+,\s*" (?:AND|OR) "|\w*(?:[Pp]laceholder|[Ff]ield|[Cc]ol|[Ss]et|[Ww]here|[Cc]ond|[Cc]lause|[Aa]ssign)\w*,\s*"[^"]*")\)|[Pp]laceholders?\((?:[^()]|\([^()]*\))*\)))+\s*(?:[,);]|$)'
@@ -17,6 +18,9 @@ unsafe:
   - '_, err := db.Exec("DELETE FROM users WHERE id = " + id)'
   - 'query := fmt.Sprintf("SELECT * FROM users WHERE id = %s", id)'
   - 'query := "DELETE FROM users WHERE id = " + id'
+  - 'query := fmt.Sprintf("UPDATE users SET name = ''%s''", name)'
+  - 'query := "SELECT * FROM users " + "WHERE id = " + id'
+  - 'query := `SELECT * FROM users WHERE id = ` + id'
 safe:
   - '_, err := db.Exec("UPDATE users SET "+strings.Join(set, ", ")+" WHERE id = ?", args...)'
   - 'query := "SELECT id FROM users WHERE " + strings.Join(where, " AND ") + " ORDER BY id"'
@@ -25,6 +29,8 @@ safe:
   - 'row := db.QueryRowContext(ctx, "SELECT * FROM users WHERE id = $1", id)'
   - '_, err := db.Exec(query, status, fmt.Sprintf("%d days", days))'
   - 'query := `SELECT true FROM users WHERE ` + pq.QuoteIdentifier(field) + ` = $1`'
+  - 'rows, err := db.Query("SELECT * FROM users WHERE name LIKE ?", "%"+name+"%")'
+  - 'message := fmt.Sprintf("UPDATE available: %s", version)'
 links: https://go.dev/doc/database/sql-injection
 ---
 
