@@ -27,6 +27,19 @@ func compare(a, b string) int {
 	return 0
 }
 
+// sameVersion says whether two texts mean one version, like 0.20, v0.20.0 and 0.20.0+build.
+// compare isn't exact enough for this: to it, 1.0.0-foo and 1.0.0-bar are the same.
+func sameVersion(a, b string) bool {
+	x, y := versionParts(a), versionParts(b)
+	for len(x) < len(y) {
+		x = append(x, "0")
+	}
+	for len(y) < len(x) {
+		y = append(y, "0")
+	}
+	return slices.Equal(x, y)
+}
+
 func versionParts(version string) []string {
 	version, _, _ = strings.Cut(strings.ToLower(version), "+")
 	version = earlyNumber.ReplaceAllString(version, "$1-first.$2")

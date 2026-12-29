@@ -1,0 +1,20 @@
+pkgbase = oopsdex-bin
+	pkgdesc = Explains errors and finds possible security problems in your code, offline
+	pkgver = 0.23.0
+	pkgrel = 1
+	url = https://oopsdex.ultradevx.dev
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	provides = oopsdex
+	conflicts = oopsdex
+	options = !strip
+	options = !debug
+	source = oopsdex-0.23.0-LICENSE::https://raw.githubusercontent.com/ultradevx/oopsdex/v0.23.0/LICENSE
+	sha256sums = b4400094633b86bdd94054f9ed9060337005c7c8074c6b970b9bb8208d902229
+	source_x86_64 = oopsdex-0.23.0-x86_64::https://github.com/ultradevx/oopsdex/releases/download/v0.23.0/oopsdex_linux_amd64
+	sha256sums_x86_64 = d5e1bdcdfda617bc26ac9836098abdef34b913f850665584b294eeac5d724baa
+	source_aarch64 = oopsdex-0.23.0-aarch64::https://github.com/ultradevx/oopsdex/releases/download/v0.23.0/oopsdex_linux_arm64
+	sha256sums_aarch64 = 5526f57d997f5b17a0f98d60c55cf2ab74c2147bdb01e00c0e220a1d39264dfc
+
+pkgname = oopsdex-bin
