@@ -43,9 +43,9 @@ jobs:
           node-version: 24 # the same as in bot.yml, so that we notice problems here
       - name: Check the npm packages
         run: node --test scripts/npm/npm.test.js
-      - name: Check how people get a task
+      - name: Check how people get a task, and when it is free again
         if: matrix.os == 'ubuntu-latest'
-        run: node --test scripts/take.test.js
+        run: node --test scripts/take.test.js scripts/quiet.test.js
       # Also here, because one test looks at the commands in every entry of the handbook.
       - name: Check the VS Code extension without VS Code
         run: node --test editors/vscode/test/unit.test.js

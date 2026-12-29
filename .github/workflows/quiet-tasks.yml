@@ -1,0 +1,45 @@
+name: Quiet tasks
+
+# Asks people who took a task whether they still want it, after a week without news. After another
+# week, the task is free again. scripts/quiet.sh has the rules.
+on:
+  schedule:
+    - cron: "23 7 * * *" # in the morning in Europe
+  workflow_dispatch:
+    inputs:
+      try:
+        description: Only show what it would do
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write # to ask, and to take the task back
+  pull-requests: read # who has an open pull request
+
+concurrency: quiet-tasks
+
+jobs:
+  quiet:
+    if: github.repository == 'ultradevx/oopsdex' # not in forks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # So that the question comes from Oopsie. Without its key, it comes from github-actions.
+      - uses: actions/create-github-app-token@v3
+        id: oopsie
+        if: vars.OOPSIE_CLIENT_ID != ''
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.OOPSIE_CLIENT_ID }}
+          private-key: ${{ secrets.OOPSIE_KEY }}
+          permission-issues: write
+          permission-pull-requests: read
+      - run: ./scripts/quiet.sh $MODE
+        env:
+          GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
+          REPO: ${{ github.repository }}
+          MODE: ${{ inputs.try && 'try' || '' }}

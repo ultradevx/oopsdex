@@ -1,4 +1,6 @@
-# Oopsie, our Discord bot
+# Oopsie, our bot
+
+Oopsie helps on Discord and on [GitHub](#on-github). This is what it can do on Discord:
 
 | Command | What it does |
 | --- | --- |
@@ -13,6 +15,34 @@ in `#roles`. Every hour, it starts the update of [our website](../website).
 
 Only the person who asks sees the answer. Oopsie saves nothing, and it answers only from
 the [handbook](../handbook), without AI.
+
+## On GitHub
+
+| When | What Oopsie does |
+| --- | --- |
+| `/take` or `/drop` in a task | Gives the task to the person, or takes it back |
+| A task was quiet for a week | Asks the person how it is going. After another week, the task is free again |
+| A new pull request from outside of the team | Takes a first look: is the task linked, is the Go code formatted, and do the files of the handbook pass our tests |
+
+It never approves or merges anything, and never runs code from a pull request. It runs in GitHub
+Actions and not in the worker below:
+
+| Workflow | Script |
+| --- | --- |
+| [take.yml](../.github/workflows/take.yml) | [take.sh](../scripts/take.sh) |
+| [quiet-tasks.yml](../.github/workflows/quiet-tasks.yml) | [quiet.sh](../scripts/quiet.sh) |
+| [first-look.yml](../.github/workflows/first-look.yml) | [scripts/look](../scripts/look/main.go) |
+
+It works without any setup, but then the comments come from `github-actions`. To give Oopsie its own
+name and picture, once:
+
+1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsie+of+Oopsdex&url=https%3A%2F%2Foopsdex.ultradevx.dev&description=Helps+people+who+contribute+to+Oopsdex&public=false&webhook_active=false&issues=write&pull_requests=write&contents=read).
+   This link fills in the form: the permissions **Issues** and **Pull requests** (read and write) and
+   **Contents** (read), and no webhook.
+2. Copy its **Client ID** into the repository variable `OOPSIE_CLIENT_ID`.
+3. Click **Generate a private key**, and put the text of that file into the repository secret
+   `OOPSIE_KEY`. Then delete the file.
+4. Open **Install App**, and install it only on this repository.
 
 ## The online MCP server
 

@@ -130,13 +130,24 @@ jobs:
         env:
           DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
         run: ./scripts/discord.sh release "$VERSION"
-      # Scoop reads bucket/oopsdex.json from main, which only takes pull requests. The settings of
-      # the repo must allow this: Actions > General > Allow GitHub Actions to create pull requests.
+      # Scoop reads bucket/oopsdex.json from main, which only takes pull requests. If Oopsie opens
+      # it, its checks start by themselves. Without the key of Oopsie (see bot/README.md), the
+      # settings of the repo must allow it: Actions > General > Allow GitHub Actions to create pull
+      # requests.
+      - uses: actions/create-github-app-token@v3
+        id: oopsie
+        if: vars.OOPSIE_CLIENT_ID != ''
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.OOPSIE_CLIENT_ID }}
+          private-key: ${{ secrets.OOPSIE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
       - name: Open a pull request with the new version for Scoop
         id: scoop
         continue-on-error: true # the release is out, even if this fails
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
         run: |
           ./scripts/scoop.sh "$VERSION"
           git switch --create "scoop-$VERSION"
@@ -145,7 +156,7 @@ jobs:
           git commit --message "Give Scoop $VERSION" bucket/oopsdex.json
           git push origin "scoop-$VERSION"
           gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop $VERSION" \
-            --body "Until this is merged, \`scoop update oopsdex\` doesn't find $VERSION. The checks don't start by themselves here: close this pull request and open it again."
+            --body "Until this is merged, \`scoop update oopsdex\` doesn't find $VERSION. If the checks didn't start, close this pull request and open it again."
       # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         continue-on-error: true
