@@ -11,7 +11,7 @@ import (
 )
 
 func TestPack(t *testing.T) {
-	at := time.Date(2026, 12, 29, 10, 0, 0, 0, time.UTC)
+	at := time.Date(2026, 12, 29, 10, 41, 36, 0, time.UTC)
 	make := func(names ...string) string {
 		folder := t.TempDir()
 		for _, name := range names {
@@ -54,6 +54,9 @@ func TestPack(t *testing.T) {
 		}
 		if text, _ := io.ReadAll(in); string(text) != "text of "+f.Name || !f.Modified.Equal(at) || f.Mode() != 0o644 {
 			t.Errorf("%s: %q, %v, %v", f.Name, text, f.Modified, f.Mode())
+		}
+		if len(f.Extra) > 0 {
+			t.Errorf("%s has extra fields, which Open VSX refuses", f.Name)
 		}
 		in.Close()
 	}
