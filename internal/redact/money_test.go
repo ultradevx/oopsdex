@@ -13,6 +13,8 @@ func TestCardsAndIBANs(t *testing.T) {
 		{`{"number":"6011111111111117","exp":"12/30"}`, `{"number":"[card]","exp":"12/30"}`},
 		{"diners=36227206271667 jcb=3566002020360505", "diners=[card] jcb=[card]"},
 		{"mastercard 2223003122003222", "mastercard [card]"},
+		{"card 4242 4242 4242 4242 12/30 123", "card [card] 12/30 123"},
+		{"card 4242-4242-4242-4242-123", "card 4242-4242-4242-4242-123"},
 		// published example IBANs
 		{"pay to DE89370400440532013000 now", "pay to [iban] now"},
 		{"IBAN: GB82 WEST 1234 5698 7654 32", "IBAN: [iban]"},
@@ -27,6 +29,7 @@ func TestCardsAndIBANs(t *testing.T) {
 		{"took 0.4242424242424242 s", "took 0.4242424242424242 s"},
 		{"trace 4242424242424242-9f3a", "trace 4242424242424242-9f3a"},
 		{"mixed 4242 4242-4242 4242", "mixed 4242 4242-4242 4242"},
+		{"== 20261223142922 CreateUsers: migrating ==", "== 20261223142922 CreateUsers: migrating =="},
 		{"zeros 0000000000000000", "zeros 0000000000000000"},
 		{"DE89370400440532013001", "DE89370400440532013001"},
 		{"XX89370400440532013000", "XX89370400440532013000"},
@@ -35,6 +38,16 @@ func TestCardsAndIBANs(t *testing.T) {
 	} {
 		if got := New(checks).Line(tt.in); got != tt.want {
 			t.Errorf("Line(%q)\n got %q\nwant %q", tt.in, got, tt.want)
+		}
+	}
+	// A secret stays hidden as a whole when it only starts like a card number or an IBAN.
+	for _, name := range []string{"access_token=", "password=", "password: ", "api_key="} {
+		for _, start := range []string{"4242424242424242", "DE89370400440532013000"} {
+			for _, rest := range []string{"|9f8e7d6c5b4a", "!abc"} {
+				if got, want := New(checks).Line(name+start+rest+" ok"), name+"[hidden] ok"; got != want {
+					t.Errorf("Line(%q) = %q, want %q", name+start+rest+" ok", got, want)
+				}
+			}
 		}
 	}
 	r := New(checks)
