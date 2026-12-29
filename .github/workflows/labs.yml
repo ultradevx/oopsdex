@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -45,6 +45,17 @@ jobs:
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y postgresql
+      - name: Install the newest nginx
+        if: matrix.lab == 'nginx'
+        run: |
+          curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --dearmor | sudo tee /usr/share/keyrings/nginx.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/nginx.gpg] https://nginx.org/packages/mainline/ubuntu $(lsb_release -cs) nginx" |
+            sudo tee /etc/apt/sources.list.d/nginx.list
+          # Ubuntu has an older one.
+          printf 'Package: nginx\nPin: origin nginx.org\nPin-Priority: 900\n' | sudo tee /etc/apt/preferences.d/nginx
+          sudo apt-get update
+          sudo apt-get install -y nginx
+          sudo systemctl stop nginx
       - name: Prove the handbook
         run: labs/run.sh --save ${{ matrix.lab }}
       - name: Keep the evidence
