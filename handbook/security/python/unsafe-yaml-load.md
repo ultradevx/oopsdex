@@ -17,16 +17,22 @@ safe:
   - 'config = yaml.load(file, Loader=CSafeLoader)'
   - 'from yaml import Loader'
 fix:
-  title: Load only plain data
-  replace: '(\bLoader\s*=\s*yaml\.C?)(Unsafe)?Loader\b'
-  with: '${1}SafeLoader'
-  fixed:
-    - unsafe: 'config = yaml.load(file, Loader=yaml.Loader)'
-      fixed: 'config = yaml.load(file, Loader=yaml.SafeLoader)'
-    - unsafe: 'config = yaml.load(file, Loader=yaml.UnsafeLoader)'
-      fixed: 'config = yaml.load(file, Loader=yaml.SafeLoader)'
-    - unsafe: 'for item in yaml.load_all(file, Loader=yaml.CLoader):'
-      fixed: 'for item in yaml.load_all(file, Loader=yaml.CSafeLoader):'
+  - title: Load only plain data
+    replace: '(\bLoader\s*=\s*yaml\.C?)(Unsafe)?Loader\b'
+    with: '${1}SafeLoader'
+    fixed:
+      - unsafe: 'config = yaml.load(file, Loader=yaml.Loader)'
+        fixed: 'config = yaml.load(file, Loader=yaml.SafeLoader)'
+      - unsafe: 'config = yaml.load(file, Loader=yaml.UnsafeLoader)'
+        fixed: 'config = yaml.load(file, Loader=yaml.SafeLoader)'
+      - unsafe: 'for item in yaml.load_all(file, Loader=yaml.CLoader):'
+        fixed: 'for item in yaml.load_all(file, Loader=yaml.CSafeLoader):'
+  - title: Use the safe function
+    replace: '\byaml\.unsafe_load(_all)?\('
+    with: 'yaml.safe_load${1}('
+    fixed:
+      - unsafe: 'config = yaml.unsafe_load(file)'
+        fixed: 'config = yaml.safe_load(file)'
 links: https://pyyaml.org/wiki/PyYAMLDocumentation
 ---
 
