@@ -34,6 +34,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
@@ -45,6 +46,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
+| `internal/lsp/` | A small language server, so that editors can show the security checks with `oopsdex lsp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
@@ -55,6 +57,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
 | `packaging/homebrew/` | The formula for Homebrew. `release.yml` sends it with each new version to `ultradevx/homebrew-oopsdex` |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
+| `scripts/winget.sh` | Writes the files for winget on Windows, see [How a new version gets into winget](#how-a-new-version-gets-into-winget) |
 | `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, what Oopsie does on [GitHub](../bot/README.md#on-github), and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
@@ -70,6 +73,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ packages  → project
            ├→ versions  → project
            ├→ mcp
+           ├→ lsp
            ├→ news
            ├→ outage    → project
            └→ update
@@ -173,7 +177,8 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 
 - They read every text file, also comments.
 - `gitignore.go` in `internal/project` knows which files Git ignores. Those stay on this
-  computer, so a password in them is fine. Its test asks Git about the same files.
+  computer, so a password in them is fine. Its test asks Git about the same files. If such a file is
+  in Git already, `.gitignore` does nothing for it, so `Tracked` in `git.go` asks Git.
 - A secret never leaves `internal/check`. `hideSecrets` cleans each line before it goes into
   the report, so the terminal, the dashboard and `--json` can't show one by mistake.
 
@@ -201,6 +206,22 @@ include. `.github/workflows/gitlab.yml` runs its script in the same container as
 `ci/check.sh` does it for Azure Pipelines and Bitbucket. `ci/azure.yml` and the step in
 `docs/azure-and-bitbucket.md` download and start it. Azure runs every `##vso[` in a log as a command,
 wherever it is in the line, so the script never prints one from the name of a file.
+
+## How `oopsdex lsp` works
+
+An editor starts `oopsdex lsp` and sends it the text of every open file, also what isn't saved
+yet. `internal/lsp` speaks the [protocol](https://microsoft.github.io/language-server-protocol/)
+and knows nothing about the checks. `internal/cli/lsp.go` connects both.
+
+- **It checks a file when it opens, and 0.3 seconds after the last change.** So it does nothing
+  while somebody types.
+- **It reads the same files as `oopsdex check`.** Tests, installed packages and passwords in files
+  that Git ignores aren't reported.
+- **A change must be safe.** `project.AddIgnore` only offers the comment where it surely is one,
+  and not in the middle of a long text or on a page. Otherwise it offers nothing.
+
+`.github/workflows/lsp.yml` tries it in Neovim, Helix and Emacs, with the settings from
+[docs/editors.md](editors.md).
 
 ## How `oopsdex mcp` works
 
@@ -433,6 +454,22 @@ pull request that has nothing to do with it.
 
 A framework is called **supported** once its lab passes. New entries don't need a case,
 but they stay marked as "not tested yet" until they have one.
+
+## How a new version gets into winget
+
+winget reads its programs from [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), and
+Microsoft checks every new version there. So this part needs a person, after each release:
+
+1. Start [winget.yml](https://github.com/ultradevx/oopsdex/actions/workflows/winget.yml). It installs
+   the newest release with winget, and shows three links at the end.
+2. Delete your old copy of winget-pkgs, or its branch `patch-1`. The links need that name.
+3. Open the first link, and press "Propose new file". Go back without opening the pull request.
+4. Open the other two links, and press "Commit changes" for the branch `patch-1`.
+5. Open the pull request from `patch-1`, with the title `New package: ultradevx.oopsdex version 0.24.0`
+   the first time, and later `Update: ultradevx.oopsdex to 0.25.0`. The first time, Microsoft asks in
+   a comment if you accept its agreement.
+
+On a computer with Windows, `wingetcreate update ultradevx.oopsdex` does the same for later versions.
 
 ## How similar errors are found
 
