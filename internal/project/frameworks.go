@@ -2,7 +2,6 @@ package project
 
 import (
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 )
@@ -68,8 +67,8 @@ func Frameworks(root string, exclude Exclude) ([]string, error) {
 				continue
 			}
 			if f.text != nil && data == nil {
-				if data, err = os.ReadFile(file); err != nil {
-					return nil
+				if data, err = ReadFile(file, MaxFile); err != nil {
+					data = []byte{} // its name still says something
 				}
 			}
 			if f.text == nil || f.text.Match(data) {

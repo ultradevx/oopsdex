@@ -142,7 +142,7 @@ type App struct {
 func (a App) Run(args []string) int {
 	stdin, stdout, stderr := a.Stdin, a.Stdout, a.Stderr
 	fail := func(err error) int {
-		fmt.Fprintln(stderr, "Error:", err)
+		fmt.Fprintln(stderr, "Error:", printableError(err))
 		return exitFailure
 	}
 	if len(args) == 0 {
@@ -286,13 +286,10 @@ func (a App) Run(args []string) int {
 			return fail(err)
 		}
 		if len(found) == 0 {
-			fmt.Fprintln(stdout, "No known services detected in", folder)
+			fmt.Fprintln(stdout, "No known services detected in", printable(folder))
 			return exitOK
 		}
-		fmt.Fprintf(stdout, "Detected %s in %s:\n", plural(len(found), "service"), folder)
-		for _, d := range found {
-			fmt.Fprintf(stdout, "  - %-20s (%s)\n", d.Service.Name, d.Reason)
-		}
+		printDetected(stdout, folder, found)
 		fmt.Fprintln(stdout, "\nStatus:")
 		if outage.Print(stdout, outage.Check(found)) {
 			return exitProblem // lets scripts and CI notice a real outage
@@ -313,6 +310,13 @@ func (a App) Run(args []string) int {
 
 	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
 	return exitFailure
+}
+
+func printDetected(w io.Writer, folder string, found []outage.Detection) {
+	fmt.Fprintf(w, "Detected %s in %s:\n", plural(len(found), "service"), printable(folder))
+	for _, d := range found {
+		fmt.Fprintf(w, "  - %-20s (%s)\n", d.Service.Name, printable(d.Reason))
+	}
 }
 
 func runExplain(args []string, entries []handbook.Entry, ageHint string, copied func() (string, error), stdin io.Reader, stdout, stderr io.Writer) (int, error) {
@@ -406,7 +410,7 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	case info.IsDir():
 		return 0, isFolder(file)
 	default:
-		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", file)
+		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", printable(file))
 	}
 
 	if wait == nil {

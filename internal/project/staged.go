@@ -110,7 +110,7 @@ func (s Staged) ReadCode(exclude Exclude, reads func(name string) bool, line fun
 		if err != nil {
 			return code, fmt.Errorf("git cat-file printed something unknown: %q", first)
 		}
-		if size > maxFile {
+		if size > MaxFile {
 			if _, err := io.CopyN(io.Discard, answers, size+1); err != nil {
 				return code, err
 			}

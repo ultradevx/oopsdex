@@ -65,9 +65,9 @@ jobs:
         env:
           COMMENT: true
           FAIL: false
-          GITHUB_EVENT_PATH: try/event.json
         run: |
           echo '{"pull_request": {"number": 7}}' > try/event.json
+          export GITHUB_EVENT_PATH=try/event.json # "env:" can't change what GitHub sets
           # A stand-in for gh: "someone" wrote a comment with our mark, which must stay as it is.
           gh() {
             local a body=

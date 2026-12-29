@@ -1,7 +1,10 @@
 // Run in the main folder:
 //   go run ./bot > bot/handbook.json && node --test bot/bot.test.js
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
@@ -184,14 +187,40 @@ test("follows Discord's rules for commands and forms", async () => {
   }
 });
 
+// Everybody can open an issue with the label, for example to advertise something. There are
+// many of them here, because both pick a task by chance.
+const strangers = Array.from({ length: 98 }, (_, i) => (
+  { number: 100 + i, title: "Add service: Cheap coins", html_url: "https://example.com/3", author_association: ["NONE", "CONTRIBUTOR"][i % 2] }));
+
 test("answers contribute even without GitHub", async (t) => {
   t.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
   assert.match((await command("contribute")).data.content, /all open beginner tasks/);
   globalThis.fetch.mock.mockImplementation(async () => Response.json([
-    { title: "A pull request", html_url: "https://example.com/1", pull_request: {} },
-    { title: "Add error: E0382", html_url: "https://example.com/2" },
+    { title: "A pull request", html_url: "https://example.com/1", author_association: "OWNER", pull_request: {} },
+    { title: "Add error: E0382", html_url: "https://example.com/2", author_association: "MEMBER" },
+    ...strangers,
   ]));
   assert.match((await command("contribute")).data.content, /E0382/);
+});
+
+test("the task of the week is one of the team", (t) => {
+  if (spawnSync("bash", ["-c", "command -v jq shuf"]).status !== 0) {
+    return t.skip("needs bash, jq and shuf");
+  }
+  const folder = mkdtempSync(join(tmpdir(), "oopsdex-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  // gh api <address> --jq <filter>, with our own issues
+  writeFileSync(join(folder, "gh"), `#!/usr/bin/env bash\nexec jq -r "$4" "${folder}/issues.json"\n`);
+  chmodSync(join(folder, "gh"), 0o755);
+  const post = (issues) => {
+    writeFileSync(join(folder, "issues.json"), JSON.stringify(issues));
+    const { stdout, stderr } = spawnSync("bash", [new URL("../scripts/discord.sh", import.meta.url).pathname, "task"],
+      { encoding: "utf8", env: { ...process.env, PATH: folder + delimiter + process.env.PATH, DRY_RUN: "1" } });
+    assert.equal(stderr, "");
+    return stdout;
+  };
+  assert.match(post([...strangers, { number: 7, title: "Add error: E0382", author_association: "OWNER" }]), /E0382.*issues\/7\)/);
+  assert.match(post(strangers), /There is no open beginner task/);
 });
 
 test("only answers Discord", async () => {
