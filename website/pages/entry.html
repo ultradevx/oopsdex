@@ -21,6 +21,9 @@
 {{else}}<p>We haven't tested this one on a real app yet.</p>
 {{end}}{{with .Author}}<p class="by"><img src="{{$.Root}}{{.Picture}}" alt="" width="40" height="40"><span>Added by <a href="https://github.com/{{.Name}}">{{.Name}}</a></span></p>
 {{end}}{{if .IsCheck}}<p><a href="{{$.Root}}check/">Look for this in your project</a>, here in the browser. Or <a href="{{$.Root}}install/">install Oopsdex</a> and run <code>oopsdex check</code>.</p>
+{{end}}{{with .Examples}}<h2>Try it</h2>
+<p>A small real file with this problem. Open it in VS Code with <a href="{{$.Root}}install/#vscode">our extension</a>, and see how Oopsdex finds the line:</p>
+<ul class="links">{{range .}}<li><a href="https://github.com/ultradevx/oopsdex/blob/main/examples/security/{{.}}">{{$.Entry.ExampleName .}}</a></li>{{end}}</ul>
 {{end}}{{if .Links}}<h2>Read more</h2>
 <ul class="links">{{range .Links}}<li><a href="{{.}}">{{short .}}</a></li>{{end}}</ul>
 {{end}}<p>Something wrong or missing? <a href="https://github.com/ultradevx/oopsdex/edit/main/handbook/{{.Path}}.md">Improve this page</a></p>

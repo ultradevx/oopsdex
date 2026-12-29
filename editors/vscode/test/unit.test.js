@@ -401,12 +401,19 @@ test("reads the update command, and only one that Oopsdex makes", () => {
   for (const cmd of [
     "go install github.com/ultradevx/oopsdex@v0.22.0",
     `curl.exe -fL -o "C:\\Program Files\\Oopsdex\\oopsdex.exe" ${latest}oopsdex_windows_amd64.exe`,
-    `curl -fL -o /tmp/oopsdex ${latest}oopsdex_linux_amd64 && sudo install /tmp/oopsdex /usr/local/bin/oopsdex`,
-    `curl -fL -o /tmp/oopsdex ${latest}oopsdex_darwin_arm64 && sudo install /tmp/oopsdex '/Users/me/it'\\''s here/oopsdex'`,
+    `tmp=$(mktemp) && curl -fL -o "$tmp" ${latest}oopsdex_linux_amd64 && sudo install "$tmp" /usr/local/bin/oopsdex && rm "$tmp"`,
+    `tmp=$(mktemp) && curl -fL -o "$tmp" ${latest}oopsdex_darwin_arm64 && sudo install "$tmp" '/Users/me/it'\\''s here/oopsdex' && rm "$tmp"`,
   ]) {
     assert.equal(o.updateCommand(says(cmd)), cmd);
     assert.equal(o.updateCommand(says(cmd).replaceAll("\n", "\r\n")), cmd);
     assert.equal(o.updateCommand(says(cmd + "; whoami")), "");
+  }
+  // An older copy says it with a fixed name in /tmp, which isn't safe.
+  for (const place of ["/usr/local/bin/oopsdex", `'/Users/me/it'\\''s here/oopsdex'`]) {
+    const old = `curl -fL -o /tmp/oopsdex ${latest}oopsdex_linux_amd64 && sudo install /tmp/oopsdex ${place}`;
+    assert.equal(o.updateCommand(says(old)),
+      `tmp=$(mktemp) && curl -fL -o "$tmp" ${latest}oopsdex_linux_amd64 && sudo install "$tmp" ${place} && rm "$tmp"`);
+    assert.equal(o.updateCommand(says(old + "; whoami")), "");
   }
   assert.equal(o.updateCommand(says(`curl.exe -fL -o "C:\\oopsdex.exe" https://example.com/oopsdex_windows_amd64.exe`)), "");
   assert.equal(o.updateCommand("You have v0.22.0. It is the newest version.\n"), "");

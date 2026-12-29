@@ -1118,12 +1118,21 @@ function tooOld(version) {
 function updateCommand(stdout) {
   const m = /^To update, run:\r?\n {2}(.+?)\r?$/m.exec(String(stdout));
   const file = String.raw`https://github\.com/ultradevx/oopsdex/releases/latest/download/oopsdex_[a-z0-9_]+`;
+  const place = String.raw`([A-Za-z0-9/._-]+|'([^']|'\\'')+')`;
   const known = [
     /^go install github\.com\/ultradevx\/oopsdex@v\d+\.\d+\.\d+$/,
     new RegExp(`^curl\\.exe -fL -o "[^"]+" ${file}\\.exe$`),
-    new RegExp(`^curl -fL -o /tmp/oopsdex ${file} && sudo install /tmp/oopsdex ([A-Za-z0-9/._-]+|'([^']|'\\\\'')+')$`),
+    new RegExp(`^tmp=\\$\\(mktemp\\) && curl -fL -o "\\$tmp" ${file} && sudo install "\\$tmp" ${place} && rm "\\$tmp"$`),
   ];
-  return m && known.some((re) => re.test(m[1])) ? m[1] : "";
+  if (!m) {
+    return "";
+  }
+  // Older copies use a fixed name, which another user of the computer could take first.
+  const old = new RegExp(`^curl -fL -o /tmp/oopsdex (${file}) && sudo install /tmp/oopsdex ${place}$`).exec(m[1]);
+  if (old) {
+    return `tmp=$(mktemp) && curl -fL -o "$tmp" ${old[1]} && sudo install "$tmp" ${old[2]} && rm "$tmp"`;
+  }
+  return known.some((re) => re.test(m[1])) ? m[1] : "";
 }
 
 module.exports = {
