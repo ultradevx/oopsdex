@@ -69,6 +69,7 @@ type Report struct {
 	Staged       int       // files in the next commit, also those that weren't read. Only from Staged
 	Findings     []Finding // in the order of the handbook
 	Unclear      []Unclear // YAML files whose settings couldn't be checked
+	Broken       []Broken  // plugins with an error
 }
 
 // Unclear is a YAML file that Oopsdex can't read.

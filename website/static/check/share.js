@@ -2,11 +2,12 @@
 // Then it explains the errors in it, with the search of the start page. Nothing leaves the
 // browser: the policy of the page blocks every other website.
 import { explain, prepare } from "../search.js";
+import { t } from "../texts.js";
 
 const $ = (id) => document.getElementById(id);
 const [form, log, status, pick, out, summary, more, result] =
   [$("clean"), $("log"), $("status"), $("pick"), $("out"), $("summary"), $("more"), $("cleaned")];
-const STAY = "Stays in your browser. Nothing is sent.";
+const STAY = t("Stays in your browser. Nothing is sent.");
 const SHOWN = 2000; // lines; a longer result is complete in Copy and Download
 const BIGGEST = 200 * 1024 * 1024;
 
@@ -30,7 +31,7 @@ const ready = new Promise((resolve, reject) => {
   });
 });
 function stop() {
-  const error = new Error("It stopped. Load this page again, or try another browser.");
+  const error = new Error(t("It stopped. Load this page again, or try another browser."));
   notReady(error);
   for (const { reject } of waiting.values()) reject(error);
   waiting.clear();
@@ -52,28 +53,29 @@ const load = () => (loading ??= ask("load").catch((error) => { loading = undefin
 log.addEventListener("focus", () => load().catch(() => {}), { once: true });
 
 let safe = "";
+let file = ""; // its name, like "laravel-safe.log"
 let busy = false;
 async function hide(source) {
   if (busy) return;
   if (source.file?.size > BIGGEST) {
-    status.textContent = "This file is too big for the browser. Use the program: oopsdex redact app.log";
+    status.textContent = t("This file is too big for the browser. Use the program: oopsdex redact app.log");
     return;
   }
   if (!source.file && !source.text.trim()) {
-    status.textContent = "Paste a log first, or open a file.";
+    status.textContent = t("Paste a log first, or open a file.");
     log.focus();
     return;
   }
   busy = true;
   form.setAttribute("aria-busy", "true");
-  status.textContent = "Hiding the secrets…";
+  status.textContent = t("Hiding the secrets…");
   try {
     await load();
     const answer = await ask("redact", source);
     show(answer, source.file?.name);
     status.textContent = STAY;
   } catch (error) {
-    status.textContent = error.message || "It stopped. Try again.";
+    status.textContent = error.message || t("It stopped. Try again.");
   } finally {
     busy = false;
     form.removeAttribute("aria-busy");
@@ -90,7 +92,7 @@ function show({ text, summary: said }, name) {
   if (lines.at(-1) === "") lines.pop();
   const shown = lines.slice(0, SHOWN).join("\n");
   more.textContent = lines.length > SHOWN
-    ? `This shows the first ${SHOWN.toLocaleString("en")} of ${lines.length.toLocaleString("en")} lines. Copy and Download have all of them.`
+    ? t("This shows the first {1} of {2} lines. Copy and Download have all of them.", SHOWN.toLocaleString("en"), lines.length.toLocaleString("en"))
     : "";
   // Text from the log is always text here, never HTML.
   const parts = [];
@@ -101,7 +103,8 @@ function show({ text, summary: said }, name) {
   }
   parts.push(shown.slice(at));
   result.replaceChildren(...parts);
-  $("save").textContent = `Download ${safeName(name)}`;
+  file = safeName(name);
+  $("save").textContent = t("Download {1}", file);
   explainErrors(text);
   out.hidden = false;
   out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -138,9 +141,9 @@ async function explainErrors(text) {
   if (text !== safe) return; // another log came meanwhile
   const found = explain(text, errors).findings;
   if (!found.length) return;
-  $("fixes-title").textContent = found.length === 1 ? "The error in this log, and how to fix it" : `${found.length} errors in this log, and how to fix them`;
+  $("fixes-title").textContent = found.length === 1 ? t("The error in this log, and how to fix it") : t("{1} errors in this log, and how to fix them", found.length);
   fixes.querySelector("ul").replaceChildren(...found.map(({ entry, line }) => {
-    const link = Object.assign(document.createElement("a"), { href: new URL(`../${entry.id}/`, location.href).href, textContent: entry.title });
+    const link = Object.assign(document.createElement("a"), { href: new URL(`../${entry.id}/`, import.meta.url).href, lang: "en", dir: "ltr", textContent: entry.title });
     link.append(Object.assign(document.createElement("code"), { textContent: line }));
     const item = document.createElement("li");
     item.append(link);
@@ -181,16 +184,16 @@ $("copy").addEventListener("click", async () => {
   const button = $("copy");
   try {
     await navigator.clipboard.writeText(safe);
-    button.textContent = "Copied";
+    button.textContent = t("Copied");
   } catch {
-    button.textContent = "Copy didn't work";
+    button.textContent = t("Copy didn't work");
   }
-  setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  setTimeout(() => { button.textContent = t("Copy"); }, 2000);
 });
 $("save").addEventListener("click", () => {
   const link = Object.assign(document.createElement("a"), {
     href: URL.createObjectURL(new Blob([safe], { type: "text/plain" })),
-    download: $("save").textContent.replace(/^Download /, ""),
+    download: file,
   });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);

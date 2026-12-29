@@ -1,0 +1,18 @@
+[package]
+name = "oopsdex-zed"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+sha2 = "0.11"
+zed_extension_api = "0.7"
+
+# Zed loads it at every start, so it should be small.
+[profile.release]
+opt-level = "s"
+lto = true

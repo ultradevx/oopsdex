@@ -10,6 +10,7 @@ They are made to have problems, so don't copy them into a real project.
 | [`errors/`](errors) | Logs with real errors from Laravel, Node.js, Python, Docker, Git, Go, Rust and PostgreSQL | `oopsdex explain examples/errors/laravel.log` |
 | [`redact/`](redact) | A log with email addresses, IP addresses, a password and keys | `oopsdex redact examples/redact/app.log` |
 | [`addresses/`](addresses) | A small app that talks to other services, one of them without encryption | `oopsdex watch examples/addresses` |
+| [`plugins/`](plugins/empty-catch/main.go) | A security check as a program in Go, for `oopsdex check --plugin` | [How to build it](../CONTRIBUTING.md#writing-a-plugin-with-a-check) |
 | [`project/`](project) | A small Laravel shop with a few problems at once | `oopsdex doctor examples/project`, or `oopsdex dashboard examples/project` |
 
 ## Errors

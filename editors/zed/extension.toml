@@ -1,0 +1,59 @@
+id = "oopsdex-lsp"
+name = "Oopsdex"
+description = "Shows possible security problems in your code while you write, with the risk and the fix."
+version = "0.1.0"
+schema_version = 1
+authors = ["The Oopsdex contributors"]
+repository = "https://github.com/ultradevx/oopsdex"
+
+# Zed only starts a language server for the languages in this list. These are the ones that the
+# checks read, and some more for the checks that look for passwords and keys in every file. A
+# test compares it with the handbook.
+[language_servers.oopsdex-lsp]
+name = "Oopsdex"
+languages = [
+  "Blade",
+  "CSharp",
+  "Dart",
+  "Dockerfile",
+  "Env",
+  "env",
+  "ERB",
+  "Firebase Rules",
+  "Go",
+  "HTML",
+  "ini",
+  "Java",
+  "JavaScript",
+  "JSON",
+  "JSONC",
+  "Kotlin",
+  "PHP",
+  "PowerShell",
+  "Python",
+  "Ruby",
+  "Rust",
+  "Shell Script",
+  "SQL",
+  "Svelte",
+  "Swift",
+  "Terraform",
+  "TOML",
+  "TSX",
+  "TypeScript",
+  "Vue",
+  "Vue.js",
+  "XML",
+  "YAML",
+]
+
+# It asks an installed Oopsdex for its version. An old one has no language server.
+[[capabilities]]
+kind = "process:exec"
+command = "oopsdex"
+args = ["version"]
+
+[[capabilities]]
+kind = "download_file"
+host = "github.com"
+path = ["ultradevx", "oopsdex", "releases", "download", "**"]
