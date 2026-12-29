@@ -1,8 +1,8 @@
 name: First look
 
-# Oopsie takes a first look at a pull request from somebody outside of the team, and writes one
-# friendly comment: is the task linked, is the code formatted, and do the files of the handbook
-# pass our tests. It updates this comment later. One of us still reviews and merges everything.
+# Oopsie takes a first look at each pull request, also of the team, and writes one friendly comment:
+# is the task linked, is the code formatted, and do the files of the handbook pass our tests. It
+# updates this comment later. One of us still reviews and merges everything.
 #
 # pull_request_target also starts for a first pull request, which otherwise waits until we allow
 # it. It may use our secrets, so nothing here runs code from the pull request: scripts/look only
@@ -25,12 +25,12 @@ concurrency:
 
 jobs:
   look:
-    # Not in forks, not for drafts, not for other bots, and not for the team.
+    # Not in forks, not for drafts, not for other bots, and not for the owner.
     if: >-
       github.repository == 'ultradevx/oopsdex' && (github.event_name == 'workflow_dispatch'
       || !github.event.pull_request.draft
       && github.event.pull_request.user.type == 'User'
-      && !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association))
+      && github.event.pull_request.author_association != 'OWNER')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
