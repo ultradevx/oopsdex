@@ -178,7 +178,8 @@ The [Oopsdex plugin](editors/neovim) explains the error under the cursor or in t
 ## In other editors
 
 `oopsdex lsp` is a language server: it shows possible security problems while you write, in every
-editor that knows LSP. **[Add it to Neovim, Helix or Emacs](docs/editors.md).**
+editor that knows LSP. **[Add it to Neovim, Helix or Emacs](docs/editors.md).** For Zed, there is an
+[extension](editors/zed).
 
 ## In your browser
 
@@ -217,7 +218,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 These are planned, and open for you to build:
 
-- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669) and [Zed](https://github.com/ultradevx/oopsdex/issues/1078)
+- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669)
 - Easier to install on Windows, with [winget](https://github.com/ultradevx/oopsdex/issues/663)
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
