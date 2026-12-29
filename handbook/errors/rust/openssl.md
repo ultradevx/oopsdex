@@ -17,8 +17,8 @@ files to build with it aren't on your computer. The program `openssl` alone isn'
    - Fedora: `sudo dnf install openssl-devel pkgconf`
    - Alpine: `apk add openssl-dev pkgconf musl-dev`
    - Mac: `brew install openssl@3 pkgconf`
-   Then run `cargo build` again.
-2. Or do without OpenSSL. See which library wants it:
+2. Run `cargo build` again.
+3. Or do without OpenSSL. See which library wants it:
    `cargo tree -i openssl-sys`
    Many can use `rustls` instead, which is written in Rust. `reqwest` does this by itself
    since version 0.13. For version 0.12, write in `Cargo.toml`:
@@ -26,6 +26,6 @@ files to build with it aren't on your computer. The program `openssl` alone isn'
    reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
    ```
    This is also the easiest way on Windows, and when you build for another system.
-3. In Docker, install the files in the image that builds. The small image that runs the
+4. In Docker, install the files in the image that builds. The small image that runs the
    program needs `libssl3`.
-4. If OpenSSL is in an unusual place, set `OPENSSL_DIR` to its folder.
+5. If OpenSSL is in an unusual place, set `OPENSSL_DIR` to its folder.

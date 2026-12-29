@@ -28,5 +28,5 @@ or it's for another format.
 4. Look at the format in the message. If it's `:json`, somebody asked for JSON. Answer
    with it: `render json: @post`
 5. If the form had a mistake, show it again with its real name:
-   `render :new, status: :unprocessable_content`
+   `render :new, status: 422`
    For a partial, the file starts with `_`, but the name in `render` doesn't.

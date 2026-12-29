@@ -18,8 +18,8 @@ class with the command isn't there.
 ## Fix
 1. Look at the names below the message, if there are any. Yours is probably one of them.
    All commands: `php artisan list`
-2. If the command comes from a package, install it. `php artisan sanctum:install` for
-   example needs `laravel/sanctum`. After `git pull`, run `composer install`
+2. If the command comes from a package, install it. `php artisan passport:install` for
+   example needs `laravel/passport`. After `git pull`, run `composer install`
 3. A package in `require-dev` isn't on the server when you install with `--no-dev`.
 4. If it's your own command, its class must be in `app/Console/Commands`, and the name in
    `$signature` counts, not the name of the file.

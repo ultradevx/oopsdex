@@ -2,7 +2,7 @@
 title: Ansible can't read your YAML file
 match:
   - 'Syntax Error while loading YAML'
-  - 'YAML parsing failed: '
+  - '\[ERROR\]: YAML parsing failed: '
 example:
   - 'ERROR! Syntax Error while loading YAML.'
   - '[ERROR]: YAML parsing failed: Tabs are usually invalid in YAML.'

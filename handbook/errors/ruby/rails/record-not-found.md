@@ -1,6 +1,6 @@
 ---
 title: Rails didn't find this row in the database
-match: 'Couldn''t find [\w:]+ with'
+match: 'Couldn''t find [\w:]+ with(?:out an ID| ''| \[| an out of range value)'
 example:
   - 'ActiveRecord::RecordNotFound (Couldn''t find Post with ''id''=5):'
   - 'ActiveRecord::RecordNotFound (Couldn''t find Post without an ID):'

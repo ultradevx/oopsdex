@@ -14,11 +14,11 @@ Your code is fine. But at the end, the linker wants the library in the message, 
 is no file for it. `-lssl` means a file with the name `libssl.so` or `libssl.a`.
 
 ## Fix
-1. Install the package for programmers. On Ubuntu and Debian, its name ends with `-dev`:
+1. Install the package for programmers. On Ubuntu and Debian, its name ends with `-dev`,
+   and on Fedora with `-devel`:
    - `-lssl` and `-lcrypto`: `sudo apt install libssl-dev`
    - `-lcurl`: `sudo apt install libcurl4-openssl-dev`
    - `-lz`: `sudo apt install zlib1g-dev`
-   On Fedora, the names end with `-devel`.
 2. Don't know the name? Search for the file:
    `sudo apt install apt-file && sudo apt-file update && apt-file search libssl.so`
 3. The program alone isn't enough. Only the `-dev` package has the file `libssl.so`. The
