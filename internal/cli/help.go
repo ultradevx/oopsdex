@@ -33,7 +33,7 @@ More
   oopsdex                      the start screen: paste an error, or choose from a menu
   oopsdex status               are GitHub, npm and other services down right now?
   oopsdex mcp                  let AI tools use the handbook
-  oopsdex update               is there a newer version?
+  oopsdex update               is there a newer version? With --install, it installs it
 
 The options of a command, like check: oopsdex check --help
 Everything on one page: oopsdex help --all

@@ -48,6 +48,7 @@ oopsdex show missing-app-key                 # one entry
 oopsdex show missing-app-key --open          # the same, and open its page in the browser
 
 oopsdex update                               # is there a newer version? (needs internet)
+oopsdex update --install                     # install it
 ```
 
 A big old project can have many possible problems on the first day. `--since main` shows only those on lines that are new or changed since your branch left `main`, also in files that you haven't committed. In CI, the branch and its history must be there: fetch with `fetch-depth: 0`. Changes inside of submodules are left out.

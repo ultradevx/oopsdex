@@ -98,7 +98,8 @@ go install github.com/ultradevx/oopsdex@latest
 ```
 
 **To update,** run `oopsdex update`. It asks GitHub for the newest version and shows the
-command for your computer.
+command for your computer. If you downloaded Oopsdex from GitHub, `oopsdex update --install` does
+it for you: it checks the download with `checksums.txt` before it replaces anything.
 
 ## Use
 
