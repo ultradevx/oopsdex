@@ -62,6 +62,8 @@ func TestCommand(t *testing.T) {
 			"sudo dnf install https://github.com/ultradevx/oopsdex/releases/download/v0.6.0/oopsdex-0.6.0-1.x86_64.rpm"},
 		{"Nix", Program{Release: true, System: "linux", Processor: "amd64", Path: "/nix/store/2v84wigkyg08h7lhgfh53nnjz9a71jsa-oopsdex-nix-20261229-48ead7e/bin/oopsdex"},
 			"nix profile upgrade oopsdex"},
+		{"Homebrew", Program{Release: true, System: "darwin", Processor: "arm64", Path: "/opt/homebrew/Cellar/oopsdex/0.24.0/bin/oopsdex"},
+			"brew upgrade oopsdex"},
 		{"Scoop", Program{Release: true, System: "windows", Processor: "arm64", Path: `C:\Users\Ana\scoop\apps\oopsdex\0.23.0\oopsdex.exe`},
 			"scoop update oopsdex"},
 		{"Scoop for everybody", Program{Release: true, System: "windows", Processor: "amd64", Path: `D:\Tools\apps\oopsdex\current\oopsdex.exe`},

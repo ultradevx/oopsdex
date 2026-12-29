@@ -94,6 +94,9 @@ func (p Program) Command(newest string) string {
 	case strings.Contains(folders, "/node_modules/"):
 		return "npm install -g oopsdex@latest"
 	}
+	if strings.Contains(folders, "/Cellar/oopsdex/") {
+		return "brew upgrade oopsdex"
+	}
 	if p.System == "linux" && p.Path == "/oopsdex" { // see Dockerfile
 		return "docker pull ghcr.io/ultradevx/oopsdex"
 	}

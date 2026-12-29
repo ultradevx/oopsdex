@@ -157,6 +157,19 @@ jobs:
           git push origin "scoop-$VERSION"
           gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop $VERSION" \
             --body "Until this is merged, \`scoop update oopsdex\` doesn't find $VERSION. If the checks didn't start, close this pull request and open it again."
+      # The formula is in ultradevx/homebrew-oopsdex. That repo has a deploy key that can write, and
+      # the private part of it is the secret.
+      - name: Give Homebrew the new version
+        id: homebrew
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          HOMEBREW_DEPLOY_KEY: ${{ secrets.HOMEBREW_DEPLOY_KEY }}
+        run: |
+          if [ -z "$HOMEBREW_DEPLOY_KEY" ]; then
+            echo "There is no secret HOMEBREW_DEPLOY_KEY, so Homebrew doesn't get the new version."
+            exit 0
+          fi
+          ./scripts/homebrew.sh "$VERSION" --push
       # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         continue-on-error: true
