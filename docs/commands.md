@@ -80,9 +80,13 @@ $ oopsdex explain storage/logs/laravel.log
 
 - **Works with any failure output:** error logs, build logs, CI logs, test
   output, or an error you paste in.
+- **Finds errors in JSON logs** too, like the ones of Docker, pino and winston.
 - **Reads huge log files** without loading them into memory, and shows an error
   that repeats 1,000 times only once.
 - **Explains each error:** what it means, why it happens and how to fix it.
+- **Says what it doesn't know.** If other lines look like errors too, but aren't in the
+  handbook, it shows the newest three below the answer. With `--json`, they are in
+  `other_errors` of the first error.
 - **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
   terminal. It explains each new error in the moment it happens. If the same error comes
   again, it only counts it. Ctrl+C ends it.
