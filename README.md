@@ -222,7 +222,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 These are planned, and open for you to build:
 
-- In more editors: [Zed](https://github.com/ultradevx/oopsdex/issues/1078)
+- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669) and [Zed](https://github.com/ultradevx/oopsdex/issues/1078)
 - Easier to install on Windows, with [winget](https://github.com/ultradevx/oopsdex/issues/663)
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
