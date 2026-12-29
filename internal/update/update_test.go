@@ -52,6 +52,12 @@ func TestCommand(t *testing.T) {
 			"npm install -g oopsdex@latest"},
 		{"npx", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/.npm/_npx/1f0c/node_modules/oopsdex-linux-x64/oopsdex"},
 			"npx oopsdex@latest"},
+		{"Scoop", Program{Release: true, System: "windows", Processor: "arm64", Path: `C:\Users\Ana\scoop\apps\oopsdex\0.23.0\oopsdex.exe`},
+			"scoop update oopsdex"},
+		{"Scoop for everybody", Program{Release: true, System: "windows", Processor: "amd64", Path: `D:\Tools\apps\oopsdex\current\oopsdex.exe`},
+			"scoop update oopsdex"},
+		{"a folder that only looks like Scoop", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\apps\oopsdex\oopsdex.exe`},
+			`curl.exe -fL -o "C:\apps\oopsdex\oopsdex.exe" ` + latest + "oopsdex_windows_amd64.exe"},
 		{"strange folder", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/it's mine/oopsdex"},
 			"curl -fL -o /tmp/oopsdex " + latest + `oopsdex_linux_amd64 && sudo install /tmp/oopsdex '/home/ana/it'\''s mine/oopsdex'`},
 	} {
