@@ -55,7 +55,6 @@ jobs:
         run: |
           [[ $NUMBER =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" > "$RUNNER_TEMP/pull.json"
-          git fetch --quiet origin "refs/pull/$NUMBER/head"
           person=$(jq -r .user.login "$RUNNER_TEMP/pull.json")
           gh api "repos/$GITHUB_REPOSITORY/issues?state=open&assignee=$person&per_page=5" \
             -q '.[] | select(.pull_request | not) | .number' > "$RUNNER_TEMP/tasks.txt"

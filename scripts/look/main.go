@@ -4,7 +4,8 @@
 //	go run ./scripts/look <pull.json> [<number of a task>...]
 //
 // The file is the answer of GitHub about the pull request, and the tasks are the ones that this
-// person has. The commit of the pull request must be here already.
+// person has. If the commit of the pull request isn't here yet, it asks Git for it. It never checks
+// it out.
 //
 // Everybody can open a pull request, so this never runs code from it. It only takes the text files
 // of the handbook and the examples, and runs our own tests with them. Go code is only read.
@@ -26,8 +27,9 @@ import (
 
 // Pull is the part of GitHub's answer that we need.
 type Pull struct {
-	Body string `json:"body"`
-	User struct {
+	Number int    `json:"number"`
+	Body   string `json:"body"`
+	User   struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Known string `json:"author_association"`
@@ -60,6 +62,11 @@ func look(file string, tasks []string) (string, error) {
 	}
 	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(pull.Head.SHA) {
 		return "", fmt.Errorf("%s has no commit", file)
+	}
+	if _, err := git("cat-file", "-e", pull.Head.SHA+"^{commit}"); err != nil {
+		if _, err := git("fetch", "--quiet", "origin", fmt.Sprintf("refs/pull/%d/head", pull.Number)); err != nil {
+			return "", err
+		}
 	}
 	tree, conflicts, err := merge(pull.Head.SHA)
 	if err != nil {
