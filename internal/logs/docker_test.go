@@ -163,13 +163,28 @@ func TestContainerMistakes(t *testing.T) {
 	}
 }
 
+// The container writes faster than its lines are read, so there is always a new one.
 func TestContainerThatNeverPauses(t *testing.T) {
-	began := time.Now()
-	lines, _, _, err := container(t, 1, answer{Out: start1}, answer{Out: "2026-12-29T10:00:01Z y\n", Repeat: true})
-	if err != nil || len(lines) == 0 {
-		t.Fatalf("got %d lines, %v", len(lines), err)
+	c := Container{Name: "shop-app-1"}
+	c.docker = func(args ...string) *exec.Cmd {
+		a := answer{Out: start1}
+		if args[0] == "logs" {
+			a = answer{Out: strings.Repeat("2026-12-29T10:00:01Z y\n", 2000), Repeat: true}
+		}
+		text, _ := json.Marshal(a)
+		cmd := exec.Command(os.Args[0])
+		cmd.Env = append(os.Environ(), "OOPSDEX_TEST_DOCKER="+string(text))
+		return cmd
 	}
-	if took := time.Since(began); took > 10*time.Second {
-		t.Errorf("it took %s to end", took)
+	began, lines := time.Now(), 0
+	err := c.Follow(func() bool { return lines == 0 }, func(int, []byte) {
+		lines++
+		time.Sleep(time.Millisecond)
+		if time.Since(began) > 10*time.Second {
+			t.Fatal("it doesn't end")
+		}
+	})
+	if err != nil || lines == 0 {
+		t.Errorf("got %d lines, %v", lines, err)
 	}
 }
