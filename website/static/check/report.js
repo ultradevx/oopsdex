@@ -1,5 +1,6 @@
 // The page check/: opens a project, and shows what the worker found in it.
 import { HEAVY, withPaths } from "./files.js";
+import { t } from "../texts.js";
 
 const $ = (id) => document.getElementById(id);
 const [box, say, note, report] = [$("box"), $("say"), $("note"), $("report")];
@@ -13,7 +14,9 @@ function node(tag, props, ...children) {
   el.append(...children);
   return el;
 }
-const plural = (count, one, many = `${one}s`) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
+const number = (count) => count.toLocaleString("en");
+// The report is in English, like the handbook. The messages above it are in the language of the page.
+const plural = (count, one, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
 
 // A worker from a normal file would not get the policy of this page, so it could send code to
 // every website. A worker from a blob: address gets it. browser.test.js checks this.
@@ -32,7 +35,7 @@ async function ask(job, rest = {}, progress = () => {}) {
 }
 let notReady;
 function stop() {
-  const error = new Error("The check stopped. Load this page again, or try another browser.");
+  const error = new Error(t("The check stopped. Load this page again, or try another browser."));
   notReady(error);
   for (const { reject } of waiting.values()) reject(error);
   waiting.clear();
@@ -52,7 +55,7 @@ const ready = new Promise((resolve, reject) => {
 worker.addEventListener("error", stop);
 
 // From here on, everything but the question about packages works without internet.
-ask("load").then(() => { if (!running) say.textContent = "Ready. Your code stays on this device."; }, () => {});
+ask("load").then(() => { if (!running) say.textContent = t("Ready. Your code stays on this device."); }, () => {});
 
 // check runs all checks. source is what the worker needs to open the project, or a promise of it.
 // With { no }, it only says why this can't be checked.
@@ -62,7 +65,7 @@ async function check(source, name) {
   const still = () => mine === running; // or somebody opened another project
   hero.classList.add("busy");
   face.dataset.mood = "similar";
-  say.textContent = `Reading ${name || "the project"} …`;
+  say.textContent = t("Reading {1} …", name || t("the project"));
   note.replaceChildren();
   report.hidden = true;
   try {
@@ -70,10 +73,10 @@ async function check(source, name) {
     if (source.no) throw new Error(source.no);
     // The number isn't in say, because a screen reader would read each one.
     const found = await ask("check", { source }, (read) => {
-      if (still()) note.textContent = plural(read, "file");
+      if (still()) note.textContent = read === 1 ? t("1 file") : t("{1} files", number(read));
     });
     // An old copy of this page, like after going back, can get newer checks than it can explain.
-    if (found.findings?.some(({ id }) => !entry(id))) throw new Error("This page is old. Load it again.");
+    if (found.findings?.some(({ id }) => !entry(id))) throw new Error(t("This page is old. Load it again."));
     if (still()) show(found, found.name || name, source);
   } catch (error) {
     if (!still()) return;
@@ -94,18 +97,22 @@ function show(found, name, source) {
   const [secrets, risky] = [all.filter(isSecret), all.filter((f) => !isSecret(f))];
   const { packages } = found;
   const code = found.files > 0 || secrets.length > 0;
-  const of = name ? ` ${name}` : " the project";
+  const project = name || t("the project");
+  const list = packages.list?.length;
 
-  if (all.length) say.textContent = `Found ${plural(all.length, "possible problem")} in${of}.`;
-  else if (code) say.textContent = `Found no known problems in the code of${of}. That doesn't mean it is secure.`;
-  else if (packages.list) say.textContent = `Found ${plural(packages.list.length, "package")}. See below.`;
-  else if (packages.files) say.textContent = `Found no package to look up in${of}.`;
-  else say.textContent = `Found no code and no list of packages in${of} that Oopsdex knows. Open the main folder of a project, a ZIP of it, or a file like package-lock.json.`;
+  if (all.length) say.textContent = all.length === 1 ? t("Found 1 possible problem in {1}.", project) : t("Found {2} possible problems in {1}.", project, number(all.length));
+  else if (code) say.textContent = t("Found no known problems in the code of {1}. That doesn't mean it is secure.", project);
+  else if (list) say.textContent = list === 1 ? t("Found 1 package. See below.") : t("Found {1} packages. See below.", number(list));
+  else if (packages.files) say.textContent = t("Found no package to look up in {1}.", project);
+  else say.textContent = t("Found no code and no list of packages in {1} that Oopsdex knows. Open the main folder of a project, a ZIP of it, or a file like package-lock.json.", project);
   face.dataset.mood = all.length ? "found" : "";
   hero.classList.add("done");
-  note.textContent = code ? `${found.frameworks ? `${found.frameworks.join(", ")}. ` : ""}Read ${plural(found.files, "code file")}${found.others ? ` and ${plural(found.others, "other file")}` : ""}. Tests and installed packages are left out.` : "";
+  const read = [found.files === 1 ? t("Read 1 code file.") : t("Read {1} code files.", number(found.files))];
+  if (found.frameworks) read.unshift(`${found.frameworks.join(", ")}.`);
+  if (found.others) read.push(found.others === 1 ? t("Read 1 other file.") : t("Read {1} other files.", number(found.others)));
+  note.textContent = code ? [...read, t("Tests and installed packages are left out.")].join(" ") : "";
   if (source.folder) {
-    const again = node("button", { type: "button", className: "plain", textContent: "Check again" });
+    const again = node("button", { type: "button", className: "plain", textContent: t("Check again") });
     again.addEventListener("click", () => check(source, name));
     note.append(" ", again);
   }
@@ -265,8 +272,8 @@ function openFiles(list) {
   const { folder, files } = withPaths(list);
   if (folder) return check({ files }, folder);
   if (files.length === 1) return check({ zip: files[0][1], files }, files[0][0]);
-  if (files.some(([path]) => /\.zip$/i.test(path))) return check({ no: "Open one ZIP at a time, without other files." });
-  check({ files }, plural(files.length, "file"));
+  if (files.some(([path]) => /\.zip$/i.test(path))) return check({ no: t("Open one ZIP at a time, without other files.") });
+  check({ files }, t("{1} files", number(files.length)));
 }
 
 for (const input of [$("folders"), $("files")]) {
@@ -286,15 +293,15 @@ $("folder").addEventListener("click", async () => {
   }
 });
 if (!window.showDirectoryPicker) {
-  note.textContent = "Your browser may call it “upload”, but your files stay on this device. Safari hides files like .env from this page. To check them too, open a ZIP.";
+  note.textContent = t("Your browser may call it “upload”, but your files stay on this device. Safari hides files like .env from this page. To check them too, open a ZIP.");
 }
 buttons.hidden = false;
 $("example").parentElement.hidden = false;
 $("example").addEventListener("click", (event) => {
   event.preventDefault();
-  check({ example: true }, "the example");
+  check({ example: true }, t("the example"));
 });
-if (location.search === "?example") check({ example: true }, "the example");
+if (location.search === "?example") check({ example: true }, t("the example"));
 
 // A folder or a file can be dropped anywhere on the page.
 const hasFile = (event) => event.dataTransfer?.types.includes("Files");
@@ -313,7 +320,7 @@ addEventListener("drop", (event) => {
   const handle = items[0]?.getAsFileSystemHandle?.();
   const entries = items.map((item) => item.webkitGetAsEntry?.());
   if (!entries.some((entry) => entry?.isDirectory)) return openFiles(files);
-  if (entries.length > 1) return check({ no: "Open one folder at a time, without other files." });
+  if (entries.length > 1) return check({ no: t("Open one folder at a time, without other files.") });
   const chosen = async () => {
     const folder = await handle?.catch(() => null);
     return folder ? { folder } : { files: await filesIn(entries[0]) };

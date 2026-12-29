@@ -19,7 +19,7 @@
 </svg>{{end}}
 {{define "task-row"}}<li data-level="{{.Level}}" data-kind="{{.Kind}}"><a href="{{.Link}}">
 <span class="effort {{.Level}}" role="img" aria-label="{{level .Level}}"><i></i><i></i><i></i>{{if eq .Level "expert"}}<i></i>{{end}}</span>
-<span class="what"><strong>{{.Title}}</strong>{{with .Why}}<span class="why">{{.}}</span>{{end}}
+<span class="what"><strong{{english}}>{{.Title}}</strong>{{with .Why}}<span class="why"{{english}}>{{.}}</span>{{end}}
 <span class="facts"><span>#{{.Number}}</span>{{if not .Created.IsZero}}<span>Opened on <time datetime="{{.Created.UTC.Format "2006-01-02"}}">{{day .Created}}</time>{{with .Author}} by {{.}}{{end}}</span>{{end}}{{with .Comments}}<span class="talk">{{count . "comment" "comments"}}</span>{{end}}</span></span>
 <span class="tags">{{if .New}}<em>New</em>{{end}}<span class="tag-{{.Level}}">{{level .Level}}</span>{{with kind .Kind}}<span>{{.}}</span>{{end}}{{range .Skills}}<span>{{skill .}}</span>{{end}}</span>
 </a></li>

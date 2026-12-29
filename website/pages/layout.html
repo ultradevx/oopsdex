@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html {{.Language.Attributes}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="upBeqpKWTV3Aw-Hj7bTRVWNJmgZxzgFDnstF-8xnWPY"><!-- Google Search Console -->
 <meta http-equiv="Content-Security-Policy" content="{{.Policy}}">
-<title>{{or .SearchTitle .Title}}{{if .Path}} | Oopsdex{{end}}</title>
+<title>{{or .SearchTitle .Title}}{{if .Path}}{{" | Oopsdex"}}{{end}}</title>
 {{with .Description}}<meta name="description" content="{{.}}">
 <link rel="canonical" href="{{$.URL}}">
-<meta property="og:type" content="website">
+{{range $.Languages}}<link rel="alternate" hreflang="{{.ID}}" href="{{.URL}}">
+{{if eq .ID "en"}}<link rel="alternate" hreflang="x-default" href="{{.URL}}">
+{{end}}{{end}}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Oopsdex">
 <meta property="og:title" content="{{$.Title}}">
 <meta property="og:description" content="{{.}}">
@@ -27,24 +29,25 @@
 <link rel="icon" href="{{.Root}}icon.png" type="image/png" sizes="192x192">
 <link rel="icon" href="{{.Root}}logo.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="{{.Root}}apple-touch-icon.png">
-{{if and .Description (not .Path)}}<!-- The name that Google shows above the address -->
+{{if and .Description (not .Path) (eq .Language.ID "en")}}<!-- The name that Google shows above the address -->
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Oopsdex", "url": {{.URL}}}</script>
 {{end}}<link rel="preload" href="{{.Root}}fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{.Root}}style.css">
 <script type="module" src="{{.Root}}page.js"></script>
-{{with .Script}}<script type="module" src="{{.}}"></script>
+{{with .Script}}<script type="module" src="{{$.Root}}{{.}}"></script>
+{{end}}{{with .Texts}}<script type="application/json" id="texts">{{.}}</script>
 {{end}}</head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header>
 <div class="wide">
-<a class="brand" href="{{.Root}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44">Oopsdex</a>
+<a class="brand" href="{{.Home}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44">Oopsdex</a>
 <nav aria-label="Main">
-<a href="{{.Root}}check/"{{if .In "check/"}} aria-current="page"{{end}}>Check</a>
-<a href="{{.Root}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
-<a href="{{.Root}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
-<a href="{{.Root}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
-<a href="{{.Root}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>
+<a href="{{.Home}}check/"{{if .In "check/"}} aria-current="page"{{end}}>Check</a>
+<a href="{{.Home}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
+<a href="{{.Home}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
+<a href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
+<a href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>
 <a href="{{.Root}}news/"{{if .In "news/"}} aria-current="page"{{end}}>News</a>
 <!-- On a phone, these two are only at the end of the page. -->
 <a class="far" href="https://discord.gg/KgAMnmDbje">Discord</a>
@@ -56,6 +59,12 @@
 <textarea id="quick" rows="1" aria-label="Search errors and security, or paste an error" placeholder="Search" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><kbd>/</kbd>
 <div class="hits" hidden><p role="status"></p><ul></ul></div>
 </form>
+{{end}}{{with .Languages}}<details class="languages">
+<summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg></summary>
+<ul>
+{{range .}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
+{{end}}</ul>
+</details>
 {{end}}</div>
 </header>
 <main id="main">
@@ -63,7 +72,7 @@
 </main>
 <footer>
 <div class="wide">
-<p>Free and <a href="https://github.com/ultradevx/oopsdex">open source on GitHub</a>, written by developers like you. <a href="{{.Root}}contribute/">Help build it</a>, or <a href="https://discord.gg/KgAMnmDbje">talk to us on Discord</a>.</p>
+<p>Free and <a href="https://github.com/ultradevx/oopsdex">open source on GitHub</a>, written by developers like you. <a href="{{.Home}}contribute/">Help build it</a>, or <a href="https://discord.gg/KgAMnmDbje">talk to us on Discord</a>.</p>
 <p>No cookies, no ads, no tracking. <a href="{{.Root}}privacy/">Privacy</a></p>
 </div>
 </footer>

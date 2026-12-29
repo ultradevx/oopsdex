@@ -19,8 +19,8 @@
 <p class="try" hidden>No project here? <a href="?example" id="example">Look at an example</a></p>
 </div>
 </section>
-<div class="wide" id="report" hidden></div>
-{{range .Site.Checks}}<template id="{{.Path}}" data-title="{{.Title}}"><article><h3>Risk</h3>{{.Why}}</article><article><h3>Fix</h3>{{.Fix}}<p><a href="../{{.Path}}/" target="_blank">More about this</a></p></article></template>
+<div class="wide" id="report"{{english}} hidden></div>
+{{range .Site.Checks}}<template id="{{.Path}}" data-title="{{.Title}}"><article{{english}}><h3 lang="{{$.Language.ID}}">Risk</h3>{{.Why}}</article><article{{english}}><h3 lang="{{$.Language.ID}}">Fix</h3>{{.Fix}}<p lang="{{$.Language.ID}}"><a href="{{$.Root}}{{.Path}}/" target="_blank">More about this</a></p></article></template>
 {{end}}<section class="ink"><div class="wide halves know">
 <div>
 <h2>How do I know that my code stays here?</h2>
@@ -29,7 +29,7 @@
 </div>
 <div>
 <h2>What does it look for?</h2>
-<p>The same as the program: all <a href="../security/">{{len .Site.Checks}} security checks</a> of the handbook, for {{.Languages}}, and passwords in the code. Known keys, like those of AWS and Stripe, are found in every text file. Packages come from {{.Lists}}.</p>
+<p>The same as the program: all <a href="../security/">{{len .Site.Checks}} security checks</a> of the handbook, for <bdi>{{.Code}}</bdi>, and passwords in the code. Known keys, like those of AWS and Stripe, are found in every text file. Packages come from <bdi>{{.Lists}}</bdi>.</p>
 <p>Open the main folder of your project, because this page can't see what is in the folders above it.</p>
 <p>Is a project on GitHub? Add <code>/archive/HEAD.zip</code> to its address to download it.</p>
 <p>Oopsdex reads single lines, so it can report good code and miss real problems. Nothing found doesn't mean that a project is secure.</p>
@@ -41,6 +41,6 @@
 <div class="code"><pre><code>oopsdex packages</code></pre></div>
 </div>
 </div>
-<div class="wide"><div class="demo after"><video src="../demos/check.mp4" poster="../demos/check.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix."></video></div></div>
+<div class="wide"><div class="demo after"><video src="{{.Root}}demos/check.mp4" poster="{{.Root}}demos/check.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix."></video></div></div>
 </section>
 {{end}}

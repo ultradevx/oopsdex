@@ -154,7 +154,9 @@ Oopsdex runs on your computer. `explain` and `check` work offline, and your code
 leave it. The few commands that need the internet say what they send.
 
 **It doesn't find everything.** Oopsdex reads code line by line, so some results are fine, and
-"nothing found" doesn't mean that an app is secure.
+"nothing found" doesn't mean that an app is secure. For SQL injection in JavaScript and TypeScript,
+it also follows a value inside one function, from the request of a visitor to the query. It
+[can't follow a value](docs/security-checks.md#following-a-value) into another function or file.
 
 ## In VS Code
 

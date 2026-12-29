@@ -44,6 +44,9 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 			}
 			fmt.Fprintf(w, "   %s:%d\n", printable(p.File), p.Line)
 			dashboard.Quote(w, "     ", p.Text)
+			if p.From > 0 {
+				fmt.Fprintf(w, "     A visitor can choose the value. It comes from line %d.\n", p.From)
+			}
 			if p.Fix != nil {
 				fmt.Fprintf(w, "     Fix it: %s\n", logs.Excerpt([]byte(strings.TrimSpace(p.Fix.New))))
 			}
@@ -126,6 +129,7 @@ type jsonProblem struct {
 	File  string   `json:"file"`
 	Line  int      `json:"line"`
 	Text  string   `json:"text"`
+	From  int      `json:"from,omitempty"` // the line where the value comes from a visitor
 	ID    string   `json:"id"`
 	Title string   `json:"title"`
 	Risk  string   `json:"risk"`
@@ -157,7 +161,7 @@ func problemsJSON(r check.Report) []jsonProblem {
 	for _, f := range r.Findings {
 		for _, p := range f.Places {
 			problem := jsonProblem{
-				File: p.File, Line: p.Line, Text: p.Text, ID: f.Check.ID,
+				File: p.File, Line: p.Line, Text: p.Text, From: p.From, ID: f.Check.ID,
 				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Links: f.Check.Links,
 			}
 			if p.Fix != nil {

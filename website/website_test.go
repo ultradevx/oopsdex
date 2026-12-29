@@ -356,7 +356,7 @@ func TestLists(t *testing.T) {
 			}
 		}
 		for _, p := range []string{name + "/", entries[0].Path + "/"} {
-			if html := string(files[p+"index.html"]); !strings.Contains(html, name+`/" aria-current="page">`) || strings.Count(html, "aria-current") != 1 {
+			if html := string(files[p+"index.html"]); !strings.Contains(html, name+`/" aria-current="page">`) || strings.Count(html, `aria-current="page"`) != 1 {
 				t.Errorf("%s: the menu doesn't show that this page belongs to %s", p, name)
 			}
 		}
@@ -530,10 +530,10 @@ func TestPagePolicy(t *testing.T) {
 			continue
 		}
 		want := pagePolicy
-		switch name {
-		case "check/index.html":
+		switch { // also in the other languages, like es/check/
+		case strings.HasSuffix(name, "check/index.html"):
 			want = checkPolicy
-		case "share/index.html":
+		case strings.HasSuffix(name, "share/index.html"):
 			want = sharePolicy
 		}
 		page := html.UnescapeString(string(data))

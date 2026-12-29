@@ -11,16 +11,16 @@
 {{range .Systems}}{{$system := .}}<section id="{{.ID}}" class="halves">
 <div>
 <h2>Download and install</h2>
-{{range $i, $f := .Files}}<p><a class="button{{if $i}} second{{end}}" href="{{$f.URL}}">{{template "icon" $system.ID}}<span>Download for {{$system.Name}}<small>{{$f.Label}}</small></span></a></p>
-{{end}}<p>Then paste this into {{.Terminal}}, so your computer finds Oopsdex from every folder. A double click isn't enough.</p>
-{{range $i, $f := .Files}}{{if $i}}<details><summary>{{$f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Move}}</code></pre></div>
+{{range $i, $f := .Files}}<p><a class="button{{if $i}} second{{end}}" href="{{$f.URL}}">{{template "icon" $system.ID}}<span>Download for {{$system.Name}}<small>{{text $f.Label}}</small></span></a></p>
+{{end}}<p>Then paste this into {{text .Terminal}}, so your computer finds Oopsdex from every folder. A double click isn't enough.</p>
+{{range $i, $f := .Files}}{{if $i}}<details><summary>{{text $f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Move}}</code></pre></div>
 {{if $i}}</details>
-{{end}}{{end}}{{with .After}}<p>{{.}}</p>
+{{end}}{{end}}{{with .After}}<p>{{text .}}</p>
 {{end}}</div>
 <div>
 <h2>Or both with one command</h2>
-<p>Paste it into {{.Terminal}}. It downloads and installs Oopsdex.</p>
-{{range $i, $f := .Files}}{{if $i}}<details><summary>{{$f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Install}}</code></pre></div>
+<p>Paste it into {{text .Terminal}}. It downloads and installs Oopsdex.</p>
+{{range $i, $f := .Files}}{{if $i}}<details><summary>{{text $f.Label}}</summary>{{end}}<div class="code"><pre><code>{{$f.Install}}</code></pre></div>
 {{if $i}}</details>
 {{end}}{{end}}</div>
 </section>
@@ -31,7 +31,7 @@
 <div class="code"><pre><code>oopsdex</code></pre></div>
 <p>See the errors and security problems of your project in one screen:</p>
 <div class="code"><pre><code>oopsdex dashboard</code></pre></div>
-<div class="picture"><img src="../dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one."></div>
+<div class="picture"><img src="{{.Root}}dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one."></div>
 <p>Or let Oopsdex look at everything at once, with one line for each part of your project:</p>
 <div class="code"><pre><code>oopsdex doctor</code></pre></div>
 <p>Explain one error:</p>
@@ -80,7 +80,7 @@ scoop install oopsdex</code></pre></div>
 <details><summary>Online, without installing</summary><p>Add this address as a connector, for example in the Claude app under Settings → Connectors → Add custom connector, or in ChatGPT:</p>
 <div class="code"><pre><code>https://oopsie.oopsdex.workers.dev/mcp</code></pre></div>
 <p>In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.</p>
-<p>It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="../privacy/">privacy</a>.</p>
+<p>It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
 </details>
 <details><summary>Codex</summary><p>Run this once. Codex then uses Oopsdex in every project:</p>
 <div class="code"><pre><code>codex mcp add oopsdex -- oopsdex mcp</code></pre></div>

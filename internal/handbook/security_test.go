@@ -98,7 +98,14 @@ func TestHandbookSecurity(t *testing.T) {
 func finds(t *testing.T, c *Check, text string) bool {
 	t.Helper()
 	if c.YAML == nil {
-		return c.Finds([]byte(text))
+		lines := strings.Split(text, "\n")
+		found, fine := c.FollowIn([]byte(text), func(n int) []byte { return []byte(lines[n-1]) })
+		for i, line := range lines {
+			if c.Finds([]byte(line)) && !slices.Contains(fine, i+1) {
+				return true
+			}
+		}
+		return len(found) > 0
 	}
 	documents, err := yaml.Parse([]byte(text))
 	if err != nil {
@@ -343,6 +350,66 @@ func TestParseCheckMistakes(t *testing.T) {
 			text = strings.Replace(good, "\nsafe: 'x'\n", "\n", 1)
 		}
 		if _, err := ParseCheck("go/a", text); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
+		}
+	}
+}
+
+func TestFollowIn(t *testing.T) {
+	const good = `---
+title: Too much
+files: '*.js'
+match: 'query\(.*\+'
+from: '^req\.query$'
+clean: '^Number$'
+into:
+  - 'query$'
+  - 'run$'
+text: 'SELECT'
+except: 'fine'
+unsafe: 'query(a + b)'
+safe: 'query(a)'
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("js/a", good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const code = `const a = req.query.a
+const b = "SELECT " + a
+db.query(b)
+db.run(b) // fine
+db.query("SELECT " + a)
+const c = Number(a)
+db.query("SELECT " + c)
+db.query("SELECT " + d)
+db.run(b); db.run(b)`
+	lines := strings.Split(code, "\n")
+	line := func(n int) []byte { return []byte(lines[n-1]) }
+	found, fine := c.FollowIn([]byte(code), line)
+	// The patterns find line 5 and 8, and they are right about it.
+	if want := []Flow{{3, 1}, {9, 1}}; !slices.Equal(found, want) || !slices.Equal(fine, []int{7}) {
+		t.Errorf("found %v and %v is fine, want %v and line 7", found, fine, want)
+	}
+	if found, fine := c.FollowIn([]byte("a = (\n"+code), line); found != nil || fine != nil {
+		t.Errorf("it can't read this, but it found %v and %v is fine", found, fine)
+	}
+	for _, tt := range []struct{ old, new, want string }{
+		{"'*.js'", "'*.go'", "can only follow values in files that end with .js"},
+		{"text: 'SELECT'\n", "", "text is missing"},
+		{"'^Number$'", "'^(Number$'", "clean '^(Number$' is not a valid"},
+		{"'^Number$'", "'a?'", "matches everything"},
+		{"'*.js'\nmatch: 'query\\(.*\\+'", "'*.yml'\nyaml: 'a.b'", "only work together with match"},
+	} {
+		_, err := ParseCheck("js/a", strings.Replace(good, tt.old, tt.new, 1))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
 		}
 	}
