@@ -108,6 +108,11 @@ while another program has it open. So the last lines before a log is replaced ca
 if they came less than half a second before. The tests pass in a function that waits, and do
 the next step of the app in it. So they never wait for real time.
 
+`oopsdex watch --docker <container>` shows errors in the same way, but `docker.go` in
+`internal/logs` gets the lines from the program `docker logs`. Docker writes the time of each
+line. So after a restart, it goes on after the last line that it read. A line without a time is a
+message of `docker` itself. In the tests, the test program plays `docker`.
+
 `oopsdex run --log <file>` reads the log in the same way while the command runs. It starts
 where the log ended before the command, and says what it found only if the command fails. A
 command that fails twice in the same way can write exactly the same log again. Then only the
