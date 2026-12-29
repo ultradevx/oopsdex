@@ -4,10 +4,11 @@ files:
   - '*.yml'
   - '*.yaml'
   - '*.properties'
-match: '^\s*(?:-\s+)?[\w.-]*(?:[Pp]ass(?:word|wd)?|PASS(?:WORD|WD)?|[Ss]ecret[_-]?[Kk]ey|SECRET(?:_KEY)?|[Cc]lient[_-]?[Ss]ecret|CLIENT_SECRET|[Aa]pi[_-]?[Kk]ey|API_?KEY|[Aa]ccess[_-]?[Tt]oken|ACCESS_TOKEN)\s*[:=]\s*([^\s"''$<{%#/&*!|>\[(@\\][^\s#$]{2,}(?:[A-Za-z!-,.@^][0-9]|[0-9][A-Za-z!-,.@^])[^\s#$]*|[^\s"''$<{%#/&*!|>\[(@\\](?:[A-Za-z!.@^][0-9]|[0-9][A-Za-z!.@^])[^\s#$]{2,})\s*(?:#.*)?$'
+match: '^\s*(?:-\s+)?[\w.-]*(?:[Pp]ass(?:word|wd)?|PASS(?:WORD|WD)|_PASS|[Ss]ecret[_-]?[Kk]ey|SECRET(?:_KEY)?|[Cc]lient[_-]?[Ss]ecret|CLIENT_SECRET|[Aa]pi[_-]?[Kk]ey|API_?KEY|[Aa]ccess[_-]?[Tt]oken|ACCESS_TOKEN)\s*[:=]\s*([^\s"''$<{%#/&*!|>\[(@\\][^\s#$]{2,}(?:[A-Za-z!-,.@^][0-9]|[0-9][A-Za-z!-,.@^])[^\s#$]*|[^\s"''$<{%#/&*!|>\[(@\\](?:[A-Za-z!.@^][0-9]|[0-9][A-Za-z!.@^])[^\s#$]{2,}|[^\s"''$<{%#/&*!|>\[(@\\][^\s#$](?:[A-Za-z!.@^][0-9]|[0-9][A-Za-z!.@^])[^\s#$]+)\s*(?:#.*)?$'
 except:
   - '(?i)^[^:=]*[:=]\s*\S*(?:example|change_?me|your[_-]?(?:pass|secret|key|token)|x{6}|\benc\()'
   - '(?i)^[^:=]*[:=]\s*(?:test|[a-z]+://|classpath:|file:|env:|vault:|\d+(?:\.\d+)+(?:\s|$)|\d+(?:ms|s|m|h|d)(?:\s|$))'
+  - '^[^:=]*[:=]\s*(?:[sr]k_(?:live|test)_|pk_(?:live|test)_|whsec_|gh[pousr]_|github_pat_|sk-|AKIA|ASIA|AIza|ENC\[)'
   - '(?i)^\s*(?:-\s+)?[\w.-]*(?:com|by|sur|tres|over|under)pass\s*[:=]'
 unsafe:
   - 'spring.datasource.password=Winter2024!'
@@ -16,6 +17,8 @@ unsafe:
   - '      - MYSQL_ROOT_PASSWORD=Kx7-rosen-bad'
   - 'stripe.api-key=9f8e7d6c5b4a39281706f5e4d3c2b1a0'
   - '  client-secret: Zk4mQ9vR2xT7pL1nB6wY8sD3'
+  - 'SMTP_PASS=dev12345'
+  - '  password: Abc123'
 safe:
   - 'spring.datasource.password=${DB_PASSWORD}'
   - '  password: ${{ secrets.DB }}'
@@ -28,6 +31,9 @@ safe:
   - '  password-min-length: 12'
   - '  password: str0 # the type'
   - '  bypass: a1b2c3'
+  - 'PASS: TestFoo1'
+  - '  api-key: pk_live_9f8e7d6c5b4a39281706'
+  - '  password: ENC[AES256_GCM,data:9f8e7d6c,type:str]'
   - 'spring.ssl.key-password=classpath:key1.pem'
 links: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
 ---

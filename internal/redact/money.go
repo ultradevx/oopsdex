@@ -29,8 +29,15 @@ var ibanLength = map[string]int{
 // card numbers (Luhn), start like one of a card network does (2 to 6, so never like a
 // timestamp of today), and stand on its own, not inside a longer word or number.
 func (r *Redactor) card(found, before, after string) string {
+	// Behind four groups of four, the next number can be the date or the code of the card.
+	if len(found) > 19 && (found[4] == ' ' || found[4] == '-') {
+		if short := r.card(found[:19], before, found[19:]+after); short != found[:19] {
+			return short + found[19:]
+		}
+	}
 	digits := strings.NewReplacer(" ", "", "-", "").Replace(found)
-	if len(digits) < 13 || len(digits) > 19 || digits[0] < '2' || digits[0] > '6' ||
+	// The cards that start with 2 have 16 digits. A time like 20261223142922 has 14 or 17.
+	if len(digits) < 13 || len(digits) > 19 || digits[0] < '2' || digits[0] > '6' || digits[0] == '2' && len(digits) != 16 ||
 		strings.Count(digits, digits[:1]) == len(digits) || !luhn(digits) {
 		return found
 	}
