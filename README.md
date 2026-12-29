@@ -147,6 +147,12 @@ with the risk and the fix. It also explains an error that you select. It uses th
 To try it, open the [`examples`](examples) folder. It has a small, real file for each security
 check.
 
+## In your browser
+
+Select an error on a page, right-click it and choose **Explain with Oopsdex**: a small window
+shows the cause and the fix. The [extension for Chrome and Firefox](editors/browser) works
+offline and without the program, can't read your pages, and sends nothing anywhere.
+
 ## In your AI tools (MCP)
 
 With Oopsdex, AI tools like Claude Code, Cursor, Codex and Gemini CLI look up a reviewed fix
@@ -181,7 +187,6 @@ These are planned, and open for you to build:
 - In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Neovim](https://github.com/ultradevx/oopsdex/issues/668), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
   [all of them with a language server](https://github.com/ultradevx/oopsdex/issues/1062)
 - Easier to install: [Homebrew](https://github.com/ultradevx/oopsdex/issues/661), [winget](https://github.com/ultradevx/oopsdex/issues/663), [npx](https://github.com/ultradevx/oopsdex/issues/664), [Docker](https://github.com/ultradevx/oopsdex/issues/665)
-- [A browser extension](https://github.com/ultradevx/oopsdex/issues/1077) that explains a selected error
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
 - [The website in more languages](https://github.com/ultradevx/oopsdex/issues/1081)
