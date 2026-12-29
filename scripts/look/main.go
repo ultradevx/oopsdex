@@ -1,5 +1,5 @@
 // Look takes a first look at a pull request, and prints a comment for it. first-look.yml runs it
-// for people who aren't in the team, and Oopsie writes the comment.
+// for everybody except the owner, and Oopsie writes the comment.
 //
 //	go run ./scripts/look <pull.json> [<number of a task>...]
 //
