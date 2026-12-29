@@ -78,4 +78,10 @@ func TestYAML(t *testing.T) {
 	}
 	r, err = Staged(root, nil, checks)
 	test("staged", r, err)
+
+	// In an editor, the whole line is marked.
+	marks := Text("pod.yaml", []byte(files["windows.yaml"]), checks)
+	if len(marks) != 1 || marks[0].Line != 4 || marks[0].Start != 8 || marks[0].End != 24 {
+		t.Errorf("in an editor: got %+v", marks)
+	}
 }

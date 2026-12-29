@@ -90,6 +90,8 @@ Usage:
                                    on the website, and prints the address if no browser opens
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
+  oopsdex lsp                      let editors like Neovim, Helix or Emacs show the security
+                                   checks while you write. docs/editors.md says how
   oopsdex update                   is there a newer version? (needs internet)
   oopsdex update --install         download it, check it with checksums.txt, and replace this
                                    program
@@ -244,7 +246,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
+	case "explain", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "lsp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -290,6 +292,8 @@ func (a App) Run(args []string) int {
 			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
 		case "mcp":
 			code, err = runMCP(args, a.Program.Version, entries, checks, services, a.Advisories, stdin, stdout, stderr)
+		case "lsp":
+			code, err = runLSP(args, a.Program.Version, checks, stdin, stdout, stderr)
 		case "__complete":
 			var ids []string
 			for _, e := range entries {
