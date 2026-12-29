@@ -15,7 +15,7 @@ func (r *reader) flow(text string, number int) *Node {
 	f := &flowReader{reader: r, text: text, number: number}
 	n := f.collection()
 	if rest := strings.TrimLeft(f.text[f.i:], " \t"); rest != "" && rest[0] != '#' {
-		fail(f.number, "%q is behind the end of %c", short(rest), text[0])
+		fail(f.number, "there is something behind the end of the %c", text[0])
 	}
 	r.at++
 	return n
@@ -89,7 +89,7 @@ func (f *flowReader) collection() *Node {
 			f.i++
 		case end:
 		default:
-			fail(f.number, "there is a , or a %c missing before %q", end, short(f.text[f.i:]))
+			fail(f.number, "there is a , or a %c missing", end)
 		}
 	}
 }
@@ -145,7 +145,7 @@ func (f *flowReader) scalar() *Node {
 		}
 	}
 	if n.Text = strings.TrimRight(f.text[start:f.i], " \t"); n.Text == "" {
-		fail(f.number, "can't read %q", short(f.text[start:]))
+		fail(f.number, "there is a value missing")
 	}
 	return n
 }

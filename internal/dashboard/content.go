@@ -255,6 +255,12 @@ func securityTab(r check.Report, checks []handbook.Check) Tab {
 		}
 	}
 	tab.notes = append(tab.notes, unread(r.Unread)...)
+	if len(r.Unclear) > 0 {
+		u := r.Unclear[0]
+		tab.notes = append(tab.notes, block{gap, ""},
+			block{remark, "Couldn't check the settings in " + plural(len(r.Unclear), "YAML file") + ", for example:"},
+			block{place, u.File + ": " + u.Reason})
+	}
 	return tab
 }
 

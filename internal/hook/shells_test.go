@@ -156,7 +156,9 @@ func TestShells(t *testing.T) {
 			if info, err := os.Stat(filepath.Dir(files[0])); err != nil || info.Mode().Perm() != 0o700 {
 				t.Errorf("only its owner should be able to open the folder: %v %v", info.Mode(), err)
 			}
-			s.do("echo g''o; sleep 30")
+			// One program does both. With "echo; sleep", Zsh can miss a Ctrl+C that comes between them,
+			// also without the hook.
+			s.do(`sh -c 'echo g""o; exec sleep 30'`)
 			s.until("go")
 			keys.WriteString("\x03")
 			s.until("READY> ")

@@ -292,6 +292,11 @@ func TestFileVersion(t *testing.T) {
 		}
 	}
 
+	// The search goes through every list. A check for YAML has no patterns, but its list must be there.
+	if strings.Contains(string(files["search.json"]), ":null") {
+		t.Error("search.json has null in place of a list")
+	}
+
 	files["style.css"] = append(files["style.css"], "body { color: red }"...)
 	files["index.html"] = []byte(`<link href="style.css">`)
 	addVersion(files)

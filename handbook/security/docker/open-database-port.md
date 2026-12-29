@@ -3,7 +3,7 @@ title: Everybody in the network can reach the database in Docker
 files:
   - '*compose*.yml'
   - '*compose*.yaml'
-yaml: 'services.*.ports[]: ^(0\.0\.0\.0:|\[::\]:)?\d+:(3306|5432|6379|27017|9200|11211)(/tcp)?$'
+yaml: 'services.*.ports[]: ^(0\.0\.0\.0:|\[::\]:)?(\d+|\$\{\w+:?-\d+\}):(3306|5432|6379|27017|9200|11211)(/tcp)?$'
 unsafe:
   - |
     services:
@@ -15,6 +15,11 @@ unsafe:
     services:
       cache:
         ports: ["0.0.0.0:6380:6379"]
+  - |
+    services:
+      mysql:
+        ports:
+          - "${FORWARD_DB_PORT:-3306}:3306"
 safe:
   - |
     services:
