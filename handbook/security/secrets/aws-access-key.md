@@ -2,13 +2,15 @@
 title: An AWS access key is in the code
 files: '*'
 match: '\b(?:AKIA|ASIA)[0-9A-Z]{16}\b'
-except: 'EXAMPLE|X-Amz-Credential=|AWSAccessKeyId='
+except: 'EXAMPLE|X-Amz-Credential=|[?&]AWSAccessKeyId='
 unsafe:
   - 'const s3 = new S3Client({ credentials: { accessKeyId: "AKIA0123456789ABCDEF" } });'
   - 'AWS_ACCESS_KEY_ID=ASIA0123456789ABCDEF'
+  - 'AWSAccessKeyId=AKIA0123456789ABCDEF'
 safe:
   - 'aws_access_key_id = AKIAIOSFODNN7EXAMPLE'
   - 'https://files.s3.amazonaws.com/a.pdf?X-Amz-Credential=AKIA0123456789ABCDEF%2F20260101'
+  - 'https://files.s3.amazonaws.com/a.pdf?AWSAccessKeyId=AKIA0123456789ABCDEF&Expires=1767225600'
   - 'const s3 = new S3Client({ region: "eu-central-1" });'
 links:
   - https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html

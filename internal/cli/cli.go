@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 	"unicode"
 
@@ -448,10 +449,11 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	return code, err
 }
 
-// untilStopped returns a function that waits for a moment, and returns false after Ctrl+C.
+// untilStopped returns a function that waits for a moment, and returns false after Ctrl+C, or
+// when another program ends Oopsdex. Then the programs that it started can end too, like "docker logs".
 func untilStopped() (wait func() bool, done func()) {
 	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, os.Interrupt)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	return func() bool {
 		select {
 		case <-stop:

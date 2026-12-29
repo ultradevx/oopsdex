@@ -172,7 +172,8 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 
 - They read every text file, also comments.
 - `gitignore.go` in `internal/project` knows which files Git ignores. Those stay on this
-  computer, so a password in them is fine. Its test asks Git about the same files.
+  computer, so a password in them is fine. Its test asks Git about the same files. If such a file is
+  in Git already, `.gitignore` does nothing for it, so `Tracked` in `git.go` asks Git.
 - A secret never leaves `internal/check`. `hideSecrets` cleans each line before it goes into
   the report, so the terminal, the dashboard and `--json` can't show one by mistake.
 
