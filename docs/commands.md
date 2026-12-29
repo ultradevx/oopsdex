@@ -168,7 +168,8 @@ the lines above it run twice.
 - **Where it doesn't work:** on Windows, except in WSL. In the terminal of VS Code it does nothing,
   because it would switch off what VS Code adds there. Select the error instead, and choose
   **Oopsdex: Explain this error**. Bash 4.3 and older need a free `DEBUG` trap.
-- **To switch it off,** delete the line and open a new terminal.
+- **To switch it off,** delete the line and open a new terminal. For one shell only, start it
+  with `OOPSDEX_HOOK_OFF=1 zsh`.
 
 ## Everything at once
 

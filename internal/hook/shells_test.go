@@ -180,3 +180,72 @@ func TestShells(t *testing.T) {
 		})
 	}
 }
+
+// TestShellsWithoutHook: whatever goes wrong with the hook, somebody still gets one shell that works.
+func TestShellsWithoutHook(t *testing.T) {
+	if testing.Short() {
+		t.Skip("this builds the program")
+	}
+	bin := t.TempDir()
+	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "oopsdex"), "../..").CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	// In some containers, a shell can't find out the name of its terminal.
+	if err := os.WriteFile(filepath.Join(bin, "tty"), []byte("#!/bin/sh\necho 'not a tty'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct{ name, start, setting, want string }{
+		{"a terminal without a name", "bash", "X=1", "hook yes off no"},
+		{"no folder for the file", "bash", "TMPDIR=/nope", "hook no off no"},
+		{"switched off", "bash", offEnv + "=1", "hook no off yes"},
+		{"it fails after the check", "oopsdex hook --start bash", "TMPDIR=/nope", "hook no off yes"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			home := t.TempDir()
+			start := `eval "$(oopsdex hook bash)"` + "\nPS1='READY> '\n"
+			if err := os.WriteFile(filepath.Join(home, ".bashrc"), []byte(start), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			keys, tty, err := openTerminal()
+			if err != nil {
+				t.Fatal(err)
+			}
+			words := strings.Fields(tt.start)
+			if words[0] == "oopsdex" {
+				words[0] = filepath.Join(bin, words[0])
+			}
+			cmd := exec.Command(words[0], words[1:]...)
+			cmd.Dir = home
+			cmd.Env = []string{"HOME=" + home, "TMPDIR=" + home, "TERM=xterm-256color", "BASH_SILENCE_DEPRECATION_WARNING=1",
+				"PATH=" + bin + ":" + os.Getenv("PATH"), tt.setting}
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = tty, tty, tty
+			cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			tty.Close()
+			s := &terminal{t: t, keys: keys}
+			go func() {
+				part := make([]byte, 4096)
+				for {
+					n, err := keys.Read(part)
+					s.mutex.Lock()
+					s.screen.Write(part[:n])
+					s.mutex.Unlock()
+					if err != nil {
+						return
+					}
+				}
+			}()
+			t.Cleanup(func() {
+				cmd.Process.Signal(syscall.SIGHUP) // it also ends a shell inside of it
+				cmd.Wait()
+				keys.Close()
+			})
+			s.until("READY> ")
+			s.do(`echo "hook" ${OOPSDEX_HOOK_FILE:+yes} ${OOPSDEX_HOOK_FILE:-no} "off" ${OOPSDEX_HOOK_OFF:+yes} ${OOPSDEX_HOOK_OFF:-no} | sed 's# /[^ ]*##; s/yes 1/yes/'`)
+			s.until(tt.want)
+		})
+	}
+}

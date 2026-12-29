@@ -26,7 +26,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: sudo apt-get update && sudo apt-get install -y zsh fish
-      - run: go test ./internal/hook -run TestShells -v | tee out
+      - run: go test ./internal/hook -run '^TestShells$' -v | tee out
       - name: No shell was left out
         run: |
           [ "$(grep -c "^    --- PASS" out)" = 4 ]

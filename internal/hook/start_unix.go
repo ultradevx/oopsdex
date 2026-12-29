@@ -5,6 +5,7 @@ package hook
 import (
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -26,23 +27,36 @@ func Ready() error {
 		return err
 	}
 	tty.Close()
-	return control.Close()
+	control.Close()
+	folder, err := newFolder() // Start needs one, and a full disk has no room for it
+	if err != nil {
+		return err
+	}
+	return os.Remove(folder)
 }
 
 // Start runs a shell, like "zsh" or "/bin/bash --login", in a terminal of its own, and passes
 // everything on until the shell ends. It returns the exit code of the shell.
+//
+// It runs in the place of the shell that somebody opened. If it only returned an error, their
+// terminal would close. So then they get their shell without the hook.
 func Start(shell ...string) (int, error) {
 	folder, err := newFolder()
 	if err != nil {
-		return 0, err
+		return 0, without(err, shell)
 	}
 	defer os.RemoveAll(folder)
 	control, tty, err := openTerminal()
 	if err != nil {
-		return 0, err
+		os.RemoveAll(folder)
+		return 0, without(err, shell)
 	}
 	defer control.Close()
 	copySize(control)
+	// Also its settings, like which key deletes a letter, and that a letter can have several bytes.
+	if settings, err := term.GetState(int(os.Stdin.Fd())); err == nil {
+		term.Restore(int(tty.Fd()), settings)
+	}
 
 	mark := rand.Text()
 	file := filepath.Join(folder, "last.json")
@@ -52,7 +66,8 @@ func Start(shell ...string) (int, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if err := cmd.Start(); err != nil {
 		tty.Close()
-		return 0, err
+		os.RemoveAll(folder)
+		return 0, without(err, shell)
 	}
 	tty.Close() // the shell has it now, and reading ends when the last program lets go of it
 
@@ -103,6 +118,17 @@ func Start(shell ...string) (int, error) {
 		return 128 + int(status.Signal()), nil
 	}
 	return cmd.ProcessState.ExitCode(), nil
+}
+
+// without puts the shell in the place of this program, without the hook. It only returns if that
+// fails too.
+func without(reason error, shell []string) error {
+	fmt.Fprintf(os.Stderr, "The hook of Oopsdex can't start here (%v), so this is your shell without it.\n", reason)
+	name, err := exec.LookPath(shell[0])
+	if err != nil {
+		return errors.Join(reason, err)
+	}
+	return errors.Join(reason, syscall.Exec(name, shell, append(os.Environ(), offEnv+"=1")))
 }
 
 // newFolder makes a private folder for this terminal, and removes the ones that are left from

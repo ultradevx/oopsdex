@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -77,8 +78,8 @@ func TestRecorder(t *testing.T) {
 	}
 
 	info, err := os.Stat(r.file)
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Errorf("only its owner should be able to read the file: %v %v", info.Mode(), err)
+	if err != nil || info.Mode().Perm() != 0o600 && runtime.GOOS != "windows" { // it has no such rights
+		t.Errorf("only its owner should be able to read the file: %v %v", info, err)
 	}
 	r.now = func() time.Time { return time.Now().Add(-Keep - time.Minute) }
 	write(mark + "start;old\aerror\r\n" + mark + "end;1;/shop\a")
