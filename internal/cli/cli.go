@@ -47,6 +47,8 @@ Usage:
                                    like: oopsdex run -- npm run build
                                    --log also explains the errors that the command added to
                                    this log, like storage/logs/laravel.log
+  oopsdex run --watch -- <command> run it again after each change in this folder, like:
+                                   oopsdex run --watch -- npm test. Ctrl+C ends it
   oopsdex redact <file>            the log without passwords, keys, emails and public IP
                                    addresses, to share it. --output safe.log writes a file.
                                    --keep ips,emails,users leaves those in
@@ -59,10 +61,15 @@ Usage:
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
+                                   as they are staged
   oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
                                    certificate check that is off. It changes only files that
                                    Git has as they are, so you can undo it. --force changes
                                    the others too. --dry-run only shows the changes
+  oopsdex check --sarif > results.sarif
+                                   the same problems as SARIF, for the security tab of GitHub,
+                                   for GitLab and for editors
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -113,7 +120,8 @@ const (
 	exitFailure = 2
 )
 
-// logPause is how long a followed log rests before it's read again.
+// logPause is how long a followed log rests before it's read again. run --watch looks for
+// changed files as often.
 const logPause = 500 * time.Millisecond
 
 // App is the whole program. What it needs from outside is a field, so tests can
@@ -124,7 +132,7 @@ type App struct {
 	Releases   string                                   // the address that leads to the newest release
 	Advisories packages.Sources                         // who knows the security problems of packages
 	News       string                                   // the address of the news about versions
-	Wait       func() bool                              // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
+	Wait       func() bool                              // called by explain --follow and run --watch until it returns false. nil = half a second, until Ctrl+C
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
 	Copied     func() (string, error)                   // the text in the clipboard, for explain --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
@@ -137,7 +145,7 @@ type App struct {
 func (a App) Run(args []string) int {
 	stdin, stdout, stderr := a.Stdin, a.Stdout, a.Stderr
 	fail := func(err error) int {
-		fmt.Fprintln(stderr, "Error:", err)
+		fmt.Fprintln(stderr, "Error:", printableError(err))
 		return exitFailure
 	}
 	if len(args) == 0 {
@@ -158,7 +166,7 @@ func (a App) Run(args []string) int {
 
 	// The others print what a program prints, or something for a program.
 	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
-		!slices.Contains(args, "--json") {
+		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
 		defer done()
@@ -229,14 +237,14 @@ func (a App) Run(args []string) int {
 				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), a.Copied, stdin, stdout, stderr)
 			}
 		case "run":
-			code, err = runRun(args, entries, stdin, stdout, stderr)
+			code, err = runRun(args, entries, a.Wait, stdin, stdout, stderr)
 		case "redact":
 			code, err = runRedact(args, checks, stdin, stdout, stderr)
 		case "doctor":
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, stdout)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
 		case "watch":
 			code, err = runWatch(args, services, stdin, stdout, stderr)
 		case "dashboard":
@@ -281,13 +289,10 @@ func (a App) Run(args []string) int {
 			return fail(err)
 		}
 		if len(found) == 0 {
-			fmt.Fprintln(stdout, "No known services detected in", folder)
+			fmt.Fprintln(stdout, "No known services detected in", printable(folder))
 			return exitOK
 		}
-		fmt.Fprintf(stdout, "Detected %s in %s:\n", plural(len(found), "service"), folder)
-		for _, d := range found {
-			fmt.Fprintf(stdout, "  - %-20s (%s)\n", d.Service.Name, d.Reason)
-		}
+		printDetected(stdout, folder, found)
 		fmt.Fprintln(stdout, "\nStatus:")
 		if outage.Print(stdout, outage.Check(found)) {
 			return exitProblem // lets scripts and CI notice a real outage
@@ -308,6 +313,13 @@ func (a App) Run(args []string) int {
 
 	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
 	return exitFailure
+}
+
+func printDetected(w io.Writer, folder string, found []outage.Detection) {
+	fmt.Fprintf(w, "Detected %s in %s:\n", plural(len(found), "service"), printable(folder))
+	for _, d := range found {
+		fmt.Fprintf(w, "  - %-20s (%s)\n", d.Service.Name, printable(d.Reason))
+	}
 }
 
 func runExplain(args []string, entries []handbook.Entry, ageHint string, copied func() (string, error), stdin io.Reader, stdout, stderr io.Writer) (int, error) {
@@ -401,21 +413,13 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	case info.IsDir():
 		return 0, isFolder(file)
 	default:
-		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", file)
+		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", printable(file))
 	}
 
 	if wait == nil {
-		stop := make(chan os.Signal, 1)
-		signal.Notify(stop, os.Interrupt)
-		defer signal.Stop(stop)
-		wait = func() bool {
-			select {
-			case <-stop:
-				return false
-			case <-time.After(logPause):
-				return true
-			}
-		}
+		var done func()
+		wait, done = untilStopped()
+		defer done()
 	}
 	code := exitNothing
 	err = explain.Follow(file, entries, wait, func(f explain.Finding) {
@@ -423,6 +427,20 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 		printFollowed(stdout, f)
 	})
 	return code, err
+}
+
+// untilStopped returns a function that waits for a moment, and returns false after Ctrl+C.
+func untilStopped() (wait func() bool, done func()) {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt)
+	return func() bool {
+		select {
+		case <-stop:
+			return false
+		case <-time.After(logPause):
+			return true
+		}
+	}, func() { signal.Stop(stop) }
 }
 
 func isFolder(name string) error {
@@ -504,13 +522,13 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
 	}
-	var online, fix, dryRun, force bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	var online, staged, asSARIF, fix, dryRun, force bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -520,6 +538,16 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
 	case fix && asJSON:
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
+	case asSARIF && asJSON:
+		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
+	case asSARIF && (fix || staged || online):
+		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged or --online")
+	case staged && fix:
+		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
+	case staged && online:
+		return 0, errors.New("--online looks at the versions of the whole project, and --staged only at the next commit. Use one of the two")
+	case staged:
+		return runCheckStaged(folder, exclude, checks, asJSON, stdout)
 	}
 
 	report, err := check.ProjectExcept(folder, exclude, checks)
@@ -565,6 +593,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 	code := exitOK
 	if len(report.Findings) > 0 {
 		code = exitProblem
+	}
+	if asSARIF {
+		return code, printCheckSARIF(stdout, report, checks, version, folder)
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached

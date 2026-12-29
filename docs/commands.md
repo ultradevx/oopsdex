@@ -9,6 +9,7 @@ everything. `oopsdex check --help` explains only `check`, and it works the same 
 oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
+oopsdex run --watch -- npm test              # the same, and again after each change
 oopsdex run --json -- npm run build          # the same, with the explanation as JSON
 oopsdex run --log storage/logs/laravel.log -- php artisan migrate   # errors that go to a log
 npm run build 2>&1 | oopsdex explain         # what a command prints
@@ -23,7 +24,9 @@ oopsdex doctor                               # everything at once: one line for 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
+oopsdex check --staged                       # only what is staged for the next commit
 oopsdex check --exclude "examples/**"        # leave out files and folders
+oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
 
@@ -54,7 +57,7 @@ On this page:
 
 The other commands have their own pages: [security checks](security-checks.md),
 [packages and addresses](packages-and-addresses.md), [dashboard](dashboard.md),
-[GitHub Actions](github-actions.md) and [AI tools](ai-tools.md).
+[GitHub Actions](github-actions.md), [GitLab](gitlab.md) and [AI tools](ai-tools.md).
 
 ## Explain errors
 
@@ -106,6 +109,14 @@ $ oopsdex explain storage/logs/laravel.log
   oopsdex run --log storage/logs/laravel.log -- php artisan migrate
   ```
   With `--json`, the errors from the log have its name in `file`.
+- **Runs a command again after each change.** While you fix an error, `oopsdex run --watch -- npm test`
+  starts the command again when you save a file in the current folder, and explains each failure.
+  Ctrl+C ends it.
+  - It waits until no more files change, so several changes at the same time start it only once.
+  - It leaves out installed packages, build results like `dist/`, and what Git ignores. Only
+    `.env` files count, because a wrong setting is often what you have to fix.
+  - Some commands write files themselves. If a file changes in each run, only a change between two
+    runs starts the command again.
 - **Explains what you copied.** `oopsdex explain --clipboard` reads the clipboard. So you don't
   paste a long error into the terminal, where quotes in it can break the command. On Linux, it
   needs a small program: `wl-paste` (the package `wl-clipboard`) for Wayland, or `xclip` for X11.
@@ -169,7 +180,9 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
 - **It hides** passwords, keys and tokens (by their name, like `password=`, or by their shape,
   like `sk_live_...` or `AKIA...`), every cookie, the login in `Authorization:`, passwords in
   commands like `curl -u ana:...` or `--password ...`, private keys, email addresses, public
-  IP addresses and user names in paths. A secret that it found is also hidden where it comes
+  IP addresses, user names in paths, card numbers (`[card]`) and IBANs (`[iban]`). A card
+  number or IBAN is only hidden if its check digits are right, so order IDs and timestamps
+  stay. A secret that it found is also hidden where it comes
   again without a name. Short and common words like `root` are not: nobody could read the log
   then.
 - **The same address gets the same name,** like `[email-1]`, so you still see that the same
@@ -184,7 +197,7 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
   oopsdex redact app.log --keep ips,emails
   ```
 
-  Passwords, keys and tokens are always hidden.
+  Passwords, keys, tokens, card numbers and IBANs are always hidden.
 - **It never changes the log itself**, and it sends nothing anywhere. If something goes wrong,
   the file of `--output` stays as it was. Only you can read the new file. At the end, it says
   what it hid. Read the result before you share it: Oopsdex can miss secrets that it doesn't
@@ -211,6 +224,10 @@ For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watc
 it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
+
+`oopsdex check --sarif` prints the same problems as
+[SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.
+[In GitHub Actions](github-actions.md#show-the-problems-in-githubs-security-tab) says how to see them in the security tab.
 
 ## Outage check (prototype)
 

@@ -110,20 +110,31 @@ With [pre-commit](https://pre-commit.com): put this into
 ```yaml
 repos:
   - repo: https://github.com/ultradevx/oopsdex
-    rev: v0.17.0   # the Oopsdex version to use. v0.16.0 and older have no hook
+    rev: v0.24.0   # the Oopsdex version to use. Older ones only have the hook oopsdex-check
     hooks:
-      - id: oopsdex-check
+      - id: oopsdex-check-staged
         # args: [--exclude, "examples/**"]   # leave out files and folders
 ```
 
-A commit stops when `oopsdex check` finds a possible problem. You don't need to install
-Oopsdex: pre-commit builds it the first time.
+A commit stops when `oopsdex check --staged` finds a possible problem in a file of this commit.
+You don't need to install Oopsdex: pre-commit builds it the first time.
 
-- It checks the whole project, not only the files in your commit. So an old problem, or one in
-  a new file that you haven't added to Git, also stops the commit.
-- A password or key in a file that `.gitignore` leaves out doesn't stop it.
-- Your project needs code in a language that Oopsdex can check. If there is none, the commit
-  stops with a message.
+- It reads the files as they are staged. If you fix a file, stage it again with `git add`.
+- An old problem in another file doesn't stop the commit. But it checks a changed file as a
+  whole, so an old problem in that file does.
+- `.gitignore` doesn't matter here. If you add an ignored file by force, a password in it stops
+  the commit.
+
+The hook `oopsdex-check` checks the whole project instead, with each commit. It is also the right
+one for `pre-commit run --all-files` in CI, where nothing is staged. A password or key in a file
+that `.gitignore` leaves out doesn't stop it. If your project has no code that Oopsdex can check,
+it stops with a message.
+
+Without pre-commit, this command does the same in your own Git hook:
+
+```sh
+oopsdex check --staged
+```
 
 ## In every pull request
 

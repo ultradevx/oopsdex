@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -99,7 +100,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "redact",
 			Title: "Hide the secrets of a log",
-			Description: "Returns a log or the output of a command with its passwords, keys, tokens, private keys, email addresses, public IP addresses and user names in paths replaced, like [hidden], [email-1] or [ip-1]. " +
+			Description: "Returns a log or the output of a command with its passwords, keys, tokens, private keys, email addresses, public IP addresses, user names in paths, card numbers and IBANs replaced, like [hidden], [email-1] or [ip-1]. " +
 				"The same address gets the same name everywhere. Everything else stays, so the errors can still be explained. " +
 				"Use it before you put a log or output into an issue, a pull request, a chat or a message for others. Give text or file (a log in the project). " +
 				"It changes no file. It can miss secrets that it doesn't know, so look at the result before you share it.",
@@ -194,6 +195,25 @@ func (t mcpTools) inside(given string) (string, error) {
 	return real, nil
 }
 
+// open opens a log in the project. Only a normal file: nothing may ever come out of a pipe,
+// and then the server would never answer again.
+func (t mcpTools) open(file string) (*os.File, error) {
+	path, err := t.inside(file)
+	if err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(path)
+	switch {
+	case err != nil:
+		return nil, err
+	case info.IsDir():
+		return nil, fmt.Errorf("%s is a folder. Give a log file", file)
+	case !info.Mode().IsRegular():
+		return nil, fmt.Errorf("%s isn't a normal file. Give a log file", file)
+	}
+	return os.Open(path)
+}
+
 func (t mcpTools) explain(data json.RawMessage) mcp.Result {
 	var a struct{ Text, File string }
 	if err := arguments(data, &a); err != nil {
@@ -232,18 +252,11 @@ func (t mcpTools) read(text, file string) (explain.Report, string, error) {
 		report, err := explain.Text(text, t.entries)
 		return report, "", err
 	}
-	path, err := t.inside(file)
-	if err != nil {
-		return explain.Report{}, "", err
-	}
-	f, err := os.Open(path)
+	f, err := t.open(file)
 	if err != nil {
 		return explain.Report{}, "", err
 	}
 	defer f.Close()
-	if info, err := f.Stat(); err == nil && info.IsDir() {
-		return explain.Report{}, "", fmt.Errorf("%s is a folder. Give a log file", file)
-	}
 	report, err := explain.Log(f, t.entries)
 	if errors.Is(err, logs.ErrDamaged) {
 		err = fmt.Errorf("%s: %w", file, err)
@@ -265,18 +278,11 @@ func (t mcpTools) redact(data json.RawMessage) mcp.Result {
 	}
 	var in io.Reader = strings.NewReader(a.Text)
 	if a.File != "" {
-		path, err := t.inside(a.File)
-		if err != nil {
-			return mcp.Failed("%v", err)
-		}
-		f, err := os.Open(path)
+		f, err := t.open(a.File)
 		if err != nil {
 			return mcp.Failed("%v", err)
 		}
 		defer f.Close()
-		if info, err := f.Stat(); err == nil && info.IsDir() {
-			return mcp.Failed("%s is a folder. Give a log file", a.File)
-		}
 		in = f
 	}
 	r := redact.New(t.checks)
@@ -290,7 +296,7 @@ func (t mcpTools) redact(data json.RawMessage) mcp.Result {
 	if out.cut {
 		more := "oopsdex redact <file> --output safe.log"
 		if a.File != "" {
-			more = "oopsdex redact " + a.File + " --output safe.log"
+			more = "oopsdex redact " + quoteArg(a.File, runtime.GOOS) + " --output safe.log"
 		}
 		text += "\n[The log is longer. This is its first part. For all of it, run: " + more + "]"
 	}

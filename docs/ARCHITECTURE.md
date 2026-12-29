@@ -124,12 +124,33 @@ projects, because false alarms make people stop reading.
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
 
+Code in a comment doesn't run, so it isn't reported. `comments.go` in `internal/project` finds the
+comments that go over several lines, like `/* */`, and puts spaces in their place. It knows only as
+much about each language as it needs for that. When it isn't sure, the text stays code: a wrong
+result is annoying, but a hidden problem is worse. Passwords and keys count in comments too.
+
 `check --fix` is in `fix.go` in `internal/check`. A check may have a `fix` in the handbook, only
 for a change that is right in every project. The report has it for each line it fits. `Fixes`
 reads each file again and changes only those lines, and only if they are still the same. It
 leaves out a whole file if one of its lines can't be fixed, and files outside the project or
 behind a link. The file is then written to a new file first, and renamed. Without `--force`,
-`internal/cli` only lets it change files that `git status` says are committed.
+`internal/cli` only lets it change files that `git status` says are committed. The settings in a
+project's `.git` folder can start programs, so `git.go` in `internal/project` never lets Git use
+them.
+
+`check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
+and then one `git cat-file --batch` for their content, because starting Git for each file takes
+long. The settings of a project can name programs that Git starts, so it only uses commands that
+don't start any, and a test checks that.
+
+`check --sarif` is in `internal/cli/sarif.go`. It prints the same report as `--json`, in the format
+that GitHub's security tab reads. The names of the files start at the folder where Oopsdex runs,
+because GitHub looks for them from the main folder of the repository.
+
+`check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
+and then one `git cat-file --batch` for their content, because starting Git for each file takes
+long. The settings of a project can name programs that Git starts, so it only uses commands that
+don't start any, and a test checks that.
 
 `--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
 through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
@@ -149,15 +170,20 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 like `::error file=…,line=…::…` for each problem. GitHub shows that at the line in the pull
 request. Somebody who writes a version instead of `main` gets exactly that version.
 
-It runs in other people's projects, on code that strangers send. So three rules matter:
+It runs in other people's projects, on code that strangers send. So these rules matter:
 
 - **A download is only started if it fits `checksums.txt`** of the same release.
 - **Values never become a part of a command.** `action.yml` passes them on as environment
   variables. A folder can't become an option either.
 - **Names of files are escaped,** because a line break in one could start another command of
-  GitHub.
+  GitHub. In the comment on the pull request, they are inside `<pre>`, so they can't become Markdown.
+- **It only changes a comment of its own.** Somebody else could write one with the same mark. A
+  problem with the comment never fails the job.
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
+
+`ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
+include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
 
 ## How `oopsdex mcp` works
 
