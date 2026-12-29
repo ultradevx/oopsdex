@@ -13,7 +13,7 @@ if [ -n "${BITBUCKET_COMMIT:-}" ]; then system=bitbucket; else system=azure; fi
 
 # Azure looks for "##vso[" everywhere in the log, and runs what comes after it. The name of a file
 # could have that, so nothing prints it like this.
-harmless() { sed 's/##/# #/g'; }
+harmless() { sed -e 's/##/# #/g' -e 's/##/# #/g'; } # twice, for "###"
 
 stop() {
   if [ "$system" = azure ]; then printf '##vso[task.logissue type=error]'; fi

@@ -53,9 +53,9 @@ jobs:
           [ "$(jq length "$RUNNER_TEMP/commands.json")" = 0 ]
       - name: Problems
         run: |
-          # Azure must not read the name of this file as a command.
-          file='back end/100%;]##vso[task.setvariable variable=x]y.js'
-          if [ "$RUNNER_OS" = Windows ]; then file='back end/100%;]##vso[task.setvariable]y.js'; fi
+          # Azure must not read the name of this file as a command, also with a third "#" in front.
+          file='back end/100%;]###vso[task.setvariable variable=x]y.js'
+          if [ "$RUNNER_OS" = Windows ]; then file='back end/100%;]###vso[task.setvariable]y.js'; fi
           printf 'const x = 1;\ndb.query("SELECT * FROM users WHERE id=" + req.query.id);\n' > "$RUNNER_TEMP/shop/$file"
           for folder in . 'back end'; do
             FOLDER=$folder bash "$RUNNER_TEMP/run.sh" 0
@@ -66,7 +66,7 @@ jobs:
           jq -e '.[0].type == "error"' "$RUNNER_TEMP/commands.json"
       - name: Mistakes
         run: |
-          FOLDER='nope ##vso[task.setvariable variable=x]y' bash "$RUNNER_TEMP/run.sh" 2
+          FOLDER='nope ###vso[task.setvariable variable=x]y' bash "$RUNNER_TEMP/run.sh" 2
           jq -e 'length == 1 and .[0].type == "error" and .[0].name == "task.logissue"' "$RUNNER_TEMP/commands.json"
           FOLDER='$(touch hacked); touch hacked #' bash "$RUNNER_TEMP/run.sh" 2
           [ ! -e "$RUNNER_TEMP/shop/hacked" ]
