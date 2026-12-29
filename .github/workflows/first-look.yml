@@ -83,9 +83,11 @@ jobs:
         with:
           ref: main # never the pull request
           persist-credentials: false
+      # Not into the folder with our scripts, so that it can never replace one of them.
       - uses: actions/download-artifact@v8
         with:
           name: comment
+          path: ${{ runner.temp }}/comment
       # So that the comment comes from Oopsie. Without its key, it comes from github-actions.
       - uses: actions/create-github-app-token@v3
         id: oopsie
@@ -96,7 +98,7 @@ jobs:
           private-key: ${{ secrets.OOPSIE_KEY }}
           permission-pull-requests: write
       - name: Write the comment, or update it
-        run: ./scripts/comment.sh "$NUMBER" comment.md
+        run: ./scripts/comment.sh "$NUMBER" "$RUNNER_TEMP/comment/comment.md"
         env:
           GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
           REPO: ${{ github.repository }}

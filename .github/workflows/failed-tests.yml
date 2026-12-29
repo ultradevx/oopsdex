@@ -93,9 +93,11 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      # Not into the folder with our scripts, so that it can never replace one of them.
       - uses: actions/download-artifact@v8
         with:
           name: comment
+          path: ${{ runner.temp }}/comment
       # So that the comment comes from Oopsie. Without its key, it comes from github-actions.
       - uses: actions/create-github-app-token@v3
         id: oopsie
@@ -112,4 +114,4 @@ jobs:
           NUMBER: ${{ needs.look.outputs.number }}
           MODE: ${{ github.event.workflow_run.conclusion == 'success' && 'update' || '' }}
         run: |
-          if [ -s comment.md ]; then ./scripts/comment.sh "$NUMBER" comment.md $MODE; fi
+          if [ -s "$RUNNER_TEMP/comment/comment.md" ]; then ./scripts/comment.sh "$NUMBER" "$RUNNER_TEMP/comment/comment.md" $MODE; fi
