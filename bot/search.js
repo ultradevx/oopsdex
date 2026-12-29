@@ -25,13 +25,38 @@ export function prepare(handbook) {
 // Some patterns become slow on extremely long lines. The start is enough here.
 const MAX_LINE = 1000;
 
-function lines(text) {
-  return text.split(/\r\n|\r|\n/).map((line) =>
-    line
-      .replace(/\x1b\[[^@-~]*[@-~]?/g, "") // terminal colors
-      .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "")
-      .slice(0, MAX_LINE),
-  );
+const split = (text) => text.split(/\r\n|\r|\n/);
+
+const clean = (line) =>
+  line
+    .replace(/\x1b\[[^@-~]*[@-~]?/g, "") // terminal colors
+    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "")
+    .slice(0, MAX_LINE);
+
+const lines = (text) => split(text).map(clean);
+
+// textsIn returns every line of the texts in a line that is a JSON object, as Docker, pino and
+// winston write their logs. The same as jsonTexts in internal/explain/json.go.
+function textsIn(line, depth = 3) {
+  line = line.trim();
+  if (depth === 0 || !line.startsWith("{") || !line.endsWith("}")) return [];
+  let object;
+  try {
+    object = JSON.parse(line);
+  } catch {
+    return [];
+  }
+  const found = [];
+  const look = (value) => {
+    if (typeof value === "string") {
+      if (!value.includes(" ")) return;
+      for (const part of value.split("\n")) found.push(clean(part), ...textsIn(part, depth - 1));
+    } else if (value !== null && typeof value === "object") {
+      Object.values(value).forEach(look);
+    }
+  };
+  look(object);
+  return found;
 }
 
 // find returns where an entry starts in a line, or -1.
@@ -53,11 +78,14 @@ const looksLikeError = (line) => ERROR_WORDS.some((word) => line.includes(word))
 export function explain(text, errors) {
   const found = new Map();
   const unknown = new Set();
-  for (const line of lines(text)) {
-    for (const entry of errors) {
-      if (found.has(entry)) continue;
-      const at = find(entry, line);
-      if (at >= 0) found.set(entry, line.slice(at));
+  for (const raw of split(text)) {
+    const line = clean(raw);
+    for (const part of [line, ...textsIn(raw)]) {
+      for (const entry of errors) {
+        if (found.has(entry)) continue;
+        const at = find(entry, part);
+        if (at >= 0) found.set(entry, part.slice(at));
+      }
     }
     if (looksLikeError(line)) unknown.add(line.trim());
   }

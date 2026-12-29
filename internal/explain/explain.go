@@ -104,11 +104,20 @@ type finder struct {
 
 // line looks for every entry in one line. It reports whether there is a known error.
 func (f *finder) line(number int, line []byte) (known bool) {
+	known = f.text(number, line)
+	jsonTexts(line, func(text []byte) {
+		known = f.text(number, text) || known
+	})
+	return known
+}
+
+// text looks for every entry in a line, or in a text of it. A line only counts once.
+func (f *finder) text(number int, line []byte) (known bool) {
 	for i := range f.entries {
 		e := &f.entries[i]
 		before := f.found[e]
 		if before != nil && before.LastLine == number {
-			known = true // another piece of a very long line
+			known = true // another piece of a very long line, or another text of it
 			continue
 		}
 		start := e.Find(line)

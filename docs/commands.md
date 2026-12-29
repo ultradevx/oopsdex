@@ -77,6 +77,7 @@ $ oopsdex explain storage/logs/laravel.log
 
 - **Works with any failure output:** error logs, build logs, CI logs, test
   output, or an error you paste in.
+- **Finds errors in JSON logs** too, like the ones of Docker, pino and winston.
 - **Reads huge log files** without loading them into memory, and shows an error
   that repeats 1,000 times only once.
 - **Explains each error:** what it means, why it happens and how to fix it.
