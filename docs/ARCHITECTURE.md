@@ -193,6 +193,10 @@ It runs in other people's projects, on code that strangers send. So these rules 
 `ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
 include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
 
+`ci/check.sh` does it for Azure Pipelines and Bitbucket. `ci/azure.yml` and the step in
+`docs/azure-and-bitbucket.md` download and start it. Azure runs every `##vso[` in a log as a command,
+wherever it is in the line, so the script never prints one from the name of a file.
+
 ## How `oopsdex mcp` works
 
 AI tools like Claude Code start `oopsdex mcp` and send it one JSON message per line on its

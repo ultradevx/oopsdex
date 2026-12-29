@@ -119,6 +119,7 @@ oopsdex doctor                               # everything at once, one line for 
 | <a id="dashboard"></a>**[Dashboard](docs/dashboard.md)** | Errors, security problems and the requests to your app, in one terminal screen |
 | <a id="in-github-actions"></a>**[GitHub Actions](docs/github-actions.md)** | Explains why a job failed, and shows security problems in every pull request |
 | <a id="in-gitlab"></a>**[GitLab](docs/gitlab.md)** | Shows security problems in every merge request |
+| <a id="in-azure-and-bitbucket"></a>**[Azure Pipelines and Bitbucket](docs/azure-and-bitbucket.md)** | Shows security problems in every run or pull request |
 
 Oopsdex runs on your computer. `explain` and `check` work offline, and your code and logs never
 leave it. The few commands that need the internet say what they send.
