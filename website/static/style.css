@@ -30,6 +30,8 @@ code, textarea { font-family: "JetBrains Mono", ui-monospace, Consolas, monospac
 code { font-size: .9em; }
 /* Code, errors and names like .NET are never right to left, also not on an Arabic page. */
 pre, code, textarea, .clean, .choices span { direction: ltr; unicode-bidi: isolate; }
+/* Arabic letters are joined, so nothing may push them together. */
+[dir=rtl] body :is(h1, h2) { letter-spacing: 0; }
 .quick textarea { direction: inherit; }
 [dir=rtl] .choices span { text-align: right; }
 /* 4vw is the space on the sides. It isn't a part of the 1440px, or the page would get narrower on a larger screen. */
@@ -497,6 +499,10 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
 footer p { margin: 6px 0; }
 
 @media (max-width: 860px) {
+  /* One row that scrolls sideways, so the menu doesn't grow a second line. */
+  header nav { gap: 0 17px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
+  header nav::-webkit-scrollbar { display: none; }
+  header nav a { flex: none; white-space: nowrap; }
   .text, #report .text { grid-template-columns: minmax(0, 1fr); }
   #report .text { gap: 20px; }
   .privacy aside { order: -1; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -521,10 +527,6 @@ footer p { margin: 6px 0; }
   .choose label { flex-direction: column; gap: 8px; padding-block: 14px; font-size: 17px; }
   .people ul { gap: 14px; flex-direction: column; }
   .people img, .you { width: 56px; height: 56px; }
-  /* One row that scrolls sideways, so the menu doesn't grow a second line. */
-  header nav { gap: 0 17px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
-  header nav::-webkit-scrollbar { display: none; }
-  header nav a { flex: none; white-space: nowrap; }
   .news summary, .news ul:not(details ul) li { gap: 13px; }
   .news .logo { width: 27px; height: 27px; }
   .news strong { font-size: 17.5px; }

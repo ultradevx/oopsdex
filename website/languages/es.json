@@ -241,6 +241,10 @@
       "¿Usas <1>Scoop</1> en Windows? Entonces esto también funciona:",
     "Do you have Go? Then this works too:":
       "¿Tienes Go? Entonces esto también funciona:",
+    "Every file has a proof from GitHub that it comes from our release workflow and nobody changed it. This checks it:":
+      "Cada archivo tiene una prueba de GitHub de que viene de nuestro workflow de publicación y de que nadie lo ha cambiado. Esto la comprueba:",
+    "<1>Check a download</1> also shows it without an account at GitHub, with <code>cosign verify-blob</code>.":
+      "<1>Comprobar una descarga</1> también explica cómo hacerlo sin una cuenta de GitHub, con <code>cosign verify-blob</code>.",
     "<1>Checksums</1> and <2>older versions</2>":
       "<1>Sumas de comprobación</1> y <2>versiones anteriores</2>",
     "In VS Code":

@@ -242,6 +242,10 @@
       "هل تستخدم <1>Scoop</1> على Windows؟ إذن هذا يعمل أيضًا:",
     "Do you have Go? Then this works too:":
       "هل لديك Go؟ إذن هذا يعمل أيضًا:",
+    "Every file has a proof from GitHub that it comes from our release workflow and nobody changed it. This checks it:":
+      "لكل ملف إثبات من GitHub بأنه جاء من سير عمل الإصدار لدينا وأن أحدًا لم يغيّره. هذا الأمر يتحقق منه:",
+    "<1>Check a download</1> also shows it without an account at GitHub, with <code>cosign verify-blob</code>.":
+      "توضح صفحة <1>التحقق من ملف التنزيل</1> أيضًا كيف تفعل ذلك بدون حساب على GitHub، باستخدام <code>cosign verify-blob</code>.",
     "<1>Checksums</1> and <2>older versions</2>":
       "<1>المجاميع الاختبارية</1> و<2>الإصدارات الأقدم</2>",
     "In VS Code":
