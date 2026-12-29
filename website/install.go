@@ -30,9 +30,11 @@ func windows(label, file string) download {
 	return download{label, file, "curl.exe -fL -o " + place + " " + newest + file, `mv -Force ~\Downloads\` + file + " " + place}
 }
 
+// unix downloads to a new file each time. With a fixed name in /tmp, another user of the
+// computer could put their own program there before sudo installs it.
 func unix(label, file string) download {
 	const place = "sudo mkdir -p /usr/local/bin && sudo install "
-	return download{label, file, "curl -fL -o /tmp/oopsdex " + newest + file + " && " + place + "/tmp/oopsdex /usr/local/bin/oopsdex",
+	return download{label, file, `tmp=$(mktemp) && curl -fL -o "$tmp" ` + newest + file + " && " + place + `"$tmp" /usr/local/bin/oopsdex && rm "$tmp"`,
 		place + "~/Downloads/" + file + " /usr/local/bin/oopsdex"}
 }
 

@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, mysql]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -45,6 +45,20 @@ jobs:
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y postgresql
+      - name: Install the newest MySQL
+        if: matrix.lab == 'mysql'
+        run: |
+          # The newest release in the official package list, unpacked in its own folder.
+          version=$(curl -fsSL https://repo.mysql.com/apt/ubuntu/dists/noble/mysql-innovation/binary-amd64/Packages |
+            awk '$1 == "Package:" { name = $2 } $1 == "Version:" && name == "mysql-community-server" { print $2 }' |
+            sed 's/-.*//' | cut -d. -f1-3 | sort -V | tail -1)
+          curl -fsSL -o mysql.tar.xz "https://cdn.mysql.com/Downloads/MySQL-${version%.*}/mysql-$version-linux-glibc2.28-x86_64.tar.xz"
+          sudo mkdir /opt/mysql
+          sudo tar -xf mysql.tar.xz -C /opt/mysql --strip-components=1
+          rm mysql.tar.xz
+          sudo apt-get update
+          sudo apt-get install -y libaio1t64 libnuma1
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
       - name: Install the newest nginx
         if: matrix.lab == 'nginx'
         run: |

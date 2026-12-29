@@ -144,9 +144,25 @@ func (c *Container) read(since string, wait func() bool, fn func(containerLine))
 		close(lines)
 	}()
 
+	end := func() (bool, error) {
+		cmd.Process.Kill()
+		for range lines { // so that the readers can end
+		}
+		cmd.Wait()
+		return true, nil
+	}
+
 	before := c.last
 	var message string // the last one of docker itself
+	asked := time.Now()
 	for {
+		// A container that writes all the time must not keep it from ending.
+		if time.Since(asked) > time.Second {
+			if !wait() {
+				return end()
+			}
+			asked = time.Now()
+		}
 		select {
 		case l, ok := <-lines:
 			switch {
@@ -167,12 +183,9 @@ func (c *Container) read(since string, wait func() bool, fn func(containerLine))
 			}
 		default:
 			if !wait() {
-				cmd.Process.Kill()
-				for range lines { // so that the readers can end
-				}
-				cmd.Wait()
-				return true, nil
+				return end()
 			}
+			asked = time.Now()
 		}
 	}
 }

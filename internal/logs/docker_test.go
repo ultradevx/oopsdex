@@ -18,6 +18,7 @@ type answer struct {
 	Out, Err string
 	Code     int
 	Stay     bool // it doesn't end by itself, like the log of a container that runs
+	Repeat   bool // it prints Out all the time
 }
 
 // TestMain lets this test program also play docker.
@@ -29,6 +30,11 @@ func TestMain(m *testing.M) {
 		}
 		fmt.Fprint(os.Stdout, a.Out)
 		fmt.Fprint(os.Stderr, a.Err)
+		for end := time.Now().Add(time.Minute); a.Repeat && time.Now().Before(end); {
+			if _, err := fmt.Fprint(os.Stdout, a.Out); err != nil {
+				break
+			}
+		}
 		if a.Stay {
 			time.Sleep(time.Minute)
 		}
@@ -154,5 +160,16 @@ func TestContainerMistakes(t *testing.T) {
 		if err := c.Follow(func() bool { return false }, nil); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: got %v", name, err)
 		}
+	}
+}
+
+func TestContainerThatNeverPauses(t *testing.T) {
+	began := time.Now()
+	lines, _, _, err := container(t, 1, answer{Out: start1}, answer{Out: "2026-12-29T10:00:01Z y\n", Repeat: true})
+	if err != nil || len(lines) == 0 {
+		t.Fatalf("got %d lines, %v", len(lines), err)
+	}
+	if took := time.Since(began); took > 10*time.Second {
+		t.Errorf("it took %s to end", took)
 	}
 }

@@ -18,7 +18,7 @@ func printReports(w io.Writer, sources []source) {
 			if i > 0 {
 				fmt.Fprintln(w)
 			}
-			fmt.Fprintf(w, "=== %s ===\n\n", s.name)
+			fmt.Fprintf(w, "=== %s ===\n\n", printable(s.name))
 		}
 		printReport(w, s.report)
 	}

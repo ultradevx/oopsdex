@@ -67,6 +67,9 @@ Usage:
                                    certificate check that is off. It changes only files that
                                    Git has as they are, so you can undo it. --force changes
                                    the others too. --dry-run only shows the changes
+  oopsdex check --sarif > results.sarif
+                                   the same problems as SARIF, for the security tab of GitHub,
+                                   for GitLab and for editors
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex watch --docker <container>
@@ -146,7 +149,7 @@ type App struct {
 func (a App) Run(args []string) int {
 	stdin, stdout, stderr := a.Stdin, a.Stdout, a.Stderr
 	fail := func(err error) int {
-		fmt.Fprintln(stderr, "Error:", err)
+		fmt.Fprintln(stderr, "Error:", printableError(err))
 		return exitFailure
 	}
 	if len(args) == 0 {
@@ -167,7 +170,7 @@ func (a App) Run(args []string) int {
 
 	// The others print what a program prints, or something for a program.
 	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
-		!slices.Contains(args, "--json") {
+		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
 		defer done()
@@ -245,7 +248,7 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, stdout)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
 		case "watch":
 			if container, ok, wrong := takeContainer(args); wrong != nil {
 				err = wrong
@@ -296,13 +299,10 @@ func (a App) Run(args []string) int {
 			return fail(err)
 		}
 		if len(found) == 0 {
-			fmt.Fprintln(stdout, "No known services detected in", folder)
+			fmt.Fprintln(stdout, "No known services detected in", printable(folder))
 			return exitOK
 		}
-		fmt.Fprintf(stdout, "Detected %s in %s:\n", plural(len(found), "service"), folder)
-		for _, d := range found {
-			fmt.Fprintf(stdout, "  - %-20s (%s)\n", d.Service.Name, d.Reason)
-		}
+		printDetected(stdout, folder, found)
 		fmt.Fprintln(stdout, "\nStatus:")
 		if outage.Print(stdout, outage.Check(found)) {
 			return exitProblem // lets scripts and CI notice a real outage
@@ -323,6 +323,13 @@ func (a App) Run(args []string) int {
 
 	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
 	return exitFailure
+}
+
+func printDetected(w io.Writer, folder string, found []outage.Detection) {
+	fmt.Fprintf(w, "Detected %s in %s:\n", plural(len(found), "service"), printable(folder))
+	for _, d := range found {
+		fmt.Fprintf(w, "  - %-20s (%s)\n", d.Service.Name, printable(d.Reason))
+	}
 }
 
 func runExplain(args []string, entries []handbook.Entry, ageHint string, copied func() (string, error), stdin io.Reader, stdout, stderr io.Writer) (int, error) {
@@ -416,7 +423,7 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	case info.IsDir():
 		return 0, isFolder(file)
 	default:
-		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", file)
+		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", printable(file))
 	}
 
 	if wait == nil {
@@ -573,13 +580,13 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
 	}
-	var online, staged, fix, dryRun, force bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	var online, staged, asSARIF, fix, dryRun, force bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -589,6 +596,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
 	case fix && asJSON:
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
+	case asSARIF && asJSON:
+		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
+	case asSARIF && (fix || staged || online):
+		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged or --online")
 	case staged && fix:
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
@@ -640,6 +651,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 	code := exitOK
 	if len(report.Findings) > 0 {
 		code = exitProblem
+	}
+	if asSARIF {
+		return code, printCheckSARIF(stdout, report, checks, version, folder)
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached

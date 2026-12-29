@@ -11,9 +11,9 @@ import (
 	"github.com/ultradevx/oopsdex/internal/logs"
 )
 
-// maxFile is the largest file that is read. Code written by people is smaller;
+// MaxFile is the largest file that is read. Code written by people is smaller;
 // bigger files are generated.
-const maxFile = 1 << 20
+const MaxFile = 1 << 20
 
 // ignoreMark in a comment says that somebody looked at the code and it is fine.
 var ignoreMark = []byte("oopsdex:ignore")
@@ -69,7 +69,7 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 		if !d.Type().IsRegular() || IsTestFile(d.Name()) || IsGenerated(name) || !reads(name) {
 			return nil
 		}
-		if info, err := d.Info(); err == nil && info.Size() > maxFile {
+		if info, err := d.Info(); err == nil && info.Size() > MaxFile {
 			return nil
 		}
 		f, err := os.Open(file)

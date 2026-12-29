@@ -100,7 +100,10 @@ func (g *Ignored) read(folder string) []ignoreRule {
 		files = append([]string{filepath.Join(g.base, ".git", "info", "exclude")}, files...)
 	}
 	for _, file := range files {
-		data, err := os.ReadFile(file)
+		if info, err := os.Lstat(file); err != nil || !info.Mode().IsRegular() && filepath.Base(file) == ".gitignore" {
+			continue // Git doesn't follow a link with this name either
+		}
+		data, err := ReadFile(file, MaxFile)
 		if err != nil {
 			continue
 		}

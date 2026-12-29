@@ -85,14 +85,24 @@ func printCheckEntry(w io.Writer, c *handbook.Check) {
 }
 
 // printable removes control characters from a file name, which could otherwise
-// change what the terminal shows.
+// change what the terminal shows, or show the name in another order than it is.
 func printable(name string) string {
 	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			return '?'
 		}
 		return r
 	}, name)
+}
+
+// printableError is an error for the terminal. It can have the name of a file in it, and
+// some errors have several lines.
+func printableError(err error) string {
+	lines := strings.Split(err.Error(), "\n")
+	for i := range lines {
+		lines[i] = printable(lines[i])
+	}
+	return strings.Join(lines, "\n")
 }
 
 // jsonProblem is the --json format of check. Other tools depend on it: add

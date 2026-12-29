@@ -380,6 +380,10 @@ func TestDownloads(t *testing.T) {
 			t.Errorf("there is no button for %s", file)
 		}
 	}
+	// Another user of the computer could take a fixed name in /tmp first.
+	if start := `tmp=$(mktemp) &amp;&amp; curl -fL -o &#34;$tmp&#34; `; strings.Count(page, start) != 4 || strings.Contains(page, "/tmp/") {
+		t.Error("the commands for macOS and Linux must download to a new file")
+	}
 	// page.js and style.css know the systems by their names.
 	for _, system := range systems {
 		if !strings.Contains(string(files["index.html"]), `data-file="`+system.Files[0].URL()+`"`) {
