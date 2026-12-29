@@ -441,7 +441,7 @@ winget reads its programs from [microsoft/winget-pkgs](https://github.com/micros
 Microsoft checks every new version there. So this part needs a person, after each release:
 
 1. Start [winget.yml](https://github.com/ultradevx/oopsdex/actions/workflows/winget.yml). It installs
-   the newest release with winget on Intel and ARM, and shows three links at the end.
+   the newest release with winget, and shows three links at the end.
 2. Delete your old copy of winget-pkgs, or its branch `patch-1`. The links need that name.
 3. Open the first link, and press "Propose new file". Go back without opening the pull request.
 4. Open the other two links, and press "Commit changes" for the branch `patch-1`.
