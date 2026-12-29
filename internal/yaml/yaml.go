@@ -99,7 +99,7 @@ func Parse(text []byte) (documents []*Node, err error) {
 		switch {
 		case text == "---" || strings.HasPrefix(text, "--- "):
 			end()
-			if rest := strings.TrimSpace(text[3:]); rest != "" && rest[0] != '#' {
+			if rest := strings.Trim(text[3:], " \t"); rest != "" && rest[0] != '#' {
 				part = append(part, line{i + 1, 4, rest})
 			}
 			continue
@@ -221,8 +221,8 @@ func (r *reader) mapping(indent int) *Node {
 			}
 			fail(l.number, `there is no ":" after the key`)
 		}
-		key := scalarKey(l, strings.TrimSpace(l.text[:end]))
-		rest := strings.TrimSpace(l.text[end+1:])
+		key := scalarKey(l, strings.Trim(l.text[:end], " \t"))
+		rest := strings.Trim(l.text[end+1:], " \t")
 		var value *Node
 		if text, props := properties(rest); props.alias == "" && (text == "" || text[0] == '#') {
 			r.at++
@@ -288,6 +288,15 @@ func keyEnd(l line) int {
 	switch {
 	case text == "":
 		return -1
+	case strings.IndexByte("&!*", text[0]) >= 0:
+		rest, _ := properties(text)
+		if rest == "" || rest[0] == '#' {
+			return -1
+		}
+		if i = keyEnd(line{number: l.number, text: rest}); i < 0 {
+			return -1
+		}
+		return i + len(text) - len(rest)
 	case text[0] == '"' || text[0] == '\'':
 		end := quoteEnd(text, 1, text[0])
 		if end < 0 {
@@ -545,7 +554,7 @@ func quoteEnd(text string, start int, quote byte) int {
 func (r *reader) quoted(text string, number int) *Node {
 	n := r.node(Scalar, number)
 	inner, rest := r.untilQuote(text, number)
-	if rest = strings.TrimSpace(rest); rest != "" && rest[0] != '#' {
+	if rest = strings.Trim(rest, " \t"); rest != "" && rest[0] != '#' {
 		fail(r.lines[r.at].number, "there is something behind the end of a text in quotes")
 	}
 	n.Text = inner

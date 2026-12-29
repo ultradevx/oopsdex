@@ -197,6 +197,8 @@ func TestNoTextOfTheFileInMistakes(t *testing.T) {
 func FuzzParse(f *testing.F) {
 	f.Add("a:\n  - b: [1, {c: 'd'}]\n    e: |\n      f\n")
 	f.Add("a: &x \"\\u00e9\"\nb: *x\n<<: {c: d}\n")
+	f.Add("!a ': 1\n- !Sub \"b: c\"\n")
+	f.Add("\v\":")
 	f.Fuzz(func(t *testing.T, text string) {
 		docs, err := Parse([]byte(text))
 		if err != nil && docs != nil {
