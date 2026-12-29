@@ -166,12 +166,12 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | mysql/table-already-exists | This MySQL table is already there |
 | Not tested yet | mysql/unknown-column | MySQL doesn't know this column |
 | Not tested yet | mysql/unknown-database | MySQL has no database with this name |
-| Not tested yet | nginx/arguments | An nginx setting has too many or too few values |
-| Not tested yet | nginx/bind | nginx can't listen on this address |
-| Not tested yet | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
-| Not tested yet | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
-| Not tested yet | nginx/no-such-file | nginx doesn't find a file |
-| Not tested yet | nginx/unknown-directive | nginx doesn't know a word in its settings |
+| ✓ [Evidence](nginx/arguments.md) | nginx/arguments | An nginx setting has too many or too few values |
+| ✓ [Evidence](nginx/bind.md) | nginx/bind | nginx can't listen on this address |
+| ✓ [Evidence](nginx/directive-not-allowed.md) | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
+| ✓ [Evidence](nginx/host-not-found-in-upstream.md) | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
+| ✓ [Evidence](nginx/no-such-file.md) | nginx/no-such-file | nginx doesn't find a file |
+| ✓ [Evidence](nginx/unknown-directive.md) | nginx/unknown-directive | nginx doesn't know a word in its settings |
 | ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | Not tested yet | php/array-to-string | PHP can't print a list as text |
 | Not tested yet | php/call-on-null | PHP calls a function on something that is empty |
@@ -306,6 +306,8 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | sqlite/no-such-table | SQLite can't find the table |
 | Not tested yet | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | terraform/undeclared-resource | Terraform cannot find the referenced resource |
+| Not tested yet | unity/missing-reference | Unity code uses an object that was already destroyed |
+| Not tested yet | unity/unassigned-reference | A field in the Unity Inspector is empty |
 
 ## Security checks
 
