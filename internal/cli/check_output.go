@@ -20,7 +20,11 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	if len(frameworks) > 0 {
 		fmt.Fprintln(w, "Found:", strings.Join(frameworks, ", "))
 	}
-	fmt.Fprintf(w, "Read %s. Tests and installed packages are left out.\n", plural(r.Files, "code file"))
+	kind := "code file"
+	if r.Staged > 0 {
+		kind = "staged code file"
+	}
+	fmt.Fprintf(w, "Read %s. Tests and installed packages are left out.\n", plural(r.Files, kind))
 	if r.Others > 0 {
 		fmt.Fprintf(w, "Looked for passwords and keys in %s too.\n", plural(r.Others, "other file"))
 	}
@@ -68,7 +72,7 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	}
 	fmt.Fprintln(w, "\nOopsdex reads single lines, so some of them can be fine. Look at each one.")
 	fmt.Fprintln(w, "To hide one that is fine, add this comment to its line: oopsdex:ignore and the reason")
-	if fixes > 0 {
+	if fixes > 0 && r.Staged == 0 {
 		fmt.Fprintf(w, "\nOopsdex can fix %s by itself: oopsdex check --fix\n", plural(fixes, "place"))
 		fmt.Fprintln(w, "Only show the changes: oopsdex check --fix --dry-run")
 	}

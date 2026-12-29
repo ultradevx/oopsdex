@@ -20,6 +20,7 @@ func FuzzLog(f *testing.F) {
 	}
 	for i := range entries {
 		f.Add([]byte(entries[i].Examples[0] + "\nsomething Error\n" + entries[i].Examples[0]))
+		f.Add([]byte(inJSON(f, "log", entries[i].Examples[0]+"\n", "stream", "stderr")))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) > 4000 {

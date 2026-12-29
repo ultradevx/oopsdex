@@ -3,9 +3,11 @@ package explain
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/hide"
@@ -119,11 +121,21 @@ type finder struct {
 
 // line looks for every entry in one line. It reports whether there is a known error.
 func (f *finder) line(number int, line []byte) (known bool) {
+	known = f.text(number, line, nil)
+	jsonTexts(line, func(text []byte) {
+		known = f.text(number, text, line) || known
+	})
+	return known
+}
+
+// text looks for every entry in a line, or in a text of it. A line only counts once. For a
+// text, object is the whole line: only there, a password has its name, as in {"password":"..."}.
+func (f *finder) text(number int, line, object []byte) (known bool) {
 	for i := range f.entries {
 		e := &f.entries[i]
 		before := f.found[e]
 		if before != nil && before.LastLine == number {
-			known = true // another piece of a very long line
+			known = true // another piece of a very long line, or another text of it
 			continue
 		}
 		start := e.Find(line)
@@ -132,6 +144,9 @@ func (f *finder) line(number int, line []byte) (known bool) {
 		}
 		known = true
 		if before == nil {
+			if object != nil {
+				f.rememberSecrets(object)
+			}
 			f.found[e] = &Finding{Entry: e, Text: logs.Excerpt([]byte(f.hide.Hide(string(line[start:])))), FirstLine: number, LastLine: number, Count: 1}
 			continue
 		}
@@ -139,6 +154,23 @@ func (f *finder) line(number int, line []byte) (known bool) {
 		before.Count++
 	}
 	return known
+}
+
+// rememberSecrets finds the secrets in a line of JSON, so that they are also hidden in its
+// texts. Many programs write "&" as \u0026, but a text has the letter itself, so this reads
+// the line in both ways.
+func (f *finder) rememberSecrets(object []byte) {
+	f.hide.Hide(string(object))
+	var value any
+	if json.Unmarshal(object, &value) != nil {
+		return
+	}
+	var plain strings.Builder
+	e := json.NewEncoder(&plain)
+	e.SetEscapeHTML(false)
+	if e.Encode(value) == nil {
+		f.hide.Hide(plain.String())
+	}
 }
 
 // findings returns the known errors in the order they first appear.

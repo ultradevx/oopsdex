@@ -50,6 +50,15 @@ func TestRunHelper(t *testing.T) {
 		os.Exit(1)
 	case "env":
 		fmt.Println("PYTHONUNBUFFERED=" + os.Getenv("PYTHONUNBUFFERED"))
+	case "watch": // fails while app.txt says so. The other words are files that it writes
+		for _, name := range args[1:] {
+			writeLog(name, "add", "written by the command\n")
+		}
+		text, _ := os.ReadFile("app.txt")
+		if fmt.Println("app.txt says", string(text)); string(text) == "broken" {
+			fmt.Fprintln(os.Stderr, "Error: listen EADDRINUSE: address already in use :::3000")
+			os.Exit(3)
+		}
 	case "log": // the other words are the log, what happens to it, the new text and the exit code
 		writeLog(args[1], args[2], args[3])
 		code, _ := strconv.Atoi(args[4])
