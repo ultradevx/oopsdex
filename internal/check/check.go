@@ -95,7 +95,11 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 		}
 		for _, i := range use {
 			secret := checks[i].IsSecret()
-			if line.Comment && !secret || !checks[i].Finds(line.Text) || secret && ignored.Has(line.File) {
+			code := line.Code
+			if secret {
+				code = line.Text // a password in a comment is still in the file
+			}
+			if line.Comment && !secret || !checks[i].Finds(code) || secret && ignored.Has(line.File) {
 				continue
 			}
 			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))

@@ -29,6 +29,7 @@ type Line struct {
 	File    string // relative to the project, with "/"
 	Number  int
 	Text    []byte // only valid during the call
+	Code    []byte // the same, but with spaces in place of comments like /* */
 	Comment bool   // the whole line is a comment
 }
 
@@ -37,6 +38,8 @@ type Line struct {
 // out. First, it asks reads about each file. Names are relative to the project and use "/".
 func ReadCode(root string, exclude Exclude, reads func(name string) bool, line func(Line)) (Code, error) {
 	var code Code
+	var text []byte // of the current file
+	var pieces []piece
 	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		name, _ := filepath.Rel(root, file)
 		name = filepath.ToSlash(name)
@@ -69,22 +72,33 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 			return nil
 		}
 
+		// A comment can end many lines later, so this needs the whole file first.
 		code.Files++
-		ignoreNext := false
-		err = logs.EachLine(f, func(number int, text []byte) {
-			ignore := ignoreNext
-			ignoreNext = bytes.Contains(text, ignoreMark)
-			if !ignore && !ignoreNext {
-				line(Line{name, number, text, isComment(text)})
-			}
+		text, pieces = text[:0], pieces[:0]
+		err = logs.EachLine(f, func(number int, line []byte) {
+			pieces = append(pieces, piece{number, len(text), len(text) + len(line)})
+			text = append(append(text, line...), '\n')
 		})
 		if err != nil {
 			code.Unread = append(code.Unread, name)
+		}
+		clean := withoutComments(name, text)
+		ignoreNext := false
+		for _, p := range pieces {
+			full, rest := text[p.start:p.end:p.end], clean[p.start:p.end:p.end]
+			ignore := ignoreNext
+			ignoreNext = bytes.Contains(full, ignoreMark)
+			if !ignore && !ignoreNext {
+				line(Line{name, p.number, full, rest, isComment(rest)})
+			}
 		}
 		return nil
 	})
 	return code, err
 }
+
+// piece is a line in the text of a file, or a part of a very long one.
+type piece struct{ number, start, end int }
 
 // isText looks for a zero byte at the start, like Git does. Text has none, except in UTF-16,
 // which begins with a mark. A file that can't be read fails later, with a message.
@@ -104,9 +118,12 @@ var commentStarts = [][]byte{
 }
 
 // isComment reports whether the whole line is a comment, so that code which is
-// switched off isn't reported.
+// switched off isn't reported. An empty line has nothing to report either.
 func isComment(line []byte) bool {
 	line = bytes.TrimSpace(line)
+	if len(line) == 0 {
+		return true
+	}
 	for _, start := range commentStarts {
 		if bytes.HasPrefix(line, start) {
 			return true

@@ -118,6 +118,11 @@ projects, because false alarms make people stop reading.
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
 
+Code in a comment doesn't run, so it isn't reported. `comments.go` in `internal/project` finds the
+comments that go over several lines, like `/* */`, and puts spaces in their place. It knows only as
+much about each language as it needs for that. When it isn't sure, the text stays code: a wrong
+result is annoying, but a hidden problem is worse. Passwords and keys count in comments too.
+
 `check --fix` is in `fix.go` in `internal/check`. A check may have a `fix` in the handbook, only
 for a change that is right in every project. The report has it for each line it fits. `Fixes`
 reads each file again and changes only those lines, and only if they are still the same. It
