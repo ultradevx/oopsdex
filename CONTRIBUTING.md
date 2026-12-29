@@ -242,6 +242,99 @@ with a few differences:
 - **Never use a real key as an example**, also not an old one. Make one up, like
   `AKIA0123456789ABCDEF`.
 
+## Writing a plugin with a check
+
+A check in the handbook looks for a pattern in a line, or for a setting in a YAML file. If yours
+needs real logic, for example over several lines, write it as a plugin: a program that becomes a
+`.wasm` file. Then anybody can use it, without waiting for us:
+
+```sh
+oopsdex check --plugin empty-catch.wasm
+```
+
+You can use Go, Rust, AssemblyScript or any other language that builds WebAssembly. One plugin is
+one check. It exports its memory with the name `memory`, and three functions:
+
+| Function | What it does |
+| --- | --- |
+| `about() → text` | Says what the plugin looks for, as JSON |
+| `alloc(size) → address` | Gives a place in the memory of the plugin for the input |
+| `check(address, name, text) → text` | Gives the numbers of the lines with a problem, like `[3, 17]`, or `[]`. At the address, there is first the name of the file with `name` bytes, and then its text as UTF-8 with `text` bytes |
+
+Numbers and addresses are of the type `i32`. A text that you give back is one number of the type
+`i64`: `address << 32 | size`, both in bytes.
+
+`about` gives a JSON object like this. `links` can be left out, everything else is needed:
+
+```json
+{
+  "title": "An error is caught and thrown away",
+  "files": ["*.js", "*.php", "config/app.php"],
+  "risk": "Nobody ever sees the error …",
+  "fix": "Handle the error, or write it to your log.",
+  "links": ["https://cwe.mitre.org/data/definitions/390.html"]
+}
+```
+
+[`examples/plugins/empty-catch`](examples/plugins/empty-catch/main.go) is a whole plugin in Go. Its
+first lines say how to build it. In Rust, one file is enough:
+
+```rust
+const ABOUT: &str = r#"{
+    "title": "A TODO about security was forgotten",
+    "files": ["*.py", "*.rs"],
+    "risk": "Somebody knew about a problem, and it is still there.",
+    "fix": "Do what the comment says, or explain in it why that isn't needed."
+}"#;
+
+fn give(text: String) -> u64 {
+    let text = text.into_bytes().leak(); // Oopsdex reads it after the function has ended
+    (text.as_ptr() as u64) << 32 | text.len() as u64
+}
+
+#[no_mangle]
+pub extern "C" fn about() -> u64 {
+    give(ABOUT.to_string())
+}
+
+#[no_mangle]
+pub extern "C" fn alloc(size: usize) -> *mut u8 {
+    vec![0; size].leak().as_mut_ptr()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn check(at: *mut u8, name: usize, text: usize) -> u64 {
+    let input = Vec::from_raw_parts(at, name + text, name + text); // from alloc, and freed at the end
+    let text = String::from_utf8_lossy(&input[name..]);
+    let lines: Vec<String> = (1..)
+        .zip(text.lines())
+        .filter(|(_, line)| line.contains("TODO") && line.contains("security"))
+        .map(|(number, _)| number.to_string())
+        .collect();
+    give(format!("[{}]", lines.join(",")))
+}
+```
+
+```sh
+rustup target add wasm32-unknown-unknown
+rustc --target wasm32-unknown-unknown --crate-type cdylib -O todo.rs
+```
+
+Good to know:
+
+- **A plugin only calculates.** There are no files, no network, no time and no other programs. If
+  your language asks for them, like Go does, it gets an error or nothing. What a plugin prints is
+  only shown when it crashes.
+- **There are limits:** 64 MB of memory, a billion steps for one file (about two seconds), 20
+  billion for all files together, and 8 MB for the `.wasm` file.
+- **An error ends the plugin**, but no other check. Oopsdex then says what went wrong, and the
+  command ends with an error, so that it doesn't look like success.
+- Oopsdex leaves out tests, installed packages, files with more than 1 MB and lines with
+  `oopsdex:ignore` by itself. It also hides passwords and keys in the lines that it shows.
+- SIMD, threads and components don't work. Leave them switched off when you build.
+
+[How plugins run](docs/ARCHITECTURE.md#how-plugins-run) explains the sandbox.
+
 ## Adding a service
 
 `oopsdex watch` shows who an app talks to. For that, it must know who runs an address.
@@ -353,7 +446,7 @@ go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
 ```
 
 The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain),
-`FuzzPatterns` (handbook) and `FuzzBody` (requests). When one fails, Go saves the input
+`FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml) and `FuzzRead` (wasm). When one fails, Go saves the input
 in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 [Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.
 
