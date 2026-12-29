@@ -420,6 +420,27 @@ function fileParts(file) {
   return parts;
 }
 
+// parseExamples reads the tables in examples/security/README.md: { group, title, file } for
+// each example, where group is the heading above the table.
+function parseExamples(readme) {
+  const examples = [];
+  let group = "";
+  for (const line of readme.split(/\r?\n/)) {
+    group = line.match(/^## (.+)$/)?.[1] ?? group;
+    const row = line.match(/^\| (.+?) \| \[`(.+?)`\]\(\2\) \|/);
+    // This one needs a Git repository around it, so alone it has no problem.
+    if (row && fileParts(row[2]) && row[2] !== "secrets/settings-file-in-git/.env") {
+      examples.push({ group, title: row[1], file: row[2] });
+    }
+  }
+  return examples;
+}
+
+// exampleFolder is the name of the folder for one example, so that each is checked alone.
+function exampleFolder(file) {
+  return file.replace(/[^\w.-]+/g, "-");
+}
+
 // pageLink is the address of an entry on the website. Security checks have IDs that start
 // with "security/", errors don't.
 function pageLink(id) {
@@ -1138,6 +1159,7 @@ module.exports = {
   commandsIn,
   commentStyle,
   detailsArgs,
+  exampleFolder,
   diagnosticMessage,
   entryMarkdown,
   explainArgs,
@@ -1154,6 +1176,7 @@ module.exports = {
   mergeHealth,
   pageLink,
   parseCheck,
+  parseExamples,
   parseChecksums,
   parseExplain,
   parseHealth,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Open an example** shows a list with a small, real file for each security check. Type to
+  search it, like "sql" or "react". It works without internet.
 - After an explanation, only commands that are a step of the fix are offered: never one that
   deletes, like `php artisan migrate:fresh`, or one with a name to replace, like
   `pip install PACKAGE`.
