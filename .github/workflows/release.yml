@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  attestations: write # to write down where the files were built
   actions: write # to start npm.yml
   id-token: write # for the MCP Registry and the Visual Studio Marketplace, which check that the release comes from this repo
 
@@ -49,6 +50,13 @@ jobs:
           npm version "${VERSION#v}" --no-git-tag-version
           npx vsce package --no-dependencies --out ../../dist/oopsdex.vsix
           (cd ../../dist && sha256sum oopsdex.vsix >> checksums.txt)
+      # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
+      # nobody can change that together with a file. docs/check-a-download.md says how to check it.
+      # Before publishing, so a release without it never comes out.
+      - name: Write down where the files were built
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/*
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
