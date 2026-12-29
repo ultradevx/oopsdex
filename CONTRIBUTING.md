@@ -273,8 +273,8 @@ follow and what is planned.
 3. Push the branch to your fork: `git push -u origin feat/short-description`
 4. On GitHub, open a pull request from your branch to `main` in
    `ultradevx/oopsdex`.
-5. CI runs the tests automatically, and Oopsie writes a comment if something small is missing. A
-   maintainer reviews and merges your PR.
+5. CI runs the tests automatically, and Oopsie writes a comment if something small is missing, or
+   shows the lines that matter when a test fails. A maintainer reviews and merges your PR.
 
 ## Adding a service to the outage check
 

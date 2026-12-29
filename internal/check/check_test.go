@@ -2,6 +2,7 @@ package check
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -213,6 +214,25 @@ func TestSecrets(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestSecretInGit: .gitignore does nothing for a file that Git has already.
+func TestSecretInGit(t *testing.T) {
+	root := writeProject(t, map[string]string{
+		".gitignore": ".env\n.env.*\n", ".env": "DB_PASSWORD=Winter2024", "api/.env": "DB_PASSWORD=Winter2024", "api/.env.local": "DB_PASSWORD=Winter2024",
+	})
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-f", "api/.env"}, {"commit", "-qm", "Start"}} {
+		args = append([]string{"-C", root, "-c", "user.name=Ana", "-c", "user.email=ana@example.com", "-c", "commit.gpgsign=false"}, args...)
+		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Skipf("git: %v\n%s", err, out)
+		}
+	}
+	if _, files := find(t, root); !slices.Equal(files, []string{"api/.env"}) {
+		t.Errorf("found secrets in %v", files)
+	}
+	if _, files := find(t, filepath.Join(root, "api")); !slices.Equal(files, []string{".env"}) {
+		t.Errorf("from the folder api, found secrets in %v", files)
 	}
 }
 

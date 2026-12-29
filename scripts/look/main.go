@@ -13,7 +13,6 @@ package main
 
 import (
 	"bytes"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +23,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/scripts/oopsie"
 )
 
 // Pull is the part of GitHub's answer that we need.
@@ -95,7 +96,7 @@ func look(file string, tasks []string) (string, error) {
 			return "", err
 		}
 		if len(mistakes) > 0 {
-			hints = append(hints, "Our tests found this in your files:\n"+fence(strings.Join(mistakes, "\n")))
+			hints = append(hints, "Our tests found this in your files:\n"+oopsie.Fence(strings.Join(mistakes, "\n")))
 		}
 	}
 	return write(pull, hints, tested), nil
@@ -213,7 +214,7 @@ func aboutFormat(changes []change) string {
 	if len(names) == 0 {
 		return ""
 	}
-	return "The Go code isn't formatted yet. This does it:\n" + fence("gofmt -w "+strings.Join(names, " "))
+	return "The Go code isn't formatted yet. This does it:\n" + oopsie.Fence("gofmt -w "+strings.Join(names, " "))
 }
 
 // test runs our own tests with the text files of the pull request, in a copy of our newest code.
@@ -263,8 +264,8 @@ var (
 	testLine = regexp.MustCompile(`^\s+[a-z_]+_test\.go:[0-9]+: (.*)`)
 )
 
-// most is how many mistakes one comment shows, and long is the longest line of one.
-const most, long = 12, 300
+// most is how many mistakes one comment shows.
+const most = 12
 
 // messages takes what is wrong out of the output of the tests, without the names of our tests.
 func messages(out string) []string {
@@ -287,41 +288,19 @@ func messages(out string) []string {
 		if text = strings.TrimSpace(text); text == "" || slices.Contains(list, text) {
 			continue
 		}
-		if r := []rune(text); len(r) > long {
-			text = string(r[:long]) + "…"
-		}
-		if list = append(list, text); len(list) == most {
+		if list = append(list, oopsie.Shorten(text)); len(list) == most {
 			return append(list, "…")
 		}
 	}
 	return list
 }
 
-var ticks = regexp.MustCompile("`+")
-
-// fence shows text from a stranger as it is: in there, no @name gets a message and no link works.
-func fence(text string) string {
-	mark := "```"
-	for _, run := range ticks.FindAllString(text, -1) {
-		if len(run) >= len(mark) {
-			mark = run + "`"
-		}
-	}
-	return mark + "text\n" + text + "\n" + mark
-}
-
-// sign is how first-look.yml finds the comment again.
+// sign is how comment.sh finds the comment again.
 const sign = "<!-- oopsie: first look -->"
-
-// name is the first line of each comment of Oopsie, with the logo. GitHub doesn't show the picture
-// of the bot on a phone. take.sh and quiet.sh use it too.
-//
-//go:embed name.md
-var name string
 
 func write(pull Pull, hints []string, tested bool) string {
 	var b strings.Builder
-	b.WriteString(sign + "\n" + name + "\n")
+	b.WriteString(sign + "\n" + oopsie.Name + "\n")
 	switch pull.Known {
 	case "NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR":
 		fmt.Fprintf(&b, "Welcome, @%s, and thank you for your first pull request here! 💛", pull.User.Login)
@@ -345,6 +324,6 @@ func write(pull Pull, hints []string, tested bool) string {
 	if len(hints) > 0 {
 		b.WriteString("\nI look again when you change something, and update this comment. ")
 	}
-	b.WriteString("Next, one of us reads it. Questions are welcome here or on [Discord](https://discord.gg/KgAMnmDbje).\n")
+	b.WriteString("Next, one of us reads it. Questions are welcome here or on " + oopsie.Discord + ".\n")
 	return b.String()
 }

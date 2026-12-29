@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ultradevx/oopsdex/internal/explain"
 )
 
 // TestRunHelper is the command that the tests of run start. It is this test program again,
@@ -285,6 +287,32 @@ func TestRunLogReports(t *testing.T) {
 	code, out, errOut = oopsdex("", "run", "--log", folder, "--", "go", "version")
 	if code != exitFailure || out != "" || !strings.Contains(errOut, "isn't a normal file") {
 		t.Errorf("a folder as log: exit code %d\n%s\n%s", code, out, errOut)
+	}
+}
+
+// TestOnlyNew: a known error in the output and in the log must not hide an unknown one in the log.
+func TestOnlyNew(t *testing.T) {
+	list := entries(t)
+	read := func(text string) explain.Report {
+		report, err := explain.Text(text, list)
+		if err != nil || len(report.Findings) != 1 {
+			t.Fatalf("%v, %+v", err, report)
+		}
+		return report
+	}
+	const known = "npm error code ERESOLVE\n\nready\n\n"
+	const unknown = "Error: the flux capacitor is empty\n"
+	for _, tt := range []struct {
+		output string
+		times  int
+	}{{known, 1}, {known + unknown, 1}} {
+		output := read(tt.output)
+		var out strings.Builder
+		printRunReports(&out, []source{{report: output}, {name: "app.log", report: onlyNew(read(known+unknown), output)}})
+		if got := strings.Count(out.String(), "flux capacitor"); got != tt.times || strings.Count(out.String(), "❌ ") != 1 ||
+			strings.Contains(out.String(), "In app.log") != (tt.output == known) {
+			t.Errorf("%d times:\n%s", got, out.String())
+		}
 	}
 }
 

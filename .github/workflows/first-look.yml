@@ -74,13 +74,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: write # to write the comment
     env:
       NUMBER: ${{ inputs.number || github.event.pull_request.number }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main # never the pull request
+          persist-credentials: false
+      # Not into the folder with our scripts, so that it can never replace one of them.
       - uses: actions/download-artifact@v8
         with:
           name: comment
+          path: ${{ runner.temp }}/comment
       # So that the comment comes from Oopsie. Without its key, it comes from github-actions.
       - uses: actions/create-github-app-token@v3
         id: oopsie
@@ -91,13 +98,7 @@ jobs:
           private-key: ${{ secrets.OOPSIE_KEY }}
           permission-pull-requests: write
       - name: Write the comment, or update it
+        run: ./scripts/comment.sh "$NUMBER" "$RUNNER_TEMP/comment/comment.md"
         env:
           GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
-        run: |
-          sign=$(head -1 comment.md)
-          old=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" |
-            jq -rs --arg sign "$sign" 'add | [.[] | select(.user.type == "Bot" and (.body | startswith($sign)))] | last | .id // empty')
-          if [ -n "$old" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -F body=@comment.md --silent; then
-            exit 0
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@comment.md --silent
+          REPO: ${{ github.repository }}

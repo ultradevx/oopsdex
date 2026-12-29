@@ -1,0 +1,117 @@
+name: Failed tests
+
+# When the tests of a pull request from outside of the team fail, Oopsie shows the few lines of the
+# log that matter, and how to try it at home. When they pass again, it updates the comment.
+# scripts/failed writes the text.
+#
+# This starts after CI, with our own code from main. The log comes from code that a stranger wrote,
+# so the job that reads it has no secrets and can't change anything. The other one only gets the
+# finished text.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: failed-tests-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    if: >-
+      github.repository == 'ultradevx/oopsdex' && github.event.workflow_run.event == 'pull_request'
+      && contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # to read the log
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.pull.outputs.number }}
+    steps:
+      # GitHub doesn't say which pull request it was, if it comes from a fork.
+      - name: Find the pull request
+        id: pull
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$HEAD" |
+            jq -r --arg sha "$SHA" 'map(select(.head.sha == $sha and (.draft | not) and .user.type == "User"
+              and (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR") | not))) | first // empty
+              | "number=\(.number)", "person=\(.user.login)"' | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.pull.outputs.number
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        if: steps.pull.outputs.number
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Read the log
+        if: steps.pull.outputs.number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          PERSON: ${{ steps.pull.outputs.person }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            go run ./scripts/failed "$PERSON" > comment.md
+          else
+            mkdir "$RUNNER_TEMP/logs"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+            for job in $(jq '.jobs[] | select(.conclusion == "failure") | .id' "$RUNNER_TEMP/jobs.json"); do
+              gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/logs/$job.log"
+            done
+            go run ./scripts/failed "$PERSON" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/logs" > comment.md
+          fi
+          cat comment.md
+      - uses: actions/upload-artifact@v7
+        if: steps.pull.outputs.number
+        with:
+          name: comment
+          path: comment.md
+          retention-days: 1
+
+  say:
+    needs: look
+    if: needs.look.outputs.number
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # to write the comment
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      # Not into the folder with our scripts, so that it can never replace one of them.
+      - uses: actions/download-artifact@v8
+        with:
+          name: comment
+          path: ${{ runner.temp }}/comment
+      # So that the comment comes from Oopsie. Without its key, it comes from github-actions.
+      - uses: actions/create-github-app-token@v3
+        id: oopsie
+        if: vars.OOPSIE_CLIENT_ID != ''
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.OOPSIE_CLIENT_ID }}
+          private-key: ${{ secrets.OOPSIE_KEY }}
+          permission-pull-requests: write
+      - name: Write the comment, or update it
+        env:
+          GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.look.outputs.number }}
+          MODE: ${{ github.event.workflow_run.conclusion == 'success' && 'update' || '' }}
+        run: |
+          if [ -s "$RUNNER_TEMP/comment/comment.md" ]; then ./scripts/comment.sh "$NUMBER" "$RUNNER_TEMP/comment/comment.md" $MODE; fi
