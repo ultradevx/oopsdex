@@ -136,6 +136,10 @@ leaves out a whole file if one of its lines can't be fixed, and files outside th
 behind a link. The file is then written to a new file first, and renamed. Without `--force`,
 `internal/cli` only lets it change files that `git status` says are committed.
 
+`check --sarif` is in `internal/cli/sarif.go`. It prints the same report as `--json`, in the format
+that GitHub's security tab reads. The names of the files start at the folder where Oopsdex runs,
+because GitHub looks for them from the main folder of the repository.
+
 `check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
 and then one `git cat-file --batch` for their content, because starting Git for each file takes
 long. The settings of a project can name programs that Git starts, so it only uses commands that

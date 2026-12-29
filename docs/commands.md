@@ -26,6 +26,7 @@ oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
 oopsdex check --staged                       # only what is staged for the next commit
 oopsdex check --exclude "examples/**"        # leave out files and folders
+oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
 
@@ -221,6 +222,10 @@ For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watc
 it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
+
+`oopsdex check --sarif` prints the same problems as
+[SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.
+[In GitHub Actions](github-actions.md#show-the-problems-in-githubs-security-tab) says how to see them in the security tab.
 
 ## Outage check (prototype)
 
