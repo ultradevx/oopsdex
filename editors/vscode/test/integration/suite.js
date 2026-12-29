@@ -209,6 +209,17 @@ const tests = [
     await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   }],
 
+  ["opens the sample, and shows its problem", async () => {
+    assert.equal((await vscode.commands.executeCommand("oopsdex.openSample")).found, 1);
+    const doc = vscode.window.activeTextEditor.document;
+    assert.ok(doc.fileName.endsWith("app.py"), doc.fileName);
+    const [problem] = await waitFor("the problem in the sample", () => oopsdexProblems(doc.uri).length && oopsdexProblems(doc.uri));
+    assert.equal(doc.lineAt(problem.range.start.line).text.trim(), 'return str(eval(request.args["formula"]))');
+    const hovers = await vscode.commands.executeCommand("vscode.executeHoverProvider", doc.uri, problem.range.start);
+    assert.match(hoverText(hovers), /Text is run as Python code/);
+    await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+  }],
+
   ["explains a known error", async () => {
     const md = await vscode.commands.executeCommand("oopsdex.explain", "CSRF token mismatch.");
     assert.ok(md.startsWith("# Laravel didn't get a valid CSRF token\n"), md);

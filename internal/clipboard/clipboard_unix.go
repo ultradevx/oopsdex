@@ -55,6 +55,7 @@ func read(command []string, limit time.Duration) (string, error) {
 	ctx, stop := context.WithTimeout(context.Background(), limit)
 	defer stop()
 	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
+	cmd.WaitDelay = time.Second // if the tool is a script, a program that it started can stay longer
 	if runtime.GOOS == "darwin" {
 		// Without this, pbpaste writes "?" for every letter that ASCII doesn't have.
 		cmd.Env = append(os.Environ(), "LC_ALL=en_US.UTF-8")

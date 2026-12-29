@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: lts/*
       - uses: actions/setup-python@v7
-        if: matrix.lab == 'python'
+        if: matrix.lab == 'python' || matrix.lab == 'sqlite'
         with:
           python-version: 3.x
           check-latest: true

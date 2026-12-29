@@ -56,4 +56,8 @@ func TestRead(t *testing.T) {
 	if _, err := read(shell("exec sleep 60"), 50*time.Millisecond); err == nil || !strings.Contains(err.Error(), "didn't answer") {
 		t.Errorf("a tool that hangs: %v", err)
 	}
+	start := time.Now()
+	if _, err := read(shell("sleep 60; exit"), 50*time.Millisecond); err == nil || !strings.Contains(err.Error(), "didn't answer") || time.Since(start) > 30*time.Second {
+		t.Errorf("a script that starts a tool that hangs: %v after %s", err, time.Since(start))
+	}
 }
