@@ -48,6 +48,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
+| `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
 

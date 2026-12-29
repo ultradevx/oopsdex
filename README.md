@@ -61,6 +61,14 @@ scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
 scoop install oopsdex
 ```
 
+**Or use it with [Nix](https://nixos.org)** on Linux, or on a Mac with an Apple chip. It builds the
+newest code:
+
+```sh
+nix run github:ultradevx/oopsdex -- check    # once, without installing it
+nix profile install github:ultradevx/oopsdex
+```
+
 **Or install it with [Go](https://go.dev/dl/)** 1.25 or newer:
 
 ```sh

@@ -52,6 +52,8 @@ func TestCommand(t *testing.T) {
 			"npm install -g oopsdex@latest"},
 		{"npx", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/.npm/_npx/1f0c/node_modules/oopsdex-linux-x64/oopsdex"},
 			"npx oopsdex@latest"},
+		{"Nix", Program{Release: true, System: "linux", Processor: "amd64", Path: "/nix/store/2v84wigkyg08h7lhgfh53nnjz9a71jsa-oopsdex-nix-20261229-48ead7e/bin/oopsdex"},
+			"nix profile upgrade oopsdex"},
 		{"Scoop", Program{Release: true, System: "windows", Processor: "arm64", Path: `C:\Users\Ana\scoop\apps\oopsdex\0.23.0\oopsdex.exe`},
 			"scoop update oopsdex"},
 		{"Scoop for everybody", Program{Release: true, System: "windows", Processor: "amd64", Path: `D:\Tools\apps\oopsdex\current\oopsdex.exe`},
