@@ -20,6 +20,7 @@ func (w *walker) statement(i, end int, s *scope) int {
 	defer func() { w.depth-- }()
 	t := w.at(i)
 	next := w.at(i + 1)
+	w.start = i
 	switch {
 	case t.text == ";" || t.text == ",":
 		return i + 1
@@ -41,7 +42,7 @@ func (w *walker) statement(i, end int, s *scope) int {
 	switch t.text {
 	case "const", "let", "var":
 		if next.kind == name || next.text == "{" || next.text == "[" {
-			return w.declarations(i+1, end, s)
+			return w.declarations(i+1, end, t.text == "var", s)
 		}
 	case "function":
 		return w.function(i, s)
@@ -201,8 +202,13 @@ func (w *walker) forLoop(open, end int, s *scope) int {
 			start := open + 1
 			if declares(w.at(start).text) {
 				w.pattern(start+1, from, s)
+				if w.is(start, "var") {
+					w.hoist(start+1, s)
+				}
 			} else if w.at(start).kind == name {
-				w.assign(w.at(start).text, from, s)
+				w.assign(w.at(start).text, from, true, s)
+			} else {
+				w.assignAll(start, s)
 			}
 			return w.statement(after, end, s)
 		}
@@ -210,7 +216,7 @@ func (w *walker) forLoop(open, end int, s *scope) int {
 	// for (let i = 0; i < 9; i++)
 	i := open + 1
 	if i < pair && declares(w.at(i).text) {
-		i = w.declarations(i+1, pair, s)
+		i = w.declarations(i+1, pair, w.is(i, "var"), s)
 	}
 	w.loop(open, w.after(after, end), s)
 	w.statements(i, pair, s)
@@ -218,7 +224,7 @@ func (w *walker) forLoop(open, end int, s *scope) int {
 }
 
 // declarations reads a = 1, b = 2 after const, let or var.
-func (w *walker) declarations(i, end int, s *scope) int {
+func (w *walker) declarations(i, end int, isVar bool, s *scope) int {
 	for i < end {
 		target := i
 		if w.at(i).pair > i {
@@ -236,12 +242,31 @@ func (w *walker) declarations(i, end int, s *scope) int {
 			v, i = w.expression(i+1, end, s)
 		}
 		w.pattern(target, v, s)
+		if isVar {
+			w.hoist(target, s)
+		}
 		if i >= end || !w.is(i, ",") {
 			break
 		}
 		i++
 	}
 	return i
+}
+
+// hoist declares the names of a var for the whole function, because it doesn't end with its block.
+func (w *walker) hoist(i int, s *scope) {
+	root := s
+	for root.parent != nil && root.parent.function == s.function {
+		root = root.parent
+	}
+	if root == s {
+		return
+	}
+	for _, t := range w.tokens[i:max(i+1, w.at(i).pair)] {
+		if t.kind == name {
+			root.declare(t.text, value{state: unknown})
+		}
+	}
 }
 
 // skipType returns where the type of a variable ends: at the "=", or at the end of the line.
@@ -280,7 +305,9 @@ func (w *walker) pattern(i int, v value, s *scope) {
 		}
 		key := w.at(j)
 		if t.text == "{" && key.kind == name && !rest {
-			part = w.property(v, key.text)
+			if part = w.property(v, key.text); key.text == "length" {
+				part.state = v.state // more likely a field with this name than how long a list is
+			}
 			if w.is(j+1, ":") {
 				j += 2
 			}
@@ -311,6 +338,13 @@ func (w *walker) pattern(i int, v value, s *scope) {
 // parameters declares the names of the arguments of a function. Nobody knows their values.
 func (w *walker) parameters(i, end int, s *scope) {
 	for ; i < end; i++ {
+		for w.is(i, "@") { // like @Query("id") id
+			for i++; w.at(i).kind == name && (w.is(i+1, ".") || w.is(i-1, ".") || w.is(i-1, "@")) || w.is(i, "."); i++ {
+			}
+			if w.is(i, "(") {
+				i = w.at(i).pair + 1
+			}
+		}
 		if w.is(i, "...") {
 			i++
 		}

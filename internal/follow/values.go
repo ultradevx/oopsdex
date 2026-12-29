@@ -138,8 +138,11 @@ func (w *walker) expression(i, end int, s *scope) (value, int) {
 				}
 				if base := w.base(start); base != "" {
 					if old := s.find(base); old != nil {
-						old.value = join(old.value, value{state: v.state})
+						w.changeInside(base, old, v.state, s)
+						old.value = join(old.value, value{state: v.state, from: v.from})
 					}
+				} else {
+					w.assignAll(start, s)
 				}
 				return v, j
 			}
@@ -265,7 +268,7 @@ func (w *walker) operand(i, end int, s *scope) (value, int) {
 		case "[":
 			var v value
 			for _, item := range w.arguments(i, s, nil) {
-				v = join(v, item)
+				v = join(v, inObject(item))
 			}
 			v.isText, v.object = false, true
 			return w.chain(v, "", t.pair+1, end, s)
@@ -283,7 +286,9 @@ func (w *walker) operand(i, end int, s *scope) (value, int) {
 			}
 			return value{state: min(v.state, safe)}, j
 		case "...":
-			return w.operand(i+1, end, s)
+			v, j := w.operand(i+1, end, s)
+			v.object = false // what is in it, and not the object itself
+			return v, j
 		case "<":
 			if after := w.generics(i); w.is(after, "(") && w.arrow(w.at(after).pair+1) > 0 { // <T>(a: T) => a
 				return w.operand(after, end, s)
@@ -302,15 +307,21 @@ func (w *walker) operand(i, end int, s *scope) (value, int) {
 	case "typeof":
 		_, j := w.operand(i+1, end, s)
 		return value{state: fixed}, j
-	case "await", "yield", "void", "delete", "new":
+	case "yield":
+		if next.first || i+1 >= end || next.kind == sign && (next.text == ")" || next.text == "," || next.text == ";" || next.text == "]" || next.text == "}") {
+			return value{state: unknown}, i + 1
+		}
+		if next.text == "*" {
+			i++
+		}
+		_, j := w.expression(i+1, end, s)
+		return value{state: unknown}, j // what the caller gives to next()
+	case "await", "void", "delete", "new":
 		if next.first || i+1 >= end {
 			break
 		}
 		if next.kind == sign && (next.text == ")" || next.text == "," || next.text == ";" || next.text == "=" || next.text == ".") {
 			break
-		}
-		if t.text == "yield" && next.text == "*" {
-			i++
 		}
 		return w.operand(i+1, end, s)
 	case "async":
@@ -347,14 +358,15 @@ func (w *walker) arrow(i int) int {
 	if !w.is(i, ":") {
 		return 0
 	}
-	for j := i + 1; j < i+20; j++ {
+	for j := i + 1; j < i+60; j++ {
 		t := w.at(j)
 		switch {
 		case t.text == "=>" && t.kind == sign:
 			return j
 		case t.kind == sign && t.pair > j:
 			j = t.pair
-		case t.kind == name || t.text == "<" || t.text == ">" || t.text == "." || t.text == "|" || t.text == ",":
+		case t.kind == name || t.kind == text || t.kind == number:
+		case t.text == "<" || t.text == ">" || t.text == ">>" || t.text == ">>>" || t.text == "." || t.text == "|" || t.text == "&" || t.text == ",":
 		default:
 			return 0
 		}
@@ -374,6 +386,7 @@ func (w *walker) body(i, end int, inside *scope, otherwise value) (value, int) {
 // change reads a = b, a += b and the like.
 func (w *walker) change(i, end int, s *scope) (value, int) {
 	word, op := w.at(i).text, w.at(i+1).text
+	certain := i == w.start
 	line := w.at(i + 1).line
 	from := w.at(i + 2).line
 	v, j := w.expression(i+2, end, s)
@@ -395,7 +408,7 @@ func (w *walker) change(i, end int, s *scope) (value, int) {
 	default:
 		v = value{state: safe}
 	}
-	w.assign(word, v, s)
+	w.assign(word, v, certain, s)
 	return v, j
 }
 
@@ -435,6 +448,15 @@ func (w *walker) template(i int, s *scope, puts bool) (value, int) {
 	return v, i
 }
 
+// inObject returns what is known about a value in a list or an object. If it is an object too, it can
+// change in many ways, like in for (const a of list) { a.b = c }.
+func inObject(v value) value {
+	if v.object {
+		v.state = max(v.state, unknown)
+	}
+	return v
+}
+
 // object reads { a: 1, b }. text is the value of the first key that can hold a query.
 func (w *walker) object(i int, s *scope) (all, query value) {
 	close := w.at(i).pair
@@ -446,16 +468,19 @@ func (w *walker) object(i int, s *scope) (all, query value) {
 		switch {
 		case w.is(i, "..."):
 			v, j = w.expression(i+1, close, s)
+			v.object = false
 		case key.text == "[" && key.kind == sign:
 			w.expressions(i+1, key.pair, s)
 			if j = key.pair + 1; w.is(j, ":") {
 				v, j = w.expression(j+1, close, s)
 			} else if w.is(j, "(") {
+				v.state = unknown
 				j = w.function(j, s)
 			}
 		case next.text == ":":
 			v, j = w.expression(i+2, close, s)
 		case next.text == "(" && key.kind != sign || next.text == "<":
+			v.state = unknown // like get a() { }
 			j = w.function(i, s)
 		case next.kind == name || next.text == "[" || key.text == "*":
 			i++ // get, set, async or *
@@ -466,7 +491,7 @@ func (w *walker) object(i int, s *scope) (all, query value) {
 				_, j = w.expression(j+1, close, s)
 			}
 		}
-		all = join(all, v)
+		all = join(all, inObject(v))
 		if key.kind == name && (key.text == "text" || key.text == "sql" || key.text == "query") {
 			query = v
 		}
@@ -543,7 +568,7 @@ func (w *walker) property(v value, key string) value {
 	switch {
 	case path != "" && w.From.MatchString(path):
 		return value{state: visitor, path: path, from: w.line}
-	case key == "length" || key == "size":
+	case key == "length" && (v.state != visitor || v.isText || v.object): // a visitor can send { length: "text" }
 		return value{state: min(v.state, safe), path: path}
 	}
 	return value{state: v.state, isText: v.isText, about: v.about, lines: v.lines, from: v.from, path: path}
@@ -713,6 +738,7 @@ func (w *walker) call(object value, path string, word token, open int, start str
 		if word.text == "push" || word.text == "unshift" {
 			if list := s.find(start); list != nil && object.path == start {
 				all.literal = false
+				w.changeInside(start, list, all.state, s)
 				isText := list.isText
 				list.value = join(list.value, all)
 				list.isText = isText

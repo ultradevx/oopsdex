@@ -210,6 +210,43 @@ func TestSafeObjects(t *testing.T) {
 	}
 }
 
+// All of these can put something else than the fixed text into the query. So the line isn't safe.
+func TestNotSafe(t *testing.T) {
+	const query = `db.query("SELECT " + t)`
+	for _, code := range []string{
+		// Another function changes the variable.
+		"let t = 'a'; set(b); QUERY; function set(v) { t = v }",
+		"function a(req) { let t = 'a'; set(); QUERY; function set() { t = req.query.t } }",
+		"function a(req) { let t = 'a', u = 'a', v = 'a', w = 'a'; QUERY; function b() { t = u } function c() { u = v } function d() { v = w } function e() { w = req.query.t } }",
+		"function a() { const l = []; fill(); const t = l.join(); QUERY; function fill() { l.push(b) } }",
+		"function a() { const o = { t: 'a' }; set(); const t = o.t; QUERY; function set() { o.t = b } }",
+		// Another way to give it a value.
+		"let t = 'a'; [t] = b; QUERY", "let t = 'a'; ({ t } = b); QUERY", "let t = 'a'; ({ x: t = 'b' } = b); QUERY",
+		"let t = 'a'\n;[t] = b\nQUERY", "let t = 'a'; for ([t] of b) QUERY", "let t = 'a'; for ({ t } of b) {} QUERY",
+		"const l = []; l['push'](b); const t = l.join(); QUERY", "const o = { l: [] }; o.l.push(b); const t = o.l.join(); QUERY",
+		"const l = [{ t: 'a' }]; for (const x of l) x.t = b; const t = l[0].t; QUERY", "const o = { a: { t: 'a' } }; fill(o.a); const t = o.a.t; QUERY",
+		"const o = { get t() { return b } }; const t = o.t; QUERY", "function* a() { const t = yield 'a'; QUERY }",
+		// var belongs to the whole function.
+		"var t = 'a'; if (a) { var t = b } QUERY", "const t = 'a'; function c() { for (var t of b) {} QUERY }",
+		"const t = 'a'; function c() { try { var { t } = b } catch {} QUERY }",
+		// It perhaps keeps the old value.
+		"let t = b; c && (t = 'a'); QUERY", "let t = b; c ? (t = 'a') : d; QUERY", "let t = b; c?.(t = 'a'); QUERY",
+		// An argument with the same name.
+		"const t = 'a'; class A { b(@Query('t') t: string) { QUERY } }", "const t = 'a'; class A { b(@Body() { t }: C, @User d: string) { QUERY } }",
+		"const t = 'a'; const c = (t: string): A & B => { QUERY }", "const t = 'a'; const c = (t: string): 'a' | 'b' => { QUERY }",
+		"const t = 'a'; const c = async (t: string): Promise<Array<{ a: string }>> => { QUERY }",
+		// A field with this name can be a text.
+		"function a(b) { const { length: t } = b; QUERY }", "function a(b) { const t = b.size; QUERY }",
+		"function a(req) { const b = req.body.b; const t = b.length; QUERY }",
+	} {
+		r, ok := JavaScript([]byte(strings.Replace(code, "QUERY", "\n"+query+"\n", 1)), sql)
+		line := 2 + strings.Count(code[:strings.Index(code, "QUERY")], "\n")
+		if !ok || r.Safe[line] {
+			t.Errorf("safe is %v (%v), want false:\n%s", r.Safe[line], ok, code)
+		}
+	}
+}
+
 // It must never say something about a file that it can't read.
 func TestCantRead(t *testing.T) {
 	for _, code := range []string{

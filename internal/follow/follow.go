@@ -13,6 +13,7 @@ package follow
 
 import (
 	"cmp"
+	"maps"
 	"regexp"
 	"slices"
 )
@@ -117,8 +118,11 @@ type walker struct {
 	changed   map[string]state // variables that get a new value somewhere. After only ++, it is a number
 	given     map[string]bool  // variables that are given to another place, which could change what is in them
 	line      int              // of the value that is read now
+	start     int              // where the statement starts that is read now
 	seen      []bool           // each + and ${ that was looked at
 	worst     map[int]state    // line → the worst value that is put into a text there
+	inside    map[string]state // variables that a function inside of theirs changes → the worst new value
+	round     int              // how often the code was read
 	found     []Flow
 	functions int
 	depth     int
@@ -134,9 +138,17 @@ func JavaScript(code []byte, rules Rules) (Result, bool) {
 		return Result{}, false
 	}
 	size := len(tokens)
-	w := &walker{Rules: rules, tokens: tokens, seen: make([]bool, size), worst: map[int]state{}}
+	w := &walker{Rules: rules, tokens: tokens, inside: map[string]state{}}
 	w.findChanged()
-	w.statements(0, size, &scope{checked: map[string]bool{}})
+	// A function further down can change a variable before an earlier line runs. If there is one, the
+	// code is read again, and then this is known from the start.
+	for again := true; again && !w.lost; {
+		w.round++
+		before := maps.Clone(w.inside)
+		w.seen, w.worst, w.found, w.functions = make([]bool, size), map[int]state{}, nil, 0
+		w.statements(0, size, &scope{checked: map[string]bool{}})
+		again = !maps.Equal(before, w.inside)
+	}
 	if w.lost {
 		return Result{}, false
 	}
@@ -179,10 +191,15 @@ func (w *walker) findChanged() {
 			}
 		case changes[t.text] && i > 0:
 			w.markChanged(i - 1)
-		case t.text == "(" && i > 1 && w.at(i-1).kind == name && w.at(i-2).text == ".":
+		case t.text == "(" && i > 1 && w.is(i-1, "]"): // a["push"](b)
+			w.given[w.at(w.markChanged(i-1)).text] = true
+		case t.text == "(" && i > 1 && w.at(i-1).kind == name && (w.is(i-2, ".") || w.is(i-2, "?.")):
 			switch w.at(i - 1).text {
-			case "push", "unshift", "splice", "fill", "set":
-				w.markChanged(i - 2)
+			case "push", "unshift", "splice", "fill", "set", "add", "copyWithin":
+				base := w.markChanged(i - 2)
+				if word := w.at(i - 1).text; base != i-3 || word != "push" && word != "unshift" {
+					w.given[w.at(base).text] = true // call only follows a.push(b)
+				}
 			case "assign":
 				w.changed[w.at(i+1).text] = unknown
 			}
@@ -209,13 +226,14 @@ func (w *walker) isGiven(i int) bool {
 }
 
 // markChanged marks the variable at the start of what ends at i, like a in a.b[0] = 1. After
-// const, let and var, a "=" gives the first value. That isn't a change.
-func (w *walker) markChanged(i int) {
+// const, let and var, a "=" gives the first value. That isn't a change. It returns where the
+// variable is, or -1.
+func (w *walker) markChanged(i int) int {
 	last := i
 	for steps := 0; i >= 0; i, steps = i-1, steps+1 {
 		if steps > 200 {
 			w.lost = true
-			return
+			return -1
 		}
 		switch t := w.at(i); {
 		case (t.text == "]" || t.text == "}") && t.pair >= 0:
@@ -237,14 +255,15 @@ func (w *walker) markChanged(i int) {
 				continue
 			}
 			if i == last && i > 0 && declares(w.at(i-1).text) {
-				return
+				return -1
 			}
 			w.changed[t.text] = unknown
-			return
+			return i
 		default:
-			return
+			return -1
 		}
 	}
+	return -1
 }
 
 func declares(word string) bool { return word == "const" || word == "let" || word == "var" }
@@ -260,6 +279,7 @@ func (w *walker) lookup(word string, s *scope) value {
 		// This function can run at any time, so nobody knows which value it sees.
 		got.state = w.afterChange(word, got.state)
 	}
+	got.state = max(got.state, w.inside[word])
 	if got.object && w.given[word] {
 		got.state = max(got.state, unknown)
 	}
@@ -274,9 +294,21 @@ func (w *walker) afterChange(word string, s state) state {
 	return max(s, w.changed[word])
 }
 
-// assign gives a variable a new value. In another block, like after an if, it can also keep
-// the old one.
-func (w *walker) assign(word string, v value, s *scope) {
+// changeInside remembers that code in s gives a variable a value. That matters if the variable
+// belongs to a function further out, because nobody knows when the code runs.
+func (w *walker) changeInside(word string, v *variable, given state, s *scope) {
+	if v.scope.function == s.function {
+		return
+	}
+	if w.round > 2 {
+		given = unknown // enough of reading it again
+	}
+	w.inside[word] = max(w.inside[word], min(given, unknown))
+}
+
+// assign gives a variable a new value. In another block, like after an if, or if it isn't
+// certain that this runs, like in a && (b = c), it can also keep the old one.
+func (w *walker) assign(word string, v value, certain bool, s *scope) {
 	old := s.find(word)
 	if old == nil {
 		root := s
@@ -287,11 +319,23 @@ func (w *walker) assign(word string, v value, s *scope) {
 		root.declare(word, v)
 		return
 	}
+	w.changeInside(word, old, v.state, s)
 	if old.scope != s {
 		v = join(old.value, v)
+	} else if !certain && old.state > v.state {
+		v.state = unknown
 	}
 	v.literal, v.path = false, ""
 	old.value = v
+}
+
+// assignAll makes all variables unknown that get a value in [a, b] = c or { a, b: c } = d.
+func (w *walker) assignAll(i int, s *scope) {
+	for _, t := range w.tokens[i:max(i, w.at(i).pair)] {
+		if t.kind == name && s.find(t.text) != nil {
+			w.assign(t.text, value{state: unknown}, true, s)
+		}
+	}
 }
 
 // put remembers that a value is put into a text on a line.

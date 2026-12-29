@@ -16,7 +16,7 @@ from:
   - '(?:^|\.)searchParams\.(?:get|getAll)\(\)$'
 clean:
   - '^(?:parseInt|parseFloat|Number|BigInt|Boolean|Number\.parseInt|Number\.parseFloat)$'
-  - '(?:[Ss]anitize|[Ee]scape|[Qq]uote)\w*$'
+  - '(?:^|\.)(?:escape|quote)(?:Id|Identifier|Literal|Name|Sql|SQL|String|Value)?$'
 into: '(?:^|\.)(?:query|execute|raw|\$queryRawUnsafe|\$executeRawUnsafe)$'
 text: '(?i)\b(?:select|insert into|update|delete from|where|order by|set)\b'
 except:
@@ -44,6 +44,7 @@ safe:
   - 'const [rows] = await db.query("SELECT * FROM users WHERE name LIKE ?", ["%" + name + "%"]);'
   - 'const rows = await pool.query(''SELECT * FROM users WHERE name LIKE $1'', [''%'' + name + ''%'']);'
   - 'const rows = await db.query(`SELECT * FROM users WHERE name LIKE $1`, [`%${name}%`]);'
+  - 'const sql = "SELECT id FROM users WHERE name = " + mysql.escape(name);'
   - |
     const id = parseInt(req.query.id, 10);
     const rows = await db.query("SELECT * FROM users WHERE id = " + id);
