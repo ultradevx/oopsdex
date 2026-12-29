@@ -12,9 +12,7 @@ import (
 )
 
 // Every check has a real file in examples/security/ that people can open in their editor
-// to see it work. The file of security/python/eval is examples/security/python/eval.py,
-// or, when the check reads a special file name, the files under
-// examples/security/python/eval/.
+// to see it work. ExampleFor says how it is named.
 func TestExamples(t *testing.T) {
 	checks, err := handbook.LoadChecks(os.DirFS("../.."))
 	if err != nil {
@@ -35,17 +33,6 @@ func TestExamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// owner returns the check that an example file is for.
-	owner := func(file string) *handbook.Check {
-		for i := range checks {
-			id := strings.TrimPrefix(checks[i].ID, "security/")
-			base, _, _ := strings.Cut(filepath.Base(file), ".")
-			if strings.HasPrefix(file, id+"/") || filepath.Dir(file) == filepath.Dir(id) && base == filepath.Base(id) {
-				return &checks[i]
-			}
-		}
-		return nil
-	}
 	readme, err := os.ReadFile(dir + "/README.md")
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +42,7 @@ func TestExamples(t *testing.T) {
 		if !strings.Contains(string(readme), "("+strings.ReplaceAll(f, " ", "%20")+")") {
 			t.Errorf("examples/security/README.md doesn't link to %s. Add it to the table", f)
 		}
-		c := owner(f)
+		c := ExampleFor(f, checks)
 		if c == nil {
 			t.Errorf("examples/security/%s belongs to no check. Name it after the check, like examples/security/python/eval.py", f)
 			continue
@@ -70,7 +57,7 @@ func TestExamples(t *testing.T) {
 	found := map[string][]Place{} // check ID → what it found in the examples
 	for _, f := range report.Findings {
 		for _, p := range f.Places {
-			if c := owner(p.File); c == nil || c.ID != f.Check.ID {
+			if c := ExampleFor(p.File, checks); c == nil || c.ID != f.Check.ID {
 				t.Errorf("%s:%d: %s finds this line, but the file is an example for another check. An example should only show its own problem",
 					p.File, p.Line, f.Check.ID)
 				continue
@@ -117,4 +104,25 @@ func TestAWSKeyTerraformExample(t *testing.T) {
 		}
 	}
 	t.Errorf("%s finds nothing in examples/security/secrets/aws-access-key.tf", id)
+}
+
+func TestExampleFor(t *testing.T) {
+	checks := []handbook.Check{{ID: "security/python/sql"}, {ID: "security/python/sql-injection"}, {ID: "security/php/laravel/debug-mode-on"}}
+	for file, want := range map[string]string{
+		"python/sql.py":                            "security/python/sql",
+		"python/sql-injection.py":                  "security/python/sql-injection",
+		"python/sql-injection.fastapi.py":          "security/python/sql-injection",
+		"php/laravel/debug-mode-on/config/app.php": "security/php/laravel/debug-mode-on",
+		"php/debug-mode-on.php":                    "",
+		"python/sql-other.py":                      "",
+		"README.md":                                "",
+	} {
+		got := ""
+		if c := ExampleFor(file, checks); c != nil {
+			got = c.ID
+		}
+		if got != want {
+			t.Errorf("%s belongs to %q, want %q", file, got, want)
+		}
+	}
 }

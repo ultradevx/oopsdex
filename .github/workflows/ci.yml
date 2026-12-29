@@ -54,7 +54,8 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: go run ./bot > bot/handbook.json && node --test bot/bot.test.js
       # The page check/ of the website runs Oopsdex in the browser. This also tries to send
-      # something from there to another website, which must fail.
+      # something from there to another website, which must fail. And with axe-core, it checks
+      # that people can use the pages with a keyboard or a screen reader.
       - name: Check the website in Chrome
         if: matrix.os == 'ubuntu-latest'
-        run: go run ./website && node --test website/check.test.js website/browser.test.js
+        run: npm ci --prefix website --ignore-scripts && go run ./website && node --test website/check.test.js website/browser.test.js

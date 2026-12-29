@@ -77,9 +77,9 @@ func TestPeople(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.People, s.pictures = people, files
-	s.addAuthors(map[string]string{
-		"handbook/" + s.Errors[0].Path + ".md": "commit of ana",
-		"handbook/" + s.Errors[1].Path + ".md": "commit of helper[bot]",
+	s.addAuthors(map[string]commit{
+		"handbook/" + s.Errors[0].Path + ".md": {ID: "commit of ana"},
+		"handbook/" + s.Errors[1].Path + ".md": {ID: "commit of helper[bot]"},
 	}, made)
 	built, err := s.build()
 	if err != nil {

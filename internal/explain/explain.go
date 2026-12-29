@@ -30,6 +30,12 @@ type Report struct {
 	Findings []Finding // in the order they first appear
 	Unknown  []Unknown // only filled when there are no findings
 
+	// Others are lines that look like errors too, but aren't known and don't belong to a known
+	// one. At most maxUnknown, the newest ones. OtherCount is how many there are in the log.
+	// Only filled when there are findings.
+	Others     []Unknown
+	OtherCount int
+
 	// Similar are entries with the same words, the best first. This is a guess, so never
 	// show it as the answer. Only filled when there are no findings.
 	Similar []*handbook.Entry
@@ -63,21 +69,23 @@ func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 // collector builds a report from the lines of a log.
 type collector struct {
 	finder  finder
-	hide    hide.Lines
+	others  others
 	unknown []Unknown
 	lines   []string // the text of the unknown lines
 }
 
 func newCollector(entries []handbook.Entry) *collector {
-	return &collector{finder: finder{entries: entries, found: map[*handbook.Entry]*Finding{}}}
+	return &collector{finder: finder{entries: entries, found: map[*handbook.Entry]*Finding{}}, others: others{since: near}}
 }
 
 func (c *collector) line(number int, line []byte) {
-	if c.finder.line(number, line) || len(c.finder.found) > 0 || len(c.unknown) >= maxUnknown || !looksLikeError(line) {
+	known := c.finder.line(number, line)
+	c.others.line(number, line, known)
+	if known || len(c.finder.found) > 0 || len(c.unknown) >= maxUnknown || !looksLikeError(line) {
 		return
 	}
 	line = bytes.TrimSpace(line)
-	text := logs.Excerpt([]byte(c.hide.Hide(string(line))))
+	text := c.show(line)
 	for _, u := range c.unknown {
 		if u.Text == text {
 			return
@@ -87,12 +95,19 @@ func (c *collector) line(number int, line []byte) {
 	c.lines = append(c.lines, string(line[:min(len(line), maxLine)]))
 }
 
+// show returns a line as people may see it: short, and without secrets. A password that was
+// hidden in a known error is hidden here too, also without its name in front of it.
+func (c *collector) show(line []byte) string {
+	return logs.Excerpt([]byte(c.finder.hide.Hide(string(bytes.TrimSpace(line)))))
+}
+
 // report returns the known errors, or without any, the lines that look like errors.
 func (c *collector) report() (Report, []string) {
 	if len(c.finder.found) == 0 {
 		return Report{Unknown: c.unknown}, c.lines
 	}
-	return Report{Findings: c.finder.findings()}, nil
+	newest, count := c.others.report(c.show)
+	return Report{Findings: c.finder.findings(), Others: newest, OtherCount: count}, nil
 }
 
 // finder collects the known errors of a log, line by line.

@@ -14,6 +14,7 @@ oopsdex run --log storage/logs/laravel.log -- php artisan migrate   # errors tha
 npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
+oopsdex explain --clipboard                  # or explain what you copied
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
@@ -80,6 +81,9 @@ $ oopsdex explain storage/logs/laravel.log
 - **Reads huge log files** without loading them into memory, and shows an error
   that repeats 1,000 times only once.
 - **Explains each error:** what it means, why it happens and how to fix it.
+- **Says what it doesn't know.** If other lines look like errors too, but aren't in the
+  handbook, it shows the newest three below the answer. With `--json`, they are in
+  `other_errors` of the first error.
 - **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
   terminal. It explains each new error in the moment it happens. If the same error comes
   again, it only counts it. Ctrl+C ends it.
@@ -101,6 +105,9 @@ $ oopsdex explain storage/logs/laravel.log
   oopsdex run --log storage/logs/laravel.log -- php artisan migrate
   ```
   With `--json`, the errors from the log have its name in `file`.
+- **Explains what you copied.** `oopsdex explain --clipboard` reads the clipboard. So you don't
+  paste a long error into the terminal, where quotes in it can break the command. On Linux, it
+  needs a small program: `wl-paste` (the package `wl-clipboard`) for Wayland, or `xclip` for X11.
 - **Finds similar errors** if the message is a bit different or has a typing mistake. It
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so

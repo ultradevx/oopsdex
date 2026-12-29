@@ -3,6 +3,7 @@ package explain
 import (
 	"bytes"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -47,7 +48,10 @@ func FuzzLog(f *testing.F) {
 			}
 			short(found.Text)
 		}
-		for _, u := range report.Unknown {
+		if len(report.Findings) == 0 && report.OtherCount > 0 || len(report.Others) > min(maxUnknown, report.OtherCount) {
+			t.Fatalf("%d other lines, and %d are shown", report.OtherCount, len(report.Others))
+		}
+		for _, u := range slices.Concat(report.Unknown, report.Others) {
 			short(u.Text)
 			if u.Line < 1 || u.Line > total || strings.ContainsAny(u.Text, "\r\n") {
 				t.Fatalf("unknown line %d of %d: %q", u.Line, total, u.Text)
