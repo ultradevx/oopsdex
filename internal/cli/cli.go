@@ -18,6 +18,7 @@ import (
 	"unicode"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/clipboard"
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -37,6 +38,7 @@ Usage:
   oopsdex                          open the start screen: paste an error, or choose from a menu
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
+  oopsdex explain --clipboard      explain the error you copied
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
@@ -124,6 +126,7 @@ type App struct {
 	News       string                                   // the address of the news about versions
 	Wait       func() bool                              // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
+	Copied     func() (string, error)                   // the text in the clipboard, for explain --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
@@ -223,7 +226,7 @@ func (a App) Run(args []string) int {
 			if slices.Contains(args, "--follow") {
 				code, err = runFollow(args, entries, a.Wait, stdout, stderr)
 			} else {
-				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
+				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), a.Copied, stdin, stdout, stderr)
 			}
 		case "run":
 			code, err = runRun(args, entries, stdin, stdout, stderr)
@@ -307,24 +310,41 @@ func (a App) Run(args []string) int {
 	return exitFailure
 }
 
-func runExplain(args []string, entries []handbook.Entry, ageHint string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
-	asJSON := false
+func runExplain(args []string, entries []handbook.Entry, ageHint string, copied func() (string, error), stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	asJSON, fromClipboard := false, false
 	var inputs []string
 	for _, a := range args {
 		switch {
 		case a == "--json":
 			asJSON = true
+		case a == "--clipboard":
+			fromClipboard = true
 		case strings.HasPrefix(a, "--") && !strings.ContainsFunc(a, unicode.IsSpace):
 			return 0, fmt.Errorf("unknown option %s", a)
 		default:
 			inputs = append(inputs, a)
 		}
 	}
-	if len(inputs) == 0 {
+	var sources []source
+	switch {
+	case fromClipboard && len(inputs) > 0:
+		return 0, errors.New("--clipboard explains the text you copied, so it takes no file and no other text")
+	case fromClipboard:
+		if copied == nil {
+			copied = clipboard.Read
+		}
+		text, err := copied()
+		if err != nil {
+			return 0, err
+		}
+		report, err := explain.Text(text, entries)
+		if err != nil {
+			return 0, err
+		}
+		sources = append(sources, source{report: report})
+	case len(inputs) == 0:
 		inputs = []string{"-"}
 	}
-
-	var sources []source
 	for _, in := range inputs {
 		s, err := explainInput(in, len(inputs) == 1, entries, stdin, stderr)
 		if err != nil {
@@ -360,6 +380,8 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 		case a == "--follow":
 		case a == "--json":
 			return 0, errors.New("--follow can't print JSON, because it has no end. Use one of the two")
+		case a == "--clipboard":
+			return 0, errors.New("--follow waits for new errors in a log, and --clipboard explains the text you copied. Use one of the two")
 		case strings.HasPrefix(a, "-") && a != "-":
 			return 0, fmt.Errorf("unknown option %s", a)
 		default:

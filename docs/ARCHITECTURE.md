@@ -32,6 +32,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
@@ -333,7 +334,7 @@ The same package has what people see when they only type `oopsdex`:
   `Markdown` and `Quote`. Pipes, files and `NO_COLOR` get the same text without colors.
 - `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
   would take the first key of the next one.
-- `clipboard_windows.go` reads the clipboard for Ctrl+V in the older console window of
+- `clipboard_windows.go` asks `internal/clipboard` for Ctrl+V in the older console window of
   Windows. All other terminals paste by themselves.
 
 ### The requests to an app

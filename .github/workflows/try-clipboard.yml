@@ -1,0 +1,52 @@
+# Only a trial with real displays. The next commit removes it.
+name: Try the clipboard
+on: { push: { branches: [feat/explain-clipboard] } }
+permissions: { contents: read }
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go build -o oopsdex-bin .
+      - name: No display, then a display without a tool
+        run: |
+          env -u DISPLAY -u WAYLAND_DISPLAY ./oopsdex-bin explain --clipboard && exit 1
+          command -v xclip && exit 1
+          DISPLAY=:9 ./oopsdex-bin explain --clipboard && exit 1
+          WAYLAND_DISPLAY=wayland-9 ./oopsdex-bin explain --clipboard && exit 1
+          true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xclip wl-clipboard sway >/dev/null
+      - name: X11
+        run: |
+          Xvfb :9 >/dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:9
+          ./oopsdex-bin explain --clipboard && exit 1
+          printf 'größer\nError: listen EADDRINUSE: address already in use ":::3000"\n' | xclip -i -selection clipboard
+          ./oopsdex-bin explain --clipboard --json | grep address-already-in-use
+          head -c 3000 /dev/urandom | xclip -i -selection clipboard -t image/png
+          ./oopsdex-bin explain --clipboard && exit 1
+          true
+      - name: Wayland
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway -c /dev/null >sway.log 2>&1 &
+          for i in $(seq 20); do ls $XDG_RUNTIME_DIR/wayland-* 2>/dev/null && break; sleep 0.5; done
+          export WAYLAND_DISPLAY=$(basename $(ls $XDG_RUNTIME_DIR/wayland-* | grep -v lock | head -1))
+          ./oopsdex-bin explain --clipboard && exit 1
+          printf 'größer\nError: listen EADDRINUSE: address already in use ":::3000"\n' | wl-copy
+          ./oopsdex-bin explain --clipboard --json | grep address-already-in-use
+          head -c 3000 /dev/urandom | wl-copy --type image/png
+          ./oopsdex-bin explain --clipboard && exit 1
+          true
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go test -v ./internal/clipboard
