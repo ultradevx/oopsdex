@@ -1,0 +1,58 @@
+name: AUR package
+
+# Builds and installs the package for Arch Linux, with the newest release.
+on:
+  pull_request:
+    paths: ["packaging/aur/**", scripts/aur.sh, .github/workflows/aur.yml]
+  push:
+    branches: [main]
+    paths: ["packaging/aur/**", scripts/aur.sh, .github/workflows/aur.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aur-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: package for Arch Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Give the package the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh release view --json tagName --jq .tagName)
+          gh release download "$version" --pattern checksums.txt --dir "$RUNNER_TEMP/release"
+          ./scripts/aur.sh "$version" "$RUNNER_TEMP/release"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build and install it
+        run: |
+          cat > "$RUNNER_TEMP/try.sh" <<'END'
+          set -euo pipefail
+          pacman -Syu --noconfirm --quiet bash-completion fish zsh >/dev/null
+          useradd --create-home ana # makepkg doesn't run as root
+          cp -r /package /home/ana/package && chown -R ana /home/ana/package
+          cd /home/ana/package
+          runuser -u ana -- makepkg --printsrcinfo | diff .SRCINFO -
+          runuser -u ana -- makepkg --noconfirm
+          pacman -U --noconfirm oopsdex-bin-*.pkg.tar.*
+
+          [ "$(oopsdex version)" = "oopsdex $VERSION" ]
+          echo "npm error code ERESOLVE" | oopsdex explain | grep Fix:
+          bash -c '. /usr/share/bash-completion/completions/oopsdex; COMP_WORDS=(oopsdex check --js) COMP_CWORD=2; _oopsdex; [ "${COMPREPLY[*]}" = --json ]'
+          [ "$(fish -c 'complete -C "oopsdex ch"')" = check ]
+          zsh -f -c 'autoload -Uz compinit && compinit -u; [ "$_comps[oopsdex]" = _oopsdex ]'
+          pacman -Rs --noconfirm oopsdex-bin && [ ! -e /usr/bin/oopsdex ]
+
+          # A changed download is never installed.
+          sed -i "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('$(printf 0%.0s {1..64})')/" PKGBUILD
+          if runuser -u ana -- makepkg --noconfirm --force; then exit 1; fi
+          END
+          docker run --rm --env VERSION --volume "$PWD/packaging/aur:/package:ro" --volume "$RUNNER_TEMP/try.sh:/try.sh:ro" \
+            archlinux:base-devel bash /try.sh

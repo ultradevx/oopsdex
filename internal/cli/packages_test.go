@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/packages"
 )
@@ -189,5 +191,69 @@ func TestPackagesJSONNewerThan(t *testing.T) {
 	var out bytes.Buffer
 	if err := printPackagesJSON(&out, []packages.Result{r}); err != nil || !strings.Contains(out.String(), `"newer_than": "2.0.0"`) || strings.Contains(out.String(), "update_to") {
 		t.Errorf("tools should get newer_than and not update_to: %v\n%s", err, out.String())
+	}
+}
+
+func TestPackagesOffline(t *testing.T) {
+	var inner bytes.Buffer
+	w := zip.NewWriter(&inner)
+	f, _ := w.Create("GHSA-1.json")
+	io.WriteString(f, `{"id": "GHSA-1", "summary": "Command Injection", "affected": [{"package": {"name": "lodash", "ecosystem": "npm"}, "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "4.17.21"}]}]}]}`)
+	w.Close()
+	from := time.Now().AddDate(0, 0, -30)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.URL.String() != "/npm/all.zip" {
+			t.Errorf("%s %s", r.Method, r.URL)
+		}
+		w.Header().Set("Last-Modified", from.UTC().Format(http.TimeFormat))
+		w.Write(inner.Bytes())
+	}))
+	defer server.Close()
+	folder := projectWith(t, map[string]string{"package-lock.json": npmLock("lodash 4.17.15", "fine 1.0.0")})
+	file := filepath.Join(t.TempDir(), "problems.zip")
+	run := func(args ...string) (code int, stdout, stderr string) {
+		var out, errOut bytes.Buffer
+		app := App{Advisories: packages.Sources{OSV: "http://127.0.0.1:1", Packagist: "http://127.0.0.1:1", Downloads: server.URL}, Stdout: &out, Stderr: &errOut}
+		code = app.Run(append([]string{"packages"}, args...))
+		return code, out.String(), errOut.String()
+	}
+
+	if code, _, errOut := run("--offline-db", file, folder); code != exitFailure || !strings.Contains(errOut, "oopsdex packages --download-db") {
+		t.Errorf("without the file: exit code %d, error %q", code, errOut)
+	}
+	if code, out, errOut := run("--download-db", file, folder); code != exitOK || errOut != "" || !strings.Contains(out, "of npm from OSV.dev") {
+		t.Errorf("download: exit code %d, error %q\n%s", code, errOut, out)
+	}
+	code, out, errOut := run(folder, "--offline-db="+file)
+	if code != exitProblem || !strings.Contains(out, "Update to 4.17.21 or newer") || !strings.Contains(out, "Nothing is sent.") || strings.Contains(out, "Asking") {
+		t.Errorf("exit code %d\n%s", code, out)
+	}
+	if want := "is from " + from.UTC().Format("2 January 2006"); !strings.Contains(errOut, want) {
+		t.Errorf("an old file needs a warning with %q, got %q", want, errOut)
+	}
+	python := projectWith(t, map[string]string{"requirements.txt": "flask==3.0.0\n"})
+	if code, _, errOut := run("--offline-db", file, python); code != exitFailure || !strings.Contains(errOut, "has no known problems of PyPI") || strings.Contains(errOut, "Warning") {
+		t.Errorf("a file without Python: exit code %d, error %q", code, errOut)
+	}
+	from = time.Now()
+	run("--download-db", file, folder)
+	if code, out, errOut := run("--json", "--offline-db", file, folder); code != exitProblem || !strings.HasPrefix(out, "[") || strings.Contains(errOut, "Warning") {
+		t.Errorf("--json with a new file: exit code %d, error %q\n%s", code, errOut, out)
+	}
+
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--offline-db"}, "needs the name of a file"},
+		{[]string{"--offline-db", "--json"}, "needs the name of a file"},
+		{[]string{"--download-db="}, "needs the name of a file"},
+		{[]string{"--download-db", file, "--offline-db", file}, "first download"},
+		{[]string{"--download-db", file, folder, "--json"}, "can't print JSON"},
+		{[]string{"--download-db", file, t.TempDir()}, "found no packages"},
+	} {
+		if code, _, errOut := run(tt.args...); code != exitFailure || !strings.Contains(errOut, tt.want) {
+			t.Errorf("%q: exit code %d, error %q", tt.args, code, errOut)
+		}
 	}
 }

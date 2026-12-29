@@ -59,17 +59,26 @@ type Result struct {
 }
 
 // Sources are the addresses of the lists of problems, so that tests can use their own.
-type Sources struct{ OSV, Packagist string }
+type Sources struct{ OSV, Packagist, Downloads string }
 
 // Public has the real addresses.
-var Public = Sources{OSV, Packagist}
+var Public = Sources{OSV: OSV, Packagist: Packagist, Downloads: "https://osv-vulnerabilities.storage.googleapis.com"}
+
+// source knows the problems of packages. It is on the internet, or a file.
+type source interface {
+	haveProblems(list []Package) ([]bool, error)              // of OSV.dev
+	recordsOf(p Package) ([]record, error)                    // of OSV.dev
+	advisories(list []Package) (map[string][]advisory, error) // of Packagist
+}
 
 // Ask sends the names and versions of the packages to OSV.dev, and the names of the PHP
 // packages to Packagist. It also asks about the versions that it suggests. It sends nothing
 // else, and returns the packages with known problems, the worst first.
 func Ask(from Sources, list []Package) ([]Result, error) {
-	a := asker{from}
+	return ask(asker{from}, list)
+}
 
+func ask(a source, list []Package) ([]Result, error) {
 	// First all packages with short answers, then the details of the few that have problems.
 	var php []Package
 	for _, p := range list {
@@ -103,7 +112,7 @@ func Ask(from Sources, list []Package) ([]Result, error) {
 		if !atOSV[i] && len(advisories[p.Name]) == 0 {
 			return nil
 		}
-		found, err := a.problems(p, atOSV[i], advisories)
+		found, err := problems(a, p, atOSV[i], advisories)
 		if err != nil {
 			return err
 		}
@@ -117,7 +126,7 @@ func Ask(from Sources, list []Package) ([]Result, error) {
 			if next.Version == "" {
 				break
 			}
-			found, err := a.problems(next, true, advisories)
+			found, err := problems(a, next, true, advisories)
 			if err != nil {
 				return err
 			}
@@ -220,8 +229,9 @@ type record struct {
 	Aliases   []string
 	Withdrawn string
 	Affected  []struct {
-		Package struct{ Name, Ecosystem string }
-		Ranges  []struct {
+		Package  struct{ Name, Ecosystem string }
+		Versions []string
+		Ranges   []struct {
 			Type   string
 			Events []struct {
 				Introduced, Fixed string
@@ -238,7 +248,7 @@ type record struct {
 	ranges []versionRange
 }
 
-func (a asker) records(p Package) ([]record, error) {
+func (a asker) recordsOf(p Package) ([]record, error) {
 	var all []record
 	q := queryFor(p)
 	for range 100 { // pages. A real package has one.
@@ -287,11 +297,11 @@ func unreadable(name string) error {
 }
 
 // problems returns what the lists know about one version of a package.
-func (a asker) problems(p Package, atOSV bool, advisories map[string][]advisory) ([]Problem, error) {
+func problems(a source, p Package, atOSV bool, advisories map[string][]advisory) ([]Problem, error) {
 	var records []record
 	if atOSV {
 		var err error
-		if records, err = a.records(p); err != nil {
+		if records, err = a.recordsOf(p); err != nil {
 			return nil, err
 		}
 	}

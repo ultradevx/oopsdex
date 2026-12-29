@@ -503,7 +503,7 @@ func (t mcpTools) packages(data json.RawMessage) mcp.Result {
 		return mcp.Failed("%v", err)
 	}
 	var out bytes.Buffer
-	printPackageList(&out, list)
+	printPackageList(&out, list, "")
 	printPackages(&out, list, results, "the structured result has all")
 	if len(list.Unread) > 0 { // a problem could be in there
 		fmt.Fprintf(&out, "\nOopsdex %v. It wasn't checked.\n", unreadLists(list))
