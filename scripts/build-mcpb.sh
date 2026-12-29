@@ -6,6 +6,8 @@ set -euo pipefail
 
 version=${1:?give the version, like v0.1.0}
 cd "$(dirname "$0")/.."
+GOTOOLCHAIN=$(sed -n 's/^toolchain //p' go.mod)
+export GOTOOLCHAIN
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -64,6 +66,7 @@ jq -n --arg version "${version#v}" '{
 }' > "$work/manifest.json"
 
 rm -f dist/oopsdex.mcpb
-(cd "$work" && zip -qr -X "$OLDPWD/dist/oopsdex.mcpb" manifest.json icon.png server)
+# With the time of the commit instead of now, so that everybody gets the same file.
+go run ./scripts/pack dist/oopsdex.mcpb "$work" "$(git log -1 --format=%ct)"
 (cd dist && sha256sum oopsdex.mcpb >> checksums.txt)
 echo "dist/oopsdex.mcpb: $(du -h dist/oopsdex.mcpb | cut -f1)"

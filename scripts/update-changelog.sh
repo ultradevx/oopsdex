@@ -6,4 +6,7 @@ set -euo pipefail
 version=${1:?give the version, like v0.1.0}
 date=${2:-$(date +%Y-%m-%d)}
 
-sed -i "s/^## Unreleased$/## ${version} - ${date}/" editors/vscode/CHANGELOG.md
+file=editors/vscode/CHANGELOG.md
+# As another file first, because sed -i isn't the same on macOS.
+sed "s/^## Unreleased$/## ${version} - ${date}/" "$file" > "$file.new"
+mv "$file.new" "$file"

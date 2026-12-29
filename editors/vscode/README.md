@@ -5,8 +5,8 @@ developers, for every stack. This extension brings it into your editor:
 
 - **Possible security problems in your code** are underlined, like SQL injection, unescaped
   HTML or a password in the code. A short message shows at the end of the line. Move the
-  mouse over it to see the risk and the fix. The project is checked when you open it and
-  after each save.
+  mouse over it to see the risk and the fix. The project is checked when you open it, after
+  each save, and when its files change outside of VS Code, like with `git checkout`.
 - **Quick fixes:** **Fix it** changes the line when the fix is certain. **Show the full fix**
   opens the whole entry next to your code.
 - **Explain an error:** select an error message in the editor or in the terminal,
@@ -50,12 +50,15 @@ many possible security problems there are.
   wand makes all the certain fixes, after asking.
 - **Errors in logs**: the known errors in the logs of the project. Click one to open the log
   at the error, with the cause and the fix beside it.
-- **Tools**: explain an error, get a copy of a log without its secrets, or open a sample.
+- **Tools**: explain an error, get a copy of a log without its secrets, open a sample, or
+  open an example of any check.
 
 In the editor:
 
 - A problem in the code shows up in the editor, with a short message at the end of the
   line, and in the **Problems** panel. Its link opens the page of the check on the website.
+- The message moves with its line while you type. When you change the line itself, the message
+  goes away until the next check.
 - Move the mouse over the line to see the risk and the fix, and a link to the website.
 - The quick fixes (the light bulb, or `Ctrl+.`):
   - **Fix it: …** when the handbook knows the certain fix for the line. It changes only that
@@ -73,10 +76,10 @@ In the editor:
 - If the fix has a command for the terminal, like `npm install express`, Oopsdex offers to
   paste it there. It is only pasted: it runs when you press Enter.
 
-To try it all, open the
+To try it all, run **Oopsdex: Open an example**: it has one small, real file for almost every check,
+in every language Oopsdex knows. The
 [`examples`](https://github.com/ultradevx/oopsdex/tree/main/examples) folder of the
-repository: one small, real file for each check in every language Oopsdex knows, and logs
-with errors to explain.
+repository has them all, and logs with errors to explain.
 
 ## Commands
 
@@ -90,13 +93,14 @@ with errors to explain.
 | **Oopsdex: Install the program** | Downloads `oopsdex` for your system from the newest release on GitHub. |
 | **Oopsdex: Update the program** | Gets the newest release. If you installed `oopsdex` yourself, it puts the right command into the terminal, and you press Enter. |
 | **Oopsdex: Open a sample with a problem** | Opens a small file with a problem, to try it out. |
+| **Oopsdex: Open an example** | Shows a list of the security checks, and opens a small, real file for the one you pick. |
 
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `oopsdex.path` | empty | The full path of the `oopsdex` program or its folder, if it isn't in your `PATH`. |
-| `oopsdex.checkOnSave` | `true` | Check the project when it opens and after each save. |
+| `oopsdex.checkOnSave` | `true` | Check the project when it opens, after each save, and when its files change outside of VS Code. |
 | `oopsdex.inlineMessages` | `true` | Show a short message at the end of each line with a problem. |
 | `oopsdex.exclude` | `[]` | Files and folders to leave out, like `examples/**`. The same as `oopsdex check --exclude`. |
 
@@ -132,6 +136,7 @@ VS Code, `extension.js` the rest.
 ```sh
 cd editors/vscode
 npm ci
+npm run examples            # makes the list for "Open an example", from examples/security
 npm test                    # the tests without VS Code
 npm run test:integration    # starts VS Code with the extension. oopsdex must be in your PATH
 npx vsce package --no-dependencies   # makes oopsdex-<version>.vsix

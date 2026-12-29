@@ -1,0 +1,80 @@
+name: GitLab template
+
+# Tries ci/gitlab.yml in the same container as GitLab does, with the newest release.
+on:
+  pull_request:
+    paths: [ci/gitlab.yml, .github/workflows/gitlab.yml]
+  push:
+    branches: [main]
+    paths: [ci/gitlab.yml, .github/workflows/gitlab.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitlab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: # Intel and ARM
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    name: gitlab (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the script of the job
+        run: |
+          { echo 'set -eo pipefail'; yq '.oopsdex.script[]' ci/gitlab.yml; } > "$RUNNER_TEMP/job.sh"
+          echo "IMAGE=$(yq .oopsdex.image ci/gitlab.yml)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/shop/back end"; cd "$RUNNER_TEMP/shop"
+          echo 'console.log("Welcome");' > app.js
+          cat > "$RUNNER_TEMP/run.sh" <<'END'
+          # run.sh <exit code> [<docker option>...]: runs the job, which must end with this code
+          want=$1; shift; code=0
+          docker run --rm -v "$RUNNER_TEMP:/temp" -v "$RUNNER_TEMP/shop:/shop" -w /shop "$@" "$IMAGE" sh /temp/job.sh || code=$?
+          echo "exit code $code, want $want"; [ "$code" = "$want" ]
+          END
+      - name: No problem
+        run: |
+          bash "$RUNNER_TEMP/run.sh" 0 -e OOPSDEX_FAIL=true
+          [ "$(jq -c . "$RUNNER_TEMP/shop/oopsdex.json")" = '[]' ]
+      - name: Problems
+        run: |
+          cd "$RUNNER_TEMP/shop/back end"
+          sql='db.query("SELECT * FROM users WHERE id=" + req.query.id);'
+          printf 'const x = 1;\n%s\n%s\n' "$sql" "$sql" > app.js
+          bash "$RUNNER_TEMP/run.sh" 0
+          bash "$RUNNER_TEMP/run.sh" 1 -e OOPSDEX_FAIL=true
+          report=$RUNNER_TEMP/shop/oopsdex.json; jq . "$report"
+          # What GitLab needs: https://docs.gitlab.com/ci/testing/code_quality/#code-quality-report-format
+          jq -e 'length == 2 and (map(.fingerprint) | unique | length) == 2 and all(.[];
+            .location.path == "back end/app.js" and .severity == "major" and .check_name == "security/js/node/sql-injection"
+            and (.description | startswith("Possible problem: ")))
+            and (map(.location.lines.begin) | sort) == [2, 3]' "$report"
+          jq -S 'map(.fingerprint) | sort' "$report" > "$RUNNER_TEMP/before"
+          # The lines move, but it's still the same problem.
+          printf '// new\n%s\n' "$(cat app.js)" > app.js
+          bash "$RUNNER_TEMP/run.sh" 0 -e 'OOPSDEX_FOLDER=back end'
+          jq -S 'map(.fingerprint) | sort' "$report" | diff "$RUNNER_TEMP/before" -
+      - name: Mistakes
+        run: |
+          bash "$RUNNER_TEMP/run.sh" 2 -e OOPSDEX_FOLDER=nope
+          bash "$RUNNER_TEMP/run.sh" 2 -e OOPSDEX_FAIL=maybe
+          bash "$RUNNER_TEMP/run.sh" 2 -e OOPSDEX_VERSION=v0.0.1
+          bash "$RUNNER_TEMP/run.sh" 2 -e 'OOPSDEX_FOLDER=$(touch hacked); touch hacked #'
+          [ ! -e "$RUNNER_TEMP/shop/hacked" ]
+      - name: A changed program is never started
+        run: |
+          cat > "$RUNNER_TEMP/curl" <<'END'
+          #!/bin/sh
+          /usr/bin/curl "$@" || exit
+          for arg; do case $arg in http*) ;; */oopsdex_*) echo changed >> "$arg" ;; esac; done
+          END
+          chmod +x "$RUNNER_TEMP/curl"
+          bash "$RUNNER_TEMP/run.sh" 2 -v "$RUNNER_TEMP/curl:/usr/local/bin/curl" 2>&1 | tee "$RUNNER_TEMP/out"
+          grep "doesn't fit checksums.txt" "$RUNNER_TEMP/out"

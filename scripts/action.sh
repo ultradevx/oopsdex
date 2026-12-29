@@ -6,6 +6,7 @@ set -euo pipefail
 releases=https://github.com/ultradevx/oopsdex/releases
 folder=${FOLDER:-.}
 fail=${FAIL:-true}
+comment=${COMMENT:-false}
 
 # escape makes a text safe for a command like "::error::". A line break in the name of a file
 # could start another command.
@@ -22,9 +23,49 @@ stop() { echo "::error title=Oopsdex::$(escape "$1")"; exit 2; }
 json() { jq -r "$@" | tr -d '\r'; }
 
 case $fail in true | false) ;; *) stop "\"fail\" can be true or false, and not \"$fail\"." ;; esac
+case $comment in true | false) ;; *) stop "\"comment\" can be true or false, and not \"$comment\"." ;; esac
 case $folder in -*) folder=./$folder ;; esac # not an option of a command
 [ -d "$folder" ] || stop "There is no folder called \"$folder\". Is actions/checkout before this step?"
 command -v jq >/dev/null || stop "This needs jq. The runners of GitHub have it, so please install it on yours: https://jqlang.org"
+
+# write_comment writes the file $1 as a comment on the pull request, or changes the comment from
+# an earlier push. If "new" isn't $2, it only changes one. A problem with that never stops the
+# job: in a pull request from a fork, for example, the token can only read.
+write_comment() {
+  local pull ids error=$work/comment-error
+  pull=$(json '.pull_request.number // empty' "${GITHUB_EVENT_PATH:-/dev/null}" 2>/dev/null) || pull=
+  if [ -z "$pull" ]; then
+    echo "\"comment\" is only for pull requests, so there is no comment for this run."
+    return
+  fi
+  if ! command -v gh >/dev/null; then
+    echo "::notice title=Oopsdex::The comment on the pull request needs gh. The runners of GitHub have it, so please install it on yours: https://cli.github.com"
+    return
+  fi
+  # Only a comment of our own: somebody else could write one with the same mark.
+  # shellcheck disable=SC2016 # the $ belong to GraphQL
+  if ids=$(gh api graphql --paginate -F owner="${GITHUB_REPOSITORY%%/*}" -F name="${GITHUB_REPOSITORY#*/}" -F pull="$pull" -f query='
+      query($owner: String!, $name: String!, $pull: Int!, $endCursor: String) {
+        repository(owner: $owner, name: $name) { pullRequest(number: $pull) {
+          comments(first: 100, after: $endCursor) {
+            pageInfo { hasNextPage endCursor }
+            nodes { databaseId viewerDidAuthor body }
+          }
+        } }
+      }' 2>"$error" >"$work/comments.json" &&
+      json --arg mark "$mark" '.data.repository.pullRequest.comments.nodes[]
+        | select(.viewerDidAuthor and (.body | startswith($mark))) | .databaseId' "$work/comments.json"); then
+    ids=${ids%%$'\n'*}
+    if [ -n "$ids" ]; then
+      gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ids" -F body=@"$1" >/dev/null 2>"$error" && return
+    elif [ "$2" = new ]; then
+      gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$pull/comments" -F body=@"$1" >/dev/null 2>"$error" && return
+    else
+      return 0 # there is nothing to say yet
+    fi
+  fi
+  echo "::notice title=Oopsdex::$(escape "Couldn't write the comment on the pull request. In one from a fork, that is normal. Otherwise, the job needs this permission: pull-requests: write. GitHub said: $(head -c 300 "$error")")"
+}
 
 # The name of the file, see build-release.sh.
 case ${RUNNER_OS:-} in
@@ -70,7 +111,14 @@ if [ "$code" -gt 1 ]; then
 fi
 count=$(json length "$work/problems.json")
 echo "Oopsdex $version checked the folder $(printf '%q' "$folder"). Possible problems: $count"
+# Two folders of one project can have a comment each.
+mark="<!-- oopsdex $(printf '%s' "$folder" | $sum | cut -c1-12) -->"
 if [ "$count" = 0 ]; then
+  if [ "$comment" = true ]; then
+    printf '%s\n' "$mark" "### Oopsdex finds no known problems anymore" "" \
+      "That doesn't prove the project is secure: Oopsdex only finds the patterns in its handbook." >"$work/comment.md"
+    write_comment "$work/comment.md" change
+  fi
   echo "That doesn't prove the project is secure: Oopsdex only finds the patterns in its handbook."
   exit 0
 fi
@@ -102,6 +150,27 @@ json --arg level "$level" --arg prefix "$prefix" '
 } >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
 if [ "$count" -gt 10 ]; then
   echo "::notice title=Oopsdex::GitHub shows only the first 10 problems here. The summary of this run has all $count."
+fi
+
+if [ "$comment" = true ]; then
+  # In <pre>, GitHub reads the name of a file as text, and never as Markdown or as @somebody. The
+  # texts about the risk and the fix come from the handbook. A comment has at most 65,536 letters.
+  json --arg mark "$mark" --arg prefix "$prefix" --arg count "$count" \
+    --arg code "${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY/blob/${GITHUB_SHA:-HEAD}/" \
+    --arg run "${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY/actions/runs/${GITHUB_RUN_ID:-}" '
+    def line: gsub("[\r\n]+"; " ") | @html;
+    [$mark, "### Oopsdex found possible problems: \($count)", "<pre>"]
+    + [.[:50][] | ($prefix + .file) as $file
+       | "\($file):\(.line)" as $place
+       | (if $file | startswith("/") then $place | line
+          else "<a href=\"\($code)\($file | split("/") | map(@uri) | join("/"))#L\(.line)\">\($place | line)</a>" end)
+         + "  \(.title | line)"]
+    + ["</pre>", ""]
+    + (if length > 50 then ["The [summary of the run](\($run)) has the other \(length - 50).", ""] else [] end)
+    + (unique_by(.id)[:12] | map("<details><summary>\(.title | line)</summary>", "", "**Risk:** \(.risk)", "", "**Fix:**", "", .fix, "", "</details>"))
+    + ["", "If a line is fine, add a comment to it: `oopsdex:ignore` and the reason. This comment changes with each push."]
+    | join("\n")' "$work/problems.json" >"$work/comment.md"
+  write_comment "$work/comment.md" new
 fi
 
 [ "$fail" = false ]

@@ -15,7 +15,7 @@ looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them six tools:
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
 | `check_packages` | Finds known security problems in the installed packages, with the fixed version and how to update, like `oopsdex packages` |
-| `redact` | Hides the passwords, keys, emails and public IP addresses of a log, before the AI shares it |
+| `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
 
 All six only read, and only read files in the folder of the project. Five use no internet.
 `check_packages` does: it sends the names and versions of your public packages to

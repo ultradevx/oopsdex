@@ -185,6 +185,7 @@ function tools() {
     ["Hide secrets in a log…", "eye-closed", "oopsdex.redact",
       "Get a copy of a log without passwords, keys, email and IP addresses, to share it."],
     ["Open a sample with a problem", "beaker", "oopsdex.openSample", "Try Oopsdex on a small file."],
+    ["Open an example…", "library", "oopsdex.openExample", "Choose a security check, and see it on a small, real file."],
   ].map(([label, name, command, tooltip]) => {
     const r = row({ label, tooltip, iconPath: icon(name), command });
     r.item.command.arguments = []; // these commands take a text or nothing

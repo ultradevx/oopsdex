@@ -100,7 +100,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "redact",
 			Title: "Hide the secrets of a log",
-			Description: "Returns a log or the output of a command with its passwords, keys, tokens, private keys, email addresses, public IP addresses and user names in paths replaced, like [hidden], [email-1] or [ip-1]. " +
+			Description: "Returns a log or the output of a command with its passwords, keys, tokens, private keys, email addresses, public IP addresses, user names in paths, card numbers and IBANs replaced, like [hidden], [email-1] or [ip-1]. " +
 				"The same address gets the same name everywhere. Everything else stays, so the errors can still be explained. " +
 				"Use it before you put a log or output into an issue, a pull request, a chat or a message for others. Give text or file (a log in the project). " +
 				"It changes no file. It can miss secrets that it doesn't know, so look at the result before you share it.",
