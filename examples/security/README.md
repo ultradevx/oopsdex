@@ -28,12 +28,26 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Dart doesn't check who it is talking to | [`dart/tls-check-off.dart`](dart/tls-check-off.dart) | Fix it |
 | The Flutter app saves a login token without encryption | [`dart/flutter/token-not-encrypted.dart`](dart/flutter/token-not-encrypted.dart) |  |
 
+## Docker
+
+| Check | File | |
+| --- | --- | --- |
+| A Docker container has full control over its computer | [`docker/privileged-container/compose.yaml`](docker/privileged-container/compose.yaml) |  |
+| Everybody in the network can reach the database in Docker | [`docker/open-database-port/compose.yaml`](docker/open-database-port/compose.yaml) |  |
+
 ## Firebase
 
 | Check | File | |
 | --- | --- | --- |
 | Everybody can change this Firebase Realtime Database | [`firebase/realtime-database-open/database.rules.json`](firebase/realtime-database-open/database.rules.json) |  |
 | Everybody can change this Firebase database or its files | [`firebase/rules-open-for-everybody/firestore.rules`](firebase/rules-open-for-everybody/firestore.rules) |  |
+
+## GitHub Actions
+
+| Check | File | |
+| --- | --- | --- |
+| A GitHub workflow runs text that a stranger can write | [`github-actions/script-injection/.github/workflows/greet.yml`](github-actions/script-injection/.github/workflows/greet.yml) |  |
+| A GitHub workflow with secrets gets the code of strangers | [`github-actions/untrusted-checkout/.github/workflows/test.yml`](github-actions/untrusted-checkout/.github/workflows/test.yml) |  |
 
 ## Go
 
@@ -82,6 +96,12 @@ These files are made to be unsafe. Don't copy them into a real project.
 | --- | --- | --- |
 | A Kotlin variable is put directly into an SQL query | [`kotlin/sql-injection.kt`](kotlin/sql-injection.kt) |  |
 | The Android app may send data without encryption | [`kotlin/android/unencrypted-traffic/AndroidManifest.xml`](kotlin/android/unencrypted-traffic/AndroidManifest.xml) |  |
+
+## Kubernetes
+
+| Check | File | |
+| --- | --- | --- |
+| A Kubernetes container has full control over its computer | [`kubernetes/privileged-container.yaml`](kubernetes/privileged-container.yaml) |  |
 
 ## MongoDB
 

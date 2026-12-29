@@ -1,0 +1,7 @@
+# The line with "privileged" is underlined.
+services:
+  app:
+    image: registry.example.com/shop:1.4.0
+    privileged: true
+    ports:
+      - "8080:80"

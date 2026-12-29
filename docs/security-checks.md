@@ -26,6 +26,10 @@ There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, 
 with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
 injection, unescaped HTML and system commands built from input.
 
+For YAML files of Kubernetes, Docker Compose and GitHub Actions, the checks know where a setting
+is in the file. So `privileged: true` is only reported where it really is about a container. If
+Oopsdex can't read such a file, for example a template of Helm, it says so.
+
 **[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
 anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
 
@@ -48,7 +52,7 @@ tells you. It only reads the files as they are now, not the old commits.
 
 ## What it can't do
 
-Oopsdex reads one line at a time. It doesn't know where a value
+Except for YAML files, Oopsdex reads one line at a time. It doesn't know where a value
 comes from, so some results are fine, and it misses problems that it has no pattern
 for. "Nothing found" doesn't mean that an app is secure.
 

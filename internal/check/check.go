@@ -15,6 +15,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/project"
+	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
 // Languages names what the checks can read, like "Go, JavaScript and PHP". It goes by their
@@ -66,6 +67,13 @@ type Report struct {
 	Others       int       // files that were only read to look for passwords and keys
 	Staged       int       // files in the next commit, also those that weren't read. Only from Staged
 	Findings     []Finding // in the order of the handbook
+	Unclear      []Unclear // YAML files whose settings couldn't be checked
+}
+
+// Unclear is a YAML file that Oopsdex can't read.
+type Unclear struct {
+	File   string // relative to the project, with "/"
+	Reason string // like "line 3: it is a template with {{, and not YAML yet"
 }
 
 // Project checks all code in a folder.
@@ -129,11 +137,14 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 			report.Unread = append(report.Unread, name)
 		}
 		if r.HasLines {
-			if slices.ContainsFunc(checks, func(c handbook.Check) bool { return !c.IsSecret() && c.Reads(name) }) {
+			if r.IsCode {
 				report.Files++
 			} else {
 				report.Others++
 			}
+		}
+		if r.Unclear != "" {
+			report.Unclear = append(report.Unclear, Unclear{name, r.Unclear})
 		}
 		for _, h := range r.Hits {
 			if private(i, h) {
@@ -167,17 +178,66 @@ func checkFile(root, name string, checks []handbook.Check, cache *resultCache) f
 		}
 	}
 	r := fileResult{key: key}
+	var s settings
 	_, err = project.Lines(name, content, func(line project.Line) {
-		r.HasLines = true
-		r.Hits = append(r.Hits, checkLine(line, use, checks)...)
+		if !r.HasLines {
+			r.HasLines = true
+			s = readSettings(line.Whole, use, checks)
+			r.IsCode, r.Unclear = s.isCode, s.unclear
+		}
+		r.Hits = append(r.Hits, checkLine(line, use, checks, s)...)
 	})
 	r.unread = err != nil
 	return r
 }
 
-// checkLine gives what the checks in use find in a line.
-func checkLine(line project.Line, use []int, checks []handbook.Check) []hit {
+// settings is what the checks for YAML find in a file. They need the whole file, and the others
+// only a line.
+type settings struct {
+	lines   map[int][]int // the number of a line → the checks that found it
+	isCode  bool          // whether a check reads the file for more than passwords and keys
+	unclear string        // why the file can't be read
+}
+
+func readSettings(text []byte, use []int, checks []handbook.Check) settings {
+	s := settings{}
+	var ours []int
+	for _, i := range use {
+		switch c := &checks[i]; {
+		case c.YAML == nil:
+			s.isCode = s.isCode || !c.IsSecret()
+		case c.MayFindIn(text):
+			s.isCode = true
+			ours = append(ours, i)
+		}
+	}
+	if ours == nil {
+		return s
+	}
+	documents, err := yaml.Parse(text)
+	if err != nil {
+		s.unclear = err.Error()
+		return s
+	}
+	lines := bytes.Split(text, []byte("\n"))
+	s.lines = map[int][]int{}
+	for _, i := range ours {
+		for _, number := range checks[i].FindsIn(documents, func(n int) []byte { return lines[n-1] }) {
+			s.lines[number] = append(s.lines[number], i)
+		}
+	}
+	return s
+}
+
+// checkLine gives what the checks in use find in a line. s is from the file of the line.
+func checkLine(line project.Line, use []int, checks []handbook.Check, s settings) []hit {
 	var hits []hit
+	if !line.Comment {
+		for _, i := range s.lines[line.Number] {
+			hits = append(hits, hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))})
+		}
+		delete(s.lines, line.Number) // a very long line comes in parts
+	}
 	for _, i := range use {
 		secret := checks[i].IsSecret()
 		code := line.Code
@@ -216,13 +276,12 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 	read func(reads func(name string) bool, line func(project.Line)) (project.Code, error)) (Report, error) {
 	places := make([][]Place, len(checks))
 	var use []int // the checks that are about the current file
-	var isCode bool
+	var s settings
 	reads := func(name string) bool {
-		use, isCode = use[:0], false
+		use = use[:0]
 		for i := range checks {
 			if checks[i].Reads(name) {
 				use = append(use, i)
-				isCode = isCode || !checks[i].IsSecret()
 			}
 		}
 		return len(use) > 0
@@ -232,13 +291,17 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 	code, err := read(reads, func(line project.Line) {
 		if line.File != last {
 			last = line.File
-			if isCode {
+			s = readSettings(line.Whole, use, checks)
+			if s.unclear != "" {
+				report.Unclear = append(report.Unclear, Unclear{line.File, s.unclear})
+			}
+			if s.isCode {
 				report.Files++
 			} else {
 				report.Others++
 			}
 		}
-		for _, h := range checkLine(line, use, checks) {
+		for _, h := range checkLine(line, use, checks, s) {
 			if checks[h.Check].IsSecret() && ignored(line.File) {
 				continue
 			}

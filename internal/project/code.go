@@ -44,6 +44,7 @@ type Line struct {
 	Text    []byte // only valid during the call
 	Code    []byte // the same, but with spaces in place of comments like /* */
 	Comment bool   // the whole line is a comment
+	Whole   []byte // the text of the whole file, also only valid during the call
 }
 
 // ReadCode calls line for each line of a project's own code. Installed packages,
@@ -148,7 +149,7 @@ func (code *Code) read(name string, f io.Reader, line func(Line)) {
 		ignoreThis, next := Ignores(name, full)
 		ignoreNext = next
 		if !ignore && !ignoreThis {
-			line(Line{name, p.number, full, rest, isComment(name, rest)})
+			line(Line{name, p.number, full, rest, isComment(name, rest), text})
 		}
 	}
 }

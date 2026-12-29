@@ -1,6 +1,7 @@
 package handbook
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -8,6 +9,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
 // Check finds one kind of possible security problem in code. It is one file in
@@ -15,11 +18,13 @@ import (
 type Check struct {
 	ID       string // e.g. "security/php/laravel/sql-injection"
 	Title    string
-	Files    []string // names it reads, like "*.php" or "config/app.php"
-	Patterns Patterns
+	Files    []string         // names it reads, like "*.php" or "config/app.php"
+	Patterns Patterns         // for one line at a time. Empty if it has YAML
+	YAML     []yaml.Rule      // for settings in YAML files, by their place in the file
+	When     []yaml.Rule      // with YAML: one of these must be in the file too
 	Except   []*regexp.Regexp // lines that match one of these are fine
-	Unsafe   []string         // lines the check must find
-	Safe     []string         // lines the check must not find
+	Unsafe   []string         // lines the check must find, or whole files for YAML
+	Safe     []string         // lines the check must not find, or whole files
 	Links    []string
 	Risk     string
 	Fix      string    // how to fix it by hand
@@ -40,9 +45,10 @@ type AutoFix struct {
 type FixedExample struct{ Unsafe, Fixed string }
 
 var securityFormat = format{
-	keys:     []string{"files", "match", "except", "unsafe", "safe", "fix"},
-	quoted:   []string{"files", "match", "except", "unsafe", "safe"},
+	keys:     []string{"files", "match", "yaml", "when", "except", "unsafe", "safe", "fix"},
+	quoted:   []string{"files", "match", "yaml", "when", "except", "unsafe", "safe"},
 	blocks:   []string{"fix"},
+	texts:    []string{"unsafe", "safe"},
 	sections: []string{"Risk", "Fix"},
 }
 
@@ -72,9 +78,19 @@ func ParseCheck(id, text string) (Check, error) {
 	if secret {
 		least = 2
 	}
-	patterns, err := newPatterns(d.header["match"], least)
-	if err != nil {
-		return Check{}, err
+	var patterns Patterns
+	var rules, when []yaml.Rule
+	if d.header["yaml"] != nil {
+		if rules, when, err = parseYAMLRules(d.header, secret); err != nil {
+			return Check{}, err
+		}
+	} else {
+		if d.header["when"] != nil {
+			return Check{}, errors.New("when only works together with yaml")
+		}
+		if patterns, err = newPatterns(d.header["match"], least); err != nil {
+			return Check{}, err
+		}
 	}
 	for _, key := range []string{"files", "unsafe", "safe"} {
 		if len(d.header[key]) == 0 {
@@ -118,6 +134,8 @@ func ParseCheck(id, text string) (Check, error) {
 		Title:    d.header["title"][0],
 		Files:    d.header["files"],
 		Patterns: patterns,
+		YAML:     rules,
+		When:     when,
 		Except:   except,
 		Unsafe:   d.header["unsafe"],
 		Safe:     d.header["safe"],
@@ -126,6 +144,57 @@ func ParseCheck(id, text string) (Check, error) {
 		Fix:      d.sections["Fix"],
 		AutoFix:  fixes,
 	}, nil
+}
+
+// parseYAMLRules reads the keys of a check for YAML files.
+func parseYAMLRules(header map[string][]string, secret bool) (rules, when []yaml.Rule, err error) {
+	switch {
+	case header["match"] != nil:
+		return nil, nil, errors.New("use match or yaml, and not both")
+	case header["fix"] != nil:
+		return nil, nil, errors.New("fix: a check with yaml can't have one yet")
+	case secret:
+		return nil, nil, errors.New("yaml: a check for passwords and keys needs match, because it also reads broken files")
+	}
+	for _, f := range header["files"] {
+		if ext := path.Ext(f); ext != ".yml" && ext != ".yaml" {
+			return nil, nil, fmt.Errorf("files: yaml only reads files that end with .yml or .yaml, not %q", f)
+		}
+	}
+	read := func(key string) (list []yaml.Rule) {
+		for _, text := range header[key] {
+			rule, wrong := yaml.ParseRule(text)
+			if wrong != nil && err == nil {
+				err = fmt.Errorf("%s: %w", key, wrong)
+			}
+			list = append(list, rule)
+		}
+		return list
+	}
+	rules, when = read("yaml"), read("when")
+	return rules, when, err
+}
+
+// FindsIn returns the lines of a YAML file that have the problem. The lines in Except are fine.
+func (c *Check) FindsIn(documents []*yaml.Node, line func(number int) []byte) []int {
+	has := func(r yaml.Rule) bool { return len(r.Find(documents)) > 0 }
+	if len(c.When) > 0 && !slices.ContainsFunc(c.When, has) {
+		return nil
+	}
+	var found []int
+	for _, r := range c.YAML {
+		found = append(found, r.Find(documents)...)
+	}
+	slices.Sort(found)
+	return slices.DeleteFunc(slices.Compact(found), func(number int) bool {
+		return slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(number)) })
+	})
+}
+
+// MayFindIn reports whether a YAML file can have the problem at all. It only looks for words,
+// which is much faster than reading the file.
+func (c *Check) MayFindIn(text []byte) bool {
+	return slices.ContainsFunc(c.YAML, func(r yaml.Rule) bool { return bytes.Contains(text, []byte(r.Word())) })
 }
 
 // parseFixes reads the lines below "fix:". They are one fix, or a list of them, in which each

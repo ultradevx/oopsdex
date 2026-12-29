@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
 func loadChecks(t testing.TB) []Check {
@@ -38,15 +40,18 @@ func TestHandbookSecurity(t *testing.T) {
 			if len([]rune(c.Title)) > 70 {
 				t.Error("title is longer than 70 characters")
 			}
-			for _, line := range c.Unsafe {
-				if !c.Finds([]byte(line)) {
-					t.Errorf("the check doesn't find this unsafe code: %s", line)
+			for _, text := range c.Unsafe {
+				if !finds(t, c, text) {
+					t.Errorf("the check doesn't find this unsafe code: %s", text)
 				}
 			}
-			for _, line := range c.Safe {
-				if c.Finds([]byte(line)) {
-					t.Errorf("the check reports this safe code: %s", line)
+			for _, text := range c.Safe {
+				if finds(t, c, text) {
+					t.Errorf("the check reports this safe code: %s", text)
 				}
+			}
+			if c.YAML != nil {
+				testYAMLRules(t, c)
 			}
 			for _, p := range c.Patterns {
 				used := false
@@ -80,12 +85,44 @@ func TestHandbookSecurity(t *testing.T) {
 					continue
 				}
 				for _, line := range checks[j].Safe {
-					if c.Finds([]byte(line)) {
+					if (c.YAML == nil || checks[j].YAML != nil) && finds(t, c, line) {
 						t.Errorf("%s calls this safe, but this check reports it: %s", checks[j].ID, line)
 					}
 				}
 			}
 		})
+	}
+}
+
+// finds tries a check on an example: a line, or a whole file for a check with yaml.
+func finds(t *testing.T, c *Check, text string) bool {
+	t.Helper()
+	if c.YAML == nil {
+		return c.Finds([]byte(text))
+	}
+	documents, err := yaml.Parse([]byte(text))
+	if err != nil {
+		t.Errorf("can't read this example: %v\n%s", err, text)
+		return false
+	}
+	lines := strings.Split(text, "\n")
+	found := c.FindsIn(documents, func(n int) []byte { return []byte(lines[n-1]) })
+	return len(found) > 0 && c.MayFindIn([]byte(text))
+}
+
+// testYAMLRules checks that no rule is there for nothing.
+func testYAMLRules(t *testing.T, c *Check) {
+	alone := *c
+	for _, r := range c.YAML {
+		alone.YAML = []yaml.Rule{r}
+		if !slices.ContainsFunc(c.Unsafe, func(text string) bool { return finds(t, &alone, text) }) {
+			t.Errorf("no unsafe example needs '%s'; add one that does", r)
+		}
+	}
+	alone = *c
+	alone.When = nil
+	if c.When != nil && !slices.ContainsFunc(c.Safe, func(text string) bool { return finds(t, &alone, text) }) {
+		t.Error("no safe example needs when; add one, or remove it")
 	}
 }
 
@@ -308,5 +345,74 @@ func TestParseCheckMistakes(t *testing.T) {
 		if _, err := ParseCheck("go/a", text); err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
 		}
+	}
+}
+
+func TestParseYAMLCheck(t *testing.T) {
+	const good = `---
+title: Too much
+files: '*.yml'
+yaml:
+  - 'a.*.b: ^true$'
+  - 'c[]'
+when: 'on.push'
+except: 'fine'
+unsafe:
+  - |
+    on: {push: }
+    a:
+      x:
+        b: true
+
+  - |
+      c: [1]
+safe: |
+  a: 1
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("docker/a", good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"on: {push: }\na:\n  x:\n    b: true", "c: [1]"}
+	if len(c.YAML) != 2 || len(c.When) != 1 || !slices.Equal(c.Unsafe, want) || !slices.Equal(c.Safe, []string{"a: 1"}) {
+		t.Errorf("got %d rules, %d conditions, unsafe %q and safe %q", len(c.YAML), len(c.When), c.Unsafe, c.Safe)
+	}
+	if c.Finds([]byte("b: true")) {
+		t.Error("one line is never enough for it")
+	}
+	documents, err := yaml.Parse([]byte("on: {push: }\nc:\n  - 1\n  - 2 # fine\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := []string{"", "", "  - 1", "  - 2 # fine"}
+	if got := c.FindsIn(documents, func(n int) []byte { return []byte(lines[n-1]) }); !slices.Equal(got, []int{3}) {
+		t.Errorf("got lines %v, want 3", got)
+	}
+	for _, tt := range []struct{ old, new, want string }{
+		{"when: 'on.push'", "match: 'abcd'", "use match or yaml"},
+		{"'*.yml'", "'*.go'", "only reads files that end with .yml"},
+		{"'c[]'", "'c[0]'", "yaml: can't read"},
+		{"'on.push'", "'on..push'", "when: can't read"},
+		{"except: 'fine'", "fix:\n  title: a", "can't have one yet"},
+		{"safe: |\n  a: 1\n", "safe: |\n", "safe: write the text on the lines below"},
+	} {
+		_, err := ParseCheck("docker/a", strings.Replace(good, tt.old, tt.new, 1))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
+		}
+	}
+	if _, err := ParseCheck("secrets/a", good); err == nil || !strings.Contains(err.Error(), "needs match") {
+		t.Errorf("a check for passwords: got error %v", err)
+	}
+	if _, err := ParseCheck("go/a", "---\ntitle: a\nfiles: '*.go'\nmatch: 'abcd'\nwhen: 'on'\nunsafe: 'abcd'\nsafe: 'x'\n---\n\n## Risk\na\n\n## Fix\nb\n"); err == nil || !strings.Contains(err.Error(), "together with yaml") {
+		t.Errorf("when alone: got error %v", err)
 	}
 }
