@@ -81,32 +81,39 @@ func (l language) hide(text []byte, runs *regexp.Regexp) []byte {
 	}
 	out := text
 	for i := 0; i < len(text); {
-		rest := text[i:]
-		switch c := text[i]; {
-		case bytes.HasPrefix(rest, []byte("/*")) && startsComment(text, i):
-			end := l.commentEnd(text, i)
+		end, comment := l.next(text, i)
+		if comment {
 			if end < 0 {
 				return out // it has no end, so it is something else, or the file is broken
 			}
 			if inside := text[i:end]; !(runs != nil && runs.Match(inside)) && !(l.patterns && startsAgain(inside)) {
 				out = blank(text, out, i, end)
 			}
-			i = end
-		case l.line && bytes.HasPrefix(rest, []byte("//")), l.hash && c == '#' && !bytes.HasPrefix(rest, []byte("#[")):
-			i = lineEnd(text, i)
-		case l.longQuote(rest) != "":
-			quote := l.longQuote(rest)
-			i = textEnd(text, i+len(quote), quote, l.escapes)
-		case strings.IndexByte(l.quotes, c) >= 0:
-			line := text[:lineEnd(text, i)]
-			i = textEnd(line, i+1, string(c), true)
-		case l.patterns && c == '/':
-			i = patternEnd(text, i)
-		default:
-			i++
 		}
+		i = end
 	}
 	return out
+}
+
+// next returns the place after the comment, the text or the pattern that starts at i, or i+1
+// if none starts there. comment says that it is a /* */. It gives -1 if that one has no end.
+func (l language) next(text []byte, i int) (end int, comment bool) {
+	rest := text[i:]
+	switch c := text[i]; {
+	case bytes.HasPrefix(rest, []byte("/*")) && startsComment(text, i):
+		return l.commentEnd(text, i), true
+	case l.line && bytes.HasPrefix(rest, []byte("//")), l.hash && c == '#' && !bytes.HasPrefix(rest, []byte("#[")):
+		return lineEnd(text, i), false
+	case l.longQuote(rest) != "":
+		quote := l.longQuote(rest)
+		return textEnd(text, i+len(quote), quote, l.escapes), false
+	case strings.IndexByte(l.quotes, c) >= 0:
+		line := text[:lineEnd(text, i)]
+		return textEnd(line, i+1, string(c), true), false
+	case l.patterns && c == '/':
+		return patternEnd(text, i), false
+	}
+	return i + 1, false
 }
 
 // startsComment leaves out a "/*" that is probably part of a path or a type, like in

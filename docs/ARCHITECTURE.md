@@ -44,6 +44,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
 | `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
+| `internal/lsp/` | A small language server, so that editors can show the security checks with `oopsdex lsp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
@@ -69,6 +70,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ packages  → project
            ├→ versions  → project
            ├→ mcp
+           ├→ lsp
            ├→ news
            ├→ outage    → project
            └→ update
@@ -200,6 +202,22 @@ include. `.github/workflows/gitlab.yml` runs its script in the same container as
 `ci/check.sh` does it for Azure Pipelines and Bitbucket. `ci/azure.yml` and the step in
 `docs/azure-and-bitbucket.md` download and start it. Azure runs every `##vso[` in a log as a command,
 wherever it is in the line, so the script never prints one from the name of a file.
+
+## How `oopsdex lsp` works
+
+An editor starts `oopsdex lsp` and sends it the text of every open file, also what isn't saved
+yet. `internal/lsp` speaks the [protocol](https://microsoft.github.io/language-server-protocol/)
+and knows nothing about the checks. `internal/cli/lsp.go` connects both.
+
+- **It checks a file when it opens, and 0.3 seconds after the last change.** So it does nothing
+  while somebody types.
+- **It reads the same files as `oopsdex check`.** Tests, installed packages and passwords in files
+  that Git ignores aren't reported.
+- **A change must be safe.** `project.AddIgnore` only offers the comment where it surely is one,
+  and not in the middle of a long text or on a page. Otherwise it offers nothing.
+
+`.github/workflows/lsp.yml` tries it in Neovim, Helix and Emacs, with the settings from
+[docs/editors.md](editors.md).
 
 ## How `oopsdex mcp` works
 

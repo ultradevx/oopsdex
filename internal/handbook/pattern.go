@@ -25,18 +25,24 @@ type Patterns []Pattern
 
 // Find returns where the first match starts in the line, or -1.
 func (ps Patterns) Find(line []byte) int {
+	start, _ := ps.Place(line)
+	return start
+}
+
+// Place returns where the first match starts and ends in the line, or -1.
+func (ps Patterns) Place(line []byte) (start, end int) {
 	for _, p := range ps {
 		for _, lit := range p.literals {
 			if !bytes.Contains(line, lit) {
 				continue
 			}
 			if loc := p.re.FindIndex(line); loc != nil {
-				return loc[0]
+				return loc[0], loc[1]
 			}
 			break
 		}
 	}
-	return -1
+	return -1, -1
 }
 
 // newPatterns compiles the "match" values of a file. Each must contain at least

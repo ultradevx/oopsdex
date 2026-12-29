@@ -159,6 +159,11 @@ check.
 The [Oopsdex plugin](editors/neovim) explains the error under the cursor or in the selected lines:
 `:Oopsdex` shows the cause and the fix in a small window. It uses the program too.
 
+## In other editors
+
+`oopsdex lsp` is a language server: it shows possible security problems while you write, in every
+editor that knows LSP. **[Add it to Neovim, Helix or Emacs](docs/editors.md).**
+
 ## In your browser
 
 Select an error on a page, right-click it and choose **Explain with Oopsdex**: a small window
@@ -196,8 +201,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 These are planned, and open for you to build:
 
-- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
-  [all of them with a language server](https://github.com/ultradevx/oopsdex/issues/1062)
+- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669) and [Zed](https://github.com/ultradevx/oopsdex/issues/1078)
 - Easier to install on Windows, with [winget](https://github.com/ultradevx/oopsdex/issues/663)
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
