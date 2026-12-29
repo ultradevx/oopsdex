@@ -45,6 +45,7 @@ func printReportIn(w io.Writer, r explain.Report, lines bool) {
 		printBody(w, f.Entry)
 	}
 	if len(r.Findings) > 0 {
+		printOthers(w, r, lines)
 		return
 	}
 
@@ -60,13 +61,7 @@ func printReportIn(w io.Writer, r explain.Report, lines bool) {
 		fmt.Fprintln(w, "No known error found. These lines look like errors, but they aren't in the handbook yet:")
 	}
 	fmt.Fprintln(w)
-	for _, u := range r.Unknown {
-		if lines {
-			fmt.Fprintf(w, "   line %s: %s\n", thousands(u.Line), u.Text)
-		} else {
-			fmt.Fprintf(w, "   %s\n", u.Text)
-		}
-	}
+	printUnknown(w, r.Unknown, lines)
 	if len(r.Similar) > 0 {
 		if len(r.Unknown) > 0 {
 			fmt.Fprintln(w)
@@ -78,6 +73,36 @@ func printReportIn(w io.Writer, r explain.Report, lines bool) {
 	}
 	fmt.Fprintf(w, "\nSolved a new one? Help the next developer by adding it: %s\n", handbook.NewEntryURL)
 	fmt.Fprintln(w, "(Remove passwords, keys and personal data before you share an error.)")
+}
+
+func printUnknown(w io.Writer, list []explain.Unknown, lines bool) {
+	for _, u := range list {
+		if lines {
+			fmt.Fprintf(w, "   line %s: %s\n", thousands(u.Line), u.Text)
+		} else {
+			fmt.Fprintf(w, "   %s\n", u.Text)
+		}
+	}
+}
+
+// printOthers says below the known errors that they weren't everything.
+func printOthers(w io.Writer, r explain.Report, lines bool) {
+	if r.OtherCount == 0 {
+		return
+	}
+	fmt.Fprintln(w)
+	dashboard.Rule(w)
+	if r.OtherCount == 1 {
+		fmt.Fprintln(w, "1 more line looks like an error, but it isn't in the handbook yet:")
+	} else {
+		newest := ""
+		if r.OtherCount > len(r.Others) {
+			newest = ". The newest"
+		}
+		fmt.Fprintf(w, "%s more lines look like errors, but they aren't in the handbook yet%s:\n", thousands(r.OtherCount), newest)
+	}
+	fmt.Fprintln(w)
+	printUnknown(w, r.Others, lines)
 }
 
 // printFollowed explains an error the first time, and then only counts it.
@@ -155,6 +180,15 @@ type jsonFinding struct {
 	Fix       string   `json:"fix"`
 	Links     []string `json:"links,omitempty"`
 	Page      string   `json:"page,omitempty"` // only in the MCP tools
+
+	// Lines of this log that look like errors too, but aren't known. Only the first finding of
+	// each log has them: at most three, the newest ones.
+	Others []jsonLine `json:"other_errors,omitempty"`
+}
+
+type jsonLine struct {
+	Line int    `json:"line"`
+	Text string `json:"text"`
 }
 
 func printJSON(w io.Writer, sources []source) error {
@@ -167,11 +201,18 @@ func printJSON(w io.Writer, sources []source) error {
 func findingsJSON(sources []source) []jsonFinding {
 	list := []jsonFinding{} // so that nothing found prints [], not null
 	for _, s := range sources {
-		for _, f := range s.report.Findings {
+		for i, f := range s.report.Findings {
+			var others []jsonLine
+			if i == 0 {
+				for _, u := range s.report.Others {
+					others = append(others, jsonLine{u.Line, u.Text})
+				}
+			}
 			list = append(list, jsonFinding{
 				File: s.name, ID: f.Entry.ID, Title: f.Entry.Title, Text: f.Text,
 				FirstLine: f.FirstLine, LastLine: f.LastLine, Count: f.Count,
 				Cause: f.Entry.Cause, Fix: f.Entry.Fix, Links: f.Entry.Links,
+				Others: others,
 			})
 		}
 	}
