@@ -67,6 +67,9 @@ Usage:
                                    certificate check that is off. It changes only files that
                                    Git has as they are, so you can undo it. --force changes
                                    the others too. --dry-run only shows the changes
+  oopsdex check --sarif > results.sarif
+                                   the same problems as SARIF, for the security tab of GitHub,
+                                   for GitLab and for editors
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
@@ -163,7 +166,7 @@ func (a App) Run(args []string) int {
 
 	// The others print what a program prints, or something for a program.
 	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
-		!slices.Contains(args, "--json") {
+		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
 		defer done()
@@ -241,7 +244,7 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, stdout)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
 		case "watch":
 			code, err = runWatch(args, services, stdin, stdout, stderr)
 		case "dashboard":
@@ -519,13 +522,13 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
 	}
-	var online, staged, fix, dryRun, force bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	var online, staged, asSARIF, fix, dryRun, force bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -535,6 +538,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
 	case fix && asJSON:
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
+	case asSARIF && asJSON:
+		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
+	case asSARIF && (fix || staged || online):
+		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged or --online")
 	case staged && fix:
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
@@ -586,6 +593,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 	code := exitOK
 	if len(report.Findings) > 0 {
 		code = exitProblem
+	}
+	if asSARIF {
+		return code, printCheckSARIF(stdout, report, checks, version, folder)
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached

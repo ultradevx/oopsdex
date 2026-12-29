@@ -5,8 +5,8 @@ developers, for every stack. This extension brings it into your editor:
 
 - **Possible security problems in your code** are underlined, like SQL injection, unescaped
   HTML or a password in the code. A short message shows at the end of the line. Move the
-  mouse over it to see the risk and the fix. The project is checked when you open it and
-  after each save.
+  mouse over it to see the risk and the fix. The project is checked when you open it, after
+  each save, and when its files change outside of VS Code, like with `git checkout`.
 - **Quick fixes:** **Fix it** changes the line when the fix is certain. **Show the full fix**
   opens the whole entry next to your code.
 - **Explain an error:** select an error message in the editor or in the terminal,
@@ -56,6 +56,8 @@ In the editor:
 
 - A problem in the code shows up in the editor, with a short message at the end of the
   line, and in the **Problems** panel. Its link opens the page of the check on the website.
+- The message moves with its line while you type. When you change the line itself, the message
+  goes away until the next check.
 - Move the mouse over the line to see the risk and the fix, and a link to the website.
 - The quick fixes (the light bulb, or `Ctrl+.`):
   - **Fix it: …** when the handbook knows the certain fix for the line. It changes only that
@@ -96,7 +98,7 @@ with errors to explain.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `oopsdex.path` | empty | The full path of the `oopsdex` program or its folder, if it isn't in your `PATH`. |
-| `oopsdex.checkOnSave` | `true` | Check the project when it opens and after each save. |
+| `oopsdex.checkOnSave` | `true` | Check the project when it opens, after each save, and when its files change outside of VS Code. |
 | `oopsdex.inlineMessages` | `true` | Show a short message at the end of each line with a problem. |
 | `oopsdex.exclude` | `[]` | Files and folders to leave out, like `examples/**`. The same as `oopsdex check --exclude`. |
 

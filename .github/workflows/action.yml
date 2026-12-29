@@ -54,6 +54,48 @@ jobs:
         run: |
           output=$(FOLDER=try/bad bash scripts/action.sh) || true
           [[ $output == *'::error file=try/bad/app.js,line=2,'* ]]
+      # Here, the token can only read, like in a pull request from a fork.
+      - name: Without the permission for a comment, the check still works
+        uses: ./
+        with:
+          folder: try/bad
+          fail: false
+          comment: true
+      - name: One comment on the pull request, changed on each push
+        env:
+          COMMENT: true
+          FAIL: false
+        run: |
+          echo '{"pull_request": {"number": 7}}' > try/event.json
+          export GITHUB_EVENT_PATH=try/event.json # "env:" can't change what GitHub sets
+          # A stand-in for gh: "someone" wrote a comment with our mark, which must stay as it is.
+          gh() {
+            local a body=
+            for a; do case $a in body=@*) body=${a#body=@} ;; esac; done
+            case "$*" in
+              *graphql*)
+                jq -n --rawfile mark try/mark --rawfile ours try/ours '{data: {repository: {pullRequest: {comments: {nodes: (
+                  [{databaseId: 1, viewerDidAuthor: false, body: $mark}]
+                  + if $ours == "" then [] else [{databaseId: 2, viewerDidAuthor: true, body: $ours}] end)}}}}}' ;;
+              *"POST repos/$GITHUB_REPOSITORY/issues/7/comments"*) echo new >> try/calls; cp "$body" try/ours ;;
+              *"PATCH repos/$GITHUB_REPOSITORY/issues/comments/2"*) echo change >> try/calls; cp "$body" try/ours ;;
+              *) echo "wrong: $*" >> try/calls ;;
+            esac
+          }
+          export -f gh
+          : > try/ours; : > try/mark; : > try/calls
+          mkdir -p try/shop; cp try/good/app.js try/shop/
+          export FOLDER=try/shop
+          bash scripts/action.sh; [ ! -s try/calls ] # nothing to say yet
+          cp try/bad/app.js try/shop/
+          bash scripts/action.sh; head -1 try/ours > try/mark
+          grep -F 'Oopsdex found possible problems: 1' try/ours
+          grep -F "blob/$GITHUB_SHA/try/shop/app.js#L2\">try/shop/app.js:2</a>" try/ours
+          bash scripts/action.sh
+          cp try/good/app.js try/shop/
+          bash scripts/action.sh
+          grep -F 'finds no known problems anymore' try/ours
+          [ "$(tr '\n' ' ' < try/calls)" = "new change change " ]
       - name: A value can't run a command (this must fail)
         id: command
         continue-on-error: true

@@ -14,6 +14,7 @@ const { Sidebar } = require("./sidebar");
 
 const SOURCE = "Oopsdex";
 const DELAY = 500; // ms after the last save, so that "Save all" starts one check
+const OUTSIDE_DELAY = 1000; // ms after the last change outside of VS Code, like git checkout
 const CHECK_TIMEOUT = 120_000;
 const EXPLAIN_TIMEOUT = 30_000;
 const MAX_OUTPUT = 64 * 1024 * 1024;
@@ -38,8 +39,10 @@ let lastFound; // what findProgram found the last time, for the Getting Started 
 const explanationChanged = new vscode.EventEmitter();
 
 // The files of each folder that have problems now, so that the next check can clear the
-// ones that have none anymore. details has the problems of each file, for the hover, the
-// message at the end of the line and the quick fixes. counts has the number per folder.
+// ones that have none anymore. details has { uri, lines, problems, now } for each file: its
+// lines and problems in the last check, and the problems where they are in the editor now,
+// for the hover, the message at the end of the line and the quick fixes. counts has the
+// number per folder.
 const owned = new Map();
 const details = new Map();
 const counts = new Map();
@@ -48,8 +51,12 @@ const healths = new Map(); // folder → what oopsdex doctor said, for the view 
 const stale = new Set(); // folders that were checked again after that
 const looking = new Map(); // folder → its running oopsdex doctor, so that only one runs at a time
 const pending = new Map(); // folders that wait for a check
+const saved = new Map(); // files saved in VS Code → when, as the disk says it
+const changed = new Map(); // folders with files that changed outside of VS Code
 let running = false;
 let timer;
+let outsideTimer;
+let lastTook = 0; // how many ms the last check took
 
 function activate(ctx) {
   context = ctx;
@@ -88,7 +95,7 @@ function activate(ctx) {
     vscode.commands.registerCommand("oopsdex.refresh", refreshCommand),
     vscode.commands.registerCommand("oopsdex.checkOnline", checkOnlineCommand),
     vscode.commands.registerCommand("oopsdex.showDetails", (row) => showDetails(row?.data)),
-    vscode.commands.registerCommand("oopsdex.openPlace", (row) => openLine(row?.item?.resourceUri, row?.data?.line)),
+    vscode.commands.registerCommand("oopsdex.openPlace", openPlaceCommand),
     vscode.commands.registerCommand("oopsdex.openLog", openLogCommand),
     vscode.commands.registerCommand("oopsdex.showRowEntry", (row) => showEntryCommand(row?.data?.id)),
     vscode.commands.registerCommand("oopsdex.fixRow", (row) => row?.data?.problem && fix([row.data.problem])),
@@ -99,7 +106,16 @@ function activate(ctx) {
     }),
     vscode.languages.registerHoverProvider({ scheme: "file" }, { provideHover }),
     vscode.window.onDidChangeVisibleTextEditors(() => decorate()),
+    // The hints move with their lines while somebody types. A file can also open with text that
+    // was never saved, and close without saving it.
+    vscode.workspace.onDidChangeTextDocument((e) => e.contentChanges.length > 0 && followFile(e.document.uri)),
+    vscode.workspace.onDidOpenTextDocument((doc) => followFile(doc.uri)),
+    vscode.workspace.onDidCloseTextDocument((doc) => followFile(doc.uri)),
+    ...watchFiles(),
     vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (doc.uri.scheme === "file") {
+        saved.set(doc.uri.toString(), changedAt(doc.uri));
+      }
       const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
       if (folder && automatic(folder)) {
         schedule(folder, DELAY);
@@ -156,6 +172,7 @@ function activate(ctx) {
 function deactivate() {
   stopWaiting?.();
   clearTimeout(timer);
+  clearTimeout(outsideTimer);
 }
 
 // automatic says if a folder is checked without being asked. Not in a folder that isn't
@@ -171,6 +188,40 @@ function checkAll() {
       schedule(folder, 0);
     }
   }
+}
+
+// watchFiles checks a folder again when its files change outside of VS Code, like with git
+// checkout, a formatter or an AI tool.
+function watchFiles() {
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*");
+  return [watcher, watcher.onDidCreate(outsideChange), watcher.onDidChange(outsideChange), watcher.onDidDelete(outsideChange)];
+}
+
+// outsideChange waits until the files are quiet, so that a big change starts one check. In a
+// project where a check takes long, it waits as long as one takes: a tool that writes
+// files all the time must not keep the computer busy.
+function outsideChange(uri) {
+  const folder = vscode.workspace.getWorkspaceFolder(uri);
+  if (!folder || !automatic(folder) || !oopsdex.worthACheck(path.relative(folder.uri.fsPath, uri.fsPath))) {
+    return;
+  }
+  // VS Code tells about its own saves too, and those already start a check.
+  const when = saved.get(uri.toString());
+  if (when !== undefined && when === changedAt(uri)) {
+    return;
+  }
+  changed.set(folder.uri.toString(), folder);
+  clearTimeout(outsideTimer);
+  outsideTimer = setTimeout(() => {
+    const folders = [...changed.values()];
+    changed.clear();
+    folders.filter(automatic).forEach((f) => schedule(f, 0));
+  }, Math.max(OUTSIDE_DELAY, lastTook));
+}
+
+// changedAt is when a file changed the last time, or undefined if it is gone.
+function changedAt(uri) {
+  return fs.statSync(uri.fsPath, { throwIfNoEntry: false })?.mtimeMs;
 }
 
 // schedule checks a folder soon. Only one check runs at a time: a save during a check
@@ -220,7 +271,9 @@ async function checkFolder(folder, manual) {
   }
   const exclude = vscode.workspace.getConfiguration("oopsdex", folder.uri).get("exclude", []);
   const args = oopsdex.checkArgs(folder.uri.fsPath, Array.isArray(exclude) ? exclude : []);
+  const began = Date.now();
   const run = await start(program, args, { timeout: CHECK_TIMEOUT });
+  lastTook = Date.now() - began;
   if (run.missing) {
     forget(folder);
     missing(manual);
@@ -242,13 +295,15 @@ async function checkFolder(folder, manual) {
       vscode.window.showInformationMessage(`Oopsdex ${result.note}.`);
     }
   }
-  show(folder, result.problems);
+  show(folder, result.problems, began);
   lastChecked = new Date();
   return { found: result.problems.length, note: result.note };
 }
 
-// show replaces the problems of a folder.
-function show(folder, problems) {
+// show replaces the problems of a folder. began is when their check started: a file that was
+// saved since then can have other lines, and only keeps the problems that still fit. Another
+// check follows such a save, and finds the rest again.
+function show(folder, problems, began = Infinity) {
   const byFile = new Map();
   for (const p of problems) {
     const parts = oopsdex.fileParts(p.file);
@@ -258,12 +313,12 @@ function show(folder, problems) {
     const uri = vscode.Uri.joinPath(folder.uri, ...parts);
     const key = uri.toString();
     if (!byFile.has(key)) {
-      byFile.set(key, { uri, list: [], problems: [] });
+      byFile.set(key, { uri, lines: linesOf(uri), problems: [], now: [], changed: changedSince(uri, began) });
     }
     const file = byFile.get(key);
-    file.lines ??= linesOf(uri);
-    file.list.push(toDiagnostic(p, file.lines));
-    file.problems.push(p);
+    if (!file.changed || oopsdex.sameLine(p.text, file.lines[p.line - 1])) {
+      file.problems.push(p);
+    }
   }
   const key = folder.uri.toString();
   for (const old of owned.get(key) || []) {
@@ -273,16 +328,46 @@ function show(folder, problems) {
     }
   }
   let count = 0;
-  for (const [file, { uri, list, problems: found }] of byFile) {
-    diagnostics.set(uri, list);
-    details.set(file, found);
-    count += found.length;
+  for (const [key, file] of byFile) {
+    details.set(key, file);
+    underline(file);
+    count += file.problems.length;
   }
   owned.set(key, new Set(byFile.keys()));
   counts.set(key, count);
   results.set(key, problems.filter((p) => oopsdex.fileParts(p.file)));
   decorate();
   updateStatus();
+}
+
+// openLines are the lines of a file as they are in the editor now, or undefined if the file
+// isn't open.
+function openLines(uri) {
+  const doc = vscode.workspace.textDocuments.find((d) => !d.isClosed && d.uri.toString() === uri.toString());
+  return doc?.getText().split(/\r\n|\n|\r/);
+}
+
+// underline shows the problems of a file at the lines where they are now.
+function underline(file) {
+  const lines = openLines(file.uri) || file.lines;
+  file.now = oopsdex.problemsNow(file.problems, file.lines, lines);
+  diagnostics.set(file.uri, file.now.map((p) => toDiagnostic(p, lines)));
+}
+
+// followFile moves the hints of a file after its text changed.
+function followFile(uri) {
+  const file = details.get(uri.toString());
+  if (file) {
+    underline(file);
+    decorate();
+  }
+}
+
+// lineNow is the line (from 1) where a problem of the last check is now.
+function lineNow(uri, problem) {
+  const file = details.get(uri.toString());
+  const lines = file && openLines(uri);
+  return lines ? oopsdex.problemsNow([problem], file.lines, lines)[0]?.line : undefined;
 }
 
 // localFolders are the open folders that Oopsdex can read.
@@ -409,6 +494,14 @@ async function openLine(uri, line) {
   await vscode.commands.executeCommand("vscode.open", uri, { selection: new vscode.Range(at, at), preview: true });
 }
 
+// openPlaceCommand opens the line of a problem in the view on the left. In a file with changes
+// that aren't saved, the line can be somewhere else now.
+async function openPlaceCommand(row) {
+  const uri = row?.item?.resourceUri;
+  const problem = row?.data?.problem;
+  return openLine(uri, (uri && problem && lineNow(uri, problem)) ?? row?.data?.line);
+}
+
 // openLogCommand opens the log at the error, and the cause and the fix beside it.
 async function openLogCommand(row) {
   await openLine(row?.data?.uri, row?.data?.line);
@@ -450,8 +543,11 @@ async function fix(problems) {
     } catch {
       continue; // the file is gone since the last check
     }
-    const current = p.autofix && p.autofix.line <= doc.lineCount ? doc.lineAt(p.autofix.line - 1) : undefined;
-    const change = oopsdex.autofixEdit(p.autofix, current?.text);
+    const file = details.get(uri.toString());
+    const [now] = file ? oopsdex.problemsNow([p], file.lines, openLines(uri) || file.lines) : [p];
+    const autofix = now?.autofix;
+    const current = autofix && autofix.line <= doc.lineCount ? doc.lineAt(autofix.line - 1) : undefined;
+    const change = oopsdex.autofixEdit(autofix, current?.text);
     if (change && !change.stale) {
       edit.replace(uri, current.range, change.text);
       fixed++;
@@ -520,6 +616,14 @@ function linesOf(uri) {
   }
 }
 
+function changedSince(uri, time) {
+  try {
+    return fs.statSync(uri.fsPath).mtimeMs >= time;
+  } catch {
+    return true;
+  }
+}
+
 function forget(folder) {
   const key = folder.uri.toString();
   for (const old of owned.get(key) || []) {
@@ -549,9 +653,9 @@ function toDiagnostic(p, lines) {
   return d;
 }
 
-// problemsAt returns the problems of a line (from 0) of a file.
+// problemsAt returns the problems of a line (from 0) of a file, as it is in the editor now.
 function problemsAt(uri, line) {
-  return (details.get(uri.toString()) || []).filter((p) => p.line - 1 === line);
+  return (details.get(uri.toString())?.now || []).filter((p) => p.line - 1 === line);
 }
 
 // provideHover shows the title, the risk and the fix of the problems on a line. The
@@ -574,7 +678,7 @@ function inlineFor(uri) {
     return [];
   }
   const byLine = new Map();
-  for (const p of details.get(uri.toString()) || []) {
+  for (const p of details.get(uri.toString())?.now || []) {
     byLine.set(p.line - 1, [...(byLine.get(p.line - 1) || []), p]);
   }
   const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
@@ -638,6 +742,9 @@ function provideCodeActions(doc, range, context) {
     lines.add(d.range.start.line);
     const ours = context.diagnostics.filter((x) => x.source === SOURCE && x.range.start.line === d.range.start.line);
     const found = problemsAt(doc.uri, d.range.start.line);
+    if (found.length === 0) {
+      continue; // the line changed a moment ago, and this hint is on its way out
+    }
 
     for (const p of found) {
       const fix = p.autofix;

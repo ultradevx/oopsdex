@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The hints stay at the right line while you type, also before you save, and **Mark this line
+  as fine** writes its comment there. A line that you change has no hint until the next check.
+- The project is also checked when its files change outside of VS Code, like with
+  `git checkout`.
 - After an explanation, only commands that are a step of the fix are offered: never one that
   deletes, like `php artisan migrate:fresh`, or one with a name to replace, like
   `pip install PACKAGE`.
