@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   attestations: write # to write down where the files were built
+  packages: write # for the Docker image
   actions: write # to start npm.yml and rebuild.yml
   id-token: write # for the MCP Registry and the Visual Studio Marketplace, which check that the release comes from this repo
   pull-requests: write # for the new version in Scoop
@@ -37,10 +38,14 @@ jobs:
       - run: go test ./...
       - name: Build for every system
         run: ./scripts/build-release.sh "$VERSION"
+      - name: Build the packages for Linux
+        run: ./scripts/build-packages.sh "$VERSION"
       - name: Build the bundle for Claude Desktop and the MCP Registry
         run: ./scripts/build-mcpb.sh "$VERSION"
       - name: Try the programs
         run: ./scripts/try-release.sh "$VERSION"
+      - name: Try the Docker image
+        run: ./scripts/try-image.sh "$VERSION"
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -82,6 +87,14 @@ jobs:
           # The first time, the namespace ultradevx doesn't exist yet. Later this says that it does.
           npx ovsx create-namespace ultradevx || true
           npx ovsx publish ../../dist/oopsdex.vsix
+      - name: Publish the Docker image
+        id: image
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          ./scripts/image.sh "$VERSION"
       # A workflow of its own, because npm only trusts one file.
       - name: Start publishing on npm
         id: npm

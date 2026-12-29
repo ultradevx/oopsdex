@@ -28,7 +28,11 @@ mkdir "$work/published"
 curl -fsSL --retry 3 -o "$work/published/checksums.txt" "$base/checksums.txt"
 bad=0
 while read -r _ file; do
-  case $file in */* | .*) echo "checksums.txt has a strange name: $file" >&2; exit 1 ;; esac
+  case $file in
+    */* | .*) echo "checksums.txt has a strange name: $file" >&2; exit 1 ;;
+    # They need the tools of Linux, and other versions of those can write another package.
+    *.deb | *.rpm) echo "not built  $file (it has the Linux program in it)"; continue ;;
+  esac
   curl -fsSL --retry 3 -o "$work/published/$file" "$base/$file"
   if [ ! -e "$work/code/dist/$file" ]; then
     echo "missing    $file (this script doesn't build it)"
@@ -40,11 +44,11 @@ while read -r _ file; do
     bad=1
   fi
 done < "$work/published/checksums.txt"
-if ! cmp -s "$work/code/dist/checksums.txt" "$work/published/checksums.txt"; then
+if ! cmp -s "$work/code/dist/checksums.txt" <(grep -vE '\.(deb|rpm)$' "$work/published/checksums.txt"); then
   echo "different  checksums.txt"
   bad=1
 fi
 if [ "$bad" = 0 ]; then
-  echo "Every file of $version is exactly what the code of $version gives."
+  echo "Every file of $version that was built is exactly what the code of $version gives."
 fi
 exit "$bad"
