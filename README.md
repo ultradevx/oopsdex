@@ -19,7 +19,7 @@ outside addresses that it talks to.
 > **[Pick a task](https://oopsdex.ultradevx.dev/contribute/)**: many are one small text file, and good
 > for a first pull request. Questions are welcome on [Discord](https://discord.gg/KgAMnmDbje).
 
-<p align="center"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First it explains a pasted database error of Laravel. Then it runs npm run build, which fails, and explains why below the output. Then it watches the log of a running app and explains each new error once. Last, it finds an SQL injection in a small project."></p>
+<p align="center"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First somebody pastes a database error of Laravel into its start screen, and it shows the cause and the fix. Then it runs npm run build, which fails, and explains why below the output. Then it watches the log of a running app and explains each new error once. Last, it finds an SQL injection in a small project."></p>
 
 ## Install
 
@@ -152,6 +152,8 @@ lists the open tasks for your first pull request, the bigger ones, and the error
 waiting. Start with [CONTRIBUTING.md](CONTRIBUTING.md), look for issues labeled
 [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22),
 or share your ideas in [Discussions](../../discussions).
+
+**Did Oopsdex help you?** Give it a star ⭐, so other developers find it too.
 
 ## License
 

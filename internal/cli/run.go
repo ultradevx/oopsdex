@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -79,8 +80,10 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 			fmt.Fprintln(stderr) // so that the JSON starts on its own line, whatever the command printed
 			return code, printJSON(stderr, sources)
 		}
-		fmt.Fprintf(stderr, "\noopsdex: %q failed with exit code %d.\n\n", strings.Join(command, " "), code)
-		printRunReports(stderr, sources)
+		out, done := dashboard.Colors(stderr) // only now: the output of the command stays as it is
+		defer done()
+		fmt.Fprintf(out, "\noopsdex: %q failed with exit code %d.\n\n", strings.Join(command, " "), code)
+		printRunReports(out, sources)
 		return code, nil
 	case err != nil:
 		return 0, fmt.Errorf("can't start %q: %w", command[0], err)

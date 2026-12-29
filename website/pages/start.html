@@ -28,10 +28,12 @@
 {{end}}</p>
 <p class="next" hidden>After the download, <a href="install/">install it with one command</a>.</p>
 <p>Then run this in the folder of your project:</p>
-<div class="code"><pre><code>oopsdex dashboard</code></pre></div>
+<div class="code"><pre><code>oopsdex</code></pre></div>
+<p>Paste an error, or choose from the menu.</p>
 <p>It also works in your AI tool, like Claude Code, Codex, Cursor or VS Code: <a href="install/#ai">add it in one step</a>.</p>
 </div>
-<div class="picture"><img src="dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one."></div>
+<!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
+<div class="demo"><video src="demos/start.mp4" poster="demos/start.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix."></video></div>
 </div>
 </section>
 <section class="ink">
@@ -41,7 +43,7 @@
 <p>Put Oopsdex before a command. It runs as usual, and if it fails, you see the cause and the fix right below the output. If it works, Oopsdex says nothing.</p>
 <div class="code"><pre><code>oopsdex run -- npm run build</code></pre></div>
 </div>
-<div class="demo"><video src="demos/run.mp4" poster="demos/run.jpg" width="821" height="592" muted loop playsinline preload="none" aria-label="npm run build fails because the package esbuild isn't installed. Below the output, Oopsdex explains the error, with the cause and the fix."></video></div>
+<div class="demo"><video src="demos/run.mp4" poster="demos/run.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="npm run build fails because the package esbuild isn't installed. Below the output, Oopsdex explains the error, with the cause and the fix."></video></div>
 </div>
 </section>
 <section class="ink">
@@ -51,8 +53,7 @@
 <p>Keep Oopsdex open next to your app. When a new error lands in the log, you see its cause and its fix right away. If the same error comes back, it only says so in one line.</p>
 <div class="code"><pre><code>oopsdex explain --follow storage/logs/laravel.log</code></pre></div>
 </div>
-<!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
-<div class="demo"><video src="demos/follow.mp4" poster="demos/follow.jpg" width="916" height="668" muted loop playsinline preload="none" aria-label="A Laravel log gets new lines. Oopsdex explains each new error in the terminal below it, and says only in one line when the same error comes back."></video></div>
+<div class="demo"><video src="demos/follow.mp4" poster="demos/follow.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="A Laravel log gets new lines. Oopsdex explains each new error in the terminal below it, and says only in one line when the same error comes back."></video></div>
 </div>
 </section>
 <section class="wide">
@@ -78,5 +79,6 @@
 {{end}}<li><a href="contribute/"><span class="you" aria-hidden="true">+</span>You?</a></li>
 </ul>
 <p>Did you solve an error today? Add it, and you are here a few minutes after the merge.</p>
+<p>Did Oopsdex help you? A star on <a href="https://github.com/ultradevx/oopsdex">GitHub</a> helps other developers find it.</p>
 </section>
 {{end}}{{end}}
