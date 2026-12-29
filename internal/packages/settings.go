@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // Some lists don't say where a package comes from. Then the settings of the package manager
@@ -49,14 +51,8 @@ func (n nearby) settings(name, users string) []byte {
 	return all
 }
 
-// readRegular doesn't read devices or huge files: a project from the internet can have a
-// link with the name .npmrc that leads to /dev/zero.
 func readRegular(file string) ([]byte, bool) {
-	info, err := os.Stat(file)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > maxFile {
-		return nil, false
-	}
-	data, err := os.ReadFile(file)
+	data, err := project.ReadFile(file, maxFile)
 	return decode(data), err == nil
 }
 

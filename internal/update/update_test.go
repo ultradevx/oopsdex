@@ -47,7 +47,7 @@ func TestCommand(t *testing.T) {
 		{"Windows", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\Users\Ana Ali\oopsdex.exe`},
 			`curl.exe -fL -o "C:\Users\Ana Ali\oopsdex.exe" ` + latest + "oopsdex_windows_amd64.exe"},
 		{"macOS", Program{Release: true, System: "darwin", Processor: "arm64", Path: "/usr/local/bin/oopsdex"},
-			"curl -fL -o /tmp/oopsdex " + latest + "oopsdex_darwin_arm64 && sudo install /tmp/oopsdex /usr/local/bin/oopsdex"},
+			`tmp=$(mktemp) && curl -fL -o "$tmp" ` + latest + `oopsdex_darwin_arm64 && sudo install "$tmp" /usr/local/bin/oopsdex && rm "$tmp"`},
 		{"npm", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\Users\Ana\AppData\Roaming\npm\node_modules\oopsdex\node_modules\oopsdex-windows-x64\oopsdex.exe`},
 			"npm install -g oopsdex@latest"},
 		{"npx", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/.npm/_npx/1f0c/node_modules/oopsdex-linux-x64/oopsdex"},
@@ -59,11 +59,62 @@ func TestCommand(t *testing.T) {
 		{"a folder that only looks like Scoop", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\apps\oopsdex\oopsdex.exe`},
 			`curl.exe -fL -o "C:\apps\oopsdex\oopsdex.exe" ` + latest + "oopsdex_windows_amd64.exe"},
 		{"strange folder", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/it's mine/oopsdex"},
-			"curl -fL -o /tmp/oopsdex " + latest + `oopsdex_linux_amd64 && sudo install /tmp/oopsdex '/home/ana/it'\''s mine/oopsdex'`},
+			`tmp=$(mktemp) && curl -fL -o "$tmp" ` + latest + `oopsdex_linux_amd64 && sudo install "$tmp" '/home/ana/it'\''s mine/oopsdex' && rm "$tmp"`},
 	} {
 		if got := tt.p.Command("v0.6.0"); got != tt.want {
 			t.Errorf("%s:\n got %s\nwant %s", tt.name, got, tt.want)
 		}
+	}
+}
+
+// TestCommandInShells runs the command with a curl that writes a file or fails, and with a
+// sudo that needs no password.
+func TestCommandInShells(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs sh")
+	}
+	tools, temp := t.TempDir(), t.TempDir()
+	for name, text := range map[string]string{
+		"curl": "#!/bin/sh\n[ -z \"$NO_INTERNET\" ] || exit 22\necho new >\"$3\"\n", // -fL -o <file>
+		"sudo": "#!/bin/sh\nexec \"$@\"\n",
+	} {
+		if err := os.WriteFile(filepath.Join(tools, name), []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", tools+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("TMPDIR", temp)
+	failed := 0
+	for _, shell := range []string{"sh", "bash", "zsh"} {
+		if _, err := exec.LookPath(shell); err != nil {
+			continue
+		}
+		place := filepath.Join(t.TempDir(), "it's mine", "oopsdex")
+		if err := os.Mkdir(filepath.Dir(place), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(place, []byte("old\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		command := Program{Release: true, System: "linux", Processor: "amd64", Path: place}.Command("v0.6.0")
+
+		t.Setenv("NO_INTERNET", "1")
+		out, err := exec.Command(shell, "-c", command).CombinedOutput()
+		if data, _ := os.ReadFile(place); err == nil || string(data) != "old\n" {
+			t.Errorf("%s: after a failed download, the program is %q (%v)\n%s", shell, data, err, out)
+		}
+		failed++
+		t.Setenv("NO_INTERNET", "")
+		out, err = exec.Command(shell, "-c", command).CombinedOutput()
+		if data, _ := os.ReadFile(place); err != nil || string(data) != "new\n" {
+			t.Errorf("%s: after the update, the program is %q (%v)\n%s", shell, data, err, out)
+		}
+		if info, err := os.Stat(place); err != nil || info.Mode().Perm() != 0o755 {
+			t.Errorf("%s: the program can't be started: %v %v", shell, info, err)
+		}
+	}
+	if left, _ := filepath.Glob(filepath.Join(temp, "*")); len(left) > failed {
+		t.Errorf("only a failed download may leave its empty file: %v", left)
 	}
 }
 
@@ -73,7 +124,7 @@ func TestQuote(t *testing.T) {
 		t.Skip("needs sh")
 	}
 	for _, path := range []string{"/usr/local/bin/oopsdex", "/a b/$HOME/`id`/x", `/it's "mine"; echo no`} {
-		out, err := exec.Command("sh", "-c", "printf %s "+quote(path)).Output()
+		out, err := exec.Command("sh", "-c", "printf %s "+Quote(path)).Output()
 		if err != nil || string(out) != path {
 			t.Errorf("the shell reads %q as %q (%v)", path, out, err)
 		}

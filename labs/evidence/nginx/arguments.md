@@ -1,0 +1,45 @@
+# An nginx setting has too many or too few values
+
+Tested on 2026-12-29 with nginx 1.31.11.
+Written by `labs/run.sh`. Don't edit this file, change the case instead.
+
+## 1. Cause the error
+````sh
+write conf.d/default.conf <<E
+server {
+  listen 127.0.0.1:$PORT;
+  root html
+  index index.html;
+}
+E
+````
+
+## 2. Run the app
+````sh
+nginx -t
+````
+
+It fails with the real error:
+````text
+nginx: [emerg] invalid number of arguments in "root" directive in /app/conf.d/default.conf:4
+nginx: configuration file /app/nginx.conf test failed
+````
+
+## 3. What Oopsdex says
+````text
+❌ An nginx setting has too many or too few values
+   invalid number of arguments in "root" directive in /app/conf.d/default.conf:4
+````
+
+## 4. Apply the fix
+````sh
+# The line above the one in the message has no ";" at its end.
+sed -i 's/root html$/root html;/' conf.d/default.conf
+````
+
+## 5. Run it again
+The error is gone:
+````text
+nginx: the configuration file /app/nginx.conf syntax is ok
+nginx: configuration file /app/nginx.conf test is successful
+````

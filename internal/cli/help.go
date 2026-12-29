@@ -12,11 +12,14 @@ const shortHelp = `Oopsdex tells you what is wrong with your app, why, and how t
 Errors
   oopsdex explain <file>       explain the errors in a log
   oopsdex explain "<error>"    explain an error you paste, or search with a few words
+  oopsdex explain --clipboard  explain the error you copied
   oopsdex run -- <command>     run a command, and explain its errors if it fails
+  oopsdex run --watch -- <command>   the same, and again after each change in this folder
   oopsdex redact <file>        a log without passwords and personal data, to share it
 
 Your project
   oopsdex check [folder]       possible security problems and passwords in your code
+  oopsdex check --staged       only what is staged for the next commit
   oopsdex packages [folder]    packages with known security problems
   oopsdex watch [folder]       the outside addresses in your code
   oopsdex doctor [folder]      all of it, in a few lines
