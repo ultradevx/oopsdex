@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/ultradevx/oopsdex/internal/logs"
 )
 
 // In these files, "old" is in a comment and must be gone. "run" is code and must stay.
@@ -42,6 +44,12 @@ var commentTests = []struct{ name, text string }{
 	{"a.py", "run = \"\"\"\nrun\n\"\"\"\nrun(\n\"\"\"\nrun\n\"\"\"\n)\nrun = \\\n\"\"\"run\"\"\"\n"},
 	{"a.py", "\"\"\"\nrun %s\n\"\"\" % run\n\"\"\"\nrun\n\"\"\".format(run)\nf\"\"\"{run()}\"\"\"\n"},
 	{"a.py", "run('(')  # don't (\nrun[\"[\"]\n\"\"\"\nold ) ' \\\"\"\"\n\"\"\"\nrun()\n\"\"\"\nrun, because it has no end"},
+	{"a.php", "<script>\n/*\nvar run = \"<?= run() ?>\";\n*/\n</script>\n<?php /* old */ run();"}, // the same
+	{"a.php", "<?php\n# run /*\nrun();\n# */\n#[Run] /* old\n*/\nrun();"},
+	{"a.blade.php", "<script>\n/* {!! run !!} */\n/* {{ run }}\n*/\n/* @php run() @endphp */\n/* @if (run()) @endif */\n/* old */ run()\n</script>"},
+	{"a.html", "<script>\n/* {{ run|safe }} */ /* old */\n/* {% run %}\n*/\n</script>"},
+	{"a.vue", "<script>\n/* {{ old }} */ run()\n</script>"}, // no server here
+	{"a.jsx", "<p>Write /* to run</p>\n{run(x)}\n{/* run */}\n{/* old */ run}"},
 	{"a.sql", "/*\nrun\n*/"}, // we don't know this language, so it stays as it is
 }
 
@@ -75,6 +83,27 @@ func FuzzWithoutComments(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestLongLineComments checks that a text in a very long line stays a text. Such a line is read
+// in pieces.
+func TestLongLineComments(t *testing.T) {
+	root := t.TempDir()
+	long := `x("` + strings.Repeat("a ", logs.MaxPiece/2) + ` /* "); run() // */`
+	if err := os.WriteFile(filepath.Join(root, "a.js"), []byte(long+"\nrun() /* old */\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var got strings.Builder
+	last := 0
+	if _, err := ReadCode(root, nil, func(string) bool { return true }, func(l Line) {
+		got.Write(l.Code)
+		last = l.Number
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if text := got.String(); strings.Count(text, "run()") != 2 || strings.Contains(text, "old") || last != 2 {
+		t.Errorf("line %d ends with %q", last, text[len(text)-60:])
+	}
 }
 
 // TestReadCodeComments checks what the rest of the program gets.

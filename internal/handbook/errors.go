@@ -28,9 +28,18 @@ var errorFormat = format{
 	sections: []string{"Cause", "Fix"},
 }
 
+// templateTitle is the title in _template.md, which contributors must replace.
+const templateTitle = "Say in a few words what is wrong"
+
 // LoadErrors reads every entry in handbook/errors/.
 func LoadErrors(files fs.FS) ([]Entry, error) {
-	return load(files, "handbook/errors", Parse)
+	return load(files, "handbook/errors", func(id, text string) (Entry, error) {
+		e, err := Parse(id, text)
+		if err == nil && e.Title == templateTitle {
+			err = errors.New("the title is still the text from _template.md; say in a few words what is wrong")
+		}
+		return e, err
+	})
 }
 
 // Parse reads one error entry.

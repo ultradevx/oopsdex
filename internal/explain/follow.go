@@ -10,12 +10,14 @@ import (
 const quiet = 10
 
 // Added remembers where a log ends now. The function that it returns reads what was added
-// since then, until wait returns false, and reports on it like Log does. See logs.Follow.
+// since then, until wait returns false, and reports on it like Log does. If a program wrote
+// the log again, all of it is new, also with the same text. See logs.Follow.
 func Added(path string, entries []handbook.Entry) (func(wait func() bool) (Report, error), error) {
 	tail, err := logs.NewTail(path)
 	if err != nil {
 		return nil, err
 	}
+	tail.SameAgain = true
 	return func(wait func() bool) (Report, error) {
 		c := newCollector(entries)
 		err := tail.Follow(wait, c.line)

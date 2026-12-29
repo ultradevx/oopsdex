@@ -5,3 +5,10 @@
   language: golang
   # oopsdex check reads a folder, not single files.
   pass_filenames: false
+- id: oopsdex-check-staged
+  name: oopsdex check --staged
+  description: The same, but only in the files of this commit
+  entry: oopsdex check --staged
+  language: golang
+  # It asks Git for the files, because it needs their staged content.
+  pass_filenames: false

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/ultradevx/oopsdex/internal/logs"
 )
@@ -14,9 +15,20 @@ import (
 // bigger files are generated.
 const maxFile = 1 << 20
 
-// ignoreMark in a comment, on the same line or the line above, says that
-// somebody looked at the code and it is fine.
+// ignoreMark in a comment says that somebody looked at the code and it is fine.
 var ignoreMark = []byte("oopsdex:ignore")
+
+// markAlone finds more comments than isComment, but only for the mark. In other languages,
+// these signs can also start code.
+var markAlone = regexp.MustCompile(`(?i)^\s*(?:(?:--|;+|%+|rem) |<%#|` +
+	`(?:#+|--|;+|%+|-#|<%--|@\*|\{[#-]-?|\{\{!(?:--)?|<\?php\s+(?:#|//|/\*))?\s*oopsdex:ignore)`)
+
+// Ignores reports which lines the mark in a line is for. At the end of a line with code, it
+// counts only for this line. In a comment alone on its line, it counts for the next line too.
+func Ignores(file string, line []byte) (this, next bool) {
+	this = bytes.Contains(line, ignoreMark)
+	return this, this && (isComment(file, line) || markAlone.Match(line))
+}
 
 // Code says what ReadCode has read.
 type Code struct {
@@ -38,8 +50,6 @@ type Line struct {
 // out. First, it asks reads about each file. Names are relative to the project and use "/".
 func ReadCode(root string, exclude Exclude, reads func(name string) bool, line func(Line)) (Code, error) {
 	var code Code
-	var text []byte // of the current file
-	var pieces []piece
 	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		name, _ := filepath.Rel(root, file)
 		name = filepath.ToSlash(name)
@@ -72,26 +82,7 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 			return nil
 		}
 
-		// A comment can end many lines later, so this needs the whole file first.
-		code.Files++
-		text, pieces = text[:0], pieces[:0]
-		err = logs.EachLine(f, func(number int, line []byte) {
-			pieces = append(pieces, piece{number, len(text), len(text) + len(line)})
-			text = append(append(text, line...), '\n')
-		})
-		if err != nil {
-			code.Unread = append(code.Unread, name)
-		}
-		clean := withoutComments(name, text)
-		ignoreNext := false
-		for _, p := range pieces {
-			full, rest := text[p.start:p.end:p.end], clean[p.start:p.end:p.end]
-			ignore := ignoreNext
-			ignoreNext = bytes.Contains(full, ignoreMark)
-			if !ignore && !ignoreNext {
-				line(Line{name, p.number, full, rest, isComment(rest)})
-			}
-		}
+		code.read(name, f, line)
 		return nil
 	})
 	return code, err
@@ -99,6 +90,35 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 
 // piece is a line in the text of a file, or a part of a very long one.
 type piece struct{ number, start, end int }
+
+// read calls line for each line of one file.
+func (code *Code) read(name string, f io.Reader, line func(Line)) {
+	code.Files++
+	// A comment can end many lines later, so this needs the whole file first.
+	var text []byte
+	var pieces []piece
+	err := logs.EachLine(f, func(number int, part []byte) {
+		if last := len(pieces) - 1; last >= 0 && pieces[last].number == number {
+			text = text[:len(text)-1] // more of the same line
+		}
+		pieces = append(pieces, piece{number, len(text), len(text) + len(part)})
+		text = append(append(text, part...), '\n')
+	})
+	if err != nil {
+		code.Unread = append(code.Unread, name)
+	}
+	clean := withoutComments(name, text)
+	ignoreNext := false
+	for _, p := range pieces {
+		full, rest := text[p.start:p.end:p.end], clean[p.start:p.end:p.end]
+		ignore := ignoreNext
+		ignoreThis, next := Ignores(name, full)
+		ignoreNext = next
+		if !ignore && !ignoreThis {
+			line(Line{name, p.number, full, rest, isComment(name, rest)})
+		}
+	}
+}
 
 // isText looks for a zero byte at the start, like Git does. Text has none, except in UTF-16,
 // which begins with a mark. A file that can't be read fails later, with a message.
@@ -113,21 +133,36 @@ func isText(f io.ReadSeeker) bool {
 		bytes.IndexByte(start, 0) < 0
 }
 
-var commentStarts = [][]byte{
-	[]byte("//"), []byte("/*"), []byte("* "), []byte("# "), []byte("<!--"), []byte("{{--"), []byte("{/*"),
+// comments are the signs around a comment. Without an end, it goes to the end of the line.
+var comments = []struct{ start, end string }{
+	{"//", ""}, {"/*", "*/"}, {"* ", ""}, {"# ", ""}, {"<!--", "-->"}, {"{{--", "--}}"}, {"{/*", "*/}"},
 }
 
+// hashFile finds files where every "#" at the start of a line is a comment. In others, it can
+// be code, like "#[Route]" in PHP.
+var hashFile = regexp.MustCompile(`\.(?:py|rb|rake|sh|ya?ml|conf)$|(?:^|/)\.env[^/]*$`)
+
 // isComment reports whether the whole line is a comment, so that code which is
-// switched off isn't reported. An empty line has nothing to report either.
-func isComment(line []byte) bool {
+// switched off isn't reported. Code can also come after a comment, like after "/* a */". An
+// empty line has nothing to report either.
+func isComment(file string, line []byte) bool {
 	line = bytes.TrimSpace(line)
 	if len(line) == 0 {
 		return true
 	}
-	for _, start := range commentStarts {
-		if bytes.HasPrefix(line, start) {
+	if bytes.HasPrefix(line, []byte("#")) && hashFile.MatchString(file) {
+		return true
+	}
+	for _, c := range comments {
+		rest, ok := bytes.CutPrefix(line, []byte(c.start))
+		if !ok {
+			continue
+		}
+		if c.end == "" {
 			return true
 		}
+		_, rest, closed := bytes.Cut(rest, []byte(c.end))
+		return !closed || len(bytes.TrimSpace(rest)) == 0 || isComment(file, rest)
 	}
 	return false
 }

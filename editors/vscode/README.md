@@ -61,8 +61,8 @@ In the editor:
   - **Fix it: …** when the handbook knows the certain fix for the line. It changes only that
     line, and only if it is still the same as when it was checked. Save, and the project is
     checked again.
-  - **Mark this line as fine (oopsdex:ignore)** adds the comment `oopsdex:ignore` to the line.
-    Add the reason after it.
+  - **Mark this line as fine (oopsdex:ignore)** adds the comment `oopsdex:ignore` to the line,
+    or above it if the line ends inside a string. Add the reason after it.
   - **Show the full fix** opens the whole entry next to your code.
 - The status bar shows how many problems the project has. Click it to see them on the left,
   or to check the project when there are none.
@@ -95,7 +95,7 @@ with errors to explain.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `oopsdex.path` | empty | The full path of the `oopsdex` program, if it isn't in your `PATH`. |
+| `oopsdex.path` | empty | The full path of the `oopsdex` program or its folder, if it isn't in your `PATH`. |
 | `oopsdex.checkOnSave` | `true` | Check the project when it opens and after each save. |
 | `oopsdex.inlineMessages` | `true` | Show a short message at the end of each line with a problem. |
 | `oopsdex.exclude` | `[]` | Files and folders to leave out, like `examples/**`. The same as `oopsdex check --exclude`. |
@@ -115,7 +115,8 @@ with errors to explain.
   commands still work when you start them.
 - The hover shows the handbook's text without HTML and without command links.
 - A command from a fix is only pasted into the terminal, never run. Commands with `sudo`,
-  `rm`, `|`, `>`, `;`, `&&` or `$(` are never offered. The command that updates Oopsdex
+  `rm`, `|`, `>`, `;`, `&&` or `$(` are never offered, and none that delete something, like
+  `migrate:fresh`, or have a name that you must replace first. The command that updates Oopsdex
   itself is also only pasted.
 - **Install it for me** downloads only over https from the releases of
   `github.com/ultradevx/oopsdex`, and follows redirects only to GitHub. It checks the

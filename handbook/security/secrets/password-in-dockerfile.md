@@ -5,14 +5,21 @@ files:
   - 'Dockerfile.*'
   - '*.dockerfile'
 match: '^\s*(?:ENV|ARG)\s+\w*(?:PASSWORD|SECRET|TOKEN|API_KEY|ACCESS_KEY|PRIVATE_KEY)\w*[\s=]+(["'']?[^\s"''$<{][^\s]{2,})'
-except: '(?i)[\s=]["'']?(?:null|none|dummy|placeholder|build|fake|secret|password|x{4}|change_?me)'
+except: '(?i)^\s*(?:ENV|ARG)\s+\w+[\s=]+["'']?(?:(?:null|none|true|false|secret|password)\b|build|dummy|placeholder|fake|x{4}|change_?me|/run/secrets/)'
 unsafe:
   - 'ENV DB_PASSWORD=Winter2024'
   - 'ARG NPM_TOKEN="abcd1234"'
+  - 'ENV SECRET_KEY=Winter2024'
+  - 'ENV PASSWORD=Winter2024'
+  - 'ENV API_TOKEN=Winter2024 NODE_ENV=build'
 safe:
   - 'ARG NPM_TOKEN'
   - 'ENV SECRET_KEY=dummy-only-for-the-build'
   - 'RUN --mount=type=secret,id=npm_token npm ci'
+  - 'ENV POSTGRES_PASSWORD=password'
+  - 'ENV AUTH_SECRET=build_time_secret'
+  - 'ENV TOKENIZERS_PARALLELISM=false'
+  - 'ENV SECRET_KEY_FILE=/run/secrets/key'
 links: https://docs.docker.com/build/building/secrets/
 ---
 

@@ -27,8 +27,8 @@ npm trust github oopsdex-linux-x64 --repo ultradevx/oopsdex --file npm.yml --all
 npm trust github oopsdex-linux-arm64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
 npm trust github oopsdex-darwin-x64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
 npm trust github oopsdex-darwin-arm64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
-npm trust github oopsdex-win32-x64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
-npm trust github oopsdex-win32-arm64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
+npm trust github oopsdex-windows-x64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
+npm trust github oopsdex-windows-arm64 --repo ultradevx/oopsdex --file npm.yml --allow-publish --yes
 ```
 
 Then delete the token on npm, and the secret here.

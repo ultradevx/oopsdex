@@ -21,21 +21,33 @@ import (
 // scripts and CI still notice the failure. Nothing is sent anywhere.
 // With --json, the explanation is JSON, on standard error like the text. With --log, it
 // also explains the errors that the command added to that log.
-func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func runRun(args []string, entries []handbook.Entry, wait func() bool, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	options, command, err := runArguments(args)
 	if err != nil {
 		return 0, err
 	}
+	once := func() (code int, stopped bool, err error) {
+		return runOnce(options, command, entries, stdin, stdout, stderr)
+	}
+	if options.watch {
+		return runAgain(once, options.log, wait, stderr)
+	}
+	code, _, err := once()
+	return code, err
+}
+
+// runOnce also reports whether the person stopped the command with Ctrl+C.
+func runOnce(options runOptions, command []string, entries []handbook.Entry, stdin io.Reader, stdout, stderr io.Writer) (code int, stopped bool, err error) {
 	cmd := exec.Command(command[0], command[1:]...)
 	if cmd.Err != nil {
-		return 0, fmt.Errorf("can't start %q: %w", command[0], cmd.Err)
+		return 0, false, fmt.Errorf("can't start %q: %w", command[0], cmd.Err)
 	}
 
 	// Before the command starts, so that everything it adds to the log counts as new.
 	finishLog := func() (explain.Report, error) { return explain.Report{}, nil }
 	if options.log != "" {
 		if finishLog, err = watchLog(options.log, entries); err != nil {
-			return 0, err
+			return 0, false, err
 		}
 	}
 
@@ -52,6 +64,9 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 	cmd.Stdout = io.MultiWriter(stdout, write)
 	cmd.Stderr = io.MultiWriter(stderr, write)
 	cmd.Env = runEnv(os.Environ(), stdout)
+	// A background process can inherit the output pipes. Bound the wait for
+	// them to close after the command exits, without limiting the command itself.
+	cmd.WaitDelay = time.Second
 
 	// Ctrl+C reaches the command too. Oopsdex waits for it to end, and then says nothing,
 	// because the person stopped it on purpose.
@@ -66,7 +81,7 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 	var exit *exec.ExitError
 	switch {
 	case len(stop) > 0:
-		return 130, nil // what shells use after Ctrl+C
+		return stoppedCode, true, nil
 	case errors.As(err, &exit):
 		code := max(exit.ExitCode(), 1) // -1 if a signal ended it
 		if logErr != nil {
@@ -78,21 +93,23 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 		}
 		if options.asJSON {
 			fmt.Fprintln(stderr) // so that the JSON starts on its own line, whatever the command printed
-			return code, printJSON(stderr, sources)
+			return code, false, printJSON(stderr, sources)
 		}
 		out, done := dashboard.Colors(stderr) // only now: the output of the command stays as it is
 		defer done()
 		fmt.Fprintf(out, "\noopsdex: %q failed with exit code %d.\n\n", strings.Join(command, " "), code)
 		printRunReports(out, sources)
-		return code, nil
-	case err != nil:
-		return 0, fmt.Errorf("can't start %q: %w", command[0], err)
+		return code, false, nil
+	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
+		return 0, false, fmt.Errorf("can't start %q: %w", command[0], err)
 	}
-	return exitOK, nil
+	return exitOK, false, nil
 }
 
+const stoppedCode = 130 // what shells use after Ctrl+C
+
 // watchLog reads what is added to a log while the command runs, like explain --follow. So
-// it also gets the lines of a log that is emptied or replaced in the meantime. finish
+// it also gets the lines of a log that is emptied, written again or replaced in the meantime. finish
 // reads the rest and returns what was found.
 func watchLog(path string, entries []handbook.Entry) (finish func() (explain.Report, error), err error) {
 	read, err := explain.Added(path, entries)
@@ -103,15 +120,15 @@ func watchLog(path string, entries []handbook.Entry) (finish func() (explain.Rep
 	var report explain.Report
 	result := make(chan error, 1)
 	go func() {
-		ended := false
+		looks := 0 // since the end
 		var err error
 		report, err = read(func() bool {
-			if ended {
+			if looks == 2 {
 				return false
 			}
 			select {
 			case <-done:
-				ended = true // read once more, what was added just before the end
+				looks++ // for what was added just before the end, and for a log with only a new time
 			case <-time.After(logPause):
 			}
 			return true
@@ -164,6 +181,7 @@ func printRunReports(w io.Writer, sources []source) {
 type runOptions struct {
 	asJSON bool
 	log    string // a log that the command writes to, or ""
+	watch  bool   // run it again after each change
 }
 
 // runArguments splits the words after "run" into its options and the command after "--".
@@ -176,6 +194,8 @@ func runArguments(args []string) (options runOptions, command []string, err erro
 		switch a := args[j]; a {
 		case "--json":
 			options.asJSON = true
+		case "--watch":
+			options.watch = true
 		case "--log":
 			if j+1 == i || strings.HasPrefix(args[j+1], "-") {
 				return options, nil, errors.New("--log needs a file, like: oopsdex run --log storage/logs/laravel.log -- php artisan migrate")
@@ -186,8 +206,11 @@ func runArguments(args []string) (options runOptions, command []string, err erro
 			j++
 			options.log = args[j]
 		default:
-			return options, nil, fmt.Errorf(`run has no option %q. It has --json and --log, and the command goes after "--"`, a)
+			return options, nil, fmt.Errorf(`run has no option %q. It has --json, --log and --watch, and the command goes after "--"`, a)
 		}
+	}
+	if options.watch && options.asJSON {
+		return options, nil, errors.New("--watch can't print JSON, because it has no end. Use one of the two")
 	}
 	return options, args[i+1:], nil
 }

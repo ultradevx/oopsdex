@@ -19,7 +19,7 @@ func withoutComments(name string, text []byte) []byte {
 	case strings.HasSuffix(name, ".blade.php"):
 		// Laravel removes these first, wherever they are. It doesn't remove <!-- -->, so
 		// {{ }} in there still runs. The same is true for PHP.
-		return languages[ext].hide(hideBetween(text, "{{--", "--}}"))
+		return languages[ext].hide(hideBetween(text, "{{--", "--}}"), bladeTag)
 	case ext == ".html" || ext == ".htm" || ext == ".vue" || ext == ".svelte":
 		return hideHTML(text, ext == ".html" || ext == ".htm")
 	case ext == ".xml":
@@ -28,7 +28,7 @@ func withoutComments(name string, text []byte) []byte {
 		return hideDocstrings(text)
 	}
 	if l, ok := languages[ext]; ok {
-		return l.hide(text)
+		return l.hide(text, l.runs)
 	}
 	return text
 }
@@ -41,7 +41,17 @@ type language struct {
 	long     []string // around a text that can have several lines
 	escapes  bool     // "\" works in the long ones too
 	patterns bool     // it has patterns between slashes, like /["*]/
+	hash     bool     // it has # comments too, but #[ starts an attribute
+	runs     *regexp.Regexp
 }
+
+// These start code that a server runs first, without looking at the comments around it. So
+// /* <?php echo $name ?> */ in a script is still dangerous.
+var (
+	phpTag      = regexp.MustCompile(`<\?`)
+	bladeTag    = regexp.MustCompile(`<\?|\{\{|\{!!|@php\b|@\w+[ \t]*\(`)
+	templateTag = regexp.MustCompile(`\{\{|\{%|<%|<\?`)
+)
 
 var languages = map[string]language{}
 
@@ -53,7 +63,7 @@ func init() {
 	languages[".go"] = language{line: true, quotes: `"'`, long: []string{"`"}}
 	languages[".java"] = language{line: true, quotes: `"'`, long: []string{`"""`}}
 	languages[".cs"] = languages[".java"]
-	languages[".php"] = language{line: true, quotes: `"'`}
+	languages[".php"] = language{line: true, quotes: `"'`, hash: true, runs: phpTag}
 	languages[".rs"] = language{line: true, quotes: `"`, nested: true} // 'a is no text there
 	languages[".kt"] = language{line: true, quotes: `"'`, long: []string{`"""`}, nested: true}
 	languages[".kts"] = languages[".kt"]
@@ -64,8 +74,8 @@ func init() {
 	languages[".less"] = languages[".scss"]
 }
 
-// hide replaces each /* */ that has an end.
-func (l language) hide(text []byte) []byte {
+// hide replaces each /* */ that has an end. One with code that runs inside it stays.
+func (l language) hide(text []byte, runs *regexp.Regexp) []byte {
 	if !bytes.Contains(text, []byte("/*")) {
 		return text
 	}
@@ -78,9 +88,11 @@ func (l language) hide(text []byte) []byte {
 			if end < 0 {
 				return out // it has no end, so it is something else, or the file is broken
 			}
-			out = blank(text, out, i, end)
+			if inside := text[i:end]; !(runs != nil && runs.Match(inside)) && !(l.patterns && startsAgain(inside)) {
+				out = blank(text, out, i, end)
+			}
 			i = end
-		case l.line && bytes.HasPrefix(rest, []byte("//")):
+		case l.line && bytes.HasPrefix(rest, []byte("//")), l.hash && c == '#' && !bytes.HasPrefix(rest, []byte("#[")):
 			i = lineEnd(text, i)
 		case l.longQuote(rest) != "":
 			quote := l.longQuote(rest)
@@ -102,6 +114,17 @@ func (l language) hide(text []byte) []byte {
 func startsComment(text []byte, i int) bool {
 	return i == 0 || bytes.IndexByte([]byte(" \t\n\r(){}[];,:=<>+&|?!"), text[i-1]) >= 0 ||
 		i > 1 && text[i-1] == '/' && text[i-2] == '*' // right after another comment
+}
+
+// startsAgain finds a comment in a comment. In JavaScript, nobody writes that. So the first
+// "/*" is probably the text of a page, like in <p>Write /* to start</p>, and not a comment.
+func startsAgain(comment []byte) bool {
+	for i := 2; i+3 < len(comment); i++ {
+		if comment[i] == '/' && comment[i+1] == '*' && startsComment(comment, i) {
+			return true
+		}
+	}
+	return false
 }
 
 func (l language) commentEnd(text []byte, start int) int {
@@ -207,16 +230,19 @@ func hideBetween(text []byte, start, end string) []byte {
 }
 
 var (
-	htmlPart    = regexp.MustCompile(`(?i)<!--|<script\b|<style\b`)
-	scriptEnd   = regexp.MustCompile(`(?i)</script`)
-	styleEnd    = regexp.MustCompile(`(?i)</style`)
-	templateTag = regexp.MustCompile(`\{\{|\{%|<%|<\?`)
+	htmlPart  = regexp.MustCompile(`(?i)<!--|<script\b|<style\b`)
+	scriptEnd = regexp.MustCompile(`(?i)</script`)
+	styleEnd  = regexp.MustCompile(`(?i)</style`)
 )
 
 // hideHTML replaces <!-- -->, and /* */ in scripts and styles. An .html file can also be a
 // template for a server, like for Django. It runs its {{ }} and {% %} in comments too.
 func hideHTML(text []byte, template bool) []byte {
 	out := text
+	var runs *regexp.Regexp
+	if template {
+		runs = templateTag
+	}
 	for i := 0; ; {
 		at := htmlPart.FindIndex(text[i:])
 		if at == nil {
@@ -229,7 +255,7 @@ func hideHTML(text []byte, template bool) []byte {
 				return out
 			}
 			i = inside + size + len("-->")
-			if !template || !templateTag.Match(text[from:i]) {
+			if runs == nil || !runs.Match(text[from:i]) {
 				out = blank(text, out, from, i)
 			}
 			continue
@@ -243,7 +269,7 @@ func hideHTML(text []byte, template bool) []byte {
 			i = inside + close[0]
 		}
 		if part := text[inside:i]; len(part) > 0 {
-			if hidden := l.hide(part); &hidden[0] != &part[0] {
+			if hidden := l.hide(part, runs); &hidden[0] != &part[0] {
 				out = blank(text, out, 0, 0) // only to copy it
 				copy(out[inside:i], hidden)
 			}
