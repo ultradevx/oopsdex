@@ -48,6 +48,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
+| `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
+| `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
@@ -109,6 +111,11 @@ while another program has it open. So the last lines before a log is replaced ca
 if they came less than half a second before. The tests pass in a function that waits, and do
 the next step of the app in it. So they never wait for real time.
 
+`oopsdex watch --docker <container>` shows errors in the same way, but `docker.go` in
+`internal/logs` gets the lines from the program `docker logs`. Docker writes the time of each
+line. So after a restart, it goes on after the last line that it read. A line without a time is a
+message of `docker` itself. In the tests, the test program plays `docker`.
+
 `oopsdex run --log <file>` reads the log in the same way while the command runs. It starts
 where the log ended before the command, and says what it found only if the command fails. A
 command that fails twice in the same way can write exactly the same log again. Then only the
@@ -144,6 +151,10 @@ and then one `git cat-file --batch` for their content, because starting Git for 
 long. The settings of a project can name programs that Git starts, so it only uses commands that
 don't start any, and a test checks that.
 
+`check --sarif` is in `internal/cli/sarif.go`. It prints the same report as `--json`, in the format
+that GitHub's security tab reads. The names of the files start at the folder where Oopsdex runs,
+because GitHub looks for them from the main folder of the repository.
+
 `check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
 and then one `git cat-file --batch` for their content, because starting Git for each file takes
 long. The settings of a project can name programs that Git starts, so it only uses commands that
@@ -167,15 +178,20 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 like `::error file=…,line=…::…` for each problem. GitHub shows that at the line in the pull
 request. Somebody who writes a version instead of `main` gets exactly that version.
 
-It runs in other people's projects, on code that strangers send. So three rules matter:
+It runs in other people's projects, on code that strangers send. So these rules matter:
 
 - **A download is only started if it fits `checksums.txt`** of the same release.
 - **Values never become a part of a command.** `action.yml` passes them on as environment
   variables. A folder can't become an option either.
 - **Names of files are escaped,** because a line break in one could start another command of
-  GitHub.
+  GitHub. In the comment on the pull request, they are inside `<pre>`, so they can't become Markdown.
+- **It only changes a comment of its own.** Somebody else could write one with the same mark. A
+  problem with the comment never fails the job.
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
+
+`ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
+include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
 
 ## How `oopsdex mcp` works
 

@@ -190,6 +190,7 @@ func TestCheckStagedErrors(t *testing.T) {
 		{[]string{"--staged", "missing"}, "missing"},
 		{[]string{"--staged", "--fix"}, "Use one of the two"},
 		{[]string{"--staged", "--online"}, "Use one of the two"},
+		{[]string{"--staged", "--since", "main"}, "Use one of the two"},
 	} {
 		if code, out, errOut := oopsdexHere(append([]string{"check"}, tt.args...)...); code != exitFailure || out != "" || !strings.Contains(errOut, tt.want) {
 			t.Errorf("%q: exit code %d\n%s%s", tt.args, code, out, errOut)

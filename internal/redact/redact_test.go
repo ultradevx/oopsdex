@@ -107,7 +107,7 @@ var mixedLog = []struct{ in, want string }{
 	{"user=ana pass=winter", "user=ana pass=[hidden]"},
 	{"pin: 1234", "pin: [hidden]"},
 	{"recovery_code: 12ab-34cd", "recovery_code: [hidden]"},
-	{"card number: 4111 1111 1111 1111 was declined", "card number: [hidden] was declined"},
+	{"card number: 4111 1111 1111 1111 was declined", "card number: [card] was declined"},
 	// passwords with signs
 	{"DB_PASSWORD=P@ss,w0rd!x", "DB_PASSWORD=[hidden]"},
 	{"DB_PASSWORD=Pa$$w0rd&more", "DB_PASSWORD=[hidden]"},

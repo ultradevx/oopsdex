@@ -22,6 +22,8 @@ type Counts struct {
 	Emails  int // different addresses
 	IPs     int // different public IP addresses
 	Users   int // user names in paths
+	Cards   int // card numbers
+	IBANs   int
 }
 
 // Keep says what personal data stays as it is. Passwords, keys and tokens are always
@@ -120,6 +122,11 @@ func (r *Redactor) Line(line string) string {
 		r.Counts.Secrets++
 		return before + Hidden
 	}
+
+	// Card numbers and IBANs are always hidden, like secrets. They come first, because a
+	// name like "iban:" would else hide only the first group of a number with spaces.
+	line = r.ibans(line)
+	line = replaceEach(cardNumber, line, r.card)
 
 	before := strings.Count(line, Hidden)
 	maybe := hide.MayHaveSecret(line)

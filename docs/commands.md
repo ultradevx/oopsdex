@@ -24,13 +24,17 @@ oopsdex doctor                               # everything at once: one line for 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
+oopsdex check --since main                   # only problems on lines that you changed
 oopsdex check --staged                       # only what is staged for the next commit
+oopsdex check --no-cache                     # check every file again, also unchanged ones
 oopsdex check --exclude "examples/**"        # leave out files and folders
+oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
 
 oopsdex watch                                # the outside addresses in this folder's code
 oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
+oopsdex watch --docker shop-app-1            # new errors of an app that runs in a container
 
 oopsdex dashboard                            # errors and security problems, in one screen
 oopsdex dashboard --app 8000                 # also the requests to your app on this port
@@ -45,6 +49,10 @@ oopsdex show missing-app-key --open          # the same, and open its page in th
 oopsdex update                               # is there a newer version? (needs internet)
 ```
 
+A big old project can have many possible problems on the first day. `--since main` shows only those on lines that are new or changed since your branch left `main`, also in files that you haven't committed. In CI, the branch and its history must be there: fetch with `fetch-depth: 0`. Changes inside of submodules are left out.
+
+`check` remembers what it found in each file, so a second run doesn't check unchanged files again. A changed file or another version of Oopsdex counts at once. The cache has no whole files and hides passwords and keys, like the output of `check`. It is in your cache folder (`%LocalAppData%\oopsdex\check` on Windows, `~/.cache/oopsdex/check` on Linux, `~/Library/Caches/oopsdex/check` on macOS), and you can delete it at any time. `--no-cache` or the variable `OOPSDEX_NO_CACHE=1` switches it off, and `OOPSDEX_CACHE_DIR` puts it elsewhere. A cache inside of the project is never used, because somebody could send you a project with a wrong one.
+
 On this page:
 
 - [Explain errors](#explain-errors)
@@ -56,7 +64,7 @@ On this page:
 
 The other commands have their own pages: [security checks](security-checks.md),
 [packages and addresses](packages-and-addresses.md), [dashboard](dashboard.md),
-[GitHub Actions](github-actions.md) and [AI tools](ai-tools.md).
+[GitHub Actions](github-actions.md), [GitLab](gitlab.md) and [AI tools](ai-tools.md).
 
 ## Explain errors
 
@@ -90,6 +98,9 @@ $ oopsdex explain storage/logs/laravel.log
 - **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
   terminal. It explains each new error in the moment it happens. If the same error comes
   again, it only counts it. Ctrl+C ends it.
+- **Explains the errors of a container.** Many apps run in Docker, and write their errors only
+  to the log of the container. `oopsdex watch --docker shop-app-1` does the same as `--follow` for
+  this log. When the container stops, it waits until it starts again. `docker ps` shows the names.
 - **Explains a command when it fails.** `oopsdex run -- npm run build` runs the command as
   usual, with its output and colors. If it fails, Oopsdex explains the known errors below the
   output. If it works, Oopsdex says nothing. The exit code stays the command's own, so it
@@ -179,7 +190,9 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
 - **It hides** passwords, keys and tokens (by their name, like `password=`, or by their shape,
   like `sk_live_...` or `AKIA...`), every cookie, the login in `Authorization:`, passwords in
   commands like `curl -u ana:...` or `--password ...`, private keys, email addresses, public
-  IP addresses and user names in paths. A secret that it found is also hidden where it comes
+  IP addresses, user names in paths, card numbers (`[card]`) and IBANs (`[iban]`). A card
+  number or IBAN is only hidden if its check digits are right, so order IDs and timestamps
+  stay. A secret that it found is also hidden where it comes
   again without a name. Short and common words like `root` are not: nobody could read the log
   then.
 - **The same address gets the same name,** like `[email-1]`, so you still see that the same
@@ -194,7 +207,7 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
   oopsdex redact app.log --keep ips,emails
   ```
 
-  Passwords, keys and tokens are always hidden.
+  Passwords, keys, tokens, card numbers and IBANs are always hidden.
 - **It never changes the log itself**, and it sends nothing anywhere. If something goes wrong,
   the file of `--output` stays as it was. Only you can read the new file. At the end, it says
   what it hid. Read the result before you share it: Oopsdex can miss secrets that it doesn't
@@ -221,6 +234,10 @@ For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watc
 it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
+
+`oopsdex check --sarif` prints the same problems as
+[SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.
+[In GitHub Actions](github-actions.md#show-the-problems-in-githubs-security-tab) says how to see them in the security tab.
 
 ## Outage check (prototype)
 
