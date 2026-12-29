@@ -182,6 +182,104 @@ function autofixEdit(fix, current) {
   return { line: fix.line - 1, text: fix.new };
 }
 
+// problemsNow returns the problems with the lines that they have in the editor now. before are
+// the lines of the file that was checked, now the ones in the editor. A line that changed
+// since the check has no problem until the next check. The text of a problem can't say that:
+// it is shortened, and without passwords.
+function problemsNow(problems, before, now) {
+  const at = lineMap(before, now);
+  const moved = (line) => {
+    const to = at(line - 1);
+    return to === undefined ? undefined : to + 1;
+  };
+  return problems.map((p) => ({
+    ...p,
+    line: moved(p.line),
+    autofix: p.autofix && { ...p.autofix, line: moved(p.autofix.line) ?? p.autofix.line },
+  })).filter((p) => p.line !== undefined);
+}
+
+// sameLine says if a line can be the one of this text, as oopsdex check printed it: without the
+// spaces around it, a long line cut with "…", and secrets written as [hidden].
+function sameLine(text, line) {
+  const current = String(line ?? "").trim();
+  const cut = text.endsWith("…");
+  const parts = (cut ? text.slice(0, -1) : text).split("[hidden]");
+  if (!current.startsWith(parts[0])) {
+    return false;
+  }
+  let at = parts[0].length;
+  for (const part of parts.slice(1)) {
+    const found = current.indexOf(part, at);
+    if (found < 0) {
+      return false;
+    }
+    at = found + part.length;
+  }
+  return cut || (parts.length === 1 ? current === parts[0] : current.endsWith(parts[parts.length - 1]));
+}
+
+// lineMap returns a function that finds a line of before in now (both from 0), or undefined.
+// The lines above the first change and below the last one are the same, only moved. Between
+// them, a line is still there if its text is there as often as before.
+function lineMap(before, now) {
+  if (before.length === 0) {
+    return (line) => line; // the file couldn't be read, so nothing says where the line is
+  }
+  const shorter = Math.min(before.length, now.length);
+  let above = 0;
+  while (above < shorter && before[above] === now[above]) {
+    above++;
+  }
+  let below = 0;
+  while (below < shorter - above && before[before.length - 1 - below] === now[now.length - 1 - below]) {
+    below++;
+  }
+  // Without the spaces around it: a line that only moved to the right is the same code.
+  const places = (lines) => {
+    const found = new Map();
+    for (let i = above; i < lines.length - below; i++) {
+      const text = lines[i].trim();
+      if (!found.has(text)) {
+        found.set(text, []);
+      }
+      found.get(text).push(i);
+    }
+    return found;
+  };
+  let old, there; // only made if they are needed, and once for all problems of a file
+  return (line) => {
+    if (line < above) {
+      return line;
+    }
+    if (line >= before.length - below) {
+      return line < before.length ? line + now.length - before.length : undefined;
+    }
+    old ??= places(before);
+    there ??= places(now);
+    const text = before[line].trim();
+    const [was, is] = [old.get(text), there.get(text)];
+    return was.length === is?.length ? is[was.indexOf(line)] : undefined;
+  };
+}
+
+// SKIPPED are folders that oopsdex check never reads and that tools write to all the time.
+// internal/project/project.go has the whole list.
+const SKIPPED = new Set([".git", "node_modules", "vendor", ".venv", "venv", "__pycache__", "dist", "build", "target",
+  "coverage", ".next", ".nuxt", "Pods", "DerivedData", ".gradle", ".dart_tool", "obj"]);
+
+// worthACheck says if a change of this file outside of VS Code can change what the check
+// finds. file is relative to the project. A log or a database changes all the time, and has no
+// code. Without an ending, it can be a whole folder that came or went.
+function worthACheck(file) {
+  const parts = String(file).split(/[\\/]/);
+  if (parts.some((p) => SKIPPED.has(p)) || /(^|\/)storage\/framework\//.test(parts.join("/"))) {
+    return false;
+  }
+  const base = parts[parts.length - 1];
+  return !path.extname(base) || /\.json$/i.test(base) || commentStyle("", base) !== null;
+}
+
 // showArgs are the arguments to print one entry of the handbook. null for an ID that
 // could be read as an option or isn't one.
 function showArgs(id) {
@@ -1169,6 +1267,8 @@ module.exports = {
   parseShow,
   pathProblem,
   problemGroups,
+  problemsNow,
+  sameLine,
   programName,
   redactSummary,
   releaseName,
@@ -1180,4 +1280,5 @@ module.exports = {
   tooOld,
   updateCommand,
   versionFrom,
+  worthACheck,
 };

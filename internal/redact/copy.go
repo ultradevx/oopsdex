@@ -63,6 +63,8 @@ func summary(c Counts, keep Keep) string {
 		{c.Emails, "email address", "email addresses"},
 		{c.IPs, "public IP address", "public IP addresses"},
 		{c.Users, "user name in a path", "user names in paths"},
+		{c.Cards, "card number", "card numbers"},
+		{c.IBANs, "IBAN", "IBANs"},
 	} {
 		switch p.n {
 		case 0:

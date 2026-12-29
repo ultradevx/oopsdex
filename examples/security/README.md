@@ -117,6 +117,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A GitHub token is in the code | [`secrets/github-token.sh`](secrets/github-token.sh) |  |
 | A key for OpenAI or Anthropic is in the code | [`secrets/ai-service-key.sh`](secrets/ai-service-key.sh) |  |
 | A password is written in the code | [`secrets/password-in-code.js`](secrets/password-in-code.js) |  |
+| A password or key is written in a settings file | [`secrets/password-in-settings.properties`](secrets/password-in-settings.properties) |  |
 | A password is written into a Docker image | [`secrets/password-in-dockerfile/Dockerfile`](secrets/password-in-dockerfile/Dockerfile) |  |
 | A private key is in the project | [`secrets/private-key.json`](secrets/private-key.json) |  |
 | A secret Stripe key is in the code | [`secrets/stripe-live-key.php`](secrets/stripe-live-key.php) |  |
