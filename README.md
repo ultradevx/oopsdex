@@ -54,6 +54,13 @@ versions and checksums are on the
 [Check a download](docs/check-a-download.md) shows how to see that a file really comes from here,
 and how to build exactly the same file from the code.
 
+**Or start it with npx**, without installing it, if you have [Node.js](https://nodejs.org). Each
+command below works like this too:
+
+```sh
+npx oopsdex check
+```
+
 **Or use it with [Docker](docs/docker.md)**, without installing it:
 
 ```sh
@@ -191,7 +198,7 @@ These are planned, and open for you to build:
 
 - In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
   [all of them with a language server](https://github.com/ultradevx/oopsdex/issues/1062)
-- Easier to install: [Homebrew](https://github.com/ultradevx/oopsdex/issues/661), [winget](https://github.com/ultradevx/oopsdex/issues/663), [npx](https://github.com/ultradevx/oopsdex/issues/664)
+- Easier to install on Windows, with [winget](https://github.com/ultradevx/oopsdex/issues/663)
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
 - [The website in more languages](https://github.com/ultradevx/oopsdex/issues/1081)
