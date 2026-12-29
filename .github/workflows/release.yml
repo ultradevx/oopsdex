@@ -37,6 +37,8 @@ jobs:
       - run: go test ./...
       - name: Build for every system
         run: ./scripts/build-release.sh "$VERSION"
+      - name: Build the packages for Linux
+        run: ./scripts/build-packages.sh "$VERSION"
       - name: Build the bundle for Claude Desktop and the MCP Registry
         run: ./scripts/build-mcpb.sh "$VERSION"
       - name: Try the programs

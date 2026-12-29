@@ -25,6 +25,7 @@ type Program struct {
 	Release   bool      // whether it was downloaded, and not built by Go
 	Path      string    // where the program is
 	Installed time.Time // or updated
+	Package   string    // the kind of package that installed it on Linux: deb, rpm or empty
 	System    string    // like windows
 	Processor string    // like amd64
 }
@@ -47,6 +48,10 @@ func This(release string) Program {
 		path = real
 	}
 	p.Path = path
+	if path == "/usr/bin/oopsdex" {
+		kind, _ := os.ReadFile("/usr/share/oopsdex/package") // see scripts/build-packages.sh
+		p.Package = strings.TrimSpace(string(kind))
+	}
 	// Every way to install Oopsdex writes the file again, so its age tells how old the
 	// copy is, without the internet.
 	// Packages of npm can keep a date of 1985, which says nothing.
@@ -78,6 +83,16 @@ func (p Program) Command(newest string) string {
 		return "npx oopsdex@latest"
 	case strings.Contains(folders, "/node_modules/"):
 		return "npm install -g oopsdex@latest"
+	}
+	// These need the version in the name of the file. The package has to change, and not only the
+	// program in it.
+	switch download := "https://github.com/ultradevx/oopsdex/releases/download/" + newest; p.Package {
+	case "deb":
+		return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/oopsdex_%s_%s.deb && sudo dpkg -i "$tmp" && rm "$tmp"`, download, newest[1:], p.Processor)
+	case "rpm":
+		processor := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[p.Processor]
+		// Not with rpm itself: newer versions of it only take packages with a signature.
+		return fmt.Sprintf("sudo dnf install %s/oopsdex-%s-1.%s.rpm", download, newest[1:], processor)
 	}
 	if scoop.MatchString(folders) {
 		return "scoop update oopsdex"
