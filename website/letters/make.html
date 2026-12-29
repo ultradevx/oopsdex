@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- Draws every letter of the share pictures once, because Go can't read our fonts without another
+     package. share.go puts the pictures together from them. After a change here, in the fonts or in
+     the logo, make the three files again. Run this in the main folder:
+
+       python3 -m http.server 8000 -b 127.0.0.1
+
+     Then open http://localhost:8000/website/letters/make.html and save each file here. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Letters for the share pictures</title>
+<style>
+@font-face { font-family: Rubik; src: url(../static/fonts/rubik.woff2); font-weight: 400 800; }
+@font-face { font-family: "JetBrains Mono"; src: url(../static/fonts/jetbrains-mono.woff2); font-weight: 400 700; }
+body { font: 17px/1.55 Rubik; margin: 40px; }
+a { display: block; }
+img { display: block; margin: 12px 0 32px; background: #16171d; max-width: 100%; }
+</style>
+<body>
+<script type="module">
+const STYLES = { // the name in share.go: weight, size and font
+  large: [800, 76, "Rubik"], medium: [800, 64, "Rubik"], small: [800, 54, "Rubik"],
+  label: [700, 34, "Rubik"], code: [400, 26, "JetBrains Mono"],
+};
+let letters = "—–…’‘“”·→×°©";
+for (let i = 33; i < 127; i++) letters += String.fromCharCode(i);
+for (let i = 0xc0; i < 0x100; i++) letters += String.fromCharCode(i); // é, ü, ß, ø and so on
+
+const canvas = (width, height) => {
+  const c = Object.assign(document.createElement("canvas"), { width, height });
+  return [c, c.getContext("2d", { willReadFrequently: true })];
+};
+const save = (name, url) => {
+  const link = Object.assign(document.createElement("a"), { download: name, href: url, textContent: `Save ${name}` });
+  document.body.append(link);
+  if (name.endsWith(".png")) document.body.append(Object.assign(new Image(), { src: url }));
+};
+
+for (const [weight, size, font] of Object.values(STYLES)) await document.fonts.load(`${weight} ${size}px "${font}"`, letters);
+const WIDTH = 2000;
+const [all, pen] = canvas(WIDTH, 6000);
+pen.fillStyle = "#000";
+pen.fillRect(0, 0, all.width, all.height);
+pen.fillStyle = "#fff"; // how white a point is says how much of it the letter covers
+const data = { styles: {}, pairs: {} };
+let x = 0, y = 0;
+for (const [name, [weight, size, font]] of Object.entries(STYLES)) {
+  // The second font has other shapes and widths. A letter that isn't in ours looks different with it.
+  const with_ = (other) => { pen.font = `${weight} ${size}px "${font}", ${other}`; };
+  const up = Math.ceil(size * 1.05), height = Math.ceil(size * 1.4);
+  const style = data.styles[name] = { size, up, height, space: 0, letters: {} };
+  with_("monospace");
+  style.space = pen.measureText(" ").width;
+  for (const letter of letters) {
+    with_("monospace");
+    const m = pen.measureText(letter);
+    with_("serif");
+    if (pen.measureText(letter).width !== m.width) continue; // our font doesn't have it
+    const left = Math.floor(-m.actualBoundingBoxLeft) - 1, width = Math.ceil(m.actualBoundingBoxRight) + 1 - left;
+    if (x + width > WIDTH) { x = 0; y += height; }
+    pen.save();
+    pen.beginPath();
+    pen.rect(x, y, width, height);
+    pen.clip();
+    pen.fillText(letter, x - left, y + up);
+    pen.restore();
+    style.letters[letter] = [x, y, width, left, Math.round(m.width * 100) / 100];
+    x += width;
+  }
+  x = 0;
+  y += height;
+}
+// Some letters stand closer together, like "AV". In thousandths of the size.
+pen.font = '800 1000px "Rubik"';
+const ascii = [...letters].filter((l) => l.charCodeAt(0) < 127);
+const widths = Object.fromEntries(ascii.map((l) => [l, pen.measureText(l).width]));
+for (const a of ascii) {
+  for (const b of ascii) {
+    const closer = Math.round(pen.measureText(a + b).width - widths[a] - widths[b]);
+    if (Math.abs(closer) >= 8) data.pairs[a + b] = closer;
+  }
+}
+const [cut, copy] = canvas(WIDTH, y);
+copy.drawImage(all, 0, 0);
+const points = copy.getImageData(0, 0, WIDTH, y);
+for (let i = 0; i < points.data.length; i++) points.data[i] = Math.round(points.data[i] / 17) * 17; // 16 steps make a much smaller file
+copy.putImageData(points, 0, 0);
+save("letters.png", cut.toDataURL());
+
+const logo = Object.assign(new Image(), { src: "../../docs/logo.svg" });
+await logo.decode();
+const [face, draw] = canvas(340, 340);
+draw.fillStyle = "#16171d";
+draw.fillRect(0, 0, 340, 340);
+draw.drawImage(logo, 0, 0, 340, 340);
+save("oopsie.png", face.toDataURL());
+save("letters.json", URL.createObjectURL(new Blob([JSON.stringify(data) + "\n"])));
+document.body.append(Object.assign(document.createElement("script"), { type: "application/json", id: "data", textContent: JSON.stringify(data) }));
+</script>

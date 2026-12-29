@@ -46,6 +46,9 @@ func run(address string, online, serve bool) error {
 	if err != nil {
 		return err
 	}
+	if err := s.addPictures(files); err != nil {
+		return err
+	}
 	// Pages of deleted entries must not stay.
 	if err := os.RemoveAll(out); err != nil {
 		return err

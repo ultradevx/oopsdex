@@ -341,7 +341,7 @@ func (p page) SearchData() any {
 	return object{"@context": "https://schema.org", "@graph": []object{
 		{"@type": "BreadcrumbList", "itemListElement": path},
 		{"@type": "TechArticle", "headline": p.Entry.Title, "description": p.Description, "url": p.URL,
-			"image": p.Site.URL + "preview.png", "inLanguage": "en"},
+			"image": p.Picture(), "inLanguage": "en"},
 	}}
 }
 

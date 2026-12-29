@@ -46,7 +46,9 @@ kind of page, add it to `PAGES` in `browser.test.js`.
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule |
 | `browser/` | The Go program that this page runs in the browser |
 | `pages/` | The HTML of each kind of page |
-| `static/` | The style, the script, the fonts and the preview picture for shared links |
+| `share.go` | Draws the picture of each entry for shared links, with the letters in `letters/` |
+| `letters/` | Every letter of our fonts as a picture. `make.html` says how to make it again |
+| `static/` | The style, the script, the fonts and the picture for shared links to the other pages |
 | `preview.html` | The source of that picture |
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
