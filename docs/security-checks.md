@@ -1,0 +1,128 @@
+[← Back to the README](../README.md)
+
+# Security checks
+
+```
+$ oopsdex check
+
+Found: Express, Node.js
+Read 12 code files. Tests and installed packages are left out.
+Looked for passwords and keys in 9 other files too.
+
+⚠️  Possible problem: A JavaScript variable is put directly into an SQL query
+   core/appHandler.js:10
+     var query = "SELECT name,id FROM Users WHERE login='" + req.body.login + "'";
+
+   Risk:
+     If the variable comes from a visitor, they can change the query. They could
+     read other people's data, log in as someone else or delete tables.
+
+   Fix:
+     1. Write a placeholder and pass the value separately:
+     …
+```
+
+There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, Swift and Ruby,
+with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
+injection, unescaped HTML and system commands built from input.
+
+**[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
+anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
+
+![The page shows an AWS key in the code, with the key hidden, the risk and the fix](check.png)
+
+## Passwords and keys
+
+They are found in every language and in settings files: keys of AWS, Stripe,
+GitHub and AI services, private keys, and passwords in the code. Oopsdex never shows them,
+only the place:
+
+```
+⚠️  Possible problem: An AWS access key is in the code
+   src/upload.js:3
+     const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+```
+
+A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
+tells you. It only reads the files as they are now, not the old commits.
+
+## What it can't do
+
+Oopsdex reads one line at a time. It doesn't know where a value
+comes from, so some results are fine, and it misses problems that it has no pattern
+for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
+comment to the line: `oopsdex:ignore` and the reason.
+
+## Fix it by itself
+
+For a few problems, the fix is always the same and always right, like a
+certificate check that is switched off. `oopsdex check` shows these with `Fix it:`, and
+`--fix` makes the change:
+
+```
+$ oopsdex check --fix --dry-run
+--- a/src/api.js
++++ b/src/api.js
+@@ -12 +12 @@ Check the certificate again
+-const agent = new https.Agent({ rejectUnauthorized: false });
++const agent = new https.Agent({ rejectUnauthorized: true });
+
+--fix would change 1 line in 1 file. Nothing was changed.
+```
+
+- Without `--dry-run`, it changes the lines and then shows what is left, like `oopsdex check`.
+  The exit code is about what is left.
+- It only changes files that Git has as they are, so you can see each change with `git diff`
+  and undo it. Commit first, or add `--force`.
+- It only changes the lines that `check` reports, and never files outside the folder, links,
+  or lines with `oopsdex:ignore`. Each file keeps its line endings and permissions.
+- Where the right fix depends on your project, like SQL injection, it changes nothing. The
+  fix is in the result, as before.
+
+## Leave out files and folders
+
+For example, leave out examples with unsafe code on purpose. Give `--exclude`
+once for each pattern, to `check` or `dashboard`:
+
+```sh
+oopsdex check --exclude "examples/**" --exclude "*.min.js"
+```
+
+- Patterns are for paths in the checked folder, with `/`. On Windows, `\` works too.
+- `*` and `?` stay within one folder, `**` stands for any number of folders, and `[abc]`
+  means one of these letters.
+- A pattern without `/`, like `fixtures`, fits a file or folder of that name anywhere. With
+  `/` at the end, like `fixtures/`, it fits only folders.
+- A pattern with `/` in it, like `docs/*.php` or `./app.js`, starts at the checked folder.
+- What is left out also doesn't count for the list of frameworks, the versions of `--online`
+  and the logs of the dashboard.
+
+Put patterns in quotes, so that your shell doesn't change them.
+
+## Before every commit
+
+With [pre-commit](https://pre-commit.com): put this into
+`.pre-commit-config.yaml` in the main folder of your project, then run `pre-commit install` once:
+
+```yaml
+repos:
+  - repo: https://github.com/ultradevx/oopsdex
+    rev: v0.17.0   # the Oopsdex version to use. v0.16.0 and older have no hook
+    hooks:
+      - id: oopsdex-check
+        # args: [--exclude, "examples/**"]   # leave out files and folders
+```
+
+A commit stops when `oopsdex check` finds a possible problem. You don't need to install
+Oopsdex: pre-commit builds it the first time.
+
+- It checks the whole project, not only the files in your commit. So an old problem, or one in
+  a new file that you haven't added to Git, also stops the commit.
+- A password or key in a file that `.gitignore` leaves out doesn't stop it.
+- Your project needs code in a language that Oopsdex can check. If there is none, the commit
+  stops with a message.
+
+## In every pull request
+
+[The GitHub Action](github-actions.md#show-security-problems-in-every-pull-request) shows each
+possible problem at its line.

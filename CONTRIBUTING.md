@@ -8,7 +8,7 @@ check** and **adding a service**. Each is one small text file, and you don't nee
 A service is the smallest: a good first pull request.
 
 **Do you use Claude Code?** Install the
-[Oopsdex skills](README.md#skills-for-claude-code) and say "add this error to oopsdex"
+[Oopsdex skills](docs/ai-tools.md#skills-for-claude-code) and say "add this error to oopsdex"
 after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
@@ -296,6 +296,9 @@ in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
   you asked and what happened.
 - Improve docs, the dashboard design or error messages.
+- The [README](README.md) is short on purpose: what Oopsdex is, how to install it and how to
+  start. If a task says "the README mentions it", describe a new command or option on its page
+  in [`docs/`](docs), like [docs/commands.md](docs/commands.md).
 - Report a service that shows the wrong status.
 
 For bigger changes, please open an issue first so we can agree on the

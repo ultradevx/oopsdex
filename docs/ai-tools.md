@@ -1,0 +1,110 @@
+[← Back to the README](../README.md)
+
+# Oopsdex in your AI tools
+
+## In your AI tools (MCP)
+
+AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
+[Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
+looks up the tested fix instead of guessing. `oopsdex mcp` gives them five tools:
+
+| Tool | What it does |
+| --- | --- |
+| `explain_error` | Explains an error message, the output of a command, or a log file of the project |
+| `search_handbook` | Finds entries with a few words, like "laravel csrf" |
+| `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
+| `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
+| `redact` | Hides the passwords, keys, emails and public IP addresses of a log, before the AI shares it |
+
+All five only read, use no internet, and only read files in the folder of the project.
+Install Oopsdex first, then add it to your AI tool:
+
+**Claude Code**, in the folder of your project:
+
+```sh
+claude mcp add oopsdex -- oopsdex mcp
+```
+
+**Cursor**, in `.cursor/mcp.json` of your project:
+
+```json
+{ "mcpServers": { "oopsdex": { "command": "oopsdex", "args": ["mcp", "${workspaceFolder}"] } } }
+```
+
+**VS Code**, in `.vscode/mcp.json` of your project:
+
+```json
+{ "servers": { "oopsdex": { "type": "stdio", "command": "oopsdex", "args": ["mcp", "${workspaceFolder}"] } } }
+```
+
+**Codex:**
+
+```sh
+codex mcp add oopsdex -- oopsdex mcp
+```
+
+**Gemini CLI**, in the folder of your project. Gemini only uses it in folders that you trust:
+
+```sh
+gemini mcp add oopsdex oopsdex mcp
+```
+
+**Claude Desktop:** download [oopsdex.mcpb](https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex.mcpb)
+and open it. Claude Desktop installs it and asks for the folder of your project. You don't
+need to install Oopsdex for this. Or add it to `claude_desktop_config.json` yourself, with the
+folder:
+
+```json
+{ "mcpServers": { "oopsdex": { "command": "oopsdex", "args": ["mcp", "/path/to/your/project"] } } }
+```
+
+Oopsdex is also in the official [MCP Registry](https://registry.modelcontextprotocol.io), as
+`io.github.ultradevx/oopsdex`, so AI tools that search it can find it. On
+[Glama](https://glama.ai/mcp/servers/ultradevx/oopsdex), you can see its tools and try it in
+the browser before you install it:
+
+[![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
+
+**Online, without installing:** add this address as a connector, for example in the Claude app
+under Settings → Connectors → Add custom connector, or in ChatGPT:
+
+```
+https://oopsie.oopsdex.workers.dev/mcp
+```
+
+In Claude Code: `claude mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`.
+In Codex: `codex mcp add oopsdex --url https://oopsie.oopsdex.workers.dev/mcp`. In Gemini CLI:
+`gemini mcp add --transport http oopsdex https://oopsie.oopsdex.workers.dev/mcp`. The online version has
+`explain_error`, `search_handbook`, `get_entry` and `check_code`, which checks a piece of code that
+you give it. It can't read your files, so it has no `check_project`. What you send goes to our
+server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.ultradevx.dev/privacy/).
+
+If the AI tool can't find `oopsdex`, write its whole path in `command`, like
+`/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
+its AI model.
+
+## Skills for Claude Code
+
+If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
+
+```
+/plugin marketplace add ultradevx/oopsdex
+/plugin install oopsdex@oopsdex
+```
+
+| Skill | Its one job |
+| --- | --- |
+| [`explain-error`](../skills/explain-error/SKILL.md) | Finds the cause of an error and fixes it |
+| [`security-check`](../skills/security-check/SKILL.md) | Runs the security checks, decides which results are real, and fixes those |
+| [`add-error`](../skills/add-error/SKILL.md) | Turns an error you solved into a handbook entry |
+| [`add-security-check`](../skills/add-security-check/SKILL.md) | Writes a new security check and tests it |
+| [`fix-build`](../skills/fix-build/SKILL.md) | Runs a failing build, test or install, fixes each error, and runs it again until it passes |
+| [`check-changes`](../skills/check-changes/SKILL.md) | Checks only what you changed for security problems and passwords, before a commit or pull request |
+| [`explain-ci`](../skills/explain-ci/SKILL.md) | Finds out why a GitHub Actions run failed, from its log |
+| [`share-log`](../skills/share-log/SKILL.md) | Hides the secrets of a log before it goes into an issue, a pull request or a chat |
+
+Claude picks the right one when you ask, for example "why does this fail?". You can
+also start one yourself: `/oopsdex:security-check`. The skills include the handbook, so
+they work without installing Oopsdex. With [the MCP tools](#in-your-ai-tools-mcp) connected,
+they use those first. Unlike the `oopsdex` command, which reads
+your code on your computer, Claude Code sends the code and logs it reads to its AI model.

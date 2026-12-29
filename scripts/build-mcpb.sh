@@ -27,7 +27,7 @@ jq -n --arg version "${version#v}" '{
   author: { name: "The Oopsdex contributors", url: "https://github.com/ultradevx/oopsdex" },
   repository: { type: "git", url: "https://github.com/ultradevx/oopsdex" },
   homepage: "https://oopsdex.ultradevx.dev/",
-  documentation: "https://github.com/ultradevx/oopsdex#in-your-ai-tools-mcp",
+  documentation: "https://github.com/ultradevx/oopsdex/blob/main/docs/ai-tools.md",
   support: "https://github.com/ultradevx/oopsdex/issues",
   icon: "icon.png",
   license: "MIT",
