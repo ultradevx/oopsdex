@@ -183,7 +183,9 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
 - **It hides** passwords, keys and tokens (by their name, like `password=`, or by their shape,
   like `sk_live_...` or `AKIA...`), every cookie, the login in `Authorization:`, passwords in
   commands like `curl -u ana:...` or `--password ...`, private keys, email addresses, public
-  IP addresses and user names in paths. A secret that it found is also hidden where it comes
+  IP addresses, user names in paths, card numbers (`[card]`) and IBANs (`[iban]`). A card
+  number or IBAN is only hidden if its check digits are right, so order IDs and timestamps
+  stay. A secret that it found is also hidden where it comes
   again without a name. Short and common words like `root` are not: nobody could read the log
   then.
 - **The same address gets the same name,** like `[email-1]`, so you still see that the same
@@ -198,7 +200,7 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
   oopsdex redact app.log --keep ips,emails
   ```
 
-  Passwords, keys and tokens are always hidden.
+  Passwords, keys, tokens, card numbers and IBANs are always hidden.
 - **It never changes the log itself**, and it sends nothing anywhere. If something goes wrong,
   the file of `--output` stays as it was. Only you can read the new file. At the end, it says
   what it hid. Read the result before you share it: Oopsdex can miss secrets that it doesn't
