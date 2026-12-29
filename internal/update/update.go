@@ -80,9 +80,6 @@ func (p Program) Command(newest string) string {
 	if command, ok := p.managed(newest); ok {
 		return command
 	}
-	if winget.MatchString(folders) {
-		return "winget upgrade ultradevx.oopsdex"
-	}
 	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
 		// It works in PowerShell and in the old command prompt.
@@ -122,6 +119,8 @@ func (p Program) managed(newest string) (command string, ok bool) {
 		return "docker pull ghcr.io/ultradevx/oopsdex", true
 	case scoop.MatchString(folders):
 		return "scoop update oopsdex", true
+	case winget.MatchString(folders):
+		return "winget upgrade ultradevx.oopsdex", true
 	}
 	// These need the version in the name of the file. The package has to change, and not only the
 	// program in it.
