@@ -241,8 +241,19 @@ func TestShellsWithoutHook(t *testing.T) {
 				}
 			}()
 			t.Cleanup(func() {
-				cmd.Process.Signal(syscall.SIGHUP) // it also ends a shell inside of it
-				cmd.Wait()
+				ended := make(chan struct{})
+				go func() {
+					cmd.Wait()
+					close(ended)
+				}()
+				for waiting := true; waiting; {
+					cmd.Process.Signal(syscall.SIGHUP) // it also ends a shell inside of it
+					select {
+					case <-ended:
+						waiting = false
+					case <-time.After(200 * time.Millisecond): // Bash can miss the first one
+					}
+				}
 				keys.Close()
 			})
 			s.until("READY> ")

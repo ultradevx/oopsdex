@@ -89,7 +89,7 @@ func look(file string, tasks []string) (string, error) {
 	if h := aboutFormat(changes); h != "" {
 		hints = append(hints, h)
 	}
-	tested := slices.ContainsFunc(changes, change.isText)
+	tested := slices.ContainsFunc(changes, change.isText) && !slices.ContainsFunc(changes, change.isRules)
 	if tested {
 		mistakes, err := test(changes)
 		if err != nil {
@@ -105,6 +105,7 @@ func look(file string, tasks []string) (string, error) {
 // change is a file that the pull request adds, changes or deletes.
 type change struct {
 	name    string
+	added   bool
 	deleted bool
 	data    []byte
 }
@@ -113,6 +114,12 @@ type change struct {
 func (c change) isText() bool {
 	return strings.HasPrefix(c.name, "handbook/") && strings.HasSuffix(c.name, ".md") ||
 		strings.HasPrefix(c.name, "examples/security/")
+}
+
+// isRules says whether this changes our own code, which can allow something new, like another key in
+// the handbook. Then the code from main can't judge the files, and only the normal tests can.
+func (c change) isRules() bool {
+	return !c.added && strings.HasPrefix(c.name, "internal/") && strings.HasSuffix(c.name, ".go") && !strings.HasSuffix(c.name, "_test.go")
 }
 
 // merge returns our newest code together with the pull request, as a tree of Git. The branch can be
@@ -142,7 +149,7 @@ func changedFiles(tree string) ([]change, error) {
 		if len(about) != 5 || !filepath.IsLocal(name) {
 			return nil, fmt.Errorf("can't read the change %q", parts[i])
 		}
-		c := change{name: name, deleted: about[4] == "D"}
+		c := change{name: name, added: about[4] == "A", deleted: about[4] == "D"}
 		if !c.deleted {
 			if !strings.HasPrefix(about[1], "100") {
 				continue

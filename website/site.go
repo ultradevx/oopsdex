@@ -423,6 +423,7 @@ func (s *site) build() (map[string][]byte, error) {
 	}
 
 	files["sitemap.xml"] = sitemap(addresses)
+	files["robots.txt"] = []byte("User-agent: *\nAllow: /\n\nSitemap: " + s.URL + "sitemap.xml\n")
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
 	}

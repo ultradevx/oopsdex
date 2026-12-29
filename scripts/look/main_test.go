@@ -148,6 +148,14 @@ func TestLook(t *testing.T) {
 		t.Error("it ran code of the pull request")
 	}
 
+	got = pull("Closes #7", map[string]string{
+		"handbook/errors/shop/closed.md": strings.Replace(entry, "title:", "color: red\ntitle:", 1),
+		"internal/handbook/document.go":  "package handbook\n",
+	})
+	if !strings.Contains(got, "Nothing to change") {
+		t.Errorf("our code allows something new, and the tests of main don't know it:\n%s", got)
+	}
+
 	old := pull("Closes #7", map[string]string{"README.md": "Another text\n"})
 	if !strings.Contains(old, "Nothing to change") {
 		t.Errorf("only the README:\n%s", old)
