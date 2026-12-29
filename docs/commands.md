@@ -16,6 +16,7 @@ npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
 oopsdex explain --clipboard                  # or explain what you copied
+oopsdex explain                              # the last command that failed, with the hook for your shell
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
@@ -48,6 +49,7 @@ oopsdex show missing-app-key                 # one entry
 oopsdex show missing-app-key --open          # the same, and open its page in the browser
 
 oopsdex update                               # is there a newer version? (needs internet)
+oopsdex update --install                     # install it
 ```
 
 A big old project can have many possible problems on the first day. `--since main` shows only those on lines that are new or changed since your branch left `main`, also in files that you haven't committed. In CI, the branch and its history must be there: fetch with `fetch-depth: 0`. Changes inside of submodules are left out.
@@ -136,6 +138,39 @@ $ oopsdex explain storage/logs/laravel.log
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
   `explain` works offline. Your logs never leave your machine.
+
+### The last command that failed
+
+With a hook in your shell, `oopsdex explain` knows what the last failed command printed. You don't
+have to copy anything, or run the command again:
+
+```sh
+npm run build      # fails
+oopsdex explain    # explains it
+```
+
+Add one line to the start file of your shell, and open a new terminal:
+
+| Shell | File | Line |
+| --- | --- | --- |
+| Bash | `~/.bashrc`, on macOS `~/.bash_profile` | `eval "$(oopsdex hook bash)"` |
+| Zsh | `~/.zshrc` | `eval "$(oopsdex hook zsh)"` |
+| fish | `~/.config/fish/config.fish` | `oopsdex hook fish \| source` |
+
+`oopsdex` must be in the `PATH` before this line. Put the line near the top of the file, because
+the lines above it run twice.
+
+- **How it works:** the line starts your shell inside of Oopsdex, like the program `script` does.
+  Commands still write to a real terminal, so colors and programs like `vim` work as before.
+- **What it keeps:** the end of the output of the last command that failed, at most 256 KB. Each
+  terminal has its own. It is a private file in the folder for temporary files, which only you
+  can read. It is deleted after an hour, and when you close the terminal. Nothing is sent
+  anywhere.
+- **Where it doesn't work:** on Windows, except in WSL. In the terminal of VS Code it does nothing,
+  because it would switch off what VS Code adds there. Select the error instead, and choose
+  **Oopsdex: Explain this error**. Bash 4.3 and older need a free `DEBUG` trap.
+- **To switch it off,** delete the line and open a new terminal. For one shell only, start it
+  with `OOPSDEX_HOOK_OFF=1 zsh`.
 
 ## Everything at once
 

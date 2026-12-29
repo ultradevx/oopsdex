@@ -39,6 +39,34 @@ func Committed(root, name string) bool {
 	return err == nil && len(out) == 0
 }
 
+// Tracked returns which of the files are in Git. A file can be there although .gitignore has its
+// name: somebody added it by force, or before the line was there. Without Git, there are none.
+// The names are relative to the project and use "/".
+func Tracked(root string, names []string) map[string]bool {
+	tracked := map[string]bool{}
+	folder, err := filepath.Abs(root)
+	if err != nil || len(names) == 0 {
+		return tracked
+	}
+	ctx, stop := context.WithTimeout(context.Background(), gitTime)
+	defer stop()
+	compare, err := newComparison(ctx, folder)
+	if err != nil {
+		return tracked
+	}
+	defer compare.close()
+	for some := range slices.Chunk(names, 200) { // a command can't have any length
+		out, err := compare.git(append([]string{"ls-files", "-z", "--"}, some...)...)
+		if err != nil {
+			return tracked
+		}
+		for _, name := range strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00") {
+			tracked[name] = true
+		}
+	}
+	return tracked
+}
+
 // comparison compares the files of a folder with what Git has.
 //
 // The settings in the .git folder can name programs that Git starts, for example as

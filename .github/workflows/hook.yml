@@ -1,0 +1,32 @@
+name: Shell hook
+
+# Types commands into real shells with "oopsdex hook". The other tests already use Bash, and on
+# macOS also Zsh. Here are all three, each in the version of Ubuntu.
+on:
+  push:
+    branches: [main]
+    paths: &paths ["internal/hook/**", internal/cli/hook.go, .github/workflows/hook.yml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hook-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update && sudo apt-get install -y zsh fish
+      - run: go test ./internal/hook -run '^TestShells$' -v | tee out
+      - name: No shell was left out
+        run: |
+          [ "$(grep -c "^    --- PASS" out)" = 4 ]

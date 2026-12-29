@@ -65,8 +65,9 @@ type Server struct {
 	// Check returns the problems in a text. file is the path of the file, and folders are the
 	// open folders of the editor, both with "/".
 	Check func(file string, folders []string, text []byte) []Problem
-	// Actions returns what can solve the problems in a line (from 0).
-	Actions func(file string, folders []string, text []byte, line int) []Action
+	// Actions returns what can solve the problems from the line first to the line last (from 0).
+	// Somebody can select a whole file, so it gets all lines at once.
+	Actions func(file string, folders []string, text []byte, first, last int) []Action
 	Wait    time.Duration // after a change
 }
 
@@ -438,25 +439,24 @@ func (e *session) codeActions(params json.RawMessage) (any, error) {
 		return list, nil
 	}
 	lines := strings.Split(doc.text, "\n")
-	for line := max(0, p.Range.Start.Line); line <= min(p.Range.End.Line, len(lines)-1); line++ {
-		if line > p.Range.Start.Line && line == p.Range.End.Line && p.Range.End.Character == 0 {
-			break // the selection ends before this line
+	first, last := max(0, p.Range.Start.Line), min(p.Range.End.Line, len(lines)-1)
+	if last > first && last == p.Range.End.Line && p.Range.End.Character == 0 {
+		last-- // the selection ends before this line
+	}
+	for _, a := range e.Actions(doc.file, e.folders, []byte(doc.text), first, last) {
+		edits := []map[string]any{{"range": inLine(lines, a.Edit.Line, a.Edit.Start, a.Edit.End), "newText": a.Edit.Text}}
+		edit := map[string]any{"changes": map[string]any{p.TextDocument.URI: edits}}
+		if e.versions {
+			edit = map[string]any{"documentChanges": []map[string]any{{
+				"textDocument": map[string]any{"uri": p.TextDocument.URI, "version": doc.version}, "edits": edits,
+			}}}
 		}
-		for _, a := range e.Actions(doc.file, e.folders, []byte(doc.text), line) {
-			edits := []map[string]any{{"range": inLine(lines, a.Edit.Line, a.Edit.Start, a.Edit.End), "newText": a.Edit.Text}}
-			edit := map[string]any{"changes": map[string]any{p.TextDocument.URI: edits}}
-			if e.versions {
-				edit = map[string]any{"documentChanges": []map[string]any{{
-					"textDocument": map[string]any{"uri": p.TextDocument.URI, "version": doc.version}, "edits": edits,
-				}}}
-			}
-			action := map[string]any{"title": a.Title, "kind": "quickfix", "edit": edit,
-				"diagnostics": []diagnostic{e.diagnostic(a.Problem, lines)}}
-			if a.Preferred {
-				action["isPreferred"] = true
-			}
-			list = append(list, action)
+		action := map[string]any{"title": a.Title, "kind": "quickfix", "edit": edit,
+			"diagnostics": []diagnostic{e.diagnostic(a.Problem, lines)}}
+		if a.Preferred {
+			action["isPreferred"] = true
 		}
+		list = append(list, action)
 	}
 	return list, nil
 }

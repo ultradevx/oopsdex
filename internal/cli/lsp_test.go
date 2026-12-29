@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,7 +108,7 @@ func TestLSPActions(t *testing.T) {
 				text = "<?php\n" + unsafe + "\n\n"
 			}
 			total++
-			for _, a := range l.actions("/app/"+name, []string{"/app"}, []byte(text), 1) {
+			for _, a := range l.actions("/app/"+name, []string{"/app"}, []byte(text), 1, 1) {
 				left := check.Text(name, []byte(apply(text, a.Edit)), checks)
 				for _, m := range left {
 					if m.Check.ID == a.Problem.ID {
@@ -123,5 +124,24 @@ func TestLSPActions(t *testing.T) {
 	t.Logf("%d of %d examples can get the comment", offered, total)
 	if offered*10 < total*8 {
 		t.Errorf("only %d of %d examples can get the comment", offered, total)
+	}
+}
+
+// TestLSPActionsOfManyLines: somebody selects several lines, or the whole file.
+func TestLSPActionsOfManyLines(t *testing.T) {
+	const bad = "db.query(\"SELECT * FROM users WHERE id=\" + req.query.id);\n"
+	l := language{checks: handbookChecks(t)}
+	text := []byte(bad + "ok();\n" + bad + bad)
+	for _, tt := range []struct {
+		first, last int
+		want        []int
+	}{{0, 0, []int{0}}, {1, 1, nil}, {1, 2, []int{2}}, {0, 3, []int{0, 2, 3}}, {3, 1, nil}} {
+		var got []int
+		for _, a := range l.actions("/app/a.js", []string{"/app"}, text, tt.first, tt.last) {
+			got = append(got, a.Edit.Line)
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("lines %d to %d: got changes in %v, want %v", tt.first, tt.last, got, tt.want)
+		}
 	}
 }

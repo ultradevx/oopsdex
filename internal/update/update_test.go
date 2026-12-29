@@ -70,6 +70,10 @@ func TestCommand(t *testing.T) {
 			"scoop update oopsdex"},
 		{"a folder that only looks like Scoop", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\apps\oopsdex\oopsdex.exe`},
 			`curl.exe -fL -o "C:\apps\oopsdex\oopsdex.exe" ` + latest + "oopsdex_windows_amd64.exe"},
+		{"winget", Program{Release: true, System: "windows", Processor: "amd64", Path: `C:\Users\Ana\AppData\Local\Microsoft\WinGet\Packages\ultradevx.oopsdex_Microsoft.Winget.Source_8wekyb3d8bbwe\oopsdex.exe`},
+			"winget upgrade ultradevx.oopsdex"},
+		{"the link of winget", Program{Release: true, System: "windows", Processor: "arm64", Path: `C:\Program Files\WinGet\Links\oopsdex.exe`},
+			"winget upgrade ultradevx.oopsdex"},
 		{"strange folder", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/it's mine/oopsdex"},
 			`tmp=$(mktemp) && curl -fL -o "$tmp" ` + latest + `oopsdex_linux_amd64 && sudo install "$tmp" '/home/ana/it'\''s mine/oopsdex' && rm "$tmp"`},
 	} {

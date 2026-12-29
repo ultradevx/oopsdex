@@ -43,11 +43,11 @@ func open(t *testing.T) *editor {
 			e.checks++
 			return find(file, folders, text)
 		},
-		Actions: func(file string, folders []string, text []byte, line int) []Action {
+		Actions: func(file string, folders []string, text []byte, first, last int) []Action {
 			var list []Action
 			for _, p := range find(file, folders, text) {
-				if p.Line == line {
-					list = append(list, Action{Title: "Make it good", Problem: p, Edit: Edit{line, p.Start, p.End, "good"}, Preferred: true})
+				if p.Line >= first && p.Line <= last {
+					list = append(list, Action{Title: "Make it good", Problem: p, Edit: Edit{p.Line, p.Start, p.End, "good"}, Preferred: true})
 				}
 			}
 			return list

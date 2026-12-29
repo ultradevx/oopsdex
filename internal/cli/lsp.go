@@ -101,24 +101,37 @@ func toProblem(m check.Mark) lsp.Problem {
 	}
 }
 
-func (l language) actions(file string, folders []string, text []byte, line int) []lsp.Action {
-	var actions []lsp.Action
+func (l language) actions(file string, folders []string, text []byte, first, last int) []lsp.Action {
 	name, marks := l.marks(file, folders, text)
-	insert, can := project.AddIgnore(name, text, line+1)
-	var ignore []lsp.Action
-	for _, m := range marks {
-		if m.Line != line+1 {
-			continue
+	var actions []lsp.Action
+	for len(marks) > 0 {
+		line := marks[0].Line
+		n := 1 // the problems of one line are next to each other
+		for n < len(marks) && marks[n].Line == line {
+			n++
 		}
-		problem := toProblem(m)
+		if line > first && line <= last+1 {
+			actions = append(actions, inOneLine(name, text, marks[:n])...)
+		}
+		marks = marks[n:]
+	}
+	return actions
+}
+
+// inOneLine returns what can solve the problems of one line.
+func inOneLine(name string, text []byte, marks []check.Mark) []lsp.Action {
+	line := marks[0].Line - 1
+	var actions []lsp.Action
+	for _, m := range marks {
 		if m.Fix != nil {
-			actions = append(actions, lsp.Action{Title: m.Fix.Title, Problem: problem, Preferred: true,
+			actions = append(actions, lsp.Action{Title: m.Fix.Title, Problem: toProblem(m), Preferred: true,
 				Edit: lsp.Edit{Line: line, End: len(m.Fix.Old), Text: m.Fix.New}})
 		}
-		if can && len(ignore) == 0 { // one comment is for all problems of the line
-			ignore = append(ignore, lsp.Action{Title: "This is fine: add oopsdex:ignore", Problem: problem,
-				Edit: lsp.Edit{Line: insert.Line - 1, Start: insert.Column, End: insert.Column, Text: insert.Text}})
-		}
 	}
-	return append(actions, ignore...)
+	// One comment is for all problems of the line.
+	if insert, ok := project.AddIgnore(name, text, line+1); ok {
+		actions = append(actions, lsp.Action{Title: "This is fine: add oopsdex:ignore", Problem: toProblem(marks[0]),
+			Edit: lsp.Edit{Line: insert.Line - 1, Start: insert.Column, End: insert.Column, Text: insert.Text}})
+	}
+	return actions
 }

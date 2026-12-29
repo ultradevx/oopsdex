@@ -14,7 +14,7 @@ try=false
 if [ "${1:-}" = try ]; then try=true; fi
 
 # The name of Oopsie with the logo, because GitHub doesn't show the picture of the bot on a phone.
-name=$(< "$(dirname "$0")/look/name.md")
+name=$(< "$(dirname "$0")/oopsie/name.md")
 say() { gh api "repos/$REPO/issues/$1/comments" -f body="$name"$'\n\n'"$2" --silent; }
 
 busy=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" -q '.[].user.login')

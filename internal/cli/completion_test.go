@@ -95,6 +95,16 @@ func TestCompletionScripts(t *testing.T) {
 			t.Errorf("the error doesn't name %s: %s", shell, errOut)
 		}
 	}
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		if code, out, _ := oopsdex("", "hook", shell); code != exitOK || !strings.Contains(out, "oopsdex hook --start") {
+			t.Errorf("hook %s: exit code %d, %q", shell, code, out)
+		}
+	}
+	for _, args := range [][]string{{"hook"}, {"hook", "cmd"}, {"hook", "--ready"}} { // no terminal here
+		if code, _, errOut := oopsdex("", args...); code != exitFailure || errOut == "" {
+			t.Errorf("%v: exit code %d, %q", args, code, errOut)
+		}
+	}
 	if code, _, errOut := oopsdex("", "completion", "cmd"); code != exitFailure || !strings.Contains(errOut, `"cmd"`) {
 		t.Errorf("unknown shell: exit code %d, error %q", code, errOut)
 	}
