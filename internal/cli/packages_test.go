@@ -19,8 +19,19 @@ import (
 // problem of lodash, and that evil is made to attack people.
 func checkPackages(t *testing.T, files map[string]string, args ...string) (code int, stdout, stderr string, asked int) {
 	t.Helper()
+	sources := fakeOSV(t, &asked)
+	dir := projectWith(t, files)
+	var out, errOut bytes.Buffer
+	app := App{Advisories: sources, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}
+	code = app.Run(append([]string{"packages", dir}, args...))
+	return code, out.String(), errOut.String(), asked
+}
+
+// fakeOSV starts a server that answers like OSV.dev, and counts the questions.
+func fakeOSV(t *testing.T, asked *int) packages.Sources {
+	t.Helper()
 	osv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked++
+		*asked++
 		body, _ := io.ReadAll(r.Body)
 		if r.URL.Path == "/v1/querybatch" {
 			var question struct{ Queries []json.RawMessage }
@@ -43,7 +54,13 @@ func checkPackages(t *testing.T, files map[string]string, args ...string) (code 
 		fmt.Fprint(w, `{"vulns": [{"id": "GHSA-1", "summary": "Command \u001b[31mInjection <b>", "database_specific": {"severity": "HIGH"},
 			"affected": [{"package": {"name": "lodash", "ecosystem": "npm"}, "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "4.17.21"}]}]}]}]}`)
 	}))
-	defer osv.Close()
+	t.Cleanup(osv.Close)
+	return packages.Sources{OSV: osv.URL, Packagist: osv.URL}
+}
+
+// projectWith makes a folder with these files.
+func projectWith(t *testing.T, files map[string]string) string {
+	t.Helper()
 	// The settings of the person who runs the tests must not matter.
 	for _, name := range []string{"HOME", "USERPROFILE", "NPM_CONFIG_USERCONFIG"} {
 		t.Setenv(name, t.TempDir())
@@ -57,10 +74,7 @@ func checkPackages(t *testing.T, files map[string]string, args ...string) (code 
 			t.Fatal(err)
 		}
 	}
-	var out, errOut bytes.Buffer
-	app := App{Advisories: packages.Sources{OSV: osv.URL, Packagist: osv.URL}, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}
-	code = app.Run(append([]string{"packages", dir}, args...))
-	return code, out.String(), errOut.String(), asked
+	return dir
 }
 
 func npmLock(packages ...string) string {

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/ultradevx/oopsdex/internal/packages"
 )
 
 // repo is the main folder of Oopsdex. The tests below change the current folder.
@@ -16,12 +18,18 @@ var repo, _ = filepath.Abs("../..")
 // callTool runs "oopsdex mcp" in folder, like an AI tool does, and calls one tool.
 func callTool(t *testing.T, folder, tool string, arguments any) (text string, structured map[string]any, isError bool) {
 	t.Helper()
+	return callToolWith(t, packages.Sources{}, folder, tool, arguments)
+}
+
+// callToolWith also says where check_packages asks.
+func callToolWith(t *testing.T, sources packages.Sources, folder, tool string, arguments any) (text string, structured map[string]any, isError bool) {
+	t.Helper()
 	t.Chdir(folder)
 	args, _ := json.Marshal(arguments)
 	in := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}` + "\n" +
 		fmt.Sprintf(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":%q,"arguments":%s}}`, tool, args) + "\n"
 	var out, errOut bytes.Buffer
-	app := App{Handbook: os.DirFS(repo), Stdin: strings.NewReader(in), Stdout: &out, Stderr: &errOut}
+	app := App{Handbook: os.DirFS(repo), Advisories: sources, Stdin: strings.NewReader(in), Stdout: &out, Stderr: &errOut}
 	if code := app.Run([]string{"mcp"}); code != exitOK {
 		t.Fatalf("exit code %d: %s", code, errOut.String())
 	}
@@ -122,6 +130,49 @@ func TestMCPCheck(t *testing.T) {
 	empty := t.TempDir()
 	if text, _, failed := callTool(t, empty, "check_project", map[string]any{}); !failed || !strings.Contains(text, "no code") {
 		t.Errorf("an empty folder must not look like secure code: %s", text)
+	}
+}
+
+func TestMCPPackages(t *testing.T) {
+	asked := 0
+	sources := fakeOSV(t, &asked)
+	dir := projectWith(t, map[string]string{"package-lock.json": npmLock("lodash 4.17.15", "fine 1.0.0")})
+	text, data, failed := callToolWith(t, sources, dir, "check_packages", map[string]any{})
+	problems, _ := data["problems"].([]any)
+	if failed || len(problems) != 1 || data["packages"] != float64(2) || !strings.Contains(text, "npm update lodash") {
+		t.Fatalf("check_packages didn't find the problem of lodash:\n%s\n%v", text, data)
+	}
+	if p := problems[0].(map[string]any); p["package"] != "lodash" || p["update_to"] != "4.17.21" || p["severity"] != "high" || p["link"] == nil {
+		t.Errorf("a problem needs the package, the fixed version, the severity and the link: %v", p)
+	}
+	if unread, ok := data["unread"].([]any); !ok || len(unread) != 0 {
+		t.Errorf("unread must be an empty list, not %v", data["unread"])
+	}
+	if strings.Contains(text, "--json") {
+		t.Errorf("an AI tool has no --json:\n%s", text)
+	}
+
+	fine := projectWith(t, map[string]string{"package-lock.json": npmLock("fine 1.0.0")})
+	text, data, failed = callToolWith(t, sources, fine, "check_packages", map[string]any{})
+	if problems, _ := data["problems"].([]any); failed || len(problems) != 0 || !strings.Contains(text, "doesn't prove") {
+		t.Errorf("no problems:\n%s\n%v", text, data)
+	}
+
+	// Nothing to check must not look like safe packages, and must not ask anybody.
+	before := asked
+	if text, _, failed := callToolWith(t, sources, t.TempDir(), "check_packages", map[string]any{}); !failed || !strings.Contains(text, "nothing was checked") {
+		t.Errorf("a folder without lists: %s", text)
+	}
+	if text, _, failed := callToolWith(t, sources, dir, "check_packages", map[string]any{"path": "../"}); !failed || !strings.Contains(text, "only reads files in") {
+		t.Errorf("a folder outside the project: %s", text)
+	}
+	if asked != before {
+		t.Error("it asked OSV.dev although there was nothing to check")
+	}
+
+	// Without internet it says so.
+	if text, _, failed := callToolWith(t, packages.Sources{OSV: "http://127.0.0.1:1", Packagist: "http://127.0.0.1:1"}, dir, "check_packages", map[string]any{}); !failed || !strings.Contains(text, "weren't checked") {
+		t.Errorf("without internet: %s", text)
 	}
 }
 

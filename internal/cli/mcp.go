@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/mcp"
+	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/project"
 	"github.com/ultradevx/oopsdex/internal/redact"
 )
@@ -28,11 +30,13 @@ const mcpInstructions = `Oopsdex is a handbook of errors and security problems, 
 - When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Its fixes are tested.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
 - Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
+- Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.
 - Before you put a log or the output of a command into an issue, a pull request, a chat or a message for others, call redact. It hides passwords, keys, tokens, email addresses and public IP addresses, and keeps the errors.`
 
 // runMCP lets AI tools use the handbook through the Model Context Protocol. It only reads, and
-// only files in the folder of the project: the one it gets, or the one where it starts.
-func runMCP(args []string, version string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+// only files in the folder of the project: the one it gets, or the one where it starts. Only
+// check_packages uses the internet.
+func runMCP(args []string, version string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	root, err := projectFolder("mcp", args)
 	if err != nil {
 		return 0, err
@@ -54,16 +58,17 @@ func runMCP(args []string, version string, entries []handbook.Entry, checks []ha
 	if f, ok := stdin.(*os.File); ok && isTerminal(f) {
 		fmt.Fprintln(stderr, "This is for AI tools like Claude Code, Codex, Cursor or VS Code. Add it to their settings, the README says how. Ctrl+C ends it.")
 	}
-	t := mcpTools{root: root, entries: entries, checks: checks, services: services}
+	t := mcpTools{root: root, entries: entries, checks: checks, services: services, advisories: advisories}
 	server := mcp.Server{Name: "oopsdex", Version: version, Instructions: mcpInstructions, Tools: t.list()}
 	return exitOK, server.Serve(stdin, stdout)
 }
 
 type mcpTools struct {
-	root     string // the tools only read files in this folder
-	entries  []handbook.Entry
-	checks   []handbook.Check
-	services []handbook.Service
+	root       string // the tools only read files in this folder
+	entries    []handbook.Entry
+	checks     []handbook.Check
+	services   []handbook.Service
+	advisories packages.Sources // where check_packages asks
 }
 
 func (t mcpTools) list() []mcp.Tool {
@@ -139,6 +144,20 @@ func (t mcpTools) list() []mcp.Tool {
 			}),
 			ReadOnly: true,
 			Call:     t.check,
+		},
+		{
+			Name:  "check_packages",
+			Title: "Check packages for known security problems",
+			Description: "Finds known security problems in the packages that the project has installed. It reads the lists of the project, like package-lock.json, composer.lock, requirements.txt, go.mod or Cargo.lock. " +
+				"Returns each package with its problems, the version without them, and how to update it. Use it before a release, after packages were added or updated, or when the user asks whether the dependencies are safe. " +
+				"It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and the names of PHP packages to Packagist, and nothing else. Packages from a private registry are left out and not sent. Say that to the user before the first call. " +
+				"Nothing found doesn't prove that the packages are secure: the lists only have the problems that somebody reported.",
+			Input: schema(map[string]any{
+				"path": text("A folder in the project, relative to its folder. Leave it out for the whole project."),
+			}),
+			ReadOnly:  true,
+			OpenWorld: true,
+			Call:      t.packages,
 		},
 	}
 }
@@ -451,5 +470,40 @@ func (t mcpTools) check(data json.RawMessage) mcp.Result {
 	}
 	return mcp.Result{Text: strings.TrimSpace(out.String()), Structured: map[string]any{
 		"files": report.Files, "problems": problems,
+	}}
+}
+
+func (t mcpTools) packages(data json.RawMessage) mcp.Result {
+	var a struct{ Path string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	folder, err := t.inside(a.Path)
+	if err != nil {
+		return mcp.Failed("%v.", err)
+	}
+	if info, err := os.Stat(folder); err == nil && !info.IsDir() {
+		return mcp.Failed("%s is a file. Give a folder, or leave path out for the whole project.", a.Path)
+	}
+	list, err := packages.Read(folder)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if err := notChecked(list, cmp.Or(a.Path, ".")); err != nil {
+		return mcp.Failed("Oopsdex %v.", err)
+	}
+	results, err := packages.Ask(t.advisories, list.Packages)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+	var out bytes.Buffer
+	printPackageList(&out, list)
+	printPackages(&out, list, results, "the structured result has all")
+	if len(list.Unread) > 0 { // a problem could be in there
+		fmt.Fprintf(&out, "\nOopsdex %v. It wasn't checked.\n", unreadLists(list))
+	}
+	return mcp.Result{Text: strings.TrimSpace(out.String()), Structured: map[string]any{
+		"packages": len(list.Packages), "files": append([]string{}, list.Files...), // [] and not null
+		"unread": append([]string{}, list.Unread...), "problems": packageProblems(results),
 	}}
 }

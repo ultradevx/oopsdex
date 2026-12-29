@@ -6,7 +6,7 @@
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
-looks up the tested fix instead of guessing. `oopsdex mcp` gives them five tools:
+looks up the tested fix instead of guessing. `oopsdex mcp` gives them six tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -14,9 +14,12 @@ looks up the tested fix instead of guessing. `oopsdex mcp` gives them five tools
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
+| `check_packages` | Finds known security problems in the installed packages, with the fixed version and how to update, like `oopsdex packages` |
 | `redact` | Hides the passwords, keys, emails and public IP addresses of a log, before the AI shares it |
 
-All five only read, use no internet, and only read files in the folder of the project.
+All six only read, and only read files in the folder of the project. Five use no internet.
+`check_packages` does: it sends the names and versions of your public packages to
+[OSV.dev](https://osv.dev), and for PHP to Packagist, and nothing else.
 Install Oopsdex first, then add it to your AI tool:
 
 **Claude Code**, in the folder of your project:

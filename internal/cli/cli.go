@@ -243,7 +243,7 @@ func (a App) Run(args []string) int {
 		case "show":
 			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
 		case "mcp":
-			code, err = runMCP(args, a.Program.Version, entries, checks, services, stdin, stdout, stderr)
+			code, err = runMCP(args, a.Program.Version, entries, checks, services, a.Advisories, stdin, stdout, stderr)
 		case "__complete":
 			var ids []string
 			for _, e := range entries {
@@ -587,23 +587,9 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 	if len(list.Files) > 0 {
 		printPackageList(about, list)
 	}
-	unread := func() error { return fmt.Errorf("couldn't read %s", someFiles(list.Unread)) }
-	// Not "nothing found": in CI, a wrong folder must not look like success.
-	switch {
-	case len(list.Packages) > 0:
-	case len(list.Unread) > 0:
-		return 0, fmt.Errorf("%w. Nothing was checked", unread())
-	case len(list.Files) == 0:
-		where := "this folder"
-		if folder != "." {
-			where = folder
-		}
-		return 0, fmt.Errorf("found no list of packages in %s, so nothing was checked. Oopsdex reads %s. "+
-			"If yours is missing, install the packages first: that writes it", where, packages.Formats)
-	case list.Unclear > 0:
-		return 0, errors.New(`nothing was checked, because the lists have no exact versions, like flask==3.1.0. "pip freeze" shows them`)
-	default:
-		return 0, errors.New("nothing was checked, because there is no public package in the lists")
+	unread := func() error { return unreadLists(list) }
+	if err := notChecked(list, folder); err != nil {
+		return 0, err
 	}
 	results, err := packages.Ask(advisories, list.Packages)
 	if err != nil {
@@ -612,7 +598,7 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 	if asJSON {
 		err = printPackagesJSON(stdout, results)
 	} else {
-		printPackages(stdout, list, results)
+		printPackages(stdout, list, results, "--json shows all")
 	}
 	switch {
 	case err != nil:
@@ -626,6 +612,31 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 		return 0, fmt.Errorf("%w. It wasn't checked", unread())
 	}
 	return exitOK, nil
+}
+
+func unreadLists(list packages.List) error {
+	return fmt.Errorf("couldn't read %s", someFiles(list.Unread))
+}
+
+// notChecked says why there is nothing to ask about, or returns nil. It is never "nothing
+// found": in CI, a wrong folder must not look like success.
+func notChecked(list packages.List, folder string) error {
+	switch {
+	case len(list.Packages) > 0:
+		return nil
+	case len(list.Unread) > 0:
+		return fmt.Errorf("%w. Nothing was checked", unreadLists(list))
+	case len(list.Files) == 0:
+		where := "this folder"
+		if folder != "." {
+			where = folder
+		}
+		return fmt.Errorf("found no list of packages in %s, so nothing was checked. Oopsdex reads %s. "+
+			"If yours is missing, install the packages first: that writes it", where, packages.Formats)
+	case list.Unclear > 0:
+		return errors.New(`nothing was checked, because the lists have no exact versions, like flask==3.1.0. "pip freeze" shows them`)
+	}
+	return errors.New("nothing was checked, because there is no public package in the lists")
 }
 
 func runWatch(args []string, services []handbook.Service, stdin io.Reader, stdout, stderr io.Writer) (int, error) {

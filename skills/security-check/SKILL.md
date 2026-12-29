@@ -24,7 +24,8 @@ Then look for old versions of languages and databases: `oopsdex check --json --o
 adds them with an `id` like `versions/php`. It only downloads our list of news and sends
 nothing. An older Oopsdex says "unknown option": then leave it out.
 
-Then look for packages with known problems: `oopsdex packages --json <folder>`. It sends the
+Then look for packages with known problems: the MCP tool `check_packages`, or
+`oopsdex packages --json <folder>`. It sends the
 names and versions of the packages to OSV.dev, and for PHP to Packagist. So tell the user
 first, and leave it out if they don't want that. If it doesn't work, use the tool of the
 project, like `npm audit` or `composer audit`.

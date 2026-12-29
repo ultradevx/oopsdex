@@ -51,16 +51,18 @@ func someFiles(files []string) string {
 	return text
 }
 
-func printPackages(w io.Writer, l packages.List, results []packages.Result) {
+// printPackages shows the packages with problems. all says where the ones are that don't
+// fit, like "--json shows all".
+func printPackages(w io.Writer, l packages.List, results []packages.Result, all string) {
 	problems := 0
 	for i, r := range results {
 		problems += len(r.Problems)
 		if i < maxPackages {
-			printPackage(w, r)
+			printPackage(w, r, all)
 		}
 	}
 	if more := len(results) - maxPackages; more > 0 {
-		fmt.Fprintf(w, "… and %s (--json shows all)\n\n", plural(more, "more package"))
+		fmt.Fprintf(w, "… and %s (%s)\n\n", plural(more, "more package"), all)
 	}
 	if len(results) == 0 {
 		fmt.Fprintf(w, "No known security problems in %s. That doesn't prove they are secure:\n", plural(len(l.Packages), "package"))
@@ -75,12 +77,12 @@ func printPackages(w io.Writer, l packages.List, results []packages.Result) {
 	fmt.Fprintln(w, "  Change that first.")
 }
 
-func printPackage(w io.Writer, r packages.Result) {
+func printPackage(w io.Writer, r packages.Result, all string) {
 	fmt.Fprintf(w, "⚠️  %s %s: %s\n", printable(r.Name), printable(r.Version), plural(len(r.Problems), "known security problem"))
 	fmt.Fprintf(w, "   %s\n\n", someFiles(r.Files))
 	for i, p := range r.Problems {
 		if i == maxProblems {
-			fmt.Fprintf(w, "     … and %d more (--json shows all)\n", len(r.Problems)-i)
+			fmt.Fprintf(w, "     … and %d more (%s)\n", len(r.Problems)-i, all)
 			break
 		}
 		fmt.Fprintf(w, "     %-8s  %s\n               %s\n", p.Severity, shorten(printable(p.Title), maxTitle), printable(p.Link))
@@ -132,6 +134,14 @@ type jsonPackageProblem struct {
 }
 
 func printPackagesJSON(w io.Writer, results []packages.Result) error {
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(packageProblems(results))
+}
+
+// packageProblems lists every problem with its package, as --json and the AI tools get it.
+func packageProblems(results []packages.Result) []jsonPackageProblem {
 	list := []jsonPackageProblem{} // so that nothing found prints [], not null
 	for _, r := range results {
 		if r.Above != "" {
@@ -145,8 +155,5 @@ func printPackagesJSON(w io.Writer, results []packages.Result) error {
 			})
 		}
 	}
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(list)
+	return list
 }
