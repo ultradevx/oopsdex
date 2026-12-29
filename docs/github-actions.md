@@ -46,7 +46,64 @@ jobs:
 It downloads the newest version of Oopsdex, and your code stays on the computer of GitHub that
 runs the job. GitHub shows at most 10 problems at their line. The summary of the run has all.
 
+**One comment with everything:** many people never open the run. With `comment: true`, the action
+also writes one comment on the pull request, and changes it on each push. When everything is fine
+again, it says so. For that, the job needs one more permission:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ultradevx/oopsdex@main
+        with:
+          comment: true
+```
+
+In a pull request from a fork, GitHub doesn't let the job write. Then the action leaves out the
+comment, and does the rest as usual.
+
 [Security checks](security-checks.md) explains what it finds, and how to leave out files.
+
+## Show the problems in GitHub's security tab
+
+GitHub can keep the problems under **Security > Code scanning**, next to those of other tools.
+It remembers which ones are new, and closes them when they are fixed. Save this as
+`.github/workflows/oopsdex.yml`:
+
+```yaml
+name: Oopsdex
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Oopsdex
+        run: |
+          curl -fsSL -o oopsdex https://github.com/ultradevx/oopsdex/releases/latest/download/oopsdex_linux_amd64
+          sudo install oopsdex /usr/local/bin/ && rm oopsdex
+      - name: Check the project
+        # 1 means that it found something. Then the next step must still run.
+        run: oopsdex check --sarif > "$RUNNER_TEMP/oopsdex.sarif" || [ $? -eq 1 ]
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/oopsdex.sarif
+          category: oopsdex
+```
+
+Code scanning is free for public repositories. Private ones need GitHub Code Security. In a pull
+request from a fork, GitHub doesn't let the workflow upload the result.
 
 ## The report of your project
 

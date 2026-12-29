@@ -51,7 +51,8 @@ that is in your `PATH`. On macOS and Linux, also run `chmod +x oopsdex`. The
 files aren't signed yet, so Windows or macOS may warn you the first time. ARM
 versions and checksums are on the
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest).
-[Check a download](docs/check-a-download.md) shows how to see that a file really comes from here.
+[Check a download](docs/check-a-download.md) shows how to see that a file really comes from here,
+and how to build exactly the same file from the code.
 
 **Or install it with [Scoop](https://scoop.sh)** on Windows:
 
@@ -90,7 +91,9 @@ Everything also works as a command:
 oopsdex explain storage/logs/laravel.log     # the errors in a log, with their causes and fixes
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
+oopsdex watch --docker shop-app-1            # the errors of a container, as they happen
 oopsdex check                                # possible security problems in this folder
+oopsdex check --since main                   # only on the lines that you changed
 oopsdex packages                             # known security problems in installed packages
 oopsdex doctor                               # everything at once, one line for each part
 ```
@@ -106,9 +109,10 @@ oopsdex doctor                               # everything at once, one line for 
 | <a id="packages-with-known-problems"></a>**[Check your packages](docs/packages-and-addresses.md#packages-with-known-problems)** | Shows which ones have known security problems, and the command to update them. [The news](https://oopsdex.ultradevx.dev/news/) has new ones every hour |
 | <a id="who-does-your-app-talk-to"></a>**[See who your app talks to](docs/packages-and-addresses.md#who-does-your-app-talk-to)** | Every outside address in your code, and the ones it contacts while it runs |
 | <a id="everything-at-once"></a>**[Look at the whole project](docs/commands.md#everything-at-once)** | `oopsdex doctor` gives one line for the code, logs, packages, versions and services |
-| <a id="share-a-log-without-its-secrets"></a>**[Share a log safely](docs/commands.md#share-a-log-without-its-secrets)** | Hides passwords, keys, emails and IP addresses first |
+| <a id="share-a-log-without-its-secrets"></a>**[Share a log safely](docs/commands.md#share-a-log-without-its-secrets)** | Hides passwords, keys, emails, IP addresses, card numbers and IBANs first |
 | <a id="dashboard"></a>**[Dashboard](docs/dashboard.md)** | Errors, security problems and the requests to your app, in one terminal screen |
 | <a id="in-github-actions"></a>**[GitHub Actions](docs/github-actions.md)** | Explains why a job failed, and shows security problems in every pull request |
+| <a id="in-gitlab"></a>**[GitLab](docs/gitlab.md)** | Shows security problems in every merge request |
 
 Oopsdex runs on your computer. `explain` and `check` work offline, and your code and logs never
 leave it. The few commands that need the internet say what they send.

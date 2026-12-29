@@ -58,17 +58,27 @@ Usage:
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
+  oopsdex check --no-cache         check every file again. Otherwise, unchanged files are
+                                   not checked twice
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --since <branch>   only problems on lines that are new or changed since your
+                                   branch left that one, like --since main
   oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
                                    as they are staged
   oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
                                    certificate check that is off. It changes only files that
                                    Git has as they are, so you can undo it. --force changes
                                    the others too. --dry-run only shows the changes
+  oopsdex check --sarif > results.sarif
+                                   the same problems as SARIF, for the security tab of GitHub,
+                                   for GitLab and for editors
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch -- <command>       start your app and show which ones it contacts
+  oopsdex watch --docker <container>
+                                   wait for new errors in the log of a Docker container, and
+                                   explain each one once. Ctrl+C ends it
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex list [stack] [--json]    list everything in the handbook
@@ -104,6 +114,7 @@ Exit codes:
   check     0 = nothing found, 1 = possible problems found (with --fix: left after it)
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
+            with --docker: 0 = explained, 1 = no known error found
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -163,7 +174,7 @@ func (a App) Run(args []string) int {
 
 	// The others print what a program prints, or something for a program.
 	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
-		!slices.Contains(args, "--json") {
+		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
 		defer done()
@@ -241,9 +252,15 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, stdout)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
 		case "watch":
-			code, err = runWatch(args, services, stdin, stdout, stderr)
+			if container, ok, wrong := takeContainer(args); wrong != nil {
+				err = wrong
+			} else if ok {
+				code, err = runWatchContainer(container, entries, a.Wait, stdout, stderr)
+			} else {
+				code, err = runWatch(args, services, stdin, stdout, stderr)
+			}
 		case "dashboard":
 			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
@@ -440,6 +457,54 @@ func untilStopped() (wait func() bool, done func()) {
 	}, func() { signal.Stop(stop) }
 }
 
+// takeContainer returns the name after "watch --docker". ok is false without this option.
+func takeContainer(args []string) (name string, ok bool, err error) {
+	if i := slices.Index(args, "--"); i >= 0 {
+		args = args[:i] // the command after it can have such an option too
+	}
+	i := slices.IndexFunc(args, func(a string) bool { return a == "--docker" || strings.HasPrefix(a, "--docker=") })
+	if i < 0 {
+		return "", false, nil
+	}
+	name, joined := strings.CutPrefix(args[i], "--docker=")
+	rest := args[i+1:]
+	if !joined {
+		if name = ""; len(rest) > 0 {
+			name, rest = rest[0], rest[1:]
+		}
+	}
+	switch {
+	case slices.Contains(args, "--json"):
+		return "", true, errors.New("--docker can't print JSON, because it has no end. Use one of the two")
+	case name == "" || strings.HasPrefix(name, "-") || i > 0 || len(rest) > 0:
+		return "", true, errors.New(`--docker needs the name of one container, like: oopsdex watch --docker shop-app-1. "docker ps" shows the names`)
+	}
+	return name, true, nil
+}
+
+// runWatchContainer explains the errors that an app writes to the log of its container, until
+// the user stops it.
+func runWatchContainer(name string, entries []handbook.Entry, wait func() bool, stdout, stderr io.Writer) (int, error) {
+	if wait == nil {
+		var done func()
+		wait, done = untilStopped()
+		defer done()
+	}
+	code, first := exitNothing, true
+	container := logs.Container{Name: name, Say: func(message string) { fmt.Fprintln(stderr, message) }}
+	err := explain.FollowLines(container.Follow, entries, func() bool {
+		if first { // now it's sure that there is such a container
+			first = false
+			fmt.Fprintf(stderr, "Waiting for new errors in the log of %s that the handbook knows. Ctrl+C ends it.\n", name)
+		}
+		return wait()
+	}, func(f explain.Finding) {
+		code = exitOK
+		printFollowed(stdout, f)
+	})
+	return code, err
+}
+
 func isFolder(name string) error {
 	return fmt.Errorf("%s is a folder. Give a log file, like %s", name, filepath.Join(name, "error.log"))
 }
@@ -519,13 +584,53 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
+// checkCacheDir is where "check" remembers its results, or "" for no cache. Deleting the
+// folder is always fine.
+func checkCacheDir() string {
+	if os.Getenv("OOPSDEX_NO_CACHE") != "" {
+		return ""
+	}
+	if dir := os.Getenv("OOPSDEX_CACHE_DIR"); dir != "" {
+		return dir
+	}
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "oopsdex", "check")
+}
+
+// takeSince takes "--since main" or "--since=main" out of the arguments of check.
+func takeSince(args []string) (rest []string, since string, found bool, err error) {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--since":
+			if i+1 == len(args) || strings.HasPrefix(args[i+1], "-") {
+				return nil, "", false, errors.New("--since needs the name of a branch, like: oopsdex check --since main")
+			}
+			i++
+			since, found = args[i], true
+		case strings.HasPrefix(a, "--since="):
+			since, found = strings.TrimPrefix(a, "--since="), true
+		default:
+			rest = append(rest, a)
+		}
+	}
+	return rest, since, found, nil
+}
+
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
 	}
-	var online, staged, fix, dryRun, force bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	var online, staged, asSARIF, fix, dryRun, force, noCache bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
+		"--no-cache": &noCache})
+	args, since, onlyChanged, err := takeSince(args)
+	if err != nil {
+		return 0, err
+	}
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -535,6 +640,12 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
 	case fix && asJSON:
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
+	case asSARIF && asJSON:
+		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
+	case asSARIF && (fix || staged || online || onlyChanged):
+		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged, --since or --online")
+	case staged && onlyChanged:
+		return 0, errors.New("--staged checks what is in the next commit, and --since what changed since a branch. Use one of the two")
 	case staged && fix:
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
@@ -543,9 +654,27 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return runCheckStaged(folder, exclude, checks, asJSON, stdout)
 	}
 
-	report, err := check.ProjectExcept(folder, exclude, checks)
+	// Git is asked first, so that a wrong name stops before anything else.
+	var changes project.Changes
+	if onlyChanged {
+		if changes, err = project.Since(folder, since); err != nil {
+			return 0, err
+		}
+	}
+	// A fix needs the lines themselves, which aren't in the cache.
+	var cacheDir string
+	if !noCache && !fix {
+		cacheDir = checkCacheDir()
+	}
+	report, err := check.ProjectCached(folder, exclude, checks, cacheDir)
 	if err != nil {
 		return 0, err
+	}
+	if onlyChanged {
+		report = report.Only(changes)
+		if !asJSON {
+			fmt.Fprintf(stdout, "Only problems on lines that are new or changed since %s are shown.\n", printable(since))
+		}
 	}
 	frameworks, err := project.Frameworks(folder, exclude)
 	if err != nil {
@@ -581,11 +710,17 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
 				return 0, err
 			}
+			if onlyChanged {
+				report = report.Only(changes) // a fix doesn't move lines
+			}
 		}
 	}
 	code := exitOK
 	if len(report.Findings) > 0 {
 		code = exitProblem
+	}
+	if asSARIF {
+		return code, printCheckSARIF(stdout, report, checks, version, folder)
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached

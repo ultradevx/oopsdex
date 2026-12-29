@@ -18,6 +18,10 @@ files:
   - '*.json'
   - '*.sh'
   - '*.ps1'
+  - '*.yml'
+  - '*.yaml'
+  - '*.properties'
+  - '*.toml'
 match: '(?:[Pp]ass(?:word|wd|wort)?|PASS(?:WORD|WD)?)["'']?\]?\s*(?:=>|:=|[:=])\s*["'']([^"''\s$<{%:/][^"''\s]*(?:[A-Za-z!-,.@^][0-9]|[0-9][A-Za-z!-,.@^])[^"''\s]*)["'']'
 except:
   - '(?i)pass(?:word|wd|wort)?["'']?\]?\s*(?:=>|:=|[:=])\s*["''][^"'']*(?:\bmin:\d|\bmax:\d|\brequired\b|\$\{|\{\{|example|change_?me|your[_-]?pass)'
@@ -30,6 +34,8 @@ unsafe:
   - 'DB_PASSWORD = "hunter22"'
   - 'const db = mysql.createConnection({ host: "10.0.0.5", user: "root", password: "Winter2024!" });'
   - 'const login = { password: "Winter2024!", required: true }; // the test account'
+  - 'password = "Winter2024!"'
+  - 'POSTGRES_PASSWORD: "Winter2024!"'
 safe:
   - '"compass": "u1f9ed",'
   - 'password: process.env.DB_PASSWORD,'

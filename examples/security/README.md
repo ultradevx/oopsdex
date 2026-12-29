@@ -5,6 +5,9 @@ One small, real file for each security check. Open this folder in VS Code with t
 the risky line is underlined. Move the mouse over it to read why. Where the table says **Fix it**, press
 Ctrl+. (Cmd+. on a Mac) on the line, and Oopsdex changes it for you.
 
+With the extension, you don't need a copy of this folder: run **Oopsdex: Open an example** and
+choose a check.
+
 Without VS Code, run `oopsdex check examples/security` to see them all in the terminal.
 
 These files are made to be unsafe. Don't copy them into a real project.
@@ -117,6 +120,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A GitHub token is in the code | [`secrets/github-token.sh`](secrets/github-token.sh) |  |
 | A key for OpenAI or Anthropic is in the code | [`secrets/ai-service-key.sh`](secrets/ai-service-key.sh) |  |
 | A password is written in the code | [`secrets/password-in-code.js`](secrets/password-in-code.js) |  |
+| A password or key is written in a settings file | [`secrets/password-in-settings.properties`](secrets/password-in-settings.properties) |  |
 | A password is written into a Docker image | [`secrets/password-in-dockerfile/Dockerfile`](secrets/password-in-dockerfile/Dockerfile) |  |
 | A private key is in the project | [`secrets/private-key.json`](secrets/private-key.json) |  |
 | A secret Stripe key is in the code | [`secrets/stripe-live-key.php`](secrets/stripe-live-key.php) |  |
