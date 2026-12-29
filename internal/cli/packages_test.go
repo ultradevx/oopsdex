@@ -231,6 +231,10 @@ func TestPackagesOffline(t *testing.T) {
 	if want := "is from " + from.UTC().Format("2 January 2006"); !strings.Contains(errOut, want) {
 		t.Errorf("an old file needs a warning with %q, got %q", want, errOut)
 	}
+	python := projectWith(t, map[string]string{"requirements.txt": "flask==3.0.0\n"})
+	if code, _, errOut := run("--offline-db", file, python); code != exitFailure || !strings.Contains(errOut, "has no known problems of PyPI") || strings.Contains(errOut, "Warning") {
+		t.Errorf("a file without Python: exit code %d, error %q", code, errOut)
+	}
 	from = time.Now()
 	run("--download-db", file, folder)
 	if code, out, errOut := run("--json", "--offline-db", file, folder); code != exitProblem || !strings.HasPrefix(out, "[") || strings.Contains(errOut, "Warning") {

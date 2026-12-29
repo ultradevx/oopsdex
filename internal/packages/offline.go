@@ -78,14 +78,14 @@ func (o *Offline) Ask(list []Package) ([]Result, error) {
 }
 
 // Old returns when the oldest part of the file that these packages need is from, and whether
-// that is long ago.
+// that is long ago. The time is zero if the file has nothing about them. Then Ask says so.
 func (o *Offline) Old(list []Package, now time.Time) (from time.Time, old bool) {
 	for _, e := range ecosystems(list) {
 		if f := o.part(e + ".zip"); f != nil && (from.IsZero() || f.Modified.Before(from)) {
 			from = f.Modified
 		}
 	}
-	return from, now.Sub(from) > oldFile
+	return from, !from.IsZero() && now.Sub(from) > oldFile
 }
 
 func (o *Offline) part(name string) *zip.File {
