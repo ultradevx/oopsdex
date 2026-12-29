@@ -298,6 +298,25 @@ func (p page) Search() bool {
 	return !start && p.Hint == ""
 }
 
+// SearchData describes the page of an entry for search engines, see https://schema.org: the
+// path at the top, and the text as an article. The template writes it as JSON.
+func (p page) SearchData() any {
+	type object = map[string]any
+	var path []object
+	add := func(name, link string) {
+		path = append(path, object{"@type": "ListItem", "position": len(path) + 1, "name": name, "item": p.Site.URL + link})
+	}
+	for _, f := range p.Entry.Folders() {
+		add(f.Name, f.Link)
+	}
+	add(p.Entry.Title, p.Path)
+	return object{"@context": "https://schema.org", "@graph": []object{
+		{"@type": "BreadcrumbList", "itemListElement": path},
+		{"@type": "TechArticle", "headline": p.Entry.Title, "description": p.Description, "url": p.URL,
+			"image": p.Site.URL + "preview.png", "inLanguage": "en"},
+	}}
+}
+
 const notFound = "This page doesn't exist"
 
 // build returns every file of the website.
