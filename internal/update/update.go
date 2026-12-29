@@ -79,6 +79,9 @@ func (p Program) Command(newest string) string {
 	case strings.Contains(folders, "/node_modules/"):
 		return "npm install -g oopsdex@latest"
 	}
+	if p.System == "linux" && p.Path == "/oopsdex" { // see Dockerfile
+		return "docker pull ghcr.io/ultradevx/oopsdex"
+	}
 	if scoop.MatchString(folders) {
 		return "scoop update oopsdex"
 	}

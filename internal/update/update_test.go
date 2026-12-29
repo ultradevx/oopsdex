@@ -52,6 +52,8 @@ func TestCommand(t *testing.T) {
 			"npm install -g oopsdex@latest"},
 		{"npx", Program{Release: true, System: "linux", Processor: "amd64", Path: "/home/ana/.npm/_npx/1f0c/node_modules/oopsdex-linux-x64/oopsdex"},
 			"npx oopsdex@latest"},
+		{"the Docker image", Program{Release: true, System: "linux", Processor: "arm64", Path: "/oopsdex"},
+			"docker pull ghcr.io/ultradevx/oopsdex"},
 		{"Scoop", Program{Release: true, System: "windows", Processor: "arm64", Path: `C:\Users\Ana\scoop\apps\oopsdex\0.23.0\oopsdex.exe`},
 			"scoop update oopsdex"},
 		{"Scoop for everybody", Program{Release: true, System: "windows", Processor: "amd64", Path: `D:\Tools\apps\oopsdex\current\oopsdex.exe`},

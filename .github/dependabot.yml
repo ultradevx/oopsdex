@@ -9,6 +9,9 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: docker # only for the certificates in the image
+    directory: /
+    schedule: { interval: monthly }
   - package-ecosystem: npm
     directory: /editors/vscode
     schedule: { interval: monthly }
