@@ -50,8 +50,11 @@ tells you. It only reads the files as they are now, not the old commits.
 
 Oopsdex reads one line at a time. It doesn't know where a value
 comes from, so some results are fine, and it misses problems that it has no pattern
-for. "Nothing found" doesn't mean that an app is secure. If a result is fine, add a
-comment to the line: `oopsdex:ignore` and the reason.
+for. "Nothing found" doesn't mean that an app is secure.
+
+If a result is fine, add a comment to the end of the line: `oopsdex:ignore` and the reason. It
+counts only for this line. Where a comment can't come after code, like in `.env`, write it alone
+on the line above. Then it counts for the next line.
 
 ## Fix it by itself
 

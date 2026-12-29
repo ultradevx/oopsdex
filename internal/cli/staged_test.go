@@ -30,7 +30,7 @@ func oopsdexHere(args ...string) (code int, stdout, stderr string) {
 }
 
 // newRepo makes a real Git repository and goes to its folder.
-func newRepo(t *testing.T) (write func(name, text string), git func(args ...string)) {
+func newRepo(t *testing.T) (write func(name, text string), git func(args ...string) string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("Git isn't installed")
@@ -47,12 +47,14 @@ func newRepo(t *testing.T) (write func(name, text string), git func(args ...stri
 			t.Fatal(err)
 		}
 	}
-	git = func(args ...string) {
+	git = func(args ...string) string {
 		t.Helper()
 		cmd := exec.Command("git", append([]string{"-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "core.autocrlf=false"}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		out, err := cmd.CombinedOutput()
+		if err != nil {
 			t.Fatalf("git %q: %v\n%s", args, err, out)
 		}
+		return string(out)
 	}
 	git("init", "-q")
 	return write, git
@@ -162,6 +164,19 @@ func TestCheckStagedInHook(t *testing.T) {
 	if got := places(t, "--staged", "app"); !slices.Equal(got, []string{"a.js"}) {
 		t.Errorf("one folder: %q", got)
 	}
+
+	// A hook can also go to a folder first. Then Git's GIT_DIR would be wrong for Git too, but
+	// it normally doesn't set it.
+	os.Unsetenv("GIT_DIR")
+	write("app/src/c.js", unsafeJS)
+	git("add", "app/src/c.js")
+	t.Chdir("app")
+	if got := places(t, "--staged", "src"); !slices.Equal(got, []string{"c.js"}) {
+		t.Errorf("after cd, one folder: %q", got)
+	}
+	if got := places(t, "--staged"); !slices.Equal(got, []string{"a.js", "src/c.js"}) {
+		t.Errorf("after cd: %q", got)
+	}
 }
 
 func TestCheckStagedErrors(t *testing.T) {
@@ -195,6 +210,7 @@ func TestCheckStagedStartsNothing(t *testing.T) {
 	write("a.js", unsafeJS)
 	write(".gitattributes", "*.js filter=bad diff=bad\n")
 	git("add", "-A")
+	id := strings.TrimSpace(git("rev-parse", ":a.js"))
 	dir := must(os.Getwd())
 	bad := filepath.Join(dir, "bad.sh")
 	if err := os.WriteFile(bad, []byte("#!/bin/sh\ntouch '"+dir+"/started'\ncat\n"), 0o755); err != nil {
@@ -208,6 +224,21 @@ func TestCheckStagedStartsNothing(t *testing.T) {
 	}
 	if _, err := os.Stat("started"); err == nil {
 		t.Error("a setting of the project started a program")
+	}
+
+	// Git can fetch a missing object from a server, with a program from the settings.
+	if err := os.Remove(filepath.Join(".git", "objects", id[:2], id[2:])); err != nil {
+		t.Fatal(err)
+	}
+	for name, value := range map[string]string{"core.repositoryFormatVersion": "1", "extensions.partialClone": "origin",
+		"remote.origin.promisor": "true", "remote.origin.url": "ssh://localhost/a", "core.sshCommand": "touch '" + dir + "/started'; false"} {
+		git("config", name, value)
+	}
+	if code, out, errOut := oopsdexHere("check", "--staged"); !strings.Contains(out+errOut, "a.js") {
+		t.Errorf("it doesn't say that a.js can't be read: exit code %d\n%s%s", code, out, errOut)
+	}
+	if _, err := os.Stat("started"); err == nil {
+		t.Error("a missing object started a program")
 	}
 }
 

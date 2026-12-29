@@ -233,7 +233,7 @@ async function checkFolder(folder, manual) {
   }
   const result = oopsdex.parseCheck(run);
   if (!result.ok) {
-    report(`Oopsdex couldn't check ${folder.name}: ${result.message}`, manual);
+    failed(program, `Oopsdex couldn't check ${folder.name}: ${result.message}`, manual);
     return undefined;
   }
   if (result.note) {
@@ -348,7 +348,7 @@ async function askDoctor(folder, online, manual) {
   }
   const result = oopsdex.parseHealth(run);
   if (!result.ok) {
-    report(`Oopsdex couldn't look at ${folder.name}: ${result.message}`, manual);
+    failed(program, `Oopsdex couldn't look at ${folder.name}: ${result.message}`, manual);
     return;
   }
   healths.set(key, oopsdex.mergeHealth(healths.get(key), result.health, online, new Date()));
@@ -389,7 +389,7 @@ async function showDetails(data) {
   const run = await vscode.window.withProgress({ location: { viewId: "oopsdex.health" } }, () =>
     start(program, args, { timeout: CHECK_TIMEOUT }));
   if (run.missing || !run.stdout.trim()) {
-    report(`Oopsdex couldn't show the details: ${run.stderr.trim() || "it printed nothing"}`, true);
+    failed(program, `Oopsdex couldn't show the details: ${run.stderr.trim() || "it printed nothing"}`, true);
     return undefined;
   }
   const uri = vscode.Uri.from({ scheme: "oopsdex", path: `/${data.area}.txt` });
@@ -503,7 +503,7 @@ async function redactText({ file, input = "" }) {
     return undefined;
   }
   if (run.code !== 0) {
-    report(`Oopsdex couldn't hide the secrets: ${run.stderr.trim().replace(/^Error:\s*/, "")}`, true);
+    failed(program, `Oopsdex couldn't hide the secrets: ${run.stderr.trim().replace(/^Error:\s*/, "")}`, true);
     return undefined;
   }
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: "log", content: run.stdout }));
@@ -610,7 +610,7 @@ function updateStatus() {
       count += n;
     }
   }
-  const s = oopsdex.statusBar({ running, missing: missingNow, count, checked: lastChecked });
+  const s = oopsdex.statusBar({ running, missing: missingNow, problem: missingNow && pathProblem(), count, checked: lastChecked });
   status.text = s.text;
   status.tooltip = s.tooltip;
   status.command = {
@@ -763,7 +763,7 @@ async function explain(text) {
   }
   const result = oopsdex.parseExplain(run);
   if (!result.ok) {
-    report(`Oopsdex couldn't explain it: ${result.message}`, true);
+    failed(program, `Oopsdex couldn't explain it: ${result.message}`, true);
     return undefined;
   }
   const md = oopsdex.explanation(text, result.findings);
@@ -787,7 +787,7 @@ async function showEntryCommand(id) {
   }
   const result = oopsdex.parseShow(run);
   if (!result.ok) {
-    report(`Oopsdex couldn't show ${id}: ${result.message}`, true);
+    failed(program, `Oopsdex couldn't show ${id}: ${result.message}`, true);
     return undefined;
   }
   const md = oopsdex.entryMarkdown(result.entry);
@@ -840,15 +840,16 @@ def calc():
     return str(eval(request.args["formula"]))
 `;
 
+// The address is always file:/…, because the hover and the quick fixes are only for those.
 function sampleFolder() {
-  return context.globalStorageUri.scheme === "file"
-    ? { uri: vscode.Uri.joinPath(context.globalStorageUri, "sample"), name: "the sample" }
-    : undefined;
+  const folder = oopsdex.localFolder(context.globalStorageUri);
+  return folder ? { uri: vscode.Uri.file(path.join(folder, "sample")), name: "the sample" } : undefined;
 }
 
 async function sampleCommand() {
   const folder = sampleFolder();
   if (!folder) {
+    vscode.window.showWarningMessage("Oopsdex can't open the sample: VS Code has no folder on this computer for it.");
     return undefined;
   }
   fs.mkdirSync(folder.uri.fsPath, { recursive: true });
@@ -859,19 +860,19 @@ async function sampleCommand() {
   return schedule(folder, 0, true);
 }
 
-// downloaded is where the extension keeps the program that it downloaded. On a desktop, VS
-// Code names that folder vscode-userdata:/…, and not file:/…. Both are on this disk.
+// downloaded is where the extension keeps the program that it downloaded, or "".
 function downloaded() {
-  if (!["file", "vscode-userdata"].includes(context.globalStorageUri.scheme)) {
-    return "";
-  }
-  return path.join(context.globalStorageUri.fsPath, "bin", oopsdex.programName(process.platform));
+  const folder = oopsdex.localFolder(context.globalStorageUri);
+  return folder && path.join(folder, "bin", oopsdex.programName(process.platform));
 }
 
 // installCommand downloads the program from the newest release on GitHub, checks it with
 // checksums.txt of the same release, and uses it from then on. With update, it does that
 // only if the downloaded copy is older than the release.
 function installCommand(update) {
+  if (!findProgram() && pathProblem()) {
+    return missing(true); // a download doesn't help: oopsdex.path comes first
+  }
   installing ??= vscode.window.withProgress({
     location: vscode.ProgressLocation.Notification,
     title: "Oopsdex",
@@ -1093,7 +1094,7 @@ function get(address, signal) {
 // The downloaded copy is used only without oopsdex.path and when there is none in PATH.
 function findProgram() {
   const found = oopsdex.findProgram({
-    setting: vscode.workspace.getConfiguration("oopsdex").get("path", ""),
+    setting: pathSetting(),
     platform: process.platform,
     env: process.env,
     home: os.homedir(),
@@ -1111,6 +1112,14 @@ function findProgram() {
     vscode.commands.executeCommand("setContext", "oopsdex.found", Boolean(found));
   }
   return found;
+}
+
+function pathSetting() {
+  return vscode.workspace.getConfiguration("oopsdex").get("path", "");
+}
+
+function pathProblem() {
+  return oopsdex.pathProblem(pathSetting(), process.platform);
 }
 
 // start runs the program directly, never through a shell, with a full path and each value
@@ -1154,8 +1163,10 @@ async function missing(manual) {
   const forMe = "Install it for me";
   const page = "Open the install page";
   const settings = "Set the path";
-  const buttons = oopsdex.releaseName(process.platform, process.arch) && downloaded() ? [forMe, page, settings] : [page, settings];
-  const choice = await vscode.window.showWarningMessage(
+  const problem = pathProblem();
+  const buttons = problem ? [settings]
+    : oopsdex.releaseName(process.platform, process.arch) && downloaded() ? [forMe, page, settings] : [page, settings];
+  const choice = await vscode.window.showWarningMessage(problem ||
     "Oopsdex isn't installed, or VS Code can't find it. Install it, or set oopsdex.path in your user settings.",
     ...buttons);
   if (choice === forMe) {
@@ -1167,17 +1178,29 @@ async function missing(manual) {
   }
 }
 
-// report writes a problem into the output panel, and shows it if the user asked for
-// something or it is new.
-async function report(message, manual) {
+// failed reports that the program couldn't do something. If the program is too old for it,
+// that is the reason, and what to do is the update.
+async function failed(program, message, manual) {
+  const run = await start(program, ["version"], { timeout: EXPLAIN_TIMEOUT });
+  const old = oopsdex.tooOld(oopsdex.versionFrom(run.stdout));
+  if (!old) {
+    return report(message, manual);
+  }
+  output.appendLine(message);
+  return report(old, manual, "Update the program", () => installCommand(true));
+}
+
+// report writes a problem into the output panel, and shows its first line if the user asked
+// for something or it is new.
+async function report(message, manual, button = "Show output", click = () => output.show(true)) {
   output.appendLine(message);
   if (!manual && message === lastError) {
     return;
   }
   lastError = message;
-  const choice = await vscode.window.showWarningMessage(message, "Show output");
+  const choice = await vscode.window.showWarningMessage(message.split(/\r?\n/)[0], button);
   if (choice) {
-    output.show(true);
+    click();
   }
 }
 

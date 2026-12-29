@@ -5,8 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // follow reads a log and does the next step each time when there is nothing new. So the
@@ -62,7 +64,18 @@ func (a *app) write(text string) {
 
 func (a *app) writes(text string) func() { return func() { a.write(text) } }
 
+// rewrites empties the log and writes it again, like "command > app.log" does.
+func (a *app) rewrites(text string) func() {
+	return func() {
+		a.must(os.Truncate(a.path, 0))
+		a.write(text)
+	}
+}
+
 func nothing() {}
+
+// same is longer than what Tail remembers of the start of a log.
+var same = strings.Repeat("the same line in each run\n", 2*markSize/20)
 
 func TestFollow(t *testing.T) {
 	for name, tt := range map[string]struct {
@@ -82,6 +95,21 @@ func TestFollow(t *testing.T) {
 		"emptied and written before we look": {"old and long\n", func(a *app) []func() {
 			return []func(){func() { a.must(os.Truncate(a.path, 0)); a.write("two\n") }}
 		}, []string{"two"}},
+		"written again with the same length": {"old one\nold two\n", func(a *app) []func() {
+			return []func(){a.rewrites("new one\nnew two\n"), a.writes("new three\n")}
+		}, []string{"new one", "new two", "new three"}},
+		"written again and longer": {"old\n", func(a *app) []func() {
+			return []func(){a.writes("one\n"), a.rewrites("this is longer than all of the old one\n")}
+		}, []string{"one", "this is longer than all of the old one"}},
+		"written again with the same start": {same + "old end\n", func(a *app) []func() {
+			return []func(){a.rewrites(same + "new end\nand more\n")}
+		}, append(strings.Split(strings.TrimSpace(same), "\n"), "new end", "and more")},
+		"written again after a lot of new text": {"old\n", func(a *app) []func() {
+			return []func(){a.writes(same + "one\n"), a.rewrites("old\n" + same + "two\nthree\n")}
+		}, slices.Concat(strings.Split(same+"one", "\n"), []string{"old"}, strings.Split(same+"two\nthree", "\n"))},
+		"only a new time": {"old\n", func(a *app) []func() {
+			return []func(){func() { a.must(os.Chtimes(a.path, time.Time{}, time.Now().Add(time.Hour))) }, nothing, a.writes("new\n")}
+		}, []string{"new"}},
 		"replaced by a longer one": {"old\n", func(a *app) []func() {
 			// On Windows, this also proves that the log isn't kept open: renaming it would fail.
 			return []func(){a.writes("one\nno end"), func() {
@@ -120,6 +148,49 @@ func TestFollow(t *testing.T) {
 				if n != i+1 {
 					t.Errorf("the numbers should go on after a change of the log, got %v", numbers)
 				}
+			}
+		})
+	}
+}
+
+// A command that fails twice in the same way writes the same log again. Its time is the only
+// difference, and "run --log" must notice it.
+func TestSameAgain(t *testing.T) {
+	later := func(a *app) { a.must(os.Chtimes(a.path, time.Time{}, time.Now().Add(time.Hour))) }
+	for name, tt := range map[string]struct {
+		steps func(a *app) []func()
+		want  []string
+	}{
+		"same text": {func(a *app) []func() {
+			return []func(){nothing, func() { a.rewrites("one\ntwo\n")(); later(a) }, nothing}
+		}, []string{"one", "two"}},
+		"nothing happened": {func(a *app) []func() { return []func(){nothing, nothing, nothing} }, nil},
+		"the new time comes before the new text": {func(a *app) []func() {
+			return []func(){func() { later(a) }, a.writes("three\n"), nothing, nothing}
+		}, []string{"three"}},
+		"a new time after new text": {func(a *app) []func() {
+			return []func(){a.writes("three\n"), func() { later(a) }, nothing, nothing}
+		}, []string{"three"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newApp(t, "one\ntwo\n")
+			tail, err := NewTail(a.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tail.SameAgain = true
+			steps := tt.steps(a)
+			var lines []string
+			err = tail.Follow(func() bool {
+				if len(steps) == 0 {
+					return false
+				}
+				steps[0]()
+				steps = steps[1:]
+				return true
+			}, func(_ int, line []byte) { lines = append(lines, string(line)) })
+			if err != nil || !reflect.DeepEqual(lines, tt.want) {
+				t.Errorf("got %q, want %q, error %v", lines, tt.want, err)
 			}
 		})
 	}

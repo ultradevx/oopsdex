@@ -51,6 +51,14 @@ that is in your `PATH`. On macOS and Linux, also run `chmod +x oopsdex`. The
 files aren't signed yet, so Windows or macOS may warn you the first time. ARM
 versions and checksums are on the
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest).
+[Check a download](docs/check-a-download.md) shows how to see that a file really comes from here.
+
+**Or install it with [Scoop](https://scoop.sh)** on Windows:
+
+```powershell
+scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
+scoop install oopsdex
+```
 
 **Or install it with [Go](https://go.dev/dl/)** 1.25 or newer:
 
@@ -144,7 +152,7 @@ These are planned, and open for you to build:
 
 - In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669), [Neovim](https://github.com/ultradevx/oopsdex/issues/668), [Zed](https://github.com/ultradevx/oopsdex/issues/1078), or
   [all of them with a language server](https://github.com/ultradevx/oopsdex/issues/1062)
-- Easier to install: [Homebrew](https://github.com/ultradevx/oopsdex/issues/661), [Scoop](https://github.com/ultradevx/oopsdex/issues/662), [winget](https://github.com/ultradevx/oopsdex/issues/663), [npx](https://github.com/ultradevx/oopsdex/issues/664), [Docker](https://github.com/ultradevx/oopsdex/issues/665)
+- Easier to install: [Homebrew](https://github.com/ultradevx/oopsdex/issues/661), [winget](https://github.com/ultradevx/oopsdex/issues/663), [npx](https://github.com/ultradevx/oopsdex/issues/664), [Docker](https://github.com/ultradevx/oopsdex/issues/665)
 - [A browser extension](https://github.com/ultradevx/oopsdex/issues/1077) that explains a selected error
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)

@@ -169,13 +169,15 @@ func gitError(err error, says []byte) error {
 // starts, like core.fsmonitor. A project from the internet can bring them, so they are off.
 func gitCommand(root string, args ...string) *exec.Cmd {
 	cmd := exec.Command("git", append([]string{"-C", root, "-c", "core.fsmonitor=false", "-c", "core.pager=cat"}, args...)...)
-	cmd.Env = append(gitEnv(os.Environ(), root), "LC_ALL=C", "GIT_OPTIONAL_LOCKS=0")
+	cmd.Env = append(gitEnv(os.Environ(), root), "LC_ALL=C", "GIT_OPTIONAL_LOCKS=0",
+		"GIT_NO_LAZY_FETCH=1") // for a missing object, it would start the core.sshCommand of the project
 	return cmd
 }
 
-// gitEnv makes the settings right that Git gives to a hook. GIT_INDEX_FILE says what is in this
-// commit, for example with "git commit -a", but its path starts at the current folder. And with
-// only GIT_DIR, Git takes any folder for the main one.
+// gitEnv makes the settings right that Git gives to a hook. Their paths start at the current
+// folder, and with only GIT_DIR, Git takes any folder for the main one. GIT_INDEX_FILE stays: it
+// says what is in this commit, for example with "git commit -a", and it always starts at the main
+// folder of the repository.
 func gitEnv(env []string, root string) []string {
 	if filepath.Clean(root) == "." {
 		return env
@@ -190,7 +192,7 @@ func gitEnv(env []string, root string) []string {
 				continue
 			}
 			v = name + "=" + absolute(value)
-		case "GIT_WORK_TREE", "GIT_INDEX_FILE":
+		case "GIT_WORK_TREE":
 			v = name + "=" + absolute(value)
 		}
 		out = append(out, v)

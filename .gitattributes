@@ -1,0 +1,6 @@
+# Git on Windows changes the line ends of text files. These are part of the program, and it must
+# be the same wherever somebody builds it: docs/check-a-download.md
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+handbook/** text eol=lf
