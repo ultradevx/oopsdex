@@ -22,7 +22,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
 | `labs/` | Test apps that prove the handbook, and the evidence |
-| `bot/` | Oopsie, the bot of our Discord server |
+| `bot/` | Oopsie, the bot of our Discord server, the online MCP server, and the GitHub App that explains failed runs |
 | `website/` | Turns the handbook into our website, with one page per entry |
 | `website/browser/` | The part of Oopsdex that the pages `check/` and `share/` run in the browser |
 | `editors/vscode/` | The extension for VS Code. It starts `oopsdex check` and `oopsdex explain` and shows what they print |

@@ -49,6 +49,30 @@ name and picture, once:
    `OOPSIE_KEY`. Then delete the file.
 4. Open **Install App**, and install it only on this repository.
 
+## The GitHub App for every project
+
+People install this App to get [failed runs explained in their pull requests](../docs/github-app.md).
+It is another App than the one above, which only works in this repository.
+
+GitHub sends a request to `/github` of the same worker when a run ends. [github.js](github.js) checks
+its signature, reads the end of the failed step, and looks for the errors of the handbook. The comment
+only has text of the handbook, never a line of the log.
+
+To set it up, once:
+
+1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsdex&url=https%3A%2F%2Foopsdex.ultradevx.dev&description=Explains+failed+runs+in+the+pull+request%2C+with+the+cause+and+the+fix&public=true&webhook_active=true&webhook_url=https%3A%2F%2Foopsie.oopsdex.workers.dev%2Fgithub&events%5B%5D=workflow_run&actions=read&pull_requests=write).
+   This link fills in the form: **Actions** (read), **Pull requests** (read and write), the event
+   **Workflow run**, and the address of the worker. Choose a long random text as the **Webhook secret**,
+   for example from `openssl rand -hex 32`.
+2. Put that text into the repository secret `EXPLAIN_APP_SECRET`.
+3. Click **Generate a private key**, and put the text of that file into the repository secret
+   `EXPLAIN_APP_KEY`. Then delete the file.
+4. Copy the **App ID**, the number and not the Client ID, into `EXPLAIN_APP_ID` in
+   [wrangler.toml](wrangler.toml). After the merge, the App works.
+5. If its address isn't `github.com/apps/oopsdex`, correct it in [docs/github-app.md](../docs/github-app.md).
+
+Don't install it on this repository: here, `failed-tests.yml` explains failed tests already.
+
 ## The online MCP server
 
 The same worker answers AI tools at `/mcp`, in [mcp.js](mcp.js): the Claude app, ChatGPT or
@@ -75,6 +99,8 @@ node --test bot/bot.test.js
 | `website.js` | Starts the update of the website every hour |
 | `roles.js` | The roles that people choose for themselves, and the window for it |
 | `setup.js` | Creates these roles, and the message in `#roles` |
+| `github.js` | The GitHub App: explains failed runs in pull requests |
+| `hex.js` | Reads a signature |
 | `discord.js` | Asks Discord to do something |
 | `commands.js` | The list of commands, and sends it to Discord |
 | `export.go` | Turns the handbook into JSON |
