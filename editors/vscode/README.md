@@ -74,10 +74,10 @@ In the editor:
 - If the fix has a command for the terminal, like `npm install express`, Oopsdex offers to
   paste it there. It is only pasted: it runs when you press Enter.
 
-To try it all, run **Oopsdex: Open an example**: it has one small, real file for each check in
-every language Oopsdex knows. The
+To try it all, run **Oopsdex: Open an example**: it has one small, real file for almost every check,
+in every language Oopsdex knows. The
 [`examples`](https://github.com/ultradevx/oopsdex/tree/main/examples) folder of the
-repository also has logs with errors to explain.
+repository has them all, and logs with errors to explain.
 
 ## Commands
 

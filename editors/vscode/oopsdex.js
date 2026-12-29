@@ -420,6 +420,12 @@ function fileParts(file) {
   return parts;
 }
 
+// LEFT_OUT are examples that aren't in the extension. The keys in them aren't real, but they look
+// real, and the stores for extensions refuse a file with a key. The .env needs a Git repository
+// around it, so alone it has no problem.
+const LEFT_OUT = new Set(["ai-service-key.sh", "aws-access-key.js", "aws-access-key.tf", "github-token.sh",
+  "private-key.json", "stripe-live-key.php", "settings-file-in-git/.env"].map((file) => `secrets/${file}`));
+
 // parseExamples reads the tables in examples/security/README.md: { group, title, file } for
 // each example, where group is the heading above the table.
 function parseExamples(readme) {
@@ -428,8 +434,7 @@ function parseExamples(readme) {
   for (const line of readme.split(/\r?\n/)) {
     group = line.match(/^## (.+)$/)?.[1] ?? group;
     const row = line.match(/^\| (.+?) \| \[`(.+?)`\]\(\2\) \|/);
-    // This one needs a Git repository around it, so alone it has no problem.
-    if (row && fileParts(row[2]) && row[2] !== "secrets/settings-file-in-git/.env") {
+    if (row && fileParts(row[2]) && !LEFT_OUT.has(row[2])) {
       examples.push({ group, title: row[1], file: row[2] });
     }
   }
@@ -1177,6 +1182,7 @@ module.exports = {
   pageLink,
   parseCheck,
   parseExamples,
+  LEFT_OUT,
   parseChecksums,
   parseExplain,
   parseHealth,

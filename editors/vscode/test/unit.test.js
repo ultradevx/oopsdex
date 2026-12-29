@@ -683,12 +683,17 @@ test("every example in the repo is in the list, also two for one check", () => {
     .filter((f) => f.isFile())
     .map((f) => path.relative(folder, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
   const left = files.filter((f) => !list.some((e) => e.file === f));
-  assert.deepEqual(left.sort(), ["README.md", "secrets/settings-file-in-git/.env"]);
+  assert.deepEqual(left.sort(), ["README.md", ...o.LEFT_OUT].sort());
   assert.ok(list.every((e) => e.group && e.title));
   assert.equal(list.filter((e) => /^python\/sql-injection\./.test(e.file)).length, 2);
   const folders = list.map((e) => o.exampleFolder(e.file));
   assert.equal(new Set(folders).size, list.length, "each example has a folder of its own");
   assert.ok(folders.every((f) => /^[\w.-]+$/.test(f)));
+  // The stores refuse an extension with something that looks like a real key.
+  for (const e of list) {
+    const text = fs.readFileSync(path.join(folder, e.file), "utf8");
+    assert.doesNotMatch(text, /sk_live|AKIA|gh[pousr]_|sk-(ant|proj)|BEGIN [A-Z ]*PRIVATE KEY|xox[bp]-/, e.file);
+  }
 });
 
 test("the comment style follows the file name before the language", () => {
