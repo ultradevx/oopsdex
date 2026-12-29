@@ -81,3 +81,14 @@ test("take.sh frees a task, but only for the person who has it", () => {
   assert.match(run({ comment: "/drop", assignees: ["ana"] }), /-X DELETE repos\/o\/r\/issues\/7\/assignees -f assignees\[\]=ana/);
   assert.equal(run({ comment: "/drop", assignees: ["ben"] }), "");
 });
+
+test("take.sh keeps a translation for somebody new", () => {
+  const labels = ["help wanted", "translation"];
+  for (const known of ["OWNER", "MEMBER", "COLLABORATOR"]) {
+    const calls = run({ comment: "/take", labels, known });
+    assert.match(calls, /for somebody new who speaks the language, @ana/);
+    assert.doesNotMatch(calls, /assignees/);
+  }
+  assert.match(run({ comment: "/take", labels, known: "CONTRIBUTOR" }), /It's yours, @ana! 💛 \[Translating the website\]/);
+  assert.match(run({ comment: "/take", known: "COLLABORATOR" }), /It's yours, @ana!/);
+});

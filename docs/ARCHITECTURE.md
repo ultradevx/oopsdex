@@ -39,6 +39,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
+| `internal/plugin/` | Runs security checks that somebody wrote as a program, for `check --plugin` |
+| `internal/wasm/` | A small interpreter for WebAssembly, the sandbox of the plugins |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
 | `internal/versions/` | Finds out which versions of languages and databases a project uses |
@@ -69,7 +71,7 @@ and they never use `cli`:
 ```
 main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
-           ├→ check     → handbook, logs, project
+           ├→ check     → handbook, logs, plugin, project
            ├→ watch     → handbook, project
            ├→ packages  → project
            ├→ versions  → project
@@ -104,6 +106,26 @@ project → logs
 5. **No empty folders.** A folder is added together with the first thing in it.
 6. **Few dependencies.** Today there is one: `golang.org/x/term` from the Go team, which
    reads single keys on every system. A new one needs a good reason in its pull request.
+
+## How plugins run
+
+`oopsdex check --plugin` runs a `.wasm` file in `internal/wasm`. This is an interpreter of our own,
+for two reasons:
+
+- **The sandbox is easy to check.** WebAssembly has no way to the outside except for functions
+  that the program around it gives it. Ours are all in `internal/plugin/wasi.go`, and none of them
+  does anything outside. An interpreter also needs no memory in which the processor may run code,
+  like a compiler would.
+- **It is small.** The usual package for Go, wazero, also has compilers for each processor and the
+  real system calls of WASI. That is good for servers, but a plugin only reads a file for some
+  milliseconds. If plugins ever need more speed, only `internal/plugin` has to change.
+
+It counts each step, so a plugin stops at the same place on every computer, and a slow computer
+doesn't find less. It passes the official tests of WebAssembly 2.0, except for SIMD and for modules
+that share a memory or a table. It doesn't check the types of values before it runs a file. A file
+with wrong types can't leave the sandbox, it only calculates nonsense.
+
+`check` calls a plugin once for each file, with its text in UTF-8. The results aren't in the cache.
 
 ## How `oopsdex explain --follow` works
 

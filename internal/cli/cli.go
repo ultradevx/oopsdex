@@ -67,6 +67,9 @@ Usage:
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --plugin <file.wasm>
+                                   also run a check that somebody wrote as a program. It runs
+                                   in a sandbox. Give it once for each plugin
   oopsdex check --since <branch>   only problems on lines that are new or changed since your
                                    branch left that one, like --since main
   oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
@@ -275,7 +278,7 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout, stderr)
 		case "watch":
 			if container, ok, wrong := takeContainer(args); wrong != nil {
 				err = wrong
@@ -653,8 +656,12 @@ func takeSince(args []string) (rest []string, since string, found bool, err erro
 	return rest, since, found, nil
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout, stderr io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
+	if err != nil {
+		return 0, err
+	}
+	args, pluginFiles, err := takePlugins(args)
 	if err != nil {
 		return 0, err
 	}
@@ -684,8 +691,13 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
 		return 0, errors.New("--online looks at the versions of the whole project, and --staged only at the next commit. Use one of the two")
-	case staged:
-		return runCheckStaged(folder, exclude, checks, asJSON, stdout)
+	}
+	plugins, err := openPlugins(pluginFiles)
+	if err != nil {
+		return 0, err
+	}
+	if staged {
+		return runCheckStaged(folder, exclude, checks, plugins, asJSON, stdout, stderr)
 	}
 
 	// Git is asked first, so that a wrong name stops before anything else.
@@ -702,6 +714,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	}
 	report, err := check.ProjectCached(folder, exclude, checks, cacheDir)
 	if err != nil {
+		return 0, err
+	}
+	if err := plugins.addTo(&report, folder, exclude, false, checks); err != nil {
 		return 0, err
 	}
 	if onlyChanged {
@@ -721,7 +736,7 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		}
 		used = versions.WithInstalled(used, frameworks)
 	}
-	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 {
+	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 && len(report.Broken) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
 		var hint string
 		if len(exclude) > 0 {
@@ -735,13 +750,17 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 			return 0, err
 		}
 		if dryRun {
+			code := exitOK
 			if len(report.Findings) > 0 {
-				return exitProblem, nil
+				code = exitProblem
 			}
-			return exitOK, nil
+			return brokenPlugins(report, code, stderr)
 		}
 		if fixed {
 			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
+				return 0, err
+			}
+			if err := plugins.addTo(&report, folder, exclude, false, checks); err != nil {
 				return 0, err
 			}
 			if onlyChanged {
@@ -754,7 +773,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		code = exitProblem
 	}
 	if asSARIF {
-		return code, printCheckSARIF(stdout, report, checks, version, folder)
+		if err := printCheckSARIF(stdout, report, plugins.checks(checks), version, folder); err != nil {
+			return 0, err
+		}
+		return brokenPlugins(report, code, stderr)
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached
@@ -772,14 +794,16 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	}
 	switch {
 	case asJSON:
-		return code, printCheckJSON(stdout, report, versionsJSON(compared))
+		if err := printCheckJSON(stdout, report, versionsJSON(compared)); err != nil {
+			return 0, err
+		}
 	case online:
 		printVersions(stdout, compared)
 	case len(frameworks) > 0:
 		fmt.Fprintln(stdout, "\nIs a version you use too old, like PHP or PostgreSQL? This also compares them with our")
 		fmt.Fprintln(stdout, "security news from the internet: oopsdex check --online")
 	}
-	return code, nil
+	return brokenPlugins(report, code, stderr)
 }
 
 // runPackages looks for known security problems in the packages that a project installs.

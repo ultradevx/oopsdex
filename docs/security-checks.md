@@ -137,6 +137,25 @@ oopsdex check --exclude "examples/**" --exclude "*.min.js"
 
 Put patterns in quotes, so that your shell doesn't change them.
 
+## Your own checks, as plugins
+
+A plugin is a security check that somebody wrote as a program, in a `.wasm` file. It can do what a
+pattern can't, like looking at several lines at once:
+
+```sh
+oopsdex check --plugin empty-catch.wasm
+```
+
+Give `--plugin` once for each file. It works together with `--staged`, `--since`, `--json` and
+`--sarif`, and what the plugin finds is shown like everything else.
+
+You don't have to trust a plugin with your computer. It runs in a sandbox: it gets the text of the
+files that it asks for and gives back numbers of lines. It can't open a file, use the network or
+start a program, and it stops when it needs too much time or memory. Still, read its results with
+care, because we don't check the plugins of other people.
+
+[Write your own](../CONTRIBUTING.md#writing-a-plugin-with-a-check) in Go, Rust or another language.
+
 ## Before every commit
 
 With [pre-commit](https://pre-commit.com): put this into

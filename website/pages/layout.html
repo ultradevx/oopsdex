@@ -62,7 +62,7 @@
 {{end}}{{with .Languages}}<details class="languages">
 <summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg></summary>
 <ul>
-{{range .}}<li><a href="{{.Link}}" {{.Attributes}} hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}>{{.Name}}</a></li>
+{{range .}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
 {{end}}</ul>
 </details>
 {{end}}</div>
