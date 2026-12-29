@@ -82,6 +82,7 @@ oopsdex explain storage/logs/laravel.log     # the errors in a log, with their c
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 oopsdex check                                # possible security problems in this folder
+oopsdex check --since main                   # only on the lines that you changed
 oopsdex packages                             # known security problems in installed packages
 oopsdex doctor                               # everything at once, one line for each part
 ```

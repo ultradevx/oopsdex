@@ -61,6 +61,8 @@ Usage:
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --since <branch>   only problems on lines that are new or changed since your
+                                   branch left that one, like --since main
   oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
                                    as they are staged
   oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
@@ -522,6 +524,25 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
+// takeSince takes "--since main" or "--since=main" out of the arguments of check.
+func takeSince(args []string) (rest []string, since string, found bool, err error) {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--since":
+			if i+1 == len(args) || strings.HasPrefix(args[i+1], "-") {
+				return nil, "", false, errors.New("--since needs the name of a branch, like: oopsdex check --since main")
+			}
+			i++
+			since, found = args[i], true
+		case strings.HasPrefix(a, "--since="):
+			since, found = strings.TrimPrefix(a, "--since="), true
+		default:
+			rest = append(rest, a)
+		}
+	}
+	return rest, since, found, nil
+}
+
 func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
@@ -529,6 +550,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	}
 	var online, staged, asSARIF, fix, dryRun, force bool
 	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	args, since, onlyChanged, err := takeSince(args)
+	if err != nil {
+		return 0, err
+	}
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -540,8 +565,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
 	case asSARIF && asJSON:
 		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
-	case asSARIF && (fix || staged || online):
-		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged or --online")
+	case asSARIF && (fix || staged || online || onlyChanged):
+		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged, --since or --online")
+	case staged && onlyChanged:
+		return 0, errors.New("--staged checks what is in the next commit, and --since what changed since a branch. Use one of the two")
 	case staged && fix:
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
@@ -550,9 +577,22 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return runCheckStaged(folder, exclude, checks, asJSON, stdout)
 	}
 
+	// Git is asked first, so that a wrong name stops before anything else.
+	var changes project.Changes
+	if onlyChanged {
+		if changes, err = project.Since(folder, since); err != nil {
+			return 0, err
+		}
+	}
 	report, err := check.ProjectExcept(folder, exclude, checks)
 	if err != nil {
 		return 0, err
+	}
+	if onlyChanged {
+		report = report.Only(changes)
+		if !asJSON {
+			fmt.Fprintf(stdout, "Only problems on lines that are new or changed since %s are shown.\n", printable(since))
+		}
 	}
 	frameworks, err := project.Frameworks(folder, exclude)
 	if err != nil {
@@ -587,6 +627,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		if fixed {
 			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
 				return 0, err
+			}
+			if onlyChanged {
+				report = report.Only(changes) // a fix doesn't move lines
 			}
 		}
 	}
