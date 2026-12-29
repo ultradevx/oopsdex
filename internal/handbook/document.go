@@ -33,7 +33,15 @@ func load[T any](files fs.FS, dir string, parse func(id, text string) (T, error)
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || path.Ext(name) != ".md" || strings.HasPrefix(d.Name(), "_") {
+		if d.IsDir() || strings.HasPrefix(d.Name(), "_") {
+			return nil
+		}
+		if path.Ext(name) != ".md" {
+			// Only report files that look like a misnamed entry, such as my-error.md.txt
+			// or my-error.MD. Stray files like .gitkeep or README.txt are ignored.
+			if strings.Contains(strings.ToLower(name), ".md") {
+				problems = append(problems, fmt.Errorf(`%s: the file name must end with .md in lowercase`, name))
+			}
 			return nil
 		}
 		data, err := fs.ReadFile(files, name)
@@ -117,6 +125,9 @@ func (f format) parseHeader(header string) (map[string][]string, error) {
 			}
 		}
 		value = strings.TrimSpace(value)
+		if key == "title" && strings.HasPrefix(value, `"`) {
+			return nil, errors.New(`title can't be in "double quotes": the quotes would be shown to everybody`)
+		}
 		if slices.Contains(f.quoted, key) {
 			inner, err := singleQuoted(value)
 			if err != nil {

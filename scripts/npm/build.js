@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+// How a release calls each system, and how npm does.
 const systems = [
   ["linux", "amd64", "linux", "x64"],
   ["linux", "arm64", "linux", "arm64"],
@@ -46,10 +47,11 @@ for (const [os, arch, platform, cpu] of systems) {
     if (process.env.OOPSDEX_ONE_SYSTEM) continue;
     throw new Error(`${program} is missing`);
   }
-  const name = `oopsdex-${platform}-${cpu}`;
+  // Not "win32": npm takes a new package with that in its name for spam.
+  const name = `oopsdex-${os}-${cpu}`;
   const folder = write(
     name,
-    { description: `Oopsdex for ${platform} on ${cpu}. Install "oopsdex" instead.`, os: [platform], cpu: [cpu], preferUnplugged: true },
+    { description: `Oopsdex for ${os} on ${cpu}. Install "oopsdex" instead.`, os: [platform], cpu: [cpu], preferUnplugged: true },
     `# ${name}\n\nThe program of [Oopsdex](https://www.npmjs.com/package/oopsdex) for one system. Install \`oopsdex\` instead: it brings the right one.\n`,
   );
   fs.copyFileSync(program, path.join(folder, "oopsdex" + end));

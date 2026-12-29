@@ -3,16 +3,21 @@ title: A private key is in the project
 files: '*'
 match: '-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(.*)'
 except:
-  - 'KEY-----(?:\\n)?["'']\s*[.+,;)]'
-  - '(?i)placeholder["'']?\s*[:=]'
+  - 'BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\\+[nr])*["'']\s*[.+,;)]'
+  - 'BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\\+[nr]|\s)*(?:[$%{<\[]|\.\.\.|[Yy]our|YOUR|x{4}|X{4})'
+  - '(?i)placeholder["'']?\s*[:=]\s*\{?["''`]?[^"''`]*-BEGIN '
 unsafe:
   - '-----BEGIN OPENSSH PRIVATE KEY-----'
   - '"private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq",'
+  - '"private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\n-----END PRIVATE KEY-----\n",'
+  - 'const key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEvQIBADANBgkq\n-----END RSA PRIVATE KEY-----";'
 safe:
   - '<textarea placeholder="-----BEGIN PRIVATE KEY-----">'
   - '-----BEGIN PUBLIC KEY-----'
   - 'return "-----BEGIN PRIVATE KEY-----\n" . $body;'
   - '-----BEGIN CERTIFICATE-----'
+  - '$pem = "-----BEGIN PRIVATE KEY-----\n$body\n-----END PRIVATE KEY-----";'
+  - '"private_key": "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n",'
 links: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
 ---
 

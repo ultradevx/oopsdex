@@ -7,8 +7,9 @@ files:
   - '*.cjs'
 match:
   - '\.(query|execute|raw|\$queryRawUnsafe|\$executeRawUnsafe)\(\s*(`[^`]*\$\{|"[^"]*"\s*\+|''[^'']*''\s*\+)'
-  - '["'']\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*["'']\s*\+\s*[\w(]'
-  - '(^|[\s=(:,+])`\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*\$\{'
+  - '"\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^"\\]|\\.|"\s*\+\s*")*"\s*\+\s*[\w(]'
+  - '''\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^''\\]|\\.|''\s*\+\s*'')*''\s*\+\s*[\w(]'
+  - '(^|[\s=(:,+])`\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^`\\]|\\.|`\s*\+\s*`)*\$\{'
 except:
   - '^[^$+]*(?:\$\{(?:[A-Z][A-Z0-9_]*|[\w.]*(?:[Ss]anitize|[Ee]scape|[Qq]uote)\w*\([^{}]*\))\}[^$+]*)+$'
 unsafe:
@@ -20,12 +21,16 @@ unsafe:
   - 'await prisma.$queryRawUnsafe(`SELECT * FROM users WHERE id = ${id}`);'
   - 'const query = "SELECT id FROM users WHERE login = ''" + req.body.login + "''";'
   - 'const query = `DELETE FROM users WHERE id = ${id}`;'
+  - 'const query = ''SELECT * FROM users '' + ''WHERE id = '' + id;'
 safe:
   - 'await db.query(`SELECT COUNT(*) FROM ${USERS_TABLE}`);'
   - 'const sql = `SELECT id FROM users WHERE name = ''${escapeSql(name)}''`;'
   - 'const rows = await db.query("SELECT * FROM users WHERE id = $1", [id]);'
   - 'await prisma.$queryRaw`SELECT * FROM users WHERE id = ${id}`;'
   - 'const rows = await sql`SELECT * FROM users WHERE id = ${id}`;'
+  - 'const [rows] = await db.query("SELECT * FROM users WHERE name LIKE ?", ["%" + name + "%"]);'
+  - 'const rows = await pool.query(''SELECT * FROM users WHERE name LIKE $1'', [''%'' + name + ''%'']);'
+  - 'const rows = await db.query(`SELECT * FROM users WHERE name LIKE $1`, [`%${name}%`]);'
 links: https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html
 ---
 

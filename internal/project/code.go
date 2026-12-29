@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/ultradevx/oopsdex/internal/logs"
 )
@@ -14,9 +15,20 @@ import (
 // bigger files are generated.
 const maxFile = 1 << 20
 
-// ignoreMark in a comment, on the same line or the line above, says that
-// somebody looked at the code and it is fine.
+// ignoreMark in a comment says that somebody looked at the code and it is fine.
 var ignoreMark = []byte("oopsdex:ignore")
+
+// markAlone finds more comments than isComment, but only for the mark. In other languages,
+// these signs can also start code.
+var markAlone = regexp.MustCompile(`(?i)^\s*(?:(?:--|;+|%+|rem) |<%#|` +
+	`(?:#+|--|;+|%+|-#|<%--|@\*|\{[#-]-?|\{\{!(?:--)?|<\?php\s+(?:#|//|/\*))?\s*oopsdex:ignore)`)
+
+// Ignores reports which lines the mark in a line is for. At the end of a line with code, it
+// counts only for this line. In a comment alone on its line, it counts for the next line too.
+func Ignores(file string, line []byte) (this, next bool) {
+	this = bytes.Contains(line, ignoreMark)
+	return this, this && (isComment(file, line) || markAlone.Match(line))
+}
 
 // Code says what ReadCode has read.
 type Code struct {
@@ -73,9 +85,10 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 		ignoreNext := false
 		err = logs.EachLine(f, func(number int, text []byte) {
 			ignore := ignoreNext
-			ignoreNext = bytes.Contains(text, ignoreMark)
-			if !ignore && !ignoreNext {
-				line(Line{name, number, text, isComment(text)})
+			ignoreThis, next := Ignores(name, text)
+			ignoreNext = next
+			if !ignore && !ignoreThis {
+				line(Line{name, number, text, isComment(name, text)})
 			}
 		})
 		if err != nil {
@@ -99,18 +112,32 @@ func isText(f io.ReadSeeker) bool {
 		bytes.IndexByte(start, 0) < 0
 }
 
-var commentStarts = [][]byte{
-	[]byte("//"), []byte("/*"), []byte("* "), []byte("# "), []byte("<!--"), []byte("{{--"), []byte("{/*"),
+// comments are the signs around a comment. Without an end, it goes to the end of the line.
+var comments = []struct{ start, end string }{
+	{"//", ""}, {"/*", "*/"}, {"* ", ""}, {"# ", ""}, {"<!--", "-->"}, {"{{--", "--}}"}, {"{/*", "*/}"},
 }
 
+// hashFile finds files where every "#" at the start of a line is a comment. In others, it can
+// be code, like "#[Route]" in PHP.
+var hashFile = regexp.MustCompile(`\.(?:py|rb|rake|sh|ya?ml|conf)$|(?:^|/)\.env[^/]*$`)
+
 // isComment reports whether the whole line is a comment, so that code which is
-// switched off isn't reported.
-func isComment(line []byte) bool {
+// switched off isn't reported. Code can also come after a comment, like after "/* a */".
+func isComment(file string, line []byte) bool {
 	line = bytes.TrimSpace(line)
-	for _, start := range commentStarts {
-		if bytes.HasPrefix(line, start) {
+	if bytes.HasPrefix(line, []byte("#")) && hashFile.MatchString(file) {
+		return true
+	}
+	for _, c := range comments {
+		rest, ok := bytes.CutPrefix(line, []byte(c.start))
+		if !ok {
+			continue
+		}
+		if c.end == "" {
 			return true
 		}
+		_, rest, closed := bytes.Cut(rest, []byte(c.end))
+		return !closed || len(bytes.TrimSpace(rest)) == 0 || isComment(file, rest)
 	}
 	return false
 }

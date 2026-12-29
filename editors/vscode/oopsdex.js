@@ -17,15 +17,19 @@ function programName(platform) {
 // findProgram returns the full path of oopsdex, or "" if it isn't there. setting is
 // oopsdex.path. Without it, it looks in the folders of PATH, but only in full paths: a
 // relative one like "." would start a program that the open project contains. downloaded
-// is the copy that the extension downloaded, used only when nothing else is there.
+// is the copy that the extension downloaded, used only when nothing else is there. A wrong
+// setting gives "", and pathProblem says why: another program than the one that the user
+// chose would be a surprise.
 function findProgram({ setting, platform, env, home, isFile, downloaded }) {
   const p = platform === "win32" ? path.win32 : path.posix;
-  setting = (setting || "").trim();
+  setting = cleanPath(setting);
   if (setting) {
     if (home && (setting === "~" || setting.startsWith("~/") || setting.startsWith("~\\"))) {
       setting = p.join(home, setting.slice(1));
     }
-    return p.isAbsolute(setting) && isFile(setting) ? setting : "";
+    // Also the folder of the program, and on Windows its name without .exe.
+    const files = [setting, p.join(setting, programName(platform)), ...(platform === "win32" ? [setting + ".exe"] : [])];
+    return p.isAbsolute(setting) && files.find(isFile) || "";
   }
   // On Windows, the name can be "Path".
   const key = Object.keys(env).find((k) => (platform === "win32" ? k.toUpperCase() === "PATH" : k === "PATH"));
@@ -37,6 +41,30 @@ function findProgram({ setting, platform, env, home, isFile, downloaded }) {
     }
   }
   return downloaded && p.isAbsolute(downloaded) && isFile(downloaded) ? downloaded : "";
+}
+
+// cleanPath takes away the quotes that "Copy as path" on Windows puts around a path.
+function cleanPath(setting) {
+  return String(setting || "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+}
+
+// pathProblem says what is wrong with oopsdex.path when findProgram found nothing with it.
+// "" if the setting is empty: then the program isn't installed.
+function pathProblem(setting, platform) {
+  setting = cleanPath(setting);
+  if (!setting) {
+    return "";
+  }
+  const p = platform === "win32" ? path.win32 : path.posix;
+  const full = p.isAbsolute(setting) || /^~([\\/]|$)/.test(setting);
+  return `The setting oopsdex.path is "${setting}", but ` + (full ? "there is no program there." : "it must be a full path.") +
+    " Correct it. Or make it empty, and Oopsdex looks in your PATH.";
+}
+
+// localFolder is where an extension folder of VS Code is on this disk, or "". On a desktop,
+// VS Code names it vscode-userdata:/…, and not file:/….
+function localFolder(uri) {
+  return ["file", "vscode-userdata"].includes(uri.scheme) ? uri.fsPath : "";
 }
 
 // checkArgs are the arguments for checking a folder. Each value is one argument, and the
@@ -451,13 +479,14 @@ function inlineText(problems) {
 }
 
 // statusBar is the text, tooltip and kind of click of the status bar item. state has
-// running, missing, count (problems in all folders) and checked (a Date, or undefined).
-function statusBar({ running, missing, count, checked }) {
+// running, missing, problem (what is wrong with oopsdex.path), count (problems in all folders)
+// and checked (a Date, or undefined).
+function statusBar({ running, missing, problem, count, checked }) {
   if (running) {
     return { text: "$(sync~spin) Oopsdex", tooltip: "Oopsdex is checking the project…", click: "none" };
   }
   if (missing) {
-    return { text: "$(warning) Oopsdex", tooltip: "The program oopsdex isn't installed. Click to install it.",
+    return { text: "$(warning) Oopsdex", tooltip: problem || "The program oopsdex isn't installed. Click to install it.",
       click: "install" };
   }
   const when = checked ? `Last checked at ${time(checked)}.` : "Not checked yet.";
@@ -522,46 +551,98 @@ function entryMarkdown(e) {
 // The commands that a fix may give to paste into the terminal. Only installs and tools of
 // a project, never anything that deletes or needs sudo.
 const COMMANDS = [
-  /^npm (install|i|ci|uninstall|update|rebuild|run) /, /^npm (install|ci|rebuild)$/, /^(pnpm|yarn) (add|install|remove)( |$)/,
-  /^(pip|pip3) install /, /^python3? -m pip install /, /^composer (require|install|update|dump-autoload)( |$)/,
-  /^php artisan [a-z]/, /^go (get|install|mod tidy|mod download)( |$)/, /^cargo (add|install|update) /,
+  /^npm (install|i|ci|uninstall|update|rebuild|run) /, /^npm (install|ci|rebuild)$/, /^(pnpm|yarn) (add|remove) /,
+  /^(pnpm|yarn) install( |$)/, /^(pip|pip3) install /, /^python3? -m pip install /,
+  /^composer (require|install|update|dump-autoload)( |$)/,
+  /^php artisan ((config|route|view|event|cache|optimize):(cache|clear|list)|config:publish|optimize|about|migrate|migrate:status|key:generate|storage:link)( |$)/,
+  /^go (get|install|mod tidy|mod download)( |$)/, /^cargo (add|install|update) /,
   /^brew (install|upgrade) /, /^gem install /, /^bundle (install|update|add)( |$)/, /^dotnet add /,
 ];
 const UNSAFE = /\bsudo\b|\brm\b|[|><;&`]|\$\(|\\/;
 
-// commandsIn finds up to max commands in the code of a fix that are safe to paste into
-// the terminal. They are pasted, never run: the user presses Enter.
+// DELETES are words of commands that delete something or stop the app, also as the name of a
+// script like "npm run db:reset".
+const DELETES = /(?<![a-z])(drop|prune|purge|wipe|truncate|flush|destroy|delete|reset|fresh|refresh|rollback|down)(?![a-z])|--(force|hard)\b|\s-f\b/i;
+
+// PLACEHOLDER finds what the user must replace first, like PACKAGE, vendor/package or "...".
+const PLACEHOLDER = /(?<![\w.-])[A-Z][A-Z_]+(?![\w.-])|\bvendor\/package\b|\.\.\.|…|[{}]|\byour[-_]|^dotnet add reference |--workspace=/;
+
+// WARNING finds a sentence that says what not to do. "If you don't have it" isn't one.
+const WARNING = /(?<!\b(?:I|you|we|they) )\b(don't|do not)\b|\b(never|avoid|careful|instead of)\b/i;
+
+// commandsIn finds up to max commands in a fix that are safe to paste into the terminal. They
+// are pasted, never run: the user presses Enter. Only a command that is a step by itself
+// counts: after a colon, after "run", alone in its paragraph or in a block. In the middle of a
+// sentence it can be a warning, like "migrate:fresh deletes all tables", or only one part of
+// the step.
 function commandsIn(markdown, max = 3) {
   const found = [];
-  const add = (cmd) => {
-    cmd = cmd.trim().replace(/^\$\s+/, "").replace(/\s+/g, " ");
-    if (cmd.length > 0 && cmd.length <= 200 && !UNSAFE.test(cmd) && COMMANDS.some((re) => re.test(cmd)) &&
-      !found.includes(cmd)) {
-      found.push(cmd);
+  const read = (cmd) => cmd.trim().replace(/^\$\s+/, "").replace(/\s+/g, " ");
+  const safe = (cmd) => cmd.length <= 200 && COMMANDS.some((re) => re.test(cmd)) &&
+    ![UNSAFE, DELETES, PLACEHOLDER].some((re) => re.test(cmd));
+  const add = (cmd) => found.includes(cmd) || found.push(cmd);
+
+  let before = ""; // the sentence that ends with a colon in front of a list or a block
+  let para = "";
+  const flush = () => {
+    if (!para) {
+      return;
     }
+    for (const m of para.matchAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) {
+      const lead = para.slice(0, m.index).trimEnd();
+      const rest = para.slice(m.index + m[0].length).trim();
+      const alone = /(:|\brun)$/i.test(lead) ? /^($|[.,;(A-Z"`*])/.test(rest) : !lead && /^\.?$/.test(rest);
+      const cmd = read(m[2]);
+      if (alone && safe(cmd) && !WARNING.test(before + lastSentence(lead))) {
+        add(cmd);
+      }
+    }
+    before = para.endsWith(":") ? lastSentence(para) + " " : "";
+    para = "";
   };
+
   let code = null;
   for (const line of String(markdown).split(/\r?\n/)) {
     const trimmed = line.trim();
     const open = /^(`{3,}|~{3,})\s*([\w-]*)/.exec(trimmed);
     if (code !== null) {
       if (open && trimmed.startsWith(code.fence) && !open[2]) {
+        // One line of a block alone, like "npm install" without the "cd" above it, isn't the step.
+        if (code.shell && code.lines.every(safe) && !WARNING.test(code.before)) {
+          code.lines.forEach(add);
+        }
         code = null;
-      } else if (code.shell) {
-        add(trimmed);
+      } else if (trimmed && !trimmed.startsWith("#")) {
+        code.lines.push(read(trimmed));
       }
       continue;
     }
     if (open) {
-      code = { fence: open[1], shell: ["", "sh", "bash", "shell", "zsh", "console", "terminal", "powershell", "ps", "cmd"]
+      flush();
+      code = { fence: open[1], lines: [], before, shell: ["", "sh", "bash", "shell", "zsh", "console", "terminal", "powershell", "ps", "cmd"]
         .includes(open[2].toLowerCase()) };
+      before = "";
       continue;
     }
-    for (const m of line.matchAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) {
-      add(m[2]);
+    const item = /^([-*+]|\d+[.)])\s+/.exec(trimmed);
+    if (item) {
+      const above = before;
+      flush();
+      before ||= above; // the sentence above a list is for all of its items
+    }
+    if (trimmed) {
+      para += (para ? " " : "") + (item ? trimmed.slice(item[0].length) : trimmed);
+    } else {
+      flush();
     }
   }
+  flush();
   return found.slice(0, max);
+}
+
+// lastSentence is the sentence that a text ends with. "." in a name like .env ends none.
+function lastSentence(text) {
+  return text.split(/(?<=[.!?])\s+/).pop();
 }
 
 // explanation is the Markdown page for explain: the cause and the fix of each known error,
@@ -620,6 +701,9 @@ const STYLES = {
   jsx: { start: "// ", end: "", jsx: true },
   web: { web: true }, // HTML, Vue or Svelte: depends on the part of the file
 };
+
+// These end with the line, so where they stand counts.
+const LINE_COMMENTS = Object.values(STYLES).filter((s) => s.end === "");
 
 const LANGUAGES = {
   slash: [
@@ -685,41 +769,246 @@ function commentStyle(languageId, fileName) {
   return lookup(LANGUAGES, languageId) || lookup(EXTENSIONS, path.extname(base));
 }
 
+// The strings that can go over several lines, by language. In close, $1 is what the group of
+// open found. raw: a backslash means nothing in it. code: ${ } in it is code again. doc: it
+// starts on the next line and ends at a line with this word. bracket: it ends at the bracket
+// that belongs to the one of open.
+const TRIPLE = [{ open: /"""/y, close: '"""' }, { open: /'''/y, close: "'''" }];
+const QUOTES = [{ open: /"/y, close: '"' }, { open: /'/y, close: "'" }];
+const HEREDOC = { open: /(?<!<)<<[-~]?(["'`]?)([A-Za-z_]\w*)\1/y, close: "$2", doc: true };
+const BRACKETS = { "(": ")", "[": "]", "{": "}" };
+const STRINGS = {
+  js: [{ open: /`/y, close: "`", code: true }],
+  go: [{ open: /`/y, close: "`", raw: true }],
+  rust: [{ open: /\bb?r(#*)"/y, close: '"$1', raw: true }, QUOTES[0]],
+  csharp: [TRIPLE[0], { open: /@\$?"|\$@"/y, close: '"', raw: true }],
+  php: [{ open: /<<<[ \t]*(["']?)([A-Za-z_]\w*)\1/y, close: "$2", doc: true }, ...QUOTES, { open: /`/y, close: "`" }],
+  ruby: [HEREDOC, { open: /%[qQwWiIrx]?([([{])/y, bracket: true }, ...QUOTES],
+  shell: [{ ...HEREDOC, open: /(?<!<)<<-?[ \t]*(["']?)([A-Za-z_]\w*)\1/y }, QUOTES[0], { open: /'/y, close: "'", raw: true }],
+  sql: [{ open: /'/y, close: "'", raw: true }],
+  hcl: [HEREDOC],
+  env: [{ open: /(?<==\s*)"/y, close: '"' }, { open: /(?<==\s*)'/y, close: "'", raw: true }],
+};
+
+// The language of STRINGS for the languages of VS Code and the extensions of files. The
+// others have only TRIPLE, like Python, Java and Kotlin, or none at all.
+const STRINGS_OF = {
+  js: ["javascript", "typescript", "javascriptreact", "typescriptreact", ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx",
+    "vue", "svelte", "astro", "html", ".vue", ".svelte", ".astro", ".html", ".htm"],
+  go: ["go", ".go"],
+  rust: ["rust", ".rs"],
+  csharp: ["csharp", ".cs"],
+  php: ["php", ".php"],
+  ruby: ["ruby", ".rb"],
+  shell: ["shellscript", ".sh", ".bash", ".zsh"],
+  sql: ["sql", "pgsql", "mysql", ".sql"],
+  hcl: ["terraform", "hcl", ".tf"],
+  env: ["dotenv", ".env"],
+};
+
+function stringsOf(languageId, fileName) {
+  const base = path.basename(String(fileName).replace(/\\/g, "/")).toLowerCase();
+  const find = (name) => Object.keys(STRINGS_OF).find((k) => STRINGS_OF[k].includes(name));
+  return find(languageId) || find(/^\.env(\.|$)/.test(base) ? ".env" : path.extname(base)) || "";
+}
+
+// insideString says if the start and the end of a line are inside a string that goes over
+// several lines. It reads the file from the top, but only as well as this needs: comments,
+// strings, and regular expressions like /`/. hash and dash say that comments start with # or --.
+function insideString(lines, line, language, { hash = false, dash = false } = {}) {
+  const rules = [...(STRINGS[language] || TRIPLE), ...QUOTES.map((q) => ({ ...q, short: true }))];
+  const comment = language === "php" ? /\/\/|#(?!\[)/y : language === "shell" ? /(?<!\S)#/y : hash ? /#/y : dash ? /--/y : /\/\//y;
+  const regex = /(?<=(^|[(,=:[!&|?{};+*%~^]|\breturn|=>)\s*)\/(?![*/])(\\.|\[(\\.|[^\]\\]){0,200}\]|[^/\\[])+\//y;
+  const hit = (re, text, at) => {
+    re.lastIndex = at;
+    return re.exec(text);
+  };
+  const open = []; // the strings around this place, and between them { depth } for the code in ${ }
+  // A PHP file starts with HTML. There, an apostrophe is only a letter.
+  let html = language === "php" && lines.some((l) => /<\?(php|=)/i.test(l));
+  let next = []; // the <<EOF of this line: they start on the next one
+  let start = false;
+  for (let n = 0; n <= line; n++) {
+    const text = lines[n];
+    let top = open.at(-1);
+    start = html || Boolean(top?.close) && !top.remark; // in HTML, a comment of PHP is text
+    let i = 0;
+    if (top?.doc) {
+      if (text.trim().match(/^\w*/)[0] !== top.close) {
+        continue;
+      }
+      i = text.indexOf(top.close) + top.close.length;
+      open.pop();
+    }
+    for (; i < text.length; i++) {
+      top = open.at(-1);
+      if (html) {
+        const m = hit(/<\?/y, text, i);
+        html = !m;
+      } else if (top?.close) {
+        if (text[i] === "\\" && !top.raw) {
+          i++;
+        } else if (text[i] === top.bracket) {
+          open.push(top); // one more to close, like the () of COUNT(*) in %(…)
+        } else if (language === "csharp" && top.close === '"' && top.raw && text.startsWith('""', i)) {
+          i++; // a quote in the text
+        } else if (text.startsWith(top.close, i)) {
+          i += top.close.length - 1;
+          open.pop();
+        } else if (top.code && text.startsWith("${", i)) {
+          open.push({ depth: 0 });
+          i++;
+        }
+      } else if (language === "php" && text.startsWith("?>", i)) {
+        html = true;
+      } else if (text[i] === "\\") {
+        i++;
+      } else if (hit(comment, text, i)) {
+        const end = language === "php" ? text.indexOf("?>", i) : -1; // it ends the comment too
+        if (end < 0) {
+          break;
+        }
+        i = end - 1;
+      } else if (!hash && text.startsWith("/*", i)) {
+        open.push({ close: "*/", raw: true, remark: true });
+        i++;
+      } else if (top && (text[i] === "{" || text[i] === "}")) {
+        top.depth += text[i] === "{" ? 1 : -1;
+        if (top.depth < 0) {
+          open.pop();
+        }
+      } else if (language === "rust" && hit(/'(?!\\|.')/y, text, i)) {
+        continue; // 'a is a lifetime
+      } else {
+        const re = (language === "js" || language === "ruby") && text[i] === "/" && hit(regex, text, i);
+        if (re) {
+          i += re[0].length - 1;
+          continue;
+        }
+        for (const rule of rules) {
+          const m = hit(rule.open, text, i);
+          if (m) {
+            const close = rule.bracket ? BRACKETS[m[1]] : rule.close.replace(/\$(\d)/g, (_, k) => m[k]);
+            (rule.doc ? next : open).push({ ...rule, close, bracket: rule.bracket && m[1] });
+            i += m[0].length - 1;
+            break;
+          }
+        }
+      }
+    }
+    if (open.at(-1)?.short && !text.endsWith("\\")) {
+      open.pop(); // it can't go on. Probably it was only an apostrophe
+    }
+    open.push(...next.reverse());
+    next = [];
+  }
+  const top = open.at(-1);
+  // At the end of HTML, // would be on the page. But before a ?> on the line there is PHP.
+  return { start, end: html ? !lines[line].includes("?>") : Boolean(top?.close) && !top.remark };
+}
+
+// yamlBlock finds the block of text (key: |) around a line of YAML: { from, shell }, with its
+// first line, or null. shell says that it is a script, where # is a comment too.
+function yamlBlock(lines, line) {
+  const indent = (n) => lines[n].search(/\S/);
+  let inside = indent(line);
+  for (let n = line - 1; n >= 0 && inside > 0; n--) {
+    if (indent(n) < 0 || indent(n) >= inside) {
+      continue;
+    }
+    inside = indent(n);
+    const m = /^\s*(?:- +)*(?:["']?([\w./-]+)["']?: +)?(?:[&!]\S+ +)?([|>])[-+\d]*\s*(#.*)?$/.exec(lines[n]);
+    if (m) {
+      let key = m[1];
+      for (let k = n - 1; k >= 0 && !key; k--) {
+        key = indent(k) >= 0 && indent(k) <= inside && !/^\s*-/.test(lines[k]) ? /^\s*([\w.-]+):/.exec(lines[k])?.[1] || "?" : "";
+      }
+      // Under "with:" of a GitHub action, script: is JavaScript.
+      let up = n - 1;
+      while (up >= 0 && (indent(up) < 0 || indent(up) >= inside)) {
+        up--;
+      }
+      if (key === "script" && /^\s*(?:- +)?with:/.test(lines[up] || "")) {
+        key = "";
+      }
+      return { from: n + 1, shell: m[2] === "|" && /^(run|script|before_script|after_script)$/.test(key) };
+    }
+  }
+  return null;
+}
+
+// ignorePlaces says where a comment can go: at the end of a line, and on its own line above.
+// Inside a string it would change the text that the program uses, and after a \ at the end of
+// a line it would end the command.
+function ignorePlaces({ languageId, fileName, lines, line, style }) {
+  const language = stringsOf(languageId, fileName);
+  const goesOn = (text) => text.trimEnd().endsWith("\\");
+  let inside = { start: false, end: false };
+  if (languageId === "yaml" || languageId === "dockercompose" || languageId === "github-actions-workflow" ||
+    /\.ya?ml$/i.test(fileName)) {
+    const block = yamlBlock(lines, line);
+    if (block) {
+      inside = block.shell ? insideString(lines.slice(block.from), line - block.from, "shell", { hash: true }) : { start: true, end: true };
+    }
+  } else if (!style.above || language === "env") {
+    inside = insideString(lines, line, language, { hash: style.start === "# ", dash: style.start === "-- " });
+  }
+  // In a Dockerfile, a comment can stand between the lines of one command.
+  const docker = /dockerfile/i.test(languageId + path.basename(String(fileName)));
+  return {
+    end: !inside.end && !goesOn(lines[line]),
+    above: !inside.start && (docker || line === 0 || !goesOn(lines[line - 1])),
+  };
+}
+
 // webPart says if a line of an HTML, Vue or Svelte file is inside <script>, inside <style>,
-// or in the markup.
+// or in the markup, and gives the lines of that part above it.
 function webPart(lines, line) {
   let part = "markup";
+  let from = 0;
   const before = lines.slice(0, line).join("\n");
   const re = /<(\/?)(script|style)\b[^>]*>/gi;
   let m;
   while ((m = re.exec(before)) !== null) {
     part = m[1] ? "markup" : m[2].toLowerCase();
+    from = re.lastIndex;
   }
-  return part;
+  return { part, above: before.slice(from).split("\n") };
 }
+
+// A line with only a comment, and the mark in it.
+const MARK_ALONE = /^\s*(?:(?:\/\/|\/\*|\* |# |--|;+ |<!--|\{\{--|\{\/\*|<%#).*|[^\w\s)\]},]*)oopsdex:ignore/;
 
 // ignoreEdit returns the text to add so that check leaves a line out: { line, character,
 // text }, or null if there is no safe way. lines are the lines of the file, line counts
-// from 0. internal/project/code.go accepts the mark anywhere on the line or the line above.
+// from 0. internal/project/code.go accepts the mark on the line, or in a comment alone on the
+// line above.
 function ignoreEdit({ languageId, fileName, lines, line, eol = "\n" }) {
   const text = lines[line];
-  if (typeof text !== "string" || text.includes(MARK) || (line > 0 && String(lines[line - 1]).includes(MARK))) {
+  if (typeof text !== "string" || text.includes(MARK) || (line > 0 && MARK_ALONE.test(lines[line - 1]))) {
     return null;
   }
   let style = commentStyle(languageId, fileName);
   if (!style) {
     return null;
   }
+  let before = lines.slice(0, line);
   if (style.web) {
-    const part = webPart(lines, line);
+    const { part, above } = webPart(lines, line);
+    before = above;
     style = part === "script" ? STYLES.slash : part === "style" ? STYLES.css : STYLES.markup;
   }
   const comment = style.start + MARK + style.end;
   const content = text.trimEnd();
 
-  if (style.above) {
-    const indent = text.match(/^\s*/)[0];
-    return { line, character: 0, text: indent + comment + eol };
+  const above = { line, character: 0, text: text.match(/^\s*/)[0] + comment + eol };
+  if (LINE_COMMENTS.includes(style)) {
+    const can = ignorePlaces({ languageId, fileName, lines: [...before, ...lines.slice(line)], line: before.length, style });
+    if (style.above || !can.end) {
+      // Between tags, // would become text on the page.
+      const tags = style.jsx && (/^\s*[<{]/.test(text) || /(^|[^=])>\s*$/.test(lines[line - 1] || ""));
+      return can.above && !tags ? above : null;
+    }
   }
   if (style.markup) {
     // A comment can't go inside a tag, so only after one that ends on this line.
@@ -810,6 +1099,20 @@ function versionFrom(stdout) {
   return m ? (m[1].startsWith("v") ? m[1] : "v" + m[1]) : "";
 }
 
+// OLDEST is the first version that has everything the extension uses, like doctor and redact.
+const OLDEST = "v0.16.0";
+
+// tooOld says what to do if a version of the program is older than OLDEST. "" if it isn't,
+// or if it is a copy without a version, like one that was built from the code.
+function tooOld(version) {
+  const parts = (v) => (/^v(\d+)\.(\d+)\.(\d+)/.exec(v) || []).slice(1).map(Number);
+  const [have, need] = [parts(version), parts(OLDEST)];
+  const i = have.findIndex((n, k) => n !== need[k]);
+  return i >= 0 && have[i] < need[i]
+    ? `Your copy of the program Oopsdex is too old: it is ${version}, and this extension needs ${OLDEST} or newer. Update it.`
+    : "";
+}
+
 // updateCommand reads the command from what "oopsdex update" prints. "" if there is none,
 // or if it isn't one that Oopsdex makes (see Command in internal/update).
 function updateCommand(stdout) {
@@ -846,6 +1149,7 @@ module.exports = {
   hoverMarkdown,
   ignoreEdit,
   inlineText,
+  localFolder,
   logGroups,
   mergeHealth,
   pageLink,
@@ -854,6 +1158,7 @@ module.exports = {
   parseExplain,
   parseHealth,
   parseShow,
+  pathProblem,
   problemGroups,
   programName,
   redactSummary,
@@ -863,6 +1168,7 @@ module.exports = {
   showArgs,
   statusBar,
   tagFrom,
+  tooOld,
   updateCommand,
   versionFrom,
 };

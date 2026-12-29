@@ -70,6 +70,7 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | java/null-pointer | Java code uses an object that is null |
 | Not tested yet | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
 | Not tested yet | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
+| Not tested yet | js/angular/inject-context | Angular inject() is called outside an injection context |
 | Not tested yet | js/angular/not-a-known-property | Angular doesn't know this property |
 | Not tested yet | js/assignment-to-constant | JavaScript cannot reassign a const variable |
 | Not tested yet | js/blocked-by-cors | The browser blocks a request to another address (CORS) |
@@ -126,16 +127,16 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | js/tailwind/class-does-not-exist | Tailwind CSS doesn't know the class in this @apply |
 | Not tested yet | js/tailwind/postcss-plugin-moved | Tailwind CSS 4 needs another package for PostCSS |
 | Not tested yet | js/tailwind/unknown-utility | Tailwind doesn't know a class used in @apply |
-| Not tested yet | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
-| Not tested yet | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
-| Not tested yet | js/typescript/cannot-find-name | TypeScript doesn't know this name |
-| Not tested yet | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
-| Not tested yet | js/typescript/no-overload | TypeScript found no form of the function that fits |
-| Not tested yet | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
-| Not tested yet | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
-| Not tested yet | js/typescript/property-missing | TypeScript misses a value that this type needs |
-| Not tested yet | js/typescript/type-not-assignable | TypeScript expected another type for this value |
-| Not tested yet | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
+| ✓ [Evidence](js/typescript/argument-not-assignable.md) | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
+| ✓ [Evidence](js/typescript/cannot-find-module.md) | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
+| ✓ [Evidence](js/typescript/cannot-find-name.md) | js/typescript/cannot-find-name | TypeScript doesn't know this name |
+| ✓ [Evidence](js/typescript/implicitly-any.md) | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
+| ✓ [Evidence](js/typescript/no-overload.md) | js/typescript/no-overload | TypeScript found no form of the function that fits |
+| ✓ [Evidence](js/typescript/possibly-undefined.md) | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
+| ✓ [Evidence](js/typescript/property-does-not-exist.md) | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
+| ✓ [Evidence](js/typescript/property-missing.md) | js/typescript/property-missing | TypeScript misses a value that this type needs |
+| ✓ [Evidence](js/typescript/type-not-assignable.md) | js/typescript/type-not-assignable | TypeScript expected another type for this value |
+| ✓ [Evidence](js/typescript/unknown-property.md) | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
 | Not tested yet | js/unexpected-end-of-json | The JSON text is empty or stops too early |
 | Not tested yet | js/variable-is-not-defined | JavaScript doesn't know this name |
 | Not tested yet | js/vite/failed-to-resolve-import | Vite can't find a file or package that the code imports |
@@ -166,12 +167,12 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | mysql/table-already-exists | This MySQL table is already there |
 | Not tested yet | mysql/unknown-column | MySQL doesn't know this column |
 | Not tested yet | mysql/unknown-database | MySQL has no database with this name |
-| Not tested yet | nginx/arguments | An nginx setting has too many or too few values |
-| Not tested yet | nginx/bind | nginx can't listen on this address |
-| Not tested yet | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
-| Not tested yet | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
-| Not tested yet | nginx/no-such-file | nginx doesn't find a file |
-| Not tested yet | nginx/unknown-directive | nginx doesn't know a word in its settings |
+| ✓ [Evidence](nginx/arguments.md) | nginx/arguments | An nginx setting has too many or too few values |
+| ✓ [Evidence](nginx/bind.md) | nginx/bind | nginx can't listen on this address |
+| ✓ [Evidence](nginx/directive-not-allowed.md) | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
+| ✓ [Evidence](nginx/host-not-found-in-upstream.md) | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
+| ✓ [Evidence](nginx/no-such-file.md) | nginx/no-such-file | nginx doesn't find a file |
+| ✓ [Evidence](nginx/unknown-directive.md) | nginx/unknown-directive | nginx doesn't know a word in its settings |
 | ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | Not tested yet | php/array-to-string | PHP can't print a list as text |
 | Not tested yet | php/call-on-null | PHP calls a function on something that is empty |
@@ -302,9 +303,9 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | solidity/compiler-version | The pragma line doesn't allow this compiler |
 | Not tested yet | solidity/expected-semicolon | Solidity expects a missing semicolon |
 | Not tested yet | solidity/undeclared-identifier | Solidity does not know a name you use |
-| Not tested yet | sqlite/database-is-locked | Another connection is writing to the SQLite database |
-| Not tested yet | sqlite/no-such-table | SQLite can't find the table |
-| Not tested yet | sqlite/readonly-database | SQLite may not write to the database file |
+| ✓ [Evidence](sqlite/database-is-locked.md) | sqlite/database-is-locked | Another connection is writing to the SQLite database |
+| ✓ [Evidence](sqlite/no-such-table.md) | sqlite/no-such-table | SQLite can't find the table |
+| ✓ [Evidence](sqlite/readonly-database.md) | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | terraform/undeclared-resource | Terraform cannot find the referenced resource |
 | Not tested yet | unity/missing-reference | Unity code uses an object that was already destroyed |
 | Not tested yet | unity/unassigned-reference | A field in the Unity Inspector is empty |
