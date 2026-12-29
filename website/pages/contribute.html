@@ -34,8 +34,8 @@
 {{with .Site.People}}<section class="wide people">
 <h2>Made by developers like you</h2>
 <ul>
-{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy">{{.Name}}</a></li>
-{{end}}<li><a href="#top"><span class="you" aria-hidden="true">+</span>You?</a></li>
+{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy"><span>{{.Name}}</span></a></li>
+{{end}}<li><a href="#top"><span class="you" aria-hidden="true">+</span><span>You?</span></a></li>
 </ul>
 </section>
 {{end}}{{end}}

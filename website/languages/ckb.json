@@ -8,10 +8,10 @@
       "هەڵەیەکی ئەپەکەت دابنێ و ببینە واتای چییە و چۆن چارەسەری دەکەیت. بەخۆڕایی و سەرچاوە کراوەیە.",
     "Skip to the content":
       "بڕۆ بۆ ناوەڕۆک",
-    "Main":
-      "لیستی سەرەکی",
     "Oopsdex":
       "Oopsdex",
+    "Main":
+      "لیستی سەرەکی",
     "Check":
       "پشکنین",
     "Errors":
@@ -34,6 +34,8 @@
       "گەڕان",
     "Language":
       "زمان",
+    "Menu":
+      "لیستە",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "بەخۆڕاییە و <1>سەرچاوەی کراوەیە لە GitHub</1>، گەشەپێدەرانی وەک خۆت نووسیویانە. <2>یارمەتی دروستکردنی بدە</2>، یان <3>لە Discord قسەمان لەگەڵ بکە</3>.",
     "No cookies, no ads, no tracking. <1>Privacy</1>":
@@ -96,6 +98,8 @@
       "لۆگێکی Laravel دێڕی نوێی بۆ دێت. Oopsdex هەر هەڵەیەکی نوێ لە تێرمیناڵی خوارەوەدا ڕوون دەکاتەوە، و کە هەمان هەڵە دەگەڕێتەوە تەنها بە یەک دێڕ دەیڵێت.",
     "Look through all {1} errors":
       "سەیری هەر {1} هەڵەکە بکە",
+    "All errors":
+      "هەموو هەڵەکان",
     "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
       "هەروەها <1>{1} پشکنینی ئاسایش</1> هەیە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
     "Help build Oopsdex":
@@ -106,8 +110,8 @@
       "هەموو ئەرکە کراوەکان ببینە",
     "Made by developers like you":
       "گەشەپێدەرانی وەک خۆت دروستیان کردووە",
-    "<1>+</1>You?":
-      "<1>+</1>تۆ؟",
+    "You?":
+      "تۆ؟",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "ئەمڕۆ هەڵەیەکت چارەسەر کرد؟ زیادی بکە، و چەند خولەکێک دوای پەسەندکردنی لێرە دەبیت.",
     "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
@@ -176,8 +180,6 @@
       "زۆربەی کۆمپیوتەرەکان",
     "Apple chip (M1 or newer)":
       "چیپی Apple (M1 یان نوێتر)",
-    "All errors":
-      "هەموو هەڵەکان",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} هەڵە، بە وشەی سادە ڕوون کراونەتەوە: هۆکار و چارەسەر.",
     "Check your project with all of them":

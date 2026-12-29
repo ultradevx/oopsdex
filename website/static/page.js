@@ -435,7 +435,7 @@ if (board) {
   const keyOf = (button) => Object.keys(button.dataset)[0];
   const keys = [...new Set([...buttons.map(keyOf), ...fields.map((field) => field.name)])];
   const texts = new Map(tasks.map((task) => [task, task.textContent.toLowerCase()]));
-  const ON_PAGE = 20;
+  const ON_PAGE = matchMedia("(max-width: 480px)").matches ? 10 : 20;
   const fits = (task, wanted) => keys.every((key) => !wanted[key] || (key === "word"
     ? wanted.word.toLowerCase().split(/\s+/).every((word) => texts.get(task).includes(word))
     : task.dataset[key] === wanted[key]));

@@ -253,7 +253,7 @@ test("the tasks have filters and pages", { skip }, async () => {
   assert.equal(steps.hidden, true, "a filter that no task fits isn't shown");
 });
 
-test("the menu is one line on every computer, and no page is wider than its window", { skip }, async () => {
+test("the menu is one line on a computer and behind a button on a phone, and no page is wider than its window", { skip }, async () => {
   // Each width is a frame, because the window of the test has one size.
   const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
     if (self === top) {
@@ -268,16 +268,25 @@ test("the menu is one line on every computer, and no page is wider than its wind
         const top = (el) => Math.round(el.getBoundingClientRect().top);
         const links = [...inside.querySelectorAll("header nav a")].filter((a) => a.offsetParent);
         const nav = inside.querySelector("header nav");
-        seen[page + " " + width] = { wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
+        const button = inside.querySelector(".menu");
+        const closed = links.length;
+        if (button.offsetParent) button.click();
+        const opened = [...nav.querySelectorAll("a")].filter((a) => a.getBoundingClientRect().right <= width && a.offsetHeight >= 44 && a.offsetHeight < 62).length;
+        seen[page + " " + width] = { button: button.offsetParent !== null, closed, opened, all: nav.children.length, high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
           broken: links.some((a) => a.offsetHeight > 50), beside: top(nav) < inside.querySelector(".brand").getBoundingClientRect().bottom - 5 };
         frame.remove();
       }
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
     }
   </script></body>`)));
-  for (const [where, { wide, lines, broken, beside }] of Object.entries(seen)) {
+  for (const [where, { wide, lines, broken, beside, button, closed, opened, all, high }] of Object.entries(seen)) {
     const width = Number(where.split(" ")[1]);
     assert.equal(wide, false, `${where}: the page is wider than its window`);
+    assert.equal(button, width <= 860, `${where}: the button for the menu`);
+    if (button) {
+      assert.deepEqual([closed, opened, high], [0, all, 66], `${where}: the button shows all links, each large enough for a finger`);
+      continue;
+    }
     assert.deepEqual([lines, broken], [1, false], `${where}: the menu has more than one line`);
     if (width >= 1240) assert.equal(beside, true, `${where}: the menu is not next to the name`);
   }

@@ -7,10 +7,10 @@
       "Çewtiyekê ji sepana xwe pêve bike û bibîne ku wateya wê çi ye û çawa tê çareserkirin. Belaş û çavkaniya vekirî ye.",
     "Skip to the content":
       "Here naverokê",
-    "Main":
-      "Menuya sereke",
     "Oopsdex":
       "Oopsdex",
+    "Main":
+      "Menuya sereke",
     "Check":
       "Kontrol",
     "Errors":
@@ -33,6 +33,8 @@
       "Bigere",
     "Language":
       "Ziman",
+    "Menu":
+      "Menu",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "Belaş e û <1>çavkaniya wê li GitHubê vekirî ye</1>, ji aliyê pêşdebirên wek te ve hatiye nivîsandin. <2>Di çêkirina wê de alîkar be</2>, an <3>li Discordê bi me re biaxive</3>.",
     "No cookies, no ads, no tracking. <1>Privacy</1>":
@@ -95,6 +97,8 @@
       "Logeke Laravelê rêzên nû distîne. Oopsdex her çewtiya nû di termînala jêrîn de rave dike, û dema heman çewtî vedigere tenê di yek rêzê de dibêje.",
     "Look through all {1} errors":
       "Li hemû {1} çewtiyan binêre",
+    "All errors":
+      "Hemû çewtî",
     "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
       "Herwiha <1>{1} kontrolên ewlehiyê</1> hene ku koda bi rîsk nîşan didin û çawa bi ewlehî tê nivîsandin.",
     "Help build Oopsdex":
@@ -105,8 +109,8 @@
       "Hemû karên vekirî bibîne",
     "Made by developers like you":
       "Ji aliyê pêşdebirên wek te ve hatiye çêkirin",
-    "<1>+</1>You?":
-      "<1>+</1>Tu?",
+    "You?":
+      "Tu?",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "Te îro çewtiyek çareser kir? Lê zêde bike, û tu çend deqe piştî qebûlkirinê li vir î.",
     "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
@@ -175,8 +179,6 @@
       "Piraniya komputeran",
     "Apple chip (M1 or newer)":
       "Çîpa Apple (M1 an nûtir)",
-    "All errors":
-      "Hemû çewtî",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} çewtî, bi peyvên hêsan hatine ravekirin: sedem û çareserî.",
     "Check your project with all of them":

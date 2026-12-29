@@ -7,10 +7,10 @@
       "Pega un error de tu app y mira qué significa y cómo se arregla. Gratis y de código abierto.",
     "Skip to the content":
       "Ir al contenido",
-    "Main":
-      "Principal",
     "Oopsdex":
       "Oopsdex",
+    "Main":
+      "Principal",
     "Check":
       "Revisar",
     "Errors":
@@ -33,6 +33,8 @@
       "Buscar",
     "Language":
       "Idioma",
+    "Menu":
+      "Menú",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "Gratis y de <1>código abierto en GitHub</1>, escrito por desarrolladores como tú. <2>Ayuda a construirlo</2> o <3>habla con nosotros en Discord</3>.",
     "No cookies, no ads, no tracking. <1>Privacy</1>":
@@ -95,6 +97,8 @@
       "Un log de Laravel recibe líneas nuevas. Oopsdex explica cada error nuevo en la terminal de abajo, y solo usa una línea cuando vuelve el mismo error.",
     "Look through all {1} errors":
       "Mira los {1} errores",
+    "All errors":
+      "Todos los errores",
     "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
       "También hay <1>{1} controles de seguridad</1> que muestran código peligroso y cómo escribirlo de forma segura.",
     "Help build Oopsdex":
@@ -105,8 +109,8 @@
       "Ver todas las tareas abiertas",
     "Made by developers like you":
       "Hecho por desarrolladores como tú",
-    "<1>+</1>You?":
-      "<1>+</1>¿Tú?",
+    "You?":
+      "¿Tú?",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "¿Has resuelto un error hoy? Añádelo, y aparecerás aquí pocos minutos después del merge.",
     "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
@@ -175,8 +179,6 @@
       "La mayoría de los equipos",
     "Apple chip (M1 or newer)":
       "Chip de Apple (M1 o posterior)",
-    "All errors":
-      "Todos los errores",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} errores, explicados con palabras sencillas: la causa y la solución.",
     "Check your project with all of them":

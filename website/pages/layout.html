@@ -41,15 +41,15 @@
 <a class="skip" href="#main">Skip to the content</a>
 <header>
 <div class="wide">
-<a class="brand" href="{{.Home}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44">Oopsdex</a>
-<nav aria-label="Main">
+<a class="brand" href="{{.Home}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44"><span>Oopsdex</span></a>
+<!-- On a computer, the menu is always there. On a phone, the button at the end shows it. -->
+<nav id="menu" aria-label="Main" popover>
 <a href="{{.Home}}check/"{{if .In "check/"}} aria-current="page"{{end}}>Check</a>
 <a href="{{.Home}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
 <a href="{{.Home}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
 <a href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
 <a href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>
 <a href="{{.Root}}news/"{{if .In "news/"}} aria-current="page"{{end}}>News</a>
-<!-- On a phone, these two are only at the end of the page. -->
 <a class="far" href="https://discord.gg/KgAMnmDbje">Discord</a>
 <a class="far" href="https://github.com/ultradevx/oopsdex">GitHub</a>
 </nav>
@@ -65,7 +65,8 @@
 {{range .}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
 {{end}}</ul>
 </details>
-{{end}}</div>
+{{end}}<button type="button" class="menu" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M3 17h18"/></svg></button>
+</div>
 </header>
 <main id="main">
 {{template "main" .}}

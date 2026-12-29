@@ -27,16 +27,16 @@
 {{range .Systems}}<a class="button" href="install/#{{.ID}}" data-system="{{.ID}}" data-file="{{(index .Files 0).URL}}" data-label="{{text (index .Files 0).Label}}">{{template "icon" .ID}}<span>{{.Name}}</span></a>
 {{end}}</p>
 <p class="next" hidden>After the download, <a href="install/">install it with one command</a>.</p>
-<p>Then run this in the folder of your project:</p>
-<div class="code"><pre><code>oopsdex</code></pre></div>
-<p>Paste an error, or choose from the menu.</p>
+<p class="desk">Then run this in the folder of your project:</p>
+<div class="code desk"><pre><code>oopsdex</code></pre></div>
+<p class="desk">Paste an error, or choose from the menu.</p>
 <p>It also works in your AI tool, like Claude Code, Codex, Cursor or VS Code: <a href="install/#ai">add it in one step</a>.</p>
 </div>
 <!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
 <div class="demo"><video src="{{.Root}}demos/start.mp4" poster="{{.Root}}demos/start.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix."></video></div>
 </div>
 </section>
-<section class="ink">
+<section class="ink tip">
 <div class="wide beside">
 <div class="follow">
 <h2>Know why a command failed</h2>
@@ -46,7 +46,7 @@
 <div class="demo"><video src="{{.Root}}demos/run.mp4" poster="{{.Root}}demos/run.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="npm run build fails because the package esbuild isn't installed. Below the output, Oopsdex explains the error, with the cause and the fix."></video></div>
 </div>
 </section>
-<section class="ink">
+<section class="ink tip">
 <div class="wide beside">
 <div class="follow">
 <h2>See each error while your app runs</h2>
@@ -58,9 +58,10 @@
 </section>
 <section class="wide">
 <h2>Look through all {{len .Site.Errors}} errors</h2>
-<ul class="counts">
-{{range .Groups}}<li><a href="errors/#{{.ID}}"><bdi>{{.Title}}</bdi><b>{{len .Entries}}</b></a></li>
-{{end}}</ul>
+<div class="choices"><ul>
+{{range slice .Choices 0 12}}<li><a href="errors/{{.Link}}"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">{{logo .Logo}}</svg><span>{{.Title}}</span> <b>{{len .Entries}}</b></a></li>
+{{end}}</ul></div>
+<p><a class="button" href="errors/">All errors</a></p>
 <p>There are also <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
 </section>
 {{with .Site.Board}}<section class="ink join">
@@ -75,8 +76,8 @@
 {{end}}{{with .Site.People}}<section class="wide people">
 <h2>Made by developers like you</h2>
 <ul>
-{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy">{{.Name}}</a></li>
-{{end}}<li><a href="contribute/"><span class="you" aria-hidden="true">+</span>You?</a></li>
+{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy"><span>{{.Name}}</span></a></li>
+{{end}}<li><a href="contribute/"><span class="you" aria-hidden="true">+</span><span>You?</span></a></li>
 </ul>
 <p>Did you solve an error today? Add it, and you are here a few minutes after the merge.</p>
 <p>Did Oopsdex help you? A star on <a href="https://github.com/ultradevx/oopsdex">GitHub</a> helps other developers find it.</p>

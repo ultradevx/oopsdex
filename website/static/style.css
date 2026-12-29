@@ -49,6 +49,8 @@ header, .top, .hero { background: #16171d; color: #fff; }
 header .wide { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; padding-block: 20px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; text-decoration: none; }
 header nav { order: 1; display: flex; flex-wrap: wrap; gap: 0 min(28px, 2.4vw); }
+header nav[popover] { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; border: 0; background: none; color: inherit; }
+.menu { display: none; }
 /* The small search on the pages without a large one. It is one line, but keeps all lines of a log. */
 .quick { position: relative; flex: 1 1 220px; display: flex; align-items: center; gap: 10px; max-width: 350px; height: 46px; margin-inline-start: auto; padding: 0 10px 0 13px; border: 2px solid #4a4c59; border-radius: 14px; background: #262831; }
 .quick[hidden] { display: none; }
@@ -261,10 +263,6 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .try a { padding: 9px 17px; border-radius: 99px; background: #2b2d37; font-size: 16px; font-weight: 600; text-decoration: none; }
 .try a:hover { background: #3a3c47; }
 main > .wide { padding-block: 44px; }
-.counts { list-style: none; margin: 18px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 44px; }
-.counts a { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 2px solid var(--line); font-size: 20px; font-weight: 500; text-decoration: none; }
-.counts a:hover { color: var(--accent); }
-.counts b { font-size: 30px; line-height: 1.2; font-weight: 800; color: var(--accent); }
 .ink { background: #16171d; color: #fff; padding-block: 52px; border-top: 2px solid #2b2d37; }
 .ink .code { background: #2b2d37; }
 .halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px 64px; }
@@ -301,9 +299,11 @@ main > .wide { padding-block: 44px; }
 
 /* The people, on the start page */
 main > .people { padding-top: 0; }
-.people ul { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 18px 36px; }
-.people a { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 18px; text-decoration: none; }
-.people a:hover { text-decoration: underline; }
+.join + .people { padding-top: 52px; }
+.people ul { list-style: none; margin: 26px 0 30px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 24px 10px; }
+.people li a { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; line-height: 1.3; text-decoration: none; }
+.people li a:hover { text-decoration: underline; }
+.people li a > span:last-child { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .people img, .you { flex: none; width: 76px; height: 76px; border-radius: 50%; }
 .you { display: grid; place-items: center; border: 2px dashed var(--quiet); color: var(--accent); font-size: 34px; }
 
@@ -338,7 +338,9 @@ summary { width: fit-content; margin-top: 14px; padding-block: 6px; font-weight:
 .find input:focus { border-color: #ffcf33; outline: 2px solid #ffcf33; outline-offset: 0; box-shadow: none; }
 .logo { flex: none; width: 26px; height: 26px; fill: currentColor; }
 .lists ul { list-style: none; margin: 0; padding: 0; }
-.choices ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; margin-top: 20px; }
+.choices ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+/* On the start page: always three full rows. */
+@media (min-width: 1000px) { :not(.lists) > .choices ul { grid-template-columns: repeat(4, 1fr); } }
 .choices a { display: flex; align-items: center; gap: 13px; min-height: 62px; padding: 8px 18px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 9%, transparent); font-size: 18px; font-weight: 600; line-height: 1.2; text-decoration: none; }
 .choices a:hover { background: #ffcf33; color: #16171d; }
 .choices span { overflow-wrap: normal; }
@@ -504,10 +506,6 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
 footer p { margin: 6px 0; }
 
 @media (max-width: 860px) {
-  /* One row that scrolls sideways, so the menu doesn't grow a second line. */
-  header nav { gap: 0 17px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
-  header nav::-webkit-scrollbar { display: none; }
-  header nav a { flex: none; white-space: nowrap; }
   .text, #report .text { grid-template-columns: minmax(0, 1fr); }
   #report .text { gap: 20px; }
   .privacy aside { order: -1; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -521,22 +519,51 @@ footer p { margin: 6px 0; }
   .news { grid-template: none / minmax(0, 1fr); gap: 34px; }
   .news aside { grid-area: auto; }
 }
+/* A phone or tablet has one short row at the top, and a button for the menu. An old browser that
+   doesn't know popover keeps the menu in the row below. */
+@supports selector(:popover-open) {
+  @media (max-width: 860px) {
+    html { scroll-padding-top: 74px; }
+    header { position: sticky; top: 0; z-index: 6; }
+    header .wide { flex-wrap: nowrap; gap: 6px; height: 66px; padding-block: 0; }
+    .brand { margin-inline-end: auto; }
+    .brand img { width: 40px; height: 40px; }
+    .quick { margin-inline-end: 6px; }
+    .menu { display: grid; flex: none; place-items: center; width: 46px; height: 46px; margin-inline-end: -11px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+    .menu svg { width: 27px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
+    .menu path { transform-origin: center; transition: transform .18s; }
+    header:has(:popover-open) .menu path:first-child { transform: translateY(5px) rotate(45deg); }
+    header:has(:popover-open) .menu path:last-child { transform: translateY(-5px) rotate(-45deg); }
+    header nav[popover] { display: none; }
+    header nav[popover]:popover-open { position: fixed; inset: 66px 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; width: 100%; max-height: calc(100dvh - 66px); overflow-y: auto; padding: 6px max(20px, 4vw) 22px; border-radius: 0 0 24px 24px; box-shadow: 0 24px 50px #0009; background: #16171d; }
+    header nav::backdrop { inset: 66px 0 0; background: #000a; }
+    header nav a { grid-column: 1 / -1; padding-block: 12px; border-bottom: 1px solid #2b2d37; font-size: 21px; }
+    header nav .far { grid-column: auto; margin-top: 18px; border: 0; border-radius: 14px; background: #2b2d37; font-size: 17px; text-align: center; }
+  }
+  @media (max-width: 480px) {
+    header:has(.quick:not([hidden])) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .quick { max-width: none; margin-inline-start: 10px; }
+  }
+}
 @media (max-width: 480px) {
   .choices ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .choices a { gap: 8px; min-height: 58px; padding: 8px 11px; font-size: 15.5px; }
   .choices .logo { width: 22px; height: 22px; }
   #search, #clean { padding: 20px; border-radius: 24px; }
-  .buttons, #search button, #clean button, .safe .buttons button { width: 100%; }
+  .buttons, .safe .buttons button { width: 100%; }
+  :is(#search, #clean) .buttons button { flex: 1 1 auto; padding-inline: 14px; }
   .get .button { flex: 1; flex-direction: column; gap: 8px; padding-inline: 8px; }
   .choose { gap: 8px; }
   .choose label { flex-direction: column; gap: 8px; padding-block: 14px; font-size: 17px; }
-  .people ul { gap: 14px; flex-direction: column; }
-  .people img, .you { width: 56px; height: 56px; }
+  /* Only the faces, close together. A screen reader still says the names. */
+  .people ul { grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .people li a { position: relative; }
+  .people img, .you { width: 100%; height: auto; aspect-ratio: 1; }
+  .people li a > span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .news summary, .news ul:not(details ul) li { gap: 13px; }
   .news .logo { width: 27px; height: 27px; }
   .news strong { font-size: 17.5px; }
   .news .level { min-width: 68px; font-size: 13.5px; }
-  .far { display: none; }
   #box { padding: 20px; border-radius: 24px; }
   #box .buttons button { width: 100%; }
   /* A phone often has a ZIP or a lock file, and rarely a folder. */
@@ -548,10 +575,17 @@ footer p { margin: 6px 0; }
   .rows summary small { order: 2; margin-inline-start: 0; }
   .rows summary strong + small { margin-inline-start: 31px; }
   .rows summary .level ~ small { margin-inline-start: 0; }
-  header .wide { position: relative; column-gap: 12px; }
-  .quick { position: static; flex-basis: 84px; }
-  .languages summary { width: 34px; }
-  .quick .hits { inset: 82px 20px auto; width: auto; }
+  header .wide { position: relative; }
+  .quick { position: static; }
+  .quick .hits { inset: 72px 20px auto; width: auto; }
+  .ink { padding-block: 40px; }
+  .ink.tip { padding-block: 0 34px; border: 0; }
+  .tip p, .desk { display: none; }
+  .hero .face { width: min(62%, 260px); }
+  .hero .wide { padding-bottom: 40px; }
+  :not(.lists) > .choices li:nth-child(n+9) { display: none; }
+  .board-list a { padding-block: 15px; }
+  .facts { display: none; }
 }
 @media (max-width: 385px) {
   .choices a { gap: 7px; padding-inline: 9px; font-size: 14.5px; }
