@@ -77,6 +77,10 @@ func (p Program) Old(now time.Time) (days int, old bool) {
 // Command returns what the user can run to replace this copy with the newest version.
 // It updates the file where it is, so nobody gets a second copy.
 func (p Program) Command(newest string) string {
+	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	if strings.HasPrefix(folders, "/nix/store/") { // Nix builds it from the code
+		return "nix profile upgrade oopsdex"
+	}
 	if !p.Release {
 		// Not @latest, because Go needs some time to notice a new release.
 		return "go install github.com/ultradevx/oopsdex@" + newest
@@ -84,7 +88,6 @@ func (p Program) Command(newest string) string {
 	if p.AUR {
 		return "yay -S oopsdex-bin"
 	}
-	folders := strings.ReplaceAll(p.Path, `\`, "/")
 	switch {
 	case strings.Contains(folders, "/_npx/"): // where npx keeps what it started once
 		return "npx oopsdex@latest"

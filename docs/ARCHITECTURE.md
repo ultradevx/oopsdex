@@ -51,6 +51,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
+| `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
 
@@ -192,6 +193,10 @@ It runs in other people's projects, on code that strangers send. So these rules 
 
 `ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
 include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
+
+`ci/check.sh` does it for Azure Pipelines and Bitbucket. `ci/azure.yml` and the step in
+`docs/azure-and-bitbucket.md` download and start it. Azure runs every `##vso[` in a log as a command,
+wherever it is in the line, so the script never prints one from the name of a file.
 
 ## How `oopsdex mcp` works
 

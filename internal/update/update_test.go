@@ -60,6 +60,8 @@ func TestCommand(t *testing.T) {
 			`tmp=$(mktemp) && curl -fL -o "$tmp" https://github.com/ultradevx/oopsdex/releases/download/v0.6.0/oopsdex_0.6.0_arm64.deb && sudo dpkg -i "$tmp" && rm "$tmp"`},
 		{"a package of Fedora", Program{Release: true, System: "linux", Processor: "amd64", Path: "/usr/bin/oopsdex", Package: "rpm"},
 			"sudo dnf install https://github.com/ultradevx/oopsdex/releases/download/v0.6.0/oopsdex-0.6.0-1.x86_64.rpm"},
+		{"Nix", Program{Release: true, System: "linux", Processor: "amd64", Path: "/nix/store/2v84wigkyg08h7lhgfh53nnjz9a71jsa-oopsdex-nix-20261229-48ead7e/bin/oopsdex"},
+			"nix profile upgrade oopsdex"},
 		{"Scoop", Program{Release: true, System: "windows", Processor: "arm64", Path: `C:\Users\Ana\scoop\apps\oopsdex\0.23.0\oopsdex.exe`},
 			"scoop update oopsdex"},
 		{"Scoop for everybody", Program{Release: true, System: "windows", Processor: "amd64", Path: `D:\Tools\apps\oopsdex\current\oopsdex.exe`},

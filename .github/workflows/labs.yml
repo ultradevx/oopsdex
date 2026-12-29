@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, flutter]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, dotnet, flutter]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -50,6 +50,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      - uses: actions/setup-dotnet@v6
+        if: matrix.lab == 'dotnet'
+        with:
+          dotnet-version: latest
       - name: Find the newest Flutter
         id: flutter
         if: matrix.lab == 'flutter'

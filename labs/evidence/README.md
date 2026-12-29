@@ -30,10 +30,10 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](docker/exec-not-found.md) | docker/exec-not-found | The container can't find the program it should start |
 | ✓ [Evidence](docker/port-already-allocated.md) | docker/port-already-allocated | Another container or program already uses this port |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
-| Not tested yet | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
-| Not tested yet | dotnet/no-definition | This C# type doesn't have a method or value with this name |
-| Not tested yet | dotnet/null-reference | .NET code uses an object that is null |
-| Not tested yet | dotnet/type-not-found | C# doesn't know this type or namespace |
+| ✓ [Evidence](dotnet/maui/workload-missing.md) | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
+| ✓ [Evidence](dotnet/no-definition.md) | dotnet/no-definition | This C# type doesn't have a method or value with this name |
+| ✓ [Evidence](dotnet/null-reference.md) | dotnet/null-reference | .NET code uses an object that is null |
+| ✓ [Evidence](dotnet/type-not-found.md) | dotnet/type-not-found | C# doesn't know this type or namespace |
 | Not tested yet | git/could-not-resolve-host | Git can't find the server's address |
 | ✓ [Evidence](git/divergent-branches.md) | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
 | Not tested yet | git/local-changes-overwritten | Git stopped, because it would overwrite your uncommitted changes |
@@ -314,9 +314,9 @@ docs. This file is written by `labs/index.sh`.
 
 | | Check | Problem |
 | --- | --- | --- |
-| Not tested yet | csharp/sql-injection | A C# variable is put directly into an SQL query |
-| Not tested yet | csharp/tls-check-off | C# doesn't check who it is talking to |
-| Not tested yet | csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
+| ✓ [Evidence](security/csharp/sql-injection.md) | csharp/sql-injection | A C# variable is put directly into an SQL query |
+| ✓ [Evidence](security/csharp/tls-check-off.md) | csharp/tls-check-off | C# doesn't check who it is talking to |
+| ✓ [Evidence](security/csharp/unescaped-output.md) | csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
 | Not tested yet | dart/flutter/token-not-encrypted | The Flutter app saves a login token without encryption |
 | Not tested yet | dart/sql-injection | A Dart variable is put directly into an SQL query |
 | Not tested yet | dart/tls-check-off | Dart doesn't check who it is talking to |
