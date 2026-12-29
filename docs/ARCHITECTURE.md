@@ -36,6 +36,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
+| `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
 | `internal/versions/` | Finds out which versions of languages and databases a project uses |

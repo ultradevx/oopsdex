@@ -1,0 +1,15 @@
+# The line with "ref" is underlined: this workflow has your secrets, and gets a stranger's code.
+name: Test
+on:
+  pull_request_target:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm ci && npm test
+        env:
+          TOKEN: ${{ secrets.TOKEN }}

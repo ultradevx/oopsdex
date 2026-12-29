@@ -104,7 +104,7 @@ What an attacker could do, in one to four short lines.
 | --- | --- |
 | `title` | The possible problem, in plain words. At most 70 characters. |
 | `files` | Which files to read, like `*.php` or `config/app.php`. |
-| `match` | A regular expression for the risky code. It is tried on one line at a time. |
+| `match` | A regular expression for the risky code. It is tried on one line at a time. For YAML files, there is [a better way](#a-check-for-yaml-files). |
 | `except` | Optional: lines that match this are fine, for example because they call a cleaning function. |
 | `unsafe` | Real code that the check must find. Add one for each `match`. |
 | `safe` | Similar code that it must **not** report, like the fixed version. |
@@ -132,6 +132,43 @@ than good, because people stop reading the results.
 
 **Looking for an idea?** `go test -v -run TestMistakes ./internal/check` shows typical
 mistakes that no check finds yet.
+
+### A check for YAML files
+
+In settings for Kubernetes, Docker Compose or GitHub Actions, one line isn't enough:
+`privileged: true` is only a problem in the right place. Write `yaml` in place of `match`, with
+the path of the setting. See
+[untrusted-checkout.md](handbook/security/github-actions/untrusted-checkout.md?plain=1).
+
+```yaml
+files:
+  - '*compose*.yml'
+  - '*compose*.yaml'
+yaml: 'services.*.privileged: ^true$'
+unsafe: |
+  services:
+    app:
+      privileged: true
+safe: |
+  services:
+    app:
+      privileged: false
+```
+
+| Path | What it finds |
+| --- | --- |
+| `services.app.image` | The setting `image`, with any value |
+| `services.*.image` | `*` is any key |
+| `jobs.*.steps[].run` | `[]` is each item of a list |
+| `**.containers[].image` | `**` is any number of levels, so it works for a Pod and a Deployment |
+| `services.*.image: :latest$` | After `: ` comes a regular expression for the value |
+
+- **Several paths:** write a list. Each one needs an `unsafe` example.
+- **`when`** is optional. It has paths too, and one of them must be in the file. For example, a
+  check only counts for workflows with `on.pull_request_target`.
+- **The examples are small files.** Write `|` and the lines below it, with more spaces in front.
+- In a script after `run: |`, the regular expression is tried on each line, and Oopsdex shows the
+  line that matches.
 
 ### A fix that Oopsdex makes by itself
 

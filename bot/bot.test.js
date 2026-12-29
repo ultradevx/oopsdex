@@ -30,7 +30,8 @@ test("finds what the handbook says", () => {
       assert.ok(explain(line, errors).findings.some((f) => f.entry === entry), `${entry.id} doesn't find: ${line}`);
     }
   }
-  for (const entry of checks) {
+  // The checks for YAML have no patterns, because they need the whole file.
+  for (const entry of checks.filter((c) => c.match.length > 0)) {
     const finds = (line) => check(line, language(entry), checks).some((f) => f.entry === entry);
     for (const line of entry.found) assert.ok(finds(line), `${entry.id} doesn't find: ${line}`);
     for (const line of entry.ignored) assert.ok(!finds(line), `${entry.id} reports good code: ${line}`);
