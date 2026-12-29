@@ -53,3 +53,39 @@ test("npm installs Oopsdex and starts it, without install scripts", () => {
     fs.rmSync(work, { recursive: true, force: true });
   }
 });
+
+// The real npm reads the folders here, as it reads "a/b" as a repository on GitHub. It only
+// packs them: the npm and the curl in front of it make sure that nothing is published.
+test("publish.sh gives npm the folders, and leaves out what npm already has", { skip: windows }, () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "oopsdex npm "));
+  try {
+    for (const name of ["first", "second", "third"]) {
+      fs.mkdirSync(path.join(work, "packages", name), { recursive: true });
+      fs.writeFileSync(path.join(work, "packages", name, "package.json"), JSON.stringify({ name, version: "1.2.3" }));
+    }
+    fs.writeFileSync(path.join(work, "names.txt"), "first\nsecond\nthird\n");
+    const real = execFileSync("which", ["npm"], { encoding: "utf8" }).trim();
+    fs.mkdirSync(path.join(work, "bin"));
+    fs.writeFileSync(path.join(work, "bin/npm"), `#!/usr/bin/env bash
+[ "$1" = publish ] || exit 1
+echo "options: \${*:3}"
+cat # like a program that asks something
+exec "${real}" pack --dry-run --silent "$2"
+`, { mode: 0o755 });
+    fs.writeFileSync(path.join(work, "bin/curl"), `#!/usr/bin/env bash
+case "$*" in */second/1.2.3) printf 200 ;; *) printf 404 ;; esac
+`, { mode: 0o755 });
+    const out = execFileSync(path.join(__dirname, "publish.sh"), ["names.txt", "packages"], {
+      cwd: work,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${path.join(work, "bin")}:${process.env.PATH}`, HOME: work, NPM_TOKEN: "" },
+    });
+    assert.deepEqual(out.trim().split("\n"), [
+      "options: --access public --provenance", "first-1.2.3.tgz",
+      "second 1.2.3 is already on npm.",
+      "options: --access public --provenance", "third-1.2.3.tgz",
+    ]);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});

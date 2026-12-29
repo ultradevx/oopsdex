@@ -12,12 +12,14 @@ if [ -n "${NPM_TOKEN:-}" ]; then
 fi
 
 while read -r name; do
-  version=$(node -p 'require(process.argv[1]).version' "$(realpath "$packages/$name/package.json")")
+  # The whole path: npm reads "packages/oopsdex" as the repository github.com/packages/oopsdex.
+  folder=$(realpath "$packages/$name")
+  version=$(node -p 'require(process.argv[1]).version' "$folder/package.json")
   status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 "https://registry.npmjs.org/$name/$version")
   case $status in
     200) echo "$name $version is already on npm."; continue ;;
     404) ;;
     *) echo "npm answered $status for $name. Try again later." >&2; exit 1 ;;
   esac
-  npm publish "$packages/$name" --access public --provenance
+  npm publish "$folder" --access public --provenance < /dev/null
 done < "$names"
