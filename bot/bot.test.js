@@ -10,7 +10,7 @@ import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
 import { commands } from "./commands.js";
-import { explainRun, output } from "./github.js";
+import { explainRun, output, tail } from "./github.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -593,6 +593,10 @@ test("reads only what the failed step printed", () => {
   // The start of a long step isn't in the end of the log.
   assert.equal(output(LOG.slice(LOG.indexOf("2026-12-29T15:00:12.0")), STEP), "\u001b[31mnpm error code ERESOLVE\u001b[0m\nProcess completed with exit code 1.");
   assert.equal(output("", STEP), "");
+  // And of much output, only the last lines.
+  assert.equal(tail("one\ntwo\nthree", 100), "one\ntwo\nthree");
+  assert.equal(tail("one\ntwo\nthree", 8), "three");
+  assert.equal(tail("a long line", 4), "line");
 });
 
 test("explains a failed run in one comment", async (t) => {

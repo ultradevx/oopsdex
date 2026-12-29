@@ -20,7 +20,8 @@ To stop it, remove the App under **Settings → GitHub Apps** of your account or
 - Each workflow has at most one comment in a pull request. The App updates it after the next run,
   and says when the workflow passes again.
 - It explains up to three errors, and links to the jobs that have them.
-- It reads the first failed step of up to five jobs, and only the last 256 KB of each log.
+- It reads the first failed step of up to five jobs, and only the end of its output: about 40,000
+  letters for one job, and less for each if several failed.
 
 ## What it can read
 

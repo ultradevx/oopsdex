@@ -13,6 +13,7 @@ const SITE = "https://oopsdex.ultradevx.dev";
 const WRONG = "https://github.com/ultradevx/oopsdex/issues/new/choose";
 
 const MAX_LOG = 256 * 1024; // bytes from the end of a log
+const MAX_TEXT = 40_000; // letters to search in, for all jobs of a run together: Cloudflare gives us little time
 const MAX_JOBS = 5; // of one run: more of them mostly fail for the same reason
 const MAX_ERRORS = 3; // in one comment
 const MAX_PAGES = 10; // of 100 comments, to find our own
@@ -105,16 +106,21 @@ async function ours(github, path, app, mark) {
 async function known(github, repo, run, errors) {
   const { jobs } = await github("GET", `${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
   // Without a failed step, the job took too long, for example.
-  const failed = jobs.map((job) => ({ job, step: job.steps.find((one) => one.conclusion === "failure") }))
-    .filter(({ job, step }) => job.conclusion === "failure" && step);
+  const failed = jobs.map((job) => ({ job, step: job.steps?.find((one) => one.conclusion === "failure") }))
+    .filter(({ job, step }) => job.conclusion === "failure" && step).slice(0, MAX_JOBS);
   const found = new Map();
-  for (const { job, step } of failed.slice(0, MAX_JOBS)) {
+  for (const { job, step } of failed) {
     const log = await end(await address(github, `${repo}/actions/jobs/${job.id}/logs`));
-    for (const { entry } of explain(output(log, step), errors).findings) {
+    for (const { entry } of explain(tail(output(log, step), MAX_TEXT / failed.length), errors).findings) {
       found.set(entry, [...(found.get(entry) ?? []), { job, step }]);
     }
   }
   return [...found].map(([entry, places]) => ({ entry, places }));
+}
+
+// tail returns the last lines of a text. The error that stopped a command is mostly there.
+export function tail(text, most) {
+  return text.length <= most ? text : text.slice(text.indexOf("\n", text.length - most) + 1 || -most);
 }
 
 async function address(github, path) {
