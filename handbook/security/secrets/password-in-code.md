@@ -18,17 +18,24 @@ files:
   - '*.json'
   - '*.sh'
   - '*.ps1'
+  - '*.yml'
+  - '*.yaml'
+  - '*.properties'
+  - '*.toml'
 match: '(?:[Pp]ass(?:word|wd|wort)?|PASS(?:WORD|WD)?)["'']?\]?\s*(?:=>|:=|[:=])\s*["'']([^"''\s$<{%:/][^"''\s]*(?:[A-Za-z!-,.@^][0-9]|[0-9][A-Za-z!-,.@^])[^"''\s]*)["'']'
 except:
-  - '\bmin:\d|\bmax:\d|\brequired\b|\$\{|\{\{'
-  - '(?i)example|change_?me|your[_-]?pass|["'']test'
+  - '(?i)pass(?:word|wd|wort)?["'']?\]?\s*(?:=>|:=|[:=])\s*["''][^"'']*(?:\bmin:\d|\bmax:\d|\brequired\b|\$\{|\{\{|example|change_?me|your[_-]?pass)'
+  - '(?i)pass(?:word|wd|wort)?["'']?\]?\s*(?:=>|:=|[:=])\s*["''](?:test|[~^>=]*\d+\.\d+\.\d+)'
   - '(?i)(?:com|by|sur|tres|over|under)pass["'']?\]?\s*(?:=>|:=|[:=])'
-  - '["''][~^>=]*\d+\.\d+\.\d+'
 unsafe:
   - 'const db = mysql.createConnection({ host: "db", user: "root", password: "Winter2024!" });'
   - '$password = ''geheim99'';'
   - '''password'' => ''Kx7-rosen-bad'','
   - 'DB_PASSWORD = "hunter22"'
+  - 'const db = mysql.createConnection({ host: "10.0.0.5", user: "root", password: "Winter2024!" });'
+  - 'const login = { password: "Winter2024!", required: true }; // the test account'
+  - 'password = "Winter2024!"'
+  - 'POSTGRES_PASSWORD: "Winter2024!"'
 safe:
   - '"compass": "u1f9ed",'
   - 'password: process.env.DB_PASSWORD,'
@@ -39,6 +46,7 @@ safe:
   - 'password = "changeme123"'
   - '"@inquirer/password": "^5.3.0",'
   - '<input type="password" id="password1" name="password">'
+  - 'const user = { name: "ana", password: "test1234" };'
 links: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
 ---
 

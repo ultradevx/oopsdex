@@ -1,0 +1,67 @@
+name: Neovim plugin
+
+# Tests the plugin in editors/neovim in the oldest and in the newest Neovim, with oopsdex built
+# from this repo.
+on:
+  push:
+    branches: [main]
+    paths: ["editors/neovim/**", .github/workflows/neovim.yml]
+  pull_request:
+    paths: ["editors/neovim/**", .github/workflows/neovim.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neovim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [v0.10.4, stable]
+    name: test (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build oopsdex and get Neovim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          go build -ldflags "-X main.version=v0.0.1" -o "$RUNNER_TEMP/bin/" .
+          gh release download "$VERSION" --repo neovim/neovim --pattern nvim-linux-x86_64.tar.gz --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/nvim-linux-x86_64.tar.gz" -C "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/bin" "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+      - name: Tests
+        run: |
+          nvim --version | head -1
+          nvim --headless --clean --cmd "set rtp+=$PWD/editors/neovim" -c "luafile editors/neovim/test/test.lua"
+      - name: With lazy.nvim, as the README says
+        run: |
+          export XDG_CONFIG_HOME=$RUNNER_TEMP/config XDG_DATA_HOME=$RUNNER_TEMP/data XDG_STATE_HOME=$RUNNER_TEMP/state
+          git clone --quiet --filter=blob:none --branch=stable https://github.com/folke/lazy.nvim.git "$RUNNER_TEMP/lazy.nvim"
+          mkdir -p "$XDG_CONFIG_HOME/nvim"
+          {
+            echo 'vim.g.mapleader = " "'
+            echo "vim.opt.rtp:prepend('$RUNNER_TEMP/lazy.nvim')"
+            echo 'local spec ='
+            sed -n '/^{$/,/^}$/p' editors/neovim/README.md
+            echo "spec[1], spec.dir = nil, '$GITHUB_WORKSPACE' -- this commit, and not the one on GitHub"
+            echo 'require("lazy").setup({ spec })'
+          } > "$XDG_CONFIG_HOME/nvim/init.lua"
+          cat > "$RUNNER_TEMP/lazy.lua" <<'END'
+          assert(not package.loaded.oopsdex, "it should only load when somebody uses it")
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { "SQLSTATE[HY000] [2002] Connection refused" })
+          vim.api.nvim_feedkeys(" oe", "xt", false)
+          assert(vim.wait(10000, function() return #vim.api.nvim_list_wins() > 1 end), "there is no window")
+          print("lazy.nvim: ok\n")
+          vim.cmd("qall!")
+          END
+          timeout 60 nvim --headless -c "lua local ok, problem = pcall(dofile, '$RUNNER_TEMP/lazy.lua') if not ok then print(problem) vim.cmd('cquit 1') end"

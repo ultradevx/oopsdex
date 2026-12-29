@@ -1,0 +1,63 @@
+name: Homebrew formula
+
+# Installs the newest release with the formula, on macOS and Linux.
+on:
+  pull_request:
+    paths: ["packaging/homebrew/**", scripts/homebrew.sh, .github/workflows/homebrew.yml]
+  push:
+    branches: [main]
+    paths: ["packaging/homebrew/**", scripts/homebrew.sh, .github/workflows/homebrew.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: # Intel and ARM
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+    name: formula (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Find brew
+        run: |
+          # The ARM runners with Linux don't have it.
+          if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && ! command -v brew; then
+            NONINTERACTIVE=1 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+          fi
+          if [ -d /home/linuxbrew ]; then echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"; fi
+      - name: Write the formula for the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh release view --json tagName --jq .tagName)
+          gh release download "$version" --pattern checksums.txt --dir "$RUNNER_TEMP/release"
+          ./scripts/homebrew.sh "$version" "$RUNNER_TEMP/release"
+      - name: Install it
+        run: |
+          brew tap-new --no-git ultradevx/oopsdex
+          cp "$RUNNER_TEMP/release/oopsdex.rb" "$(brew --repository ultradevx/oopsdex)/Formula/oopsdex.rb"
+          brew install ultradevx/oopsdex/oopsdex
+          brew test oopsdex
+      - name: Check the formula with the rules of Homebrew
+        if: matrix.os == 'ubuntu-latest' # once is enough, and on Intel Macs this needs a long time
+        run: |
+          brew style ultradevx/oopsdex
+          brew audit --strict oopsdex
+      - name: Try the Tab key
+        run: |
+          here=$(brew --prefix)
+          bash -c '. "$1/etc/bash_completion.d/oopsdex"; COMP_WORDS=(oopsdex check --js) COMP_CWORD=2; _oopsdex; [ "${COMPREPLY[*]}" = --json ]' _ "$here"
+          head -1 "$here/share/zsh/site-functions/_oopsdex" | grep '#compdef oopsdex'
+          grep complete "$here/share/fish/vendor_completions.d/oopsdex.fish"

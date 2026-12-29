@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, dotnet, flutter]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -36,15 +36,81 @@ jobs:
         with:
           node-version: lts/*
       - uses: actions/setup-python@v7
-        if: matrix.lab == 'python'
+        if: matrix.lab == 'python' || matrix.lab == 'sqlite'
         with:
           python-version: 3.x
           check-latest: true
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        if: matrix.lab == 'rails'
+        with:
+          ruby-version: ruby
+      - name: Install the newest Java with long-term support
+        if: matrix.lab == 'java'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/setup-dotnet@v6
+        if: matrix.lab == 'dotnet'
+        with:
+          dotnet-version: latest
+      - name: Find the newest Flutter
+        id: flutter
+        if: matrix.lab == 'flutter'
+        run: |
+          list=https://storage.googleapis.com/flutter_infra_release/releases
+          curl -fsSL "$list/releases_linux.json" |
+            jq -r '.current_release.stable as $newest | first(.releases[] | select(.hash == $newest and .channel == "stable")) |
+              "version=\(.version)\nsha256=\(.sha256)\nurl='"$list"'/\(.archive)"' | tee -a "$GITHUB_OUTPUT"
+      - name: Keep Flutter, because it is a big download
+        id: flutter-cache
+        if: matrix.lab == 'flutter'
+        uses: actions/cache@v6
+        with:
+          path: ~/flutter
+          key: flutter-${{ steps.flutter.outputs.version }}
+      - name: Install the newest Flutter
+        if: matrix.lab == 'flutter' && steps.flutter-cache.outputs.cache-hit != 'true'
+        env:
+          URL: ${{ steps.flutter.outputs.url }}
+          SHA256: ${{ steps.flutter.outputs.sha256 }}
+        run: |
+          curl -fsSL -o flutter.tar.xz "$URL"
+          echo "$SHA256  flutter.tar.xz" | sha256sum --check
+          tar -xf flutter.tar.xz -C ~
+          rm flutter.tar.xz
+      - if: matrix.lab == 'flutter'
+        run: echo ~/flutter/bin >> "$GITHUB_PATH"
       - name: Install the newest PostgreSQL
         if: matrix.lab == 'postgres'
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y postgresql
+      - name: Install the newest MySQL
+        if: matrix.lab == 'mysql'
+        run: |
+          # The newest release in the official package list, unpacked in its own folder.
+          version=$(curl -fsSL https://repo.mysql.com/apt/ubuntu/dists/noble/mysql-innovation/binary-amd64/Packages |
+            awk '$1 == "Package:" { name = $2 } $1 == "Version:" && name == "mysql-community-server" { print $2 }' |
+            sed 's/-.*//' | cut -d. -f1-3 | sort -V | tail -1)
+          curl -fsSL -o mysql.tar.xz "https://cdn.mysql.com/Downloads/MySQL-${version%.*}/mysql-$version-linux-glibc2.28-x86_64.tar.xz"
+          sudo mkdir /opt/mysql
+          sudo tar -xf mysql.tar.xz -C /opt/mysql --strip-components=1
+          rm mysql.tar.xz
+          sudo apt-get update
+          sudo apt-get install -y libaio1t64 libnuma1
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+      - name: Install the newest nginx
+        if: matrix.lab == 'nginx'
+        run: |
+          curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --dearmor | sudo tee /usr/share/keyrings/nginx.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/nginx.gpg] https://nginx.org/packages/mainline/ubuntu $(lsb_release -cs) nginx" |
+            sudo tee /etc/apt/sources.list.d/nginx.list
+          # Ubuntu has an older one.
+          printf 'Package: nginx\nPin: origin nginx.org\nPin-Priority: 900\n' | sudo tee /etc/apt/preferences.d/nginx
+          sudo apt-get update
+          sudo apt-get install -y nginx
+          sudo systemctl stop nginx
       - name: Prove the handbook
         run: labs/run.sh --save ${{ matrix.lab }}
       - name: Keep the evidence

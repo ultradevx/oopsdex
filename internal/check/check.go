@@ -3,9 +3,14 @@ package check
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
@@ -58,6 +63,7 @@ type LineFix struct{ Old, New string }
 type Report struct {
 	project.Code           // Files has only the code, not the Others
 	Others       int       // files that were only read to look for passwords and keys
+	Staged       int       // files in the next commit, also those that weren't read. Only from Staged
 	Findings     []Finding // in the order of the handbook
 }
 
@@ -68,6 +74,136 @@ func Project(root string, checks []handbook.Check) (Report, error) {
 
 // ProjectExcept is like Project, but leaves out what is excluded.
 func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
+	return ProjectCached(root, exclude, checks, "")
+}
+
+// ProjectCached is like ProjectExcept, but keeps what it finds in each file in the folder
+// cacheDir. A file with the same name and content isn't checked again. "" is no cache.
+func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check, cacheDir string) (Report, error) {
+	names, unread, err := project.List(root, exclude, func(name string) bool {
+		return slices.ContainsFunc(checks, func(c handbook.Check) bool { return c.Reads(name) })
+	})
+	if err != nil {
+		return Report{}, err
+	}
+	cache := openCache(cacheDir, root, checks)
+
+	// Each worker takes the next file. The results keep the order of the files.
+	results := make([]fileResult, len(names))
+	var next atomic.Int64
+	var workers sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(names)) {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(names) {
+					return
+				}
+				results[i] = checkFile(root, names[i], checks, cache)
+			}
+		}()
+	}
+	workers.Wait()
+	ignored := project.NewIgnored(root)
+	private := func(i int, h hit) bool { return checks[h.Check].IsSecret() && ignored.Has(names[i]) }
+	cache.save(results, private)
+
+	report := Report{}
+	report.Unread = unread
+	places := make([][]Place, len(checks))
+	for i, r := range results {
+		name := names[i]
+		if r.unread {
+			report.Unread = append(report.Unread, name)
+		}
+		if r.HasLines {
+			if slices.ContainsFunc(checks, func(c handbook.Check) bool { return !c.IsSecret() && c.Reads(name) }) {
+				report.Files++
+			} else {
+				report.Others++
+			}
+		}
+		for _, h := range r.Hits {
+			if private(i, h) {
+				continue
+			}
+			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, Fix: h.fix})
+		}
+	}
+	for i := range checks {
+		if len(places[i]) > 0 {
+			report.Findings = append(report.Findings, Finding{Check: &checks[i], Places: places[i]})
+		}
+	}
+	return report, nil
+}
+
+// checkFile reads one file and checks its lines, or takes the result from the cache.
+func checkFile(root, name string, checks []handbook.Check, cache *resultCache) fileResult {
+	content, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+	if err != nil {
+		return fileResult{unread: true}
+	}
+	key, known, ok := cache.get(name, content)
+	if ok {
+		return known
+	}
+	var use []int // the checks that are about this file
+	for i := range checks {
+		if checks[i].Reads(name) {
+			use = append(use, i)
+		}
+	}
+	r := fileResult{key: key}
+	_, err = project.Lines(name, content, func(line project.Line) {
+		r.HasLines = true
+		r.Hits = append(r.Hits, checkLine(line, use, checks)...)
+	})
+	r.unread = err != nil
+	return r
+}
+
+// checkLine gives what the checks in use find in a line.
+func checkLine(line project.Line, use []int, checks []handbook.Check) []hit {
+	var hits []hit
+	for _, i := range use {
+		secret := checks[i].IsSecret()
+		code := line.Code
+		if secret {
+			code = line.Text // a password in a comment is still in the file
+		}
+		if line.Comment && !secret || !checks[i].Finds(code) {
+			continue
+		}
+		h := hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))}
+		if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
+			h.fix = &LineFix{Old: string(line.Text), New: fixed}
+		}
+		hits = append(hits, h)
+	}
+	return hits
+}
+
+// Staged checks only the files in a folder that are staged for the next commit, as they are
+// staged. A file that Git ignores can only be staged by force. Then other people will get it,
+// so a password in it counts too.
+func Staged(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
+	files, err := project.StagedFiles(root)
+	if err != nil {
+		return Report{}, err
+	}
+	report, err := run(checks, func(string) bool { return false }, func(reads func(string) bool, line func(project.Line)) (project.Code, error) {
+		return files.ReadCode(exclude, reads, line)
+	})
+	report.Staged = len(files.List)
+	return report, err
+}
+
+// run checks what read gives it. ignored are files that stay on this computer.
+func run(checks []handbook.Check, ignored func(name string) bool,
+	read func(reads func(name string) bool, line func(project.Line)) (project.Code, error)) (Report, error) {
 	places := make([][]Place, len(checks))
 	var use []int // the checks that are about the current file
 	var isCode bool
@@ -83,8 +219,7 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 	}
 	var report Report
 	last := ""
-	ignored := project.NewIgnored(root)
-	code, err := project.ReadCode(root, exclude, reads, func(line project.Line) {
+	code, err := read(reads, func(line project.Line) {
 		if line.File != last {
 			last = line.File
 			if isCode {
@@ -93,17 +228,11 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 				report.Others++
 			}
 		}
-		for _, i := range use {
-			secret := checks[i].IsSecret()
-			if line.Comment && !secret || !checks[i].Finds(line.Text) || secret && ignored.Has(line.File) {
+		for _, h := range checkLine(line, use, checks) {
+			if checks[h.Check].IsSecret() && ignored(line.File) {
 				continue
 			}
-			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
-			place := Place{File: line.File, Line: line.Number, Text: text}
-			if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
-				place.Fix = &LineFix{Old: string(line.Text), New: fixed}
-			}
-			places[i] = append(places[i], place)
+			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, Fix: h.fix})
 		}
 	})
 	if err != nil {

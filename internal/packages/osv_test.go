@@ -67,7 +67,7 @@ func (l *lists) ask(t *testing.T, list ...Package) ([]Result, error) {
 	t.Helper()
 	server := httptest.NewServer(l)
 	defer server.Close()
-	return Ask(Sources{server.URL, server.URL}, list)
+	return Ask(Sources{OSV: server.URL, Packagist: server.URL}, list)
 }
 
 // osvRecord is a problem of one package, with one range.
@@ -234,12 +234,12 @@ func TestNoAnswer(t *testing.T) {
 	}
 	server := httptest.NewServer(&lists{})
 	server.Close()
-	if _, err := Ask(Sources{server.URL, server.URL}, []Package{php}); err == nil || !strings.Contains(err.Error(), "Check your internet connection") {
+	if _, err := Ask(Sources{OSV: server.URL, Packagist: server.URL}, []Package{php}); err == nil || !strings.Contains(err.Error(), "Check your internet connection") {
 		t.Errorf("offline: got error %v", err)
 	}
 	short := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `{"results": []}`) }))
 	defer short.Close()
-	if _, err := Ask(Sources{short.URL, short.URL}, []Package{{Ecosystem: "npm", Name: "a", Version: "1.0.0"}}); err == nil {
+	if _, err := Ask(Sources{OSV: short.URL, Packagist: short.URL}, []Package{{Ecosystem: "npm", Name: "a", Version: "1.0.0"}}); err == nil {
 		t.Error("an answer for fewer packages should give an error")
 	}
 }
@@ -251,7 +251,7 @@ func TestNoRedirect(t *testing.T) {
 	defer other.Close()
 	server := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusTemporaryRedirect))
 	defer server.Close()
-	_, err := Ask(Sources{server.URL, server.URL}, []Package{{Ecosystem: "npm", Name: "a", Version: "1.0.0"}})
+	_, err := Ask(Sources{OSV: server.URL, Packagist: server.URL}, []Package{{Ecosystem: "npm", Name: "a", Version: "1.0.0"}})
 	if err == nil || asked {
 		t.Errorf("error %v, asked the other server: %v", err, asked)
 	}

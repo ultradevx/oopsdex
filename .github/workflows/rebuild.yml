@@ -1,0 +1,81 @@
+name: Build a release again
+
+# Everybody can build the files of a release from its code, and gets exactly the same ones.
+# After each release, release.yml starts this to prove it: it builds the release again on other
+# computers, and fails if a file differs. For an older release: Actions > Build a release again.
+# In a pull request, it builds the code on three computers and compares the results.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A version that is already released, from v0.24.0
+        required: true
+  pull_request:
+    paths: ["scripts/build-*.sh", scripts/rebuild.sh, "scripts/pack/**", "editors/browser/**", "scripts/universal/**", scripts/update-changelog.sh, "editors/vscode/package*.json", go.mod, .github/workflows/rebuild.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild-${{ inputs.version || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix: # release.yml has Linux on Intel
+        os: [ubuntu-24.04-arm, macos-latest]
+    name: ${{ inputs.version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - env:
+          VERSION: ${{ inputs.version }}
+        run: ./scripts/rebuild.sh "$VERSION"
+
+  build:
+    if: github.event_name != 'workflow_dispatch'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          ./scripts/build-release.sh v0.0.1
+          ./scripts/build-mcpb.sh v0.0.1
+          ./scripts/build-vsix.sh v0.0.1
+          ./scripts/build-browser.sh v0.0.1
+          cat dist/checksums.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checksums-${{ matrix.os }}
+          path: dist/checksums.txt
+  compare:
+    name: The three are the same
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+      - run: |
+          [ "$(wc -l < checksums-ubuntu-latest/checksums.txt)" = 9 ]
+          diff checksums-ubuntu-latest/checksums.txt checksums-ubuntu-24.04-arm/checksums.txt
+          diff checksums-ubuntu-latest/checksums.txt checksums-macos-latest/checksums.txt

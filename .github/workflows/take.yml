@@ -20,9 +20,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # So that the answer comes from Oopsie. Without its key, it comes from github-actions.
+      - uses: actions/create-github-app-token@v3
+        id: oopsie
+        if: vars.OOPSIE_CLIENT_ID != ''
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.OOPSIE_CLIENT_ID }}
+          private-key: ${{ secrets.OOPSIE_KEY }}
+          permission-issues: write
       - run: ./scripts/take.sh
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
           PERSON: ${{ github.event.comment.user.login }}

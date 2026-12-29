@@ -25,8 +25,10 @@ type Program struct {
 	Release   bool      // whether it was downloaded, and not built by Go
 	Path      string    // where the program is
 	Installed time.Time // or updated
+	Package   string    // the kind of package that installed it on Linux: deb, rpm or empty
 	System    string    // like windows
 	Processor string    // like amd64
+	AUR       bool      // whether the package oopsdex-bin of Arch Linux installed it
 }
 
 // This returns the running copy. release is the version of a release build, or empty.
@@ -47,6 +49,13 @@ func This(release string) Program {
 		path = real
 	}
 	p.Path = path
+	if path == "/usr/bin/oopsdex" {
+		// pacman has a folder for each package, like oopsdex-bin-0.24.0-1.
+		found, _ := filepath.Glob("/var/lib/pacman/local/oopsdex-bin-*")
+		p.AUR = len(found) > 0
+		kind, _ := os.ReadFile("/usr/share/oopsdex/package") // see scripts/build-packages.sh
+		p.Package = strings.TrimSpace(string(kind))
+	}
 	// Every way to install Oopsdex writes the file again, so its age tells how old the
 	// copy is, without the internet.
 	// Packages of npm can keep a date of 1985, which says nothing.
@@ -68,29 +77,60 @@ func (p Program) Old(now time.Time) (days int, old bool) {
 // Command returns what the user can run to replace this copy with the newest version.
 // It updates the file where it is, so nobody gets a second copy.
 func (p Program) Command(newest string) string {
+	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	if strings.HasPrefix(folders, "/nix/store/") { // Nix builds it from the code
+		return "nix profile upgrade oopsdex"
+	}
 	if !p.Release {
 		// Not @latest, because Go needs some time to notice a new release.
 		return "go install github.com/ultradevx/oopsdex@" + newest
 	}
-	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	if p.AUR {
+		return "yay -S oopsdex-bin"
+	}
 	switch {
 	case strings.Contains(folders, "/_npx/"): // where npx keeps what it started once
 		return "npx oopsdex@latest"
 	case strings.Contains(folders, "/node_modules/"):
 		return "npm install -g oopsdex@latest"
 	}
+	if strings.Contains(folders, "/Cellar/oopsdex/") {
+		return "brew upgrade oopsdex"
+	}
+	if p.System == "linux" && p.Path == "/oopsdex" { // see Dockerfile
+		return "docker pull ghcr.io/ultradevx/oopsdex"
+	}
+	// These need the version in the name of the file. The package has to change, and not only the
+	// program in it.
+	switch download := "https://github.com/ultradevx/oopsdex/releases/download/" + newest; p.Package {
+	case "deb":
+		return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/oopsdex_%s_%s.deb && sudo dpkg -i "$tmp" && rm "$tmp"`, download, newest[1:], p.Processor)
+	case "rpm":
+		processor := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[p.Processor]
+		// Not with rpm itself: newer versions of it only take packages with a signature.
+		return fmt.Sprintf("sudo dnf install %s/oopsdex-%s-1.%s.rpm", download, newest[1:], processor)
+	}
+	if scoop.MatchString(folders) {
+		return "scoop update oopsdex"
+	}
 	file := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
 		// It works in PowerShell and in the old command prompt.
 		return fmt.Sprintf(`curl.exe -fL -o "%s" %s/download/%s.exe`, p.Path, Releases, file)
 	}
-	return fmt.Sprintf("curl -fL -o /tmp/oopsdex %s/download/%s && sudo install /tmp/oopsdex %s", Releases, file, quote(p.Path))
+	// A new file each time. With a fixed name in /tmp, another user of the computer could put
+	// their own program there before sudo installs it.
+	return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/download/%s && sudo install "$tmp" %s && rm "$tmp"`, Releases, file, Quote(p.Path))
 }
+
+// scoop finds the folder where Scoop on Windows keeps each version. "current" is a link to the
+// newest one. The folder before "apps" can have any name.
+var scoop = regexp.MustCompile(`(?i)/apps/oopsdex/(current|\d[^/]*)/oopsdex\.exe$`)
 
 var plain = regexp.MustCompile(`^[A-Za-z0-9/._-]+$`)
 
-// quote writes a path so that a shell reads it as one word.
-func quote(path string) string {
+// Quote writes a path so that a shell reads it as one word.
+func Quote(path string) string {
 	if plain.MatchString(path) {
 		return path
 	}

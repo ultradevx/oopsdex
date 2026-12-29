@@ -17,17 +17,25 @@ files:
   - '*.rb'
   - '*.sh'
   - '*.ps1'
+  - '*.yml'
+  - '*.yaml'
+  - '*.properties'
+  - '*.toml'
 match: '(?:SECRET(?:_KEY)?|[Ss]ecret_?[Kk]ey|[Cc]lient_?[Ss]ecret|[Aa]pi_?[Ss]ecret|API_?KEY|[Aa]pi_?[Kk]ey|ACCESS_TOKEN|[Aa]ccess_?[Tt]oken)["'']?\]?\s*(?:=>|:=|[:=])\s*["'']([^"''\s$<{)][^"''\s]{19,})["'']'
 except:
-  - 'AIza|pk_(?:live|test)_|\$\{|\{\$|\{\{|://'
-  - '(?i)example|change_?me|your[_-]|x{8}|test|mock'
-  - '[=:>]\s*["''](?:[a-z][a-z0-9]*(?:[._][a-z0-9]+)+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)["'']'
-  - '[=:>]\s*["''][a-z]+(?:-[a-z]+)*(?:\.[a-z]+(?:-[a-z]+)*)+["'']'
+  - '(?i)(?:secret(?:_?key)?|api_?key|access_?token)["'']?\]?\s*(?:=>|:=|[:=])\s*["''][^"'']*(?:AIza|pk_(?:live|test)_|\$\{|\{\$|\{\{|://|example|change_?me|your[_-]|x{8}|test|mock)'
+  - '(?:(?:\b|_)(?:test|mock|example|TEST|MOCK|EXAMPLE)|Test|Mock|Example)[_A-Z]\w*(?:SECRET|[Ss]ecret|KEY|[Kk]ey|TOKEN|[Tt]oken)["'']?\]?\s*(?:=>|:=|[:=])\s*["'']'
+  - '(?:SECRET(?:_KEY)?|[Ss]ecret(?:_?[Kk]ey)?|API_?KEY|[Aa]pi_?[Kk]ey|ACCESS_TOKEN|[Aa]ccess_?[Tt]oken)["'']?\]?\s*(?:=>|:=|[:=])\s*["''](?:[a-z][a-z0-9]*(?:[._][a-z0-9]+)+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[a-z]+(?:-[a-z]+)*(?:\.[a-z]+(?:-[a-z]+)*)+)["'']'
 unsafe:
   - 'SECRET_KEY = "django-insecure-key-for-this-shop-only"'
   - 'SECRET_KEY = "django-insecure-3k9!x2m#p7q$w8e5r1t4y6u0"'
   - 'const apiKey = "9f8e7d6c5b4a39281706f5e4d3c2b1a0";'
   - '''client_secret'' => ''Zk4mQ9vR2xT7pL1nB6wY8sD3'','
+  - 'const client = { host: "api.shop.com", apiKey: "9f8e7d6c5b4a39281706f5e4d3c2b1a0" };'
+  - 'const client = { baseUrl: "https://api.shop.com", apiKey: "9f8e7d6c5b4a39281706f5e4d3c2b1a0" };'
+  - 'const apiKey = "9f8e7d6c5b4a39281706f5e4d3c2b1a0"; // the latest key'
+  - 'const fastestApiKey = "9f8e7d6c5b4a39281706f5e4d3c2b1a0";'
+  - 'api_key = "9f8e7d6c5b4a39281706f5e4d3c2b1a0"'
 safe:
   - 'createApiKey: ''label.create-api-key'','
   - 'out.append("ACCESS_TOKEN=").append(device.getCredentials().getId()).append(end);'
@@ -37,6 +45,7 @@ safe:
   - 'const ACCESS_TOKEN = "dashboard_access_token_name";'
   - '''client_secret'' => ''services.auth0.client_secret'','
   - 'GithubClientSecret => ''SERVICES_GITHUB_CLIENT_SECRET'','
+  - 'const testApiKey = "9f8e7d6c5b4a39281706f5e4d3c2b1a0";'
 links: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
 ---
 

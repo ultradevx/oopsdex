@@ -1,0 +1,103 @@
+name: First look
+
+# Oopsie takes a first look at a pull request from somebody outside of the team, and writes one
+# friendly comment: is the task linked, is the code formatted, and do the files of the handbook
+# pass our tests. It updates this comment later. One of us still reviews and merges everything.
+#
+# pull_request_target also starts for a first pull request, which otherwise waits until we allow
+# it. It may use our secrets, so nothing here runs code from the pull request: scripts/look only
+# reads it, with our own code from main. That job has no secrets and can't change anything, and
+# the other one only gets the finished text.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize, edited]
+  workflow_dispatch: # to try it
+    inputs:
+      number:
+        description: Number of a pull request, like 314
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: first-look-${{ inputs.number || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    # Not in forks, not for drafts, not for other bots, and not for the team.
+    if: >-
+      github.repository == 'ultradevx/oopsdex' && (github.event_name == 'workflow_dispatch'
+      || !github.event.pull_request.draft
+      && github.event.pull_request.user.type == 'User'
+      && !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    env:
+      NUMBER: ${{ inputs.number || github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0 # to merge the pull request in memory
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Get the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $NUMBER =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" > "$RUNNER_TEMP/pull.json"
+          person=$(jq -r .user.login "$RUNNER_TEMP/pull.json")
+          gh api "repos/$GITHUB_REPOSITORY/issues?state=open&assignee=$person&per_page=5" \
+            -q '.[] | select(.pull_request | not) | .number' > "$RUNNER_TEMP/tasks.txt"
+      - name: Look at it
+        run: |
+          mapfile -t tasks < "$RUNNER_TEMP/tasks.txt"
+          go run ./scripts/look "$RUNNER_TEMP/pull.json" "${tasks[@]}" > comment.md
+          cat comment.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: comment
+          path: comment.md
+          retention-days: 1
+
+  say:
+    needs: look
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write # to write the comment
+    env:
+      NUMBER: ${{ inputs.number || github.event.pull_request.number }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: comment
+      # So that the comment comes from Oopsie. Without its key, it comes from github-actions.
+      - uses: actions/create-github-app-token@v3
+        id: oopsie
+        if: vars.OOPSIE_CLIENT_ID != ''
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.OOPSIE_CLIENT_ID }}
+          private-key: ${{ secrets.OOPSIE_KEY }}
+          permission-pull-requests: write
+      - name: Write the comment, or update it
+        env:
+          GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
+        run: |
+          sign=$(head -1 comment.md)
+          old=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" |
+            jq -rs --arg sign "$sign" 'add | [.[] | select(.user.type == "Bot" and (.body | startswith($sign)))] | last | .id // empty')
+          if [ -n "$old" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -F body=@comment.md --silent; then
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@comment.md --silent

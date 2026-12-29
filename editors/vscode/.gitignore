@@ -1,3 +1,6 @@
 # VS Code for the tests, and the packaged extension
 .vscode-test/
 *.vsix
+
+# Made by "npm run examples"
+examples.json

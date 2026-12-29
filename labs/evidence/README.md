@@ -19,21 +19,21 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | dart/flutter/missing-plugin | The native part of a Flutter package is missing |
 | Not tested yet | dart/flutter/no-provider-scope | Riverpod has no ProviderScope around the app |
 | Not tested yet | dart/flutter/no-route-for-location | go_router has no page for this address (Flutter) |
-| Not tested yet | dart/flutter/null-is-not-a-subtype | A value has another type than your Dart code expects |
-| Not tested yet | dart/flutter/overflow | A Row or Column holds more than fits (Flutter) |
+| ✓ [Evidence](dart/flutter/null-is-not-a-subtype.md) | dart/flutter/null-is-not-a-subtype | A value has another type than your Dart code expects |
+| ✓ [Evidence](dart/flutter/overflow.md) | dart/flutter/overflow | A Row or Column holds more than fits (Flutter) |
 | Not tested yet | dart/flutter/provider-not-found | No Provider above this widget (Flutter) |
-| Not tested yet | dart/flutter/set-state-after-dispose | setState ran after the page was closed (Flutter) |
-| Not tested yet | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
-| Not tested yet | dart/null-check-operator | A value marked with ! was null |
-| Not tested yet | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
-| Not tested yet | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
-| Not tested yet | docker/exec-not-found | The container can't find the program it should start |
-| Not tested yet | docker/port-already-allocated | Another container or program already uses this port |
+| ✓ [Evidence](dart/flutter/set-state-after-dispose.md) | dart/flutter/set-state-after-dispose | setState ran after the page was closed (Flutter) |
+| ✓ [Evidence](dart/flutter/unbounded-height.md) | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
+| ✓ [Evidence](dart/null-check-operator.md) | dart/null-check-operator | A value marked with ! was null |
+| ✓ [Evidence](dart/version-solving-failed.md) | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
+| ✓ [Evidence](docker/cannot-connect-to-daemon.md) | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
+| ✓ [Evidence](docker/exec-not-found.md) | docker/exec-not-found | The container can't find the program it should start |
+| ✓ [Evidence](docker/port-already-allocated.md) | docker/port-already-allocated | Another container or program already uses this port |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
-| Not tested yet | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
-| Not tested yet | dotnet/no-definition | This C# type doesn't have a method or value with this name |
-| Not tested yet | dotnet/null-reference | .NET code uses an object that is null |
-| Not tested yet | dotnet/type-not-found | C# doesn't know this type or namespace |
+| ✓ [Evidence](dotnet/maui/workload-missing.md) | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
+| ✓ [Evidence](dotnet/no-definition.md) | dotnet/no-definition | This C# type doesn't have a method or value with this name |
+| ✓ [Evidence](dotnet/null-reference.md) | dotnet/null-reference | .NET code uses an object that is null |
+| ✓ [Evidence](dotnet/type-not-found.md) | dotnet/type-not-found | C# doesn't know this type or namespace |
 | Not tested yet | git/could-not-resolve-host | Git can't find the server's address |
 | ✓ [Evidence](git/divergent-branches.md) | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
 | Not tested yet | git/local-changes-overwritten | Git stopped, because it would overwrite your uncommitted changes |
@@ -64,12 +64,13 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | http/502-bad-gateway | The server in front gets no answer from your app (502) |
 | Not tested yet | http/503-service-unavailable | The server cannot answer right now (503) |
 | Not tested yet | http/504-gateway-timeout | The server in front waited too long for your app (504) |
-| Not tested yet | java/cannot-find-symbol | Java doesn't know a name in your code |
-| Not tested yet | java/class-file-version | The program needs a newer Java |
-| Not tested yet | java/class-not-found | Java can't find a class while the program runs |
-| Not tested yet | java/null-pointer | Java code uses an object that is null |
-| Not tested yet | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
-| Not tested yet | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
+| ✓ [Evidence](java/cannot-find-symbol.md) | java/cannot-find-symbol | Java doesn't know a name in your code |
+| ✓ [Evidence](java/class-file-version.md) | java/class-file-version | The program needs a newer Java |
+| ✓ [Evidence](java/class-not-found.md) | java/class-not-found | Java can't find a class while the program runs |
+| ✓ [Evidence](java/null-pointer.md) | java/null-pointer | Java code uses an object that is null |
+| ✓ [Evidence](java/spring/bean-cycle.md) | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
+| ✓ [Evidence](java/spring/port-already-in-use.md) | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
+| Not tested yet | js/angular/inject-context | Angular inject() is called outside an injection context |
 | Not tested yet | js/angular/not-a-known-property | Angular doesn't know this property |
 | Not tested yet | js/assignment-to-constant | JavaScript cannot reassign a const variable |
 | Not tested yet | js/blocked-by-cors | The browser blocks a request to another address (CORS) |
@@ -126,16 +127,16 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | js/tailwind/class-does-not-exist | Tailwind CSS doesn't know the class in this @apply |
 | Not tested yet | js/tailwind/postcss-plugin-moved | Tailwind CSS 4 needs another package for PostCSS |
 | Not tested yet | js/tailwind/unknown-utility | Tailwind doesn't know a class used in @apply |
-| Not tested yet | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
-| Not tested yet | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
-| Not tested yet | js/typescript/cannot-find-name | TypeScript doesn't know this name |
-| Not tested yet | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
-| Not tested yet | js/typescript/no-overload | TypeScript found no form of the function that fits |
-| Not tested yet | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
-| Not tested yet | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
-| Not tested yet | js/typescript/property-missing | TypeScript misses a value that this type needs |
-| Not tested yet | js/typescript/type-not-assignable | TypeScript expected another type for this value |
-| Not tested yet | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
+| ✓ [Evidence](js/typescript/argument-not-assignable.md) | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
+| ✓ [Evidence](js/typescript/cannot-find-module.md) | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
+| ✓ [Evidence](js/typescript/cannot-find-name.md) | js/typescript/cannot-find-name | TypeScript doesn't know this name |
+| ✓ [Evidence](js/typescript/implicitly-any.md) | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
+| ✓ [Evidence](js/typescript/no-overload.md) | js/typescript/no-overload | TypeScript found no form of the function that fits |
+| ✓ [Evidence](js/typescript/possibly-undefined.md) | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
+| ✓ [Evidence](js/typescript/property-does-not-exist.md) | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
+| ✓ [Evidence](js/typescript/property-missing.md) | js/typescript/property-missing | TypeScript misses a value that this type needs |
+| ✓ [Evidence](js/typescript/type-not-assignable.md) | js/typescript/type-not-assignable | TypeScript expected another type for this value |
+| ✓ [Evidence](js/typescript/unknown-property.md) | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
 | Not tested yet | js/unexpected-end-of-json | The JSON text is empty or stops too early |
 | Not tested yet | js/variable-is-not-defined | JavaScript doesn't know this name |
 | Not tested yet | js/vite/failed-to-resolve-import | Vite can't find a file or package that the code imports |
@@ -166,12 +167,12 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | mysql/table-already-exists | This MySQL table is already there |
 | Not tested yet | mysql/unknown-column | MySQL doesn't know this column |
 | Not tested yet | mysql/unknown-database | MySQL has no database with this name |
-| Not tested yet | nginx/arguments | An nginx setting has too many or too few values |
-| Not tested yet | nginx/bind | nginx can't listen on this address |
-| Not tested yet | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
-| Not tested yet | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
-| Not tested yet | nginx/no-such-file | nginx doesn't find a file |
-| Not tested yet | nginx/unknown-directive | nginx doesn't know a word in its settings |
+| ✓ [Evidence](nginx/arguments.md) | nginx/arguments | An nginx setting has too many or too few values |
+| ✓ [Evidence](nginx/bind.md) | nginx/bind | nginx can't listen on this address |
+| ✓ [Evidence](nginx/directive-not-allowed.md) | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
+| ✓ [Evidence](nginx/host-not-found-in-upstream.md) | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
+| ✓ [Evidence](nginx/no-such-file.md) | nginx/no-such-file | nginx doesn't find a file |
+| ✓ [Evidence](nginx/unknown-directive.md) | nginx/unknown-directive | nginx doesn't know a word in its settings |
 | ✓ [Evidence](php/allowed-memory-size-exhausted.md) | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | Not tested yet | php/array-to-string | PHP can't print a list as text |
 | Not tested yet | php/call-on-null | PHP calls a function on something that is empty |
@@ -284,10 +285,10 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | redis/misconf-cannot-save | Redis can't save its data to the disk |
 | Not tested yet | redis/noauth | Redis needs a password |
 | Not tested yet | redis/wrongtype | This Redis key holds another kind of value |
-| Not tested yet | ruby/rails/no-route-matches | Rails has no route for this address |
-| Not tested yet | ruby/rails/pending-migration | Rails has database changes that didn't run yet |
-| Not tested yet | ruby/rails/uninitialized-constant | Ruby on Rails can't find a class or module |
-| Not tested yet | ruby/undefined-method-nil | Ruby calls a method on nil |
+| ✓ [Evidence](ruby/rails/no-route-matches.md) | ruby/rails/no-route-matches | Rails has no route for this address |
+| ✓ [Evidence](ruby/rails/pending-migration.md) | ruby/rails/pending-migration | Rails has database changes that didn't run yet |
+| ✓ [Evidence](ruby/rails/uninitialized-constant.md) | ruby/rails/uninitialized-constant | Ruby on Rails can't find a class or module |
+| ✓ [Evidence](ruby/undefined-method-nil.md) | ruby/undefined-method-nil | Ruby calls a method on nil |
 | ✓ [Evidence](rust/already-borrowed-as-immutable.md) | rust/already-borrowed-as-immutable | Rust code changes a value that is still borrowed |
 | Not tested yet | rust/borrow-of-moved-value | Rust value was used after it was moved |
 | Not tested yet | rust/does-not-implement-display | Rust doesn't know how to print this type |
@@ -302,18 +303,20 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | solidity/compiler-version | The pragma line doesn't allow this compiler |
 | Not tested yet | solidity/expected-semicolon | Solidity expects a missing semicolon |
 | Not tested yet | solidity/undeclared-identifier | Solidity does not know a name you use |
-| Not tested yet | sqlite/database-is-locked | Another connection is writing to the SQLite database |
-| Not tested yet | sqlite/no-such-table | SQLite can't find the table |
-| Not tested yet | sqlite/readonly-database | SQLite may not write to the database file |
+| ✓ [Evidence](sqlite/database-is-locked.md) | sqlite/database-is-locked | Another connection is writing to the SQLite database |
+| ✓ [Evidence](sqlite/no-such-table.md) | sqlite/no-such-table | SQLite can't find the table |
+| ✓ [Evidence](sqlite/readonly-database.md) | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | terraform/undeclared-resource | Terraform cannot find the referenced resource |
+| Not tested yet | unity/missing-reference | Unity code uses an object that was already destroyed |
+| Not tested yet | unity/unassigned-reference | A field in the Unity Inspector is empty |
 
 ## Security checks
 
 | | Check | Problem |
 | --- | --- | --- |
-| Not tested yet | csharp/sql-injection | A C# variable is put directly into an SQL query |
-| Not tested yet | csharp/tls-check-off | C# doesn't check who it is talking to |
-| Not tested yet | csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
+| ✓ [Evidence](security/csharp/sql-injection.md) | csharp/sql-injection | A C# variable is put directly into an SQL query |
+| ✓ [Evidence](security/csharp/tls-check-off.md) | csharp/tls-check-off | C# doesn't check who it is talking to |
+| ✓ [Evidence](security/csharp/unescaped-output.md) | csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
 | Not tested yet | dart/flutter/token-not-encrypted | The Flutter app saves a login token without encryption |
 | Not tested yet | dart/sql-injection | A Dart variable is put directly into an SQL query |
 | Not tested yet | dart/tls-check-off | Dart doesn't check who it is talking to |
@@ -324,9 +327,9 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](security/go/sql-injection.md) | go/sql-injection | A Go variable is put directly into an SQL query |
 | ✓ [Evidence](security/go/tls-check-off.md) | go/tls-check-off | Go doesn't check who it is talking to |
 | ✓ [Evidence](security/go/unescaped-output.md) | go/unescaped-output | Go prints a variable as HTML without escaping it (XSS) |
-| Not tested yet | java/shell-command | A Java variable is put into a system command |
-| Not tested yet | java/sql-injection | A Java variable is put directly into an SQL query |
-| Not tested yet | java/unsafe-deserialization | Java turns data from a visitor into objects |
+| ✓ [Evidence](security/java/shell-command.md) | java/shell-command | A Java variable is put into a system command |
+| ✓ [Evidence](security/java/sql-injection.md) | java/sql-injection | A Java variable is put directly into an SQL query |
+| ✓ [Evidence](security/java/unsafe-deserialization.md) | java/unsafe-deserialization | Java turns data from a visitor into objects |
 | Not tested yet | js/angular/unescaped-html | An Angular app switches the protection against foreign HTML off (XSS) |
 | ✓ [Evidence](security/js/node/address-from-request.md) | js/node/address-from-request | A visitor may choose which address Node.js opens (SSRF) |
 | Not tested yet | js/node/cookie-readable-by-scripts | Scripts in the browser can read this cookie |
@@ -377,8 +380,8 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](security/python/unsafe-yaml-load.md) | python/unsafe-yaml-load | Python loads YAML in a way that can run code |
 | Not tested yet | python/weak-password-hash | Python saves passwords with md5 or sha1 |
 | Not tested yet | redis/open-to-the-network | The Redis server accepts everybody |
-| Not tested yet | ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
-| Not tested yet | ruby/shell-command | A Ruby variable is put into a system command |
+| ✓ [Evidence](security/ruby/rails/sql-injection.md) | ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
+| ✓ [Evidence](security/ruby/shell-command.md) | ruby/shell-command | A Ruby variable is put into a system command |
 | ✓ [Evidence](security/rust/cors-allows-every-website.md) | rust/cors-allows-every-website | Every website may use this Rust API from a browser |
 | Not tested yet | rust/password-with-md5 | Rust saves passwords with md5 or sha1 |
 | ✓ [Evidence](security/rust/shell-command.md) | rust/shell-command | Rust runs a command through a shell |
@@ -394,6 +397,7 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | secrets/password-in-address | The address of a database contains its password |
 | Not tested yet | secrets/password-in-code | A password is written in the code |
 | Not tested yet | secrets/password-in-dockerfile | A password is written into a Docker image |
+| Not tested yet | secrets/password-in-settings | A password or key is written in a settings file |
 | Not tested yet | secrets/private-key | A private key is in the project |
 | Not tested yet | secrets/settings-file-in-git | Git doesn't ignore a settings file with secrets |
 | Not tested yet | secrets/stripe-live-key | A secret Stripe key is in the code |

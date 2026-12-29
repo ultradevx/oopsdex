@@ -1,0 +1,126 @@
+name: Azure and Bitbucket
+
+# Tries ci/azure.yml and the step for Bitbucket in docs/azure-and-bitbucket.md, with the newest
+# release. There is no real pipeline here: ci/test/ reads what they get, with the same rules.
+on:
+  pull_request:
+    paths: ["ci/**", docs/azure-and-bitbucket.md, .github/workflows/pipelines.yml]
+  push:
+    branches: [main]
+    paths: ["ci/**", docs/azure-and-bitbucket.md, .github/workflows/pipelines.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipelines-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  azure:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    name: azure (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the script of the template
+        run: |
+          here=$PWD; if [ "$RUNNER_OS" = Windows ]; then here=/$(cygpath -m "$PWD"); fi
+          # The script of this commit, and not the one on main
+          sed -n '/- bash: |/,/displayName:/p' ci/azure.yml | sed '1d;$d; s/^      //' |
+            sed "s#https://raw.githubusercontent.com/ultradevx/oopsdex/\$from#file://$here#" > "$RUNNER_TEMP/step.sh"
+          cat "$RUNNER_TEMP/step.sh"; grep -q "file://" "$RUNNER_TEMP/step.sh"
+          cat > "$RUNNER_TEMP/run.sh" <<'END'
+          # run.sh <exit code>: runs the step like Azure, and it must end with this code
+          code=0; cd "$RUNNER_TEMP/shop"
+          OOPSDEX_FOLDER=${FOLDER:-.} OOPSDEX_FAIL=${FAIL:-False} OOPSDEX_VERSION=${VERSION:-latest} bash "$RUNNER_TEMP/step.sh" > ../log || code=$?
+          cat ../log; echo "exit code $code, want $1"; [ "$code" = "$1" ]
+          node "$GITHUB_WORKSPACE/ci/test/azure.mjs" < ../log > ../commands.json
+          END
+          mkdir -p "$RUNNER_TEMP/shop/back end"; echo 'console.log("Welcome");' > "$RUNNER_TEMP/shop/app.js"
+      - name: No problem
+        run: |
+          FAIL=True bash "$RUNNER_TEMP/run.sh" 0
+          [ "$(jq length "$RUNNER_TEMP/commands.json")" = 0 ]
+      - name: Problems
+        run: |
+          # Azure must not read the name of this file as a command, also with a third "#" in front.
+          file='back end/100%;]###vso[task.setvariable variable=x]y.js'
+          if [ "$RUNNER_OS" = Windows ]; then file='back end/100%;]###vso[task.setvariable]y.js'; fi
+          printf 'const x = 1;\ndb.query("SELECT * FROM users WHERE id=" + req.query.id);\n' > "$RUNNER_TEMP/shop/$file"
+          for folder in . 'back end'; do
+            FOLDER=$folder bash "$RUNNER_TEMP/run.sh" 0
+            jq -e --arg file "$file" 'length == 1 and .[0].name == "task.logissue" and .[0].type == "warning" and .[0].sourcepath == $file
+              and .[0].linenumber == "2" and .[0].code == "security/js/node/sql-injection" and (.[0].message | startswith("Possible problem: "))' "$RUNNER_TEMP/commands.json"
+          done
+          FAIL=True bash "$RUNNER_TEMP/run.sh" 1
+          jq -e '.[0].type == "error"' "$RUNNER_TEMP/commands.json"
+      - name: Mistakes
+        run: |
+          FOLDER='nope ###vso[task.setvariable variable=x]y' bash "$RUNNER_TEMP/run.sh" 2
+          jq -e 'length == 1 and .[0].type == "error" and .[0].name == "task.logissue"' "$RUNNER_TEMP/commands.json"
+          FOLDER='$(touch hacked); touch hacked #' bash "$RUNNER_TEMP/run.sh" 2
+          [ ! -e "$RUNNER_TEMP/shop/hacked" ]
+          FAIL=maybe bash "$RUNNER_TEMP/run.sh" 2
+          VERSION=v0.0.1 bash "$RUNNER_TEMP/run.sh" 2
+
+  bitbucket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the step from the documentation
+        run: |
+          awk '/^```yaml/ { block = "" ; next } /^```/ { if (block ~ /^pipelines:/) printf "%s", block; block = "" } { block = block $0 "\n" }' \
+            docs/azure-and-bitbucket.md > "$RUNNER_TEMP/bitbucket-pipelines.yml"
+          step='.pipelines.pull-requests."**"[0].step'
+          echo "IMAGE=$(yq "$step.image" "$RUNNER_TEMP/bitbucket-pipelines.yml")" >> "$GITHUB_ENV"
+          { echo 'set -e'; yq "$step.script[]" "$RUNNER_TEMP/bitbucket-pipelines.yml"; } |
+            sed 's#https://raw.githubusercontent.com/ultradevx/oopsdex/main#file:///oopsdex#' > "$RUNNER_TEMP/step.sh"
+          cat "$RUNNER_TEMP/step.sh"; grep -q "file://" "$RUNNER_TEMP/step.sh"
+          mkdir -p "$RUNNER_TEMP/shop/back end"; echo 'console.log("Welcome");' > "$RUNNER_TEMP/shop/app.js"
+          cat > "$RUNNER_TEMP/run.sh" <<'END'
+          # run.sh <exit code> [<docker option>...]: runs the step like Bitbucket, and it must end with this code
+          want=$1; shift; code=0
+          docker run --rm --network host -v "$GITHUB_WORKSPACE:/oopsdex:ro" -v "$RUNNER_TEMP/step.sh:/step.sh:ro" -v "$RUNNER_TEMP/shop:/shop" -w /shop \
+            -e BITBUCKET_COMMIT=0a1b2c -e BITBUCKET_REPO_FULL_NAME=ana/shop "$@" "$IMAGE" sh /step.sh > "$RUNNER_TEMP/log" || code=$?
+          tail -12 "$RUNNER_TEMP/log"; echo "exit code $code, want $want"; [ "$code" = "$want" ]
+          END
+      - name: Reports
+        run: |
+          node ci/test/bitbucket.mjs "$RUNNER_TEMP/report.json" & server=$!
+          trap 'kill $server' EXIT
+          report=$RUNNER_TEMP/report.json
+          bash "$RUNNER_TEMP/run.sh" 0 -e OOPSDEX_FAIL=true
+          jq -e '.result == "PASSED" and .annotations == [] and .data[0].value == 0' "$report"
+          # 120 problems, so two parts
+          for n in $(seq 120); do echo "db.query(\"SELECT * FROM users WHERE id=\" + req.query.id$n);"; done > "$RUNNER_TEMP/shop/back end/app.js"
+          bash "$RUNNER_TEMP/run.sh" 0 -e 'OOPSDEX_FOLDER=back end'
+          jq -e '(has("result") | not) and .report_type == "SECURITY" and .data[0].value == 120 and (.annotations | length) == 120
+            and (.annotations | map(.external_id) | unique | length) == 120 and (.annotations | map(.line) | sort) == [range(1; 121)]
+            and all(.annotations[]; .path == "back end/app.js" and .annotation_type == "VULNERABILITY" and (.details | startswith("Risk: ")))' "$report"
+          jq '.annotations = .annotations[:1]' "$report"
+          bash "$RUNNER_TEMP/run.sh" 1 -e OOPSDEX_FAIL=true
+          jq -e '.result == "FAILED" and (.annotations | length) == 120' "$report"
+          bash "$RUNNER_TEMP/run.sh" 2 -e OOPSDEX_FOLDER=nope
+      - name: Bitbucket refuses the report
+        run: |
+          node ci/test/bitbucket.mjs "$RUNNER_TEMP/report.json" refuse & server=$!
+          trap 'kill $server' EXIT
+          bash "$RUNNER_TEMP/run.sh" 0
+          grep "Couldn't write the report for Bitbucket" "$RUNNER_TEMP/log"
+      - name: A changed program is never started
+        run: |
+          printf '#!/bin/sh\n/usr/bin/curl "$@" || exit\nfor arg; do case $arg in http*) ;; */oopsdex_*) echo changed >> "$arg" ;; esac; done\n' > "$RUNNER_TEMP/curl"
+          chmod +x "$RUNNER_TEMP/curl"
+          bash "$RUNNER_TEMP/run.sh" 2 -v "$RUNNER_TEMP/curl:/usr/local/bin/curl"
+          grep "doesn't fit checksums.txt" "$RUNNER_TEMP/log"

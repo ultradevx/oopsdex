@@ -3,8 +3,10 @@ package cli
 import (
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -167,6 +169,8 @@ func TestRedactMistakes(t *testing.T) {
 		{[]string{log, log}, "one log at a time"},
 		{[]string{filepath.Join(folder, "missing.log")}, "there is no file"},
 		{[]string{folder}, "is a folder"},
+		{[]string{log, "--output", folder}, "is a folder"},
+		{[]string{log, "--output", filepath.Join(folder, "missing", "safe.log")}, "can't write"},
 	} {
 		if code, _, errOut := oopsdex("", append([]string{"redact"}, tt.args...)...); code != exitFailure || !strings.Contains(errOut, tt.want) {
 			t.Errorf("redact %v: exit code %d, %q", tt.args, code, errOut)
@@ -174,5 +178,88 @@ func TestRedactMistakes(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(log); string(got) != secretLog {
 		t.Errorf("the log changed: %q", got)
+	}
+}
+
+// TestRedactOutputIsInput has "oopsdex redact -o app.log < app.log", which must not empty the
+// log before it is read.
+func TestRedactOutputIsInput(t *testing.T) {
+	folder := t.TempDir()
+	writeFile(t, folder, "app.log", secretLog)
+	log := filepath.Join(folder, "app.log")
+	for _, args := range [][]string{{"redact", "-o", log}, {"redact", "-", "--output", log}} {
+		in, err := os.Open(log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out, errOut bytes.Buffer
+		app := App{Handbook: os.DirFS("../.."), Stdin: in, Stdout: &out, Stderr: &errOut}
+		code := app.Run(args)
+		in.Close()
+		if code != exitFailure || !strings.Contains(errOut.String(), "is the log itself") {
+			t.Errorf("%v: exit code %d, %q", args, code, errOut.String())
+		}
+		if got, _ := os.ReadFile(log); string(got) != secretLog {
+			t.Fatalf("%v: the log changed: %q", args, got)
+		}
+	}
+}
+
+// TestRedactFailedRun makes sure that a log that can't be read to its end changes nothing.
+func TestRedactFailedRun(t *testing.T) {
+	folder := t.TempDir()
+	var gz bytes.Buffer
+	w := gzip.NewWriter(&gz)
+	for i := range 20000 {
+		fmt.Fprintln(w, "order", i*i, "paid")
+	}
+	w.Close()
+	writeFile(t, folder, "bad.log.gz", gz.String()[:gz.Len()/2])
+	writeFile(t, folder, "safe.log", "from before")
+	bad, safe := filepath.Join(folder, "bad.log.gz"), filepath.Join(folder, "safe.log")
+	if code, _, errOut := oopsdex("", "redact", bad, "--output", safe); code != exitFailure || !strings.Contains(errOut, "damaged") {
+		t.Errorf("exit code %d, %q", code, errOut)
+	}
+	if got, _ := os.ReadFile(safe); string(got) != "from before" {
+		t.Errorf("safe.log has now %d bytes", len(got))
+	}
+	if files, _ := os.ReadDir(folder); len(files) != 2 {
+		t.Errorf("a file is left: %v", files)
+	}
+
+	// A run that works puts the new file in place of the old one, and nobody else can read it.
+	if code, _, errOut := oopsdex(secretLog, "redact", "--output", safe); code != exitOK {
+		t.Errorf("exit code %d, %q", code, errOut)
+	}
+	if got, _ := os.ReadFile(safe); string(got) != safeLog {
+		t.Errorf("safe.log is %q", got)
+	}
+	if info, err := os.Stat(safe); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Errorf("safe.log: %v %v", info.Mode(), err)
+	}
+	if files, _ := os.ReadDir(folder); len(files) != 2 {
+		t.Errorf("a file is left: %v", files)
+	}
+}
+
+// TestRedactOutputLink writes to where a link goes, and to a device.
+func TestRedactOutputLink(t *testing.T) {
+	folder := t.TempDir()
+	writeFile(t, folder, "real.log", "old")
+	link := filepath.Join(folder, "safe.log")
+	if err := os.Symlink("real.log", link); err != nil {
+		t.Skip("no links here:", err)
+	}
+	if code, _, errOut := oopsdex(secretLog, "redact", "-o", link); code != exitOK {
+		t.Errorf("exit code %d, %q", code, errOut)
+	}
+	if got, _ := os.ReadFile(filepath.Join(folder, "real.log")); string(got) != safeLog {
+		t.Errorf("real.log is %q", got)
+	}
+	if code, _, errOut := oopsdex(secretLog, "redact", "-o", os.DevNull); code != exitOK {
+		t.Errorf("%s: exit code %d, %q", os.DevNull, code, errOut)
+	}
+	if info, err := os.Stat(os.DevNull); err != nil || info.Mode().IsRegular() {
+		t.Errorf("%s became a file", os.DevNull)
 	}
 }

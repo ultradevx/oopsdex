@@ -13,7 +13,8 @@ after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
 **Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.ultradevx.dev/contribute/),
-and it is yours. Write `/drop` if you have no time after all.
+and it is yours. Write `/drop` if you have no time after all. After a quiet week, our bot Oopsie
+asks how it is going. A short answer is enough to keep the task.
 
 Stuck, or not sure where to start? Ask on [Discord](https://discord.gg/KgAMnmDbje).
 
@@ -250,7 +251,8 @@ follow and what is planned.
 3. Push the branch to your fork: `git push -u origin feat/short-description`
 4. On GitHub, open a pull request from your branch to `main` in
    `ultradevx/oopsdex`.
-5. CI runs the tests automatically. A maintainer reviews and merges your PR.
+5. CI runs the tests automatically, and Oopsie writes a comment if something small is missing. A
+   maintainer reviews and merges your PR.
 
 ## Adding a service to the outage check
 

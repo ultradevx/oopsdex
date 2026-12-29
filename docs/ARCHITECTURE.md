@@ -26,12 +26,15 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `website/` | Turns the handbook into our website, with one page per entry |
 | `website/browser/` | The part of Oopsdex that the pages `check/` and `share/` run in the browser |
 | `editors/vscode/` | The extension for VS Code. It starts `oopsdex check` and `oopsdex explain` and shows what they print |
+| `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
+| `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
@@ -46,7 +49,13 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
-| `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
+| `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
+| `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
+| `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
+| `packaging/homebrew/` | The formula for Homebrew. `release.yml` sends it with each new version to `ultradevx/homebrew-oopsdex` |
+| `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
+| `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
+| `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, what Oopsie does on [GitHub](../bot/README.md#on-github), and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
 
 Each folder in `internal/` has one job and its own tests. `cli` uses the others,
@@ -95,7 +104,9 @@ project → logs
 It looks at the size of the log twice a second, and reads what is new:
 
 - `follow.go` in `internal/logs` starts at the end of the log and waits for more. It also goes
-  on if the log is emptied or replaced by a new one, as many tools do once a day.
+  on if the log is emptied or replaced by a new one, as many tools do once a day. It remembers
+  the first and the last bytes that it read, because a log that is written again can be longer
+  than the old one.
 - `follow.go` in `internal/explain` decides what to show: a new error at once, and the same
   one again at most every five seconds, only as a number.
 
@@ -104,8 +115,15 @@ while another program has it open. So the last lines before a log is replaced ca
 if they came less than half a second before. The tests pass in a function that waits, and do
 the next step of the app in it. So they never wait for real time.
 
+`oopsdex watch --docker <container>` shows errors in the same way, but `docker.go` in
+`internal/logs` gets the lines from the program `docker logs`. Docker writes the time of each
+line. So after a restart, it goes on after the last line that it read. A line without a time is a
+message of `docker` itself. In the tests, the test program plays `docker`.
+
 `oopsdex run --log <file>` reads the log in the same way while the command runs. It starts
-where the log ended before the command, and says what it found only if the command fails.
+where the log ended before the command, and says what it found only if the command fails. A
+command that fails twice in the same way can write exactly the same log again. Then only the
+time of the file says that it is new.
 
 ## How `oopsdex check` works
 
@@ -118,12 +136,33 @@ projects, because false alarms make people stop reading.
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
 
+Code in a comment doesn't run, so it isn't reported. `comments.go` in `internal/project` finds the
+comments that go over several lines, like `/* */`, and puts spaces in their place. It knows only as
+much about each language as it needs for that. When it isn't sure, the text stays code: a wrong
+result is annoying, but a hidden problem is worse. Passwords and keys count in comments too.
+
 `check --fix` is in `fix.go` in `internal/check`. A check may have a `fix` in the handbook, only
 for a change that is right in every project. The report has it for each line it fits. `Fixes`
 reads each file again and changes only those lines, and only if they are still the same. It
 leaves out a whole file if one of its lines can't be fixed, and files outside the project or
 behind a link. The file is then written to a new file first, and renamed. Without `--force`,
-`internal/cli` only lets it change files that `git status` says are committed.
+`internal/cli` only lets it change files that `git status` says are committed. The settings in a
+project's `.git` folder can start programs, so `git.go` in `internal/project` never lets Git use
+them.
+
+`check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
+and then one `git cat-file --batch` for their content, because starting Git for each file takes
+long. The settings of a project can name programs that Git starts, so it only uses commands that
+don't start any, and a test checks that.
+
+`check --sarif` is in `internal/cli/sarif.go`. It prints the same report as `--json`, in the format
+that GitHub's security tab reads. The names of the files start at the folder where Oopsdex runs,
+because GitHub looks for them from the main folder of the repository.
+
+`check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
+and then one `git cat-file --batch` for their content, because starting Git for each file takes
+long. The settings of a project can name programs that Git starts, so it only uses commands that
+don't start any, and a test checks that.
 
 `--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
 through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
@@ -143,15 +182,24 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 like `::error file=…,line=…::…` for each problem. GitHub shows that at the line in the pull
 request. Somebody who writes a version instead of `main` gets exactly that version.
 
-It runs in other people's projects, on code that strangers send. So three rules matter:
+It runs in other people's projects, on code that strangers send. So these rules matter:
 
 - **A download is only started if it fits `checksums.txt`** of the same release.
 - **Values never become a part of a command.** `action.yml` passes them on as environment
   variables. A folder can't become an option either.
 - **Names of files are escaped,** because a line break in one could start another command of
-  GitHub.
+  GitHub. In the comment on the pull request, they are inside `<pre>`, so they can't become Markdown.
+- **It only changes a comment of its own.** Somebody else could write one with the same mark. A
+  problem with the comment never fails the job.
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
+
+`ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
+include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
+
+`ci/check.sh` does it for Azure Pipelines and Bitbucket. `ci/azure.yml` and the step in
+`docs/azure-and-bitbucket.md` download and start it. Azure runs every `##vso[` in a log as a command,
+wherever it is in the line, so the script never prints one from the name of a file.
 
 ## How `oopsdex mcp` works
 
@@ -184,6 +232,9 @@ don't copy them into the handbook, because they change every hour.
   has every kind. To support a new one, add a line there and a function in `formats.go`.
 - `settings.go` decides which packages are private. Many lists don't say it, so it reads the
   settings of the package manager, like `.npmrc`, also in the home folder.
+- `offline.go` reads a file instead of asking, and downloads that file. It has the ZIP files of
+  OSV.dev as they are. Which versions a record names is the only thing that it decides itself;
+  everything after that is the same code.
 - `osv.go` asks OSV.dev, and `packagist.go` asks Packagist about PHP packages. Both have some
   problems under different names, and `merge` makes one out of them. Then it asks about the
   version that it wants to suggest, because that can have problems of its own.
@@ -277,7 +328,11 @@ nine ways, once with the rule and once without it. Three details matter there:
 - The rule can't stop a script that opens another page or uses WebRTC. So look closely at every
   change of the scripts in `static/check/`, and of `static/page.js`.
 
-The page only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
+All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
+anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and
+`style.css`.
+
+The page check/ only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
 Safari hides all files that start with a dot. That's why it warns about private packages, and can
 show all names before it sends them.
 
@@ -330,10 +385,11 @@ The same package has what people see when they only type `oopsdex`:
 - `logo.go` is the name as pixels. The eyes look at what the user does.
 - `paint.go` colors the results of the commands. Most lines get their color from how they
   look. For headings, texts of the handbook and code, the commands call `Heading`,
-  `Markdown` and `Quote`. Pipes, files and `NO_COLOR` get the same text without colors.
+  `Markdown` and `Quote`. Pipes and files get the same text without colors and
+  layout. `NO_COLOR` turns off only the colors.
 - `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
   would take the first key of the next one.
-- `clipboard_windows.go` reads the clipboard for Ctrl+V in the older console window of
+- `clipboard_windows.go` asks `internal/clipboard` for Ctrl+V in the older console window of
   Windows. All other terminals paste by themselves.
 
 ### The requests to an app

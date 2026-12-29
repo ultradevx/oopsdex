@@ -1,0 +1,24 @@
+# Checks a project in Azure Pipelines for possible security problems and passwords.
+# docs/azure-and-bitbucket.md says how to add it. The code stays on the computer that runs the job.
+parameters:
+  - name: folder # of the project
+    type: string
+    default: .
+  - name: fail # whether the job fails if there is a possible problem
+    type: boolean
+    default: false
+  - name: version # like v0.24.0, if you don't want the newest one
+    type: string
+    default: latest
+
+steps:
+  - bash: |
+      if [ "$OOPSDEX_VERSION" = latest ]; then from=main; else from=$OOPSDEX_VERSION; fi
+      script=$(curl -fsSL --retry 3 "https://raw.githubusercontent.com/ultradevx/oopsdex/$from/ci/check.sh") || exit
+      bash -c "$script"
+    displayName: Oopsdex
+    # As environment variables, these values can't become a part of the command.
+    env:
+      OOPSDEX_FOLDER: ${{ parameters.folder }}
+      OOPSDEX_FAIL: ${{ parameters.fail }}
+      OOPSDEX_VERSION: ${{ parameters.version }}

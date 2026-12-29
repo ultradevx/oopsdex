@@ -46,6 +46,30 @@ test("findProgram uses oopsdex.path, if it exists and is a full path", () => {
   assert.equal(find("bin/oopsdex"), "", "relative");
   assert.equal(o.findProgram({ setting: "C:\\Tools\\oopsdex.exe", platform: "win32", env: {}, isFile: () => true }),
     "C:\\Tools\\oopsdex.exe");
+  assert.equal(find('"/opt/oopsdex/oopsdex"'), "/opt/oopsdex/oopsdex", "in quotes");
+  assert.equal(find("/opt/oopsdex"), "/opt/oopsdex/oopsdex", "the folder");
+  const win = (setting) => o.findProgram({ setting, platform: "win32", env: {}, isFile: (f) => f === "C:\\Tools\\oopsdex.exe" });
+  assert.equal(win('"C:\\Tools\\oopsdex.exe"'), "C:\\Tools\\oopsdex.exe", "as Copy as path gives it");
+  assert.equal(win("C:\\Tools\\oopsdex"), "C:\\Tools\\oopsdex.exe", "without .exe");
+  assert.equal(win("C:\\Tools"), "C:\\Tools\\oopsdex.exe");
+  assert.equal(win("oopsdex.exe"), "", "relative");
+});
+
+test("pathProblem says what is wrong with oopsdex.path", () => {
+  assert.equal(o.pathProblem("", "linux"), "", "not set: the program isn't installed");
+  assert.equal(o.pathProblem(" ", "linux"), "");
+  assert.equal(o.pathProblem("/opt/oopsdx", "linux"), 'The setting oopsdex.path is "/opt/oopsdx", but there is no program there. ' +
+    "Correct it. Or make it empty, and Oopsdex looks in your PATH.");
+  assert.match(o.pathProblem("~/bin/x", "linux"), /there is no program there/);
+  assert.match(o.pathProblem('"C:\\Tools\\x.exe"', "win32"), /is "C:\\Tools\\x\.exe", but there is no program/);
+  assert.match(o.pathProblem("oopsdex", "linux"), /must be a full path/);
+  assert.match(o.pathProblem("$HOME/go/bin/oopsdex", "linux"), /must be a full path/);
+});
+
+test("localFolder also knows the name that VS Code gives the folder on a desktop", () => {
+  assert.equal(o.localFolder({ scheme: "file", fsPath: "/a/b" }), "/a/b");
+  assert.equal(o.localFolder({ scheme: "vscode-userdata", fsPath: "/a/b" }), "/a/b");
+  assert.equal(o.localFolder({ scheme: "vscode-vfs", fsPath: "/a/b" }), "", "a folder in the browser");
 });
 
 test("checkArgs gives each value as one argument", () => {
@@ -201,6 +225,77 @@ test("Fix it replaces the line only if it is still the one that was checked", ()
   assert.equal(o.autofixEdit(null, "x"), null);
 });
 
+test("problemsNow finds the lines of the last check in the text of the editor", () => {
+  const checked = ["import app", "", "a = eval(x)", "b = 1", "a = eval(x)", ""];
+  const problems = [{ line: 3, title: "first" }, { line: 5, title: "second" }];
+  const lines = (now) => o.problemsNow(problems, checked, now).map((p) => [p.title, p.line]);
+  const both = (first, second) => [["first", first], ["second", second]];
+
+  assert.deepEqual(lines(checked), both(3, 5), "nothing changed");
+  assert.deepEqual(lines(["# new", ...checked]), both(4, 6), "a line above");
+  assert.deepEqual(lines(checked.slice(1)), both(2, 4), "a line less above");
+  assert.deepEqual(lines([...checked, "c = 2"]), both(3, 5), "a line below");
+  assert.deepEqual(lines(["import app", "", "a = eval(x)", "new", "b = 1", "a = eval(x)", ""]), both(3, 6), "a line between them");
+  assert.deepEqual(lines(["# new", "import app", "", "a = eval(x)", "b = 1", "a = eval(x)", "", "# new"]), both(4, 6), "both ends changed");
+  assert.deepEqual(lines(["import app", "", "if y:", "    a = eval(x)", "    b = 1", "    a = eval(x)", ""]), both(4, 6), "moved to the right");
+  assert.deepEqual(lines(["import app", "", "a = int(x)", "b = 1", "a = eval(x)", ""]), [["second", 5]], "the first line changed");
+  assert.deepEqual(lines(["import app", "", "b = 1", "a = eval(x)", ""]), [["second", 4]], "the first line is gone");
+  assert.deepEqual(lines([""]), [], "all gone");
+});
+
+test("problemsNow never guesses between two lines that are the same", () => {
+  const checked = ["x", "eval(a)", "y", "eval(a)", "z"];
+  const now = ["1", "eval(a)", "2"];
+  assert.deepEqual(o.problemsNow([{ line: 2 }, { line: 4 }], checked, now), []);
+});
+
+test("problemsNow survives a file that is gone, or shorter than the check says", () => {
+  assert.deepEqual(o.problemsNow([{ line: 7, title: "t" }], [], ["a"]).map((p) => p.line), [7]);
+  assert.deepEqual(o.problemsNow([{ line: 7, title: "t" }], ["a"], ["a"]), []);
+});
+
+test("problemsNow is quick in a big file with many problems", () => {
+  const checked = Array.from({ length: 50_000 }, (_, i) => (i % 100 ? `line ${i % 700}` : `eval(x${i})`));
+  const problems = checked.flatMap((line, i) => (line.startsWith("eval") ? [{ line: i + 1 }] : []));
+  const began = Date.now();
+  const now = o.problemsNow(problems, checked, ["# new", ...checked.slice(0, -1), "# new"]);
+  assert.deepEqual([now.length, now[1].line], [500, 102]);
+  assert.ok(Date.now() - began < 2000, `it took ${Date.now() - began} ms`);
+});
+
+test("sameLine compares a line with the text that oopsdex check printed", () => {
+  const same = [["a = eval(x)", "    a = eval(x)  "], ["key = [hidden]", "key = 'abc'"], ["f([hidden], [hidden])", "f(1, 2)"],
+    ["abc…", "  abcdef"], ["a = [hidden], b…", "a = 'x', bcd"]];
+  const other = [["a = eval(x)", "a = eval(x) + 1"], ["key = [hidden];", "key = 'abc'"], ["key = [hidden]", "keys = 1"],
+    ["abc…", "ab"], ["f([hidden], [hidden])", "f(1)"], ["a", undefined]];
+  same.forEach(([text, line]) => assert.equal(o.sameLine(text, line), true, `${text} | ${line}`));
+  other.forEach(([text, line]) => assert.equal(o.sameLine(text, line), false, `${text} | ${line}`));
+});
+
+test("a certain fix moves with its line", () => {
+  const [p] = o.parseCheck({ code: 1, stdout: sample("check-autofix.json"), stderr: "" }).problems;
+  const checked = ["import ast", "", p.autofix.old];
+  const now = ["# new", ...checked];
+  const [moved] = o.problemsNow([p], checked, now);
+  assert.equal(moved.line, 4);
+  assert.deepEqual(o.autofixEdit(moved.autofix, now[3]), { line: 3, text: "result = ast.literal_eval(text)" });
+  assert.equal(p.line, 3, "the problem of the last check stays as it is");
+  // Moved to the right, the line is the same code, but the fix would take away the spaces.
+  const [right] = o.problemsNow([p], checked, ["import ast", "if y:", "    " + p.autofix.old]);
+  assert.deepEqual(o.autofixEdit(right.autofix, "    " + p.autofix.old), { stale: true });
+  assert.equal(o.problemsNow([{ line: 1, autofix: null }], ["a"], ["a"])[0].autofix, null);
+});
+
+test("only a change of code outside of VS Code starts a check", () => {
+  for (const file of ["app.py", "src/page.js", "src\\page.js", "config.json", ".env", "Dockerfile", "src", ".github/workflows/ci.yml", ""]) {
+    assert.equal(o.worthACheck(file), true, file);
+  }
+  for (const file of [".git/index", ".git/HEAD", "node_modules/a/index.js", "web\\node_modules\\a.js", "dist/app.js",
+    "storage/logs/laravel.log", "storage/framework/views/1a2b.php", "database/database.sqlite", "logo.png"]) {
+    assert.equal(o.worthACheck(file), false, file);
+  }
+});
+
 test("show --json: arguments and the whole entry", () => {
   assert.deepEqual(o.showArgs("security/python/eval"), ["show", "--json", "security/python/eval"]);
   assert.equal(o.showArgs("--open"), null);
@@ -235,15 +330,79 @@ test("commandsIn finds the commands of a fix that are safe to paste", () => {
 
   const fix = [
     "1. Install what the project needs: `npm install`",
-    "2. Then `npm install express`, `npm install express` again, `go get example.com/x`",
-    "3. `composer require guzzlehttp/guzzle` and `cargo add serde`",
+    "2. Then: `npm install express`. If you have it, run `npm install express`.",
+    "3. For Go: `go get example.com/x`",
+    "4. For PHP: `composer require guzzlehttp/guzzle`",
     "```bash",
     "$ brew install redis",
     "```",
   ].join("\n");
   assert.deepEqual(o.commandsIn(fix), ["npm install", "npm install express", "go get example.com/x"], "at most 3");
   assert.deepEqual(o.commandsIn(fix, 10), ["npm install", "npm install express", "go get example.com/x",
-    "composer require guzzlehttp/guzzle", "cargo add serde", "brew install redis"]);
+    "composer require guzzlehttp/guzzle", "brew install redis"]);
+});
+
+test("commandsIn takes only a command that is a step by itself", () => {
+  const offers = (fix) => o.commandsIn(fix, 10);
+  assert.deepEqual(offers("1. Clear the settings:\n   `php artisan config:clear`\n   Then try again."), ["php artisan config:clear"]);
+  assert.deepEqual(offers("Then run `pip install -r requirements.txt`."), ["pip install -r requirements.txt"]);
+  assert.deepEqual(offers("- `npm ci`\n- `npm ci` deletes `node_modules` first."), ["npm ci"]);
+  assert.deepEqual(offers("If you don't have it yet: `npm install express`"), ["npm install express"]);
+  for (const fix of [
+    "`npm run build` shows this too. `npm run dev` doesn't.",
+    "**Careful:** `npm install x` changes the file, and `npm update x`\ndoes too.",
+    "Don't use this: `npm install x`",
+    "Never do this on a server:\n- `npm install x`\n- `npm install y`",
+    "Don't do this:\n```sh\nnpm install x\n```",
+    "This only hides it: `npm install x` and nothing else changes.",
+    "Go to the folder first:\n```sh\ncd shop\nnpm install\n```",
+  ]) {
+    assert.deepEqual(offers(fix), [], fix);
+  }
+});
+
+test("commandsIn never offers a command that deletes, or that isn't complete", () => {
+  for (const cmd of [
+    "php artisan migrate:fresh", "php artisan migrate:refresh", "php artisan migrate:reset", "php artisan migrate:rollback",
+    "php artisan db:wipe", "php artisan queue:clear", "php artisan down", "php artisan migrate --force",
+    "npm run db:reset", "npm run db_drop", "npm install --force", "npm install -f", "yarn install --force",
+    "python -m pip install PACKAGE", "pip install PACKAGE==1.0", 'pip install "PACKAGE[extra]"', "pip install ...", "npm install your-package",
+    "composer require vendor/package --with-all-dependencies", "npm run dev --workspace=web", "dotnet add reference ../Shop.Core",
+  ]) {
+    assert.deepEqual(o.commandsIn("Run this: `" + cmd + "`"), [], cmd);
+    assert.deepEqual(o.commandsIn("```sh\n" + cmd + "\n```"), [], cmd);
+  }
+});
+
+test("no entry of the handbook offers a command that deletes or has a placeholder", () => {
+  const root = path.join(__dirname, "..", "..", "..", "handbook");
+  const offered = new Map();
+  for (const file of fs.readdirSync(root, { recursive: true }).map((f) => f.replaceAll("\\", "/"))) {
+    if (!file.endsWith(".md") || path.basename(file).startsWith("_")) {
+      continue;
+    }
+    const fix = /^## Fix\r?\n([^]*?)(?=^## |(?![^]))/m.exec(fs.readFileSync(path.join(root, file), "utf8"));
+    if (fix) {
+      offered.set(file, o.commandsIn(fix[1], 100));
+    }
+  }
+  assert.ok(offered.size > 150, "the entries were read: " + offered.size);
+  for (const [file, commands] of offered) {
+    for (const cmd of commands) {
+      assert.doesNotMatch(cmd, /fresh|refresh|reset|wipe|drop|prune|flush|delete|rollback|down|force|hard|\brm\b|sudo|[<>|;&]/i, file);
+      assert.doesNotMatch(cmd, /\b[A-Z]{2,}\b|\.\.|vendor\/|your/, file);
+    }
+  }
+  const of = (id) => offered.get(`errors/${id}.md`);
+  assert.deepEqual(of("mysql/table-already-exists"), ["php artisan migrate:status"], "not migrate:fresh from the warning");
+  assert.deepEqual(of("http/503-service-unavailable"), []);
+  assert.deepEqual(of("python/module-not-found"), []);
+  assert.deepEqual(of("python/invalid-syntax"), []);
+  // And the useful ones stay.
+  assert.deepEqual(of("js/node/cannot-find-module"), ["npm install", "npm install express"]);
+  assert.deepEqual(of("php/laravel/missing-app-key"), ["php artisan key:generate", "php artisan config:clear"]);
+  assert.deepEqual(of("python/pydantic/basesettings-moved"), ["pip install pydantic-settings"]);
+  assert.ok([...offered.values()].flat().length > 40);
 });
 
 test("commandsIn skips what isn't safe, and what isn't a command", () => {
@@ -278,6 +437,9 @@ test("the status bar shows the number of problems, and the spinner during a chec
   assert.equal(none.click, "check");
   assert.match(o.statusBar({ count: 0 }).tooltip, /^Not checked yet\./);
   assert.equal(o.statusBar({ missing: true, count: 0 }).click, "install");
+  assert.match(o.statusBar({ missing: true, count: 0 }).tooltip, /isn't installed\. Click to install it/);
+  const wrong = o.statusBar({ missing: true, problem: "The setting oopsdex.path is wrong.", count: 0 });
+  assert.equal(wrong.tooltip, "The setting oopsdex.path is wrong.");
 });
 
 test("the explanation shows the cause, the fix and the links", () => {
@@ -310,12 +472,19 @@ test("reads the update command, and only one that Oopsdex makes", () => {
   for (const cmd of [
     "go install github.com/ultradevx/oopsdex@v0.22.0",
     `curl.exe -fL -o "C:\\Program Files\\Oopsdex\\oopsdex.exe" ${latest}oopsdex_windows_amd64.exe`,
-    `curl -fL -o /tmp/oopsdex ${latest}oopsdex_linux_amd64 && sudo install /tmp/oopsdex /usr/local/bin/oopsdex`,
-    `curl -fL -o /tmp/oopsdex ${latest}oopsdex_darwin_arm64 && sudo install /tmp/oopsdex '/Users/me/it'\\''s here/oopsdex'`,
+    `tmp=$(mktemp) && curl -fL -o "$tmp" ${latest}oopsdex_linux_amd64 && sudo install "$tmp" /usr/local/bin/oopsdex && rm "$tmp"`,
+    `tmp=$(mktemp) && curl -fL -o "$tmp" ${latest}oopsdex_darwin_arm64 && sudo install "$tmp" '/Users/me/it'\\''s here/oopsdex' && rm "$tmp"`,
   ]) {
     assert.equal(o.updateCommand(says(cmd)), cmd);
     assert.equal(o.updateCommand(says(cmd).replaceAll("\n", "\r\n")), cmd);
     assert.equal(o.updateCommand(says(cmd + "; whoami")), "");
+  }
+  // An older copy says it with a fixed name in /tmp, which isn't safe.
+  for (const place of ["/usr/local/bin/oopsdex", `'/Users/me/it'\\''s here/oopsdex'`]) {
+    const old = `curl -fL -o /tmp/oopsdex ${latest}oopsdex_linux_amd64 && sudo install /tmp/oopsdex ${place}`;
+    assert.equal(o.updateCommand(says(old)),
+      `tmp=$(mktemp) && curl -fL -o "$tmp" ${latest}oopsdex_linux_amd64 && sudo install "$tmp" ${place} && rm "$tmp"`);
+    assert.equal(o.updateCommand(says(old + "; whoami")), "");
   }
   assert.equal(o.updateCommand(says(`curl.exe -fL -o "C:\\oopsdex.exe" https://example.com/oopsdex_windows_amd64.exe`)), "");
   assert.equal(o.updateCommand("You have v0.22.0. It is the newest version.\n"), "");
@@ -387,6 +556,14 @@ test("versionFrom reads what oopsdex version prints", () => {
   assert.equal(o.versionFrom(undefined), "");
 });
 
+test("a program older than the extension needs is too old", () => {
+  assert.match(o.tooOld("v0.10.0"), /^Your copy of the program Oopsdex is too old: it is v0\.10\.0, .* needs v0\.16\.0 or newer/);
+  assert.match(o.tooOld("v0.15.9"), /too old/);
+  for (const v of ["v0.16.0", "v0.16.1", "v0.23.0", "v1.0.0", "v0.19.1-0.20261228114325-2323ae6965d6", ""]) {
+    assert.equal(o.tooOld(v), "", v);
+  }
+});
+
 test("findProgram uses the downloaded copy only when nothing else is there", () => {
   const copy = "/home/me/.config/Code/User/globalStorage/ultradevx.oopsdex/bin/oopsdex";
   const files = new Set([copy, "/usr/bin/oopsdex", "/opt/oopsdex"]);
@@ -453,6 +630,88 @@ test("in .env, Dockerfile and config files, the comment goes on its own line abo
   assert.deepEqual(e, { line: 0, character: 0, text: "# oopsdex:ignore\r\n" });
 });
 
+// A comment in a string is no comment: it would change the text that the program uses.
+test("the ignore comment never goes into a string that goes over several lines", () => {
+  const above = (lang, file, lines, line, comment) => assert.deepEqual(add(lang, file, lines, line),
+    [...lines.slice(0, line), comment, ...lines.slice(line)], `${file}: ${lines[line]}`);
+  const none = (lang, file, lines, line) => assert.equal(add(lang, file, lines, line), null, `${file}: ${lines[line]}`);
+  const atEnd = (lang, file, lines, line, comment) => assert.equal(add(lang, file, lines, line)?.[line],
+    lines[line] + " " + comment, `${file}: ${lines[line]}`);
+
+  const js = ["// it's `odd`", "async function f(id) {", "  const rows = await db.query(`SELECT * FROM users WHERE id = ${id}", "    AND x = ${y}", "    ORDER BY name`);", "  el.innerHTML = x;", "}"];
+  above("javascript", "a.js", js, 2, "  // oopsdex:ignore");
+  none("javascript", "a.js", js, 3);
+  atEnd("javascript", "a.js", js, 4, "// oopsdex:ignore");
+  atEnd("javascript", "a.js", js, 5, "// oopsdex:ignore");
+  atEnd("typescript", "a.ts", ["const a = `${list.map((x) => {", "  el.innerHTML = `<b>${x}</b>`;", "})}`;"], 1, "// oopsdex:ignore");
+  atEnd("javascript", "a.js", ["s = s.replace(/[`/]/g, '');", "el.innerHTML = s;"], 1, "// oopsdex:ignore");
+  atEnd("javascript", "a.js", ["/* a `", " */", "el.innerHTML = s;"], 2, "// oopsdex:ignore");
+  above("go", "a.go", ["rows := db.Query(`SELECT \\` + id + `", "  x`)"], 0, "// oopsdex:ignore");
+
+  const py = ['cur.execute(f"""SELECT * FROM users WHERE name = \'{name}\'', "  AND id = {id}", 'ORDER BY id""")', "eval(x)"];
+  above("python", "b.py", py, 0, "# oopsdex:ignore");
+  none("python", "b.py", py, 1);
+  atEnd("python", "b.py", py, 2, "# oopsdex:ignore");
+  atEnd("python", "b.py", py, 3, "# oopsdex:ignore");
+  atEnd("python", "b.py", ["# don't", "eval(x)"], 1, "# oopsdex:ignore");
+
+  const php = ["<p>It's a page</p>", "<?php", '$r = mysqli_query($db, "SELECT * FROM t WHERE id = $id', "  AND x = $x", '");', "$h = md5($p);"];
+  above("php", "c.php", php, 2, "// oopsdex:ignore");
+  none("php", "c.php", php, 3);
+  atEnd("php", "c.php", php, 5, "// oopsdex:ignore");
+  none("php", "c.php", ['<?php $r = mysqli_query($db, "SELECT * FROM t WHERE id = $id', '");'], 0);
+  above("php", "c.php", ["<?php", "$q = <<<SQL", "SELECT $id", "SQL;", "f($q);"], 1, "// oopsdex:ignore");
+  none("php", "c.php", ["<?php", "$q = <<<SQL", "SELECT $id", "SQL;", "f($q);"], 2);
+  atEnd("php", "c.php", ["<?php", "$q = <<<SQL", "SELECT $id", "SQL;", "f($q);"], 4, "// oopsdex:ignore");
+
+  above("ruby", "a.rb", ['User.where("name = #{name}', '  AND x")'], 0, "# oopsdex:ignore");
+  none("ruby", "a.rb", ["q = <<~SQL", "  SELECT #{id}", "SQL"], 1);
+  // The () of COUNT(*) don't end the string of %( ).
+  above("ruby", "a.rb", ["q = %(SELECT COUNT(*), #{x}", "  FROM t)"], 0, "# oopsdex:ignore");
+  atEnd("ruby", "a.rb", ["q = %Q{SELECT [ #{x}", "  FROM t}", "f(x)"], 1, "# oopsdex:ignore");
+  above("rust", "a.rs", ["fn f<'a>(x: &'a str) {", '  q(&format!("SELECT {}', '    x", id));'], 1, "  // oopsdex:ignore");
+  above("csharp", "a.cs", ['var q = $@"SELECT {id}', '  x";'], 0, "// oopsdex:ignore");
+  above("csharp", "a.cs", ['var q = $@"SELECT ""a"" FROM {t}', '  x";'], 0, "// oopsdex:ignore");
+  above("sql", "a.sql", ["SELECT 'a", "b';"], 0, "-- oopsdex:ignore");
+  none("terraform", "a.tf", ["x = <<-EOF", "  key", "  EOF"], 1);
+
+  // The HTML of a PHP file has no comments with //.
+  none("php", "c.php", ["<script src='?key=x'></script>", "<?php f($x);"], 0);
+  none("php", "c.php", ["<?php f($x); ?>", "<p>a</p>"], 1);
+  atEnd("php", "c.php", ["<p>a</p>", "<?php f($x);"], 1, "// oopsdex:ignore");
+  assert.equal(add("php", "c.php", ["<?php ?>", "<p><?= $_GET['a'] ?></p>"], 1)[1], "<p><?= $_GET['a'] // oopsdex:ignore ?></p>");
+
+  // A \\ at the end of the line: the comment would end the command.
+  const sh = ["curl -k \\", "  https://example.com \\", "  -o x"];
+  above("shellscript", "a.sh", sh, 0, "# oopsdex:ignore");
+  none("shellscript", "a.sh", sh, 1);
+  atEnd("shellscript", "a.sh", sh, 2, "# oopsdex:ignore");
+  none("shellscript", "a.sh", ["cat <<EOF", "token", "EOF"], 1);
+  above("python", "b.py", ["x = eval(a) + \\", "  b"], 0, "# oopsdex:ignore");
+
+  // In .env and YAML, a key can have several lines too.
+  none("dotenv", ".env", ['K="a', "b", 'c"'], 1);
+  assert.deepEqual(add("dotenv", ".env", ["A=don't", "B=x"], 1), ["A=don't", "# oopsdex:ignore", "B=x"]);
+  none("yaml", "a.yml", ["data:", "  tls.key: |", "    secret"], 2);
+  none("yaml", "a.yml", ["steps:", "  - run: >", "      curl -k x"], 2);
+  atEnd("yaml", "a.yml", ["steps:", "  - run: |", "      ls /tmp/*", "      curl -k x", "    env: x"], 3, "# oopsdex:ignore");
+  atEnd("yaml", "a.yml", ["steps:", "  - run: |", "      ls", "    env: x"], 3, "# oopsdex:ignore");
+  none("yaml", "a.yml", ["a: &x |", "  secret"], 1);
+  none("yaml", "a.yml", ["- uses: actions/github-script@v8", "  with:", "    script: |", "      f(x)"], 3); // JavaScript
+  atEnd("yaml", "a.yml", ["build:", "  script:", "    - |", "      curl -k x"], 3, "# oopsdex:ignore");
+
+  // Between tags, a line with // would be on the page.
+  none("typescriptreact", "a.tsx", ["<div>", "  {sql(`a ${x}", "  b`)}", "</div>"], 1);
+  above("typescriptreact", "a.tsx", ["const q = `a ${x}", "  b`;"], 0, "// oopsdex:ignore");
+  const vue = ["<p>`</p>", "<script>", "db.query(`a ${x}", "`);", "</script>"];
+  above("vue", "A.vue", vue, 2, "// oopsdex:ignore");
+  none("html", "a.html", ["<script>const a = `", "  ${x}", "`;", "</script>"], 1);
+
+  const begin = performance.now();
+  add("javascript", "a.js", ["[/".repeat(50000)], 0);
+  assert.ok(performance.now() - begin < 2000, "a very long line isn't slow");
+});
+
 test("in HTML, Vue and Svelte, the comment depends on the part of the file", () => {
   const vue = ["<template>", '  <div v-html="raw"></div>', "</template>", "<script>", "el.innerHTML = x;", "</script>",
     "<style>", "a { }", "</style>"];
@@ -472,8 +731,47 @@ test("no ignore comment where it isn't safe or isn't needed", () => {
   assert.equal(add("plaintext", "key.pem", ["-----BEGIN PRIVATE KEY-----"], 0), null, "unknown files");
   assert.equal(add("python", "a.py", ["eval(x)  # oopsdex:ignore it's fine"], 0), null, "already marked");
   assert.equal(add("python", "a.py", ["# oopsdex:ignore", "eval(x)"], 1), null, "marked above");
+  assert.deepEqual(add("python", "a.py", ["eval(a) # oopsdex:ignore", "eval(b)"], 1),
+    ["eval(a) # oopsdex:ignore", "eval(b) # oopsdex:ignore"], "the mark above is only for its own line");
+  assert.notEqual(add("php", "a.php", ["#[Get('/')] // oopsdex:ignore", "eval($b);"], 1), null, "an attribute isn't a comment");
   assert.equal(add("python", "a.py", ["eval(x)"], 3), null, "no such line");
   assert.deepEqual(add("jsonc", "settings.json", ['"k": "v"'], 0), ['"k": "v" // oopsdex:ignore']);
+});
+
+test("parseExamples reads the tables of the examples", () => {
+  const list = o.parseExamples([
+    "# Security examples", "", "| Not | here |", "", "## PHP and Laravel", "", "| Check | File | |", "| --- | --- | --- |",
+    "| Debug mode is on | [`php/.env.production`](php/.env.production) | Fix it |",
+    "| A variable | in SQL | [`php/sql.php`](php/sql.php) |  |", "",
+    "## Python", "", "| Text is run | [`python/eval.py`](python/eval.py) |  |",
+    "| Outside | [`../x.py`](../x.py) |  |", "| Another file | [`a.py`](b.py) |  |",
+  ].join("\r\n"));
+  assert.deepEqual(list, [
+    { group: "PHP and Laravel", title: "Debug mode is on", file: "php/.env.production" },
+    { group: "PHP and Laravel", title: "A variable | in SQL", file: "php/sql.php" },
+    { group: "Python", title: "Text is run", file: "python/eval.py" },
+  ]);
+  assert.deepEqual(o.parseExamples(""), []);
+});
+
+test("every example in the repo is in the list, also two for one check", () => {
+  const folder = path.join(__dirname, "..", "..", "..", "examples", "security");
+  const list = o.parseExamples(fs.readFileSync(path.join(folder, "README.md"), "utf8"));
+  const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile())
+    .map((f) => path.relative(folder, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
+  const left = files.filter((f) => !list.some((e) => e.file === f));
+  assert.deepEqual(left.sort(), ["README.md", ...o.LEFT_OUT].sort());
+  assert.ok(list.every((e) => e.group && e.title));
+  assert.equal(list.filter((e) => /^python\/sql-injection\./.test(e.file)).length, 2);
+  const folders = list.map((e) => o.exampleFolder(e.file));
+  assert.equal(new Set(folders).size, list.length, "each example has a folder of its own");
+  assert.ok(folders.every((f) => /^[\w.-]+$/.test(f)));
+  // The stores refuse an extension with something that looks like a real key.
+  for (const e of list) {
+    const text = fs.readFileSync(path.join(folder, e.file), "utf8");
+    assert.doesNotMatch(text, /sk_live|AKIA|gh[pousr]_|sk-(ant|proj)|BEGIN [A-Z ]*PRIVATE KEY|xox[bp]-/, e.file);
+  }
 });
 
 test("the comment style follows the file name before the language", () => {

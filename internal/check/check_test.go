@@ -79,6 +79,7 @@ func TestProjectPlace(t *testing.T) {
 }
 
 func TestCommentsAndIgnore(t *testing.T) {
+	const query = "db.query(`SELECT * FROM ${table}`);"
 	for name, tt := range map[string]struct {
 		code  string
 		found bool
@@ -88,6 +89,13 @@ func TestCommentsAndIgnore(t *testing.T) {
 		"ignored on the line":   {"eval(code) // oopsdex:ignore our own file", false},
 		"ignored on line above": {"// oopsdex:ignore our own file\neval(code)", false},
 		"ignored further above": {"// oopsdex:ignore our own file\nrun()\neval(code)", true},
+		"only this line":        {query + " // oopsdex:ignore a fixed list\neval(code)", true},
+		"not a comment":         {"const msg = 'write oopsdex:ignore';\neval(code)", true},
+		"comment before mark":   {"/* our own file, oopsdex:ignore */\neval(code)", false},
+		"mark before code":      {"/* oopsdex:ignore */ run();\neval(code)", true},
+		"code after comment":    {"/* eslint-disable-next-line no-eval */ eval(code)", true},
+		"two comments":          {"/* old */ /* eval(code) */", false},
+		"comment not closed":    {"/* eval(code)\n*/", false},
 	} {
 		_, files := find(t, writeProject(t, map[string]string{"a.js": tt.code}))
 		if found := len(files) > 0; found != tt.found {
@@ -96,7 +104,57 @@ func TestCommentsAndIgnore(t *testing.T) {
 	}
 }
 
+// TestCommentsInOtherLanguages: "#" without a space is a comment in Python, but code in Rust.
+func TestCommentsInOtherLanguages(t *testing.T) {
+	const key = "K=sk_live_" + "0123456789abcdef"
+	_, files := find(t, writeProject(t, map[string]string{
+		"off.py":            "#eval(code)",
+		"on.py":             "eval(code)",
+		"a.rs":              "#[test] fn a() { Command::new(\"sh\").arg(\"-c\").arg(format!(\"ls {}\", dir)); }",
+		"above.ini":         "; oopsdex:ignore for a demo\n" + key,
+		"above.sql":         "-- oopsdex:ignore for a demo\n" + key,
+		"above.twig":        "{# oopsdex:ignore for a demo #}\n" + key,
+		"above.php":         "<?php // oopsdex:ignore for a demo ?>\n" + key,
+		"above.bat":         "REM oopsdex:ignore for a demo\n" + key,
+		"above.txt":         "oopsdex:ignore for a demo\n" + key,
+		"above.conf":        "#oopsdex:ignore for a demo\n" + key,
+		"config.yml":        "a: 1 # oopsdex:ignore for a demo\n" + key,
+		"config.properties": "# oopsdex:ignore for a demo\n" + key + "\n" + key,
+	}))
+	if want := []string{"a.rs", "config.properties", "config.yml", "on.py"}; !slices.Equal(files, want) {
+		t.Errorf("found problems in %v, want %v", files, want)
+	}
+}
+
 // TestLanguages checks that a file in the handbook is enough to add a language.
+// TestLongComments checks that code in a comment over several lines isn't reported, but a
+// password in it is, and code after its end too.
+func TestLongComments(t *testing.T) {
+	const query = `db.query("SELECT * FROM users WHERE id=" + req.query.id)`
+	for name, tt := range map[string]struct {
+		text  string
+		lines []int
+	}{
+		"the example of #1178": {"/*\n  old code:\n  " + query + "\n*/\n", nil},
+		"after the end":        {"/*\n" + query + "\n*/ " + query + "\n/* a */ " + query + "\n", []int{3, 4}},
+		"in the same line":     {"run() /* " + query + " */\n", nil},
+		"in a text":            {"glob('src/*')\n" + query + "\nglob('*/a')\n", []int{2}},
+		"a key":                {"/*\n  AKIAQ3EGR7XNP2LMZK5T\n*/\n", []int{2}},
+	} {
+		report, _ := find(t, writeProject(t, map[string]string{"app.js": tt.text}))
+		var lines []int
+		for _, f := range report.Findings {
+			for _, p := range f.Places {
+				lines = append(lines, p.Line)
+			}
+		}
+		slices.Sort(lines)
+		if !slices.Equal(slices.Compact(lines), tt.lines) {
+			t.Errorf("%s: found lines %v, want %v\n%s", name, lines, tt.lines, tt.text)
+		}
+	}
+}
+
 func TestLanguages(t *testing.T) {
 	checks, err := handbook.LoadChecks(os.DirFS("../.."))
 	if err != nil {

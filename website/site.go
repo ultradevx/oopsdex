@@ -39,6 +39,7 @@ type site struct {
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
 	News     *news.News        // if we asked for them
 	Today    string            // the day of the build, like 2026-12-17
+	Feed     bool              // whether there is a feed of the newest entries, see handbookFeed
 	pictures map[string][]byte // of these people
 	program  map[string][]byte // what the page check/ runs, see buildProgram
 	checks   []handbook.Check
@@ -134,12 +135,14 @@ type entry struct {
 	Fix       template.HTML
 	Unsafe    []string // code that a security check finds
 	Safe      []string
+	Examples  []string // the files of a security check in examples/security/
 	Links     []string
 	TestedOn  string // like "Laravel 13.49.0, PHP 8.3.6"
 	Evidence  bool
 	Summary   string // for search engines
 	Near      []entry
-	Author    *person // who added it, if we asked GitHub
+	Author    *person   // who added it, if we asked GitHub
+	Added     time.Time // when, if we asked Git
 	matchText []string
 	search    searchItem
 }
@@ -222,7 +225,32 @@ func load(files fs.FS, url string) (*site, error) {
 	}
 	addNear(s.Errors)
 	addNear(s.Checks)
-	return s, nil
+	return s, s.addExamples()
+}
+
+// addExamples finds the files that show each security check at work.
+func (s *site) addExamples() error {
+	const dir = "examples/security"
+	return fs.WalkDir(s.files, dir, func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		file := strings.TrimPrefix(name, dir+"/")
+		if c := check.ExampleFor(file, s.checks); c != nil {
+			i := slices.IndexFunc(s.Checks, func(e entry) bool { return e.Path == c.ID })
+			s.Checks[i].Examples = append(s.Checks[i].Examples, file)
+		}
+		return nil
+	})
+}
+
+// ExampleName is the short name of an example: "sql-injection.py", or with its folders if the
+// check reads a special file name, "config/app.php".
+func (e entry) ExampleName(file string) string {
+	if name, ok := strings.CutPrefix(file, strings.TrimPrefix(e.Path, "security/")+"/"); ok {
+		return name
+	}
+	return path.Base(file)
 }
 
 // message returns what the patterns find in the example, without the parts around it
@@ -280,7 +308,7 @@ type page struct {
 	Systems     []system
 	Hint        string // example words for the search in a list
 	News        *newsPage
-	Policy      string // what the browser allows the page to do, see checkPolicy
+	Policy      string // what the browser allows the page to do; empty for pagePolicy
 	Script      string // the page's own script, next to it
 }
 
@@ -298,6 +326,25 @@ func (p page) Search() bool {
 	return !start && p.Hint == ""
 }
 
+// SearchData describes the page of an entry for search engines, see https://schema.org: the
+// path at the top, and the text as an article. The template writes it as JSON.
+func (p page) SearchData() any {
+	type object = map[string]any
+	var path []object
+	add := func(name, link string) {
+		path = append(path, object{"@type": "ListItem", "position": len(path) + 1, "name": name, "item": p.Site.URL + link})
+	}
+	for _, f := range p.Entry.Folders() {
+		add(f.Name, f.Link)
+	}
+	add(p.Entry.Title, p.Path)
+	return object{"@context": "https://schema.org", "@graph": []object{
+		{"@type": "BreadcrumbList", "itemListElement": path},
+		{"@type": "TechArticle", "headline": p.Entry.Title, "description": p.Description, "url": p.URL,
+			"image": p.Site.URL + "preview.png", "inLanguage": "en"},
+	}}
+}
+
 const notFound = "This page doesn't exist"
 
 // build returns every file of the website.
@@ -306,6 +353,9 @@ func (s *site) build() (map[string][]byte, error) {
 	var addresses []string
 	add := func(name, template string, p page) error {
 		p.Site, p.URL = s, s.URL+p.Path
+		if p.Policy == "" {
+			p.Policy = pagePolicy
+		}
 		if p.Root == "" {
 			p.Root = strings.Repeat("../", strings.Count(p.Path, "/"))
 		}
@@ -320,6 +370,13 @@ func (s *site) build() (map[string][]byte, error) {
 		return err
 	}
 
+	feed, err := s.handbookFeed()
+	if err != nil {
+		return nil, err
+	}
+	if s.Feed = feed != nil; s.Feed {
+		files["feed.xml"] = feed
+	}
 	var newest *newsPage
 	if s.News != nil {
 		sum, err := s.News.Sum(s.Today)
@@ -334,7 +391,7 @@ func (s *site) build() (map[string][]byte, error) {
 			return nil, err
 		}
 	}
-	err := errors.Join(
+	err = errors.Join(
 		add("index.html", "start.html", page{Title: "Oopsdex: paste your error, get the fix", Groups: groups(s.Errors), Systems: systems,
 			Description: "Paste an error from your app and see what it means and how to fix it. Free and open source."}),
 		add("errors/index.html", "list.html", page{Path: "errors/", Title: "All errors", Groups: groups(s.Errors), Hint: "module, port",

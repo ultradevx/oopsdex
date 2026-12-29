@@ -14,8 +14,11 @@ on:
 
 permissions:
   contents: write
-  actions: write # to start npm.yml
+  attestations: write # to write down where the files were built
+  packages: write # for the Docker image
+  actions: write # to start npm.yml and rebuild.yml
   id-token: write # for the MCP Registry and the Visual Studio Marketplace, which check that the release comes from this repo
+  pull-requests: write # for the new version in Scoop
 
 # Never publish two releases at the same time.
 concurrency: release
@@ -35,20 +38,28 @@ jobs:
       - run: go test ./...
       - name: Build for every system
         run: ./scripts/build-release.sh "$VERSION"
+      - name: Build the packages for Linux
+        run: ./scripts/build-packages.sh "$VERSION"
       - name: Build the bundle for Claude Desktop and the MCP Registry
         run: ./scripts/build-mcpb.sh "$VERSION"
       - name: Try the programs
         run: ./scripts/try-release.sh "$VERSION"
+      - name: Try the Docker image
+        run: ./scripts/try-image.sh "$VERSION"
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Build the VS Code extension
-        working-directory: editors/vscode
-        run: |
-          npm ci
-          npm version "${VERSION#v}" --no-git-tag-version
-          npx vsce package --no-dependencies --out ../../dist/oopsdex.vsix
-          (cd ../../dist && sha256sum oopsdex.vsix >> checksums.txt)
+        run: ./scripts/build-vsix.sh "$VERSION"
+      - name: Build the browser extension
+        run: ./scripts/build-browser.sh "$VERSION"
+      # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
+      # nobody can change that together with a file. docs/check-a-download.md says how to check it.
+      # Before publishing, so a release without it never comes out.
+      - name: Write down where the files were built
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/*
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,6 +89,27 @@ jobs:
           # The first time, the namespace ultradevx doesn't exist yet. Later this says that it does.
           npx ovsx create-namespace ultradevx || true
           npx ovsx publish ../../dist/oopsdex.vsix
+      # The AUR is where people on Arch Linux look for programs. The first time, somebody has to
+      # make an account there and add its public SSH key. The private one is the secret.
+      - name: Give the AUR of Arch Linux the new version
+        id: aur
+        continue-on-error: true # the release is out, even if the AUR is down
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "There is no secret AUR_SSH_KEY, so the AUR doesn't get the new version."
+            exit 0
+          fi
+          ./scripts/aur.sh "$VERSION" --push
+      - name: Publish the Docker image
+        id: image
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          ./scripts/image.sh "$VERSION"
       # A workflow of its own, because npm only trusts one file.
       - name: Start publishing on npm
         id: npm
@@ -85,12 +117,59 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run npm.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION"
+      # It runs for some minutes, and says on its page if a file is another one.
+      - name: Start building the release again on other computers
+        id: rebuild
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run rebuild.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION"
       - name: Announce it on Discord
         id: discord
         continue-on-error: true # the release is out, even if Discord is down
         env:
           DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
         run: ./scripts/discord.sh release "$VERSION"
+      # Scoop reads bucket/oopsdex.json from main, which only takes pull requests. If Oopsie opens
+      # it, its checks start by themselves. Without the key of Oopsie (see bot/README.md), the
+      # settings of the repo must allow it: Actions > General > Allow GitHub Actions to create pull
+      # requests.
+      - uses: actions/create-github-app-token@v3
+        id: oopsie
+        if: vars.OOPSIE_CLIENT_ID != ''
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.OOPSIE_CLIENT_ID }}
+          private-key: ${{ secrets.OOPSIE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+      - name: Open a pull request with the new version for Scoop
+        id: scoop
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
+        run: |
+          ./scripts/scoop.sh "$VERSION"
+          git switch --create "scoop-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Give Scoop $VERSION" bucket/oopsdex.json
+          git push origin "scoop-$VERSION"
+          gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop $VERSION" \
+            --body "Until this is merged, \`scoop update oopsdex\` doesn't find $VERSION. If the checks didn't start, close this pull request and open it again."
+      # The formula is in ultradevx/homebrew-oopsdex. That repo has a deploy key that can write, and
+      # the private part of it is the secret.
+      - name: Give Homebrew the new version
+        id: homebrew
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          HOMEBREW_DEPLOY_KEY: ${{ secrets.HOMEBREW_DEPLOY_KEY }}
+        run: |
+          if [ -z "$HOMEBREW_DEPLOY_KEY" ]; then
+            echo "There is no secret HOMEBREW_DEPLOY_KEY, so Homebrew doesn't get the new version."
+            exit 0
+          fi
+          ./scripts/homebrew.sh "$VERSION" --push
       # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         continue-on-error: true
