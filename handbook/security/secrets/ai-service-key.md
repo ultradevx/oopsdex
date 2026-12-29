@@ -4,10 +4,11 @@ files: '*'
 match:
   - '\bsk-(?:proj|svcacct|admin)-[0-9A-Za-z_-]{20,}'
   - '\bsk-ant-[0-9A-Za-z_-]{20,}'
-except: 'x{8}|X{8}|\.\.\.'
+except: '\bsk-[0-9A-Za-z_-]*(?:x{8}|X{8}|\.\.\.)'
 unsafe:
   - 'client = OpenAI(api_key="sk-proj-0123456789abcdefghij")'
   - 'ANTHROPIC_API_KEY=sk-ant-0123456789abcdefghij'
+  - 'const client = new OpenAI({ ...options, apiKey: "sk-proj-0123456789abcdefghij" });'
 safe:
   - 'OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx'
   - 'client = OpenAI()'

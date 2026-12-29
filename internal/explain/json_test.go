@@ -84,6 +84,28 @@ func TestJSONTexts(t *testing.T) {
 	}
 }
 
+// TestJSONHidesSecrets checks that a password is hidden in a text too, when only its field says
+// what it is.
+func TestJSONHidesSecrets(t *testing.T) {
+	entries := []handbook.Entry{entry(t, "a", "^first problem")}
+	app := `{"password":"hunter2x99","msg":"first problem for hunter2x99"}`
+	for _, line := range []string{
+		app,
+		`{"msg":"first problem for hunter2x99","password":"hunter2x99"}`,
+		`{"msg":"first problem for hunter2&x99","password":"hunter2\u0026x99"}`,
+		`{"msg":"first problem for hunter2\u0026x99","password":"hunter2\u0026x99"}`,
+		inJSON(t, "log", app+"\n", "stream", "stdout"),
+	} {
+		report, err := Log(strings.NewReader(line), entries)
+		if err != nil || len(report.Findings) != 1 {
+			t.Fatalf("%s: %v, %+v", line, err, report)
+		}
+		if text := report.Findings[0].Text; strings.Contains(text, "hunter2") || !strings.HasPrefix(text, "first problem for ") {
+			t.Errorf("%s: shows %q", line, text)
+		}
+	}
+}
+
 // BenchmarkJSONLog shows how many MB of an ordinary JSON log are read per second.
 func BenchmarkJSONLog(b *testing.B) {
 	entries, err := handbook.LoadErrors(os.DirFS("../.."))

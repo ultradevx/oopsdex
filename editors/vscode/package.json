@@ -299,7 +299,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "The full path of the `oopsdex` program, if it isn't in your `PATH`. Only your user settings can set it, so a project that you open can't choose another program."
+          "markdownDescription": "The full path of the `oopsdex` program or its folder, if it isn't in your `PATH`. Only your user settings can set it, so a project that you open can't choose another program."
         },
         "oopsdex.checkOnSave": {
           "type": "boolean",

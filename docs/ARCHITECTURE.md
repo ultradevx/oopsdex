@@ -46,6 +46,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
+| `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
 
@@ -95,7 +96,9 @@ project → logs
 It looks at the size of the log twice a second, and reads what is new:
 
 - `follow.go` in `internal/logs` starts at the end of the log and waits for more. It also goes
-  on if the log is emptied or replaced by a new one, as many tools do once a day.
+  on if the log is emptied or replaced by a new one, as many tools do once a day. It remembers
+  the first and the last bytes that it read, because a log that is written again can be longer
+  than the old one.
 - `follow.go` in `internal/explain` decides what to show: a new error at once, and the same
   one again at most every five seconds, only as a number.
 
@@ -105,7 +108,9 @@ if they came less than half a second before. The tests pass in a function that w
 the next step of the app in it. So they never wait for real time.
 
 `oopsdex run --log <file>` reads the log in the same way while the command runs. It starts
-where the log ended before the command, and says what it found only if the command fails.
+where the log ended before the command, and says what it found only if the command fails. A
+command that fails twice in the same way can write exactly the same log again. Then only the
+time of the file says that it is new.
 
 ## How `oopsdex check` works
 
@@ -277,7 +282,11 @@ nine ways, once with the rule and once without it. Three details matter there:
 - The rule can't stop a script that opens another page or uses WebRTC. So look closely at every
   change of the scripts in `static/check/`, and of `static/page.js`.
 
-The page only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
+All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
+anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and
+`style.css`.
+
+The page check/ only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
 Safari hides all files that start with a dot. That's why it warns about private packages, and can
 show all names before it sends them.
 
@@ -330,7 +339,8 @@ The same package has what people see when they only type `oopsdex`:
 - `logo.go` is the name as pixels. The eyes look at what the user does.
 - `paint.go` colors the results of the commands. Most lines get their color from how they
   look. For headings, texts of the handbook and code, the commands call `Heading`,
-  `Markdown` and `Quote`. Pipes, files and `NO_COLOR` get the same text without colors.
+  `Markdown` and `Quote`. Pipes and files get the same text without colors and
+  layout. `NO_COLOR` turns off only the colors.
 - `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
   would take the first key of the next one.
 - `clipboard_windows.go` reads the clipboard for Ctrl+V in the older console window of

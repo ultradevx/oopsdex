@@ -47,15 +47,20 @@ function textsIn(line, depth = 3) {
     return [];
   }
   const found = [];
-  const look = (value) => {
+  const next = [object]; // a list, because JSON can have thousands of levels
+  while (next.length) {
+    const value = next.pop();
     if (typeof value === "string") {
-      if (!value.includes(" ")) return;
-      for (const part of value.split("\n")) found.push(clean(part), ...textsIn(part, depth - 1));
+      if (!value.includes(" ")) continue;
+      for (const part of value.split("\n")) {
+        found.push(clean(part));
+        for (const text of textsIn(part, depth - 1)) found.push(text);
+      }
     } else if (value !== null && typeof value === "object") {
-      Object.values(value).forEach(look);
+      const inside = Array.isArray(value) ? value : Object.entries(value).flat();
+      for (let i = inside.length - 1; i >= 0; i--) next.push(inside[i]);
     }
-  };
-  look(object);
+  }
   return found;
 }
 
@@ -172,8 +177,23 @@ function best(scores) {
   return sorted.filter(([, score]) => score > sorted[0][1] * 0.6).slice(0, MAX_SIMILAR).map(([entry]) => entry);
 }
 
-const COMMENT_STARTS = ["//", "/*", "* ", "# ", "<!--", "{{--", "{/*"];
+// The same as in internal/project/code.go. Of the languages here, only Python has comments
+// that start with "#" and no space after it.
+const COMMENTS = [["//"], ["/*", "*/"], ["* "], ["# "], ["<!--", "-->"], ["{{--", "--}}"], ["{/*", "*/}"]];
 const IGNORE = "oopsdex:ignore";
+const IGNORE_ALONE = /^\s*(?:(?:--|;+|%+|rem) |<%#|(?:#+|--|;+|%+|-#|<%--|@\*|\{[#-]-?|\{\{!(?:--)?|<\?php\s+(?:#|\/\/|\/\*))?\s*oopsdex:ignore)/i;
+
+function isComment(line, language) {
+  const text = line.trim();
+  if (text.startsWith("#") && language === "python") return true;
+  const comment = COMMENTS.find(([start]) => text.startsWith(start));
+  if (!comment) return false;
+  const [start, end] = comment;
+  const at = end ? text.indexOf(end, start.length) : -1;
+  if (at < 0) return true;
+  const rest = text.slice(at + end.length).trim();
+  return rest === "" || isComment(rest, language);
+}
 
 // check returns the possible security problems in code. language is the folder in
 // handbook/security, like "php".
@@ -183,8 +203,10 @@ export function check(code, language, checks) {
   let ignoreNext = false;
   for (const line of lines(code)) {
     const ignore = ignoreNext;
-    ignoreNext = line.includes(IGNORE);
-    if (ignore || ignoreNext || COMMENT_STARTS.some((start) => line.trim().startsWith(start))) continue;
+    const comment = isComment(line, language);
+    const ignoreThis = line.includes(IGNORE);
+    ignoreNext = ignoreThis && (comment || IGNORE_ALONE.test(line));
+    if (ignore || ignoreThis || comment) continue;
     for (const entry of use) {
       if (found.has(entry) || find(entry, line) < 0 || entry.except.some((e) => e.test(line))) continue;
       found.set(entry, line.trim());

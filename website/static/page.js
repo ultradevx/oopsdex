@@ -25,6 +25,20 @@ for (const box of document.querySelectorAll(".code:not(.sample)")) {
   box.append(button);
 }
 
+// A long command scrolls inside its box. With the Tab key, people can go to such a box, and then
+// scroll with the arrow keys. A box where everything fits is no extra stop.
+const boxes = [...document.querySelectorAll(".code pre, .clean")];
+const watchSize = new ResizeObserver(() => {
+  for (const box of boxes) {
+    if (box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight) box.tabIndex = 0;
+    else box.removeAttribute("tabindex");
+  }
+});
+for (const box of boxes) {
+  watchSize.observe(box);
+  watchSize.observe(box.firstElementChild); // a page can put other text into it
+}
+
 // The system of this computer comes first. On a phone, own is empty.
 const computer = navigator.userAgentData?.platform ?? navigator.platform;
 const own = /^Win/.test(computer) ? "windows" : /^mac/i.test(computer) && navigator.maxTouchPoints < 2 ? "macos"
