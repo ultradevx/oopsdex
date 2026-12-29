@@ -126,16 +126,16 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | js/tailwind/class-does-not-exist | Tailwind CSS doesn't know the class in this @apply |
 | Not tested yet | js/tailwind/postcss-plugin-moved | Tailwind CSS 4 needs another package for PostCSS |
 | Not tested yet | js/tailwind/unknown-utility | Tailwind doesn't know a class used in @apply |
-| Not tested yet | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
-| Not tested yet | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
-| Not tested yet | js/typescript/cannot-find-name | TypeScript doesn't know this name |
-| Not tested yet | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
-| Not tested yet | js/typescript/no-overload | TypeScript found no form of the function that fits |
-| Not tested yet | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
-| Not tested yet | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
-| Not tested yet | js/typescript/property-missing | TypeScript misses a value that this type needs |
-| Not tested yet | js/typescript/type-not-assignable | TypeScript expected another type for this value |
-| Not tested yet | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
+| ✓ [Evidence](js/typescript/argument-not-assignable.md) | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
+| ✓ [Evidence](js/typescript/cannot-find-module.md) | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
+| ✓ [Evidence](js/typescript/cannot-find-name.md) | js/typescript/cannot-find-name | TypeScript doesn't know this name |
+| ✓ [Evidence](js/typescript/implicitly-any.md) | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
+| ✓ [Evidence](js/typescript/no-overload.md) | js/typescript/no-overload | TypeScript found no form of the function that fits |
+| ✓ [Evidence](js/typescript/possibly-undefined.md) | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
+| ✓ [Evidence](js/typescript/property-does-not-exist.md) | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
+| ✓ [Evidence](js/typescript/property-missing.md) | js/typescript/property-missing | TypeScript misses a value that this type needs |
+| ✓ [Evidence](js/typescript/type-not-assignable.md) | js/typescript/type-not-assignable | TypeScript expected another type for this value |
+| ✓ [Evidence](js/typescript/unknown-property.md) | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
 | Not tested yet | js/unexpected-end-of-json | The JSON text is empty or stops too early |
 | Not tested yet | js/variable-is-not-defined | JavaScript doesn't know this name |
 | Not tested yet | js/vite/failed-to-resolve-import | Vite can't find a file or package that the code imports |
@@ -306,6 +306,8 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | sqlite/no-such-table | SQLite can't find the table |
 | Not tested yet | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | terraform/undeclared-resource | Terraform cannot find the referenced resource |
+| Not tested yet | unity/missing-reference | Unity code uses an object that was already destroyed |
+| Not tested yet | unity/unassigned-reference | A field in the Unity Inspector is empty |
 
 ## Security checks
 
