@@ -60,6 +60,12 @@ and how to build exactly the same file from the code.
 docker run --rm -v "$PWD:/src" ghcr.io/ultradevx/oopsdex check
 ```
 
+**Or install it with [Homebrew](https://brew.sh)** on macOS or Linux, which also sets up the Tab key:
+
+```sh
+brew install ultradevx/oopsdex/oopsdex
+```
+
 **Or install it with [Scoop](https://scoop.sh)** on Windows:
 
 ```powershell
