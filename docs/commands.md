@@ -22,6 +22,7 @@ oopsdex doctor                               # everything at once: one line for 
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
+oopsdex check --since main                   # only problems on lines that you changed
 oopsdex check --exclude "examples/**"        # leave out files and folders
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
@@ -41,6 +42,8 @@ oopsdex show missing-app-key --open          # the same, and open its page in th
 
 oopsdex update                               # is there a newer version? (needs internet)
 ```
+
+A big old project can have many possible problems on the first day. `--since main` shows only those on lines that are new or changed since your branch left `main`, also in files that you haven't committed. In CI, the branch and its history must be there: fetch with `fetch-depth: 0`.
 
 On this page:
 

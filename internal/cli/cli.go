@@ -54,6 +54,8 @@ Usage:
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
+  oopsdex check --since <branch>   only problems on lines that are new or changed since your
+                                   branch left that one, like --since main
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
@@ -482,6 +484,25 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
+// takeSince takes "--since main" or "--since=main" out of the arguments of check.
+func takeSince(args []string) (rest []string, since string, found bool, err error) {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--since":
+			if i+1 == len(args) || strings.HasPrefix(args[i+1], "-") {
+				return nil, "", false, errors.New("--since needs the name of a branch, like: oopsdex check --since main")
+			}
+			i++
+			since, found = args[i], true
+		case strings.HasPrefix(a, "--since="):
+			since, found = strings.TrimPrefix(a, "--since="), true
+		default:
+			rest = append(rest, a)
+		}
+	}
+	return rest, since, found, nil
+}
+
 func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
@@ -489,6 +510,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 	}
 	var online, fix, dryRun, force bool
 	args = takeFlags(args, map[string]*bool{"--online": &online, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	args, since, onlyChanged, err := takeSince(args)
+	if err != nil {
+		return 0, err
+	}
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -500,9 +525,22 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
 	}
 
+	// Git is asked first, so that a wrong name stops before anything else.
+	var changes check.Changes
+	if onlyChanged {
+		if changes, err = check.Since(folder, since); err != nil {
+			return 0, err
+		}
+	}
 	report, err := check.ProjectExcept(folder, exclude, checks)
 	if err != nil {
 		return 0, err
+	}
+	if onlyChanged {
+		report = report.Only(changes)
+		if !asJSON {
+			fmt.Fprintf(stdout, "Only problems on lines that are new or changed since %s are shown.\n", printable(since))
+		}
 	}
 	frameworks, err := project.Frameworks(folder, exclude)
 	if err != nil {
@@ -537,6 +575,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		if fixed {
 			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
 				return 0, err
+			}
+			if onlyChanged {
+				report = report.Only(changes) // a fix doesn't move lines
 			}
 		}
 	}
