@@ -1,10 +1,11 @@
 name: Zed extension
 
-# Builds the extension in editors/zed like Zed does, and tests it.
+# Builds the extension in editors/zed like Zed does, and tests it. A new security check can read a
+# kind of file that the extension doesn't know yet, so it also runs for those.
 on:
   push:
     branches: [main]
-    paths: &paths ["editors/zed/**", .github/workflows/zed.yml]
+    paths: &paths ["editors/zed/**", "handbook/security/**", .github/workflows/zed.yml]
   pull_request:
     paths: *paths
 

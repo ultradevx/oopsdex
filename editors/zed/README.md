@@ -17,16 +17,16 @@ The extension isn't in Zed's list yet. Until then, install it from this folder:
 3. In Zed, open the command palette, choose **zed: install dev extension**, and select the folder
    `editors/zed`.
 
-If `oopsdex` is in your `PATH`, the extension uses it. Otherwise, or if yours is older than version
-0.24.1, it downloads the newest release from GitHub and compares it with the checksum. It
-looks for a newer one when Zed starts.
+If `oopsdex` is in your `PATH`, the extension uses it. Otherwise, or if yours is too old
+(0.24.0 or older), it downloads the newest release from GitHub and compares it with the checksum.
+It looks for a newer one when Zed starts.
 
 ## Use
 
 Open a file. A problem is underlined, and the panel of all problems (`diagnostics: deploy`) has the
 risk and the fix. Put the cursor on it and press `Ctrl .`, or `Cmd .` on a Mac:
 
-- **Fix it** changes the line, if there is one certain fix.
+- **The fix**, like "Switch debug mode off", changes the line, if there is one certain fix.
 - **This is fine: add oopsdex:ignore** writes a comment, and nobody in your team sees it again.
 
 ## Settings
