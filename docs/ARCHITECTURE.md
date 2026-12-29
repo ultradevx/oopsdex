@@ -123,7 +123,9 @@ for a change that is right in every project. The report has it for each line it 
 reads each file again and changes only those lines, and only if they are still the same. It
 leaves out a whole file if one of its lines can't be fixed, and files outside the project or
 behind a link. The file is then written to a new file first, and renamed. Without `--force`,
-`internal/cli` only lets it change files that `git status` says are committed.
+`internal/cli` only lets it change files that `git status` says are committed. The settings in a
+project's `.git` folder can start programs, so `git.go` in `internal/project` never lets Git use
+them.
 
 `--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
 through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`

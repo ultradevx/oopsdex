@@ -70,7 +70,7 @@ func runRun(args []string, entries []handbook.Entry, stdin io.Reader, stdout, st
 	case errors.As(err, &exit):
 		code := max(exit.ExitCode(), 1) // -1 if a signal ended it
 		if logErr != nil {
-			fmt.Fprintf(stderr, "\noopsdex: can't read the log: %v\n", logErr)
+			fmt.Fprintf(stderr, "\noopsdex: can't read the log: %s\n", printableError(logErr))
 		}
 		sources := []source{{report: report}}
 		if options.log != "" {
@@ -151,7 +151,7 @@ func printRunReports(w io.Writer, sources []source) {
 			fmt.Fprintln(w)
 		}
 		if s.name != "" {
-			fmt.Fprintf(w, "In %s:\n\n", s.name)
+			fmt.Fprintf(w, "In %s:\n\n", printable(s.name))
 		}
 		printReportIn(w, s.report, false)
 		found = true

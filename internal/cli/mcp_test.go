@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -90,6 +92,34 @@ func TestMCPOnlyReadsTheProject(t *testing.T) {
 	text, _, failed := callTool(t, project, "check_project", map[string]string{"path": ".."})
 	if !failed || !strings.Contains(text, "only reads files in") {
 		t.Errorf("check_project must not read the folder above: %s", text)
+	}
+}
+
+// TestMCPReadsNoPipe has a pipe in the project, from which text comes. In a real one, nothing
+// may ever come, and then the server would hang.
+func TestMCPReadsNoPipe(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs mkfifo")
+	}
+	dir := t.TempDir()
+	pipe := filepath.Join(dir, "error.log")
+	if out, err := exec.Command("mkfifo", pipe).CombinedOutput(); err != nil {
+		t.Skipf("this system has no mkfifo: %v %s", err, out)
+	}
+	go func() {
+		for {
+			f, err := os.OpenFile(pipe, os.O_WRONLY, 0) // waits for a reader
+			if err != nil {
+				return
+			}
+			f.WriteString("npm error code ERESOLVE\n")
+			f.Close()
+		}
+	}()
+	for _, tool := range []string{"explain_error", "redact"} {
+		if text, _, failed := callTool(t, dir, tool, map[string]string{"file": "error.log"}); !failed || !strings.Contains(text, "isn't a normal file") {
+			t.Errorf("%s has read a pipe:\n%s", tool, text)
+		}
 	}
 }
 
