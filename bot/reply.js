@@ -118,7 +118,7 @@ export function task(issue) {
   }
   return say(
     `**${cut(issue.title.replace(/([\\*_~`|<>[\]])/g, "\\$1"), 300)}**\n` +
-      "Want it? Write a comment on the task, so that nobody else starts with it too. You get the Contributor role when your pull request is merged.",
+      "Want it? Write `/take` in a comment on the task, and it is yours. You get the Contributor role when your pull request is merged.",
     ["Open this task", issue.html_url],
     ["All tasks", TASKS],
   );

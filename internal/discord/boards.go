@@ -134,7 +134,7 @@ func taskBoard(tasks []task, now time.Time) message {
 		}
 		parts = append(parts, line(), text("### "+k.title+"\n"+strings.Join(list, "\n")))
 	}
-	parts = append(parts, line(), text("**Want one?** Write a comment on the task, so nobody else starts it. Stuck? Ask in "+helpChannel+
+	parts = append(parts, line(), text("**Want one?** Write `/take` in a comment on the task, and it is yours. Stuck? Ask in "+helpChannel+
 		fmt.Sprintf(".\n-# Updated <t:%d:R>. You see other tasks here every day.\n-# Want a notification for new ones? Choose it in "+rolesChannel+".", now.Unix())))
 	return board("Buddy", yellow, parts,
 		button("All open tasks", repository+"/issues?q=is%3Aopen+label%3A%22good+first+issue%22"),

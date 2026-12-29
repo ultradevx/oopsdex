@@ -1,0 +1,30 @@
+name: Take a task
+
+# Gives a task to the person who asks for it in a comment, so that nobody has to wait for us.
+# scripts/take.sh has the rules.
+on:
+  issue_comment:
+    types: [created]
+
+# It runs the script of main, never something from the comment.
+permissions:
+  contents: read
+  issues: write # to assign, and to answer
+
+# One after the other, so that two people can't get the same task.
+concurrency: take-${{ github.event.issue.number }}
+
+jobs:
+  take:
+    if: github.repository == 'ultradevx/oopsdex' && !github.event.issue.pull_request && github.event.issue.state == 'open' && github.event.comment.user.type == 'User' && contains(github.event.issue.labels.*.name, 'help wanted')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./scripts/take.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          PERSON: ${{ github.event.comment.user.login }}
+          KNOWN: ${{ github.event.comment.author_association }}
+          COMMENT: ${{ github.event.comment.body }}

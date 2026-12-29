@@ -12,6 +12,9 @@ A service is the smallest: a good first pull request.
 after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
+**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.ultradevx.dev/contribute/),
+and it is yours. Write `/drop` if you have no time after all.
+
 Stuck, or not sure where to start? Ask on [Discord](https://discord.gg/KgAMnmDbje).
 
 ## Adding an error

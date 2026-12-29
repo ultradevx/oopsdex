@@ -138,8 +138,8 @@ These are planned, and open for you to build:
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)
 - [The website in more languages](https://github.com/ultradevx/oopsdex/issues/1081)
 
-[All open tasks](https://oopsdex.ultradevx.dev/contribute/), from small to expert. Write a comment on
-a task before you start, so nobody else works on the same one.
+[All open tasks](https://oopsdex.ultradevx.dev/contribute/), from small to expert. Write `/take` in a
+comment on a task, and it is yours.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it all fits together.
 Have an opinion on what should come first? Tell us in
