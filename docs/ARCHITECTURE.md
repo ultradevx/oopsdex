@@ -332,6 +332,8 @@ The same package has what people see when they only type `oopsdex`:
   `Markdown` and `Quote`. Pipes, files and `NO_COLOR` get the same text without colors.
 - `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
   would take the first key of the next one.
+- `clipboard_windows.go` reads the clipboard for Ctrl+V in the older console window of
+  Windows. All other terminals paste by themselves.
 
 ### The requests to an app
 

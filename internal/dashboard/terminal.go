@@ -21,7 +21,8 @@ type terminal struct {
 	keys    io.Reader
 	screen  io.Writer
 	size    func() (columns, rows int)
-	restore func() // puts the settings back as they were
+	restore func()        // puts the settings back as they were
+	copied  func() string // the text in the clipboard
 }
 
 const (
@@ -64,6 +65,7 @@ func openTerminal(in io.Reader, out io.Writer) (*terminal, error) {
 			term.Restore(int(keys.Fd()), old)
 			restoreOutput()
 		},
+		copied: clipboard,
 	}, nil
 }
 

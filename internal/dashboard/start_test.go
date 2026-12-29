@@ -72,6 +72,7 @@ func TestStart(t *testing.T) {
 		"paste without marks":  {[]string{"first\r\nsecond\r\n", "\r"}, Choice{Text: "first\nsecond"}},
 		"codes in a paste":     {[]string{"\x1b[200~\x1b[31mred\x07\x1b[201~", "\r"}, Choice{Text: "[31mred"}},
 		"Esc clears, then end": {[]string{"abc", "\x1b", "\x1b"}, Choice{}},
+		"Ctrl+V":               {[]string{"a", "\x16", "\r"}, Choice{Text: "afirst\nsecond"}},
 		"Ctrl+C":               {[]string{"abc", "\x03"}, Choice{}},
 	} {
 		t.Run(name, func(t *testing.T) {

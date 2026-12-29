@@ -33,6 +33,7 @@ const (
 	KeyEraseNext
 	KeyEraseWord
 	KeyEraseAll
+	KeyPaste
 )
 
 const esc = 0x1b

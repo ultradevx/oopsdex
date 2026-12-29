@@ -145,6 +145,9 @@ func (s *Start) ask(t *terminal, signals <-chan os.Signal, color bool) (Choice, 
 		}
 
 		for _, st := range strokes {
+			if st.key == KeyPaste {
+				st = stroke{text: pastedText([]byte(t.copied()))}
+			}
 			if choice, done := f.press(st); done {
 				return choice, f.leave(t.screen, choice.title())
 			}
@@ -302,7 +305,7 @@ func (f *form) input() (string, int) {
 	room := f.width() - width(prompt) - 1
 	show := func(r rune) string {
 		if r == '\n' {
-			return "↵ "
+			return "¶ "
 		}
 		return clean(string(r))
 	}

@@ -79,6 +79,7 @@ func newMemory() *memory {
 		keys: r, screen: m,
 		size:    func() (int, int) { return int(m.columns.Load()), 24 },
 		restore: func() { m.restored.Add(1) },
+		copied:  func() string { return "first\r\nsecond" },
 	}
 	return m
 }

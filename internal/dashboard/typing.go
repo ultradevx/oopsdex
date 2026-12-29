@@ -27,6 +27,7 @@ var editKeys = map[rune]Key{
 	0x01: KeyHome, 0x05: KeyEnd, // Ctrl+A and Ctrl+E, as in a shell
 	0x15: KeyEraseAll, 0x17: KeyEraseWord, // Ctrl+U and Ctrl+W
 	0x03: KeyQuit, 0x04: KeyQuit, // Ctrl+C and Ctrl+D
+	0x16: KeyPaste, // Ctrl+V, if the terminal doesn't paste by itself
 }
 
 // typing turns the bytes of a terminal into keys and text.
