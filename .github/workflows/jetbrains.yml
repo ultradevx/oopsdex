@@ -1,0 +1,49 @@
+name: JetBrains plugin
+
+# Builds and tests the plugin in editors/jetbrains, with oopsdex built from this repo, and looks
+# for problems with the newest IDEs. The plugin of each run is under "Artifacts".
+on:
+  push:
+    branches: [main]
+    paths: &paths ["editors/jetbrains/**", .github/workflows/jetbrains.yml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jetbrains-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: editors/jetbrains
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build oopsdex and put it in the PATH
+        working-directory: .
+        run: |
+          go build -o "$RUNNER_TEMP/bin/" .
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # the open source one
+          gradle-version: 9.9.2 # the same as in gradle-wrapper.properties
+      - run: gradle test buildPlugin
+      - run: gradle verifyPlugin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oopsdex-jetbrains
+          path: editors/jetbrains/build/distributions/*.zip

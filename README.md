@@ -175,6 +175,11 @@ check.
 The [Oopsdex plugin](editors/neovim) explains the error under the cursor or in the selected lines:
 `:Oopsdex` shows the cause and the fix in a small window. It uses the program too.
 
+## In JetBrains IDEs
+
+The [Oopsdex plugin](editors/jetbrains) for IntelliJ IDEA, PhpStorm, PyCharm and the others explains
+an error that you select in the editor, the console or the terminal. It uses the program too.
+
 ## In other editors
 
 `oopsdex lsp` is a language server: it shows possible security problems while you write, in every
@@ -217,7 +222,7 @@ the app before and after the fix. **[See the evidence](labs/evidence/README.md).
 
 These are planned, and open for you to build:
 
-- In more editors: [JetBrains](https://github.com/ultradevx/oopsdex/issues/669) and [Zed](https://github.com/ultradevx/oopsdex/issues/1078)
+- In more editors: [Zed](https://github.com/ultradevx/oopsdex/issues/1078)
 - Easier to install on Windows, with [winget](https://github.com/ultradevx/oopsdex/issues/663)
 - [A GitHub App](https://github.com/ultradevx/oopsdex/issues/1088) that explains failed CI runs in the pull request
 - Security checks that [follow where a value comes from](https://github.com/ultradevx/oopsdex/issues/1063)

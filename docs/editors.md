@@ -12,6 +12,8 @@ their line while you write, with the risk and the fix. It works in every editor 
 - [Helix](#helix)
 - [Emacs](#emacs)
 - [Another editor](#another-editor)
+- **IntelliJ IDEA, PhpStorm, PyCharm and other JetBrains IDEs:** use the
+  [plugin](../editors/jetbrains). It explains errors.
 - **VS Code, Cursor, VSCodium and Windsurf:** use the [extension](../editors/vscode). It does the
   same and more, and needs no settings.
 
