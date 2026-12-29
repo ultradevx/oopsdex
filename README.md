@@ -54,11 +54,26 @@ versions and checksums are on the
 [Check a download](docs/check-a-download.md) shows how to see that a file really comes from here,
 and how to build exactly the same file from the code.
 
+**Or use it with [Docker](docs/docker.md)**, without installing it:
+
+```sh
+docker run --rm -v "$PWD:/src" ghcr.io/ultradevx/oopsdex check
+```
+
 **Or install it with [Scoop](https://scoop.sh)** on Windows:
 
 ```powershell
 scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
 scoop install oopsdex
+```
+
+**Or install a package** on Linux, which also sets up the Tab key. The
+[releases page](https://github.com/ultradevx/oopsdex/releases/latest) has one for Ubuntu and Debian
+(`.deb`) and one for Fedora (`.rpm`), each for Intel and ARM:
+
+```sh
+sudo apt install ./oopsdex_*.deb
+sudo dnf install ./oopsdex-*.rpm
 ```
 
 **Or use it with [Nix](https://nixos.org)** on Linux, or on a Mac with an Apple chip. It builds the

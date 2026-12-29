@@ -44,7 +44,7 @@ cd oopsdex
 scripts/rebuild.sh v0.24.0
 ```
 
-It says for each file whether it is the same. After each release,
+It says for each file whether it is the same, except for the `.deb` and `.rpm` packages. After each release,
 [a workflow](https://github.com/ultradevx/oopsdex/actions/workflows/rebuild.yml) does this on a
 computer with Linux and one with macOS, and fails if a file differs.
 

@@ -285,10 +285,10 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | redis/misconf-cannot-save | Redis can't save its data to the disk |
 | Not tested yet | redis/noauth | Redis needs a password |
 | Not tested yet | redis/wrongtype | This Redis key holds another kind of value |
-| Not tested yet | ruby/rails/no-route-matches | Rails has no route for this address |
-| Not tested yet | ruby/rails/pending-migration | Rails has database changes that didn't run yet |
-| Not tested yet | ruby/rails/uninitialized-constant | Ruby on Rails can't find a class or module |
-| Not tested yet | ruby/undefined-method-nil | Ruby calls a method on nil |
+| ✓ [Evidence](ruby/rails/no-route-matches.md) | ruby/rails/no-route-matches | Rails has no route for this address |
+| ✓ [Evidence](ruby/rails/pending-migration.md) | ruby/rails/pending-migration | Rails has database changes that didn't run yet |
+| ✓ [Evidence](ruby/rails/uninitialized-constant.md) | ruby/rails/uninitialized-constant | Ruby on Rails can't find a class or module |
+| ✓ [Evidence](ruby/undefined-method-nil.md) | ruby/undefined-method-nil | Ruby calls a method on nil |
 | ✓ [Evidence](rust/already-borrowed-as-immutable.md) | rust/already-borrowed-as-immutable | Rust code changes a value that is still borrowed |
 | Not tested yet | rust/borrow-of-moved-value | Rust value was used after it was moved |
 | Not tested yet | rust/does-not-implement-display | Rust doesn't know how to print this type |
@@ -380,8 +380,8 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](security/python/unsafe-yaml-load.md) | python/unsafe-yaml-load | Python loads YAML in a way that can run code |
 | Not tested yet | python/weak-password-hash | Python saves passwords with md5 or sha1 |
 | Not tested yet | redis/open-to-the-network | The Redis server accepts everybody |
-| Not tested yet | ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
-| Not tested yet | ruby/shell-command | A Ruby variable is put into a system command |
+| ✓ [Evidence](security/ruby/rails/sql-injection.md) | ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
+| ✓ [Evidence](security/ruby/shell-command.md) | ruby/shell-command | A Ruby variable is put into a system command |
 | ✓ [Evidence](security/rust/cors-allows-every-website.md) | rust/cors-allows-every-website | Every website may use this Rust API from a browser |
 | Not tested yet | rust/password-with-md5 | Rust saves passwords with md5 or sha1 |
 | ✓ [Evidence](security/rust/shell-command.md) | rust/shell-command | Rust runs a command through a shell |
@@ -397,6 +397,7 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | secrets/password-in-address | The address of a database contains its password |
 | Not tested yet | secrets/password-in-code | A password is written in the code |
 | Not tested yet | secrets/password-in-dockerfile | A password is written into a Docker image |
+| Not tested yet | secrets/password-in-settings | A password or key is written in a settings file |
 | Not tested yet | secrets/private-key | A private key is in the project |
 | Not tested yet | secrets/settings-file-in-git | Git doesn't ignore a settings file with secrets |
 | Not tested yet | secrets/stripe-live-key | A secret Stripe key is in the code |
