@@ -131,13 +131,30 @@ func clean(line []byte) []byte {
 	}
 	out := make([]byte, 0, len(line))
 	for i := 0; i < len(line); {
-		if line[i] == 0x1b && i+1 < len(line) && line[i+1] == '[' {
-			i += 2
-			for i < len(line) && (line[i] < '@' || line[i] > '~') {
-				i++
+		if line[i] == 0x1b && i+1 < len(line) {
+			switch line[i+1] {
+				case '[': // a color or cursor code, ending in a letter
+				i += 2
+				for i < len(line) && (line[i] < '@' || line[i] > '~') {
+					i++
+				}
+				i++ // the letter that ends the code
+				continue
+				case '(', ')': // which character set to use, like the (B of tput sgr0
+				i += 3 // ESC, the bracket and one letter
+				continue
+				case ']': // a title or a link, ending at BEL or ESC \
+				i += 2
+				for i < len(line) && line[i] != 0x07 &&
+					!(line[i] == 0x1b && i+1 < len(line) && line[i+1] == '\\') {
+					i++
+				}
+				if i < len(line) && line[i] == 0x1b {
+					i++ // the backslash after ESC
+				}
+				i++ // BEL, or past the end of a cut-off code
+				continue
 			}
-			i++ // the letter that ends the code
-			continue
 		}
 		r, size := utf8.DecodeRune(line[i:])
 		if !isControl(r) {
