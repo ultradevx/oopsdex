@@ -60,7 +60,7 @@ func runFix(w io.Writer, folder string, r check.Report, checks []handbook.Check,
 		fixes = done
 	}
 	for _, u := range unfixed {
-		fmt.Fprintf(w, "Left %s as it is: %s.\n", printable(u.File), u.Reason)
+		fmt.Fprintf(w, "Left %s as it is: %s.\n", printable(u.File), printable(u.Reason))
 	}
 	if notInGit > 0 {
 		it := "it"

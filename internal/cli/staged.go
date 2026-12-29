@@ -1,0 +1,34 @@
+package cli
+
+import (
+	"fmt"
+	"io"
+
+	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
+)
+
+// runCheckStaged checks only what is in the next commit, for a hook that runs before it. A
+// commit without any code is fine, so this isn't an error, unlike a folder without code.
+func runCheckStaged(folder string, exclude project.Exclude, checks []handbook.Check, asJSON bool, stdout io.Writer) (int, error) {
+	report, err := check.Staged(folder, exclude, checks)
+	if err != nil {
+		return 0, err
+	}
+	code := exitOK
+	if len(report.Findings) > 0 {
+		code = exitProblem
+	}
+	switch {
+	case asJSON:
+		return code, printCheckJSON(stdout, report, nil)
+	case report.Staged == 0:
+		fmt.Fprintln(stdout, "Nothing is staged for the next commit, so there is nothing to check. Stage a file with: git add <file>")
+	case report.Files+report.Others+len(report.Unread) == 0:
+		fmt.Fprintf(stdout, "%s staged, but none that Oopsdex can check. Tests and installed packages are left out.\n", plural(report.Staged, "file"))
+	default:
+		printCheck(stdout, report, nil)
+	}
+	return code, nil
+}

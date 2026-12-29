@@ -56,6 +56,17 @@ func TestSince(t *testing.T) {
 	git("switch", "feature")
 	git("stash", "pop")
 
+	// A filter in the settings of a project from the internet must not start a program.
+	write(".gitattributes", "*.py filter=evil\n")
+	git("config", "filter.evil.clean", "echo ran > filter-ran.txt")
+	if _, err := check.Since(root, "main"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "filter-ran.txt")); err == nil {
+		t.Error("the filter of the project ran")
+	}
+	git("config", "--unset", "filter.evil.clean")
+
 	places := func(folder string) []string {
 		t.Helper()
 		changes, err := check.Since(folder, "main")

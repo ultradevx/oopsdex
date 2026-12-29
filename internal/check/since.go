@@ -1,14 +1,13 @@
 package check
 
 import (
-	"errors"
-	"fmt"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // Changes are the lines of a folder that are new or changed since a branch left another.
@@ -24,44 +23,12 @@ var hunk = regexp.MustCompile(`^@@ -\S+ \+(\d+)(?:,(\d+))? @@`)
 // committed count too, and so do new files that Git doesn't know yet.
 func Since(root, ref string) (Changes, error) {
 	c := Changes{whole: map[string]bool{}, lines: map[string][][2]int{}}
-	// A name like "--output=x" would be an option for Git.
-	if ref == "" || strings.HasPrefix(ref, "-") {
-		return c, fmt.Errorf("--since needs the name of a branch, tag or commit, not %q", ref)
-	}
-	git := func(args ...string) (string, error) {
-		// A repo of somebody else must not start programs: core.fsmonitor can name one.
-		all := append([]string{"-C", root, "-c", "core.fsmonitor=false", "-c", "core.quotePath=false"}, args...)
-		out, err := exec.Command("git", all...).Output()
-		return string(out), err
-	}
-	if _, err := git("rev-parse", "--is-inside-work-tree"); err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return c, errors.New("--since needs Git, which isn't installed")
-		}
-		return c, fmt.Errorf("--since needs a Git repository, and %s isn't in one", root)
-	}
-	commit, err := git("rev-parse", "--verify", "--quiet", ref+"^{commit}")
+	diff, untracked, err := project.ChangedSince(root, ref)
 	if err != nil {
-		return c, fmt.Errorf("Git doesn't know %q. In CI, fetch it first, or use a name like origin/main", ref)
+		return c, err
 	}
-	base, err := git("merge-base", strings.TrimSpace(commit), "HEAD")
-	if err != nil {
-		return c, fmt.Errorf("Git can't find where this branch left %q. A shallow clone has too little history: fetch all of it", ref)
-	}
-
-	// --relative gives only the files of this folder, named from here.
-	diff, err := git("diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
-		"--relative", "--src-prefix=a/", "--dst-prefix=b/", strings.TrimSpace(base), "--")
-	if err != nil {
-		return c, fmt.Errorf("git diff failed: %w", err)
-	}
-	c.read(diff)
-
-	untracked, err := git("ls-files", "--others", "--exclude-standard", "-z")
-	if err != nil {
-		return c, fmt.Errorf("git ls-files failed: %w", err)
-	}
-	for _, name := range strings.Split(untracked, "\x00") {
+	c.read(string(diff))
+	for _, name := range strings.Split(string(untracked), "\x00") {
 		if name != "" {
 			c.whole[name] = true
 		}

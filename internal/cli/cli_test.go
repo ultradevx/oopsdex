@@ -164,6 +164,33 @@ func TestExplainNothingKnown(t *testing.T) {
 	}
 }
 
+// The known errors aren't everything, and the answer says so.
+func TestExplainOthers(t *testing.T) {
+	const log = "npm error code ERESOLVE\n\nFATAL: flux capacitor\n"
+	code, out, _ := oopsdex(log, "explain")
+	if code != exitOK || !strings.HasSuffix(out, "\n\n1 more line looks like an error, but it isn't in the handbook yet:\n\n   line 3: FATAL: flux capacitor\n") {
+		t.Errorf("one more: exit code %d\n%s", code, out)
+	}
+	_, out, _ = oopsdex(log+"\nError: b\n\nError: c\n\nError: d\n", "explain")
+	if !strings.Contains(out, "\n4 more lines look like errors, but they aren't in the handbook yet. The newest:\n\n   line 5: Error: b\n") {
+		t.Errorf("four more:\n%s", out)
+	}
+	_, out, _ = oopsdex(log, "explain", "--json")
+	var found []struct {
+		ID     string
+		Others []struct {
+			Line int
+			Text string
+		} `json:"other_errors"`
+	}
+	if err := json.Unmarshal([]byte(out), &found); err != nil || len(found) != 1 || len(found[0].Others) != 1 || found[0].Others[0].Line != 3 {
+		t.Errorf("as JSON: %v\n%s", err, out)
+	}
+	if _, out, _ = oopsdex("npm error code ERESOLVE\n", "explain", "--json"); strings.Contains(out, "other_errors") {
+		t.Errorf("without another error, there is no field:\n%s", out)
+	}
+}
+
 func TestExplainSimilar(t *testing.T) {
 	code, out, _ := oopsdex("", "explain", "circular import")
 	if code != exitNothing || !strings.Contains(out, "looks similar") || !strings.Contains(out, "oopsdex show python/circular-import") {

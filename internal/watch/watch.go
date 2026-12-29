@@ -56,7 +56,7 @@ func Project(root string, services []handbook.Service) (Report, error) {
 		if line.Comment {
 			return
 		}
-		name, number, text := line.File, line.Number, line.Text
+		name, number, text := line.File, line.Number, line.Code
 		if reader.file != name {
 			reader = lineReader{file: name}
 		}
