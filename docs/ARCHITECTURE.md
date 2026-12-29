@@ -54,6 +54,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
 | `packaging/homebrew/` | The formula for Homebrew. `release.yml` sends it with each new version to `ultradevx/homebrew-oopsdex` |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
+| `scripts/winget.sh` | Writes the files for winget on Windows, see [How a new version gets into winget](#how-a-new-version-gets-into-winget) |
 | `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, what Oopsie does on [GitHub](../bot/README.md#on-github), and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
@@ -172,7 +173,8 @@ The checks in `handbook/security/secrets/` look for passwords and keys, and diff
 
 - They read every text file, also comments.
 - `gitignore.go` in `internal/project` knows which files Git ignores. Those stay on this
-  computer, so a password in them is fine. Its test asks Git about the same files.
+  computer, so a password in them is fine. Its test asks Git about the same files. If such a file is
+  in Git already, `.gitignore` does nothing for it, so `Tracked` in `git.go` asks Git.
 - A secret never leaves `internal/check`. `hideSecrets` cleans each line before it goes into
   the report, so the terminal, the dashboard and `--json` can't show one by mistake.
 
@@ -432,6 +434,22 @@ pull request that has nothing to do with it.
 
 A framework is called **supported** once its lab passes. New entries don't need a case,
 but they stay marked as "not tested yet" until they have one.
+
+## How a new version gets into winget
+
+winget reads its programs from [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), and
+Microsoft checks every new version there. So this part needs a person, after each release:
+
+1. Start [winget.yml](https://github.com/ultradevx/oopsdex/actions/workflows/winget.yml). It installs
+   the newest release with winget on Intel and ARM, and shows three links at the end.
+2. Delete your old copy of winget-pkgs, or its branch `patch-1`. The links need that name.
+3. Open the first link, and press "Propose new file". Go back without opening the pull request.
+4. Open the other two links, and press "Commit changes" for the branch `patch-1`.
+5. Open the pull request from `patch-1`, with the title `New package: ultradevx.oopsdex version 0.24.0`
+   the first time, and later `Update: ultradevx.oopsdex to 0.25.0`. The first time, Microsoft asks in
+   a comment if you accept its agreement.
+
+On a computer with Windows, `wingetcreate update ultradevx.oopsdex` does the same for later versions.
 
 ## How similar errors are found
 

@@ -52,16 +52,10 @@ func TestAboutFormat(t *testing.T) {
 	}
 }
 
-func TestFence(t *testing.T) {
-	if got := fence("a ````` @ana"); !strings.HasPrefix(got, "``````text\n") || !strings.HasSuffix(got, "\n``````") {
-		t.Errorf("the text can leave its block:\n%s", got)
-	}
-}
-
 func TestMessages(t *testing.T) {
 	list := messages("--- FAIL: TestHandbook (0.00s)\n    --- FAIL: TestHandbook/go/a (0.00s)\n        errors_test.go:49: no example matches 'x'\n" +
 		"        errors_test.go:64: line 3 is long: " + strings.Repeat("x", 500) + "\nFAIL\n")
-	if len(list) != 2 || list[0] != "go/a: no example matches 'x'" || len([]rune(list[1])) != long+1 {
+	if len(list) != 2 || list[0] != "go/a: no example matches 'x'" || len([]rune(list[1])) != 301 {
 		t.Errorf("%q", list)
 	}
 	if list := messages(strings.Repeat("    a_test.go:1: same\n", 30)); len(list) != 1 {

@@ -108,7 +108,16 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 	}
 	workers.Wait()
 	ignored := project.NewIgnored(root)
-	private := func(i int, h hit) bool { return checks[h.Check].IsSecret() && ignored.Has(names[i]) }
+	var mine []string // files with a password that .gitignore leaves out
+	for i, r := range results {
+		if slices.ContainsFunc(r.Hits, func(h hit) bool { return checks[h.Check].IsSecret() }) && ignored.Has(names[i]) {
+			mine = append(mine, names[i])
+		}
+	}
+	shared := project.Tracked(root, mine) // that line does nothing if the file is in Git already
+	private := func(i int, h hit) bool {
+		return checks[h.Check].IsSecret() && !shared[names[i]] && ignored.Has(names[i])
+	}
 	cache.save(results, private)
 
 	report := Report{}
