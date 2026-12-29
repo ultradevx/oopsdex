@@ -5,7 +5,7 @@
 mkdir "$XDG_CONFIG_HOME/helix"
 settings toml > "$XDG_CONFIG_HOME/helix/languages.toml"
 hx --version
-trap 'tmux kill-server' EXIT
+trap 'tmux kill-server 2> /dev/null || true' EXIT # it can be gone already, when Helix has closed
 tmux new-session -d -x 150 -y 40 "hx app.js"
 
 # shows waits until a text is on the screen.
