@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -101,6 +103,47 @@ func TestEntries(t *testing.T) {
 				t.Errorf("%s: a ` is left in %s", e.Path, html)
 			}
 		}
+	}
+}
+
+// TestExampleLinks checks that every security check links its example files, and that they exist.
+func TestExampleLinks(t *testing.T) {
+	const start = `<a href="https://github.com/ultradevx/oopsdex/blob/main/`
+	s, files := buildSite(t)
+	for _, c := range s.Checks {
+		page := string(files[c.Path+"/index.html"])
+		if len(c.Examples) == 0 {
+			t.Errorf("%s has no example. Add a file to examples/%s", c.Path, path.Dir(c.Path))
+		}
+		for _, file := range c.Examples {
+			if !strings.Contains(page, start+"examples/security/"+file+`">`+c.ExampleName(file)+"</a>") {
+				t.Errorf("%s doesn't link to its example %s", c.Path, file)
+			}
+			if _, err := fs.Stat(s.files, "examples/security/"+file); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+	for _, e := range s.Errors {
+		if strings.Contains(string(files[e.Path+"/index.html"]), "examples/security/") {
+			t.Errorf("%s is an error, and errors have no example file", e.Path)
+		}
+	}
+	names := func(id string) (names []string) {
+		for _, c := range s.Checks {
+			if c.Path == id {
+				for _, file := range c.Examples {
+					names = append(names, c.ExampleName(file))
+				}
+			}
+		}
+		return names
+	}
+	if got := names("security/python/sql-injection"); !slices.Contains(got, "sql-injection.py") || !slices.Contains(got, "sql-injection.fastapi.py") {
+		t.Errorf("a check with two examples links %q", got)
+	}
+	if got := names("security/php/laravel/debug-mode-on"); !slices.Equal(got, []string{"config/app.php"}) {
+		t.Errorf("a check for a special file name links %q", got)
 	}
 }
 
