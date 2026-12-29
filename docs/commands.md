@@ -42,6 +42,8 @@ oopsdex show missing-app-key --open          # the same, and open its page in th
 oopsdex update                               # is there a newer version? (needs internet)
 ```
 
+`check` remembers what it found in each file, so a second run doesn't check unchanged files again. A changed file or another version of Oopsdex counts at once. The cache has no whole files and hides passwords and keys, like the output of `check`. It is in your cache folder (`%LocalAppData%\oopsdex\check` on Windows, `~/.cache/oopsdex/check` on Linux, `~/Library/Caches/oopsdex/check` on macOS), and you can delete it at any time. `--no-cache` or the variable `OOPSDEX_NO_CACHE=1` switches it off, and `OOPSDEX_CACHE_DIR` puts it elsewhere.
+
 On this page:
 
 - [Explain errors](#explain-errors)

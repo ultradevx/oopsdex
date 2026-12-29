@@ -54,6 +54,8 @@ Usage:
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
+  oopsdex check --no-cache         check every file again. Otherwise, unchanged files are
+                                   not checked twice
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
@@ -482,13 +484,30 @@ func takeFlags(args []string, flags map[string]*bool) []string {
 	return rest
 }
 
+// checkCacheDir is where "check" remembers its results, or "" for no cache. Deleting the
+// folder is always fine.
+func checkCacheDir() string {
+	if os.Getenv("OOPSDEX_NO_CACHE") != "" {
+		return ""
+	}
+	if dir := os.Getenv("OOPSDEX_CACHE_DIR"); dir != "" {
+		return dir
+	}
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "oopsdex", "check")
+}
+
 func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
 	}
-	var online, fix, dryRun, force bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--fix": &fix, "--dry-run": &dryRun, "--force": &force})
+	var online, fix, dryRun, force, noCache bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
+		"--no-cache": &noCache})
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
 		return 0, err
@@ -500,7 +519,12 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
 	}
 
-	report, err := check.ProjectExcept(folder, exclude, checks)
+	// A fix needs the lines themselves, which aren't in the cache.
+	var cacheDir string
+	if !noCache && !fix {
+		cacheDir = checkCacheDir()
+	}
+	report, err := check.ProjectCached(folder, exclude, checks, cacheDir)
 	if err != nil {
 		return 0, err
 	}

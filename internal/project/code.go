@@ -49,14 +49,45 @@ type Line struct {
 // out. First, it asks reads about each file. Names are relative to the project and use "/".
 func ReadCode(root string, exclude Exclude, reads func(name string) bool, line func(Line)) (Code, error) {
 	var code Code
-	err := exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+	err := exclude.walkCode(root, reads, func(name string) {
+		code.Unread = append(code.Unread, name)
+	}, func(name, file string) {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			code.Unread = append(code.Unread, name)
+			return
+		}
+		text, err := Lines(name, content, line)
+		if text {
+			code.Files++
+		}
+		if err != nil {
+			code.Unread = append(code.Unread, name)
+		}
+	})
+	return code, err
+}
+
+// List gives the names of the files that ReadCode would open, in the order in which it
+// reads them, and the files and folders that it couldn't look at.
+func List(root string, exclude Exclude, reads func(name string) bool) (names, unread []string, err error) {
+	err = exclude.walkCode(root, reads, func(name string) {
+		unread = append(unread, name)
+	}, func(name, _ string) {
+		names = append(names, name)
+	})
+	return names, unread, err
+}
+
+func (exclude Exclude) walkCode(root string, reads func(name string) bool, unread func(name string), found func(name, file string)) error {
+	return exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		name, _ := filepath.Rel(root, file)
 		name = filepath.ToSlash(name)
 		if err != nil {
 			if file == root {
 				return err // the folder itself is missing or unreadable
 			}
-			code.Unread = append(code.Unread, name)
+			unread(name)
 			return nil
 		}
 		if d.IsDir() {
@@ -71,32 +102,27 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 		if info, err := d.Info(); err == nil && info.Size() > maxFile {
 			return nil
 		}
-		f, err := os.Open(file)
-		if err != nil {
-			code.Unread = append(code.Unread, name)
-			return nil
-		}
-		defer f.Close()
-		if !isText(f) {
-			return nil
-		}
-
-		code.Files++
-		ignoreNext := false
-		err = logs.EachLine(f, func(number int, text []byte) {
-			ignore := ignoreNext
-			ignoreThis, next := Ignores(name, text)
-			ignoreNext = next
-			if !ignore && !ignoreThis {
-				line(Line{name, number, text, isComment(name, text)})
-			}
-		})
-		if err != nil {
-			code.Unread = append(code.Unread, name)
-		}
+		found(name, file)
 		return nil
 	})
-	return code, err
+}
+
+// Lines calls line for each line of one file of a project, except for ignored lines. It
+// reports whether the file is text. Other files have no lines.
+func Lines(name string, content []byte, line func(Line)) (text bool, err error) {
+	f := bytes.NewReader(content)
+	if !isText(f) {
+		return false, nil
+	}
+	ignoreNext := false
+	return true, logs.EachLine(f, func(number int, text []byte) {
+		ignore := ignoreNext
+		ignoreThis, next := Ignores(name, text)
+		ignoreNext = next
+		if !ignore && !ignoreThis {
+			line(Line{name, number, text, isComment(name, text)})
+		}
+	})
 }
 
 // isText looks for a zero byte at the start, like Git does. Text has none, except in UTF-16,

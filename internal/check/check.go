@@ -3,9 +3,14 @@ package check
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
@@ -68,55 +73,105 @@ func Project(root string, checks []handbook.Check) (Report, error) {
 
 // ProjectExcept is like Project, but leaves out what is excluded.
 func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
-	places := make([][]Place, len(checks))
-	var use []int // the checks that are about the current file
-	var isCode bool
-	reads := func(name string) bool {
-		use, isCode = use[:0], false
-		for i := range checks {
-			if checks[i].Reads(name) {
-				use = append(use, i)
-				isCode = isCode || !checks[i].IsSecret()
-			}
-		}
-		return len(use) > 0
+	return ProjectCached(root, exclude, checks, "")
+}
+
+// ProjectCached is like ProjectExcept, but keeps what it finds in each file in the folder
+// cacheDir. A file with the same name and content isn't checked again. "" is no cache.
+func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check, cacheDir string) (Report, error) {
+	names, unread, err := project.List(root, exclude, func(name string) bool {
+		return slices.ContainsFunc(checks, func(c handbook.Check) bool { return c.Reads(name) })
+	})
+	if err != nil {
+		return Report{}, err
 	}
-	var report Report
-	last := ""
+	cache := openCache(cacheDir, root, checks)
+
+	// Each worker takes the next file. The results keep the order of the files.
+	results := make([]fileResult, len(names))
+	var next atomic.Int64
+	var workers sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(names)) {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(names) {
+					return
+				}
+				results[i] = checkFile(root, names[i], checks, cache)
+			}
+		}()
+	}
+	workers.Wait()
+	cache.save(results)
+
+	report := Report{}
+	report.Unread = unread
+	places := make([][]Place, len(checks))
 	ignored := project.NewIgnored(root)
-	code, err := project.ReadCode(root, exclude, reads, func(line project.Line) {
-		if line.File != last {
-			last = line.File
-			if isCode {
+	for i, r := range results {
+		name := names[i]
+		if r.unread {
+			report.Unread = append(report.Unread, name)
+		}
+		if r.HasLines {
+			if slices.ContainsFunc(checks, func(c handbook.Check) bool { return !c.IsSecret() && c.Reads(name) }) {
 				report.Files++
 			} else {
 				report.Others++
 			}
 		}
-		for _, i := range use {
-			secret := checks[i].IsSecret()
-			if line.Comment && !secret || !checks[i].Finds(line.Text) || secret && ignored.Has(line.File) {
+		for _, h := range r.Hits {
+			// Not kept in the cache, because .gitignore can change without the file.
+			if checks[h.Check].IsSecret() && ignored.Has(name) {
 				continue
 			}
-			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
-			place := Place{File: line.File, Line: line.Number, Text: text}
-			if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
-				place.Fix = &LineFix{Old: string(line.Text), New: fixed}
-			}
-			places[i] = append(places[i], place)
+			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, Fix: h.fix})
 		}
-	})
-	if err != nil {
-		return Report{}, err
 	}
-
-	report.Unread = code.Unread
 	for i := range checks {
 		if len(places[i]) > 0 {
 			report.Findings = append(report.Findings, Finding{Check: &checks[i], Places: places[i]})
 		}
 	}
 	return report, nil
+}
+
+// checkFile reads one file and checks its lines, or takes the result from the cache.
+func checkFile(root, name string, checks []handbook.Check, cache *resultCache) fileResult {
+	content, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+	if err != nil {
+		return fileResult{unread: true}
+	}
+	key, known, ok := cache.get(name, content)
+	if ok {
+		return known
+	}
+	var use []int // the checks that are about this file
+	for i := range checks {
+		if checks[i].Reads(name) {
+			use = append(use, i)
+		}
+	}
+	r := fileResult{key: key}
+	_, err = project.Lines(name, content, func(line project.Line) {
+		r.HasLines = true
+		for _, i := range use {
+			if line.Comment && !checks[i].IsSecret() || !checks[i].Finds(line.Text) {
+				continue
+			}
+			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
+			h := hit{Check: i, Line: line.Number, Text: text}
+			if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
+				h.fix = &LineFix{Old: string(line.Text), New: fixed}
+			}
+			r.Hits = append(r.Hits, h)
+		}
+	})
+	r.unread = err != nil
+	return r
 }
 
 // fixLine fixes what checks[i] finds in a line, if that is certain. use are the checks that
