@@ -277,7 +277,11 @@ nine ways, once with the rule and once without it. Three details matter there:
 - The rule can't stop a script that opens another page or uses WebRTC. So look closely at every
   change of the scripts in `static/check/`, and of `static/page.js`.
 
-The page only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
+All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
+anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and
+`style.css`.
+
+The page check/ only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
 Safari hides all files that start with a dot. That's why it warns about private packages, and can
 show all names before it sends them.
 

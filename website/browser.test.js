@@ -23,6 +23,9 @@ const listen = async (answer) => {
   return { server, address: `http://127.0.0.1:${server.address().port}` };
 };
 
+// withoutPolicy takes the rule of a page away, so that a test can add its own script to it.
+const withoutPolicy = (page) => page.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
+
 const silent = "the page said nothing for 40 seconds";
 
 // visit opens a page in Chrome until the page sends something to /told, and returns that.
@@ -195,7 +198,7 @@ test("the tasks have filters and pages", { skip }, async () => {
   const list = `<ul class="board-list" data-one="open task" data-many="open tasks">${Array.from({ length: 48 }, (_, i) => row(i + 1)).join("")}</ul>`;
   const page = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "contribute.html"), "utf8");
   const filters = page.slice(page.indexOf('<div class="filters"'), page.indexOf("{{end}}<div class=\"tasks\">"));
-  const steps = await visit("/contribute/?page=2", (name, data) => name !== "/contribute/index.html" && name !== "/contribute/" ? data : data
+  const steps = await visit("/contribute/?page=2", (name, data) => name !== "/contribute/index.html" && name !== "/contribute/" ? data : withoutPolicy(data)
     .replace("</main>", `${filters.replace("<div class=\"filter\"", "<input name=\"word\">$&")}<div class="board"><p id="shown"></p>${list}<p class="empty" hidden></p><nav class="pages" hidden></nav></div></main>`)
     .replace("</body>", `<script type="module">
       const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
@@ -225,7 +228,7 @@ test("the tasks have filters and pages", { skip }, async () => {
 
 test("the menu is one line on every computer, and no page is wider than its window", { skip }, async () => {
   // Each width is a frame, because the window of the test has one size.
-  const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : data.replace("</body>", `<script type="module">
+  const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
     if (self === top) {
       const seen = {};
       for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
@@ -262,22 +265,24 @@ test("nothing can be sent to another website", { skip }, async () => {
     response.end();
   });
   // share/ uses the same worker. People trust it with their logs.
+  // The search box of every page says that nothing is sent, so the start page is here too.
   const attack = (page, script, policy) => visit(page, (name, data) => {
     if (name === "/check/worker.js") return `(async () => { ${escape("worker", other.address)} postMessage({ ready: true }); })();`;
-    if (name === script) return `${data}\n (async () => { await ready; ${escape("page", other.address)} fetch("/told", { method: "POST", body: "{}" }); })();`;
-    if (name === page) return policy ? data : data.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
+    if (name === script) return `${data}\n (async () => { ${page === "/" ? "" : "await ready;"} ${escape("page", other.address)} fetch("/told", { method: "POST", body: "{}" }); })();`;
+    if (name === page) return policy ? data : withoutPolicy(data);
     return data;
   });
   try {
-    for (const [page, script] of [["/check/", "/check/report.js"], ["/share/", "/check/share.js"]]) {
+    for (const [page, script] of [["/check/", "/check/report.js"], ["/share/", "/check/share.js"], ["/", "/page.js"]]) {
       got = [];
       await attack(page, script, true);
       assert.deepEqual(got, [], page);
 
       // Without the policy, all of them get out. Otherwise this test would prove nothing.
       await attack(page, script, false);
+      const worker = page === "/" ? [] : ["worker-fetch", "worker-import.js", "worker-post"]; // the start page has none
       assert.deepEqual([...new Set(got)].sort(), ["page-beacon", "page-fetch", "page-frame", "page-image", "page-import.js", "page-post",
-        "worker-fetch", "worker-import.js", "worker-post"], page);
+        ...worker], page);
     }
   } finally {
     other.server.close();

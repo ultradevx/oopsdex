@@ -280,7 +280,7 @@ type page struct {
 	Systems     []system
 	Hint        string // example words for the search in a list
 	News        *newsPage
-	Policy      string // what the browser allows the page to do, see checkPolicy
+	Policy      string // what the browser allows the page to do; empty for pagePolicy
 	Script      string // the page's own script, next to it
 }
 
@@ -306,6 +306,9 @@ func (s *site) build() (map[string][]byte, error) {
 	var addresses []string
 	add := func(name, template string, p page) error {
 		p.Site, p.URL = s, s.URL+p.Path
+		if p.Policy == "" {
+			p.Policy = pagePolicy
+		}
 		if p.Root == "" {
 			p.Root = strings.Repeat("../", strings.Count(p.Path, "/"))
 		}
