@@ -56,7 +56,7 @@ On this page:
 
 The other commands have their own pages: [security checks](security-checks.md),
 [packages and addresses](packages-and-addresses.md), [dashboard](dashboard.md),
-[GitHub Actions](github-actions.md) and [AI tools](ai-tools.md).
+[GitHub Actions](github-actions.md), [GitLab](gitlab.md) and [AI tools](ai-tools.md).
 
 ## Explain errors
 

@@ -169,6 +169,9 @@ It runs in other people's projects, on code that strangers send. So three rules 
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
 
+`ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
+include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
+
 ## How `oopsdex mcp` works
 
 AI tools like Claude Code start `oopsdex mcp` and send it one JSON message per line on its
