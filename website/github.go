@@ -149,6 +149,12 @@ type task struct {
 	Comments int    // somebody may already be interested
 }
 
+// kindNames and levelNames are the words for the kinds and levels below.
+var (
+	kindNames  = map[string]string{"error": "Add an error", "check": "Security check", "example": "Add an example", "fix": "Add a fix"}
+	levelNames = map[string]string{"easy": "Easy", "medium": "Medium", "hard": "Hard", "expert": "Expert"}
+)
+
 // skillNames are the words for each skill.
 var skillNames = map[string]string{"go": "Go", "web": "Website", "tests": "Test apps", "tools": "Tools", "nocode": "No Go needed"}
 

@@ -138,6 +138,32 @@ test("the page share/ hides the secrets of the example", { skip }, async () => {
   }
 });
 
+test("the scripts speak the language of the page", { skip }, async () => {
+  const check = await visit("/es/check/?example", (name, data) => (name !== "/check/report.js" ? data : `${data}
+    const look = setInterval(() => {
+      if (!hero.classList.contains("done")) return;
+      clearInterval(look);
+      fetch("/told", { method: "POST", body: JSON.stringify({ say: say.textContent, report: report.lang, link: report.querySelector(".text a").href }) });
+    }, 50);`));
+  assert.equal(check.say, "Se encontraron 4 posibles problemas en el ejemplo.");
+  assert.equal(check.report, "en"); // it comes from the handbook
+  assert.match(new URL(check.link).pathname, /^\/security\//);
+
+  const search = await visit("/es/", (name, data) => (name !== "/page.js" ? data : `${data}
+    const ask = async (value) => {
+      text.value = value;
+      const { words, entries } = await lookUp(value, false);
+      const box = node("p", {}, ...words);
+      return { words: box.textContent, link: box.querySelector("a")?.textContent, first: results(entries)[0]?.firstChild.getAttribute("href") };
+    };
+    const text = document.getElementById("text");
+    fetch("/told", { method: "POST", body: JSON.stringify([await ask("npm error code ERESOLVE"), await ask("Zorblax quux failed: 0x1234 flim")]) });`));
+  assert.equal(search[0].words, "Encontrado:");
+  assert.match(new URL(search[0].first).pathname, /^\/errors\/js\/npm\/eresolve\//);
+  assert.match(search[1].words, /^Oopsdex todavía no conoce este error\..* cuéntanos cómo, para que/);
+  assert.equal(search[1].link, "cuéntanos cómo");
+});
+
 test("a page that can't load its scripts says it", { skip }, async () => {
   const { say } = await visit("/check/?example", (name, data) => {
     if (name === "/check/run.js") return "this is not JavaScript";
@@ -196,7 +222,7 @@ test("a list shows one framework, one language, or what somebody searches", { sk
 test("the tasks have filters and pages", { skip }, async () => {
   // The website of a test has no tasks from GitHub, so this one gets its own: 45 easy errors and 3 hard ones.
   const row = (n) => `<li data-level="${n > 45 ? "hard" : "easy"}" data-kind="${n > 45 ? "code" : "error"}"><a href="#t${n}">Task ${n}</a></li>`;
-  const list = `<ul class="board-list" data-one="open task" data-many="open tasks">${Array.from({ length: 48 }, (_, i) => row(i + 1)).join("")}</ul>`;
+  const list = `<ul class="board-list" data-one="1 open task" data-many="{1} open tasks">${Array.from({ length: 48 }, (_, i) => row(i + 1)).join("")}</ul>`;
   const page = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "contribute.html"), "utf8");
   const filters = page.slice(page.indexOf('<div class="filters"'), page.indexOf("{{end}}<div class=\"tasks\">"));
   const steps = await visit("/contribute/?page=2", (name, data) => name !== "/contribute/index.html" && name !== "/contribute/" ? data : withoutPolicy(data)
@@ -232,7 +258,7 @@ test("the menu is one line on every computer, and no page is wider than its wind
   const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
     if (self === top) {
       const seen = {};
-      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
+      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/es/", "/es/install/", "/ar/", "/ar/check/", "/ar/errors/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:800px;border:0";
         frame.src = page;
@@ -265,6 +291,8 @@ const PAGES = {
   "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/privacy/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
+  // From right to left, and with a menu for the languages
+  "/ar/": "true", "/ar/errors/": "true", "/ar/check/?example": 'document.querySelector("#top.done")',
 };
 test("everybody can use the pages", { skip, concurrency: 3 }, async (t) => {
   const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8").replaceAll("</script", "<\\/script");

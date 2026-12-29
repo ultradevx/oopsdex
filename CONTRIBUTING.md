@@ -282,6 +282,45 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
   are never sent. If the list doesn't say it, read the settings, see `settings.go`.
 - Give an error if the file isn't readable, so that it doesn't look like one without problems.
 
+## Translating the website
+
+The website is also in [Spanish](https://oopsdex.ultradevx.dev/es/) and
+[Arabic](https://oopsdex.ultradevx.dev/ar/). Each language is one file in
+[`website/languages`](website/languages), and you only need that file. A text that isn't
+translated yet shows up in English, so a part of a language is already a help.
+
+**Fix a translation:** search for the text in the file of the language, and change it. If you
+speak Spanish or Arabic, please read a page or two: that alone helps a lot.
+
+**Add a language:**
+
+1. Make a file with the [code of the language](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes),
+   like `website/languages/fr.json`, with its name as its speakers write it. A language that is
+   written from right to left also needs `"rightToLeft": true`.
+
+   ```json
+   {
+     "name": "Français",
+     "texts": {}
+   }
+   ```
+
+2. Run `go run ./website -texts`. It puts all English texts into the file, in the order of the
+   pages, and says how many are left. Run it again when a page has new texts.
+3. Write your language into the empty texts, and look at it with `go run ./website -serve`, for
+   example on `http://localhost:8080/fr/`.
+
+Some texts have small parts that your translation needs too. You can put them where your
+language wants them:
+
+- `<1>` and `</1>` are around the words of a link: `After the download, <1>install it</1>.`
+- `{1}` becomes a number or a name: `{1} found`. If the word changes with the number, write a
+  text that fits every number, like `Found: {1}`.
+- `<code>oopsdex update</code>` is a command, so it stays the same.
+
+The build stops and names the text if such a part is missing. The errors, the security checks,
+the news and the privacy page are only in English for now.
+
 ## Setup for working on the code
 
 1. Install [Go](https://go.dev/dl/) 1.25+ and [Git](https://git-scm.com/).

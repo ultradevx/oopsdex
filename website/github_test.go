@@ -86,7 +86,7 @@ func TestPeople(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(built["index.html"])
-	for _, want := range []string{`href="https://github.com/ana"`, `src="people/ana.png"`} {
+	for _, want := range []string{`href="https://github.com/ana"`, `src="./people/ana.png"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the start page has no %s", want)
 		}

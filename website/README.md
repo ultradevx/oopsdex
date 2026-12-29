@@ -31,6 +31,11 @@ One of them checks the pages with [axe-core](https://github.com/dequelabs/axe-co
 everybody can use them: with a keyboard, with a screen reader, or without seeing well. For a new
 kind of page, add it to `PAGES` in `browser.test.js`.
 
+The pages are also in other languages, like [Spanish](https://oopsdex.ultradevx.dev/es/). Write
+every new text in English, as you would without them: the build finds the texts by itself, also
+`t("…")` in the scripts. Until somebody translates a new text, it is in English on every page. How
+to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website).
+
 | File | What is in it |
 | --- | --- |
 | `main.go` | Writes the website into `website/public`, and shows it |
@@ -38,6 +43,8 @@ kind of page, add it to `PAGES` in `browser.test.js`.
 | `lists.go` | Sorts the lists by language and framework |
 | `logos/` | The logos in these lists. A new folder in the handbook works without one |
 | `install.go` | The files and commands on the install page |
+| `languages.go` | Finds the texts of the pages, and replaces them with those of another language |
+| `languages/` | One file for each other language |
 | `near.go` | Finds the similar errors for the end of each page |
 | `news.go` | Sorts the [news](https://oopsdex.ultradevx.dev/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |

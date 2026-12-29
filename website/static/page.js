@@ -1,5 +1,6 @@
 // The box on the start page, and the copy buttons.
 import { explain, prepare } from "./search.js";
+import { around, t } from "./texts.js";
 
 const ADD = "https://github.com/ultradevx/oopsdex/issues/new/choose";
 
@@ -12,15 +13,15 @@ function node(tag, props, ...children) {
 
 // Examples of risky code have no button, so nobody copies one by accident.
 for (const box of document.querySelectorAll(".code:not(.sample)")) {
-  const button = node("button", { type: "button", className: "copy", textContent: "Copy" });
+  const button = node("button", { type: "button", className: "copy", textContent: t("Copy") });
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(box.querySelector("code").textContent);
-      button.textContent = "Copied";
+      button.textContent = t("Copied");
     } catch {
-      button.textContent = "Not allowed";
+      button.textContent = t("Not allowed");
     }
-    setTimeout(() => (button.textContent = "Copy"), 2000);
+    setTimeout(() => (button.textContent = t("Copy")), 2000);
   });
   box.append(button);
 }
@@ -51,7 +52,7 @@ if (get) {
   next.querySelector("a").href = get.href;
   next.hidden = false;
   get.href = get.dataset.file;
-  get.querySelector("span").prepend("Download for ");
+  get.querySelector("span").prepend(`${t("Download for")} `);
   get.querySelector("span").append(node("small", {}, get.dataset.label));
   get.classList.add("own");
   get.parentElement.prepend(get);
@@ -99,7 +100,7 @@ function loadSearch() {
 
 // results makes the list of what a search found.
 const HOME = new URL(".", import.meta.url);
-const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(`${entry.id}/`, HOME).href },
+const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(`${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
   node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0]))));
 
 // lookUp searches a text. It returns what to say, the entries, the only entry if it is a
@@ -110,17 +111,17 @@ async function lookUp(text, typing) {
   try {
     search = await loadSearch();
   } catch {
-    return { words: typing ? [] : ["The errors couldn't be loaded. Check your connection and try again."], entries: [] };
+    return { words: typing ? [] : [t("The errors couldn't be loaded. Check your connection and try again.")], entries: [] };
   }
   const known = search.explain(text).findings.map(({ entry }) => entry);
-  if (known.length === 1) return { words: ["Found it:"], entries: known, sure: known[0], mood: "found" };
-  if (known.length) return { words: [`Found ${known.length} errors. Start with the first one:`], entries: known, mood: "found" };
+  if (known.length === 1) return { words: [t("Found it:")], entries: known, sure: known[0], mood: "found" };
+  if (known.length) return { words: [t("Found {1} errors. Start with the first one:", known.length)], entries: known, mood: "found" };
   const similar = search.similar(text);
-  if (similar.length) return { words: [similar.length === 1 ? "This looks similar:" : "These look similar:"], entries: similar, mood: "similar" };
+  if (similar.length) return { words: [similar.length === 1 ? t("This looks similar:") : t("These look similar:")], entries: similar, mood: "similar" };
   if (typing) return { words: [], entries: [] };
   return {
-    words: ["Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please ",
-      node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."],
+    words: around(t("Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here."),
+      node("a", { href: ADD })),
     entries: [],
     mood: "unknown",
   };
@@ -175,6 +176,10 @@ if (quick) {
   quick.hidden = false;
 }
 
+// The menu of the languages closes after a click next to it.
+const languages = document.querySelector(".languages");
+if (languages) addEventListener("pointerdown", (event) => { if (!languages.contains(event.target)) languages.open = false; });
+
 // The key / jumps into the search of every page.
 addEventListener("keydown", (event) => {
   if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.("input, textarea")) return;
@@ -223,10 +228,10 @@ if (find) {
     const current = lists.querySelector(".parts [aria-current]");
     if (current) current.parentElement.scrollLeft = current.offsetLeft - current.parentElement.clientWidth / 3;
     if (!words.length) found.replaceChildren();
-    else if (sum) found.replaceChildren(`${sum} found`);
+    else if (sum) found.replaceChildren(t("{1} found", sum));
     else {
-      found.replaceChildren("Nothing found. Try one word less, ", node("a", { href: document.querySelector(".brand").href }, "paste the whole error"),
-        ", or ", node("a", { href: ADD }, "tell us about it"), ".");
+      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: document.querySelector(".brand").href })), " ",
+        ...around(t("You can also <1>tell us about it</1>."), node("a", { href: ADD })));
       showSimilar(find.value);
     }
   };
@@ -240,7 +245,7 @@ if (find) {
       if (item) item.hidden = false; // or it is in the other list
     }
     const sum = count();
-    if (sum) found.replaceChildren(sum === 1 ? "No exact match, but this looks similar:" : "No exact match, but these look similar:");
+    if (sum) found.replaceChildren(sum === 1 ? t("No exact match, but this looks similar:") : t("No exact match, but these look similar:"));
   };
 
   find.value = new URLSearchParams(location.search).get("find") ?? "";
@@ -313,24 +318,24 @@ if (form) {
     try {
       log = await readLog(file);
     } catch {
-      return say([`${note}${name} couldn't be read. You can also paste the error into the box.`]);
+      return say([note + t("{1} couldn't be read. You can also paste the error into the box.", name)]);
     }
-    if (!file.size) return say([`${note}${name} is empty, or it is a folder. Open a log file.`]);
-    if (!log.text) return say([`${note}${name} doesn't look like text. Open a log file, or paste the error into the box.`]);
+    if (!file.size) return say([note + t("{1} is empty, or it is a folder. Open a log file.", name)]);
+    if (!log.text) return say([note + t("{1} doesn't look like text. Open a log file, or paste the error into the box.", name)]);
     try {
       search = await loadSearch();
     } catch {
-      return say(["The errors couldn't be loaded. Check your connection and try again."]);
+      return say([t("The errors couldn't be loaded. Check your connection and try again.")]);
     }
-    if (log.cut) note += `Only the last ${MAX_FILE >> 20} MB of this file were read. `;
+    if (log.cut) note += `${t("Only the last {1} MB of this file were read.", MAX_FILE >> 20)} `;
     const known = search.explain(log.text).findings.map(({ entry }) => entry);
     const similar = known.length ? [] : search.similar(log.text);
-    if (known.length === 1) say([`${note}Found it in ${name}:`], known, "found");
-    else if (known.length) say([`${note}Found ${known.length} errors in ${name}. Start with the first one:`], known, "found");
-    else if (similar.length) say([`${note}Found no known error in ${name}, but ${similar.length === 1 ? "this looks" : "these look"} similar:`], similar, "similar");
+    if (known.length === 1) say([note + t("Found it in {1}:", name)], known, "found");
+    else if (known.length) say([note + t("Found {1} errors in {2}. Start with the first one:", known.length, name)], known, "found");
+    else if (similar.length) say([note + (similar.length === 1 ? t("Found no known error in {1}, but this looks similar:", name) : t("Found no known error in {1}, but these look similar:", name))], similar, "similar");
     else {
-      say([`${note}Found no known error in ${name}. If it has one and you solve it, please `,
-        node("a", { href: ADD }, "tell us how"), ", so the next person finds it here."], [], "unknown");
+      say([note, ...around(t("Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.", name),
+        node("a", { href: ADD }))], [], "unknown");
     }
     if (mine === opened) list.querySelector("a")?.focus();
   };
@@ -381,7 +386,7 @@ if (form) {
       return;
     }
     const sure = await search(false);
-    if (sure) location.href = `${sure.id}/`;
+    if (sure) location.href = new URL(`${sure.id}/`, HOME).href;
     else list.querySelector("a")?.focus();
   });
 
@@ -460,12 +465,12 @@ if (board) {
       return a;
     };
     const links = [];
-    if (page > 1) links.push(link(page - 1, "Back", { rel: "prev" }));
+    if (page > 1) links.push(link(page - 1, t("Back"), { rel: "prev" }));
     let before = 0;
     for (let n = 1; n <= last; n++) {
       if (n !== 1 && n !== last && Math.abs(n - page) > 1) continue;
       if (n - before > 1) links.push(node("span", { ariaHidden: "true" }, "…"));
-      const a = link(n, String(n), { ariaLabel: `Page ${n}` });
+      const a = link(n, String(n), { ariaLabel: t("Page {1}", n) });
       if (n === page) {
         a.setAttribute("aria-current", "page");
         a.dataset.of = last; // for a phone
@@ -473,7 +478,7 @@ if (board) {
       links.push(a);
       before = n;
     }
-    if (page < last) links.push(link(page + 1, "Next", { rel: "next" }));
+    if (page < last) links.push(link(page + 1, t("Next"), { rel: "next" }));
     return links;
   }
 
@@ -497,8 +502,10 @@ if (board) {
     const now = new Set(matching.slice(from, from + ON_PAGE));
     for (const task of tasks) task.hidden = !now.has(task);
     const filtered = keys.some((key) => chosen[key]);
-    shown.textContent = `${matching.length} ${matching.length === 1 ? board.dataset.one : board.dataset.many}${filtered ? (matching.length === 1 ? " fits" : " fit") + " these filters" : ""}` +
-      (last > 1 ? `, ${from + 1} to ${from + now.size} here` : "");
+    // data-one and data-many are like "1 open task" and "{1} open tasks", in the language of the page.
+    const number = matching.length === 1 ? board.dataset.one : board.dataset.many.replace("{1}", matching.length);
+    const fit = matching.length === 1 ? t("{1} fits these filters", number) : t("{1} fit these filters", number);
+    shown.textContent = (filtered ? fit : number) + (last > 1 ? t(", {1} to {2} here", from + 1, from + now.size) : "");
     empty.hidden = matching.length > 0;
     pages.hidden = last === 1;
     pages.replaceChildren(...pageLinks(last));
