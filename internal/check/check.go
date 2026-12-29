@@ -63,6 +63,7 @@ type LineFix struct{ Old, New string }
 type Report struct {
 	project.Code           // Files has only the code, not the Others
 	Others       int       // files that were only read to look for passwords and keys
+	Staged       int       // files in the next commit, also those that weren't read. Only from Staged
 	Findings     []Finding // in the order of the handbook
 }
 
@@ -158,20 +159,93 @@ func checkFile(root, name string, checks []handbook.Check, cache *resultCache) f
 	r := fileResult{key: key}
 	_, err = project.Lines(name, content, func(line project.Line) {
 		r.HasLines = true
-		for _, i := range use {
-			if line.Comment && !checks[i].IsSecret() || !checks[i].Finds(line.Text) {
-				continue
-			}
-			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
-			h := hit{Check: i, Line: line.Number, Text: text}
-			if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
-				h.fix = &LineFix{Old: string(line.Text), New: fixed}
-			}
-			r.Hits = append(r.Hits, h)
-		}
+		r.Hits = append(r.Hits, checkLine(line, use, checks)...)
 	})
 	r.unread = err != nil
 	return r
+}
+
+// checkLine gives what the checks in use find in a line.
+func checkLine(line project.Line, use []int, checks []handbook.Check) []hit {
+	var hits []hit
+	for _, i := range use {
+		secret := checks[i].IsSecret()
+		code := line.Code
+		if secret {
+			code = line.Text // a password in a comment is still in the file
+		}
+		if line.Comment && !secret || !checks[i].Finds(code) {
+			continue
+		}
+		h := hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))}
+		if fixed, ok := fixLine(string(line.Text), i, use, checks); ok {
+			h.fix = &LineFix{Old: string(line.Text), New: fixed}
+		}
+		hits = append(hits, h)
+	}
+	return hits
+}
+
+// Staged checks only the files in a folder that are staged for the next commit, as they are
+// staged. A file that Git ignores can only be staged by force. Then other people will get it,
+// so a password in it counts too.
+func Staged(root string, exclude project.Exclude, checks []handbook.Check) (Report, error) {
+	files, err := project.StagedFiles(root)
+	if err != nil {
+		return Report{}, err
+	}
+	report, err := run(checks, func(string) bool { return false }, func(reads func(string) bool, line func(project.Line)) (project.Code, error) {
+		return files.ReadCode(exclude, reads, line)
+	})
+	report.Staged = len(files.List)
+	return report, err
+}
+
+// run checks what read gives it. ignored are files that stay on this computer.
+func run(checks []handbook.Check, ignored func(name string) bool,
+	read func(reads func(name string) bool, line func(project.Line)) (project.Code, error)) (Report, error) {
+	places := make([][]Place, len(checks))
+	var use []int // the checks that are about the current file
+	var isCode bool
+	reads := func(name string) bool {
+		use, isCode = use[:0], false
+		for i := range checks {
+			if checks[i].Reads(name) {
+				use = append(use, i)
+				isCode = isCode || !checks[i].IsSecret()
+			}
+		}
+		return len(use) > 0
+	}
+	var report Report
+	last := ""
+	code, err := read(reads, func(line project.Line) {
+		if line.File != last {
+			last = line.File
+			if isCode {
+				report.Files++
+			} else {
+				report.Others++
+			}
+		}
+		for _, h := range checkLine(line, use, checks) {
+			if checks[h.Check].IsSecret() && ignored(line.File) {
+				continue
+			}
+			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, Fix: h.fix})
+		}
+	})
+	if err != nil {
+		return Report{}, err
+	}
+
+	report.Unread = code.Unread
+	for i := range checks {
+		if len(places[i]) > 0 {
+			report.Findings = append(report.Findings, Finding{Check: &checks[i], Places: places[i]})
+		}
+	}
+	return report, nil
 }
 
 // fixLine fixes what checks[i] finds in a line, if that is certain. use are the checks that

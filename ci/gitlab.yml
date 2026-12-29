@@ -1,0 +1,86 @@
+# Checks every merge request on GitLab for possible security problems and passwords. Put this into
+# .gitlab-ci.yml:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/ultradevx/oopsdex/main/ci/gitlab.yml
+#
+# docs/gitlab.md says what you can change. The code stays on the computer that runs the job.
+oopsdex:
+  stage: test
+  image: alpine:3
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # GitLab compares a merge request with the last report of this branch.
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - apk add --no-cache curl jq
+    - |
+      stop() { echo "Oopsdex: $1" >&2; exit 2; }
+      releases=https://github.com/ultradevx/oopsdex/releases
+      folder=${OOPSDEX_FOLDER:-.}
+      version=${OOPSDEX_VERSION:-latest}
+      fail=${OOPSDEX_FAIL:-false}
+      echo '[]' > oopsdex.json # GitLab wants a report also if something goes wrong
+
+      case $fail in true | false) ;; *) stop "OOPSDEX_FAIL can be true or false, and not \"$fail\"." ;; esac
+      case $folder in -*) folder=./$folder ;; esac # not an option of a command
+      [ -d "$folder" ] || stop "there is no folder called \"$folder\"."
+      case $(uname -m) in
+        x86_64) file=oopsdex_linux_amd64 ;;
+        aarch64) file=oopsdex_linux_arm64 ;;
+        *) stop "there is no program for \"$(uname -m)\"." ;;
+      esac
+      if [ "$version" = latest ]; then
+        address=$(curl -fsS --retry 3 -o /dev/null -w '%{redirect_url}' "$releases/latest") || stop "GitHub didn't say which version is the newest. Try it again."
+        version=${address##*/}
+      fi
+
+      work=$(mktemp -d)
+      for name in "$file" checksums.txt; do
+        curl -fsSL --retry 3 -o "$work/$name" "$releases/download/$version/$name" || stop "couldn't download $name of version $version."
+      done
+      # Never start a file that isn't exactly the one of the release.
+      want=$(awk -v file="$file" '$2 == file { print $1 }' "$work/checksums.txt")
+      got=$(sha256sum < "$work/$file" | cut -d' ' -f1)
+      if [ -z "$want" ] || [ "$got" != "$want" ]; then
+        stop "the download of $file doesn't fit checksums.txt of version $version, so it wasn't started."
+      fi
+      chmod +x "$work/$file"
+
+      code=0
+      "$work/$file" check --json "$folder" > "$work/problems.json" || code=$?
+      [ "$code" -le 1 ] || exit "$code"
+
+      # GitLab needs the name of a file from the main folder of the project. A problem keeps its
+      # fingerprint when its line moves. If the same line is there twice, the number tells them apart.
+      main=$(pwd -P)
+      here=$(cd "$folder" && pwd -P)
+      case $here in
+        "$main") prefix= ;;
+        "$main"/*) prefix=${here#"$main"/}/ ;;
+        *) stop "the folder \"$folder\" isn't in this project." ;;
+      esac
+      jq --arg prefix "$prefix" '
+        group_by([.id, .file, .text]) | map(to_entries[] | .key as $n | .value | {
+          description: ("Possible problem: \(.title). \(.risk)" | gsub("\\s+"; " ")),
+          check_name: .id,
+          fingerprint: "\(.id) \($prefix)\(.file) \($n) \(.text)",
+          severity: "major",
+          location: {path: ($prefix + .file), lines: {begin: .line}}
+        })' "$work/problems.json" > oopsdex.json
+
+      count=$(jq length "$work/problems.json")
+      echo "Oopsdex $version checked the folder $folder. Possible problems: $count"
+      if [ "$count" = 0 ]; then
+        echo "That doesn't prove the project is secure: Oopsdex only finds the patterns in its handbook."
+        exit 0
+      fi
+      jq -r --arg prefix "$prefix" '.[] | "\($prefix)\(.file):\(.line)  \(.title)" | gsub("[\r\n\u001b]+"; " ")' "$work/problems.json"
+      echo "To see the risk and the fix, run this on your computer: oopsdex check"
+      echo "If a line is fine, add a comment to it: oopsdex:ignore and the reason."
+      [ "$fail" = false ]
+  artifacts:
+    when: always
+    reports:
+      codequality: oopsdex.json

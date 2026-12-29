@@ -93,3 +93,55 @@ func TestIsTestFile(t *testing.T) {
 		}
 	}
 }
+
+// TestReadsOnlyNormalFiles uses files with names that Oopsdex reads. A project from the
+// internet can have links with these names.
+func TestReadsOnlyNormalFiles(t *testing.T) {
+	root := t.TempDir()
+	put(t, root, "big", strings.Repeat("x", 100))
+	if data, err := ReadFile(filepath.Join(root, "big"), 100); err != nil || len(data) != 100 {
+		t.Errorf("a normal file: %d bytes, %v", len(data), err)
+	}
+	if _, err := ReadFile(filepath.Join(root, "big"), 99); err == nil {
+		t.Error("a file that is too big was read")
+	}
+	if _, err := ReadFile(root, 100); err == nil {
+		t.Error("a folder was read")
+	}
+
+	put(t, root, "package.json", `{"react": "19"}`+strings.Repeat(" ", MaxFile))
+	if got, err := Frameworks(root, nil); err != nil || strings.Join(got, ", ") != "Node.js" {
+		t.Errorf("a package.json that is too big: got %v, %v", got, err)
+	}
+	put(t, root, ".git/info/exclude", "secret.txt\n"+strings.Repeat("#", MaxFile))
+	if NewIgnored(root).Has("secret.txt") {
+		t.Error("a list of Git that is too big was read")
+	}
+
+	// Git doesn't follow a link called .gitignore, so the files in it are shared.
+	put(t, root, "rules", "secret.txt\n")
+	os.Remove(filepath.Join(root, ".git", "info", "exclude"))
+	if err := os.Symlink("rules", filepath.Join(root, ".gitignore")); err != nil {
+		t.Skip(err)
+	}
+	if NewIgnored(root).Has("secret.txt") {
+		t.Error("a link called .gitignore was read")
+	}
+	if _, err := os.Stat("/dev/zero"); err != nil {
+		t.Skip("this system has no /dev/zero")
+	}
+	endless := t.TempDir()
+	for _, name := range []string{".gitignore", ".git/info/exclude", "package.json"} {
+		link := filepath.Join(endless, filepath.FromSlash(name))
+		os.MkdirAll(filepath.Dir(link), 0o755)
+		if err := os.Symlink("/dev/zero", link); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if NewIgnored(endless).Has("a.txt") {
+		t.Error("nothing is ignored")
+	}
+	if got, err := Frameworks(endless, nil); err != nil || len(got) != 0 {
+		t.Errorf("got %v, %v", got, err)
+	}
+}

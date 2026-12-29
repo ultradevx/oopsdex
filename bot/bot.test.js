@@ -1,7 +1,10 @@
 // Run in the main folder:
 //   go run ./bot > bot/handbook.json && node --test bot/bot.test.js
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
@@ -40,6 +43,27 @@ test("reads a real log", () => {
     ["errors/js/npm/eresolve", "errors/php/laravel/sqlstate-2002-connection-refused"]);
   assert.deepEqual(explain("all good\nTypeError: x is wrong\nTypeError: x is wrong", errors),
     { findings: [], unknown: ["TypeError: x is wrong"] });
+});
+
+// internal/explain/json_test.go tests the same.
+test("finds every error in a JSON log", () => {
+  const ids = (text) => explain(text, errors).findings.map((f) => f.entry.id);
+  for (const entry of errors) {
+    for (const line of entry.found) {
+      const docker = JSON.stringify({ log: `${line}\n`, stream: "stderr" });
+      const pino = JSON.stringify({ level: 50, err: { stack: `at start (a.js:1)\n${line}` }, msg: "request failed" });
+      assert.deepEqual(ids(docker), ids(line), docker);
+      assert.deepEqual(ids(pino), ids(line), pino);
+      assert.deepEqual(ids(JSON.stringify({ log: pino })), ids(line), pino);
+    }
+  }
+  assert.deepEqual(explain('{"msg":"fine"} {"a b":', errors), { findings: [], unknown: [] });
+
+  const example = errors[0].found[0];
+  assert.deepEqual(ids(JSON.stringify({ [example]: 1 })), ids(example), "in a name");
+  const deep = `{"a":${"[".repeat(100_000)}${JSON.stringify(example)}${"]".repeat(100_000)}}`;
+  assert.deepEqual(ids(deep), ids(example), "very deep");
+  assert.deepEqual(ids(JSON.stringify({ log: JSON.stringify({ msg: "a b\n".repeat(200_000) + example }) })), ids(example), "many lines");
 });
 
 // internal/explain/explain_test.go has the same lines.
@@ -163,14 +187,40 @@ test("follows Discord's rules for commands and forms", async () => {
   }
 });
 
+// Everybody can open an issue with the label, for example to advertise something. There are
+// many of them here, because both pick a task by chance.
+const strangers = Array.from({ length: 98 }, (_, i) => (
+  { number: 100 + i, title: "Add service: Cheap coins", html_url: "https://example.com/3", author_association: ["NONE", "CONTRIBUTOR"][i % 2] }));
+
 test("answers contribute even without GitHub", async (t) => {
   t.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
   assert.match((await command("contribute")).data.content, /all open beginner tasks/);
   globalThis.fetch.mock.mockImplementation(async () => Response.json([
-    { title: "A pull request", html_url: "https://example.com/1", pull_request: {} },
-    { title: "Add error: E0382", html_url: "https://example.com/2" },
+    { title: "A pull request", html_url: "https://example.com/1", author_association: "OWNER", pull_request: {} },
+    { title: "Add error: E0382", html_url: "https://example.com/2", author_association: "MEMBER" },
+    ...strangers,
   ]));
   assert.match((await command("contribute")).data.content, /E0382/);
+});
+
+test("the task of the week is one of the team", (t) => {
+  if (spawnSync("bash", ["-c", "command -v jq shuf"]).status !== 0) {
+    return t.skip("needs bash, jq and shuf");
+  }
+  const folder = mkdtempSync(join(tmpdir(), "oopsdex-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  // gh api <address> --jq <filter>, with our own issues
+  writeFileSync(join(folder, "gh"), `#!/usr/bin/env bash\nexec jq -r "$4" "${folder}/issues.json"\n`);
+  chmodSync(join(folder, "gh"), 0o755);
+  const post = (issues) => {
+    writeFileSync(join(folder, "issues.json"), JSON.stringify(issues));
+    const { stdout, stderr } = spawnSync("bash", [new URL("../scripts/discord.sh", import.meta.url).pathname, "task"],
+      { encoding: "utf8", env: { ...process.env, PATH: folder + delimiter + process.env.PATH, DRY_RUN: "1" } });
+    assert.equal(stderr, "");
+    return stdout;
+  };
+  assert.match(post([...strangers, { number: 7, title: "Add error: E0382", author_association: "OWNER" }]), /E0382.*issues\/7\)/);
+  assert.match(post(strangers), /There is no open beginner task/);
 });
 
 test("only answers Discord", async () => {

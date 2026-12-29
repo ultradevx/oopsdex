@@ -18,6 +18,7 @@ import (
 	"unicode"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/clipboard"
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -37,6 +38,7 @@ Usage:
   oopsdex                          open the start screen: paste an error, or choose from a menu
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
+  oopsdex explain --clipboard      explain the error you copied
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
@@ -45,6 +47,8 @@ Usage:
                                    like: oopsdex run -- npm run build
                                    --log also explains the errors that the command added to
                                    this log, like storage/logs/laravel.log
+  oopsdex run --watch -- <command> run it again after each change in this folder, like:
+                                   oopsdex run --watch -- npm test. Ctrl+C ends it
   oopsdex redact <file>            the log without passwords, keys, emails and public IP
                                    addresses, to share it. --output safe.log writes a file.
                                    --keep ips,emails,users leaves those in
@@ -59,6 +63,8 @@ Usage:
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
+                                   as they are staged
   oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
                                    certificate check that is off. It changes only files that
                                    Git has as they are, so you can undo it. --force changes
@@ -113,7 +119,8 @@ const (
 	exitFailure = 2
 )
 
-// logPause is how long a followed log rests before it's read again.
+// logPause is how long a followed log rests before it's read again. run --watch looks for
+// changed files as often.
 const logPause = 500 * time.Millisecond
 
 // App is the whole program. What it needs from outside is a field, so tests can
@@ -124,8 +131,9 @@ type App struct {
 	Releases   string                                   // the address that leads to the newest release
 	Advisories packages.Sources                         // who knows the security problems of packages
 	News       string                                   // the address of the news about versions
-	Wait       func() bool                              // called by explain --follow until it returns false. nil = half a second, until Ctrl+C
+	Wait       func() bool                              // called by explain --follow and run --watch until it returns false. nil = half a second, until Ctrl+C
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
+	Copied     func() (string, error)                   // the text in the clipboard, for explain --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
@@ -136,7 +144,7 @@ type App struct {
 func (a App) Run(args []string) int {
 	stdin, stdout, stderr := a.Stdin, a.Stdout, a.Stderr
 	fail := func(err error) int {
-		fmt.Fprintln(stderr, "Error:", err)
+		fmt.Fprintln(stderr, "Error:", printableError(err))
 		return exitFailure
 	}
 	if len(args) == 0 {
@@ -225,10 +233,10 @@ func (a App) Run(args []string) int {
 			if slices.Contains(args, "--follow") {
 				code, err = runFollow(args, entries, a.Wait, stdout, stderr)
 			} else {
-				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), stdin, stdout, stderr)
+				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), a.Copied, stdin, stdout, stderr)
 			}
 		case "run":
-			code, err = runRun(args, entries, stdin, stdout, stderr)
+			code, err = runRun(args, entries, a.Wait, stdin, stdout, stderr)
 		case "redact":
 			code, err = runRedact(args, checks, stdin, stdout, stderr)
 		case "doctor":
@@ -280,13 +288,10 @@ func (a App) Run(args []string) int {
 			return fail(err)
 		}
 		if len(found) == 0 {
-			fmt.Fprintln(stdout, "No known services detected in", folder)
+			fmt.Fprintln(stdout, "No known services detected in", printable(folder))
 			return exitOK
 		}
-		fmt.Fprintf(stdout, "Detected %s in %s:\n", plural(len(found), "service"), folder)
-		for _, d := range found {
-			fmt.Fprintf(stdout, "  - %-20s (%s)\n", d.Service.Name, d.Reason)
-		}
+		printDetected(stdout, folder, found)
 		fmt.Fprintln(stdout, "\nStatus:")
 		if outage.Print(stdout, outage.Check(found)) {
 			return exitProblem // lets scripts and CI notice a real outage
@@ -309,24 +314,48 @@ func (a App) Run(args []string) int {
 	return exitFailure
 }
 
-func runExplain(args []string, entries []handbook.Entry, ageHint string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
-	asJSON := false
+func printDetected(w io.Writer, folder string, found []outage.Detection) {
+	fmt.Fprintf(w, "Detected %s in %s:\n", plural(len(found), "service"), printable(folder))
+	for _, d := range found {
+		fmt.Fprintf(w, "  - %-20s (%s)\n", d.Service.Name, printable(d.Reason))
+	}
+}
+
+func runExplain(args []string, entries []handbook.Entry, ageHint string, copied func() (string, error), stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	asJSON, fromClipboard := false, false
 	var inputs []string
 	for _, a := range args {
 		switch {
 		case a == "--json":
 			asJSON = true
+		case a == "--clipboard":
+			fromClipboard = true
 		case strings.HasPrefix(a, "--") && !strings.ContainsFunc(a, unicode.IsSpace):
 			return 0, fmt.Errorf("unknown option %s", a)
 		default:
 			inputs = append(inputs, a)
 		}
 	}
-	if len(inputs) == 0 {
+	var sources []source
+	switch {
+	case fromClipboard && len(inputs) > 0:
+		return 0, errors.New("--clipboard explains the text you copied, so it takes no file and no other text")
+	case fromClipboard:
+		if copied == nil {
+			copied = clipboard.Read
+		}
+		text, err := copied()
+		if err != nil {
+			return 0, err
+		}
+		report, err := explain.Text(text, entries)
+		if err != nil {
+			return 0, err
+		}
+		sources = append(sources, source{report: report})
+	case len(inputs) == 0:
 		inputs = []string{"-"}
 	}
-
-	var sources []source
 	for _, in := range inputs {
 		s, err := explainInput(in, len(inputs) == 1, entries, stdin, stderr)
 		if err != nil {
@@ -362,6 +391,8 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 		case a == "--follow":
 		case a == "--json":
 			return 0, errors.New("--follow can't print JSON, because it has no end. Use one of the two")
+		case a == "--clipboard":
+			return 0, errors.New("--follow waits for new errors in a log, and --clipboard explains the text you copied. Use one of the two")
 		case strings.HasPrefix(a, "-") && a != "-":
 			return 0, fmt.Errorf("unknown option %s", a)
 		default:
@@ -381,21 +412,13 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	case info.IsDir():
 		return 0, isFolder(file)
 	default:
-		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", file)
+		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", printable(file))
 	}
 
 	if wait == nil {
-		stop := make(chan os.Signal, 1)
-		signal.Notify(stop, os.Interrupt)
-		defer signal.Stop(stop)
-		wait = func() bool {
-			select {
-			case <-stop:
-				return false
-			case <-time.After(logPause):
-				return true
-			}
-		}
+		var done func()
+		wait, done = untilStopped()
+		defer done()
 	}
 	code := exitNothing
 	err = explain.Follow(file, entries, wait, func(f explain.Finding) {
@@ -403,6 +426,20 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 		printFollowed(stdout, f)
 	})
 	return code, err
+}
+
+// untilStopped returns a function that waits for a moment, and returns false after Ctrl+C.
+func untilStopped() (wait func() bool, done func()) {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt)
+	return func() bool {
+		select {
+		case <-stop:
+			return false
+		case <-time.After(logPause):
+			return true
+		}
+	}, func() { signal.Stop(stop) }
 }
 
 func isFolder(name string) error {
@@ -505,8 +542,8 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 	if err != nil {
 		return 0, err
 	}
-	var online, fix, dryRun, force, noCache bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
+	var online, staged, fix, dryRun, force, noCache bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
 		"--no-cache": &noCache})
 	folder, asJSON, err := folderAndJSON("check", args)
 	if err != nil {
@@ -517,6 +554,12 @@ func runCheck(args []string, checks []handbook.Check, newsAddress string, stdout
 		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
 	case fix && asJSON:
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
+	case staged && fix:
+		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
+	case staged && online:
+		return 0, errors.New("--online looks at the versions of the whole project, and --staged only at the next commit. Use one of the two")
+	case staged:
+		return runCheckStaged(folder, exclude, checks, asJSON, stdout)
 	}
 
 	// A fix needs the lines themselves, which aren't in the cache.
