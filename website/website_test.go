@@ -147,6 +147,60 @@ func TestExampleLinks(t *testing.T) {
 	}
 }
 
+// TestSearchData checks what search engines read about the entries, on every page of one.
+func TestSearchData(t *testing.T) {
+	const start, end = `<script type="application/ld+json">`, "</script>"
+	type item struct {
+		Type     string `json:"@type"`
+		Position int
+		Name     string
+		Item     string
+	}
+	s, files := buildSite(t)
+	for name, data := range files {
+		_, rest, ok := strings.Cut(string(data), start)
+		if path.Ext(name) != ".html" || !ok {
+			continue
+		}
+		text, _, _ := strings.Cut(rest, end)
+		var got struct {
+			Context string `json:"@context"`
+			Graph   []struct {
+				item
+				Items                                         []item `json:"itemListElement"`
+				Headline, Description, URL, Image, InLanguage string
+			} `json:"@graph"`
+		}
+		if err := json.Unmarshal([]byte(text), &got); err != nil || got.Context != "https://schema.org" || len(got.Graph) != 2 {
+			t.Errorf("%s: %v in %s", name, err, text)
+			continue
+		}
+		crumbs, article := got.Graph[0].Items, got.Graph[1]
+		for i, c := range crumbs {
+			if c.Type != "ListItem" || c.Position != i+1 || c.Name == "" || !strings.HasPrefix(c.Item, testURL) {
+				t.Errorf("%s: part %d of the path is %+v", name, i+1, c)
+			}
+		}
+		page := testURL + strings.TrimSuffix(name, "index.html")
+		if last := crumbs[len(crumbs)-1]; last.Item != page || last.Name != article.Headline || article.URL != page || article.Description == "" {
+			t.Errorf("%s: the path ends with %+v, and the article is %+v", name, last, article)
+		}
+	}
+
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		if !strings.Contains(string(files[e.Path+"/index.html"]), start) {
+			t.Errorf("%s has no data for search engines", e.Path)
+		}
+	}
+	page := string(files["errors/php/laravel/missing-app-key/index.html"])
+	for _, want := range []string{`"BreadcrumbList"`, `"TechArticle"`, `"headline":"Laravel has no application key"`,
+		`"item":"https://example.com/oopsdex/errors/#php/laravel","name":"Laravel","position":3`} {
+		if !strings.Contains(strings.ReplaceAll(page, `\/`, "/"), want) {
+			t.Errorf("the page of the missing key has no %s", want)
+		}
+	}
+}
+
 // checkTags checks that every tag is closed in the right order.
 func checkTags(t *testing.T, name, html string) {
 	t.Helper()
@@ -432,10 +486,42 @@ func TestCheckPolicy(t *testing.T) {
 			t.Errorf("there is a %s before the rule, so it doesn't count for that", tag)
 		}
 	}
-	if strings.Contains(string(files["index.html"]), "Content-Security-Policy") {
-		t.Error("the rule is made for the page check/ and could break the others")
+}
+
+// TestPagePolicy checks that no page can send something to another website. The pages check/ and
+// share/ have their own rule, because they also start a program.
+func TestPagePolicy(t *testing.T) {
+	_, files := buildSite(t)
+	const start = `<meta http-equiv="Content-Security-Policy" content="`
+	for name, data := range files {
+		if path.Ext(name) != ".html" {
+			continue
+		}
+		want := pagePolicy
+		switch name {
+		case "check/index.html":
+			want = checkPolicy
+		case "share/index.html":
+			want = sharePolicy
+		}
+		page := html.UnescapeString(string(data))
+		before, _, ok := strings.Cut(page, start+want+`">`)
+		if !ok || strings.Count(page, "Content-Security-Policy") != 1 {
+			t.Errorf("%s doesn't have exactly this rule: %s", name, want)
+		}
+		for _, tag := range []string{"<script", "<link", "<img", "<body"} {
+			if strings.Contains(before, tag) {
+				t.Errorf("%s has a %s before the rule, so it doesn't count for that", name, tag)
+			}
+		}
+		// The rule blocks these, so they would do nothing.
+		for _, m := range blocked.FindAllString(string(data), -1) {
+			t.Errorf("%s has %q, which its rule blocks. Put it into style.css or page.js", name, m)
+		}
 	}
 }
+
+var blocked = regexp.MustCompile(`<script(?:>| type="module">)|<style|<[^>]* (?:style|on[a-z]+)="`)
 
 // TestCheckPage checks that the page knows every security check, and that the example works.
 func TestCheckPage(t *testing.T) {

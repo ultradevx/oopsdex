@@ -95,6 +95,12 @@ test("leaves comments and ignored code alone", () => {
   assert.equal(check(code, "php", checks).length, 1);
   assert.equal(check(`// ${code}`, "php", checks).length, 0);
   assert.equal(check(`// oopsdex:ignore only admins\n${code}`, "php", checks).length, 0);
+  assert.equal(check(`${code} // oopsdex:ignore only admins`, "php", checks).length, 0);
+  assert.equal(check(`$a = 1; // oopsdex:ignore only this line\n${code}`, "php", checks).length, 1);
+  assert.equal(check(`/* all fields */ ${code}`, "php", checks).length, 1);
+  assert.equal(check(`/* all fields */ // ${code}`, "php", checks).length, 0);
+  assert.equal(check("#eval(text)", "python", checks).length, 0);
+  assert.equal(check("eval(text)", "python", checks).length, 1);
   assert.equal(check(code, "go", checks).length, 0);
 });
 
@@ -188,7 +194,7 @@ test("only answers Discord", async () => {
 });
 
 test("stays fast with hostile text", () => {
-  const texts = ["SELECT  FROM ", "\"SELECT x FROM ", "`UPDATE  SET ", "${", "exec('", "eval( ", "npm error ", " ".repeat(20), "format!(\"SELECT FROM ", "((((", "fmt.Sprintf("]
+  const texts = ["SELECT  FROM ", "\"SELECT x FROM ", "`UPDATE  SET ", "${", "exec('", "eval( ", "npm error ", " ".repeat(20), "format!(\"SELECT FROM ", "((((", "fmt.Sprintf(", "\" . a . \"DELETE FROM \"", "/**/"]
     .map((piece) => piece.repeat(4000).slice(0, 4000));
   for (const text of texts) {
     for (const lang of ["php", "js", "python", "go", "rust"]) {

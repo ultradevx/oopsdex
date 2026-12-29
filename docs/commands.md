@@ -159,9 +159,11 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
 ```
 
 - **It hides** passwords, keys and tokens (by their name, like `password=`, or by their shape,
-  like `sk_live_...` or `AKIA...`), private keys, email addresses, public IP addresses and
-  user names in paths. A secret that it found is also hidden where it comes again without a
-  name.
+  like `sk_live_...` or `AKIA...`), every cookie, the login in `Authorization:`, passwords in
+  commands like `curl -u ana:...` or `--password ...`, private keys, email addresses, public
+  IP addresses and user names in paths. A secret that it found is also hidden where it comes
+  again without a name. Short and common words like `root` are not: nobody could read the log
+  then.
 - **The same address gets the same name,** like `[email-1]`, so you still see that the same
   visitor came back.
 - **It keeps what helps to find the error:** private and local addresses like `127.0.0.1` or
@@ -175,7 +177,8 @@ open '/home/ana/shop/.env'                         →  open '/home/[user]/shop/
   ```
 
   Passwords, keys and tokens are always hidden.
-- **It never changes the log itself**, and it sends nothing anywhere. At the end, it says
+- **It never changes the log itself**, and it sends nothing anywhere. If something goes wrong,
+  the file of `--output` stays as it was. Only you can read the new file. At the end, it says
   what it hid. Read the result before you share it: Oopsdex can miss secrets that it doesn't
   know.
 - Without `--output`, it prints the result, also for what you pipe in:

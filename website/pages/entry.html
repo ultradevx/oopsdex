@@ -1,4 +1,5 @@
-{{define "main"}}{{with .Entry}}
+{{define "main"}}<script type="application/ld+json">{{.SearchData}}</script>
+{{with .Entry}}
 <section class="top"><div class="wide">
 <p class="labels">{{range $i, $folder := .Folders}}{{if $i}} / {{end}}<a href="{{$.Root}}{{.Link}}">{{.Name}}</a>{{end}}</p>
 <h1>{{.Title}}</h1>

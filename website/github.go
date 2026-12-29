@@ -335,14 +335,31 @@ func (s *site) addOnline() (err error) {
 		return err
 	}
 	s.addAuthors(added, made)
+	s.addTimes(added)
 	if s.Tasks, err = g.tasks(); err != nil {
 		return err
 	}
 	return s.addNews()
 }
 
-// addedBy returns the commit that added each file of the handbook.
-func addedBy() (map[string]string, error) {
+// commit is what we need to know about the commit that added a file.
+type commit struct {
+	ID   string
+	Time time.Time // when it was merged
+}
+
+// addTimes says when each entry was added.
+func (s *site) addTimes(added map[string]commit) {
+	for _, list := range [][]entry{s.Errors, s.Checks} {
+		for i := range list {
+			list[i].Added = added["handbook/"+list[i].Path+".md"].Time
+		}
+	}
+}
+
+// addedBy returns the commit that added each file of the handbook. A file that only got another
+// name isn't new, so it has none.
+func addedBy() (map[string]commit, error) {
 	git := func(args ...string) (string, error) {
 		out, err := exec.Command("git", args...).Output()
 		if err != nil {
@@ -354,31 +371,36 @@ func addedBy() (map[string]string, error) {
 	if short, err := git("rev-parse", "--is-shallow-repository"); err != nil || short == "true" {
 		return nil, errors.Join(err, errors.New("to know who added an entry, the website needs all commits: git fetch --unshallow"))
 	}
-	log, err := git("log", "--diff-filter=A", "--format=commit %H", "--name-only", "--", "handbook")
+	log, err := git("log", "--diff-filter=A", "--format=commit %H %cI", "--name-only", "--", "handbook")
 	if err != nil {
 		return nil, err
 	}
-	added := map[string]string{}
-	commit := ""
+	added := map[string]commit{}
+	var last commit
 	for _, line := range strings.Split(log, "\n") {
-		if id, ok := strings.CutPrefix(line, "commit "); ok {
-			commit = id
+		if text, ok := strings.CutPrefix(line, "commit "); ok {
+			id, at, _ := strings.Cut(text, " ")
+			day, err := time.Parse(time.RFC3339, at)
+			if err != nil {
+				return nil, err
+			}
+			last = commit{id, day}
 		} else if line != "" {
-			added[line] = commit // the oldest one is the last
+			added[line] = last // the oldest one is the last
 		}
 	}
 	return added, nil
 }
 
 // addAuthors shows on each page who added it.
-func (s *site) addAuthors(added, made map[string]string) {
+func (s *site) addAuthors(added map[string]commit, made map[string]string) {
 	people := map[string]*person{}
 	for i := range s.People {
 		people[s.People[i].Name] = &s.People[i]
 	}
 	for _, list := range [][]entry{s.Errors, s.Checks} {
 		for i := range list {
-			list[i].Author = people[made[added["handbook/"+list[i].Path+".md"]]]
+			list[i].Author = people[made[added["handbook/"+list[i].Path+".md"].ID]]
 		}
 	}
 }

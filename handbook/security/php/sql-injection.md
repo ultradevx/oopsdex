@@ -6,8 +6,11 @@ match:
   - 'DB::(raw|select|selectOne|statement|unprepared|insert|update|delete)\(\s*[''"][^''"]*[''"]\s*\.\s*\$'
   - '(where|orWhere|select|orderBy|having|groupBy)Raw\(\s*"[^"]*\$'
   - '(where|orWhere|select|orderBy|having|groupBy)Raw\(\s*[''"][^''"]*[''"]\s*\.\s*\$'
-  - '"\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*\$\w'
-  - '["'']\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*["'']\s*\.\s*\$'
+  - '"\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^"\\]|\\.|"\s*\.(?:(?:[^"''(),]|\((?:[^"''()]|"[^"]*"|''[^'']*'')*\))*\.)?\s*")*\$\w'
+  - '"\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^"\\]|\\.|"\s*\.(?:(?:[^"''(),]|\((?:[^"''()]|"[^"]*"|''[^'']*'')*\))*\.)?\s*")*"\s*\.\s*(?:(?:trim|strip_tags|htmlspecialchars|urldecode|strtolower)\()*\$'
+  - '''\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s(?:[^''\\]|\\.|''\s*\.(?:(?:[^"''(),]|\((?:[^"''()]|"[^"]*"|''[^'']*'')*\))*\.)?\s*'')*''\s*\.\s*(?:(?:trim|strip_tags|htmlspecialchars|urldecode|strtolower)\()*\$'
+  - 'sprintf\(\s*"\s*(SELECT\s.*\sFROM|INSERT INTO|UPDATE\s.*\sSET|DELETE FROM)\s.*%s.*\$\w'
+except: '(?:=|\$wpdb->\w+\()\s*"\s*(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\s(?:(?:[^"$\\]|\\.)*(?:\$wpdb->\w|"\s*\.\s*\$wpdb->\w+\s*\.\s*"))+(?:[^"$\\]|\\.)*"\s*[,;)]'
 unsafe:
   - '$users = DB::select("select * from users where name = ''$name''");'
   - '$users = DB::select(''select * from users where id = '' . $id);'
@@ -15,11 +18,22 @@ unsafe:
   - '$query->orderByRaw(''created_at '' . $direction);'
   - '$sql = "SELECT * FROM users WHERE name = ''$name''";'
   - '$sql = ''DELETE FROM users WHERE id = '' . $_GET[''id''];'
+  - '$sql = "SELECT * FROM users WHERE id = " . $id;'
+  - '$sql = "SELECT * FROM users WHERE name = ''" . trim($_POST["name"]) . "''";'
+  - '$sql = "SELECT * FROM " . TABLE_USERS . " WHERE id = $id";'
+  - '$sql = ''SELECT * FROM '' . table(''users'') . '' WHERE id = '' . $id;'
+  - '$sql = sprintf("SELECT * FROM users WHERE name = ''%s''", $name);'
+  - '$wpdb->get_row("SELECT * FROM {$wpdb->posts} WHERE ID = $id");'
 safe:
   - '$users = DB::select(''select * from users where name = ?'', [$name]);'
   - '$query->whereRaw(''price > ?'', [$price])->get();'
   - '$query->where(''name'', $name)->get();'
   - '$statement = $pdo->prepare(''SELECT * FROM users WHERE name = ?'');'
+  - '$pdo->prepare("SELECT * FROM users WHERE name = ?")->execute([$name]);'
+  - '$users = DB::select("SELECT * FROM users WHERE name = ?", [$name]);'
+  - '$users = DB::select(''SELECT * FROM users WHERE name LIKE ?'', [''%'' . $name . ''%'']);'
+  - '$post = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->posts} WHERE ID = %d", $id));'
+  - '$wpdb->query($wpdb->prepare("DELETE FROM " . $wpdb->prefix . "logs WHERE id = %d", $id));'
 links:
   - https://laravel.com/docs/queries
   - https://www.php.net/manual/en/pdo.prepared-statements.php
