@@ -614,7 +614,7 @@ test("explains a failed run in one comment", async (t) => {
 
   const [[method, path, body], ...others] = await run({ jobs: 9 });
   assert.deepEqual([method, path, others], ["POST", "/repos/shop/app/issues/2/comments", []]);
-  assert.ok(body.startsWith(mark) && body.includes("https://oopsdex.ultradevx.dev/errors/js/npm/eresolve/"), body);
+  assert.ok(body.startsWith(mark) && body.includes("[This error on the Oopsdex website](https://oopsdex.ultradevx.dev/errors/js/npm/eresolve/)"), body);
   assert.ok(body.includes("[`test 5`](https://github.com/shop/app/job/5), step `Run npm ci @team`") && !body.includes("test 6"), body);
   assert.equal(body.match(/^### /gm).length, 1, "only the error of the failed step, and once");
   for (const secret of ["ghs_", "token=", "ana", "2002", "error code"]) assert.ok(!body.includes(secret), `${secret} is from the log`);
