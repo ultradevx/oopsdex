@@ -34,16 +34,21 @@ In PowerShell, compare the text yourself: `Get-FileHash oopsdex_windows_amd64.ex
 
 ## Build the same file yourself
 
-You don't have to trust GitHub either. The programs of a release are the same on every
-computer, byte by byte. With [Go](https://go.dev/dl/) and Bash, build the version you have:
+You don't have to trust GitHub either. The files of a release are the same on every computer,
+byte by byte. On Linux or macOS, with [Go](https://go.dev/dl/), [Node.js](https://nodejs.org) 24 or
+newer, `jq` and `unzip`, this builds a version again and compares every file with the published one:
 
 ```sh
-git clone --branch v0.24.0 https://github.com/ultradevx/oopsdex
+git clone https://github.com/ultradevx/oopsdex
 cd oopsdex
-scripts/build-release.sh v0.24.0
-cat dist/checksums.txt
+scripts/rebuild.sh v0.24.0
 ```
 
-The six checksums must also be in `checksums.txt` of the release. The script uses the version of
-Go that is in `go.mod`, because another one makes other files. `oopsdex.mcpb` and
-`oopsdex.vsix` keep the time when they were packed, so those two always differ.
+It says for each file whether it is the same. After each release,
+[a workflow](https://github.com/ultradevx/oopsdex/actions/workflows/rebuild.yml) does this on a
+computer with Linux and one with macOS, and fails if a file differs.
+
+If you only want the programs, Go and Bash are enough: run `scripts/build-release.sh v0.24.0` in the
+code of that version (`git switch --detach v0.24.0`), and compare `dist/checksums.txt` with the one
+of the release. The scripts use the version of Go that is in `go.mod`, because another one makes
+other files.

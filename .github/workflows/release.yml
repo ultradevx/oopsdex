@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
   attestations: write # to write down where the files were built
-  actions: write # to start npm.yml
+  actions: write # to start npm.yml and rebuild.yml
   id-token: write # for the MCP Registry and the Visual Studio Marketplace, which check that the release comes from this repo
   pull-requests: write # for the new version in Scoop
 
@@ -44,16 +44,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Update CHANGELOG with version and date
-        run: |
-          ./scripts/update-changelog.sh "$VERSION"
       - name: Build the VS Code extension
-        working-directory: editors/vscode
-        run: |
-          npm ci
-          npm version "${VERSION#v}" --no-git-tag-version
-          npx vsce package --no-dependencies --out ../../dist/oopsdex.vsix
-          (cd ../../dist && sha256sum oopsdex.vsix >> checksums.txt)
+        run: ./scripts/build-vsix.sh "$VERSION"
       # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
       # nobody can change that together with a file. docs/check-a-download.md says how to check it.
       # Before publishing, so a release without it never comes out.
@@ -97,6 +89,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run npm.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION"
+      # It runs for some minutes, and says on its page if a file is another one.
+      - name: Start building the release again on other computers
+        id: rebuild
+        continue-on-error: true # the release is out, even if this fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run rebuild.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION"
       - name: Announce it on Discord
         id: discord
         continue-on-error: true # the release is out, even if Discord is down

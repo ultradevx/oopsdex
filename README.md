@@ -51,7 +51,8 @@ that is in your `PATH`. On macOS and Linux, also run `chmod +x oopsdex`. The
 files aren't signed yet, so Windows or macOS may warn you the first time. ARM
 versions and checksums are on the
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest).
-[Check a download](docs/check-a-download.md) shows how to see that a file really comes from here.
+[Check a download](docs/check-a-download.md) shows how to see that a file really comes from here,
+and how to build exactly the same file from the code.
 
 **Or install it with [Scoop](https://scoop.sh)** on Windows:
 
