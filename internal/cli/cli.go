@@ -90,10 +90,10 @@ Usage:
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
   oopsdex update                   is there a newer version? (needs internet)
-  oopsdex hook <shell>             remember what the last failed command printed, for oopsdex
-                                   explain, in bash, zsh or fish. The README says how
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
                                    fish or powershell. The README says how
+  oopsdex hook <shell>             remember what the last failed command printed, for oopsdex
+                                   explain, in bash, zsh or fish. The README says how
 
 Packages with known security problems (needs internet):
   oopsdex packages [folder]        ask OSV.dev about the packages your project installs,
