@@ -71,8 +71,10 @@ What is new, and the download for Windows, macOS and Linux: $url/releases/tag/$1
 # task picks one beginner task that nobody works on yet.
 task() {
   local issue
+  # Everybody can open an issue, so only the ones of the team count.
   issue=$(gh api "repos/$repo/issues?labels=good%20first%20issue&state=open&assignee=none&per_page=100" \
-    --jq '.[] | select(.pull_request | not) | "\(.number) \(.title)"' | shuf -n 1)
+    --jq '.[] | select(.pull_request | not) | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+      | "\(.number) \(.title)"' | shuf -n 1)
   if [ -z "$issue" ]; then
     echo "::notice::There is no open beginner task."
     return

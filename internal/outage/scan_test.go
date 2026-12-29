@@ -3,7 +3,10 @@ package outage
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // writeFiles creates a fake project: map of relative path -> file content.
@@ -75,6 +78,23 @@ func TestScanIgnoresRealEnvFiles(t *testing.T) {
 func TestScanEmptyFolder(t *testing.T) {
 	if got := detectedIDs(t, t.TempDir()); len(got) != 0 {
 		t.Errorf("expected nothing, got %v", got)
+	}
+}
+
+// A project from the internet can have a package.json that never ends.
+func TestScanReadsOnlyNormalFiles(t *testing.T) {
+	root := writeFiles(t, map[string]string{
+		"go.mod":  "// " + strings.Repeat("x", project.MaxFile) + " stripe",
+		"outside": "stripe",
+	})
+	if err := os.Symlink("outside", filepath.Join(root, "requirements.txt")); err != nil {
+		t.Skip(err)
+	}
+	if _, err := os.Stat("/dev/zero"); err == nil {
+		os.Symlink("/dev/zero", filepath.Join(root, "package.json"))
+	}
+	if got := detectedIDs(t, root); got["stripe"] {
+		t.Error("a link or a file that is too big was read")
 	}
 }
 

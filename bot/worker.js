@@ -111,6 +111,9 @@ function textOf(message) {
 // answer in time, it returns nothing, and Oopsie shows the link to all tasks.
 let known = { tasks: [], until: 0 };
 
+// Everybody can open an issue, so only the ones of the team count.
+const TEAM = ["OWNER", "MEMBER", "COLLABORATOR"];
+
 async function beginnerTask() {
   if (Date.now() > known.until) {
     try {
@@ -119,7 +122,7 @@ async function beginnerTask() {
         { headers: { "User-Agent": "oopsdex-discord-bot", Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(1500) },
       );
       if (response.ok) {
-        const tasks = (await response.json()).filter((issue) => !issue.pull_request);
+        const tasks = (await response.json()).filter((issue) => !issue.pull_request && TEAM.includes(issue.author_association));
         known = { tasks, until: Date.now() + 10 * 60 * 1000 };
       }
     } catch {

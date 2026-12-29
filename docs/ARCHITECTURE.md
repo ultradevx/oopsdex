@@ -32,6 +32,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/watch/` | Finds the outside addresses in code and settings |
 | `internal/packages/` | Finds the packages of a project that have known security problems |
@@ -123,12 +124,29 @@ projects, because false alarms make people stop reading.
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
 
+Code in a comment doesn't run, so it isn't reported. `comments.go` in `internal/project` finds the
+comments that go over several lines, like `/* */`, and puts spaces in their place. It knows only as
+much about each language as it needs for that. When it isn't sure, the text stays code: a wrong
+result is annoying, but a hidden problem is worse. Passwords and keys count in comments too.
+
 `check --fix` is in `fix.go` in `internal/check`. A check may have a `fix` in the handbook, only
 for a change that is right in every project. The report has it for each line it fits. `Fixes`
 reads each file again and changes only those lines, and only if they are still the same. It
 leaves out a whole file if one of its lines can't be fixed, and files outside the project or
 behind a link. The file is then written to a new file first, and renamed. Without `--force`,
-`internal/cli` only lets it change files that `git status` says are committed.
+`internal/cli` only lets it change files that `git status` says are committed. The settings in a
+project's `.git` folder can start programs, so `git.go` in `internal/project` never lets Git use
+them.
+
+`check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
+and then one `git cat-file --batch` for their content, because starting Git for each file takes
+long. The settings of a project can name programs that Git starts, so it only uses commands that
+don't start any, and a test checks that.
+
+`check --staged` is in `internal/project/staged.go`. It asks Git once for the list of staged files,
+and then one `git cat-file --batch` for their content, because starting Git for each file takes
+long. The settings of a project can name programs that Git starts, so it only uses commands that
+don't start any, and a test checks that.
 
 `--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
 through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
@@ -157,6 +175,9 @@ It runs in other people's projects, on code that strangers send. So three rules 
   GitHub.
 
 `.github/workflows/action.yml` tries it on Linux, macOS and Windows, on Intel and ARM.
+
+`ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
+include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
 
 ## How `oopsdex mcp` works
 
@@ -343,7 +364,7 @@ The same package has what people see when they only type `oopsdex`:
   layout. `NO_COLOR` turns off only the colors.
 - `keys.go` reads the keyboard only when a screen asks for a key. Otherwise a closed screen
   would take the first key of the next one.
-- `clipboard_windows.go` reads the clipboard for Ctrl+V in the older console window of
+- `clipboard_windows.go` asks `internal/clipboard` for Ctrl+V in the older console window of
   Windows. All other terminals paste by themselves.
 
 ### The requests to an app

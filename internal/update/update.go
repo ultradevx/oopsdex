@@ -87,7 +87,9 @@ func (p Program) Command(newest string) string {
 		// It works in PowerShell and in the old command prompt.
 		return fmt.Sprintf(`curl.exe -fL -o "%s" %s/download/%s.exe`, p.Path, Releases, file)
 	}
-	return fmt.Sprintf("curl -fL -o /tmp/oopsdex %s/download/%s && sudo install /tmp/oopsdex %s", Releases, file, quote(p.Path))
+	// A new file each time. With a fixed name in /tmp, another user of the computer could put
+	// their own program there before sudo installs it.
+	return fmt.Sprintf(`tmp=$(mktemp) && curl -fL -o "$tmp" %s/download/%s && sudo install "$tmp" %s && rm "$tmp"`, Releases, file, Quote(p.Path))
 }
 
 // scoop finds the folder where Scoop on Windows keeps each version. "current" is a link to the
@@ -96,8 +98,8 @@ var scoop = regexp.MustCompile(`(?i)/apps/oopsdex/(current|\d[^/]*)/oopsdex\.exe
 
 var plain = regexp.MustCompile(`^[A-Za-z0-9/._-]+$`)
 
-// quote writes a path so that a shell reads it as one word.
-func quote(path string) string {
+// Quote writes a path so that a shell reads it as one word.
+func Quote(path string) string {
 	if plain.MatchString(path) {
 		return path
 	}
