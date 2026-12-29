@@ -28,6 +28,7 @@ type Program struct {
 	Package   string    // the kind of package that installed it on Linux: deb, rpm or empty
 	System    string    // like windows
 	Processor string    // like amd64
+	AUR       bool      // whether the package oopsdex-bin of Arch Linux installed it
 }
 
 // This returns the running copy. release is the version of a release build, or empty.
@@ -49,6 +50,9 @@ func This(release string) Program {
 	}
 	p.Path = path
 	if path == "/usr/bin/oopsdex" {
+		// pacman has a folder for each package, like oopsdex-bin-0.24.0-1.
+		found, _ := filepath.Glob("/var/lib/pacman/local/oopsdex-bin-*")
+		p.AUR = len(found) > 0
 		kind, _ := os.ReadFile("/usr/share/oopsdex/package") // see scripts/build-packages.sh
 		p.Package = strings.TrimSpace(string(kind))
 	}
@@ -73,11 +77,17 @@ func (p Program) Old(now time.Time) (days int, old bool) {
 // Command returns what the user can run to replace this copy with the newest version.
 // It updates the file where it is, so nobody gets a second copy.
 func (p Program) Command(newest string) string {
+	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	if strings.HasPrefix(folders, "/nix/store/") { // Nix builds it from the code
+		return "nix profile upgrade oopsdex"
+	}
 	if !p.Release {
 		// Not @latest, because Go needs some time to notice a new release.
 		return "go install github.com/ultradevx/oopsdex@" + newest
 	}
-	folders := strings.ReplaceAll(p.Path, `\`, "/")
+	if p.AUR {
+		return "yay -S oopsdex-bin"
+	}
 	switch {
 	case strings.Contains(folders, "/_npx/"): // where npx keeps what it started once
 		return "npx oopsdex@latest"

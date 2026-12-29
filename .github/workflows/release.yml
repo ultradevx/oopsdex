@@ -87,6 +87,19 @@ jobs:
           # The first time, the namespace ultradevx doesn't exist yet. Later this says that it does.
           npx ovsx create-namespace ultradevx || true
           npx ovsx publish ../../dist/oopsdex.vsix
+      # The AUR is where people on Arch Linux look for programs. The first time, somebody has to
+      # make an account there and add its public SSH key. The private one is the secret.
+      - name: Give the AUR of Arch Linux the new version
+        id: aur
+        continue-on-error: true # the release is out, even if the AUR is down
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "There is no secret AUR_SSH_KEY, so the AUR doesn't get the new version."
+            exit 0
+          fi
+          ./scripts/aur.sh "$VERSION" --push
       - name: Publish the Docker image
         id: image
         continue-on-error: true # the release is out, even if this fails

@@ -30,10 +30,10 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](docker/exec-not-found.md) | docker/exec-not-found | The container can't find the program it should start |
 | ✓ [Evidence](docker/port-already-allocated.md) | docker/port-already-allocated | Another container or program already uses this port |
 | Not tested yet | docker/pull-rate-limit | Docker Hub's download limit is reached |
-| Not tested yet | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
-| Not tested yet | dotnet/no-definition | This C# type doesn't have a method or value with this name |
-| Not tested yet | dotnet/null-reference | .NET code uses an object that is null |
-| Not tested yet | dotnet/type-not-found | C# doesn't know this type or namespace |
+| ✓ [Evidence](dotnet/maui/workload-missing.md) | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
+| ✓ [Evidence](dotnet/no-definition.md) | dotnet/no-definition | This C# type doesn't have a method or value with this name |
+| ✓ [Evidence](dotnet/null-reference.md) | dotnet/null-reference | .NET code uses an object that is null |
+| ✓ [Evidence](dotnet/type-not-found.md) | dotnet/type-not-found | C# doesn't know this type or namespace |
 | Not tested yet | git/could-not-resolve-host | Git can't find the server's address |
 | ✓ [Evidence](git/divergent-branches.md) | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
 | Not tested yet | git/local-changes-overwritten | Git stopped, because it would overwrite your uncommitted changes |
@@ -64,12 +64,12 @@ docs. This file is written by `labs/index.sh`.
 | Not tested yet | http/502-bad-gateway | The server in front gets no answer from your app (502) |
 | Not tested yet | http/503-service-unavailable | The server cannot answer right now (503) |
 | Not tested yet | http/504-gateway-timeout | The server in front waited too long for your app (504) |
-| Not tested yet | java/cannot-find-symbol | Java doesn't know a name in your code |
-| Not tested yet | java/class-file-version | The program needs a newer Java |
-| Not tested yet | java/class-not-found | Java can't find a class while the program runs |
-| Not tested yet | java/null-pointer | Java code uses an object that is null |
-| Not tested yet | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
-| Not tested yet | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
+| ✓ [Evidence](java/cannot-find-symbol.md) | java/cannot-find-symbol | Java doesn't know a name in your code |
+| ✓ [Evidence](java/class-file-version.md) | java/class-file-version | The program needs a newer Java |
+| ✓ [Evidence](java/class-not-found.md) | java/class-not-found | Java can't find a class while the program runs |
+| ✓ [Evidence](java/null-pointer.md) | java/null-pointer | Java code uses an object that is null |
+| ✓ [Evidence](java/spring/bean-cycle.md) | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
+| ✓ [Evidence](java/spring/port-already-in-use.md) | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
 | Not tested yet | js/angular/inject-context | Angular inject() is called outside an injection context |
 | Not tested yet | js/angular/not-a-known-property | Angular doesn't know this property |
 | Not tested yet | js/assignment-to-constant | JavaScript cannot reassign a const variable |
@@ -314,9 +314,9 @@ docs. This file is written by `labs/index.sh`.
 
 | | Check | Problem |
 | --- | --- | --- |
-| Not tested yet | csharp/sql-injection | A C# variable is put directly into an SQL query |
-| Not tested yet | csharp/tls-check-off | C# doesn't check who it is talking to |
-| Not tested yet | csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
+| ✓ [Evidence](security/csharp/sql-injection.md) | csharp/sql-injection | A C# variable is put directly into an SQL query |
+| ✓ [Evidence](security/csharp/tls-check-off.md) | csharp/tls-check-off | C# doesn't check who it is talking to |
+| ✓ [Evidence](security/csharp/unescaped-output.md) | csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
 | Not tested yet | dart/flutter/token-not-encrypted | The Flutter app saves a login token without encryption |
 | Not tested yet | dart/sql-injection | A Dart variable is put directly into an SQL query |
 | Not tested yet | dart/tls-check-off | Dart doesn't check who it is talking to |
@@ -327,9 +327,9 @@ docs. This file is written by `labs/index.sh`.
 | ✓ [Evidence](security/go/sql-injection.md) | go/sql-injection | A Go variable is put directly into an SQL query |
 | ✓ [Evidence](security/go/tls-check-off.md) | go/tls-check-off | Go doesn't check who it is talking to |
 | ✓ [Evidence](security/go/unescaped-output.md) | go/unescaped-output | Go prints a variable as HTML without escaping it (XSS) |
-| Not tested yet | java/shell-command | A Java variable is put into a system command |
-| Not tested yet | java/sql-injection | A Java variable is put directly into an SQL query |
-| Not tested yet | java/unsafe-deserialization | Java turns data from a visitor into objects |
+| ✓ [Evidence](security/java/shell-command.md) | java/shell-command | A Java variable is put into a system command |
+| ✓ [Evidence](security/java/sql-injection.md) | java/sql-injection | A Java variable is put directly into an SQL query |
+| ✓ [Evidence](security/java/unsafe-deserialization.md) | java/unsafe-deserialization | Java turns data from a visitor into objects |
 | Not tested yet | js/angular/unescaped-html | An Angular app switches the protection against foreign HTML off (XSS) |
 | ✓ [Evidence](security/js/node/address-from-request.md) | js/node/address-from-request | A visitor may choose which address Node.js opens (SSRF) |
 | Not tested yet | js/node/cookie-readable-by-scripts | Scripts in the browser can read this cookie |

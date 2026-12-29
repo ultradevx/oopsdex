@@ -1,0 +1,48 @@
+name: Nix
+
+# Tries flake.nix, which people use with "nix run github:ultradevx/oopsdex". It fails if go.mod has
+# other packages and "vendorHash" is still the old one. The message then has the new one.
+on:
+  pull_request:
+    paths: [flake.nix, flake.lock, go.mod, go.sum, main.go, .github/workflows/nix.yml]
+  schedule:
+    - cron: "41 5 * * 1" # every Monday, with the newest nixpkgs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Use the newest nixpkgs
+        if: github.event_name != 'pull_request'
+        run: nix flake update
+      - run: nix flake check --print-build-logs
+      - name: Run it without installing it
+        run: |
+          nix run . -- version
+          nix run . -- explain "SQLSTATE[HY000] [2002] Connection refused"
+      - name: Install it
+        run: |
+          nix profile install .
+          oopsdex version
+          cd ~/.nix-profile/share
+          ls bash-completion/completions/oopsdex.bash zsh/site-functions/_oopsdex fish/vendor_completions.d/oopsdex.fish
+      - name: The update command knows Nix
+        run: |
+          oopsdex update | tee update.txt || true
+          grep "nix profile upgrade oopsdex" update.txt

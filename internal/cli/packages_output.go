@@ -19,10 +19,13 @@ const (
 )
 
 // printPackageList says what was found in the project, and what is sent.
-func printPackageList(w io.Writer, l packages.List) {
+// offline is the file with the known problems, or empty if it asks for them.
+func printPackageList(w io.Writer, l packages.List, offline string) {
 	fmt.Fprintf(w, "Found %s of packages: %s\n", plural(len(l.Files), "list"), someFiles(l.Files))
 	fmt.Fprintln(w, "Lists in folders for tests are left out.")
-	if n := len(l.Packages); n > 0 {
+	if n := len(l.Packages); n > 0 && offline != "" {
+		fmt.Fprintf(w, "Looking for %s in %s. Nothing is sent.\n", plural(n, "package"), printable(offline))
+	} else if n > 0 {
 		who, gets := "OSV.dev", "It gets"
 		if slices.ContainsFunc(l.Packages, func(p packages.Package) bool { return p.Ecosystem == "Packagist" }) {
 			who, gets = "OSV.dev and Packagist", "They get"

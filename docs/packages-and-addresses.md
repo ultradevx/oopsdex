@@ -44,6 +44,18 @@ One command for all of these, also if your project has several:
 there days earlier. Your code, your file names and the name of your project stay on your
 computer.
 
+**Without internet,** or if nothing may be sent, use a file with all known problems. Download it
+on any computer:
+
+```sh
+oopsdex packages --download-db problems.zip      # about 300 MB
+oopsdex packages --offline-db problems.zip       # in the project, as often as you like
+```
+
+The result is the same as with the internet. `--download-db problems.zip .` only downloads what the
+project in this folder needs, which is much less without JavaScript. The same command updates the
+file. New problems are found every day, so Oopsdex warns you when the file is older than a week.
+
 **Names of private packages aren't sent** if the list says that they come from another place,
 like a private registry, or if your settings say it: `.npmrc`, `.yarnrc.yml`,
 `pnpm-workspace.yaml`, `--index-url` in requirements files, and `GOPRIVATE`. With

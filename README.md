@@ -82,6 +82,14 @@ sudo apt install ./oopsdex_*.deb
 sudo dnf install ./oopsdex-*.rpm
 ```
 
+**Or use it with [Nix](https://nixos.org)** on Linux, or on a Mac with an Apple chip. It builds the
+newest code:
+
+```sh
+nix run github:ultradevx/oopsdex -- check    # once, without installing it
+nix profile install github:ultradevx/oopsdex
+```
+
 **Or install it with [Go](https://go.dev/dl/)** 1.25 or newer:
 
 ```sh
@@ -118,13 +126,14 @@ oopsdex doctor                               # everything at once, one line for 
 | --- | --- |
 | <a id="how-oopsdex-helps"></a>**[Explain errors](docs/commands.md#explain-errors)** | From logs, builds, tests and CI, also while your app runs. It knows [errors](https://oopsdex.ultradevx.dev/errors/) of more than 20 languages and tools |
 | <a id="security-checks"></a>**[Find security problems](docs/security-checks.md)** | [In your code](https://oopsdex.ultradevx.dev/security/), like SQL injection, and passwords and keys in every file. Some it can fix by itself |
-| <a id="packages-with-known-problems"></a>**[Check your packages](docs/packages-and-addresses.md#packages-with-known-problems)** | Shows which ones have known security problems, and the command to update them. [The news](https://oopsdex.ultradevx.dev/news/) has new ones every hour |
+| <a id="packages-with-known-problems"></a>**[Check your packages](docs/packages-and-addresses.md#packages-with-known-problems)** | Shows which ones have known security problems, and the command to update them. It also works [without internet](docs/packages-and-addresses.md#packages-with-known-problems). [The news](https://oopsdex.ultradevx.dev/news/) has new ones every hour |
 | <a id="who-does-your-app-talk-to"></a>**[See who your app talks to](docs/packages-and-addresses.md#who-does-your-app-talk-to)** | Every outside address in your code, and the ones it contacts while it runs |
 | <a id="everything-at-once"></a>**[Look at the whole project](docs/commands.md#everything-at-once)** | `oopsdex doctor` gives one line for the code, logs, packages, versions and services |
 | <a id="share-a-log-without-its-secrets"></a>**[Share a log safely](docs/commands.md#share-a-log-without-its-secrets)** | Hides passwords, keys, emails, IP addresses, card numbers and IBANs first |
 | <a id="dashboard"></a>**[Dashboard](docs/dashboard.md)** | Errors, security problems and the requests to your app, in one terminal screen |
 | <a id="in-github-actions"></a>**[GitHub Actions](docs/github-actions.md)** | Explains why a job failed, and shows security problems in every pull request |
 | <a id="in-gitlab"></a>**[GitLab](docs/gitlab.md)** | Shows security problems in every merge request |
+| <a id="in-azure-and-bitbucket"></a>**[Azure Pipelines and Bitbucket](docs/azure-and-bitbucket.md)** | Shows security problems in every run or pull request |
 
 Oopsdex runs on your computer. `explain` and `check` work offline, and your code and logs never
 leave it. The few commands that need the internet say what they send.

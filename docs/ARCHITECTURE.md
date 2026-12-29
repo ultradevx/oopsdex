@@ -47,10 +47,12 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
+| `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
 | `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
 | `packaging/homebrew/` | The formula for Homebrew. `release.yml` sends it with each new version to `ultradevx/homebrew-oopsdex` |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
+| `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, and news for our Discord server |
 | `docs/` | How to use Oopsdex, one page for each part, and this page. The README is only the short start |
 
@@ -193,6 +195,10 @@ It runs in other people's projects, on code that strangers send. So these rules 
 `ci/gitlab.yml` does the same for GitLab, with the same rules, in one file that a project can
 include. `.github/workflows/gitlab.yml` runs its script in the same container as GitLab.
 
+`ci/check.sh` does it for Azure Pipelines and Bitbucket. `ci/azure.yml` and the step in
+`docs/azure-and-bitbucket.md` download and start it. Azure runs every `##vso[` in a log as a command,
+wherever it is in the line, so the script never prints one from the name of a file.
+
 ## How `oopsdex mcp` works
 
 AI tools like Claude Code start `oopsdex mcp` and send it one JSON message per line on its
@@ -224,6 +230,9 @@ don't copy them into the handbook, because they change every hour.
   has every kind. To support a new one, add a line there and a function in `formats.go`.
 - `settings.go` decides which packages are private. Many lists don't say it, so it reads the
   settings of the package manager, like `.npmrc`, also in the home folder.
+- `offline.go` reads a file instead of asking, and downloads that file. It has the ZIP files of
+  OSV.dev as they are. Which versions a record names is the only thing that it decides itself;
+  everything after that is the same code.
 - `osv.go` asks OSV.dev, and `packagist.go` asks Packagist about PHP packages. Both have some
   problems under different names, and `merge` makes one out of them. Then it asks about the
   version that it wants to suggest, because that can have problems of its own.

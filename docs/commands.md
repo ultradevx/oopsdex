@@ -31,6 +31,7 @@ oopsdex check --exclude "examples/**"        # leave out files and folders
 oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
+oopsdex packages --offline-db problems.zip   # the same without internet, with a file that you downloaded before
 
 oopsdex watch                                # the outside addresses in this folder's code
 oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
@@ -64,7 +65,8 @@ On this page:
 
 The other commands have their own pages: [security checks](security-checks.md),
 [packages and addresses](packages-and-addresses.md), [dashboard](dashboard.md),
-[GitHub Actions](github-actions.md), [GitLab](gitlab.md) and [AI tools](ai-tools.md).
+[GitHub Actions](github-actions.md), [GitLab](gitlab.md),
+[Azure Pipelines and Bitbucket](azure-and-bitbucket.md) and [AI tools](ai-tools.md).
 
 ## Explain errors
 

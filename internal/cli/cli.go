@@ -94,6 +94,11 @@ Packages with known security problems (needs internet):
   oopsdex packages [folder]        ask OSV.dev about the packages your project installs,
                                    and Packagist about the PHP ones. It sends their
                                    names and versions, and nothing else
+  oopsdex packages --offline-db <file>
+                                   use a file instead, and send nothing
+  oopsdex packages --download-db <file> [folder]
+                                   download that file, or update it. With a folder, only what
+                                   this project needs
 
 Outage check (needs internet):
   oopsdex status                   check every service Oopsdex knows
@@ -750,9 +755,30 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 
 // runPackages looks for known security problems in the packages that a project installs.
 func runPackages(args []string, advisories packages.Sources, stdout, stderr io.Writer) (int, error) {
+	args, file, err := takeFile(args, "--offline-db")
+	if err != nil {
+		return 0, err
+	}
+	args, download, err := takeFile(args, "--download-db")
+	if err != nil {
+		return 0, err
+	}
+	if download != "" {
+		if file != "" {
+			return 0, errors.New("first download the file with --download-db, then use it with --offline-db")
+		}
+		return downloadProblems(download, args, advisories, stdout)
+	}
 	folder, asJSON, err := folderAndJSON("packages", args)
 	if err != nil {
 		return 0, err
+	}
+	var offline *packages.Offline
+	if file != "" {
+		if offline, err = packages.OpenOffline(file); err != nil {
+			return 0, err
+		}
+		defer offline.Close()
 	}
 	list, err := packages.Read(folder)
 	if err != nil {
@@ -763,13 +789,22 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 		about = stderr // JSON stays clean
 	}
 	if len(list.Files) > 0 {
-		printPackageList(about, list)
+		printPackageList(about, list, file)
 	}
 	unread := func() error { return unreadLists(list) }
 	if err := notChecked(list, folder); err != nil {
 		return 0, err
 	}
-	results, err := packages.Ask(advisories, list.Packages)
+	var results []packages.Result
+	if offline == nil {
+		results, err = packages.Ask(advisories, list.Packages)
+	} else {
+		if from, old := offline.Old(list.Packages, time.Now()); old {
+			fmt.Fprintf(stderr, "Warning: %s is from %s, and newer problems aren't in it. To update it: oopsdex packages --download-db %[1]s\n",
+				printable(file), from.Format("2 January 2006"))
+		}
+		results, err = offline.Ask(list.Packages)
+	}
 	if err != nil {
 		return 0, err
 	}
@@ -789,6 +824,54 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 	case len(list.Unread) > 0: // a problem could be in there
 		return 0, fmt.Errorf("%w. It wasn't checked", unread())
 	}
+	return exitOK, nil
+}
+
+// takeFile takes an option with the name of a file out of the arguments.
+func takeFile(args []string, option string) (rest []string, file string, err error) {
+	for i := 0; i < len(args); i++ {
+		name, value, hasValue := strings.Cut(args[i], "=")
+		if name != option {
+			rest = append(rest, args[i])
+			continue
+		}
+		if !hasValue && i+1 < len(args) {
+			i++
+			value = args[i]
+		}
+		if value == "" || strings.HasPrefix(value, "-") {
+			return nil, "", fmt.Errorf("%s needs the name of a file, like: oopsdex packages %[1]s problems.zip", option)
+		}
+		file = value
+	}
+	return rest, file, nil
+}
+
+// downloadProblems downloads all known problems into a file. With a folder, only those that
+// can matter for this project.
+func downloadProblems(file string, args []string, from packages.Sources, stdout io.Writer) (int, error) {
+	ecosystems := packages.Ecosystems()
+	if len(args) > 0 {
+		folder, asJSON, err := folderAndJSON("packages", args)
+		if err != nil {
+			return 0, err
+		}
+		if asJSON {
+			return 0, errors.New("--download-db prints no result, so it can't print JSON")
+		}
+		list, err := packages.Read(folder)
+		if err != nil {
+			return 0, err
+		}
+		if ecosystems = packages.EcosystemsOf(list); len(ecosystems) == 0 {
+			return 0, fmt.Errorf("found no packages in %s. Leave out the folder to download everything", folder)
+		}
+	}
+	fmt.Fprintf(stdout, "Downloading the known problems of %s from OSV.dev. Nothing is sent.\n", strings.Join(ecosystems, ", "))
+	if err := packages.DownloadOffline(from, file, ecosystems, func(part string) { fmt.Fprintln(stdout, "  "+part) }); err != nil {
+		return 0, err
+	}
+	fmt.Fprintf(stdout, "\nNow this works without internet:\n  oopsdex packages --offline-db %s\n", update.Quote(file))
 	return exitOK, nil
 }
 

@@ -1,9 +1,12 @@
 package packages
 
 import (
+	"cmp"
 	"encoding/json"
+	"io"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -30,21 +33,39 @@ func (a asker) advisories(list []Package) (map[string][]advisory, error) {
 	for _, p := range list {
 		names.Add("packages[]", p.Name)
 	}
-	var answer struct {
-		Advisories json.RawMessage
-	}
+	var answer advisoryList
 	err := a.post("Packagist", a.from.Packagist+"/api/security-advisories/", "application/x-www-form-urlencoded", []byte(names.Encode()), &answer)
 	if err != nil {
 		return nil, err
 	}
-	if string(answer.Advisories) == "[]" { // PHP writes an empty object like this
+	return answer.byName()
+}
+
+// advisoryList is an answer of Packagist.
+type advisoryList struct{ Advisories json.RawMessage }
+
+func (l advisoryList) byName() (map[string][]advisory, error) {
+	if string(l.Advisories) == "[]" { // PHP writes an empty object like this
 		return nil, nil
 	}
 	var all map[string][]advisory
-	if err := json.Unmarshal(answer.Advisories, &all); err != nil || all == nil {
+	if err := json.Unmarshal(l.Advisories, &all); err != nil || all == nil {
 		return nil, unreadable("Packagist")
 	}
+	// Packagist has no fixed order. Without this, the results could change places.
+	for _, list := range all {
+		slices.SortFunc(list, func(a, b advisory) int { return cmp.Compare(a.ID, b.ID) })
+	}
 	return all, nil
+}
+
+// readAdvisories reads an answer that was saved.
+func readAdvisories(from io.Reader) (map[string][]advisory, error) {
+	var l advisoryList
+	if err := json.NewDecoder(from).Decode(&l); err != nil {
+		return nil, err
+	}
+	return l.byName()
 }
 
 // record turns an advisory into the form of OSV.dev. ok is false if this version is fine.
