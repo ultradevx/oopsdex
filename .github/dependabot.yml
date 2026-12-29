@@ -16,6 +16,10 @@ updates:
     directory: /editors/vscode
     schedule: { interval: monthly }
     groups: { extension: { patterns: ["*"] } }
+  - package-ecosystem: cargo
+    directory: /editors/zed
+    schedule: { interval: monthly }
+    groups: { zed: { patterns: ["*"] } }
   - package-ecosystem: npm # only axe-core, for the tests
     directory: /website
     schedule: { interval: monthly }

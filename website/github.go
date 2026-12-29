@@ -135,7 +135,7 @@ type task struct {
 	Title  string // without "Small task: ", "Add error: " or "Add an example: " in front
 	Link   string
 	Size   string // small, medium, big or expert, or empty for an entry of the handbook
-	Kind   string // code, error, check, example or fix
+	Kind   string // code, error, check, example, fix or translation
 	Know   string // what you should know, from the task, like "Go, a little."
 	Taken  bool   // somebody works on it
 
@@ -149,6 +149,12 @@ type task struct {
 	Comments int    // somebody may already be interested
 }
 
+// kindNames and levelNames are the words for the kinds and levels below.
+var (
+	kindNames  = map[string]string{"error": "Add an error", "check": "Security check", "example": "Add an example", "fix": "Add a fix", "translation": "Translate the website"}
+	levelNames = map[string]string{"easy": "Easy", "medium": "Medium", "hard": "Hard", "expert": "Expert"}
+)
+
 // skillNames are the words for each skill.
 var skillNames = map[string]string{"go": "Go", "web": "Website", "tests": "Test apps", "tools": "Tools", "nocode": "No Go needed"}
 
@@ -156,7 +162,7 @@ var skillNames = map[string]string{"go": "Go", "web": "Website", "tests": "Test 
 // a security check a pattern with examples. An example or a fix for a check is one small
 // file or a few lines. An expert task needs deep knowledge, and a week
 // or more.
-var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "expert": "expert", "error": "easy", "check": "medium", "example": "easy", "fix": "easy"}
+var levels = map[string]string{"small": "easy", "medium": "medium", "big": "hard", "expert": "expert", "error": "easy", "check": "medium", "example": "easy", "fix": "easy", "translation": "easy"}
 
 // kinds are the starts of a title that say what somebody adds.
 var kinds = map[string]string{"error": "error", "security check": "check", "an example": "example", "a Fix it button": "fix"}
@@ -220,6 +226,8 @@ func (g github) tasks() ([]task, error) {
 					t.Kind = "error"
 				case l.Name == "new security check" && t.Kind == "code":
 					t.Kind = "check"
+				case l.Name == "translation":
+					t.Kind = "translation"
 				}
 			}
 			t.Level = levels[t.Size]

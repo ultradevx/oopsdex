@@ -4,6 +4,7 @@
 //	go run ./website          writes the website into website/public
 //	go run ./website -serve   also shows it on http://localhost:8080
 //	go run ./website -online  also asks for the newest version, the contributors and the news
+//	go run ./website -texts   puts new texts into the files of the languages, see CONTRIBUTING.md
 package main
 
 import (
@@ -18,7 +19,15 @@ func main() {
 	address := flag.String("url", "https://oopsdex.ultradevx.dev/", "the address of the website, with / at the end")
 	serve := flag.Bool("serve", false, "show the website on http://localhost:8080")
 	online := flag.Bool("online", false, "also ask for the newest version, the contributors and the news")
+	texts := flag.Bool("texts", false, "only put new texts of the pages into website/languages, for the translators")
 	flag.Parse()
+	if *texts {
+		if err := updateLanguages(*address); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *serve {
 		*address = "http://localhost:8080/"
 	}
@@ -26,6 +35,26 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
+}
+
+// updateLanguages writes the files of the languages again: with the new texts, which are empty
+// until somebody translates them, and without the texts that no page has anymore.
+func updateLanguages(address string) error {
+	s, err := load(os.DirFS("."), address)
+	if err != nil {
+		return err
+	}
+	if _, err := s.build(); err != nil {
+		return err
+	}
+	for _, l := range s.languages[1:] {
+		file := filepath.Join("website", "languages", l.ID+".json")
+		if err := os.WriteFile(file, l.file(), 0o644); err != nil {
+			return err
+		}
+		fmt.Printf("%s: %d of %d texts are still in English\n", file, l.missing(), len(l.used))
+	}
+	return nil
 }
 
 func run(address string, online, serve bool) error {

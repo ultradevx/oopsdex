@@ -23,6 +23,7 @@ jobs:
           - { package: handbook, test: FuzzPatterns }
           - { package: requests, test: FuzzBody }
           - { package: yaml, test: FuzzParse }
+          - { package: wasm, test: FuzzRead }
           - { package: follow, test: FuzzJavaScript }
     name: ${{ matrix.test }}
     runs-on: ubuntu-latest

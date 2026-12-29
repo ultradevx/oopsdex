@@ -47,6 +47,7 @@ func fakeGitHub(t *testing.T) github {
 			{"number": 14, "title": "Add an example: a shell command in Echo", "html_url": "https://github.com/x/14", "body": "One example.\n\n`+"```go"+`\nexec.Command(\"sh\", \"-c\", cmd)\n`+"```"+`", "labels": [{"name": "good first issue"}]},
 			{"number": 13, "title": "Add a Fix it button: Go checks the certificate again", "html_url": "https://github.com/x/13", "body": "`+"```"+`\nInsecureSkipVerify: true\n`+"```"+`", "labels": []},
 			{"number": 12, "title": "another kind of title", "html_url": "https://github.com/x/12", "body": "## Why\n\nIt says \"is a file. Stop\" today. Bad.", "labels": [{"name": "good first issue"}]},
+			{"number": 15, "title": "Translate the website into German (Deutsch)", "html_url": "https://github.com/x/15", "body": "## Why\n\nMany people read German better. Help them.", "labels": [{"name": "good first issue"}, {"name": "translation"}, {"name": "website"}]},
 			{"number": 4, "title": "Add a feature", "html_url": "https://github.com/x/4", "body": "", "labels": [], "pull_request": {}}]`)
 	})
 	mux.HandleFunc("/picture", func(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +87,7 @@ func TestPeople(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(built["index.html"])
-	for _, want := range []string{`href="https://github.com/ana"`, `src="people/ana.png"`} {
+	for _, want := range []string{`href="https://github.com/ana"`, `src="./people/ana.png"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the start page has no %s", want)
 		}
@@ -130,6 +131,7 @@ func TestTasks(t *testing.T) {
 		`14 A shell command in Echo||example||false|easy|nocode|"exec.Command(\"sh\", \"-c\", cmd)"`,
 		`13 Go checks the certificate again||fix||false|easy|nocode|"InsecureSkipVerify: true"`,
 		`12 Another kind of title||code||false|easy||"It says \"is a file. Stop\" today."`,
+		`15 Translate the website into German (Deutsch)||translation||false|easy|web nocode|"Many people read German better."`,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -149,8 +151,8 @@ func TestTasks(t *testing.T) {
 		`<span>#9</span><span>Opened on <time datetime="2025-03-04">4 March 2025</time> by ana</span><span class="talk">2 comments</span>`,
 		`<span class="facts"><span>#10</span></span>`, // GitHub didn't say more about this one
 		"<strong>oopsdex redact --keep</strong><span class=\"why\">Sometimes the IP is the clue.</span>", `aria-label="Easy"`,
-		`data-kind="error"`, "<span>Add an error</span>", "<span>No Go needed</span>", "8 open tasks", "1 more task is taken right now",
-		`data-level="hard">Hard</button>`, `data-level="expert">Expert</button>`, `aria-label="Expert"><i></i><i></i><i></i><i></i></span>`, `data-kind="check">Add a security check</button>`} {
+		`data-kind="error"`, "<span>Add an error</span>", "<span>No Go needed</span>", "9 open tasks", "1 more task is taken right now",
+		`data-level="hard">Hard</button>`, `data-level="expert">Expert</button>`, `aria-label="Expert"><i></i><i></i><i></i><i></i></span>`, `data-kind="check">Add a security check</button>`, `data-kind="translation">Translate the website</button>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %q", want)
 		}

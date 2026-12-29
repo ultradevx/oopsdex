@@ -1,0 +1,33 @@
+name: Zed extension
+
+# Builds the extension in editors/zed like Zed does, and tests it. A new security check can read a
+# kind of file that the extension doesn't know yet, so it also runs for those.
+on:
+  push:
+    branches: [main]
+    paths: &paths ["editors/zed/**", "handbook/security/**", .github/workflows/zed.yml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: editors/zed
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get what Zed needs from Rust
+        run: rustup target add wasm32-wasip2 && rustup component add clippy rustfmt
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo clippy --locked --release --target wasm32-wasip2 -- -D warnings
+      - run: cargo build --locked --release --target wasm32-wasip2
