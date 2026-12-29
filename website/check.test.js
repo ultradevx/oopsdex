@@ -33,6 +33,7 @@ const PROJECT = {
   "package.json": `{"dependencies": {"express": "5"}}`,
   "package-lock.json": `{"lockfileVersion": 3, "packages": {"node_modules/lodash": {"version": "4.17.15"}, "node_modules/@company/secret": {"version": "1.0.0", "resolved": "https://npm.company.example/x.tgz"}}}`,
   "old/composer.lock": "<<<<<<< HEAD",
+  "chart/pod.yaml": "spec:\n  privileged: {{ .Values.privileged }}\n",
 };
 const blobs = (files) => Object.entries(files).map(([name, data]) => [name, new Blob([data])]);
 
@@ -55,6 +56,7 @@ test("the browser finds the same as the program", async () => {
   assert.deepEqual(browser.packages.list, [{ ecosystem: "npm", name: "lodash", version: "4.17.15", files: ["package-lock.json"] }]);
   assert.equal(browser.packages.elsewhere, 1);
   assert.deepEqual(browser.unread, ["old/composer.lock"]);
+  assert.deepEqual(browser.unclear, ["chart/pod.yaml: line 2: it is a template with {{, and not YAML yet"]);
 });
 
 test("the example has every kind of problem", async () => {

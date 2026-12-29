@@ -64,7 +64,10 @@ the secrets of the workflow, or change the code of the repository.
        TITLE: ${{ github.event.issue.title }}
    ```
 2. In `actions/github-script`, use `context.payload.issue.title` in place of `${{ }}`.
-3. Give the workflow only the rights that it needs, for example
-   `permissions: contents: read` at the top of the file.
+3. Give the workflow only the rights that it needs, for example at the top of the file:
+   ```yaml
+   permissions:
+     contents: read
+   ```
 
 The names of branches (`github.head_ref`) and messages of commits are such texts too.

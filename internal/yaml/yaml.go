@@ -67,7 +67,8 @@ type reader struct {
 	anchors map[string]*Node
 }
 
-// fail stops the reader. Parse catches it.
+// fail stops the reader. Parse catches it. The reason never has text of the file, because that can
+// be a password, and people see the reason in public logs.
 func fail(number int, format string, a ...any) { panic(&Error{number, fmt.Sprintf(format, a...)}) }
 
 // Parse reads all documents in a file.
@@ -127,7 +128,7 @@ func (r *reader) document() *Node {
 	n := r.block(-1)
 	if r.skipEmpty(); r.at < len(r.lines) {
 		l := r.lines[r.at]
-		fail(l.number, "%q doesn't fit to the lines above it", short(l.text))
+		fail(l.number, "it doesn't fit to the lines above it")
 	}
 	return n
 }
@@ -200,7 +201,7 @@ func (r *reader) list(indent int) *Node {
 func (r *reader) closed(indent int, n *Node) {
 	if r.at < len(r.lines) && r.lines[r.at].indent > indent {
 		l := r.lines[r.at]
-		fail(l.number, "%q has more spaces in front than the lines above it", short(l.text))
+		fail(l.number, "it has more spaces in front than the lines above it")
 	}
 }
 
@@ -215,7 +216,10 @@ func (r *reader) mapping(indent int) *Node {
 		r.noTab(l)
 		end := keyEnd(l)
 		if end < 0 {
-			fail(l.number, `%q has no ":" after a key`, short(l.text))
+			if strings.HasPrefix(l.text, "{{") || strings.HasPrefix(l.text, "{%") {
+				fail(l.number, "it is a template with %s, and not YAML yet", l.text[:2])
+			}
+			fail(l.number, `there is no ":" after the key`)
 		}
 		key := scalarKey(l, strings.TrimSpace(l.text[:end]))
 		rest := strings.TrimSpace(l.text[end+1:])
@@ -324,11 +328,11 @@ func scalarKey(l line, key string) string {
 	case '*', '&', '!':
 		text, props := properties(key)
 		if props.alias != "" || text == "" {
-			fail(l.number, "the key %q isn't supported", short(key))
+			fail(l.number, "a key like this isn't supported")
 		}
 		return scalarKey(l, text)
 	case '{', '[':
-		fail(l.number, "the key %q isn't supported", short(key))
+		fail(l.number, "a key like this isn't supported")
 	}
 	return key
 }
@@ -359,11 +363,10 @@ func (r *reader) remember(p props, n *Node) {
 // value reads a value that starts in the middle of the current line, or as its only text. It
 // ends before the first line that isn't further right than parent.
 func (r *reader) value(text string, parent, number int) *Node {
-	full := text
 	text, p := properties(text)
 	if p.alias != "" {
 		if text != "" && text[0] != '#' {
-			fail(number, "%q isn't supported", short(full))
+			fail(number, "text after a *name isn't supported")
 		}
 		r.at++
 		return r.copyOf(p.alias, number)
@@ -393,7 +396,7 @@ func (r *reader) value(text string, parent, number int) *Node {
 func (r *reader) copyOf(name string, number int) *Node {
 	n := r.anchors[name]
 	if n == nil {
-		fail(number, "there is no &%s above", short(name))
+		fail(number, "it uses a *name, but there is no &name for it above")
 	}
 	var count func(n *Node)
 	count = func(n *Node) {
@@ -419,7 +422,7 @@ func (r *reader) plain(text string, parent, number int) *Node {
 	text, comment := withoutComment(text)
 	check := func(text string, number int) {
 		if at := strings.Index(text+" ", ": "); at >= 0 {
-			fail(number, `%q has a second ":", so it needs quotes`, short(text))
+			fail(number, `the value has a ":" in it, so it needs quotes`)
 		}
 	}
 	check(text, number)
@@ -489,7 +492,7 @@ func (r *reader) longText(text string, parent, number int) *Node {
 		case c >= '1' && c <= '9' && indent == 0:
 			indent = max(parent, 0) + int(c-'0')
 		default:
-			fail(number, "%q isn't supported", short(text))
+			fail(number, "only signs like |, |- and >2 are supported there")
 		}
 	}
 	for r.at++; r.at < len(r.lines); r.at++ {
@@ -543,7 +546,7 @@ func (r *reader) quoted(text string, number int) *Node {
 	n := r.node(Scalar, number)
 	inner, rest := r.untilQuote(text, number)
 	if rest = strings.TrimSpace(rest); rest != "" && rest[0] != '#' {
-		fail(r.lines[r.at].number, "%q is behind the end of a text in quotes", short(rest))
+		fail(r.lines[r.at].number, "there is something behind the end of a text in quotes")
 	}
 	n.Text = inner
 	r.at++
@@ -638,11 +641,4 @@ func unquote(text string, number int) string {
 		}
 	}
 	return out.String()
-}
-
-func short(text string) string {
-	if r := []rune(text); len(r) > 40 {
-		return string(r[:40]) + "…"
-	}
-	return text
 }

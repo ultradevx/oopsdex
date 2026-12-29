@@ -48,6 +48,7 @@ type report struct {
 	Files      int       `json:"files"`
 	Others     int       `json:"others"` // only read to look for passwords and keys
 	Unread     []string  `json:"unread"`
+	Unclear    []string  `json:"unclear"` // YAML files with settings that couldn't be checked, and why
 	Findings   []finding `json:"findings"`
 	Packages   list      `json:"packages"`
 }
@@ -100,6 +101,9 @@ func checkProject(book, root string) (any, error) {
 		Packages: list{Files: installed.Files, Direct: installed.Direct, Unclear: installed.Unclear, Elsewhere: installed.Elsewhere}}
 	slices.Sort(out.Unread)
 	out.Unread = slices.Compact(out.Unread)
+	for _, u := range found.Unclear {
+		out.Unclear = append(out.Unclear, u.File+": "+u.Reason)
+	}
 	for _, f := range found.Findings {
 		places := make([]place, len(f.Places))
 		for i, p := range f.Places {

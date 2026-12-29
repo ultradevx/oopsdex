@@ -72,25 +72,25 @@ func TestParse(t *testing.T) {
 func TestParseMistakes(t *testing.T) {
 	for text, want := range map[string]string{
 		"a: 1\n\tb: 2\n":                         "line 2: it starts with a tab",
-		"a:\n  b: 1\n c: 2\n":                    `line 3: "c: 2" has more spaces`,
-		"a: 1\n  b: 2\n":                         `line 2: "b: 2" has a second ":"`,
-		"a: 1\nb\n":                              `line 2: "b" has no ":" after a key`,
+		"a:\n  b: 1\n c: 2\n":                    `line 3: it has more spaces`,
+		"a: 1\n  b: 2\n":                         `line 2: the value has a ":"`,
+		"a: 1\nb\n":                              `line 2: there is no ":" after the key`,
 		"a: 1\n- b\n":                            "line 2",
-		"a: b: c\n":                              `line 1: "b: c" has a second ":"`,
+		"a: b: c\n":                              `line 1: the value has a ":"`,
 		"a: [1, 2\nb: 3\n":                       "line",
 		"a: \"x\nb: 1\n":                         "line 1: the quote \" is never closed",
-		"a: 'x' y\n":                             `line 1: "y" is behind the end`,
-		"a: [1] y\n":                             `line 1: "y" is behind the end of [`,
-		"a: *b\n":                                "line 1: there is no &b above",
+		"a: 'x' y\n":                             `line 1: there is something behind the end of a text`,
+		"a: [1] y\n":                             `line 1: there is something behind the end of the [`,
+		"a: *b\n":                                "line 1: it uses a *name",
 		"? a\n: b\n":                             `line 1: keys with "?"`,
 		"a: {{ .Values.a }}\n":                   "line 1: it is a template with {{",
 		"{{- if .Values.a }}\na: 1\n":            "line 1: it is a template with {{",
-		"a: 1\n{{- end }}\n":                     `line 2: "{{- end }}" has no ":"`,
+		"a: 1\n{{- end }}\n":                     "line 2: it is a template with {{",
 		"a: @b\n":                                "line 1: a value can't start with \"@\"",
 		"a: %b\n":                                "line 1: a value can't start with \"%\"",
 		"a: \"\\q\"\n":                           `line 1: YAML doesn't know \q`,
 		"a: \"\\u12\"\n":                         "line 1: ",
-		"a: |x\n":                                `line 1: "|x" isn't supported`,
+		"a: |x\n":                                "line 1: only signs like |",
 		"a\xff":                                  "it isn't UTF-8 text",
 		": 1\n":                                  `line 1: there is no key`,
 		"[a]: 1\n":                               "line 1",
@@ -178,6 +178,19 @@ jobs:
 	}
 	if r, _ := ParseRule("a.*.steps[]"); r.Word() != "steps" {
 		t.Errorf("the word is %q", r.Word())
+	}
+}
+
+// A broken line can have a password, and the reason is also shown in public logs.
+func TestNoTextOfTheFileInMistakes(t *testing.T) {
+	for _, text := range []string{
+		"a: Winter: x", "a: 'b' Winter", "a: [b] Winter", "a: [b Winter: c} Winter", "a: 1\nWinter", "a:\n  b: 1\n Winter: 1",
+		"a: *Winter", "a: *b Winter", "a: |Winter", "a: 1\n  Winter", "[Winter]: 1", "*Winter : 1", "a: {b: 'Winter} ", "a: \"\\uWinter\"",
+		"a: {b: , Winter} ]", "- a\nWinter: 1", "a: 1\n- Winter", "a: @Winter", "a: [b, {Winter: c]]",
+	} {
+		if _, err := Parse([]byte(text)); err != nil && strings.Contains(err.Error(), "Winter") {
+			t.Errorf("%q: %v", text, err)
+		}
 	}
 }
 
