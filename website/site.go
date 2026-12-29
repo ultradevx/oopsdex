@@ -214,6 +214,7 @@ func load(files fs.FS, url string) (*site, error) {
 	for _, c := range checks {
 		p := entry{Path: c.ID, Title: c.Title, Example: c.Unsafe[0], WhyTitle: "Risk", Why: markdown(c.Risk),
 			Fix: markdown(c.Fix), Unsafe: c.Unsafe, Safe: c.Safe, Links: c.Links, Summary: summary(c.Risk)}
+		p.matchText = []string{} // a check for YAML has no patterns, but the search needs a list
 		for _, pattern := range c.Patterns {
 			p.matchText = append(p.matchText, pattern.String())
 		}
@@ -422,6 +423,7 @@ func (s *site) build() (map[string][]byte, error) {
 	}
 
 	files["sitemap.xml"] = sitemap(addresses)
+	files["robots.txt"] = []byte("User-agent: *\nAllow: /\n\nSitemap: " + s.URL + "sitemap.xml\n")
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
 	}

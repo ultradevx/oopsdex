@@ -159,7 +159,7 @@ func TestSearchData(t *testing.T) {
 	s, files := buildSite(t)
 	for name, data := range files {
 		_, rest, ok := strings.Cut(string(data), start)
-		if path.Ext(name) != ".html" || !ok {
+		if path.Ext(name) != ".html" || !ok || name == "index.html" { // TestSearchEngines looks at the home page
 			continue
 		}
 		text, _, _ := strings.Cut(rest, end)
@@ -241,6 +241,23 @@ func TestSitemap(t *testing.T) {
 	}
 }
 
+// TestSearchEngines checks that Google finds our logo, our name and the list of pages.
+func TestSearchEngines(t *testing.T) {
+	_, files := buildSite(t)
+	home := string(files["index.html"])
+	for _, name := range []string{"favicon.ico", "icon.png", "logo.svg", "apple-touch-icon.png"} {
+		if len(files[name]) == 0 || !strings.Contains(home, `href="./`+name+`"`) {
+			t.Errorf("%s is missing", name)
+		}
+	}
+	if !strings.Contains(home, `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`"}`) {
+		t.Error("the home page doesn't say the name of the website")
+	}
+	if !strings.Contains(string(files["robots.txt"]), "Sitemap: "+testURL+"sitemap.xml\n") {
+		t.Errorf("robots.txt: %s", files["robots.txt"])
+	}
+}
+
 // TestSharedLinks checks what other websites show for a link to ours.
 func TestSharedLinks(t *testing.T) {
 	_, files := buildSite(t)
@@ -290,6 +307,11 @@ func TestFileVersion(t *testing.T) {
 				t.Errorf("%s asks for %s without the version", name, file)
 			}
 		}
+	}
+
+	// The search goes through every list. A check for YAML has no patterns, but its list must be there.
+	if strings.Contains(string(files["search.json"]), ":null") {
+		t.Error("search.json has null in place of a list")
 	}
 
 	files["style.css"] = append(files["style.css"], "body { color: red }"...)

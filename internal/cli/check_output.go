@@ -59,6 +59,16 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	if len(r.Unread) > 0 {
 		fmt.Fprintf(w, "Couldn't read %s, for example %s.\n\n", plural(len(r.Unread), "file or folder"), printable(r.Unread[0]))
 	}
+	if len(r.Unclear) > 0 {
+		fmt.Fprintf(w, "Couldn't check the settings in %s:\n", plural(len(r.Unclear), "YAML file"))
+		for _, u := range r.Unclear[:min(len(r.Unclear), maxPlaces)] {
+			fmt.Fprintf(w, "   %s: %s\n", printable(u.File), printable(u.Reason))
+		}
+		if len(r.Unclear) > maxPlaces {
+			fmt.Fprintf(w, "   … and %s\n", plural(len(r.Unclear)-maxPlaces, "more file"))
+		}
+		fmt.Fprintln(w)
+	}
 	if len(r.Findings) == 0 {
 		fmt.Fprintln(w, "No known problems found. That doesn't prove the project is secure: Oopsdex only")
 		fmt.Fprintln(w, "finds the patterns in its handbook.")
@@ -70,7 +80,7 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	for _, f := range r.Findings {
 		fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
 	}
-	fmt.Fprintln(w, "\nOopsdex reads single lines, so some of them can be fine. Look at each one.")
+	fmt.Fprintln(w, "\nOopsdex reads most code line by line, so some of them can be fine. Look at each one.")
 	fmt.Fprintln(w, "To hide one that is fine, add this comment to its line: oopsdex:ignore and the reason")
 	if fixes > 0 && r.Staged == 0 {
 		fmt.Fprintf(w, "\nOopsdex can fix %s by itself: oopsdex check --fix\n", plural(fixes, "place"))
@@ -80,7 +90,12 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 
 func printCheckEntry(w io.Writer, c *handbook.Check) {
 	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
-	fmt.Fprintf(w, "   Unsafe: %s\n   Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
+	if strings.Contains(c.Unsafe[0]+c.Safe[0], "\n") { // a part of a file
+		indent := func(text string) string { return "      " + strings.ReplaceAll(text, "\n", "\n      ") }
+		fmt.Fprintf(w, "   Unsafe:\n%s\n   Safe:\n%s\n\n", indent(c.Unsafe[0]), indent(c.Safe[0]))
+	} else {
+		fmt.Fprintf(w, "   Unsafe: %s\n   Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
+	}
 	printSections(w, "Risk", c.Risk, c.Fix, c.Links)
 }
 

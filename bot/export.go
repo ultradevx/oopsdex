@@ -56,7 +56,9 @@ func export() error {
 			Links: e.Links, Why: e.Cause, Fix: e.Fix, Found: e.Examples})
 	}
 	for _, c := range checks {
-		out.Checks = append(out.Checks, entry{ID: c.ID, Title: c.Title, Match: texts(c.Patterns),
+		// A check for YAML has no patterns, because one line isn't enough for it. Oopsie still finds
+		// its page by its words.
+		out.Checks = append(out.Checks, entry{ID: c.ID, Title: c.Title, Match: append([]string{}, texts(c.Patterns)...),
 			Links: c.Links, Why: c.Risk, Fix: c.Fix, Except: texts(c.Except), Found: c.Unsafe, Ignored: c.Safe})
 	}
 	if out.Similar, err = similar(errs); err != nil {

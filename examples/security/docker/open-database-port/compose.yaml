@@ -1,0 +1,14 @@
+# The first port of "db" is underlined. Everybody in the network can reach it.
+services:
+  db:
+    image: postgres:18
+    ports:
+      - "5432:5432"
+  cache:
+    image: redis:8
+    ports:
+      - "127.0.0.1:6379:6379" # fine: only this computer
+  app:
+    image: registry.example.com/shop:1.4.0
+    ports:
+      - "8080:80" # fine: this is for the visitors

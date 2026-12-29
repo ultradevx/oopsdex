@@ -1,0 +1,19 @@
+# The line that prints the title is underlined. The step below it is fine.
+name: Greet
+on: issues
+
+permissions:
+  contents: read
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: With the text in the script
+        run: |
+          echo "Somebody opened an issue:"
+          echo "${{ github.event.issue.title }}"
+      - name: With the text in a variable
+        env:
+          TITLE: ${{ github.event.issue.title }}
+        run: echo "$TITLE"

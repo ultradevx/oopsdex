@@ -119,6 +119,10 @@ function show(found, name, source) {
     parts.push(node("p", {}, `Couldn't read ${plural(found.unread.length, "file or folder", "files or folders")}, for example `,
       node("code", {}, found.unread[0]), "."));
   }
+  if (found.unclear) {
+    parts.push(node("p", {}, `Couldn't check the settings in ${plural(found.unclear.length, "YAML file")}, for example `,
+      node("code", {}, found.unclear[0]), "."));
+  }
   if (all.length || packages.list) {
     const copy = node("button", { type: "button", className: "button second", textContent: "Copy the report" });
     copy.addEventListener("click", async () => {

@@ -29,8 +29,14 @@ func Text(name string, content []byte, checks []handbook.Check) []Mark {
 	}
 	lines := bytes.Split(content, []byte("\n"))
 	var marks []Mark
+	var s settings
+	first := true
 	project.Lines(name, content, func(line project.Line) {
-		for _, h := range checkLine(line, use, checks) {
+		if first {
+			first = false
+			s = readSettings(line.Whole, use, checks)
+		}
+		for _, h := range checkLine(line, use, checks, s) {
 			c := &checks[h.Check]
 			full := bytes.TrimRight(lines[line.Number-1], "\r")
 			// Without the spaces around it, if the exact place isn't clear: a very long line
@@ -42,7 +48,9 @@ func Text(name string, content []byte, checks []handbook.Check) []Mark {
 				if c.IsSecret() {
 					code = line.Text
 				}
-				start, end = wholeWords(code, c)
+				if from, to := wholeWords(code, c); from >= 0 { // not for YAML, where the whole line counts
+					start, end = from, to
+				}
 			} else {
 				fix = nil // it is for the whole line
 			}
