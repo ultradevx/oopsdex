@@ -111,7 +111,7 @@ func TestStartAgain(t *testing.T) {
 		}
 	}
 	_, second := ask(t, s, "x\ty", "\r")
-	if text := second.String(); strings.Contains(text, "v1.2.3") || strings.Contains(text, "█") {
+	if text := second.String(); strings.Contains(text, "v1.2.3") || strings.ContainsAny(text, "▀▄") {
 		t.Error("the name was shown again")
 	}
 }
@@ -195,6 +195,28 @@ func TestLogo(t *testing.T) {
 	}
 	if slices.Equal(logo(gaze{x: 0}, true), logo(gaze{x: 2}, true)) {
 		t.Error("the eyes don't move")
+	}
+}
+
+// The gap that some terminals leave between two rows must have the color of the pixel next to it.
+func TestPixels(t *testing.T) {
+	red, white := pixel{"91", "101"}, pixel{"97", "107"}
+	for _, tt := range []struct {
+		top, bottom  pixel
+		above, below string // what we want with the gap there
+	}{
+		{pixel{}, pixel{}, " ", " "},
+		{red, red, "\x1b[91;7m \x1b[0m", "\x1b[91;7m \x1b[0m"},
+		{red, white, "\x1b[97;101m▄\x1b[0m", "\x1b[91;107m▀\x1b[0m"},
+		{red, pixel{}, "\x1b[91;7m▄\x1b[0m", "\x1b[91m▀\x1b[0m"},
+		{pixel{}, red, "\x1b[91m▄\x1b[0m", "\x1b[91;7m▀\x1b[0m"},
+	} {
+		if got := pixels(tt.top, tt.bottom, true); got != tt.above {
+			t.Errorf("gap above, %v on %v: got %q, want %q", tt.top, tt.bottom, got, tt.above)
+		}
+		if got := pixels(tt.top, tt.bottom, false); got != tt.below {
+			t.Errorf("gap below, %v on %v: got %q, want %q", tt.top, tt.bottom, got, tt.below)
+		}
 	}
 }
 

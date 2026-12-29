@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"os"
+	"runtime"
 	"strings"
 )
 
@@ -69,7 +70,7 @@ func logo(g gaze, color bool) []string {
 		bottom := ".." + left[y+1] + "." + right[y+1] + ".." + letters[y+1]
 		var b strings.Builder
 		for x := range top {
-			b.WriteString(pixels(codes[top[x]], codes[bottom[x]]))
+			b.WriteString(pixels(codes[top[x]], codes[bottom[x]], gapAbove))
 		}
 		rows = append(rows, strings.TrimRight(b.String(), " "))
 	}
@@ -135,18 +136,28 @@ func logoColors(color bool) map[byte]pixel {
 	}
 }
 
-// pixels draws two pixels in one character.
-func pixels(top, bottom pixel) string {
+// gapAbove says where a terminal can leave a thin gap between two rows of blocks, if it
+// draws them with a font: above a block on macOS, below it elsewhere.
+const gapAbove = runtime.GOOS == "darwin"
+
+// pixels draws two pixels in one character. Only the background fills the gap between two
+// rows. So it has the color of the pixel at the gap, and the block is the other pixel. If the
+// pixel of the block is empty, the colors are swapped (7): then the block looks like the window.
+func pixels(top, bottom pixel, gapAbove bool) string {
+	atGap, other, block := bottom, top, "▀"
+	if gapAbove {
+		atGap, other, block = top, bottom, "▄"
+	}
 	switch {
 	case top.text == "" && bottom.text == "":
 		return " "
 	case top == bottom:
-		return "\x1b[" + top.text + "m█\x1b[0m"
-	case bottom.text == "":
-		return "\x1b[" + top.text + "m▀\x1b[0m"
-	case top.text == "":
-		return "\x1b[" + bottom.text + "m▄\x1b[0m"
+		return "\x1b[" + top.text + ";7m \x1b[0m"
+	case atGap.text == "":
+		return "\x1b[" + other.text + "m" + block + "\x1b[0m"
+	case other.text == "":
+		return "\x1b[" + atGap.text + ";7m" + block + "\x1b[0m"
 	default:
-		return "\x1b[" + top.text + ";" + bottom.background + "m▀\x1b[0m"
+		return "\x1b[" + other.text + ";" + atGap.background + "m" + block + "\x1b[0m"
 	}
 }
