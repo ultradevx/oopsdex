@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, java]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -40,6 +40,12 @@ jobs:
         with:
           python-version: 3.x
           check-latest: true
+      - name: Install the newest Java with long-term support
+        if: matrix.lab == 'java'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - name: Install the newest PostgreSQL
         if: matrix.lab == 'postgres'
         run: |
