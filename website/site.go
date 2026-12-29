@@ -204,6 +204,12 @@ func load(files fs.FS, url string) (*site, error) {
 	if s.languages, err = loadLanguages(languageFiles); err != nil {
 		return nil, err
 	}
+	for _, l := range s.languages {
+		flag := "static/flags/" + l.ID + ".svg"
+		if _, err := staticFiles.ReadFile(flag); err != nil {
+			return nil, fmt.Errorf("the menu needs a flag for %s: website/%s. See CONTRIBUTING.md", l.Name, flag)
+		}
+	}
 	for _, e := range errs {
 		p := entry{Path: "errors/" + e.ID, Title: e.Title, Example: e.Examples[0], WhyTitle: "Cause",
 			Why: markdown(e.Cause), Fix: markdown(e.Fix), Links: e.Links, Summary: summary(e.Cause)}

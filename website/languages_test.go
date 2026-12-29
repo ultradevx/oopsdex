@@ -132,7 +132,7 @@ func TestLanguages(t *testing.T) {
 				if links[other.ID] != testURL+other.Folder()+p {
 					t.Errorf("%s%s: %q is the address in %s", l.Folder(), p, links[other.ID], other.ID)
 				}
-				if !strings.Contains(page, ">"+html.EscapeString(other.Name)+"</a></li>") {
+				if !strings.Contains(page, ">"+html.EscapeString(other.Name)+"</bdi></a></li>") {
 					t.Errorf("%s%s: the menu has no %s", l.Folder(), p, other.Name)
 				}
 			}

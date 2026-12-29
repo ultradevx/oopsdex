@@ -73,5 +73,8 @@ Every hour, [our bot](../bot/website.js) starts it again, to look for news. Afte
 [updates our Discord server](../docs/ARCHITECTURE.md#how-the-discord-server-stays-up-to-date).
 This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
 
-The fonts are [Rubik](static/fonts/rubik-LICENSE.txt) and
-[JetBrains Mono](static/fonts/jetbrains-mono-LICENSE.txt), both under the SIL Open Font License.
+The fonts are [Rubik](static/fonts/rubik-LICENSE.txt),
+[JetBrains Mono](static/fonts/jetbrains-mono-LICENSE.txt), and
+[Noto Kufi Arabic](static/fonts/noto-kufi-arabic-LICENSE.txt) for Kurdish and Arabic, with only the
+letters that we need. All are under the SIL Open Font License.
+Most flags in `static/flags/` are from [flag-icons](https://github.com/lipis/flag-icons), under the MIT License.

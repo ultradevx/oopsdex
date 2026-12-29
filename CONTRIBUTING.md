@@ -305,13 +305,14 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
 
 ## Translating the website
 
-The website is also in [Spanish](https://oopsdex.ultradevx.dev/es/) and
-[Arabic](https://oopsdex.ultradevx.dev/ar/). Each language is one file in
+The website is also in [Arabic](https://oopsdex.ultradevx.dev/ar/),
+[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/), [Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/)
+and [Spanish](https://oopsdex.ultradevx.dev/es/). Each language is one file in
 [`website/languages`](website/languages), and you only need that file. A text that isn't
 translated yet shows up in English, so a part of a language is already a help.
 
 **Fix a translation:** search for the text in the file of the language, and change it. If you
-speak Spanish or Arabic, please read a page or two: that alone helps a lot.
+speak one of these languages, please read a page or two: that alone helps a lot.
 
 **Add a language:**
 
@@ -328,7 +329,9 @@ speak Spanish or Arabic, please read a page or two: that alone helps a lot.
 
 2. Run `go run ./website -texts`. It puts all English texts into the file, in the order of the
    pages, and says how many are left. Run it again when a page has new texts.
-3. Write your language into the empty texts, and look at it with `go run ./website -serve`, for
+3. Look for the flag for the menu, like `website/static/flags/fr.svg`. Many are there already. If
+   yours isn't, copy it from the folder `flags/4x3` of [flag-icons](https://github.com/lipis/flag-icons).
+4. Write your language into the empty texts, and look at it with `go run ./website -serve`, for
    example on `http://localhost:8080/fr/`.
 
 Some texts have small parts that your translation needs too. You can put them where your
