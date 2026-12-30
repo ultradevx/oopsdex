@@ -17,6 +17,6 @@ try() {
   node shop/app.ts
 }
 
-fix() {
+fix_1() {
   sed -i 's#./prices.ts#./store/prices.ts#' shop/app.ts
 }

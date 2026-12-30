@@ -30,6 +30,8 @@ versions() {
 # start_postgres starts the server on port $PGPORT, with the user "postgres" and the
 # password "right-password". It runs until the case ends.
 start_postgres() {
+  # The server of the fix before this one may still be stopping. It deletes this file at the end.
+  for _ in $(seq 100); do if [ -f ../postgres.pid ]; then sleep 0.1; fi; done
   cat >>data/postgresql.conf <<CONF
 listen_addresses = '127.0.0.1'
 port = $PGPORT

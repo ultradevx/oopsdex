@@ -12,7 +12,7 @@ try() {
   MYSQL_PWD=$DB_PASSWORD db --user=shop shop -e "SELECT 'Welcome' AS page"
 }
 
-fix() {
+fix_2() {
   # "using password: YES" means that the password or the user is wrong.
   echo "DB_PASSWORD=right-password" > .env
 }

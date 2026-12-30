@@ -22,6 +22,20 @@ attack() {
   page '/search?q=<script>steal()</script>' --globoff | shows '<script>steal()</script>'
 }
 
-safe() {
+safe_1() {
+  echo '<p>You searched for: {{ q }}</p>' > shop/templates/search.html
+}
+
+safe_3() {
+  # Bold text may stay, but no script.
+  .venv/bin/python -m pip install nh3
+  write shop/views.py <<'E'
+  import nh3
+  from django.shortcuts import render
+  from django.utils.safestring import mark_safe
+
+  def search(request):
+      return render(request, 'search.html', {'q': mark_safe(nh3.clean(request.GET['q']))})
+E
   echo '<p>You searched for: {{ q }}</p>' > shop/templates/search.html
 }

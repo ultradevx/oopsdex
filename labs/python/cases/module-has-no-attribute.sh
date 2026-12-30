@@ -13,7 +13,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_3() {
   # Python 3.8 removed time.clock().
   sed -i 's/time\.clock()/time.perf_counter()/' app.py
 }

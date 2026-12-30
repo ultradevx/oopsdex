@@ -38,7 +38,7 @@ attack() {
   target/release/shop | shows 'Send the money to Eve'
 }
 
-safe() {
+safe_2() {
   sed -i -e 's/\.tls_danger_accept.*/.tls_certs_only([reqwest::Certificate::from_pem(\&pem)?])/' \
     -e 's|^\( *\)let client = |\1let pem = std::fs::read("bank/cert.pem")?;\n&|' src/main.rs
 }

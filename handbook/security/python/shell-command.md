@@ -4,6 +4,7 @@ files: '*.py'
 match:
   - 'os\.(system|popen)\(\s*([fF][''"]|[a-zA-Z_][\w.]*\s*[)+%]|("[^"]*"|''[^'']*'')\s*(%|\+|\.format))'
   - 'subprocess\.\w+\(\s*([fF][''"]|[a-zA-Z_][\w.]*\s*[,+%]|("[^"]*"|''[^'']*'')\s*(%|\+|\.format)).*shell\s*=\s*True'
+except: '^[^{+%]*(?:\{shlex\.quote\([^{}]*\)\}[^{+%]*)+$'
 unsafe:
   - 'os.system(f"convert {path} out.png")'
   - 'subprocess.run("ping " + host, shell=True)'
@@ -11,6 +12,7 @@ unsafe:
 safe:
   - 'subprocess.run(["convert", path, "out.png"], check=True)'
   - 'os.system("clear")'
+  - 'subprocess.run(f"ping -c 1 {shlex.quote(host)}", shell=True)'
 links: https://docs.python.org/3/library/subprocess.html#security-considerations
 ---
 

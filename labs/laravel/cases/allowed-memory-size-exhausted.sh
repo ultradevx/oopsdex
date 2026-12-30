@@ -1,26 +1,38 @@
 entry=php/allowed-memory-size-exhausted
 
 cause() {
-  php -r 'for ($i = 0; $i < 400000; $i++) echo "order $i;", str_repeat("x", 100), "\n";' > orders.csv
-  write count.php <<'E'
+  php artisan make:model Order --migration
+  php artisan migrate --force
+  php artisan tinker --execute='foreach (range(1, 100) as $i) DB::table("orders")->insert(array_fill(0, 500, ["created_at" => now()]));'
+  write routes/console.php <<'E'
   <?php
-  $orders = file('orders.csv');
-  echo count($orders), " orders\n";
+  use App\Models\Order;
+  use Illuminate\Support\Facades\Artisan;
+
+  Artisan::command('orders:count', function () {
+      $count = 0;
+      foreach (Order::all() as $order) $count++;
+      $this->info("$count orders");
+  });
 E
+  echo 'memory_limit = 64M' > php.ini
+  echo 'php artisan orders:count' > count.sh
 }
 
 try() {
-  php -d memory_limit=32M count.php
+  # PHPRC says where php.ini is.
+  PHPRC=$PWD sh count.sh | shows '50000 orders'
 }
 
-fix() {
-  # Read one line at a time instead of the whole file.
-  write count.php <<'E'
-  <?php
-  $count = 0;
-  foreach (new SplFileObject('orders.csv') as $line) {
-      if ($line !== '') $count++;
-  }
-  echo $count, " orders\n";
-E
+fix_1() {
+  sed -i 's/Order::all()/Order::lazy()/' routes/console.php
+}
+
+fix_2() {
+  echo 'php -d memory_limit=512M artisan orders:count' > count.sh
+}
+
+fix_3() {
+  # Each command starts PHP again, so the new limit counts at once.
+  sed -i 's/memory_limit = .*/memory_limit = 512M/' php.ini
 }

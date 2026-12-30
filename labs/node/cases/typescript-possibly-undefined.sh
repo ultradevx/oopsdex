@@ -15,6 +15,10 @@ try() {
   node shop/app.ts
 }
 
-fix() {
+fix_1() {
   sed -i '/^console.log/i if (!user) throw new Error("User not found");' shop/app.ts
+}
+
+fix_2() {
+  sed -i 's/user.name/user?.name ?? "guest"/' shop/app.ts
 }

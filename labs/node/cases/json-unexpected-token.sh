@@ -20,6 +20,6 @@ try() {
   node prices.js
 }
 
-fix() {
+fix_2() {
   sed -i 's|/prices`|/api/prices`|' prices.js
 }

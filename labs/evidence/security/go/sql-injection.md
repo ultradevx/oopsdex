@@ -1,6 +1,6 @@
 # A Go variable is put directly into an SQL query
 
-Tested on 2026-12-23 with Go 1.27.5, modernc.org/sqlite 1.64.0.
+Tested on 2026-12-30 with Go 1.27.5, modernc.org/sqlite 1.64.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -57,12 +57,17 @@ main.go:13
   rows, err := db.Query("SELECT email FROM users WHERE name = '" + name + "'")
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Write a placeholder and pass the value as an argument:
+>    - MySQL and SQLite: `db.Query("... WHERE name = ?", name)`
+>    - PostgreSQL: `db.Query("... WHERE name = $1", name)`
+
 ````sh
 sed -i 's/db.Query(.*/db.Query("SELECT email FROM users WHERE name = ?", name)/' main.go
 ````
 
-## 5. Attack it again
+Ran with Go 1.27.5, modernc.org/sqlite 1.64.0.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 Users found:

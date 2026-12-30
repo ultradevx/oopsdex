@@ -9,7 +9,11 @@ setup() {
 
 versions() {
   go env GOVERSION | sed 's/^go/Go /'
-  go list -m modernc.org/sqlite | sed 's/ v/ /'
+  # Not every case uses these.
+  local module
+  for module in modernc.org/sqlite github.com/microcosm-cc/bluemonday; do
+    if grep -q "\"$module\"" ./*.go; then go list -m "$module" | sed 's/ v/ /'; fi
+  done
 }
 
 # start_go builds the app and starts it as the web server.

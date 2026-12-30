@@ -13,6 +13,10 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_1() {
   sed -i 's/encoding="utf-8"/encoding="cp1252"/' app.py
+}
+
+fix_3() {
+  sed -i 's/encoding="utf-8"/&, errors="replace"/' app.py
 }

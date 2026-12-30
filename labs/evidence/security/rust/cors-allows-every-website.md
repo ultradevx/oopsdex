@@ -1,6 +1,6 @@
 # Every website may use this Rust API from a browser
 
-Tested on 2026-12-23 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.5, rusqlite 0.44.0, tokio 1.55.0, tower-http 0.7.1.
+Tested on 2026-12-30 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.6, rusqlite 0.44.0, tokio 1.55.1, tower-http 0.7.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -34,7 +34,7 @@ content-type: text/plain; charset=utf-8
 access-control-expose-headers: *
 access-control-allow-origin: *
 content-length: 19
-date: Wed, 23 Dec 2026 13:49:51 GMT
+date: Wed, 30 Dec 2026 18:31:46 GMT
 Ana ordered 3 lamps
 ````
 
@@ -44,20 +44,27 @@ src/main.rs:9
   .layer(CorsLayer::permissive());
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Allow only your own website:
+>    ```rust
+>    let origin = "https://example.com".parse::<HeaderValue>()?;
+>    CorsLayer::new().allow_origin(origin)
+>    ```
+
 ````sh
 # Allow only our own website.
 sed -i -e 's/CorsLayer::permissive()/CorsLayer::new().allow_origin(origin)/' \
   -e 's|^\( *\)let app = |\1let origin = "https://example.com".parse::<axum::http::HeaderValue>()?;\n&|' src/main.rs
 ````
 
-## 5. Attack it again
+Ran with Rust 1.97.0, axum 0.8.9, tokio 1.55.1, tower-http 0.7.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 HTTP/1.1 200 OK
 content-type: text/plain; charset=utf-8
 access-control-allow-origin: https://example.com
 content-length: 19
-date: Wed, 23 Dec 2026 13:49:56 GMT
+date: Wed, 30 Dec 2026 18:31:49 GMT
 Ana ordered 3 lamps
 ````

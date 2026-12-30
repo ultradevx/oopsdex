@@ -1,6 +1,6 @@
 # What is tested
 
-146 of 571 entries have a test on a real app. Of their 2200 steps in total, 3 ran in a test. Each
+159 of 571 entries have a test on a real app. Of their 2200 steps in total, 155 ran in a test. Each
 page shows the commands, the real output and the versions. The other steps come from
 experience or the official docs. `go run ./labs/index` writes this file.
 
@@ -76,7 +76,7 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | fsharp/fs0039-not-defined | F# doesn't know this name |
 | Not tested yet | | git/authentication-failed | Git couldn't sign in to the server |
 | Not tested yet | | git/could-not-resolve-host | Git can't find the server's address |
-| ✓ [Test](git/divergent-branches.md) |  | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
+| ✓ [Test](git/divergent-branches.md) | 1, 2 and 4 of 4 | git/divergent-branches | Git doesn't know how to combine your commits with the new ones |
 | Not tested yet | | git/local-changes-overwritten | Git stopped, because it would overwrite your uncommitted changes |
 | Not tested yet | | git/not-a-git-repository | This folder doesn't belong to a Git repository |
 | Not tested yet | | git/permission-denied-publickey | The Git server doesn't accept your SSH key |
@@ -90,9 +90,9 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | go/all-goroutines-asleep | Every goroutine waits, so the Go program can never go on |
 | Not tested yet | | go/concurrent-map-writes | Two goroutines use the same map at once |
 | Not tested yet | | go/declared-and-not-used | A Go function has a variable that it doesn't use |
-| ✓ [Test](go/imported-and-not-used.md) |  | go/imported-and-not-used | A Go file imports a package that it doesn't use |
+| ✓ [Test](go/imported-and-not-used.md) | 1 and 2 of 3 | go/imported-and-not-used | A Go file imports a package that it doesn't use |
 | Not tested yet | | go/index-out-of-range | Go wants an element that the slice doesn't have |
-| ✓ [Test](go/missing-go-sum-entry.md) |  | go/missing-go-sum-entry | go.sum doesn't list a package you use |
+| ✓ [Test](go/missing-go-sum-entry.md) | 1 of 3 | go/missing-go-sum-entry | go.sum doesn't list a package you use |
 | Not tested yet | | go/nil-map | This map was never made |
 | Not tested yet | | go/nil-pointer-dereference | Go tried to use a nil pointer |
 | Not tested yet | | go/undefined | Go doesn't know this name |
@@ -108,19 +108,19 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | haskell/head-empty-list | A Haskell function got an empty list |
 | Not tested yet | | haskell/no-instance-show | Haskell can't print this value (no Show instance) |
 | Not tested yet | | haskell/not-in-scope | Haskell doesn't know a name |
-| Not tested yet | | http/400-bad-request | The server could not read your request (400) |
-| Not tested yet | | http/401-unauthorized | The server doesn't know who is asking (401) |
-| Not tested yet | | http/403-forbidden | The server knows you but doesn't allow this (403) |
-| Not tested yet | | http/404-not-found | The server has nothing at this address (404) |
-| Not tested yet | | http/405-method-not-allowed | The address exists, but not for this method (405) |
-| Not tested yet | | http/413-too-large | The request is larger than the server allows (413) |
-| Not tested yet | | http/415-unsupported-media-type | The server doesn't read this kind of data (415) |
-| Not tested yet | | http/422-unprocessable-content | The server didn't accept a value you sent (422) |
-| Not tested yet | | http/429-too-many-requests | The server got too many requests in a short time (429) |
-| Not tested yet | | http/500-internal-server-error | The server crashed while answering (500) |
-| Not tested yet | | http/502-bad-gateway | The server in front gets no answer from your app (502) |
-| Not tested yet | | http/503-service-unavailable | The server cannot answer right now (503) |
-| Not tested yet | | http/504-gateway-timeout | The server in front waited too long for your app (504) |
+| ✓ [Test](http/400-bad-request.md) | 2 and 3 of 4 | http/400-bad-request | The server could not read your request (400) |
+| ✓ [Test](http/401-unauthorized.md) | 2 of 5 | http/401-unauthorized | The server doesn't know who is asking (401) |
+| ✓ [Test](http/403-forbidden.md) | 2 and 3 of 5 | http/403-forbidden | The server knows you but doesn't allow this (403) |
+| ✓ [Test](http/404-not-found.md) | 2 of 5 | http/404-not-found | The server has nothing at this address (404) |
+| ✓ [Test](http/405-method-not-allowed.md) | 2 of 4 | http/405-method-not-allowed | The address exists, but not for this method (405) |
+| ✓ [Test](http/413-too-large.md) | 1, 2 and 4 of 4 | http/413-too-large | The request is larger than the server allows (413) |
+| ✓ [Test](http/415-unsupported-media-type.md) | 2 of 3 | http/415-unsupported-media-type | The server doesn't read this kind of data (415) |
+| ✓ [Test](http/422-unprocessable-content.md) | 2 and 3 of 4 | http/422-unprocessable-content | The server didn't accept a value you sent (422) |
+| ✓ [Test](http/429-too-many-requests.md) | 3 and 4 of 5 | http/429-too-many-requests | The server got too many requests in a short time (429) |
+| ✓ [Test](http/500-internal-server-error.md) | 3 and 4 of 5 | http/500-internal-server-error | The server crashed while answering (500) |
+| ✓ [Test](http/502-bad-gateway.md) | 3 of 6 | http/502-bad-gateway | The server in front gets no answer from your app (502) |
+| ✓ [Test](http/503-service-unavailable.md) | 1 of 4 | http/503-service-unavailable | The server cannot answer right now (503) |
+| ✓ [Test](http/504-gateway-timeout.md) | 4 and 6 of 6 | http/504-gateway-timeout | The server in front waited too long for your app (504) |
 | ✓ [Test](java/cannot-find-symbol.md) |  | java/cannot-find-symbol | Java doesn't know a name in your code |
 | Not tested yet | | java/class-cast | This object has another type than your code says |
 | ✓ [Test](java/class-file-version.md) |  | java/class-file-version | The program needs a newer Java |
@@ -146,7 +146,7 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | js/angular/not-a-known-property | Angular doesn't know this property |
 | Not tested yet | | js/assignment-to-constant | JavaScript cannot reassign a const variable |
 | Not tested yet | | js/blocked-by-cors | The browser blocks a request to another address (CORS) |
-| ✓ [Test](js/cannot-read-properties-of-undefined.md) |  | js/cannot-read-properties-of-undefined | JavaScript code uses a value that isn't there |
+| ✓ [Test](js/cannot-read-properties-of-undefined.md) | 3 and 4 of 4 | js/cannot-read-properties-of-undefined | JavaScript code uses a value that isn't there |
 | Not tested yet | | js/cannot-set-properties-of-null | JavaScript changes an element that isn't on the page |
 | Not tested yet | | js/deno/module-not-found | Deno can't find a file with code |
 | Not tested yet | | js/deno/relative-import-not-prefixed | Deno doesn't know where to find this import |
@@ -156,28 +156,28 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | js/failed-to-fetch | The browser got no answer to a request |
 | Not tested yet | | js/is-not-a-function | JavaScript calls something that isn't a function |
 | Not tested yet | | js/jest/cannot-find-module | Jest can't find a file that the app does find |
-| ✓ [Test](js/json-unexpected-token.md) |  | js/json-unexpected-token | JavaScript got an HTML page and not JSON |
+| ✓ [Test](js/json-unexpected-token.md) | 2 of 5 | js/json-unexpected-token | JavaScript got an HTML page and not JSON |
 | Not tested yet | | js/module-script-is-html | The browser asked for JavaScript and got something else |
 | Not tested yet | | js/nextjs/prerender-error | Next.js couldn't make this page during the build |
 | Not tested yet | | js/nextjs/use-search-params | Next.js wants Suspense around useSearchParams |
 | Not tested yet | | js/no-such-export | The other file doesn't export the name that you import |
-| ✓ [Test](js/node/address-already-in-use.md) |  | js/node/address-already-in-use | The port is already used by another program |
+| ✓ [Test](js/node/address-already-in-use.md) | 1, 2 and 3 of 3 | js/node/address-already-in-use | The port is already used by another program |
 | Not tested yet | | js/node/address-not-found | Node.js can't find the address of a server |
-| ✓ [Test](js/node/cannot-find-module.md) |  | js/node/cannot-find-module | Node.js can't find a package or file |
+| ✓ [Test](js/node/cannot-find-module.md) | 2 of 5 | js/node/cannot-find-module | Node.js can't find a package or file |
 | Not tested yet | | js/node/connection-refused | Node.js can't reach a server, because nothing answers there |
 | Not tested yet | | js/node/connection-reset | The other side closed the connection |
 | Not tested yet | | js/node/headers-already-sent | Node.js already sent the HTTP response headers |
-| ✓ [Test](js/node/heap-out-of-memory.md) |  | js/node/heap-out-of-memory | Node.js ran out of memory |
-| ✓ [Test](js/node/import-outside-module.md) |  | js/node/import-outside-module | A file uses import, but Node.js doesn't read it as a module |
+| ✓ [Test](js/node/heap-out-of-memory.md) | 1 of 3 | js/node/heap-out-of-memory | Node.js ran out of memory |
+| ✓ [Test](js/node/import-outside-module.md) | 1, 2 and 3 of 4 | js/node/import-outside-module | A file uses import, but Node.js doesn't read it as a module |
 | Not tested yet | | js/node/jwt-malformed | The login token (JWT) is missing or isn't a real token |
 | Not tested yet | | js/node/no-such-file | Node.js doesn't find a file or folder |
 | ✓ [Test](js/node/openssl-unsupported.md) | 1, 2 and 3 of 3 | js/node/openssl-unsupported | An old build tool doesn't work with this Node.js version |
 | Not tested yet | | js/node/require-in-module | A file uses require, but Node.js reads it as an ES module |
 | Not tested yet | | js/node/self-signed-certificate | Node.js doesn't trust the certificate of the server |
 | Not tested yet | | js/node/unhandled-rejection | Something failed in async code, and nobody caught it |
-| ✓ [Test](js/npm/ci-needs-lock-file.md) |  | js/npm/ci-needs-lock-file | npm ci needs a package-lock.json |
-| ✓ [Test](js/npm/eacces-permission-denied.md) |  | js/npm/eacces-permission-denied | npm isn't allowed to write to a folder |
-| ✓ [Test](js/npm/eresolve.md) |  | js/npm/eresolve | npm packages need different versions of the same package |
+| ✓ [Test](js/npm/ci-needs-lock-file.md) | 1 of 4 | js/npm/ci-needs-lock-file | npm ci needs a package-lock.json |
+| ✓ [Test](js/npm/eacces-permission-denied.md) | 1 and 2 of 3 | js/npm/eacces-permission-denied | npm isn't allowed to write to a folder |
+| ✓ [Test](js/npm/eresolve.md) | 2 and 3 of 4 | js/npm/eresolve | npm packages need different versions of the same package |
 | Not tested yet | | js/npm/missing-script | npm can't find this script in package.json |
 | Not tested yet | | js/npm/no-package-json | npm can't find package.json in this folder |
 | Not tested yet | | js/npm/operation-not-permitted | npm on Windows can't change a file that is in use |
@@ -193,28 +193,28 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | js/react-native/unable-to-resolve-module | React Native can't find an imported file or package |
 | Not tested yet | | js/react/element-type-invalid | React got something that isn't a component |
 | Not tested yet | | js/react/hooks-order-changed | A React component doesn't call the same hooks each time |
-| ✓ [Test](js/react/hydration-failed.md) |  | js/react/hydration-failed | React's first render differs from the HTML of the server |
+| ✓ [Test](js/react/hydration-failed.md) | 1 of 5 | js/react/hydration-failed | React's first render differs from the HTML of the server |
 | Not tested yet | | js/react/invalid-hook-call | A React hook is called in the wrong place |
 | Not tested yet | | js/react/maximum-update-depth | A React effect changes the state again and again |
 | Not tested yet | | js/react/missing-hook-dependency | This React effect uses a value that isn't in its list |
 | Not tested yet | | js/react/missing-key | The items of a React list have no key |
 | Not tested yet | | js/react/object-as-child | React can't show an object as text |
-| ✓ [Test](js/react/too-many-re-renders.md) |  | js/react/too-many-re-renders | A React component changes its state on every render |
+| ✓ [Test](js/react/too-many-re-renders.md) | 1 of 3 | js/react/too-many-re-renders | A React component changes its state on every render |
 | Not tested yet | | js/svelte/export-let-runes | Svelte runes mode does not allow export let |
 | Not tested yet | | js/svelte/outside-component | A Svelte function is called outside a component |
 | Not tested yet | | js/tailwind/class-does-not-exist | Tailwind CSS doesn't know the class in this @apply |
 | Not tested yet | | js/tailwind/postcss-plugin-moved | Tailwind CSS 4 needs another package for PostCSS |
 | Not tested yet | | js/tailwind/unknown-utility | Tailwind doesn't know a class used in @apply |
-| ✓ [Test](js/typescript/argument-not-assignable.md) |  | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
-| ✓ [Test](js/typescript/cannot-find-module.md) |  | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
-| ✓ [Test](js/typescript/cannot-find-name.md) |  | js/typescript/cannot-find-name | TypeScript doesn't know this name |
-| ✓ [Test](js/typescript/implicitly-any.md) |  | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
-| ✓ [Test](js/typescript/no-overload.md) |  | js/typescript/no-overload | TypeScript found no form of the function that fits |
-| ✓ [Test](js/typescript/possibly-undefined.md) |  | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
-| ✓ [Test](js/typescript/property-does-not-exist.md) |  | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
-| ✓ [Test](js/typescript/property-missing.md) |  | js/typescript/property-missing | TypeScript misses a value that this type needs |
-| ✓ [Test](js/typescript/type-not-assignable.md) |  | js/typescript/type-not-assignable | TypeScript expected another type for this value |
-| ✓ [Test](js/typescript/unknown-property.md) |  | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
+| ✓ [Test](js/typescript/argument-not-assignable.md) | 1 and 2 of 3 | js/typescript/argument-not-assignable | TypeScript doesn't accept this value for the function |
+| ✓ [Test](js/typescript/cannot-find-module.md) | 1 of 3 | js/typescript/cannot-find-module | TypeScript cannot resolve an imported module |
+| ✓ [Test](js/typescript/cannot-find-name.md) | 4 and 5 of 5 | js/typescript/cannot-find-name | TypeScript doesn't know this name |
+| ✓ [Test](js/typescript/implicitly-any.md) | 1 and 5 of 5 | js/typescript/implicitly-any | TypeScript doesn't know the type of this parameter |
+| ✓ [Test](js/typescript/no-overload.md) | 4 of 4 | js/typescript/no-overload | TypeScript found no form of the function that fits |
+| ✓ [Test](js/typescript/possibly-undefined.md) | 1 and 2 of 3 | js/typescript/possibly-undefined | TypeScript says that a value can be undefined or null |
+| ✓ [Test](js/typescript/property-does-not-exist.md) | 2 of 4 | js/typescript/property-does-not-exist | TypeScript doesn't know this field on the type |
+| ✓ [Test](js/typescript/property-missing.md) | 1 and 2 of 5 | js/typescript/property-missing | TypeScript misses a value that this type needs |
+| ✓ [Test](js/typescript/type-not-assignable.md) | 2 of 4 | js/typescript/type-not-assignable | TypeScript expected another type for this value |
+| ✓ [Test](js/typescript/unknown-property.md) | 1 and 5 of 5 | js/typescript/unknown-property | TypeScript doesn't know this option in the object |
 | Not tested yet | | js/unexpected-end-of-json | The JSON text is empty or stops too early |
 | Not tested yet | | js/variable-is-not-defined | JavaScript doesn't know this name |
 | Not tested yet | | js/vite/failed-to-resolve-import | Vite can't find a file or package that the code imports |
@@ -299,35 +299,35 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | perl/method-on-undefined | A Perl method is called on an undefined value |
 | Not tested yet | | perl/string-as-hash-ref | Perl gets text where it needs a hash reference |
 | Not tested yet | | perl/uninitialized-value | Perl uses a value that was never set |
-| ✓ [Test](php/allowed-memory-size-exhausted.md) |  | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
+| ✓ [Test](php/allowed-memory-size-exhausted.md) | 1, 2 and 3 of 3 | php/allowed-memory-size-exhausted | PHP used all the memory it is allowed |
 | Not tested yet | | php/array-to-string | PHP can't print a list as text |
 | Not tested yet | | php/call-on-null | PHP calls a function on something that is empty |
 | Not tested yet | | php/cannot-redeclare | PHP function is defined twice |
 | Not tested yet | | php/composer/autoload-missing | The folder vendor is missing |
-| ✓ [Test](php/composer/requirements-could-not-be-resolved.md) |  | php/composer/requirements-could-not-be-resolved | Composer can't find versions that work together |
+| ✓ [Test](php/composer/requirements-could-not-be-resolved.md) | 2 and 3 of 3 | php/composer/requirements-could-not-be-resolved | Composer can't find versions that work together |
 | Not tested yet | | php/connection-actively-refused | No database is running at this address on Windows |
-| ✓ [Test](php/could-not-find-driver.md) |  | php/could-not-find-driver | PHP is missing the database extension |
+| ✓ [Test](php/could-not-find-driver.md) | 2 of 3 | php/could-not-find-driver | PHP is missing the database extension |
 | Not tested yet | | php/deprecated-dynamic-property | This property isn't written down in the class |
 | Not tested yet | | php/failed-opening-required | PHP can't open a required file |
 | Not tested yet | | php/foreach-not-an-array | PHP foreach got something that isn't a list |
-| ✓ [Test](php/headers-already-sent.md) |  | php/headers-already-sent | PHP printed something before it sent the headers |
+| ✓ [Test](php/headers-already-sent.md) | 3 of 4 | php/headers-already-sent | PHP printed something before it sent the headers |
 | Not tested yet | | php/laravel/bootstrap-cache | Laravel can't write into bootstrap/cache |
 | ✓ [Test](php/laravel/class-not-found.md) |  | php/laravel/class-not-found | PHP can't find a class that the code uses |
 | Not tested yet | | php/laravel/command-not-defined | Artisan doesn't know this command |
 | ✓ [Test](php/laravel/csrf-token-mismatch.md) |  | php/laravel/csrf-token-mismatch | Laravel didn't get a valid CSRF token |
-| ✓ [Test](php/laravel/mass-assignment.md) |  | php/laravel/mass-assignment | Laravel blocked filling a model field |
+| ✓ [Test](php/laravel/mass-assignment.md) | 1 and 2 of 2 | php/laravel/mass-assignment | Laravel blocked filling a model field |
 | Not tested yet | | php/laravel/method-not-defined | Your Laravel model doesn't have this method |
-| ✓ [Test](php/laravel/missing-app-key.md) |  | php/laravel/missing-app-key | Laravel has no application key |
-| ✓ [Test](php/laravel/route-not-defined.md) |  | php/laravel/route-not-defined | A named route doesn't exist |
-| ✓ [Test](php/laravel/sqlstate-1045-access-denied.md) |  | php/laravel/sqlstate-1045-access-denied | The database rejected the username or password |
+| ✓ [Test](php/laravel/missing-app-key.md) | 1, 2 and 3 of 3 | php/laravel/missing-app-key | Laravel has no application key |
+| ✓ [Test](php/laravel/route-not-defined.md) | 2 and 3 of 4 | php/laravel/route-not-defined | A named route doesn't exist |
+| ✓ [Test](php/laravel/sqlstate-1045-access-denied.md) | 1, 2, 3 and 4 of 4 | php/laravel/sqlstate-1045-access-denied | The database rejected the username or password |
 | ✓ [Test](php/laravel/sqlstate-1062-duplicate-entry.md) |  | php/laravel/sqlstate-1062-duplicate-entry | The database already has a row with this value |
-| ✓ [Test](php/laravel/sqlstate-2002-connection-refused.md) |  | php/laravel/sqlstate-2002-connection-refused | Laravel can't reach the database server |
-| ✓ [Test](php/laravel/storage-not-writable.md) |  | php/laravel/storage-not-writable | Laravel isn't allowed to write its log file |
+| ✓ [Test](php/laravel/sqlstate-2002-connection-refused.md) | 1 of 4 | php/laravel/sqlstate-2002-connection-refused | Laravel can't reach the database server |
+| ✓ [Test](php/laravel/storage-not-writable.md) | 2 of 3 | php/laravel/storage-not-writable | Laravel isn't allowed to write its log file |
 | ✓ [Test](php/laravel/table-not-found.md) |  | php/laravel/table-not-found | Laravel can't find a database table |
-| ✓ [Test](php/laravel/target-class-does-not-exist.md) |  | php/laravel/target-class-does-not-exist | Laravel can't find a class it needs to create |
+| ✓ [Test](php/laravel/target-class-does-not-exist.md) | 1 of 4 | php/laravel/target-class-does-not-exist | Laravel can't find a class it needs to create |
 | Not tested yet | | php/laravel/valid-cache-path | Laravel misses the folder for its finished pages |
 | Not tested yet | | php/laravel/view-not-found | Laravel can't find a view |
-| ✓ [Test](php/laravel/vite-manifest-not-found.md) |  | php/laravel/vite-manifest-not-found | Laravel can't find the built CSS and JavaScript |
+| ✓ [Test](php/laravel/vite-manifest-not-found.md) | 1, 2 and 3 of 3 | php/laravel/vite-manifest-not-found | Laravel can't find the built CSS and JavaScript |
 | Not tested yet | | php/maximum-execution-time | The PHP script took too long |
 | Not tested yet | | php/property-on-null | PHP reads a property, but there is no object |
 | Not tested yet | | php/symfony/no-route-found | Symfony has no route for this address |
@@ -359,21 +359,21 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | python/argument-missing | Python call is missing an argument |
 | ✓ [Test](python/cannot-import-name.md) |  | python/cannot-import-name | This Python module doesn't have the name that you import |
 | Not tested yet | | python/celery/broker | Celery can't connect to its broker |
-| ✓ [Test](python/circular-import.md) |  | python/circular-import | Two Python files import each other |
+| ✓ [Test](python/circular-import.md) | 1 and 2 of 4 | python/circular-import | Two Python files import each other |
 | Not tested yet | | python/connection-refused | Python connection refused by the server |
 | Not tested yet | | python/division-by-zero | Python tried to divide by zero |
 | Not tested yet | | python/django/cannot-resolve-keyword | Django can't find this field on the model |
 | Not tested yet | | python/django/csrf | Django blocked a form because of its CSRF check |
-| ✓ [Test](python/django/disallowed-host.md) |  | python/django/disallowed-host | Django doesn't accept this host name |
+| ✓ [Test](python/django/disallowed-host.md) | 1 of 3 | python/django/disallowed-host | Django doesn't accept this host name |
 | Not tested yet | | python/django/does-not-exist | Django found no entry in the database for get() |
 | Not tested yet | | python/django/improperly-configured | Django code runs without the settings of the project |
 | Not tested yet | | python/django/invalid-block-tag | Django doesn't know this tag in the template |
 | Not tested yet | | python/django/no-reverse-match | Django can't find a URL with this name |
-| ✓ [Test](python/django/no-such-table.md) |  | python/django/no-such-table | Django can't find a database table |
+| ✓ [Test](python/django/no-such-table.md) | 1 and 2 of 5 | python/django/no-such-table | Django can't find a database table |
 | Not tested yet | | python/django/not-null | Django saved an entry without a value that it needs |
 | Not tested yet | | python/django/template-missing | Django can't find this HTML template |
 | ✓ [Test](python/expected-indented-block.md) |  | python/expected-indented-block | Python expects spaces at the start of a line |
-| ✓ [Test](python/externally-managed-environment.md) |  | python/externally-managed-environment | pip may not change the system's Python |
+| ✓ [Test](python/externally-managed-environment.md) | 1 of 2 | python/externally-managed-environment | pip may not change the system's Python |
 | Not tested yet | | python/fastapi/bcrypt-version | This passlib version is too old for your bcrypt |
 | Not tested yet | | python/fastapi/could-not-import-module | Uvicorn can't import your app's file |
 | Not tested yet | | python/fastapi/python-multipart | FastAPI needs python-multipart for form data |
@@ -390,7 +390,7 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](python/key-error.md) |  | python/key-error | Python can't find this key in a dictionary |
 | Not tested yet | | python/list-index | Python list has no element at this position |
 | ✓ [Test](python/module-has-no-attribute.md) |  | python/module-has-no-attribute | This Python module doesn't have what you use from it |
-| ✓ [Test](python/module-not-found.md) |  | python/module-not-found | Python can't find a package |
+| ✓ [Test](python/module-not-found.md) | 2 and 3 of 4 | python/module-not-found | Python can't find a package |
 | ✓ [Test](python/name-not-defined.md) |  | python/name-not-defined | Python doesn't know this name |
 | ✓ [Test](python/no-attribute.md) |  | python/no-attribute | This Python value has another type than you think |
 | ✓ [Test](python/none-not-subscriptable.md) |  | python/none-not-subscriptable | Python tried to index a None value |
@@ -468,7 +468,7 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | solidity/undeclared-identifier | Solidity does not know a name you use |
 | ✓ [Test](sqlite/database-is-locked.md) |  | sqlite/database-is-locked | Another connection is writing to the SQLite database |
 | ✓ [Test](sqlite/no-such-table.md) |  | sqlite/no-such-table | SQLite can't find the table |
-| ✓ [Test](sqlite/readonly-database.md) |  | sqlite/readonly-database | SQLite may not write to the database file |
+| ✓ [Test](sqlite/readonly-database.md) | 1 and 2 of 4 | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | | swift/alamofire/unacceptable-status-code | The server answered your Alamofire request with an error |
 | Not tested yet | | swift/decoding-key-not-found | The JSON doesn't have a key that your Swift struct needs |
 | Not tested yet | | swift/index-out-of-range | Your Swift code asks for an element that the array doesn't have |
@@ -502,29 +502,29 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | security/firebase/rules-open-for-everybody | Everybody can change this Firebase database or its files |
 | Not tested yet | | security/github-actions/script-injection | A GitHub workflow runs text that a stranger can write |
 | Not tested yet | | security/github-actions/untrusted-checkout | A GitHub workflow with secrets gets the code of strangers |
-| ✓ [Test](security/go/file-path-from-request.md) |  | security/go/file-path-from-request | A visitor may be able to choose which file Go opens |
-| ✓ [Test](security/go/shell-command.md) |  | security/go/shell-command | A Go variable is put into a shell command |
-| ✓ [Test](security/go/sql-injection.md) |  | security/go/sql-injection | A Go variable is put directly into an SQL query |
-| ✓ [Test](security/go/tls-check-off.md) |  | security/go/tls-check-off | Go doesn't check who it is talking to |
-| ✓ [Test](security/go/unescaped-output.md) |  | security/go/unescaped-output | Go prints a variable as HTML without escaping it (XSS) |
+| ✓ [Test](security/go/file-path-from-request.md) | 1 of 2 | security/go/file-path-from-request | A visitor may be able to choose which file Go opens |
+| ✓ [Test](security/go/shell-command.md) | 1 of 2 | security/go/shell-command | A Go variable is put into a shell command |
+| ✓ [Test](security/go/sql-injection.md) | 1 of 2 | security/go/sql-injection | A Go variable is put directly into an SQL query |
+| ✓ [Test](security/go/tls-check-off.md) | 2 of 2 | security/go/tls-check-off | Go doesn't check who it is talking to |
+| ✓ [Test](security/go/unescaped-output.md) | 1 and 2 of 2 | security/go/unescaped-output | Go prints a variable as HTML without escaping it (XSS) |
 | ✓ [Test](security/java/shell-command.md) |  | security/java/shell-command | A Java variable is put into a system command |
 | ✓ [Test](security/java/sql-injection.md) |  | security/java/sql-injection | A Java variable is put directly into an SQL query |
 | ✓ [Test](security/java/unsafe-deserialization.md) |  | security/java/unsafe-deserialization | Java turns data from a visitor into objects |
 | Not tested yet | | security/js/angular/unescaped-html | An Angular app switches the protection against foreign HTML off (XSS) |
-| ✓ [Test](security/js/node/address-from-request.md) |  | security/js/node/address-from-request | A visitor may choose which address Node.js opens (SSRF) |
+| ✓ [Test](security/js/node/address-from-request.md) | 1 and 2 of 3 | security/js/node/address-from-request | A visitor may choose which address Node.js opens (SSRF) |
 | Not tested yet | | security/js/node/cookie-readable-by-scripts | Scripts in the browser can read this cookie |
 | Not tested yet | | security/js/node/cors-allows-every-website | Every website may use this API in the visitor's name |
-| ✓ [Test](security/js/node/database-filter-from-request.md) |  | security/js/node/database-filter-from-request | A visitor may be able to change a MongoDB filter (NoSQL injection) |
-| ✓ [Test](security/js/node/eval.md) |  | security/js/node/eval | Text is run as JavaScript code |
-| ✓ [Test](security/js/node/file-path-from-request.md) |  | security/js/node/file-path-from-request | A visitor may be able to choose which file Node.js opens |
-| ✓ [Test](security/js/node/login-token-not-checked.md) |  | security/js/node/login-token-not-checked | Node.js reads a login token without checking its signature |
+| ✓ [Test](security/js/node/database-filter-from-request.md) | 1 and 2 of 3 | security/js/node/database-filter-from-request | A visitor may be able to change a MongoDB filter (NoSQL injection) |
+| ✓ [Test](security/js/node/eval.md) | 3 of 3 | security/js/node/eval | Text is run as JavaScript code |
+| ✓ [Test](security/js/node/file-path-from-request.md) | 1 and 2 of 3 | security/js/node/file-path-from-request | A visitor may be able to choose which file Node.js opens |
+| ✓ [Test](security/js/node/login-token-not-checked.md) | 1 and 2 of 3 | security/js/node/login-token-not-checked | Node.js reads a login token without checking its signature |
 | Not tested yet | | security/js/node/redirect-from-request | An Express redirect goes to an address from the request |
-| ✓ [Test](security/js/node/shell-command.md) |  | security/js/node/shell-command | A JavaScript variable is put into a system command |
-| ✓ [Test](security/js/node/sql-injection.md) |  | security/js/node/sql-injection | A JavaScript variable is put directly into an SQL query |
-| ✓ [Test](security/js/node/tls-check-off.md) |  | security/js/node/tls-check-off | Node.js doesn't check who it is talking to |
-| ✓ [Test](security/js/predictable-token.md) |  | security/js/predictable-token | JavaScript makes a password or token with Math.random |
+| ✓ [Test](security/js/node/shell-command.md) | 1 of 2 | security/js/node/shell-command | A JavaScript variable is put into a system command |
+| ✓ [Test](security/js/node/sql-injection.md) | 1 of 2 | security/js/node/sql-injection | A JavaScript variable is put directly into an SQL query |
+| ✓ [Test](security/js/node/tls-check-off.md) | 2 of 2 | security/js/node/tls-check-off | Node.js doesn't check who it is talking to |
+| ✓ [Test](security/js/predictable-token.md) | 1 of 3 | security/js/predictable-token | JavaScript makes a password or token with Math.random |
 | Not tested yet | | security/js/react-native/token-not-encrypted | The React Native app saves a login token without encryption |
-| ✓ [Test](security/js/react/unescaped-html.md) |  | security/js/react/unescaped-html | A React component prints HTML without escaping it (XSS) |
+| ✓ [Test](security/js/react/unescaped-html.md) | 1 and 2 of 2 | security/js/react/unescaped-html | A React component prints HTML without escaping it (XSS) |
 | Not tested yet | | security/js/svelte/unescaped-html | A Svelte page prints a variable as HTML without escaping it (XSS) |
 | Not tested yet | | security/js/unescaped-html | JavaScript puts a variable into the page as HTML (XSS) |
 | Not tested yet | | security/js/vue/unescaped-html | A Vue page prints a variable as HTML without escaping it (XSS) |
@@ -535,41 +535,41 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | security/mysql/empty-root-password | The MySQL server in Docker has no root password |
 | Not tested yet | | security/php/file-from-input | The visitor chooses which PHP file is loaded |
 | Not tested yet | | security/php/laravel/debug-mode-in-production | Debug mode is on in the settings for the public website |
-| ✓ [Test](security/php/laravel/debug-mode-on.md) |  | security/php/laravel/debug-mode-on | Laravel's debug mode is switched on in the code |
-| ✓ [Test](security/php/laravel/mass-assignment.md) |  | security/php/laravel/mass-assignment | Visitors may be able to set every field of a model |
-| ✓ [Test](security/php/laravel/unescaped-output.md) |  | security/php/laravel/unescaped-output | A Blade page prints a variable without escaping it (XSS) |
+| ✓ [Test](security/php/laravel/debug-mode-on.md) | 1 of 2 | security/php/laravel/debug-mode-on | Laravel's debug mode is switched on in the code |
+| ✓ [Test](security/php/laravel/mass-assignment.md) | 1 and 2 of 2 | security/php/laravel/mass-assignment | Visitors may be able to set every field of a model |
+| ✓ [Test](security/php/laravel/unescaped-output.md) | 1 and 2 of 2 | security/php/laravel/unescaped-output | A Blade page prints a variable without escaping it (XSS) |
 | Not tested yet | | security/php/password-with-md5 | PHP saves passwords with md5 or sha1 |
-| ✓ [Test](security/php/redirect-from-request.md) |  | security/php/redirect-from-request | PHP sends people to an address from the request |
-| ✓ [Test](security/php/shell-command.md) |  | security/php/shell-command | A PHP variable is put into a system command |
-| ✓ [Test](security/php/sql-injection.md) |  | security/php/sql-injection | A variable is put directly into an SQL query |
+| ✓ [Test](security/php/redirect-from-request.md) | 1 and 2 of 3 | security/php/redirect-from-request | PHP sends people to an address from the request |
+| ✓ [Test](security/php/shell-command.md) | 1, 2 and 3 of 3 | security/php/shell-command | A PHP variable is put into a system command |
+| ✓ [Test](security/php/sql-injection.md) | 1 and 2 of 3 | security/php/sql-injection | A variable is put directly into an SQL query |
 | Not tested yet | | security/php/tls-check-off | PHP doesn't check who it is talking to |
-| ✓ [Test](security/php/unescaped-output.md) |  | security/php/unescaped-output | A PHP page prints a visitor's input without escaping it (XSS) |
+| ✓ [Test](security/php/unescaped-output.md) | 1 and 2 of 4 | security/php/unescaped-output | A PHP page prints a visitor's input without escaping it (XSS) |
 | Not tested yet | | security/php/unserialize-input | PHP turns input from a visitor into objects |
-| ✓ [Test](security/php/upload-keeps-name.md) |  | security/php/upload-keeps-name | PHP saves an uploaded file under the name from the visitor |
+| ✓ [Test](security/php/upload-keeps-name.md) | 1, 2, 3 and 4 of 4 | security/php/upload-keeps-name | PHP saves an uploaded file under the name from the visitor |
 | Not tested yet | | security/postgres/login-without-password | PostgreSQL lets everybody in without a password |
 | Not tested yet | | security/postgres/row-level-security-off | Row-level security is switched off for a table (Supabase) |
-| ✓ [Test](security/python/django/csrf-exempt.md) |  | security/python/django/csrf-exempt | A Django view accepts forms sent from other websites |
-| ✓ [Test](security/python/django/debug-mode-on.md) |  | security/python/django/debug-mode-on | Django's debug mode is switched on in the code |
-| ✓ [Test](security/python/eval.md) |  | security/python/eval | Text is run as Python code |
-| ✓ [Test](security/python/flask-debug-mode-on.md) |  | security/python/flask-debug-mode-on | Flask's debug mode is switched on in the code |
+| ✓ [Test](security/python/django/csrf-exempt.md) | 1 of 3 | security/python/django/csrf-exempt | A Django view accepts forms sent from other websites |
+| ✓ [Test](security/python/django/debug-mode-on.md) | 1, 2 and 3 of 3 | security/python/django/debug-mode-on | Django's debug mode is switched on in the code |
+| ✓ [Test](security/python/eval.md) | 3 of 3 | security/python/eval | Text is run as Python code |
+| ✓ [Test](security/python/flask-debug-mode-on.md) | 1 and 2 of 2 | security/python/flask-debug-mode-on | Flask's debug mode is switched on in the code |
 | Not tested yet | | security/python/jwt-not-verified | Python reads a login token without checking its signature |
 | Not tested yet | | security/python/pickle-from-input | Python loads data from a visitor with pickle |
-| ✓ [Test](security/python/shell-command.md) |  | security/python/shell-command | A Python variable is put into a system command |
-| ✓ [Test](security/python/sql-injection.md) |  | security/python/sql-injection | A Python variable is put directly into an SQL query |
+| ✓ [Test](security/python/shell-command.md) | 1 and 2 of 2 | security/python/shell-command | A Python variable is put into a system command |
+| ✓ [Test](security/python/sql-injection.md) | 1 and 2 of 2 | security/python/sql-injection | A Python variable is put directly into an SQL query |
 | Not tested yet | | security/python/tls-check-off | Python doesn't check who it is talking to |
-| ✓ [Test](security/python/unescaped-output.md) |  | security/python/unescaped-output | A Python page prints a variable without escaping it (XSS) |
-| ✓ [Test](security/python/unsafe-yaml-load.md) |  | security/python/unsafe-yaml-load | Python loads YAML in a way that can run code |
+| ✓ [Test](security/python/unescaped-output.md) | 1 and 3 of 3 | security/python/unescaped-output | A Python page prints a variable without escaping it (XSS) |
+| ✓ [Test](security/python/unsafe-yaml-load.md) | 1 of 3 | security/python/unsafe-yaml-load | Python loads YAML in a way that can run code |
 | Not tested yet | | security/python/weak-password-hash | Python saves passwords with md5 or sha1 |
 | Not tested yet | | security/redis/open-to-the-network | The Redis server accepts everybody |
 | ✓ [Test](security/ruby/rails/sql-injection.md) |  | security/ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
 | ✓ [Test](security/ruby/shell-command.md) |  | security/ruby/shell-command | A Ruby variable is put into a system command |
-| ✓ [Test](security/rust/cors-allows-every-website.md) |  | security/rust/cors-allows-every-website | Every website may use this Rust API from a browser |
+| ✓ [Test](security/rust/cors-allows-every-website.md) | 1 of 2 | security/rust/cors-allows-every-website | Every website may use this Rust API from a browser |
 | Not tested yet | | security/rust/password-with-md5 | Rust saves passwords with md5 or sha1 |
-| ✓ [Test](security/rust/shell-command.md) |  | security/rust/shell-command | Rust runs a command through a shell |
+| ✓ [Test](security/rust/shell-command.md) | 1 of 2 | security/rust/shell-command | Rust runs a command through a shell |
 | ✓ [Test](security/rust/sql-injection.md) |  | security/rust/sql-injection | A Rust variable is put directly into an SQL query |
 | Not tested yet | | security/rust/tauri/no-content-security-policy | Tauri app doesn't limit which scripts can run |
-| ✓ [Test](security/rust/tls-check-off.md) |  | security/rust/tls-check-off | Rust doesn't check who it is talking to |
-| ✓ [Test](security/rust/unchecked-access.md) |  | security/rust/unchecked-access | Rust code skips a safety check |
+| ✓ [Test](security/rust/tls-check-off.md) | 2 of 2 | security/rust/tls-check-off | Rust doesn't check who it is talking to |
+| ✓ [Test](security/rust/unchecked-access.md) | 1 of 2 | security/rust/unchecked-access | Rust code skips a safety check |
 | Not tested yet | | security/secrets/ai-service-key | A key for OpenAI or Anthropic is in the code |
 | Not tested yet | | security/secrets/aws-access-key | An AWS access key is in the code |
 | Not tested yet | | security/secrets/github-token | A GitHub token is in the code |

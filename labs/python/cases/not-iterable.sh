@@ -12,6 +12,6 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_2() {
   sed -i 's/names\.sort()/sorted(names)/' app.py
 }

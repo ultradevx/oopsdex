@@ -20,6 +20,10 @@ try() {
   visit 'ProductsPage()'
 }
 
-fix() {
+fix_1() {
   sed -i 's/ListView(\(.*\)),$/Expanded(child: ListView(\1)),/' lib/page.dart
+}
+
+fix_2() {
+  sed -i 's/ListView(/&shrinkWrap: true, /' lib/page.dart
 }

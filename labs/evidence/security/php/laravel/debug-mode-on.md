@@ -1,6 +1,6 @@
 # Laravel's debug mode is switched on in the code
 
-Tested on 2026-12-23 with Laravel 13.49.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -35,12 +35,16 @@ config/app.php:42
   'debug' => true,
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Read it from the environment, and make "off" the default:
+>    `'debug' => (bool) env('APP_DEBUG', false),`
+
 ````sh
 sed -i "s/'debug' => .*/'debug' => (bool) env('APP_DEBUG', false),/" config/app.php
 ````
 
-## 5. Attack it again
+Ran with Laravel 13.50.0, PHP 8.3.6.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 ````

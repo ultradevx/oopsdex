@@ -1,6 +1,6 @@
 # Text is run as JavaScript code
 
-Tested on 2026-12-23 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.2.
+Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2, mathjs 15.3.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -35,7 +35,10 @@ server.js:5
   const total = eval(req.query.formula);
 ````
 
-## 4. The safe code
+## 4. Step 3 of the fix
+
+> 3. To calculate formulas, use a math library that doesn't run code.
+
 ````sh
 # A math library that doesn't run code.
 npm install mathjs
@@ -43,7 +46,7 @@ sed -i "1i import { evaluate } from 'mathjs';" server.js
 sed -i 's/eval(req/evaluate(req/' server.js
 ````
 
-## 5. Attack it again
+Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, mathjs 15.3.0.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!DOCTYPE html>

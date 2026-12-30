@@ -30,11 +30,16 @@ works() {
 attack() {
   serve bash start.sh
   # The error page shows our source code to every visitor.
-  page /pay | grep -o 'internal-payments.example.com' | head -1 | shows internal-payments
+  page /pay >page.html
+  grep -o -m1 'internal-payments.example.com' page.html || { cat page.html; return 1; }
 }
 
-safe() {
+safe_1_2() {
   sed -i 's/, debug=True//' app.py
   # Online, use a production server.
   echo '.venv/bin/python -m gunicorn --bind "127.0.0.1:$PORT" app:app' > start.sh
+}
+
+safe_1() {
+  sed -i 's/, debug=True//' app.py
 }

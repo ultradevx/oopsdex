@@ -1,24 +1,24 @@
 entry=http/405-method-not-allowed
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    app.route('/api/posts')
-      .get((req, res) => res.send('All posts'))
-      .all((req, res) => res.set('Allow', 'GET').sendStatus(405));
-  }
+  export const app = express();
+  app.route('/api/posts')
+    .get((req, res) => res.send('All posts'))
+    .all((req, res) => res.set('Allow', 'GET').sendStatus(405));
 E
-  echo '{"method":"POST","path":"/api/posts"}' > request.json
+  write request.js <<'E'
+  // The page wants to show all posts.
+  export const request = { method: 'POST', path: '/api/posts' };
+E
 }
 
 try() {
   ask
 }
 
-fix() {
-  # Use the method that the route expects. The Allow header names it.
-  echo '{"path":"/api/posts"}' > request.json
+fix_2() {
+  sed -i "s/method: 'POST'/method: 'GET'/" request.js
 }
