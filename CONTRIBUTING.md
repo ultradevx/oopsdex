@@ -68,6 +68,7 @@ The header:
 
 - The fix works. You have used it, or it comes from the official docs.
 - It explains why, not only what to type.
+- Its steps are one list with the numbers 1, 2, 3 and so on, because the tests name them by number.
 - It warns about a fix that is dangerous or only hides the problem.
 - It uses short lines (at most 90 characters) and simple words. Many readers
   aren't native English speakers.
@@ -518,7 +519,8 @@ in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
 - Improve detection (new manifest files, fewer false positives).
-- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md).
+- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md). Each step
+  that ran gets a label, like "✓ Ran on Linux on 30 Dec 2026 with …".
 - Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
   you asked and what happened. It must also work in a chat, where Claude can't open files.

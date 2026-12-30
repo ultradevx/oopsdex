@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The hover and the page of an error or a check say for each step of the fix if it ran on a real
+  app, when and with which versions. This needs the newest version of the program.
 - **Open an example** shows a list with a small, real file for each security check. Type to
   search it, like "sql" or "react". It works without internet.
 - The hints stay at the right line while you type, also before you save, and **Mark this line

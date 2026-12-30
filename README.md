@@ -16,7 +16,7 @@ get the cause and the fix. Point it at your project, and it shows possible
 security problems in the code, known ones in the packages it installs, and the
 outside addresses that it talks to.
 
-- **Reviewed:** a developer looked at every fix, and [many are proven on a real app](labs/evidence/README.md).
+- **Reviewed:** a developer looked at every fix. Each fix says what [ran on a real app](labs/README.md#what-the-labels-mean), when and with which versions.
 - **Private:** it runs on your computer, also without internet. Your code and logs stay there.
 - **Always the same answer,** also in your CI and inside your AI tool.
 
@@ -226,9 +226,10 @@ stack. Each one describes one problem, its cause and the fix, like
 **You don't need to know Go to contribute.** Did you solve an error at work? Add it, so the next
 developer doesn't lose the same hours.
 
-Every entry is reviewed before it's merged. Many are also proven: we cause the error in a
-[real app](labs), apply the fix and check that the error is gone. For security checks, we attack
-the app before and after the fix. **[See the evidence](labs/evidence/README.md).**
+Every entry is reviewed before it's merged. Many are also tested: we cause the error in a
+[real app](labs), apply a step of the fix and check that the error is gone. For security checks, we
+attack the app before and after the fix. What has no test yet says so.
+**[See the evidence](labs/evidence/README.md).**
 
 ## Roadmap
 

@@ -273,6 +273,10 @@ it knows the error and 1 if not, also if it only found a similar one. `check` ex
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
 
+In the JSON of `explain`, `check` and `show`, `tests` says what ran on a real app: the steps of the fix, the date and
+the versions. `[]` means that nothing ran yet. A test without `steps` is about the whole fix. The check of a plugin has
+no `tests`.
+
 `oopsdex check --sarif` prints the same problems as
 [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.
 [In GitHub Actions](github-actions.md#show-the-problems-in-githubs-security-tab) says how to see them in the security tab.

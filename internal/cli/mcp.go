@@ -28,7 +28,8 @@ import (
 const website = "https://oopsdex.ultradevx.dev/"
 
 const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
+- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes.
+- In a fix, a line with "✓ " says when the step above it ran on a real app and with which versions. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
 - Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
 - Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.

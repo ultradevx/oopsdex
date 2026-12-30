@@ -23,7 +23,7 @@ type Test struct {
 	Steps []int    `json:"steps,omitempty"` // the steps of the fix that ran together. Empty if the case doesn't say it
 	Date  string   `json:"date"`            // like "2026-12-30"
 	With  []string `json:"with"`            // like "Node.js 22.24.0"
-	Mark  string   `json:"mark,omitempty"`  // Mark of these steps when they ran
+	Mark  string   `json:"mark,omitempty"`  // Mark of these steps, or of the whole fix, when they ran
 }
 
 func loadTests(files fs.FS) (map[string][]Test, error) {
@@ -41,7 +41,10 @@ func loadTests(files fs.FS) (map[string][]Test, error) {
 	return tests, nil
 }
 
-var stepStart = regexp.MustCompile(`^([0-9]+)\. `)
+var (
+	stepStart = regexp.MustCompile(`^([0-9]+)\. `)
+	listItem  = regexp.MustCompile(`^ +([0-9]+\.|-) `)
+)
 
 // step is one numbered step of a fix: its number, and the lines from first up to end.
 type step struct{ number, first, end int }
@@ -65,57 +68,83 @@ func steps(lines []string) []step {
 	return out
 }
 
-var codeSpan = regexp.MustCompile("`[^`]+`")
+// StepCount is how many numbered steps a fix has.
+func StepCount(fix string) int { return len(steps(strings.Split(fix, "\n"))) }
 
-// Mark is a short fingerprint of the code in a text. If somebody corrects a word in a step, its
-// mark stays the same. With another command it changes, and then the test of the old command
-// doesn't count anymore. A step without code uses all its words.
+var (
+	codeSpan = regexp.MustCompile("`[^`]+`")
+	version  = regexp.MustCompile(`[0-9]+(\.[0-9]+)*`)
+)
+
+// Mark is a short fingerprint of what a text tells people to do: its code, and numbers like the
+// one in "webpack 5". If somebody corrects a word in a step, its mark stays the same. With
+// another command it changes, and then the test of the old command doesn't count anymore. A step
+// without code uses all its words.
 func Mark(text string) string {
-	var code []string
+	var code, rest []string
 	inBlock := false
 	for _, line := range strings.Split(text, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+		switch {
+		case strings.HasPrefix(strings.TrimSpace(line), "```"):
 			inBlock = !inBlock
-		} else if inBlock {
+		case inBlock:
 			code = append(code, strings.TrimSpace(line))
+		default:
+			rest = append(rest, strings.Fields(stepStart.ReplaceAllString(line, ""))...)
 		}
 	}
-	outside := regexp.MustCompile("(?s)```.*?```").ReplaceAllString(text, "")
-	code = append(code, codeSpan.FindAllString(strings.Join(strings.Fields(outside), " "), -1)...)
+	words := strings.Join(rest, " ")
+	code = append(code, codeSpan.FindAllString(words, -1)...)
 	if len(code) == 0 {
-		code = strings.Fields(text)
+		code = rest
+	} else {
+		code = append(code, version.FindAllString(codeSpan.ReplaceAllString(words, ""), -1)...)
 	}
 	sum := sha256.Sum256([]byte(strings.Join(code, "\n")))
 	return hex.EncodeToString(sum[:4])
 }
 
-// MarkSteps is Mark for some steps of a fix, or "" if one of them isn't there.
-func MarkSteps(fix string, numbers []int) string {
+// markNow is Mark for some steps of a fix as they are now, or for the whole fix without numbers.
+// It is "" if the fix doesn't have one of the steps, or has two with this number.
+func markNow(fix string, numbers []int) string {
+	if len(numbers) == 0 {
+		return Mark(fix)
+	}
 	lines := strings.Split(fix, "\n")
 	var text []string
 	for _, n := range numbers {
-		at := slices.IndexFunc(steps(lines), func(s step) bool { return s.number == n })
-		if at < 0 {
+		found := slices.DeleteFunc(steps(lines), func(s step) bool { return s.number != n })
+		if len(found) != 1 {
 			return ""
 		}
-		s := steps(lines)[at]
-		text = append(text, lines[s.first:s.end]...)
+		text = append(text, lines[found[0].first:found[0].end]...)
 	}
 	return Mark(strings.Join(text, "\n"))
 }
 
-// StepCount is how many numbered steps a fix has.
-func StepCount(fix string) int { return len(steps(strings.Split(fix, "\n"))) }
-
-// Current keeps the tests that still count: their steps are the same as when they ran.
+// Current keeps the tests that still count: what they tested is the same as when it ran. It is
+// never nil, and leaves out the marks, because nobody needs them anymore.
 func Current(fix string, tests []Test) []Test {
-	var out []Test
+	out := []Test{}
 	for _, t := range tests {
-		if len(t.Steps) == 0 || t.Mark == MarkSteps(fix, t.Steps) {
+		// The pages from before the steps had their own parts don't quote the fix, so they have no mark.
+		old := t.Mark == "" && len(t.Steps) == 0
+		if old || t.Mark != "" && t.Mark == markNow(fix, t.Steps) {
+			t.Mark = ""
 			out = append(out, t)
 		}
 	}
 	return out
+}
+
+// StepsRan are the steps that ran in one of the tests, each one once.
+func StepsRan(tests []Test) []int {
+	var out []int
+	for _, t := range tests {
+		out = append(out, t.Steps...)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // The labels start with these signs, so that a terminal or a page can show them in their own
@@ -126,52 +155,75 @@ const (
 )
 
 // WithLabels returns a fix with one more line per step: when it ran on a real app and with
-// which versions, or that it isn't tested yet. The lines before a label end with two spaces, so
-// that Markdown keeps it on its own line.
+// which versions, or that it isn't tested yet. If no test says which steps it did, there is one
+// line for the whole fix. tests are what Current returns. Without a list there are no labels: then
+// nobody knows, like for the check of a plugin.
 func WithLabels(fix string, tests []Test) string {
-	tests = Current(fix, tests)
-	if len(tests) == 0 {
-		return fix + "\n\n" + NotRan + "Not tested on a real app yet"
+	if tests == nil {
+		return fix
+	}
+	if len(StepsRan(tests)) == 0 {
+		if len(tests) == 0 {
+			return fix + "\n\n" + NotRan + "Not tested on a real app yet"
+		}
+		return fix + "\n\n" + Ran + "Tested on a real app" + tests[0].when()
 	}
 	lines := strings.Split(fix, "\n")
-	found := steps(lines)
 	var out []string
 	next := 0 // the first line that isn't in out yet
-	for _, s := range found {
-		label := NotRan + "Not tested yet"
-		for _, t := range tests {
-			if slices.Contains(t.Steps, s.number) {
-				label = Ran + "Ran" + t.when()
-				if len(t.Steps) > 1 {
-					label = Ran + "Ran together with step " + others(t.Steps, s.number) + t.when()
-				}
-			}
-		}
+	for _, s := range steps(lines) {
 		out = append(out, lines[next:s.end]...)
-		if last := len(out) - 1; !strings.HasPrefix(strings.TrimSpace(out[last]), "```") {
-			out[last] += "  "
-		}
-		out = append(out, "   "+label)
 		next = s.end
-	}
-	out = append(out, lines[next:]...)
-	for _, t := range tests {
-		if len(t.Steps) == 0 {
-			// Without a step, no step gets a wrong label: this line says it for the whole fix.
-			return fix + "\n\n" + Ran + "Tested on a real app" + t.when()
+		last := len(out) - 1
+		switch {
+		case strings.HasPrefix(strings.TrimSpace(out[last]), "```"):
+		case slices.ContainsFunc(lines[s.first:s.end], listItem.MatchString):
+			out = append(out, "") // or Markdown would make the label a part of the last item
+		default:
+			out[last] += "  " // in Markdown, this starts a new line
 		}
+		indent := len(stepStart.FindString(lines[s.first]))
+		out = append(out, strings.Repeat(" ", indent)+label(s.number, tests))
 	}
-	return strings.Join(out, "\n")
+	return strings.Join(append(out, lines[next:]...), "\n")
 }
 
-func others(numbers []int, without int) string {
-	var out []string
-	for _, n := range numbers {
-		if n != without {
-			out = append(out, strconv.Itoa(n))
+// label is the line for one step. If a step ran in several tests, the one with the fewest other
+// steps says the most about it.
+func label(number int, tests []Test) string {
+	var best *Test
+	for i, t := range tests {
+		if slices.Contains(t.Steps, number) && (best == nil || len(t.Steps) < len(best.Steps)) {
+			best = &tests[i]
 		}
 	}
-	return strings.Join(out, " and ")
+	if best == nil {
+		return NotRan + "Not tested yet"
+	}
+	others := slices.DeleteFunc(slices.Clone(best.Steps), func(n int) bool { return n == number })
+	switch len(others) {
+	case 0:
+		return Ran + "Ran" + best.when()
+	case 1:
+		return Ran + "Ran together with step " + Numbers(others) + best.when()
+	}
+	return Ran + "Ran together with steps " + Numbers(others) + best.when()
+}
+
+// Numbers is like "1, 3 and 4".
+func Numbers(list []int) string {
+	text := ""
+	for i, n := range list {
+		switch {
+		case i == 0:
+		case i == len(list)-1:
+			text += " and "
+		default:
+			text += ", "
+		}
+		text += strconv.Itoa(n)
+	}
+	return text
 }
 
 // when is like " on Linux on 30 Dec 2026 with Node.js 22.24.0, webpack 4.47.0". The labs only

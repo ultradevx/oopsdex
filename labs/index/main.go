@@ -34,7 +34,7 @@ func main() {
 // proof is an entry or a check of the handbook, with what its page says.
 type proof struct {
 	id, title, fix string
-	tests          []handbook.Test
+	tests          []handbook.Test // that still count
 }
 
 func index(files fs.FS) (readme, tests []byte, err error) {
@@ -63,10 +63,12 @@ func index(files fs.FS) (readme, tests []byte, err error) {
 			if err != nil {
 				return nil, nil, err
 			}
-			if list[i].tests, err = read(string(page)); err != nil {
+			tests, err := read(string(page))
+			if err != nil {
 				return nil, nil, fmt.Errorf("%s/%s.md: %w", pages, list[i].id, err)
 			}
-			all[list[i].id] = list[i].tests
+			all[list[i].id] = tests
+			list[i].tests = handbook.Current(list[i].fix, tests)
 		}
 	}
 
@@ -88,6 +90,7 @@ var (
 
 // read finds the tests in a page that labs/run.sh wrote.
 func read(page string) ([]handbook.Test, error) {
+	page = strings.ReplaceAll(page, "\r\n", "\n") // Git on Windows
 	top := tested.FindStringSubmatch(page)
 	if top == nil {
 		return nil, errors.New(`the line "Tested on … with …" is missing. Let labs/run.sh --save write this page`)
@@ -111,7 +114,9 @@ func read(page string) ([]handbook.Test, error) {
 					t.Steps = append(t.Steps, n)
 				}
 			}
-			t.Mark = handbook.Mark(quoted(body))
+		}
+		if fix := quoted(body); fix != "" {
+			t.Mark = handbook.Mark(fix)
 		}
 		out = append(out, t)
 	}
@@ -121,8 +126,8 @@ func read(page string) ([]handbook.Test, error) {
 	return out, nil
 }
 
-// quoted returns the steps of the handbook as they were when they ran. The page quotes them
-// with "> " in front.
+// quoted returns the steps of the handbook, or the whole fix, as they were when they ran. The page
+// quotes them with "> " in front.
 func quoted(body string) string {
 	var out []string
 	for _, line := range strings.Split(body, "\n") {
@@ -144,7 +149,7 @@ func write(errs, checks []proof) []byte {
 			done++
 		}
 		steps += handbook.StepCount(p.fix)
-		ran += len(stepsRan(p))
+		ran += len(handbook.StepsRan(p.tests))
 	}
 	fmt.Fprintf(&out, `# What is tested
 
@@ -169,27 +174,11 @@ experience or the official docs. `+"`go run ./labs/index`"+` writes this file.
 	return out.Bytes()
 }
 
-func stepsRan(p proof) []int {
-	var out []int
-	for _, t := range handbook.Current(p.fix, p.tests) {
-		out = append(out, t.Steps...)
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
 // shown is like "1 and 3 of 4".
 func shown(p proof) string {
-	var list []string
-	for _, n := range stepsRan(p) {
-		list = append(list, strconv.Itoa(n))
-	}
-	if len(list) == 0 {
+	ran := handbook.StepsRan(p.tests)
+	if len(ran) == 0 {
 		return ""
 	}
-	text := strings.Join(list, ", ")
-	if i := strings.LastIndex(text, ", "); i > 0 {
-		text = text[:i] + " and" + text[i+1:]
-	}
-	return fmt.Sprintf("%s of %d", text, handbook.StepCount(p.fix))
+	return fmt.Sprintf("%s of %d", handbook.Numbers(ran), handbook.StepCount(p.fix))
 }

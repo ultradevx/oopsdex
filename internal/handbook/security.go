@@ -32,7 +32,7 @@ type Check struct {
 	Risk      string
 	Fix       string    // how to fix it by hand
 	AutoFix   []AutoFix // the fixes that are always right, for the different forms of the problem
-	Tests     []Test    // the steps of the fix that ran on a real app
+	Tests     []Test    // what ran on a real app, see Current. nil for the check of a plugin
 }
 
 // AutoFix changes a line that a check finds into safe code. A check only has one if the
@@ -72,7 +72,7 @@ func LoadChecks(files fs.FS) ([]Check, error) {
 	}
 	return load(files, "handbook/security", func(id, text string) (Check, error) {
 		c, err := ParseCheck(id, text)
-		c.Tests = tests[c.ID]
+		c.Tests = Current(c.Fix, tests[c.ID])
 		return c, err
 	})
 }

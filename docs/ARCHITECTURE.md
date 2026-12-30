@@ -493,9 +493,23 @@ same.
 
 [`labs/`](../labs) has one small app per framework. It installs the newest official
 version; we don't fork or copy frameworks. `labs/run.sh` causes each error on purpose,
-checks that Oopsdex recognizes it, applies the fix from the handbook and checks that the
-error is gone. For a security check it attacks the app before and after the fix. The
+checks that Oopsdex recognizes it, applies one step of the fix from the handbook and checks
+that the error is gone. For a security check it attacks the app before and after the fix. The
 commands, output and versions are saved in `labs/evidence/`.
+
+`go run ./labs/index` reads these pages and writes `handbook/tested.json`: which steps ran, when
+and with which versions. The program, the website, the MCP servers and the VS Code extension make
+their labels from it, like "✓ Ran on Linux on 30 Dec 2026 with …" or "○ Not tested yet". The rule
+is that a label never says more than what really ran:
+
+- Each test has a mark, a short fingerprint of the commands and versions in its steps. If somebody
+  changes them, the mark doesn't fit anymore, and the label goes away until the test ran again.
+- Steps that only ran together say so.
+- The checks of a plugin get no label, because we know nothing about their tests.
+
+The code is in [`internal/handbook/tested.go`](../internal/handbook/tested.go). The VS Code
+extension has a copy in JavaScript, and both must pass the examples in
+`internal/handbook/testdata/labels.json`.
 
 They run on GitHub when a pull request changes them, and every Monday with the newest
 versions, because messages change: older npm versions wrote `npm ERR!`, newer ones write

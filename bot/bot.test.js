@@ -9,8 +9,10 @@ import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
+import labels from "../internal/handbook/testdata/labels.json" with { type: "json" };
 import { commands } from "./commands.js";
 import { explainRun, output, tail } from "./github.js";
+import { serve as serveMCP } from "./mcp.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -511,6 +513,37 @@ test("the MCP tools explain, search, show and check", async () => {
   const clean = await tool("check_code", { code: 'db.query("SELECT * FROM users WHERE id = $1", [id]);', language: "js" });
   assert.deepEqual(clean.structuredContent.problems, []);
   assert.match(clean.content[0].text, /doesn't prove/);
+});
+
+// export.go writes the labels, so that they are the same as in the program.
+test("the MCP tools say which steps of a fix ran on a real app", async () => {
+  const [withoutTest] = labels.filter((example) => example.tests?.length === 0);
+  const untested = withoutTest.labeled.slice(withoutTest.fix.length);
+  for (const entry of [...handbook.errors, ...handbook.checks]) {
+    assert.equal(Boolean(entry.labeled), Boolean(entry.tests), entry.id);
+    const { content, structuredContent } = await tool("get_entry", { id: entry.id });
+    assert.ok(content[0].text.includes(`\nFix:\n${entry.labeled ?? entry.fix + untested}\n`), entry.id);
+    assert.equal(structuredContent.fix, entry.fix, "the data keeps the fix of the handbook");
+    assert.deepEqual(structuredContent.tests, entry.tests ?? []);
+  }
+
+  const flux = { id: "errors/js/flux", title: "No flux", match: ["flux is empty"], why: "Nobody knows.", found: [], fix: "1. Ask.\n2. Wait.",
+    labeled: "1. Ask.  \n   ○ Not tested yet\n2. Wait.  \n   ✓ Ran on Linux on 30 Dec 2026 with Node.js 22.24.0",
+    tests: [{ steps: [2], date: "2026-12-30", with: ["Node.js 22.24.0"] }] };
+  const ask = async (name, args) => {
+    const response = await serveMCP(new Request("https://bot.example/mcp", { method: "POST",
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }),
+      { handbook: prepare({ errors: [flux], checks: [{ ...flux, id: "security/js/flux" }] }), explain, check });
+    return (await response.json()).result;
+  };
+  for (const [name, args, list] of [["explain_error", { text: "flux is empty" }, "findings"], ["check_code", { code: "flux is empty", language: "js" }, "problems"]]) {
+    const { content, structuredContent } = await ask(name, args);
+    assert.ok(content[0].text.includes(flux.labeled), content[0].text);
+    assert.deepEqual(structuredContent[list][0].tests, flux.tests);
+    assert.equal(structuredContent[list][0].fix, flux.fix);
+  }
+  const { instructions } = (await mcp({ method: "server/discover", params: { _meta: modern } })).body.result;
+  assert.match(instructions, /"✓ ".*"○ "/);
 });
 
 test("the MCP server says clearly what is wrong", async () => {

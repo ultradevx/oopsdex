@@ -1165,7 +1165,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
 					ID: e.ID, Kind: "error", Title: e.Title,
-					Cause: e.Cause, Fix: e.Fix, Links: e.Links,
+					Cause: e.Cause, Fix: e.Fix, Tests: e.Tests, Links: e.Links,
 				})
 			}
 			printEntry(stdout, e)
@@ -1178,7 +1178,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
 					ID: c.ID, Kind: "security", Title: c.Title,
-					Risk: c.Risk, Fix: c.Fix, Links: c.Links,
+					Risk: c.Risk, Fix: c.Fix, Tests: c.Tests, Links: c.Links,
 				})
 			}
 			printCheckEntry(stdout, c)

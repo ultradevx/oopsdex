@@ -154,19 +154,21 @@ steps_exist() {
   done
 }
 
-# handbook_step <number> prints a step of the fix, as it is in the handbook now.
+# handbook_step <number> prints a step of the fix, as it is in the handbook now. "all" prints the
+# whole fix.
 handbook_step() {
   "$OOPSDEX" show --json "$entry" | jq -r .fix | awk -v want="$1" '
     /^[0-9]+\. / { inside = ($1 == want ".") }
     /^[^ 0-9]/ { inside = 0 }
-    inside { print }'
+    inside || want == "all" { print }'
 }
 
 # relevant keeps the versions that say something about this case: the first one, and the
-# ones that the handbook entry or the case name.
+# ones that the handbook entry or the case name. It leaves out what older tests ran with, or
+# their versions would stay forever.
 relevant() {
   local line first=yes about
-  about=$("$OOPSDEX" show "$entry"; cat "$file")
+  about=$("$OOPSDEX" show --json "$entry" | jq -r 'del(.tests) | .. | strings'; cat "$file")
   while read -r line; do
     if [ "$first" = yes ] || grep -qiP "(?<![\w-])\Q${line% *}\E(?![\w-])" <<<"$about"; then echo "$line"; fi
     first=no
@@ -187,8 +189,8 @@ write_repairs() { # write_repairs <number of the first part> <what the test show
       " "*) title="Step$numbers of the fix" ;;
     esac
     echo; echo "## $part. $title"
-    for number in $numbers; do echo; handbook_step "$number" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | sed 's/^/> /; s/ *$//'; done
-    if [ -n "$numbers" ]; then echo; fi
+    for number in ${numbers:-all}; do echo; handbook_step "$number" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | sed 's/^/> /; s/ *$//'; done
+    echo
     part "$file" "$repair" | block sh
     echo; echo "Ran with $(relevant <"$out/versions-$repair" | together)."
     echo "$shown:"; shorten "$out/after-$repair" 12 | block text

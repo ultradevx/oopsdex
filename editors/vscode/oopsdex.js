@@ -132,6 +132,7 @@ function parseCheck(run) {
       title: str(p.title) || "Possible security problem",
       risk: str(p.risk),
       fix: str(p.fix),
+      tests: tests(p.tests),
       links: strings(p.links),
       autofix: autofix(p.autofix),
     }));
@@ -153,6 +154,7 @@ function parseExplain(run) {
       text: str(f.text),
       cause: str(f.cause),
       fix: str(f.fix),
+      tests: tests(f.tests),
       links: strings(f.links),
     }));
   return { ok: true, findings };
@@ -167,6 +169,16 @@ function autofix(v) {
     return null;
   }
   return { title: v.title.trim(), line: v.line, old: v.old, new: v.new };
+}
+
+// tests reads what ran on a real app: [{ steps, date, with }]. It is undefined if nobody knows:
+// an older program doesn't say it, and neither does the check of a plugin.
+function tests(v) {
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
+  return v.filter((t) => t && typeof t === "object" && /^\d{4}-\d\d-\d\d$/.test(t.date))
+    .map((t) => ({ steps: Array.isArray(t.steps) ? t.steps.filter(Number.isInteger) : [], date: t.date, with: strings(t.with) }));
 }
 
 // autofixEdit says what "Fix it" does with the line as it is in the editor now: { line, text }
@@ -307,7 +319,7 @@ function parseShow(run) {
     ok: true,
     entry: {
       id: str(e.id), kind: str(e.kind), title: e.title, cause: str(e.cause), risk: str(e.risk),
-      fix: str(e.fix), links: strings(e.links),
+      fix: str(e.fix), tests: tests(e.tests), links: strings(e.links),
     },
   };
 }
@@ -577,7 +589,7 @@ function hoverMarkdown(problems) {
       parts.push("**Risk:** " + p.risk);
     }
     if (p.fix) {
-      parts.push("**Fix:**\n\n" + p.fix);
+      parts.push("**Fix:**\n\n" + withLabels(p.fix, p.tests));
     }
     const page = pageLink(p.id);
     const more = [];
@@ -646,6 +658,71 @@ function escape(text) {
   return String(text).replace(/[\\`*_{}[\]<>#|&]/g, (c) => (c === "&" ? "&amp;" : "\\" + c));
 }
 
+const STEP = /^([0-9]+)\. /;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// withLabels adds a line below each step of a fix: when it ran on a real app and with which
+// versions, or that it isn't tested yet. WithLabels in internal/handbook/tested.go does the same
+// for the terminal. Both must pass the examples in internal/handbook/testdata/labels.json.
+function withLabels(fix, tests) {
+  if (!tests) {
+    return fix;
+  }
+  const withSteps = tests.filter((t) => t.steps?.length);
+  if (withSteps.length === 0) {
+    return `${fix}\n\n${tests.length ? `✓ Tested on a real app${ranOn(tests[0])}` : "○ Not tested on a real app yet"}`;
+  }
+  const lines = fix.split("\n");
+  const steps = []; // each with its number, its first line and the line after its last one
+  let open = false;
+  lines.forEach((line, i) => {
+    const start = STEP.exec(line);
+    if (start) {
+      steps.push({ number: Number(start[1]), indent: start[0].length, first: i, end: i + 1 });
+      open = true;
+    } else if (line.startsWith(" ") && open) {
+      steps.at(-1).end = i + 1;
+    } else if (line) {
+      open = false;
+    }
+  });
+  const out = [];
+  let next = 0; // the first line that isn't in out yet
+  for (const s of steps) {
+    out.push(...lines.slice(next, s.end));
+    next = s.end;
+    if (!out.at(-1).trim().startsWith("```")) {
+      if (lines.slice(s.first, s.end).some((line) => /^ +([0-9]+\.|-) /.test(line))) {
+        out.push(""); // or Markdown would make the label a part of the last item
+      } else {
+        out[out.length - 1] += "  "; // in Markdown, this starts a new line
+      }
+    }
+    out.push(" ".repeat(s.indent) + stepLabel(s.number, withSteps));
+  }
+  return [...out, ...lines.slice(next)].join("\n");
+}
+
+// stepLabel is the line for one step. If a step ran in several tests, the one with the fewest
+// other steps says the most about it.
+function stepLabel(number, tests) {
+  const [best] = tests.filter((t) => t.steps.includes(number)).sort((a, b) => a.steps.length - b.steps.length);
+  if (!best) {
+    return "○ Not tested yet";
+  }
+  const others = best.steps.filter((n) => n !== number);
+  if (others.length === 0) {
+    return `✓ Ran${ranOn(best)}`;
+  }
+  const names = [others.slice(0, -1).join(", "), others.at(-1)].filter(Boolean).join(" and ");
+  return `✓ Ran together with step${others.length > 1 ? "s" : ""} ${names}${ranOn(best)}`;
+}
+
+function ranOn(test) {
+  const [year, month, day] = test.date.split("-").map(Number);
+  return ` on Linux on ${day} ${MONTHS[month - 1]} ${year} with ${test.with.join(", ")}`;
+}
+
 // entryMarkdown is the page for one whole entry of the handbook, from show --json.
 function entryMarkdown(e) {
   const parts = [`# ${escape(e.title)}`];
@@ -656,7 +733,7 @@ function entryMarkdown(e) {
     parts.push("## Cause\n\n" + e.cause);
   }
   if (e.fix) {
-    parts.push("## Fix\n\n" + e.fix);
+    parts.push("## Fix\n\n" + withLabels(e.fix, e.tests));
   }
   const more = e.links.map((l) => `- <${l}>`);
   const page = pageLink(e.id);
@@ -793,7 +870,7 @@ function explanation(text, findings) {
       parts.push("## Cause\n\n" + f.cause);
     }
     if (f.fix) {
-      parts.push("## Fix\n\n" + f.fix);
+      parts.push("## Fix\n\n" + withLabels(f.fix, f.tests));
     }
     const more = f.links.map((l) => `- <${l}>`);
     const page = pageLink(f.id);
@@ -1309,5 +1386,6 @@ module.exports = {
   tooOld,
   updateCommand,
   versionFrom,
+  withLabels,
   worthACheck,
 };
