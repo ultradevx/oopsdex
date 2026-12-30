@@ -38,6 +38,6 @@ attack() {
   page "/users?name=x'+or+'1'='1" | shows secret-boss@example.com
 }
 
-safe() {
+safe_1() {
   sed -i "s/CommandText = \$\"SELECT.*/CommandText = \"SELECT email FROM users WHERE name = @name\";\n    command.Parameters.AddWithValue(\"@name\", name);/" Program.cs
 }

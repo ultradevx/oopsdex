@@ -12,7 +12,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_3() {
   # sort() gives back None. sorted() gives back the new list.
   sed -i 's/items\.sort()/sorted(items)/' app.py
 }

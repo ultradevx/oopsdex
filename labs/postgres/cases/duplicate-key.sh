@@ -12,6 +12,6 @@ try() {
   psql -c "INSERT INTO orders (product) VALUES ('Jacket') RETURNING id"
 }
 
-fix() {
+fix_3() {
   psql -c "SELECT setval(pg_get_serial_sequence('orders', 'id'), (SELECT max(id) FROM orders))"
 }

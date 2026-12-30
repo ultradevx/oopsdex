@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"html"
+	"image/png"
 	"io"
 	"io/fs"
 	"os"
@@ -13,6 +15,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 const testURL = "https://example.com/oopsdex/"
@@ -250,8 +255,16 @@ func TestSearchEngines(t *testing.T) {
 			t.Errorf("%s is missing", name)
 		}
 	}
-	if !strings.Contains(home, `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`"}`) {
-		t.Error("the home page doesn't say the name of the website")
+	logo := testURL + "oopsdex-logo.png"
+	if !strings.Contains(strings.ReplaceAll(home, `\/`, "/"), `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`", "image": "`+logo+`"}`) {
+		t.Error("the home page doesn't say the name of the website and its logo")
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "<url><loc>"+testURL+"</loc><image:image><image:loc>"+logo+"</image:loc>") {
+		t.Error("the sitemap doesn't have the logo")
+	}
+	// Google shows small pictures blurry.
+	if c, err := png.DecodeConfig(bytes.NewReader(files["oopsdex-logo.png"])); err != nil || c.Width < 1200 || c.Width != c.Height {
+		t.Errorf("the big logo is %d x %d: %v", c.Width, c.Height, err)
 	}
 	if !strings.Contains(string(files["robots.txt"]), "Sitemap: "+testURL+"sitemap.xml\n") {
 		t.Errorf("robots.txt: %s", files["robots.txt"])
@@ -498,6 +511,79 @@ func TestMarkdown(t *testing.T) {
 			t.Errorf("%s:\n got %q\nwant %q", tt.name, got, tt.want)
 		}
 		checkTags(t, tt.name, got)
+	}
+}
+
+// withTests is the repository with another handbook/tested.json.
+type withTests struct {
+	fs.FS
+	tests string
+}
+
+func (f withTests) Open(name string) (fs.File, error) {
+	if name == handbook.TestsFile {
+		return fstest.MapFS{name: {Data: []byte(f.tests)}}.Open(name)
+	}
+	return f.FS.Open(name)
+}
+
+// TestLabels checks what the pages say about the tests of a fix.
+func TestLabels(t *testing.T) {
+	const mixed, whole, none = "errors/js/node/openssl-unsupported", "security/python/eval", "errors/js/npm/eresolve"
+	repo := os.DirFS("..")
+	errs, err := handbook.LoadErrors(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fix := errs[slices.IndexFunc(errs, func(e handbook.Entry) bool { return "errors/"+e.ID == mixed })].Fix
+	_, second, _ := strings.Cut(fix, "\n2. ")
+	second, _, _ = strings.Cut(second, "\n3. ")
+	s, err := load(withTests{repo, fmt.Sprintf(`{"js/node/openssl-unsupported": [{"steps": [2], "date": "2026-12-30", "with": ["Node.js 22.24.0", "a<b 1.0"], "mark": %q}],
+		"security/python/eval": [{"date": "2026-12-29", "with": ["Python 3.15.3"]}]}`, handbook.Mark("2. "+second))}, testURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const evidence = `<a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/`
+	pages := map[string]string{}
+	for _, e := range slices.Concat(s.Errors, s.Checks) {
+		if e.Path != mixed && e.Path != whole && e.Path != none {
+			continue
+		}
+		data, err := render("entry.html", page{Site: s, Language: s.languages[0], Path: e.Path + "/", Root: "../", Home: "../", Title: e.Title, Entry: e})
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkTags(t, e.Path, string(e.Fix))
+		// Without the drawings, the text says it all.
+		pages[e.Path] = regexp.MustCompile(`<svg.*?</svg>`).ReplaceAllString(string(data), "")
+		if strings.Contains(e.search.Fix, "ested") {
+			t.Errorf("the search finds the labels of %s: %s", e.Path, e.search.Fix)
+		}
+	}
+	for path, wants := range map[string][]string{
+		mixed: {
+			`<code>npm install -D webpack@4.47</code></pre></div>` + "\n" + `<p class="ran">Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, a&lt;b 1.0</p>` + "\n</li>",
+			// Below the list with the systems, and not a part of its last item.
+			"</li></ul>\n" + `<p class="not-ran">Not tested yet</p>` + "\n</li></ol>\n<p>The last way",
+			`<span>1 of 3 steps ran on a real app. ` + evidence + `js/node/openssl-unsupported.md">See the test</a></span>`,
+		},
+		whole: {
+			`<p class="ran">A part of this fix ran on Linux on 29 Dec 2026, with Python 3.15.3</p>`,
+			`<span>A part of this fix ran on a real app. ` + evidence + `security/python/eval.md">See the test</a></span>`,
+		},
+		none: {
+			`<p class="not-ran">Not tested on a real app yet</p>`,
+			`<p>Not tested on a real app yet. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/README.md">Add a test</a></p>`,
+		},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(pages[path], want) {
+				t.Errorf("the page of %s has no\n%s\nin\n%s", path, want, pages[path])
+			}
+		}
+	}
+	if n := strings.Count(pages[mixed], `class="not-ran"`); n != 2 {
+		t.Errorf("%s has %d steps without a test, want 2", mixed, n)
 	}
 }
 

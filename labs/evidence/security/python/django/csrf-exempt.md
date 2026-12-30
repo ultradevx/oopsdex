@@ -1,6 +1,6 @@
 # A Django view accepts forms sent from other websites
 
-Tested on 2026-12-23 with Django 6.1.4, Python 3.13.18.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.13.18.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -43,13 +43,16 @@ shop/views.py:5
   @csrf_exempt
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Remove `@csrf_exempt` and put `{% csrf_token %}` inside the form.
+
 ````sh
 sed -i '/^@csrf_exempt/d' shop/views.py
 sed -i 's/<form.*/&\n  {% csrf_token %}/' shop/templates/email.html
 ````
 
-## 5. Attack it again
+Ran with Django 6.1.4, Python 3.13.18.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 curl: (22) The requested URL returned error: 403

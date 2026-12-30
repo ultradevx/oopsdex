@@ -33,6 +33,11 @@ attack() {
   page "/me?token=$token" | shows 'Eve is administrator'
 }
 
-safe() {
-  sed -i "s/jwt.decode(req.query.token)/jwt.verify(req.query.token, key, { algorithms: ['HS256'] })/" server.js
+safe_1_2() {
+  sed -i "s/const user = .*/let user;\n\
+    try {\n\
+      user = jwt.verify(req.query.token, key, { algorithms: ['HS256'] });\n\
+    } catch {\n\
+      return res.sendStatus(401);\n\
+    }/" server.js
 }

@@ -140,9 +140,10 @@ type entry struct {
 	Safe      []string
 	Examples  []string // the files of a security check in examples/security/
 	Links     []string
-	TestedOn  string // like "Laravel 13.49.0, PHP 8.3.6"
-	Evidence  bool
-	Summary   string // for search engines
+	Tests     []handbook.Test // what ran on a real app
+	StepsRan  int             // how many steps of the fix ran in these tests
+	Steps     int             // how many steps the fix has
+	Summary   string          // for search engines
 	Near      []entry
 	Author    *person   // who added it, if we asked GitHub
 	Added     time.Time // when, if we asked Git
@@ -212,28 +213,24 @@ func load(files fs.FS, url string) (*site, error) {
 	}
 	for _, e := range errs {
 		p := entry{Path: "errors/" + e.ID, Title: e.Title, Example: e.Examples[0], WhyTitle: "Cause",
-			Why: markdown(e.Cause), Fix: markdown(e.Fix), Links: e.Links, Summary: summary(e.Cause)}
+			Why: markdown(e.Cause), Links: e.Links, Summary: summary(e.Cause)}
+		p.addFix(e.Fix, e.Tests)
 		for _, pattern := range e.Patterns {
 			p.matchText = append(p.matchText, pattern.String())
 		}
 		p.Message = message(p.matchText, p.Example)
 		p.search = searchItem{p.Path, p.Title, strings.Join(p.Labels(), " / "), p.matchText, e.Examples, e.Cause, e.Fix}
-		if err := s.addEvidence(&p, e.ID); err != nil {
-			return nil, err
-		}
 		s.Errors = append(s.Errors, p)
 	}
 	for _, c := range checks {
 		p := entry{Path: c.ID, Title: c.Title, Example: c.Unsafe[0], WhyTitle: "Risk", Why: markdown(c.Risk),
-			Fix: markdown(c.Fix), Unsafe: c.Unsafe, Safe: c.Safe, Links: c.Links, Summary: summary(c.Risk)}
+			Unsafe: c.Unsafe, Safe: c.Safe, Links: c.Links, Summary: summary(c.Risk)}
+		p.addFix(c.Fix, c.Tests)
 		p.matchText = []string{} // a check for YAML has no patterns, but the search needs a list
 		for _, pattern := range c.Patterns {
 			p.matchText = append(p.matchText, pattern.String())
 		}
 		p.search = searchItem{p.Path, p.Title, "Security / " + strings.Join(p.Labels(), " / "), p.matchText, c.Unsafe, c.Risk, c.Fix}
-		if err := s.addEvidence(&p, c.ID); err != nil {
-			return nil, err
-		}
 		s.Checks = append(s.Checks, p)
 	}
 	addNear(s.Errors)
@@ -277,21 +274,10 @@ func message(patterns []string, example string) string {
 	return example
 }
 
-var tested = regexp.MustCompile(`(?m)^Tested on [0-9-]+ with (.+)\.$`)
-
-func (s *site) addEvidence(e *entry, id string) error {
-	data, err := fs.ReadFile(s.files, "labs/evidence/"+id+".md")
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	e.Evidence = true
-	if m := tested.FindSubmatch(data); m != nil {
-		e.TestedOn = string(m[1])
-	}
-	return nil
+// addFix writes the fix with what ran on a real app.
+func (e *entry) addFix(fix string, tests []handbook.Test) {
+	e.Fix = markdown(handbook.WithLabels(fix, tests))
+	e.Tests, e.StepsRan, e.Steps = tests, len(handbook.StepsRan(tests)), handbook.StepCount(fix)
 }
 
 // summary makes one line of plain text for search engines, which show about 160 characters.
@@ -574,9 +560,14 @@ func addVersion(files map[string][]byte) {
 func sitemap(addresses []string) []byte {
 	var out bytes.Buffer
 	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
-		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-	for _, a := range addresses {
-		fmt.Fprintf(&out, "<url><loc>%s</loc></url>\n", template.HTMLEscapeString(a))
+		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">` + "\n")
+	for i, a := range addresses {
+		a = template.HTMLEscapeString(a)
+		var logo string
+		if i == 0 { // the home page
+			logo = "<image:image><image:loc>" + a + "oopsdex-logo.png</image:loc></image:image>"
+		}
+		fmt.Fprintf(&out, "<url><loc>%s</loc>%s</url>\n", a, logo)
 	}
 	out.WriteString("</urlset>\n")
 	return out.Bytes()

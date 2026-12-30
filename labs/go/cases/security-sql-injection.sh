@@ -44,7 +44,7 @@ attack() {
   page "/users?name=x'+or+'1'='1" | shows secret-boss@example.com
 }
 
-safe() {
+safe_1() {
   sed -i 's/db.Query(.*/db.Query("SELECT email FROM users WHERE name = ?", name)/' main.go
 }
 

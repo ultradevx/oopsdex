@@ -74,3 +74,22 @@ func TestMarkdown(t *testing.T) {
 		t.Errorf("without colors, the marks must stay: %q", got)
 	}
 }
+
+// A label is a line of its own below its step, and one color says the same as its sign.
+func TestLabels(t *testing.T) {
+	const text = "1. Do this:\n   `run me`  \n   ✓ Fixed it on Linux, with Go 1.27\n2. Or this:\n   - a\n   - b\n\n   ○ Not tested yet\n\nGood luck."
+	const want = "1. Do this:\n   run me\n   ✓ Fixed it on Linux,\n     with Go 1.27\n2. Or this:\n   - a\n   - b\n\n   ○ Not tested yet\n\nGood luck."
+	rows := markdown(text, 24, true)
+	if got := lines(rows); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+	looks := map[style]string{}
+	for _, row := range rows {
+		for _, s := range row {
+			looks[s.style] += s.text + "|"
+		}
+	}
+	if looks[green] != "✓ Fixed it on Linux,|  with Go 1.27|" || looks[faint] != "○ Not tested yet|" {
+		t.Errorf("green is %q and faint is %q", looks[green], looks[faint])
+	}
+}

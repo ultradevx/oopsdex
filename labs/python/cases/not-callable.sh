@@ -11,7 +11,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_1() {
   # The variable replaced the function str, so rename it.
   sed -i 's/^str = /text = /' app.py
 }

@@ -1,28 +1,34 @@
 entry=http/403-forbidden
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    const roles = { 'Bearer ana-token': 'user', 'Bearer boss-token': 'admin' };
-    app.get('/api/admin', (req, res) => {
-      const role = roles[req.get('Authorization')];
-      if (!role) return res.sendStatus(401);
-      if (role !== 'admin') return res.status(403).send('Only for admins');
-      res.send('All orders');
-    });
-  }
+  export const app = express();
+  const roles = { 'Bearer ana-token': 'support', 'Bearer boss-token': 'admin' };
+  const allowed = ['admin'];
+  app.get('/api/orders', (req, res) => {
+    const role = roles[req.get('Authorization')];
+    if (!role) return res.sendStatus(401);
+    if (!allowed.includes(role)) return res.status(403).send('Only for admins');
+    res.send('All orders');
+  });
 E
-  echo '{"path":"/api/admin","headers":{"Authorization":"Bearer ana-token"}}' > request.json
+  write request.js <<'E'
+  export const request = { path: '/api/orders', headers: { Authorization: 'Bearer ana-token' } };
+E
 }
 
 try() {
   ask
 }
 
-fix() {
-  # Use an account that has the right role.
-  echo '{"path":"/api/admin","headers":{"Authorization":"Bearer boss-token"}}' > request.json
+fix_2() {
+  # Ana has the role "support". Log in with an account that has the right role.
+  sed -i 's/ana-token/boss-token/' request.js
+}
+
+fix_3() {
+  # The rule is too strict: the people of the support need the orders too.
+  sed -i "s/allowed = \['admin'\]/allowed = ['admin', 'support']/" app.js
 }

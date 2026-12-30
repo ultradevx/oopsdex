@@ -9,6 +9,7 @@ try() {
   php artisan migrate --force --no-ansi
 }
 
-fix() {
+fix_1() {
+  # MariaDB, or MySQL if this computer has no MariaDB
   start_mysql
 }

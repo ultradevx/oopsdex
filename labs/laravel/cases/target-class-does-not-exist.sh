@@ -15,7 +15,7 @@ try() {
   visit /
 }
 
-fix() {
+fix_1() {
   write routes/web.php <<'E'
   <?php
   use App\Http\Controllers\PostController;

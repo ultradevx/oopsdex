@@ -1,6 +1,6 @@
 # Python loads YAML in a way that can run code
 
-Tested on 2026-12-23 with Flask 3.1.3, PyYAML 6.0.5, gunicorn 27.0.1, Python 3.13.18.
+Tested on 2026-12-30 with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -22,7 +22,7 @@ E
 ## 2. Attack it
 ````sh
 serve .venv/bin/python -m flask run --port "$PORT"
-# This YAML runs a command on the server.
+# PyYAML runs this command on the server.
 page /prices -d 'shoes: !!python/object/apply:subprocess.getoutput ["cat .env"]' | shows SECRET_KEY
 ````
 
@@ -37,12 +37,16 @@ app.py:8
   prices = yaml.load(request.get_data(), Loader=yaml.Loader)
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Use `safe_load`. It only creates simple values like text, numbers, lists and
+>    dictionaries: `config = yaml.safe_load(file)`
+
 ````sh
 sed -i 's/yaml.load(.*/yaml.safe_load(request.get_data())/' app.py
 ````
 
-## 5. Attack it again
+Ran with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.6.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>

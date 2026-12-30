@@ -3,27 +3,33 @@ entry=js/typescript/argument-not-assignable
 cause() {
   use_typescript
   write shop/app.ts <<'E'
-  function connect(key: string) {
-    return `Connected with a key of ${key.length} letters`;
+  function connect(host: string) {
+    return `Connected to ${host}`;
   }
 
-  console.log(connect(process.env.API_KEY));
+  console.log(connect(process.env.HOST));
 E
 }
 
 try() {
   npx tsc
-  API_KEY=secret node shop/app.ts
+  HOST=shop.example node shop/app.ts
+  # And without the setting. Only a clear message or a good default is fine.
+  { env -u HOST node shop/app.ts 2>&1 || true; } | grep -xE 'Connected to localhost|Error: HOST is not set'
 }
 
-fix() {
+fix_1() {
   write shop/app.ts <<'E'
-  function connect(key: string) {
-    return `Connected with a key of ${key.length} letters`;
+  function connect(host: string) {
+    return `Connected to ${host}`;
   }
 
-  const key = process.env.API_KEY;
-  if (!key) throw new Error("API_KEY is not set");
-  console.log(connect(key));
+  const host = process.env.HOST;
+  if (!host) throw new Error("HOST is not set");
+  console.log(connect(host));
 E
+}
+
+fix_2() {
+  sed -i 's/process.env.HOST/process.env.HOST ?? "localhost"/' shop/app.ts
 }

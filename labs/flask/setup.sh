@@ -13,4 +13,6 @@ versions() {
     echo "$package $(.venv/bin/python -c 'import sys, importlib.metadata as m; print(m.version(sys.argv[1]))' "$package")"
   done
   .venv/bin/python --version
+  # Only the fix of one case installs this.
+  .venv/bin/python -c 'import importlib.metadata as m; print("simpleeval", m.version("simpleeval"))' 2>/dev/null || true
 }

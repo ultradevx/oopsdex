@@ -1,6 +1,6 @@
 # An old build tool doesn't work with this Node.js version
 
-Tested on 2026-12-23 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.2.
+Tested on 2026-12-30 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -50,14 +50,15 @@ Node.js v22.24.0
    digital envelope routines::unsupported
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Update the build tool: webpack 5, or `react-scripts` 5.
+
 ````sh
-# The stopgap must work too.
-NODE_OPTIONS=--openssl-legacy-provider npm run build
 npm install --save-dev webpack@5 webpack-cli@latest
 ````
 
-## 5. Run it again
+Ran with Node.js 22.24.0, npm 10.9.9, webpack 5.114.5.
 The error is gone:
 ````text
 > app@1.0.0 build
@@ -66,5 +67,65 @@ asset main.js 212 KiB [emitted] [minimized] (name: main) 1 related asset
 orphan modules 648 KiB [orphan] 8 modules
 runtime modules 390 bytes 1 module
 ./src/index.js + 8 modules 648 KiB [built] [code generated]
-webpack 5.114.2 compiled successfully in 2061 ms
+webpack 5.114.5 compiled successfully in 1375 ms
+````
+
+## 5. Step 2 of the fix
+
+> 2. If you have to stay on webpack 4, its last version works too:
+>    `npm install -D webpack@4.47`
+
+````sh
+npm install --save-dev webpack@4.47
+````
+
+Ran with Node.js 22.24.0, npm 10.9.9, webpack 4.47.0.
+The error is gone:
+````text
+> app@1.0.0 build
+> webpack --mode=production
+Hash: ca707310d9609c2bf362
+Version: webpack 4.47.0
+Time: 1409ms
+Built at: 12/30/2026 6:18:33 PM
+… (10 more lines) …
+ [7] ./node_modules/scheduler/index.js 194 bytes {0} [built]
+ [8] ./node_modules/scheduler/cjs/scheduler.production.js 9.94 KiB {0} [built]
+ [9] ./node_modules/timers-browserify/main.js 1.97 KiB {0} [built]
+[10] ./node_modules/setimmediate/setImmediate.js 6.32 KiB {0} [built]
+[11] ./node_modules/react-dom/index.js 1.33 KiB {0} [built]
+[12] ./node_modules/react-dom/cjs/react-dom.production.js 7.15 KiB {0} [built]
+````
+
+## 6. Step 3 of the fix
+
+> 3. If you can't update now, turn the old algorithms back on for the build:
+>    - macOS and Linux:
+>      `NODE_OPTIONS=--openssl-legacy-provider npm run build`
+>    - PowerShell: `$env:NODE_OPTIONS="--openssl-legacy-provider"`, then
+>      `npm run build`
+
+````sh
+NODE_OPTIONS=--openssl-legacy-provider npm run build
+# The same for the next build.
+echo 'NODE_OPTIONS=--openssl-legacy-provider webpack --mode=production' >build.sh
+npm pkg set scripts.build='sh build.sh'
+````
+
+Ran with Node.js 22.24.0, npm 10.9.9, webpack 4.46.0.
+The error is gone:
+````text
+> app@1.0.0 build
+> sh build.sh
+Hash: b973e1ef030f6d10fefe
+Version: webpack 4.46.0
+Time: 215ms
+Built at: 12/30/2026 6:18:39 PM
+… (10 more lines) …
+ [7] ./node_modules/scheduler/index.js 194 bytes {0} [built]
+ [8] ./node_modules/scheduler/cjs/scheduler.production.js 9.94 KiB {0} [built]
+ [9] ./node_modules/timers-browserify/main.js 1.97 KiB {0} [built]
+[10] ./node_modules/setimmediate/setImmediate.js 6.32 KiB {0} [built]
+[11] ./node_modules/react-dom/index.js 1.33 KiB {0} [built]
+[12] ./node_modules/react-dom/cjs/react-dom.production.js 7.15 KiB {0} [built]
 ````

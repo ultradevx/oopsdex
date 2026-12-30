@@ -16,7 +16,7 @@ try() {
   page /login.php -i | shows '302 Found' # a redirect
 }
 
-fix() {
+fix_3() {
   # Delete the ?> and the empty lines after it.
   sed -i '/^?>/,$d' public/config.php
 }

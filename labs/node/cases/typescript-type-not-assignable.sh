@@ -14,6 +14,6 @@ try() {
   node shop/app.ts 3
 }
 
-fix() {
+fix_2() {
   sed -i 's/process.argv\[2\]/Number(process.argv[2])/' shop/app.ts
 }

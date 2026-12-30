@@ -103,6 +103,6 @@ attack() {
   node attack.js | shows 'New password for: admin'
 }
 
-safe() {
+safe_1() {
   sed -i "s/Math.random()/crypto.randomBytes(32).toString('hex')/" server.js
 }

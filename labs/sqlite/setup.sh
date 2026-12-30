@@ -19,6 +19,10 @@ E
 }
 
 versions() {
-  python3 -c 'import platform, sqlite3; print("Python", platform.python_version(), "with SQLite", sqlite3.sqlite_version)'
-  node -p '`Node.js ${process.versions.node} with SQLite ${process.versions.sqlite}`'
+  # Each of them has its own SQLite, so name only the one that this case uses.
+  if [ -f shop/order.mjs ]; then
+    node -p '`Node.js ${process.versions.node}\nSQLite ${process.versions.sqlite}`'
+  else
+    python3 -c 'import platform, sqlite3; print("Python", platform.python_version()); print("SQLite", sqlite3.sqlite_version)'
+  fi
 }

@@ -496,6 +496,13 @@ article > ol { list-style: none; margin-top: 18px; padding: 0; counter-reset: st
 article > ol > li { counter-increment: step; position: relative; margin: 0; padding: 5px 0 0 56px; min-height: 38px; }
 article > ol > li + li { margin-top: 18px; }
 article > ol > li::before { content: counter(step); position: absolute; inset-inline-start: 0; top: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #ffcf33; color: #0f1118; font-size: 19px; font-weight: 800; }
+/* Below each step: whether it ran on a real app */
+.ran, .not-ran { display: flex; gap: 7px; font-size: 15px; color: var(--quiet); }
+.ran { color: var(--good); font-weight: 500; }
+.ran svg, .not-ran svg { flex: none; width: 17px; height: 17px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.not-ran svg { stroke-width: 1.8; }
+/* This one is about the whole fix, not about its last step */
+article > :is(.ran, .not-ran) { margin-top: 24px; }
 article :not(pre) > code, aside p code { font-weight: 500; overflow-wrap: anywhere; }
 .code { position: relative; display: flex; align-items: flex-start; margin-top: 10px; border-radius: 12px; background: var(--code); color: #fff; }
 .code pre { flex: 1; margin: 0; padding: 14px 16px; font-size: 16px; line-height: 1.5; overflow-x: auto; }

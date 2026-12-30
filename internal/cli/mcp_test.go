@@ -116,7 +116,7 @@ func TestMCPReadsNoPipe(t *testing.T) {
 			f.Close()
 		}
 	}()
-	for _, tool := range []string{"explain_error", "redact"} {
+	for _, tool := range []string{"explain_error", "find_cause", "redact"} {
 		if text, _, failed := callTool(t, dir, tool, map[string]string{"file": "error.log"}); !failed || !strings.Contains(text, "isn't a normal file") {
 			t.Errorf("%s has read a pipe:\n%s", tool, text)
 		}

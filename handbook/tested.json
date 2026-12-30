@@ -1,0 +1,2424 @@
+{
+ "dart/flutter/null-is-not-a-subtype": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Flutter 3.50.4",
+    "Dart 3.14.4"
+   ]
+  }
+ ],
+ "dart/flutter/overflow": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Flutter 3.50.4",
+    "Dart 3.14.4"
+   ]
+  }
+ ],
+ "dart/flutter/set-state-after-dispose": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Flutter 3.50.4",
+    "Dart 3.14.4"
+   ]
+  }
+ ],
+ "dart/flutter/unbounded-height": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Flutter 3.50.4",
+    "Dart 3.14.4"
+   ]
+  }
+ ],
+ "dart/null-check-operator": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Flutter 3.50.4",
+    "Dart 3.14.4"
+   ]
+  }
+ ],
+ "dart/version-solving-failed": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Flutter 3.50.4",
+    "Dart 3.14.4"
+   ]
+  }
+ ],
+ "docker/cannot-connect-to-daemon": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Docker 29.4.2",
+    "Alpine Linux 3.25.1"
+   ]
+  }
+ ],
+ "docker/exec-not-found": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Docker 29.4.2",
+    "Alpine Linux 3.25.1"
+   ]
+  }
+ ],
+ "docker/port-already-allocated": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Docker 29.4.2",
+    "Alpine Linux 3.25.1"
+   ]
+  }
+ ],
+ "dotnet/maui/workload-missing": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101"
+   ]
+  }
+ ],
+ "dotnet/no-definition": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101",
+    "Microsoft.Data.Sqlite 11.0.1"
+   ]
+  }
+ ],
+ "dotnet/null-reference": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101",
+    "Microsoft.Data.Sqlite 11.0.1"
+   ]
+  }
+ ],
+ "dotnet/type-not-found": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101",
+    "Microsoft.Data.Sqlite 11.0.1"
+   ]
+  }
+ ],
+ "git/divergent-branches": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Git 2.43.0"
+   ],
+   "mark": "8d1bbbb1"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Git 2.43.0"
+   ],
+   "mark": "8132aeeb"
+  },
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Git 2.43.0"
+   ],
+   "mark": "6146465b"
+  }
+ ],
+ "go/imported-and-not-used": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5"
+   ],
+   "mark": "d234ddcc"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5"
+   ],
+   "mark": "a16749c0"
+  }
+ ],
+ "go/missing-go-sum-entry": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5",
+    "modernc.org/sqlite 1.64.0"
+   ],
+   "mark": "37f04718"
+  }
+ ],
+ "http/400-bad-request": [
+  {
+   "steps": [
+    2,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "4d6de939"
+  }
+ ],
+ "http/401-unauthorized": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "a7047fc6"
+  }
+ ],
+ "http/403-forbidden": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "4dda5619"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "de969c59"
+  }
+ ],
+ "http/404-not-found": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "954be8f2"
+  }
+ ],
+ "http/405-method-not-allowed": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "bca8e429"
+  }
+ ],
+ "http/413-too-large": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "nginx 1.24.0"
+   ],
+   "mark": "c58d56be"
+  },
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "nginx 1.24.0"
+   ],
+   "mark": "a3734c00"
+  }
+ ],
+ "http/415-unsupported-media-type": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "f23b8d40"
+  }
+ ],
+ "http/422-unprocessable-content": [
+  {
+   "steps": [
+    2,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "bbbd63f1"
+  }
+ ],
+ "http/429-too-many-requests": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "axios 1.23.0",
+    "express-rate-limit 8.7.6"
+   ],
+   "mark": "cd3c918f"
+  },
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "axios 1.23.0",
+    "express-rate-limit 8.7.6"
+   ],
+   "mark": "53c541f3"
+  }
+ ],
+ "http/500-internal-server-error": [
+  {
+   "steps": [
+    3,
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "2d525b42"
+  }
+ ],
+ "http/502-bad-gateway": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "nginx 1.24.0"
+   ],
+   "mark": "cd1ccde0"
+  }
+ ],
+ "http/503-service-unavailable": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "53c541f3"
+  }
+ ],
+ "http/504-gateway-timeout": [
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "nginx 1.24.0"
+   ],
+   "mark": "551fb57a"
+  },
+  {
+   "steps": [
+    6
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "nginx 1.24.0"
+   ],
+   "mark": "4d166034"
+  }
+ ],
+ "java/cannot-find-symbol": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "java/class-file-version": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "java/class-not-found": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "java/null-pointer": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "java/spring/bean-cycle": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "java/spring/port-already-in-use": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "js/cannot-read-properties-of-undefined": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "cea1ca26"
+  },
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "04f22f60"
+  }
+ ],
+ "js/json-unexpected-token": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "81ef15a7"
+  }
+ ],
+ "js/node/address-already-in-use": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "ac9a012c"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "5d1a5579"
+  }
+ ],
+ "js/node/cannot-find-module": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0"
+   ],
+   "mark": "ded47a3b"
+  }
+ ],
+ "js/node/heap-out-of-memory": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "webpack 5.114.5"
+   ],
+   "mark": "9391b7ef"
+  }
+ ],
+ "js/node/import-outside-module": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "d0f4c7c4"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "bca0d335"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0"
+   ],
+   "mark": "1b85453e"
+  }
+ ],
+ "js/node/openssl-unsupported": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9",
+    "webpack 5.114.5"
+   ],
+   "mark": "8e5b7dc5"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9",
+    "webpack 4.47.0"
+   ],
+   "mark": "1419b3b2"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9",
+    "webpack 4.46.0"
+   ],
+   "mark": "d0660104"
+  }
+ ],
+ "js/npm/ci-needs-lock-file": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "fdfef4ac"
+  }
+ ],
+ "js/npm/eacces-permission-denied": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "be79fc51"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3"
+   ],
+   "mark": "978c7643"
+  }
+ ],
+ "js/npm/eresolve": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "react 19.3.1",
+    "react-dom 19.3.1"
+   ],
+   "mark": "5f913703"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "react 19.3.1",
+    "react-dom 19.3.1"
+   ],
+   "mark": "0ba89e02"
+  }
+ ],
+ "js/react/hydration-failed": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "react 19.3.1",
+    "react-dom 19.3.1",
+    "jsdom 31.3.0"
+   ],
+   "mark": "87706ba2"
+  }
+ ],
+ "js/react/too-many-re-renders": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "react 19.3.1",
+    "react-dom 19.3.1",
+    "jsdom 31.3.0"
+   ],
+   "mark": "33beb78d"
+  }
+ ],
+ "js/typescript/argument-not-assignable": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "4fda6820"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "4fe7f86e"
+  }
+ ],
+ "js/typescript/cannot-find-module": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "227406da"
+  }
+ ],
+ "js/typescript/cannot-find-name": [
+  {
+   "steps": [
+    4,
+    5
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "typescript 7.1.2"
+   ],
+   "mark": "980425c2"
+  }
+ ],
+ "js/typescript/implicitly-any": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "03dde59f"
+  },
+  {
+   "steps": [
+    5
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "7df8270f"
+  }
+ ],
+ "js/typescript/no-overload": [
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "62acbd0a"
+  }
+ ],
+ "js/typescript/possibly-undefined": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "7ff2f75d"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "7f5e9807"
+  }
+ ],
+ "js/typescript/property-does-not-exist": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "a740048c"
+  }
+ ],
+ "js/typescript/property-missing": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "209a1639"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "c50ab9c3"
+  }
+ ],
+ "js/typescript/type-not-assignable": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "93fd0065"
+  }
+ ],
+ "js/typescript/unknown-property": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "a2ba5ac9"
+  },
+  {
+   "steps": [
+    5
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "typescript 7.1.2"
+   ],
+   "mark": "cb737be7"
+  }
+ ],
+ "mysql/access-denied": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "17e27c2b"
+  }
+ ],
+ "mysql/foreign-key-fails": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "44d4c57f"
+  },
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "0fd25da8"
+  }
+ ],
+ "mysql/lock-wait-timeout": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "52073af4"
+  },
+  {
+   "steps": [
+    1,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "4b394601"
+  }
+ ],
+ "mysql/syntax-error": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "1298b1b2"
+  }
+ ],
+ "nginx/arguments": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "nginx 1.31.11"
+   ]
+  }
+ ],
+ "nginx/bind": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "nginx 1.31.11"
+   ]
+  }
+ ],
+ "nginx/directive-not-allowed": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "nginx 1.31.11"
+   ]
+  }
+ ],
+ "nginx/host-not-found-in-upstream": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "nginx 1.31.11"
+   ]
+  }
+ ],
+ "nginx/no-such-file": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "nginx 1.31.11"
+   ]
+  }
+ ],
+ "nginx/unknown-directive": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "nginx 1.31.11"
+   ]
+  }
+ ],
+ "php/allowed-memory-size-exhausted": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "2d7de215"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "27d9acf8"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "592c275b"
+  }
+ ],
+ "php/composer/requirements-could-not-be-resolved": [
+  {
+   "steps": [
+    2,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "php-http/guzzle7-adapter 1.1.0"
+   ],
+   "mark": "292ec580"
+  }
+ ],
+ "php/could-not-find-driver": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "8348df50"
+  }
+ ],
+ "php/headers-already-sent": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "4dd217e4"
+  }
+ ],
+ "php/laravel/class-not-found": [
+  {
+   "date": "2026-12-23",
+   "with": [
+    "Laravel 13.49.0",
+    "PHP 8.5.4"
+   ]
+  }
+ ],
+ "php/laravel/csrf-token-mismatch": [
+  {
+   "date": "2026-12-23",
+   "with": [
+    "Laravel 13.49.0",
+    "PHP 8.5.4"
+   ]
+  }
+ ],
+ "php/laravel/mass-assignment": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "5aac9418"
+  },
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "02a2d147"
+  }
+ ],
+ "php/laravel/missing-app-key": [
+  {
+   "steps": [
+    1,
+    2,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "36e0e20a"
+  }
+ ],
+ "php/laravel/route-not-defined": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "0e594ff6"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "c84095c5"
+  }
+ ],
+ "php/laravel/sqlstate-1045-access-denied": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "MariaDB 10.11.14"
+   ],
+   "mark": "c43b37e0"
+  },
+  {
+   "steps": [
+    3,
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "MariaDB 10.11.14"
+   ],
+   "mark": "d1c0e4f1"
+  }
+ ],
+ "php/laravel/sqlstate-1062-duplicate-entry": [
+  {
+   "date": "2026-12-23",
+   "with": [
+    "Laravel 13.49.0",
+    "PHP 8.5.4"
+   ]
+  }
+ ],
+ "php/laravel/sqlstate-2002-connection-refused": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "MariaDB 10.11.14"
+   ],
+   "mark": "33af1e27"
+  }
+ ],
+ "php/laravel/storage-not-writable": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "cbe38644"
+  }
+ ],
+ "php/laravel/table-not-found": [
+  {
+   "date": "2026-12-23",
+   "with": [
+    "Laravel 13.49.0",
+    "PHP 8.5.4"
+   ]
+  }
+ ],
+ "php/laravel/target-class-does-not-exist": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "3ff69d0f"
+  }
+ ],
+ "php/laravel/vite-manifest-not-found": [
+  {
+   "steps": [
+    1,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "Node.js 22.24.0",
+    "Vite 8.4.6"
+   ],
+   "mark": "a60f960a"
+  },
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "Node.js 22.24.0",
+    "Vite 8.4.6"
+   ],
+   "mark": "9a4be51c"
+  }
+ ],
+ "postgres/column-does-not-exist": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0"
+   ]
+  }
+ ],
+ "postgres/duplicate-key": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0"
+   ]
+  }
+ ],
+ "postgres/password-authentication-failed": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0"
+   ]
+  }
+ ],
+ "postgres/relation-does-not-exist": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0"
+   ]
+  }
+ ],
+ "postgres/row-level-security": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0"
+   ]
+  }
+ ],
+ "postgres/too-many-clients": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0",
+    "Node.js 26.15.0",
+    "pg 8.23.1"
+   ]
+  }
+ ],
+ "postgres/transaction-aborted": [
+  {
+   "date": "2026-12-25",
+   "with": [
+    "PostgreSQL 19.0"
+   ]
+  }
+ ],
+ "python/cannot-import-name": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/circular-import": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.14.6"
+   ],
+   "mark": "7a95f39a"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.14.6"
+   ],
+   "mark": "9ad3ced8"
+  }
+ ],
+ "python/django/disallowed-host": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.14.6"
+   ],
+   "mark": "163de3cb"
+  }
+ ],
+ "python/django/no-such-table": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.14.6"
+   ],
+   "mark": "d47a1a47"
+  },
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.14.6"
+   ],
+   "mark": "3aea4ff9"
+  }
+ ],
+ "python/expected-indented-block": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/externally-managed-environment": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.12.3"
+   ],
+   "mark": "01e1eb5a"
+  }
+ ],
+ "python/file-not-found": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/invalid-literal-for-int": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/json-expecting-value": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/key-error": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/module-has-no-attribute": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/module-not-found": [
+  {
+   "steps": [
+    2,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18",
+    "PyYAML 6.0.5"
+   ],
+   "mark": "a225e3a3"
+  }
+ ],
+ "python/name-not-defined": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/no-attribute": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/none-not-subscriptable": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/not-callable": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/not-iterable": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/not-json-serializable": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/recursion-depth": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/unicode-decode": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "python/variable-before-assignment": [
+  {
+   "date": "2026-12-28",
+   "with": [
+    "Python 3.15.3"
+   ]
+  }
+ ],
+ "ruby/rails/no-route-matches": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Rails 8.1.4.1",
+    "Ruby 4.1.0"
+   ]
+  }
+ ],
+ "ruby/rails/pending-migration": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Rails 8.1.4.1",
+    "Ruby 4.1.0"
+   ]
+  }
+ ],
+ "ruby/rails/uninitialized-constant": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Rails 8.1.4.1",
+    "Ruby 4.1.0"
+   ]
+  }
+ ],
+ "ruby/undefined-method-nil": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Rails 8.1.4.1",
+    "Ruby 4.1.0"
+   ]
+  }
+ ],
+ "rust/already-borrowed-as-immutable": [
+  {
+   "date": "2026-12-23",
+   "with": [
+    "Rust 1.100.1",
+    "axum 0.8.9",
+    "reqwest 0.13.5",
+    "rusqlite 0.44.0",
+    "tokio 1.55.0",
+    "tower-http 0.7.1"
+   ]
+  }
+ ],
+ "security/csharp/sql-injection": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101",
+    "Microsoft.Data.Sqlite 11.0.1"
+   ]
+  }
+ ],
+ "security/csharp/tls-check-off": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101",
+    "Microsoft.Data.Sqlite 11.0.1"
+   ]
+  }
+ ],
+ "security/csharp/unescaped-output": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    ".NET SDK 11.0.101",
+    "Microsoft.Data.Sqlite 11.0.1"
+   ]
+  }
+ ],
+ "security/go/file-path-from-request": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5"
+   ],
+   "mark": "e582b738"
+  }
+ ],
+ "security/go/shell-command": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5"
+   ],
+   "mark": "3fcb7032"
+  }
+ ],
+ "security/go/sql-injection": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5",
+    "modernc.org/sqlite 1.64.0"
+   ],
+   "mark": "e2cacfbc"
+  }
+ ],
+ "security/go/tls-check-off": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5"
+   ],
+   "mark": "71d4704b"
+  }
+ ],
+ "security/go/unescaped-output": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5"
+   ],
+   "mark": "e93ff78c"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Go 1.27.5",
+    "github.com/microcosm-cc/bluemonday 1.0.27"
+   ],
+   "mark": "b9ba987e"
+  }
+ ],
+ "security/java/shell-command": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "security/java/sql-injection": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "security/java/unsafe-deserialization": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Java 25.0.5.1",
+    "Spring Boot 4.2.1"
+   ]
+  }
+ ],
+ "security/js/node/address-from-request": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "4992410a"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "8add9269"
+  }
+ ],
+ "security/js/node/database-filter-from-request": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "bcrypt 6.0.0",
+    "mingo 7.2.8"
+   ],
+   "mark": "9b79f822"
+  },
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "mingo 7.2.8"
+   ],
+   "mark": "fae2db53"
+  }
+ ],
+ "security/js/node/eval": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "mathjs 15.3.0"
+   ],
+   "mark": "d6561f5c"
+  }
+ ],
+ "security/js/node/file-path-from-request": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "b948aeaa"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "8b2999cd"
+  }
+ ],
+ "security/js/node/login-token-not-checked": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "jsonwebtoken 9.0.3"
+   ],
+   "mark": "3cf63520"
+  }
+ ],
+ "security/js/node/shell-command": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0"
+   ],
+   "mark": "50ab038e"
+  }
+ ],
+ "security/js/node/sql-injection": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "@electric-sql/pglite 0.6.4"
+   ],
+   "mark": "e4685a20"
+  }
+ ],
+ "security/js/node/tls-check-off": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1"
+   ],
+   "mark": "bbfadf70"
+  }
+ ],
+ "security/js/predictable-token": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "express 5.3.0",
+    "z3-solver 5.5.0"
+   ],
+   "mark": "b5567a90"
+  }
+ ],
+ "security/js/react/unescaped-html": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "react 19.3.1",
+    "react-dom 19.3.1"
+   ],
+   "mark": "a33e2ef9"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "npm 11.21.3",
+    "express 5.3.0",
+    "react 19.3.1",
+    "react-dom 19.3.1",
+    "isomorphic-dompurify 4.11.0"
+   ],
+   "mark": "be5d0ef8"
+  }
+ ],
+ "security/php/laravel/debug-mode-on": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "521ed855"
+  }
+ ],
+ "security/php/laravel/mass-assignment": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "4fe8990d"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "c8de4ec3"
+  }
+ ],
+ "security/php/laravel/unescaped-output": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "a8830965"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6",
+    "mews/purifier 3.4.4"
+   ],
+   "mark": "2a9187f3"
+  }
+ ],
+ "security/php/redirect-from-request": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "e6c75d1c"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "9bc7049e"
+  }
+ ],
+ "security/php/shell-command": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "99bfe721"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "481622ed"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "5d5d057d"
+  }
+ ],
+ "security/php/sql-injection": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "15c41910"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "be907484"
+  }
+ ],
+ "security/php/unescaped-output": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "2befcee8"
+  }
+ ],
+ "security/php/upload-keeps-name": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "a0d5eaba"
+  },
+  {
+   "steps": [
+    1,
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "246fb48e"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Laravel 13.50.0",
+    "PHP 8.3.6"
+   ],
+   "mark": "69f1b964"
+  }
+ ],
+ "security/python/django/csrf-exempt": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "29b29169"
+  }
+ ],
+ "security/python/django/debug-mode-on": [
+  {
+   "steps": [
+    1,
+    2,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "501a23eb"
+  }
+ ],
+ "security/python/eval": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Flask 3.1.3",
+    "Python 3.14.6",
+    "simpleeval 1.0.8"
+   ],
+   "mark": "440b5293"
+  }
+ ],
+ "security/python/flask-debug-mode-on": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Flask 3.1.3",
+    "gunicorn 27.0.1",
+    "Python 3.14.6"
+   ],
+   "mark": "94d86589"
+  },
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Flask 3.1.3",
+    "Python 3.14.6"
+   ],
+   "mark": "ade46b07"
+  }
+ ],
+ "security/python/shell-command": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "82ba5300"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "f1c05b8f"
+  }
+ ],
+ "security/python/sql-injection": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "50b26aa7"
+  },
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "c2b620d0"
+  }
+ ],
+ "security/python/unescaped-output": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18"
+   ],
+   "mark": "5a358cfe"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Django 6.1.4",
+    "Python 3.13.18",
+    "nh3 0.3.8"
+   ],
+   "mark": "3889a168"
+  }
+ ],
+ "security/python/unsafe-yaml-load": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Flask 3.1.3",
+    "PyYAML 6.0.5",
+    "Python 3.14.6"
+   ],
+   "mark": "f12c2673"
+  }
+ ],
+ "security/ruby/rails/sql-injection": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Rails 8.1.4.1",
+    "Ruby 4.1.0"
+   ]
+  }
+ ],
+ "security/ruby/shell-command": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Rails 8.1.4.1",
+    "Ruby 4.1.0"
+   ]
+  }
+ ],
+ "security/rust/cors-allows-every-website": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Rust 1.97.0",
+    "axum 0.8.9",
+    "tokio 1.55.1",
+    "tower-http 0.7.1"
+   ],
+   "mark": "24e2a3dc"
+  }
+ ],
+ "security/rust/shell-command": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Rust 1.97.0",
+    "axum 0.8.9",
+    "tokio 1.55.1"
+   ],
+   "mark": "1572d74a"
+  }
+ ],
+ "security/rust/sql-injection": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Rust 1.97.0",
+    "axum 0.8.9",
+    "rusqlite 0.44.0",
+    "tokio 1.55.1"
+   ],
+   "mark": "b728cf73"
+  }
+ ],
+ "security/rust/tls-check-off": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Rust 1.97.0",
+    "reqwest 0.13.6",
+    "tokio 1.55.1"
+   ],
+   "mark": "024e58d3"
+  }
+ ],
+ "security/rust/unchecked-access": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Rust 1.97.0",
+    "axum 0.8.9",
+    "tokio 1.55.1"
+   ],
+   "mark": "0bd22ffe"
+  }
+ ],
+ "sqlite/database-is-locked": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Python 3.15.3 with SQLite 3.46.1",
+    "Node.js 26.15.0 with SQLite 3.54.1"
+   ]
+  }
+ ],
+ "sqlite/no-such-table": [
+  {
+   "date": "2026-12-29",
+   "with": [
+    "Python 3.15.3 with SQLite 3.46.1",
+    "Node.js 26.15.0 with SQLite 3.54.1"
+   ]
+  }
+ ],
+ "sqlite/readonly-database": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 26.15.1",
+    "SQLite 3.54.1"
+   ],
+   "mark": "0f228fe4"
+  }
+ ]
+}

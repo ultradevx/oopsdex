@@ -12,7 +12,12 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_1() {
   # Four spaces before the line that belongs to the "if".
   sed -i 's/^print/    print/' app.py
+}
+
+fix_2() {
+  # What belongs to the "if" comes later.
+  sed -i 's/^if user:$/&\n    pass  # comes later/' app.py
 }

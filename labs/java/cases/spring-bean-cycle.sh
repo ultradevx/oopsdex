@@ -1,6 +1,7 @@
 entry=java/spring/bean-cycle
 
 cause() {
+  # Spring Boot can't create these two, because each one needs the other one first.
   write src/main/java/shop/Orders.java <<'E'
   package shop;
 
@@ -41,14 +42,33 @@ E
       }
   }
 E
-  build_shop
+  write src/main/java/shop/Mails.java <<'E'
+  package shop;
+
+  import org.springframework.web.bind.annotation.GetMapping;
+  import org.springframework.web.bind.annotation.RestController;
+
+  @RestController
+  class Mails {
+      private final Customers customers;
+
+      Mails(Customers customers) {
+          this.customers = customers;
+      }
+
+      @GetMapping("/mail")
+      String mail(String name) {
+          return customers.lastMail(name);
+      }
+  }
+E
 }
 
 try() {
-  starts
+  visit '/mail?name=ana' | shows ana@example.com
 }
 
-fix() {
+fix_2() {
   # What both need goes into a third bean.
   write src/main/java/shop/Emails.java <<'E'
   package shop;
@@ -63,5 +83,9 @@ fix() {
   }
 E
   sed -i 's/Customers customers/Emails emails/; s/this.customers = customers/this.emails = emails/; s/customers.emailOf/emails.emailOf/' src/main/java/shop/Orders.java
-  build_shop
+}
+
+fix_4() {
+  sed -i 's/Orders(Customers customers)/Orders(@Lazy Customers customers)/
+    s/^import org.springframework.stereotype.Service;/import org.springframework.context.annotation.Lazy;\n&/' src/main/java/shop/Orders.java
 }

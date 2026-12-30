@@ -33,7 +33,10 @@ versions() {
   echo "Node.js $(node --version | tr -d v)"
   echo "npm $(npm --version)"
   local package
-  for package in express react react-dom @electric-sql/pglite webpack z3-solver typescript; do
+  for package in express react react-dom @electric-sql/pglite webpack z3-solver typescript \
+    bcrypt isomorphic-dompurify jsdom jsonwebtoken mathjs mingo; do
+    # The packages of the second line are only there if the case installed them.
+    if [ ! -f "node_modules/$package/package.json" ]; then continue; fi
     echo "$package $(node -p 'JSON.parse(fs.readFileSync(`node_modules/${process.argv[1]}/package.json`)).version' "$package")"
   done
 }

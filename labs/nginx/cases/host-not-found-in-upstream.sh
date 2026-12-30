@@ -18,6 +18,6 @@ try() {
   page / | shows Welcome
 }
 
-fix() {
+fix_5() {
   sed -i 's#http://app:#http://127.0.0.1:#' conf.d/default.conf
 }

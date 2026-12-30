@@ -15,7 +15,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_2() {
   write shop/app.py <<'E'
   from pathlib import Path
 

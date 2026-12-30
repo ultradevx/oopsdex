@@ -25,6 +25,12 @@ attack() {
   page '/search?q=<script>steal()</script>' --globoff | shows '<script>steal()</script>'
 }
 
-safe() {
+safe_1() {
   sed -i 's/@Html.Raw(q)/@q/' Pages/Search.cshtml
+}
+
+safe_2() {
+  dotnet add package HtmlSanitizer
+  sed -i 's/@Html.Raw(q)/@Html.Raw(sanitizer.Sanitize(q))/
+    s/^@{ var q = .*/&\n@{ var sanitizer = new Ganss.Xss.HtmlSanitizer(); }/' Pages/Search.cshtml
 }

@@ -17,8 +17,8 @@
 {{range .}}<div class="code sample"><pre><code>{{.}}</code></pre></div>
 {{end}}{{end}}{{end}}</article>
 <aside>
-{{if .Evidence}}<p class="proof"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.4l3 3 6-6.4"/></svg><span>Tested on a real app{{with .TestedOn}} with {{.}}{{end}}. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/{{if .IsCheck}}{{.Path}}{{else}}{{slice .Path 7}}{{end}}.md">See the evidence</a></span></p>
-{{else}}<p>We haven't tested this one on a real app yet.</p>
+{{if .Tests}}<p class="proof"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.4l3 3 6-6.4"/></svg><span>{{if .StepsRan}}{{.StepsRan}} of {{.Steps}} {{if eq .Steps 1}}step{{else}}steps{{end}}{{else}}A part of this fix{{end}} ran on a real app. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/{{if .IsCheck}}{{.Path}}{{else}}{{slice .Path 7}}{{end}}.md">See the test</a></span></p>
+{{else}}<p>Not tested on a real app yet. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/README.md">Add a test</a></p>
 {{end}}{{with .Author}}<p class="by"><img src="{{$.Root}}{{.Picture}}" alt="" width="40" height="40"><span>Added by <a href="https://github.com/{{.Name}}">{{.Name}}</a></span></p>
 {{end}}{{if .IsCheck}}<p><a href="{{$.Root}}check/">Look for this in your project</a>, here in the browser. Or <a href="{{$.Root}}install/">install Oopsdex</a> and run <code>oopsdex check</code>.</p>
 {{end}}{{with .Examples}}<h2>Try it</h2>

@@ -26,7 +26,12 @@ attack() {
   page "/users?name=x'+or+'1'='1" | shows secret-boss@example.com
 }
 
-safe() {
+safe_1() {
+  sed -i -e '/cursor/d' -e 's/^from django.db import connection/from django.contrib.auth.models import User/' shop/views.py
+  echo "    return JsonResponse(dict(User.objects.filter(username=name).values_list('username', 'email')))" >>shop/views.py
+}
+
+safe_2() {
   sed -i 's/cursor.execute(.*/cursor.execute("SELECT username, email FROM auth_user WHERE username = %s", [name])/' shop/views.py
 }
 

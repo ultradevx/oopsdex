@@ -34,6 +34,6 @@ attack() {
   page '/note?number=3' | shows 'The safe code is 4711'
 }
 
-safe() {
+safe_1() {
   sed -i 's/unsafe { .* }/public.get(number).unwrap_or(\&"There is no such note")/' src/main.rs
 }

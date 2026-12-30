@@ -18,6 +18,17 @@ try() {
   node shop/app.ts
 }
 
-fix() {
+fix_1() {
   sed -i 's/greet(user)/greet(user: User)/' shop/app.ts
+}
+
+fix_5() {
+  write shop/app.ts <<'E'
+  function greet(user: unknown) {
+    if (user && typeof user === "object" && "name" in user) return "Hello " + user.name;
+    return "Hello guest";
+  }
+
+  console.log(greet({ name: "Ana" }));
+E
 }

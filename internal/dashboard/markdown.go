@@ -3,6 +3,8 @@ package dashboard
 import (
 	"regexp"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 var listMark = regexp.MustCompile(`^ *([0-9]+\.|-) `)
@@ -41,6 +43,9 @@ func markdown(text string, columns int, color bool) []line {
 		case body == "":
 			flush()
 			out = append(out, nil)
+		case strings.HasPrefix(body, handbook.Ran), strings.HasPrefix(body, handbook.NotRan):
+			flush()
+			out = append(out, label(body, len(raw)-len(body), columns)...)
 		case para == "" || strings.HasSuffix(para, ":") || listMark.MatchString(raw) ||
 			strings.HasSuffix(para, "`") && body[0] >= 'A' && body[0] <= 'Z':
 			// After a colon, the handbook puts a command on its own line. And after a command,
@@ -55,6 +60,22 @@ func markdown(text string, columns int, color bool) []line {
 		}
 	}
 	flush()
+	return out
+}
+
+// label lays out the line that says whether a step ran on a real app, see handbook.WithLabels. Its
+// sign says the same as its color.
+func label(text string, indent, columns int) []line {
+	look := faint
+	if strings.HasPrefix(text, handbook.Ran) {
+		look = green
+	}
+	sign, words, _ := strings.Cut(text, " ")
+	var out []line
+	for _, l := range (line{{words, look}}).wrap(columns - indent - 2) {
+		out = append(out, line{{strings.Repeat(" ", indent), plain}, {sign + " " + l.String(), look}})
+		sign = " " // the next lines start below the first word
+	}
 	return out
 }
 

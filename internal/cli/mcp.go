@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/cause"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -28,7 +30,9 @@ import (
 const website = "https://oopsdex.ultradevx.dev/"
 
 const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
+- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes.
+- When the log is long, like a whole CI log, build output or server log, call find_cause first. It names the first real error, the one that made the rest fail.
+- In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
 - Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
 - Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.
@@ -37,7 +41,7 @@ const mcpInstructions = `Oopsdex is a handbook of errors and security problems, 
 // runMCP lets AI tools use the handbook through the Model Context Protocol. It only reads, and
 // only files in the folder of the project: the one it gets, or the one where it starts. Only
 // check_packages uses the internet.
-func runMCP(args []string, version string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func runMCP(args []string, version string, book fs.FS, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	root, err := projectFolder("mcp", args)
 	if err != nil {
 		return 0, err
@@ -59,13 +63,18 @@ func runMCP(args []string, version string, entries []handbook.Entry, checks []ha
 	if f, ok := stdin.(*os.File); ok && isTerminal(f) {
 		fmt.Fprintln(stderr, "This is for AI tools like Claude Code, Codex, Cursor or VS Code. Add it to their settings, the README says how. Ctrl+C ends it.")
 	}
-	t := mcpTools{root: root, entries: entries, checks: checks, services: services, advisories: advisories}
+	know, err := cause.Load(book)
+	if err != nil {
+		return 0, err
+	}
+	t := mcpTools{root: root, know: know, entries: entries, checks: checks, services: services, advisories: advisories}
 	server := mcp.Server{Name: "oopsdex", Version: version, Instructions: mcpInstructions, Tools: t.list()}
 	return exitOK, server.Serve(stdin, stdout)
 }
 
 type mcpTools struct {
-	root       string // the tools only read files in this folder
+	root       string           // the tools only read files in this folder
+	know       *cause.Knowledge // for find_cause
 	entries    []handbook.Entry
 	checks     []handbook.Check
 	services   []handbook.Service
@@ -96,6 +105,20 @@ func (t mcpTools) list() []mcp.Tool {
 			}),
 			ReadOnly: true,
 			Call:     t.explain,
+		},
+		{
+			Name:  "find_cause",
+			Title: "Find the first real error in a log",
+			Description: "Reads a whole log and returns the first real error: the one that made the rest fail. In a long log, the last lines are often only a result of it, like \"Process completed with exit code 1\". " +
+				"Use it for a whole CI log, build output or server log, before you read the log yourself. Give text or file (a log in the project). Give all of it, not only the end: it can have any size. " +
+				"It returns the line with the whole message around it, the step that failed with its commands, the place in the user's own code, the names of the tests that failed, other errors in the same step, the lines that are only a result, the last lines until it failed, and the entry of the handbook if there is one. " +
+				"If sure is false, another line can be the cause too, so look at the other errors. If cause is null, nothing in the log failed. Secrets in the result are hidden.",
+			Input: schema(map[string]any{
+				"text": text("The whole log, as text."),
+				"file": text("A log file in the project, relative to its folder. Use this instead of text for long logs."),
+			}),
+			ReadOnly: true,
+			Call:     t.cause,
 		},
 		{
 			Name:  "redact",
@@ -262,6 +285,30 @@ func (t mcpTools) read(text, file string) (explain.Report, string, error) {
 		err = fmt.Errorf("%s: %w", file, err)
 	}
 	return report, file, err
+}
+
+func (t mcpTools) cause(data json.RawMessage) mcp.Result {
+	var a struct{ Text, File string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if (a.Text == "") == (a.File == "") {
+		return mcp.Failed("Give either text (the whole log) or file (a log in the project).")
+	}
+	var in io.Reader = strings.NewReader(a.Text)
+	if a.File != "" {
+		f, err := t.open(a.File)
+		if err != nil {
+			return mcp.Failed("%v", err)
+		}
+		defer f.Close()
+		in = f
+	}
+	report, err := cause.Log(in, t.know, t.entries, t.checks)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+	return mcp.Result{Text: aiCause(report), Structured: causeJSON(report)}
 }
 
 // maxRedacted is how much of a clean log the tool redact returns. More doesn't fit in an issue

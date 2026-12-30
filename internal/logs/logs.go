@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"errors"
 	"io"
+	"regexp"
 	"unicode/utf16"
 	"unicode/utf8"
 )
@@ -125,6 +126,7 @@ func (u *utf16Reader) unit() (uint16, error) {
 // of an error message, and other control characters, so that printing a line
 // from a log can't control the user's terminal.
 func clean(line []byte) []byte {
+	line = withoutWrittenColors(line)
 	dirty := bytes.IndexFunc(line, isControl)
 	if dirty < 0 {
 		return line
@@ -155,6 +157,17 @@ func clean(line []byte) []byte {
 	return out
 }
 
+// writtenColor finds a color code that is written out with the letters ^ and [. Some tools of CI
+// systems write the control character like this.
+var writtenColor = regexp.MustCompile(`\^\[\[[\d;]*[mK]`)
+
+func withoutWrittenColors(line []byte) []byte {
+	if !bytes.Contains(line, []byte("^[[")) {
+		return line
+	}
+	return writtenColor.ReplaceAll(line, nil)
+}
+
 func isControl(r rune) bool {
 	return r < 0x20 && r != '\t' || r >= 0x7f && r < 0xa0
 }
@@ -163,10 +176,13 @@ func isControl(r rune) bool {
 const MaxExcerpt = 160
 
 // Excerpt shortens a line so that it can be shown.
-func Excerpt(line []byte) string {
+func Excerpt(line []byte) string { return Shorten(line, MaxExcerpt) }
+
+// Shorten cuts a line that has more characters than that, and adds a … as a sign.
+func Shorten(line []byte, most int) string {
 	count := 0
 	for i := range string(line) {
-		if count == MaxExcerpt {
+		if count == most {
 			return string(line[:i]) + "…"
 		}
 		count++

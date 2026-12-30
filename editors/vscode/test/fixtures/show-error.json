@@ -4,6 +4,15 @@
   "title": "Laravel didn't get a valid CSRF token",
   "cause": "Laravel checks that a form really comes from your website. The token for that is\nmissing, or it doesn't fit the session. That happens when the page was open for a long\ntime, or when the browser doesn't send the session cookie.",
   "fix": "1. Put the token in every form that isn't `GET`:\n   ```blade\n   <form method=\"POST\" action=\"/orders\">\n       @csrf\n   ```\n   Laravel 13 also accepts a form without it if the browser says that it comes from\n   the same website. Browsers say so only with `https://` or on `localhost`.\n2. In JavaScript, send it as the header `X-CSRF-TOKEN`. `csrf_token()` gives you the\n   value.\n3. If every form fails, the session gets lost. Check `SESSION_DOMAIN` in `.env`, and\n   that `SESSION_SECURE_COOKIE` isn't `true` on a site without `https://`. Then run\n   `php artisan config:clear`\n4. If another program sends the request, like a payment service, it can't have a\n   token. Leave out only that address, in `bootstrap/app.php`:\n   ```php\n   $middleware->validateCsrfTokens(except: ['stripe/webhook']);\n   ```\n\nDon't switch the check off for the whole app. Other websites could then send forms in\nthe name of your users.",
+  "tests": [
+    {
+      "date": "2026-12-29",
+      "with": [
+        "Laravel 13.49.0",
+        "PHP 8.5.1"
+      ]
+    }
+  ],
   "links": [
     "https://laravel.com/docs/csrf"
   ]
