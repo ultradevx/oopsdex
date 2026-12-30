@@ -236,7 +236,7 @@ func (w *pythonWalker) target(target any, got value, s *place) {
 		got.object = true
 		w.target(t.value, got, s)
 	case *listNode:
-		part := got
+		part := got.one()
 		part.object = false
 		for _, item := range t.items {
 			w.target(item, part, s)
@@ -250,8 +250,10 @@ func (w *pythonWalker) target(target any, got value, s *place) {
 		got = inObject(got)
 		if last := t.links[len(t.links)-1]; len(t.links) > 1 {
 			got.state = max(got.state, unknown)
-		} else if last.kind == property || isText(last.value) {
-			got.state = min(got.state, unknown) // one key of it, and nobody knows which one is used later
+		} else if last.kind == property {
+			got.state = min(got.state, unknown) // one of many, and nobody knows which one is used later
+		} else if _, isNumber := last.value.(constNode); !isNumber {
+			got.state = min(max(got.state, w.value(last.value, s).state), unknown) // the key can be used later too
 		}
 		w.putIn(base.word, got, s)
 	}
@@ -435,7 +437,13 @@ func (w *pythonWalker) loop(n *loopNode, s *place) {
 		w.checks(n.when, body)
 	}
 	w.statements(n.body, body)
+	if t, ok := n.target.(*targetNode); ok && t.variable.checked { // for a in b: if a not in COLUMNS: abort(400)
+		w.mark(n.in, s)
+	}
 	s.join([]*place{body}, true)
+	if n.jumps {
+		w.fromBefore(n, s)
+	}
 	otherwise := s.block()
 	if !w.statements(n.otherwise, otherwise) {
 		s.join([]*place{otherwise}, true)

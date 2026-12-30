@@ -61,6 +61,7 @@ type value struct {
 	state   state
 	literal bool   // it is written right here, like "a"
 	object  bool   // it is a list or an object, so its content can change
+	mixed   bool   // it is a list, and only some of it is from a visitor
 	from    int    // the line where it comes from a visitor
 	isText  bool   // it is a text, so + puts something behind it
 	about   bool   // Rules.Text is in it
@@ -70,7 +71,7 @@ type value struct {
 }
 
 func join(a, b value) value {
-	v := value{state: max(a.state, b.state), isText: a.isText || b.isText, about: a.about || b.about, from: cmp.Or(a.from, b.from)}
+	v := value{state: max(a.state, b.state), isText: a.isText || b.isText, about: a.about || b.about, mixed: a.mixed || b.mixed, from: cmp.Or(a.from, b.from)}
 	v.lines = addLines(a.lines, b.lines...)
 	v.pieces = together(a.pieces, b.pieces)
 	return v

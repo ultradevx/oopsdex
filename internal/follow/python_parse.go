@@ -459,8 +459,14 @@ func (p *pythonParser) simple() any {
 	t, next := p.at(p.i), p.at(p.i+1)
 	if t.kind == name {
 		switch t.text {
-		case "pass", "break", "continue":
+		case "pass":
 			p.i++
+			return nil
+		case "break", "continue":
+			p.i++
+			if len(p.loops) > 0 {
+				p.loops[len(p.loops)-1].jumps = true
+			}
 			return nil
 		case "return", "raise":
 			p.i++

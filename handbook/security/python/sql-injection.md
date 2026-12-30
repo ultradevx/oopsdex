@@ -14,8 +14,11 @@ from:
 clean:
   - '^(?:int|float|bool)$'
   - '(?:^|\.)(?:UUID|Decimal|date|datetime|strptime|fromisoformat|fromtimestamp)$'
-  - '(?:^|\.)(?:quote_name|quote_ident|quote_identifier|quote_literal|escape_string|escape_identifier|escape_literal|mogrify)$'
-into: '(?:^|\.)(?:execute|executemany|executescript|exec_driver_sql|raw|RawSQL|text|fetch|fetchrow|fetchval|fetch_all|fetch_one|fetch_val|read_sql|read_sql_query)$'
+  - '(?:^|\.)(?:quote_name|quote_ident|quote_identifier|quote_literal|escape_identifier|escape_literal|mogrify)$'
+into:
+  - '(?:^|\.)(?:execute|executemany|executescript|exec_driver_sql|raw|RawSQL|fetchrow|fetchval|fetch_all|fetch_one|fetch_val|read_sql|read_sql_query)$'
+  - '^(?:(?:sa|sqlalchemy|db)\.)?text$'
+  - '(?:^|\.)\w*(?:conn|connection|pool|db|database|tx)\.fetch$'
 text: '(?i)\b(?:select|insert into|update|delete from|where|order by|set)\b'
 except:
   - '\bschema_editor\.execute\('

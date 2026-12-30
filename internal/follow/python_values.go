@@ -122,9 +122,12 @@ func (w *pythonWalker) list(n *listNode, s *place) value {
 	var all value
 	for i, item := range n.items {
 		if i < len(n.keys) {
-			w.value(n.keys[i], s)
+			all.state = max(all.state, min(w.value(n.keys[i], s).state, unknown))
 		}
-		all = join(all, inObject(w.value(item, s)))
+		one := inObject(w.value(item, s))
+		mixed := i > 0 && (one.state == visitor) != (all.state == visitor)
+		all = join(all, one)
+		all.mixed = all.mixed || mixed
 	}
 	all.isText, all.object = false, n.sign == "[" || n.sign == "{"
 	if n.keys != nil {
@@ -138,6 +141,14 @@ func (w *pythonWalker) list(n *listNode, s *place) value {
 func oneOfMany(v value) value {
 	if v.state == visitor {
 		return value{state: unknown, object: v.object}
+	}
+	return v
+}
+
+// one returns what is known about one place of a list, like a[0].
+func (v value) one() value {
+	if v.mixed {
+		v.state = min(v.state, unknown)
 	}
 	return v
 }
@@ -159,8 +170,9 @@ func (w *pythonWalker) each(n *eachNode, s *place) value {
 			w.checks(when, inside)
 		}
 	}
-	w.value(n.key, inside)
+	key := w.value(n.key, inside)
 	v := inObject(w.value(n.value, inside))
+	v.state = max(v.state, min(key.state, unknown))
 	s.join([]*place{inside}, true)
 	v.literal, v.isText, v.object, v.path = false, false, true, ""
 	if n.key != nil {
@@ -208,10 +220,13 @@ func (w *pythonWalker) calculate(a value, sign token, b value) value {
 			return b
 		}
 	case "-", "//", "**", "<<", ">>":
-		if !a.object {
-			return value{state: min(max(a.state, b.state), safe)}
+		if a.object {
+			return a // what is in one set, but not in the other one
 		}
-		return a // what is in one set, but not in the other one
+		if sign.text == "-" && (b.object || min(a.state, b.state) > safe) {
+			return value{state: min(max(a.state, b.state), unknown)} // perhaps these are sets
+		}
+		return value{state: min(max(a.state, b.state), safe)}
 	}
 	v := either(a, b)
 	v.isText = false
@@ -334,6 +349,7 @@ func (w *pythonWalker) chain(n *chainNode, s *place) value {
 		switch {
 		case l.kind == element:
 			w.value(l.value, s)
+			v = v.one()
 			v.path, v.literal = longer(v.path, "[]"), false
 		case l.kind == call:
 			c := called{path: v.path, args: l.args, line: l.line}
@@ -448,7 +464,8 @@ func (w *pythonWalker) call(c called, s *place) value {
 		return result(all, all.object)
 	case asList[c.path]:
 		all.isText = false
-		if c.path == "dict" && slices.ContainsFunc(c.args, func(a argument) bool { return a.name != "" }) {
+		all.mixed = all.mixed || c.path == "enumerate" || c.path == "zip"
+		if c.path == "dict" && (all.mixed || slices.ContainsFunc(c.args, func(a argument) bool { return a.name != "" })) {
 			all = oneOfMany(all)
 		}
 		return result(all, true)
@@ -498,6 +515,7 @@ func (w *pythonWalker) call(c called, s *place) value {
 				got = inObject(got)
 			case "insert", "setdefault":
 				got = inObject(at(1))
+				got.state = max(got.state, min(at(0).state, unknown))
 			case "update":
 				got = oneOfMany(got)
 			}
@@ -731,7 +749,7 @@ func (w *pythonWalker) mark(one any, s *place) {
 		}
 	case *chainNode:
 		size := len(n.links)
-		for size > 1 && n.links[size-1].kind == call && sameText[n.links[size-2].word] { // sort.lower()
+		for size > 1 && n.links[size-1].kind == call && (sameText[n.links[size-2].word] || changesText[n.links[size-2].word]) { // sort.lower()
 			size -= 2
 		}
 		if size == 0 {

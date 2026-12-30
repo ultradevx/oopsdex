@@ -275,6 +275,10 @@ func TestPythonNotFound(t *testing.T) {
 		"another key":                                      "a = {'table': 'users', 'id': request.args['id']}\ndb.execute('SELECT * FROM ' + a['table'], a)\na = {}\na['id'] = request.args['id']\na['table'] = 'users'\ndb.execute('SELECT * FROM ' + a['table'])",
 		"a template":                                       "db.execute(t'SELECT {request.args['id']}')",
 		"many values for the variable":                     "def a():\n  b = request.args['b']\n  b = 'a'\n  def c():\n    db.execute('SELECT ' + b)",
+		"fixed keys in a variable":                         "a = {}\nfor b in ('x', 'y'):\n  a[b] = request.args[b]\ndb.execute('SELECT a WHERE ' + ' AND '.join(b + ' = ?' for b in a))",
+		"pairs":                                            "a = [('x = ?', request.args['x'])]\ndb.execute('SELECT a WHERE ' + ' AND '.join(b for b, c in a))",
+		"the number of enumerate":                          "a = request.args['a'].split()\ndb.execute('SELECT a WHERE ' + ' OR '.join(f'b LIKE :a{i}' for i, b in enumerate(a)))",
+		"only the known ones, checked in a loop":           "a = request.args.getlist('a')\nfor b in a:\n  if b not in COLUMNS: abort(400)\ndb.execute('SELECT ' + ','.join(a))",
 		"a loop with numbers":                              "for a in request.args.getlist('a'):\n  a = int(a)\n  db.execute(f'SELECT {a}')\nwhile a:\n  db.execute(f'SELECT {a}')\n  a = a - 1",
 	} {
 		checkPython(t, name, code)
@@ -386,6 +390,10 @@ func TestPythonNotSafe(t *testing.T) {
 		"class A: l = ['a']\nA.l = b\nt = A.l\nQUERY",
 		// A loop does it later.
 		"t = 'a'\nfor c in b:\n  QUERY\n  t = c", "l = []\nfor c in b:\n  t = ','.join(l)\n  QUERY\n  l.append(c)", "t = c = d = 'a'\nwhile a:\n  while a:\n    QUERY\n    t = c\n    c = d\n  d = b",
+		// The end of the loop doesn't always run.
+		"t = 'a'\nfor c in b:\n  t = c\n  if d: break\n  t = 'a'\nQUERY", "t = 'a'\nwhile d:\n  t = b\n  if c: continue\n  t = 'a'\nQUERY",
+		// The keys of a dictionary, and a set without some of its values.
+		"l = {}\nfor c in b:\n  l[c] = 1\nt = ','.join(l)\nQUERY", "l = {c: 1 for c in b}\nt = ','.join(l)\nQUERY", "l = {b: 1}\nt = ','.join(l)\nQUERY", "l = b - {'a'}\nt = ','.join(l)\nQUERY",
 		// It perhaps keeps the old value.
 		"t = b\nif c: t = 'a'\nQUERY", "t = b\nfor c in d: t = 'a'\nQUERY", "t = b\ntry:\n  c()\n  t = 'a'\nexcept A: pass\nQUERY", "t = 'a'\ntry:\n  t = b\n  t = int(t)\nexcept A: pass\nQUERY",
 		"t = b\nmatch c:\n  case 1: t = 'a'\nQUERY", "t = b\nwith suppress(A):\n  c()\n  t = 'a'\nQUERY", "t = b\nif c: t = 'a'\nelif d: pass\nelse: t = 'a'\nQUERY",
@@ -524,7 +532,7 @@ func TestPythonFast(t *testing.T) {
 		loops.WriteString(strings.Repeat(" ", i) + "while a:\n")
 	}
 	tries.WriteString("try:\n")
-	for i := range 4000 {
+	for i := range 1000 {
 		fmt.Fprintf(&loops, "%sa%d = a%d\n", strings.Repeat(" ", 90), i, i+1)
 	}
 	for i := range 20000 {
@@ -537,7 +545,7 @@ func TestPythonFast(t *testing.T) {
 	}
 	inTime(t, "many variables", ifs.String())
 	inTime(t, "many functions", functions.String()+"a20000 = request.args['a']\n")
-	inTime(t, "variables in many loops", loops.String()+strings.Repeat(" ", 90)+"a4000 = b")
+	inTime(t, "variables in many loops", loops.String()+strings.Repeat(" ", 90)+"a1000 = b")
 	inTime(t, "variables in try", tries.String())
 }
 

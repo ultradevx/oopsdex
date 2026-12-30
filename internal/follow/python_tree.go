@@ -161,6 +161,7 @@ type (
 		body, otherwise  []any
 		changes          []string // the variables that change in the body, without the inner loops
 		inner            []*loopNode
+		jumps            bool // there is break or continue, so perhaps the end of the body doesn't run
 	}
 	tryNode struct {
 		body, otherwise, finally []any
