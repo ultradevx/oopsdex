@@ -29,6 +29,16 @@ app.get("/", async (req: Request, res: Response) => {
 	res.json(await db.query("SELECT a FROM " + TABLE.users + " LIMIT " + page * 20));
 });
 `,
+		"header.js": `const table = "users";
+app.get("/", (req, res) => {
+	const { "x-tenant-id": tenant } = req.headers;
+	const where = " WHERE tenant = " + tenant;
+	db.query("SELECT a FROM b".concat(where));
+});
+function find({ "table-name": table }) {
+	return db.query("SELECT a FROM " + table);
+}
+`,
 		"ignored.js": `function a(req) {
 	const where = " WHERE id = " + req.query.id;
 	db.query("SELECT a FROM b".concat(where)); // oopsdex:ignore only for admins
@@ -49,6 +59,8 @@ db.query("SELECT a FROM b LIMIT " + page;
 	}
 	want := []Place{
 		{File: "broken.js", Line: 2, Text: `db.query("SELECT a FROM b LIMIT " + page;`},
+		{File: "header.js", Line: 5, Text: `db.query("SELECT a FROM b".concat(where));`, From: 3},
+		{File: "header.js", Line: 8, Text: `return db.query("SELECT a FROM " + table);`},
 		{File: "lines.js", Line: 4, Text: `res.json(await db.query("SELECT a FROM b".concat(where)));`, From: 2},
 		{File: "pattern.js", Line: 2, Text: `const sql = "SELECT a FROM b WHERE id = " + req.query.id;`},
 	}

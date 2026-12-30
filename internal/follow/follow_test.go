@@ -69,6 +69,13 @@ func TestFound(t *testing.T) {
 		"with ||":             `function a(req) { const sort = req.query.sort || "id"; db.raw("SELECT a ORDER BY " + sort); } // <`,
 		"after a calculation": `function a(req) { const s = 2 * 3 + "SELECT " + 4 / 2 + req.query.a; for (let i = 0; i + 1 / 2 < 3 - 1; i++) db.query(s) } // <`,
 		"a header":            `function a(req) { const id = req.get("x-id"); db.query("SELECT " + id); } // <`,
+		"a header in quotes": `function a(req) { const { "x-tenant-id": id, host } = req.headers; db.query("SELECT " + id); // <
+			db.query("SELECT " + host); } // <`,
+		"a name in quotes with a standard value": `function a(req) { const { 'x-id': id = "a" } = req.headers; db.query("SELECT " + id); } // <`,
+		"two levels in quotes":                   `function a(req) { const { "headers": { "x-id": id } } = req; db.query("SELECT " + id); } // <`,
+		"a name in a variable": `function a(req) { const { [NAME + "-id"]: id, [NAME]: { b } } = req.headers; db.query("SELECT " + id); // <
+			db.query("SELECT " + b); } // <`,
+		"the number of an element": `function a(req) { const { 0: id } = req.query.ids; db.query("SELECT " + id); } // <`,
 		"no semicolons": `
 			function a(req) {
 				const id = req.query.id
@@ -194,6 +201,7 @@ func TestSafeObjects(t *testing.T) {
 		"let T = 'a';\nfunction a() { db.query('SELECT ' + T) }\nfunction b(x) { ({ T } = x) }":           false,
 		"const T = load();\nfunction a() { db.query('SELECT ' + T) }":                                     false,
 		"import { T } from './t';\nfunction a() { db.query('SELECT ' + T) }":                              false,
+		"const T = 'a';\nfunction a(b) { const { [T]: c } = b; db.query('SELECT ' + T) }":                 true,
 		"const T = 'a';\nfunction a(T) { db.query('SELECT ' + T) }":                                       false,
 		"const T = 'a';\nfunction a() { const { T } = load(); db.query('SELECT ' + T) }":                  false,
 		"const T = ['a'];\nfunction a() { db.query('SELECT ' + T.join()) }\nfill(T);":                     false,
@@ -236,6 +244,11 @@ func TestNotSafe(t *testing.T) {
 		"const t = 'a'; const c = (t: string): A & B => { QUERY }", "const t = 'a'; const c = (t: string): 'a' | 'b' => { QUERY }",
 		"const t = 'a'; const c = async (t: string): Promise<Array<{ a: string }>> => { QUERY }",
 		// A field with this name can be a text.
+		// A new variable with the same name, from a field with a name that isn't a word.
+		"const t = 'a'; function a(b) { const { 'x-t': t } = b; QUERY }", "const t = 'a'; function a({ 'x-t': t }) { QUERY }",
+		"const t = 'a'; function a(b) { const { [c]: t } = b; QUERY }", "const t = 'a'; function a(b) { const { 0: t } = b; QUERY }",
+		"const t = 'a'; function a(b) { const { 'x-t': { t } } = b; QUERY }", "const t = 'a'; function a(b) { const { [c]: [t] } = b; QUERY }",
+		"function a(b) { const { 'length': t } = b; QUERY }",
 		"function a(b) { const { length: t } = b; QUERY }", "function a(b) { const t = b.size; QUERY }",
 		"function a(req) { const b = req.body.b; const t = b.length; QUERY }",
 	} {
@@ -339,6 +352,7 @@ func TestFolder(t *testing.T) {
 func TestFast(t *testing.T) {
 	const size = 1 << 19
 	for _, tt := range []struct{ start, again, end string }{
+		{"const {", "'a': b, [c]: d, ", "} = e"},
 		{"a", ".b", ""}, {"a", ".b()", ""}, {"a", ".push()", ""}, {"a", "[0]", " = 1"}, {"", "a?b:", "c"}, {"a", " + b", ""}, {"a = ", "'b' + ", "c"},
 		{"", "interface a ", ""}, {"", "class a ", ""}, {"", "type a = b\n", ""}, {"", "a = b;", ""}, {"", "for (a of b) ", "c"}, {"", "function a(): b ", ""},
 		{"let a = `", "${a}", "`"}, {"", "a<b, ", "c"}, {"[", "a,", "]"}, {"({", "a: b,", "})"}, {"", "a.includes(a) || ", "a"}, {"", "a => ", "a"},
