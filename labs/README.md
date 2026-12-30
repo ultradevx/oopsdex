@@ -29,12 +29,12 @@ Each step that a case tries gets its own fresh copy of the app.
 
 The program and the website show a line below each step of a fix:
 
-- **✓ Ran on Linux on 30 Dec 2026 with Node.js 22.24.0**: this step alone solved the problem in a
-  test, on that day and with these versions. It doesn't promise that it works with every version
-  or on every system.
-- **✓ Ran together with step 3 …**: the test did both steps, and then the problem was gone.
-- **✓ Tested on a real app …**, below the whole fix: the fix has no numbers, or the case doesn't
-  say which steps it did.
+- **✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0**: this step alone solved the
+  problem in a test, on that day and with these versions. It doesn't promise that it works with
+  every version or on every system.
+- **✓ Fixed it together with step 3 …**: the test did both steps, and then the problem was gone.
+- **✓ A part of this fix ran …**, below the whole fix: the problem was gone too, but the fix has no
+  numbers, or the case doesn't say which steps it did.
 - **○ Not tested yet**: no test ran this step. It comes from experience or the official docs.
 
 Nobody writes these labels by hand. They come from the pages in [`evidence/`](evidence), which

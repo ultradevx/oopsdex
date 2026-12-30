@@ -499,8 +499,8 @@ commands, output and versions are saved in `labs/evidence/`.
 
 `go run ./labs/index` reads these pages and writes `handbook/tested.json`: which steps ran, when
 and with which versions. The program, the website, the MCP servers and the VS Code extension make
-their labels from it, like "✓ Ran on Linux on 30 Dec 2026 with …" or "○ Not tested yet". The rule
-is that a label never says more than what really ran:
+their labels from it, like "✓ Fixed it on Linux on 30 Dec 2026, with …" or "○ Not tested yet". The
+rule is that a label never says more than what really ran:
 
 - Each test has a mark, a short fingerprint of the commands and versions in its steps. If somebody
   changes them, the mark doesn't fit anymore, and the label goes away until the test ran again.

@@ -181,7 +181,7 @@ test("the labels are the same as in the program", () => {
 });
 
 test("the hover and the pages say which steps of a fix ran on a real app", () => {
-  const ran = "   ✓ Ran on Linux on 30 Dec 2026 with Python 3.15.3\n2. ";
+  const ran = "   ✓ Fixed it on Linux on 30 Dec 2026, with Python 3.15.3\n2. ";
   const problems = o.parseCheck({ code: 1, stdout: sample("check.json"), stderr: "" }).problems;
   assert.ok(o.hoverMarkdown([problems[1]]).includes(ran));
   assert.match(o.hoverMarkdown([problems[0]]), /\n\n○ Not tested on a real app yet\n\n/);
@@ -192,7 +192,7 @@ test("the hover and the pages say which steps of a fix ran on a real app", () =>
   assert.doesNotMatch(entry.fix, /[✓○]/, "the commands for the terminal come from the fix without labels");
 
   const { findings } = o.parseExplain({ code: 0, stdout: sample("explain.json"), stderr: "" });
-  assert.match(o.explanation("x", findings), /\n\n✓ Tested on a real app on Linux on 29 Dec 2026 with Laravel 13\.49\.0, PHP 8\.5\.1\n\n## More/);
+  assert.match(o.explanation("x", findings), /\n\n✓ A part of this fix ran on Linux on 29 Dec 2026, with Laravel 13\.49\.0, PHP 8\.5\.1\n\n## More/);
 });
 
 test("without tests from the program, there are no labels", () => {

@@ -552,14 +552,14 @@ func TestLabels(t *testing.T) {
 	}
 	for path, wants := range map[string][]string{
 		mixed: {
-			`<code>npm install -D webpack@4.47</code></pre></div>` + "\n" + `<p class="ran">Ran on Linux on 30 Dec 2026 with Node.js 22.24.0, a&lt;b 1.0</p>` + "\n</li>",
+			`<code>npm install -D webpack@4.47</code></pre></div>` + "\n" + `<p class="ran">Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, a&lt;b 1.0</p>` + "\n</li>",
 			// Below the list with the systems, and not a part of its last item.
 			"</li></ul>\n" + `<p class="not-ran">Not tested yet</p>` + "\n</li></ol>\n<p>The last way",
 			`<span>1 of 3 steps ran on a real app. ` + evidence + `js/node/openssl-unsupported.md">See the test</a></span>`,
 		},
 		whole: {
-			`<p class="ran">Tested on a real app on Linux on 29 Dec 2026 with Python 3.15.3</p>`,
-			`<span>Tested on a real app. ` + evidence + `security/python/eval.md">See the test</a></span>`,
+			`<p class="ran">A part of this fix ran on Linux on 29 Dec 2026, with Python 3.15.3</p>`,
+			`<span>A part of this fix ran on a real app. ` + evidence + `security/python/eval.md">See the test</a></span>`,
 		},
 		none: {
 			`<p class="not-ran">Not tested on a real app yet</p>`,

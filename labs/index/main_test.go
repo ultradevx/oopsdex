@@ -154,10 +154,10 @@ func TestIndex(t *testing.T) {
 		labels[path.Base(e.ID)] = handbook.WithLabels(e.Fix, e.Tests)
 	}
 	for id, want := range map[string]string{
-		"steps":   "1. `one`  \n   ✓ Ran together with step 3 on Linux on 30 Dec 2026 with Go 1.27.4, jq 1.8.1\n2. `two`\n\n   More.  \n   ✓ Ran on Linux on 30 Dec 2026 with Go 1.27.5\n",
+		"steps":   "1. `one`  \n   ✓ Fixed it together with step 3 on Linux on 30 Dec 2026, with Go 1.27.4, jq 1.8.1\n2. `two`\n\n   More.  \n   ✓ Fixed it on Linux on 30 Dec 2026, with Go 1.27.5\n",
 		"changed": "3. `three`\n\n○ Not tested on a real app yet",
-		"whole":   "Run `one`.\n\n✓ Tested on a real app on Linux on 30 Dec 2026 with Go 1.27.5",
-		"old":     "3. `three`\n\n✓ Tested on a real app on Linux on 30 Dec 2026 with Go 1.27.5, jq 1.8.1",
+		"whole":   "Run `one`.\n\n✓ A part of this fix ran on Linux on 30 Dec 2026, with Go 1.27.5",
+		"old":     "3. `three`\n\n✓ A part of this fix ran on Linux on 30 Dec 2026, with Go 1.27.5, jq 1.8.1",
 	} {
 		if !strings.Contains(labels[id], want) {
 			t.Errorf("%s has the labels\n%s\nwant\n%s", id, labels[id], want)

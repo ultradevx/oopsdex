@@ -520,7 +520,7 @@ in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
 - Improve detection (new manifest files, fewer false positives).
 - Prove a handbook entry on a real app: add a case to the [labs](labs/README.md). Each step
-  that ran gets a label, like "✓ Ran on Linux on 30 Dec 2026 with …".
+  that ran gets a label, like "✓ Fixed it on Linux on 30 Dec 2026, with …".
 - Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
   you asked and what happened. It must also work in a chat, where Claude can't open files.

@@ -528,7 +528,7 @@ test("the MCP tools say which steps of a fix ran on a real app", async () => {
   }
 
   const flux = { id: "errors/js/flux", title: "No flux", match: ["flux is empty"], why: "Nobody knows.", found: [], fix: "1. Ask.\n2. Wait.",
-    labeled: "1. Ask.  \n   ○ Not tested yet\n2. Wait.  \n   ✓ Ran on Linux on 30 Dec 2026 with Node.js 22.24.0",
+    labeled: "1. Ask.  \n   ○ Not tested yet\n2. Wait.  \n   ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0",
     tests: [{ steps: [2], date: "2026-12-30", with: ["Node.js 22.24.0"] }] };
   const ask = async (name, args) => {
     const response = await serveMCP(new Request("https://bot.example/mcp", { method: "POST",

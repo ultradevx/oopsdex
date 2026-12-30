@@ -37,7 +37,7 @@ func runLabeled(stdin string, args ...string) (code int, stdout, stderr string) 
 // What people read about the two fixes.
 const (
 	labeledError = "     1. Ask somebody:\n        - a friend\n        - a teacher\n\n        ○ Not tested yet\n" +
-		"     2. Install it:\n        `npm install flux`\n        ✓ Ran on Linux on 30 Dec 2026 with Node.js 22.24.0, flux 2.0.1\n\n     Good luck.\n"
+		"     2. Install it:\n        `npm install flux`\n        ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, flux 2.0.1\n\n     Good luck.\n"
 	labeledCheck = "     1. Close it: `closeFlux(1)`\n     2. Ask.\n\n     ○ Not tested on a real app yet\n"
 )
 

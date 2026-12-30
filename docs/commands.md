@@ -274,8 +274,8 @@ it found possible problems, and `packages` does the same. `watch` exits with 1 i
 look at. 2 always means that something went wrong.
 
 In the JSON of `explain`, `check` and `show`, `tests` says what ran on a real app: the steps of the fix, the date and
-the versions. `[]` means that nothing ran yet. A test without `steps` is about the whole fix. The check of a plugin has
-no `tests`.
+the versions. `[]` means that nothing ran yet. A test without `steps` did a part of the fix, but nobody wrote down which
+steps. The check of a plugin has no `tests`.
 
 `oopsdex check --sarif` prints the same problems as
 [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.

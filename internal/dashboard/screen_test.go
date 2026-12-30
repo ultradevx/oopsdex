@@ -140,7 +140,7 @@ func TestOpenWithLabels(t *testing.T) {
 	s := NewScreen(100, 40, true)
 	s.Show(Read(root, nil, []handbook.Entry{entry}, []handbook.Check{check}))
 	press(s, KeyEnter)
-	wantText(t, s, "1. Ask.\n       ○ Not tested yet\n", "2. Wait.\n       ✓ Ran on Linux on 30 Dec 2026 with Node.js 22.24.0\n")
+	wantText(t, s, "1. Ask.\n       ○ Not tested yet\n", "2. Wait.\n       ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0\n")
 	press(s, KeySecondTab, KeyEnter)
 	wantText(t, s, "1. Close it.\n\n    ○ Not tested on a real app yet\n")
 }

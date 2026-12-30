@@ -154,9 +154,9 @@ const (
 	NotRan = "○ "
 )
 
-// WithLabels returns a fix with one more line per step: when it ran on a real app and with
-// which versions, or that it isn't tested yet. If no test says which steps it did, there is one
-// line for the whole fix. tests are what Current returns. Without a list there are no labels: then
+// WithLabels returns a fix with one more line per step: when it fixed the problem on a real app and
+// with which versions, or that it isn't tested yet. If no test says which steps it did, there is one
+// line for the whole fix. It only says that a part ran, because the test may have left out the rest. tests are what Current returns. Without a list there are no labels: then
 // nobody knows, like for the check of a plugin.
 func WithLabels(fix string, tests []Test) string {
 	if tests == nil {
@@ -166,7 +166,7 @@ func WithLabels(fix string, tests []Test) string {
 		if len(tests) == 0 {
 			return fix + "\n\n" + NotRan + "Not tested on a real app yet"
 		}
-		return fix + "\n\n" + Ran + "Tested on a real app" + tests[0].when()
+		return fix + "\n\n" + Ran + "A part of this fix ran" + tests[0].when()
 	}
 	lines := strings.Split(fix, "\n")
 	var out []string
@@ -203,11 +203,11 @@ func label(number int, tests []Test) string {
 	others := slices.DeleteFunc(slices.Clone(best.Steps), func(n int) bool { return n == number })
 	switch len(others) {
 	case 0:
-		return Ran + "Ran" + best.when()
+		return Ran + "Fixed it" + best.when()
 	case 1:
-		return Ran + "Ran together with step " + Numbers(others) + best.when()
+		return Ran + "Fixed it together with step " + Numbers(others) + best.when()
 	}
-	return Ran + "Ran together with steps " + Numbers(others) + best.when()
+	return Ran + "Fixed it together with steps " + Numbers(others) + best.when()
 }
 
 // Numbers is like "1, 3 and 4".
@@ -226,12 +226,12 @@ func Numbers(list []int) string {
 	return text
 }
 
-// when is like " on Linux on 30 Dec 2026 with Node.js 22.24.0, webpack 4.47.0". The labs only
+// when is like " on Linux on 30 Dec 2026, with Node.js 22.24.0, webpack 4.47.0". The labs only
 // run on Linux, so a step with a command for Windows needs to say that.
 func (t Test) when() string {
 	date := t.Date
 	if d, err := time.Parse(time.DateOnly, t.Date); err == nil {
 		date = d.Format("2 Jan 2006")
 	}
-	return " on Linux on " + date + " with " + strings.Join(t.With, ", ")
+	return " on Linux on " + date + ", with " + strings.Join(t.With, ", ")
 }

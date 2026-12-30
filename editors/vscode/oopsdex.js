@@ -661,8 +661,8 @@ function escape(text) {
 const STEP = /^([0-9]+)\. /;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// withLabels adds a line below each step of a fix: when it ran on a real app and with which
-// versions, or that it isn't tested yet. WithLabels in internal/handbook/tested.go does the same
+// withLabels adds a line below each step of a fix: when it fixed the problem on a real app and with
+// which versions, or that it isn't tested yet. WithLabels in internal/handbook/tested.go does the same
 // for the terminal. Both must pass the examples in internal/handbook/testdata/labels.json.
 function withLabels(fix, tests) {
   if (!tests) {
@@ -670,7 +670,7 @@ function withLabels(fix, tests) {
   }
   const withSteps = tests.filter((t) => t.steps?.length);
   if (withSteps.length === 0) {
-    return `${fix}\n\n${tests.length ? `✓ Tested on a real app${ranOn(tests[0])}` : "○ Not tested on a real app yet"}`;
+    return `${fix}\n\n${tests.length ? `✓ A part of this fix ran${ranOn(tests[0])}` : "○ Not tested on a real app yet"}`;
   }
   const lines = fix.split("\n");
   const steps = []; // each with its number, its first line and the line after its last one
@@ -712,15 +712,15 @@ function stepLabel(number, tests) {
   }
   const others = best.steps.filter((n) => n !== number);
   if (others.length === 0) {
-    return `✓ Ran${ranOn(best)}`;
+    return `✓ Fixed it${ranOn(best)}`;
   }
   const names = [others.slice(0, -1).join(", "), others.at(-1)].filter(Boolean).join(" and ");
-  return `✓ Ran together with step${others.length > 1 ? "s" : ""} ${names}${ranOn(best)}`;
+  return `✓ Fixed it together with step${others.length > 1 ? "s" : ""} ${names}${ranOn(best)}`;
 }
 
 function ranOn(test) {
   const [year, month, day] = test.date.split("-").map(Number);
-  return ` on Linux on ${day} ${MONTHS[month - 1]} ${year} with ${test.with.join(", ")}`;
+  return ` on Linux on ${day} ${MONTHS[month - 1]} ${year}, with ${test.with.join(", ")}`;
 }
 
 // entryMarkdown is the page for one whole entry of the handbook, from show --json.
