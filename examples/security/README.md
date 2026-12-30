@@ -176,6 +176,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Python reads a login token without checking its signature | [`python/jwt-not-verified.py`](python/jwt-not-verified.py) |  |
 | Python saves passwords with md5 or sha1 | [`python/weak-password-hash.py`](python/weak-password-hash.py) |  |
 | Text is run as Python code | [`python/eval.py`](python/eval.py) |  |
+| Text is run as Python code (Django) | [`python/eval.django.py`](python/eval.django.py) |  |
 
 ## Redis
 
