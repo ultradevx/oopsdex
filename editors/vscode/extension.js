@@ -795,6 +795,18 @@ function provideCodeActions(doc, range, context) {
       actions.push(action);
     }
   }
+
+  // An error from another tool, like TypeScript: one action that explains it. Only errors, not
+  // warnings or hints, so that the menu stays short.
+  const other = context.diagnostics.find((d) => d.source !== SOURCE && d.severity === vscode.DiagnosticSeverity.Error);
+  const text = other && oopsdex.compilerText({ source: other.source, code: other.code, message: other.message });
+  if (text) {
+    const title = "Explain this error (Oopsdex)";
+    const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+    action.command = { command: "oopsdex.explain", title, arguments: [text] };
+    action.diagnostics = [other];
+    actions.push(action);
+  }
   return actions;
 }
 
@@ -1369,4 +1381,4 @@ async function report(message, manual, button = "Show output", click = () => out
   }
 }
 
-module.exports = { activate, deactivate };
+module.exports = { activate, deactivate, provideCodeActions };
