@@ -1,0 +1,4907 @@
+Short logs of many tools, to test the rules one by one. Each one begins with "=== " and a name.
+Lines with @@ in front are right answers, without the @@. A log without @@ has no error.
+=== gradle-compile
+> Task :checkKotlinGradlePluginConfigurationErrors
+> Task :compileJava FAILED
+@@/home/dev/shop/src/main/java/com/acme/shop/Cart.java:12: error: cannot find symbol
+        return priec;
+               ^
+  symbol:   variable priec
+  location: class Cart
+1 error
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 3s
+2 actionable tasks: 2 executed
+=== gradle-kotlin
+> Task :app:preBuild UP-TO-DATE
+> Task :app:compileDebugKotlin FAILED
+w: file:///app/src/main/java/com/acme/Main.kt:3:8 'errorView: View' is deprecated.
+@@e: file:///app/src/main/java/com/acme/Main.kt:14:9 Unresolved reference 'binding'.
+e: file:///app/src/main/java/com/acme/Main.kt:18:9 Unresolved reference 'binding'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+
+BUILD FAILED in 12s
+=== gradle-dependency
+> Task :compileJava FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+@@> Could not resolve all files for configuration ':compileClasspath'.
+@@   > Could not find com.acme:money:3.2.1.
+     Searched in the following locations:
+       - https://repo.maven.apache.org/maven2/com/acme/money/3.2.1/money-3.2.1.pom
+     Required by:
+         root project :
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+
+BUILD FAILED in 1s
+=== gradle-test
+> Task :compileJava UP-TO-DATE
+> Task :test
+
+CartTest > throws an error for a negative price() PASSED
+
+@@CartTest > adds a product() FAILED
+@@    org.opentest4j.AssertionFailedError: expected: <3> but was: <2>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//com.acme.shop.CartTest.addsProduct(CartTest.java:21)
+
+12 tests completed, 1 failed
+
+> Task :test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///home/dev/shop/build/reports/tests/test/index.html
+
+BUILD FAILED in 4s
+=== maven-test
+[INFO] Scanning for projects...
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.acme.shop.ErrorPageTest
+2026-12-30 11:16:01.025 ERROR 1 --- [main] com.acme.shop.ErrorPage : wanted error
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.05 s -- in com.acme.shop.ErrorPageTest
+[INFO] Running com.acme.shop.CartTest
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.03 s <<< FAILURE! -- in com.acme.shop.CartTest
+@@[ERROR] com.acme.shop.CartTest.addsProduct -- Time elapsed: 0.01 s <<< FAILURE!
+@@org.opentest4j.AssertionFailedError: expected: <3> but was: <2>
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:145)
+	at com.acme.shop.CartTest.addsProduct(CartTest.java:21)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   CartTest.addsProduct:21 expected: <3> but was: <2>
+[INFO] 
+[ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.4:test (default-test) on project shop: There are test failures.
+[ERROR] 
+[ERROR] See /home/dev/shop/target/surefire-reports for the individual test results.
+[ERROR] -> [Help 1]
+=== maven-compile
+[INFO] --- compiler:3.14.1:compile (default-compile) @ shop ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] -------------------------------------------------------------
+[WARNING] COMPILATION WARNING : 
+[INFO] -------------------------------------------------------------
+[WARNING] /app/src/main/java/com/acme/Old.java:[3,8] error handling uses an old API
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+@@[ERROR] /app/src/main/java/com/acme/Cart.java:[12,16] cannot find symbol
+  symbol:   variable priec
+  location: class com.acme.Cart
+[INFO] 1 error
+[INFO] BUILD FAILURE
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:compile (default-compile) on project shop: Compilation failure
+@@[ERROR] /app/src/main/java/com/acme/Cart.java:[12,16] cannot find symbol
+[ERROR] -> [Help 1]
+=== maven-dependency
+[INFO] Building shop 1.0
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+@@[ERROR] Failed to execute goal on project shop: Could not resolve dependencies for project com.acme:shop:jar:1.0
+[ERROR] dependency: com.acme:money:jar:3.2.1 (compile)
+@@[ERROR] 	Could not find artifact com.acme:money:jar:3.2.1 in central (https://repo.maven.apache.org/maven2)
+[ERROR] 
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+=== dotnet-build
+  Determining projects to restore...
+  Restored /src/Shop/Shop.csproj (in 312 ms).
+/src/Shop/Old.cs(3,7): warning CS0168: The variable 'error' is declared but never used [/src/Shop/Shop.csproj]
+@@/src/Shop/Cart.cs(12,16): error CS0103: The name 'priec' does not exist in the current context [/src/Shop/Shop.csproj]
+
+Build FAILED.
+
+/src/Shop/Old.cs(3,7): warning CS0168: The variable 'error' is declared but never used [/src/Shop/Shop.csproj]
+/src/Shop/Cart.cs(12,16): error CS0103: The name 'priec' does not exist in the current context [/src/Shop/Shop.csproj]
+    1 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:03.12
+=== dotnet-test
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.52]     Shop.Tests.CartTests.Adds [FAIL]
+@@  Failed Shop.Tests.CartTests.Adds [12 ms]
+  Error Message:
+@@   Assert.Equal() Failure: Values differ
+Expected: 3
+Actual:   2
+  Stack Trace:
+     at Shop.Tests.CartTests.Adds() in /src/Shop.Tests/CartTests.cs:line 14
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+
+Failed!  - Failed:     1, Passed:     4, Skipped:     0, Total:     5, Duration: 21 ms - Shop.Tests.dll (net10.0)
+=== phpunit
+PHPUnit 12.5.4 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.1
+
+...F.                                                               5 / 5 (100%)
+
+Time: 00:00.012, Memory: 8.00 MB
+
+There was 1 failure:
+
+@@1) Tests\Unit\CartTest::test_adds_a_product
+@@Failed asserting that 2 is identical to 3.
+
+/home/dev/shop/tests/Unit/CartTest.php:17
+
+FAILURES!
+Tests: 5, Assertions: 9, Failures: 1.
+=== pest-laravel
+   PASS  Tests\Unit\MoneyTest
+  ✓ it throws an error for a wrong currency
+
+   FAIL  Tests\Feature\CartTest
+@@  ⨯ it adds a product                                                  0.21s
+  ────────────────────────────────────────────────────────────────────────────
+@@   FAILED  Tests\Feature\CartTest > it adds a product
+@@  Expected response status code [200] but received 500.
+Failed asserting that 500 is identical to 200.
+
+  at tests/Feature/CartTest.php:12
+      8▕ 
+      9▕ it('adds a product', function () {
+  ➜  12▕     $response->assertStatus(200);
+
+  Tests:    1 failed, 14 passed (31 assertions)
+  Duration: 0.52s
+=== composer
+Loading composer repositories with package information
+Updating dependencies
+@@Your requirements could not be resolved to an installable set of packages.
+
+  Problem 1
+@@    - Root composer.json requires acme/money ^4.0, found acme/money[3.0.0, 3.1.0] but it does not match the constraint.
+
+=== rspec
+Randomized with seed 1234
+...F..
+
+Failures:
+
+@@  1) Cart adds a product
+@@     Failure/Error: expect(cart.total).to eq(3)
+
+@@       expected: 3
+            got: 2
+
+       (compared using ==)
+     # ./spec/cart_spec.rb:12:in 'block (2 levels) in <top (required)>'
+
+Finished in 0.01 seconds (files took 0.1 seconds to load)
+6 examples, 1 failure
+
+Failed examples:
+
+rspec ./spec/cart_spec.rb:10 # Cart adds a product
+=== minitest
+Run options: --seed 4242
+
+# Running:
+
+..F.
+
+Finished in 0.012s, 333.3 runs/s, 333.3 assertions/s.
+
+  1) Failure:
+@@CartTest#test_adds [test/cart_test.rb:12]:
+@@Expected: 3
+  Actual: 2
+
+4 runs, 4 assertions, 1 failures, 0 errors, 0 skips
+=== rails-boot
+=> Booting Puma
+=> Rails 8.1.2 application starting in development 
+=> Run `bin/rails server --help` for more startup options
+Exiting
+@@/home/dev/shop/config/initializers/shop.rb:3:in 'Hash#fetch': key not found: "SHOP_KEY" (KeyError)
+	from /home/dev/shop/config/initializers/shop.rb:3:in '<main>'
+	from /home/dev/.gem/ruby/3.4.0/gems/bootsnap-1.20.1/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:30:in 'Kernel.require'
+=== mocha
+  Cart
+    ✔ throws an error for a negative price
+    1) adds a product
+
+  1 passing (5ms)
+  1 failing
+
+  1) Cart
+       adds a product:
+
+@@      AssertionError: expected 2 to equal 3
+      + expected - actual
+
+      -2
+      +3
+      
+      at Context.<anonymous> (test/cart.test.js:12:28)
+      at process.processImmediate (node:internal/timers:485:21)
+=== vitest
+
+ RUN  v4.0.16 /home/dev/shop
+
+stderr | src/money.test.ts > throws for a wrong currency
+Error: unknown currency XXX
+    at parse (/home/dev/shop/src/money.ts:9:11)
+
+ ✓ src/money.test.ts (3 tests) 4ms
+ ❯ src/cart.test.ts (2 tests | 1 failed) 6ms
+@@   × adds a product 4ms
+@@     → expected 2 to be 3 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+@@ FAIL  src/cart.test.ts > adds a product
+@@AssertionError: expected 2 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 2
+
+ ❯ src/cart.test.ts:12:24
+     10|   const cart = new Cart()
+     11|   cart.add(1)
+     12|   expect(cart.total).toBe(3)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 4 passed (5)
+=== playwright
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › tests/error.spec.ts:3:5 › shows the error page (1.2s)
+  ✘  2 [chromium] › tests/cart.spec.ts:5:5 › adds a product (5.3s)
+
+@@  1) [chromium] › tests/cart.spec.ts:5:5 › adds a product ─────────────────
+
+@@    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('total')
+    Expected: "3"
+    Received: "2"
+    Timeout:  5000ms
+
+    > 8 |   await expect(page.getByTestId('total')).toHaveText('3')
+        at /home/dev/shop/tests/cart.spec.ts:8:43
+
+  1 failed
+    [chromium] › tests/cart.spec.ts:5:5 › adds a product
+  2 passed (7.1s)
+=== next-build
+   ▲ Next.js 16.1.1 (Turbopack)
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.1s
+   Running TypeScript ...
+@@Failed to compile.
+
+@@./src/app/page.tsx:12:20
+@@Type error: Property 'priec' does not exist on type 'Cart'.
+
+  10 | export default function Page() {
+  11 |   const cart = useCart()
+> 12 |   return <p>{cart.priec}</p>
+     |                   ^
+Next.js build worker exited with code: 1 and signal: null
+=== vite-build
+vite v7.3.0 building client environment for production...
+transforming...
+✓ 12 modules transformed.
+✗ Build failed in 152ms
+error during build:
+@@Could not resolve "./Crat.vue" from "src/App.vue"
+file: /home/dev/shop/src/App.vue
+    at getRollupError (file:///home/dev/shop/node_modules/rollup/dist/es/shared/parseAst.js:401:41)
+=== eslint
+
+/home/dev/shop/src/old.js
+  3:7  warning  'error' is assigned a value but never used  no-unused-vars
+
+/home/dev/shop/src/cart.js
+@@  12:16  error  'priec' is not defined  no-undef
+
+✖ 2 problems (1 error, 1 warning)
+
+=== docker-build
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 312B done
+#1 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/node:24@sha256:aaaa
+#5 CACHED
+
+#7 [3/5] COPY package*.json ./
+#7 DONE 0.0s
+
+#8 [4/5] RUN npm ci
+#8 1.234 npm warn deprecated glob@7.2.3: Glob versions prior to v9 have errors
+#8 2.345 npm error code EUSAGE
+@@#8 2.346 npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
+#8 2.346 npm error Missing: express@5.2.1 from lock file
+#8 2.350 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-30T11_16_01_025Z-debug-0.log
+#8 ERROR: process "/bin/sh -c npm ci" did not complete successfully: exit code: 1
+------
+ > [4/5] RUN npm ci:
+2.346 npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
+------
+Dockerfile:6
+--------------------
+   4 |     WORKDIR /app
+   5 |     COPY package*.json ./
+   6 | >>> RUN npm ci
+   7 |     COPY . .
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c npm ci" did not complete successfully: exit code: 1
+=== docker-copy
+#7 [3/5] COPY config.yml ./
+@@#7 ERROR: failed to calculate checksum of ref 7a::b9: "/config.yml": not found
+------
+ > [3/5] COPY config.yml ./:
+------
+Dockerfile:5
+--------------------
+   3 |     
+   4 |     WORKDIR /app
+   5 | >>> COPY config.yml ./
+   6 |     RUN npm ci
+--------------------
+@@ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref 7a::b9: "/config.yml": not found
+=== terraform
+Initializing the backend...
+Terraform used the selected providers to generate the following execution plan.
+Plan: 2 to add, 0 to change, 0 to destroy.
+aws_s3_bucket.errors: Creating...
+aws_s3_bucket.errors: Creation complete after 2s [id=acme-errors]
+aws_instance.web: Creating...
+╷
+@@│ Error: creating EC2 Instance: operation error EC2: RunInstances, https response error StatusCode: 400, api error InvalidAMIID.NotFound: The image id '[ami-0abc]' does not exist
+│ 
+│   with aws_instance.web,
+│   on main.tf line 12, in resource "aws_instance" "web":
+│   12: resource "aws_instance" "web" {
+│ 
+╵
+=== compose-app
+db-1   | 2026-12-30 11:16:00.000 UTC [1] LOG:  starting PostgreSQL 18.1
+db-1   | 2026-12-30 11:16:00.100 UTC [1] LOG:  database system is ready to accept connections
+web-1  | Shop listens on 3000
+@@web-1  | Error: getaddrinfo ENOTFOUND databse
+web-1  |     at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26)
+web-1  |     at async start (/app/src/server.js:12:3) {
+web-1  |   errno: -3008,
+web-1  |   code: 'ENOTFOUND',
+web-1  | }
+web-1  | 
+web-1  | Node.js v24.12.0
+web-1 exited with code 1
+=== spring-boot
+2026-12-30T11:16:01.025Z  INFO 1 --- [shop] [           main] com.acme.shop.ShopApplication            : Starting ShopApplication
+2026-12-30T11:16:02.025Z  WARN 1 --- [shop] [           main] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean
+2026-12-30T11:16:02.125Z ERROR 1 --- [shop] [           main] o.s.b.d.LoggingFailureAnalysisReporter   : 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+@@Parameter 0 of constructor in com.acme.shop.CartService required a bean of type 'com.acme.shop.PriceClient' that could not be found.
+
+
+Action:
+
+Consider defining a bean of type 'com.acme.shop.PriceClient' in your configuration.
+
+=== java-caused
+Exception in thread "main" java.lang.RuntimeException: cannot start the shop
+	at com.acme.shop.Main.main(Main.java:14)
+Caused by: java.lang.IllegalStateException: no connection
+	at com.acme.shop.Db.connect(Db.java:31)
+	at com.acme.shop.Main.main(Main.java:12)
+	... 1 more
+@@Caused by: java.net.ConnectException: Connection refused
+	at java.base/sun.nio.ch.Net.pollConnect(Native Method)
+	at com.acme.shop.Db.open(Db.java:22)
+	... 2 more
+=== laravel-log
+[2026-12-30 10:00:01] production.INFO: Order 12 paid  
+[2026-12-30 10:00:03] production.ERROR: Undefined array key "old" {"userId":4,"exception":"[object] (ErrorException(code: 0): Undefined array key \"old\" at /var/www/shop/app/Http/Controllers/OldController.php:9)
+[stacktrace]
+#0 /var/www/shop/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): handleError(2, 'Undefined array...')
+#1 {main}
+"} 
+@@[2026-12-30 10:01:01] production.ERROR: SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, SQL: select * from `orders`) {"exception":"[object] (Illuminate\\Database\\QueryException(code: 2002): SQLSTATE[HY000] [2002] Connection refused at /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php:829)
+[stacktrace]
+#0 /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php(783): run()
+#1 /var/www/shop/app/Http/Controllers/OrderController.php(22): get()
+"} 
+[2026-12-30 10:01:04] production.INFO: Order page  
+[2026-12-30 10:01:09] production.ERROR: SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, SQL: select * from `orders`) {"exception":"[object] (Illuminate\\Database\\QueryException(code: 2002): SQLSTATE[HY000] [2002] Connection refused at /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php:829)
+[stacktrace]
+"} 
+[2026-12-30 10:02:09] production.ERROR: SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, SQL: select * from `orders`) {"exception":"[object] (Illuminate\\Database\\QueryException(code: 2002)
+=== nginx-error
+2026/12/30 10:00:01 [notice] 1#1: start worker processes
+2026/12/30 10:00:09 [error] 29#29: *1 open() "/usr/share/nginx/html/favicon.ico" failed (2: No such file or directory), client: 10.0.0.9, server: localhost, request: "GET /favicon.ico HTTP/1.1"
+@@2026/12/30 10:01:09 [error] 29#29: *4 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.0.9, server: localhost, request: "GET /api HTTP/1.1", upstream: "http://127.0.0.1:3000/api"
+2026/12/30 10:01:19 [error] 29#29: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.0.9, server: localhost, request: "GET /api HTTP/1.1", upstream: "http://127.0.0.1:3000/api"
+2026/12/30 10:01:29 [error] 29#29: *9 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.0.9, server: localhost, request: "GET /api HTTP/1.1", upstream: "http://127.0.0.1:3000/api"
+=== pino-json
+{"level":30,"time":1798629361025,"pid":7,"hostname":"web1","msg":"Shop listens on 3000"}
+{"level":40,"time":1798629362025,"pid":7,"hostname":"web1","msg":"slow error page"}
+@@{"level":50,"time":1798629363025,"pid":7,"hostname":"web1","err":{"type":"TypeError","message":"Cannot read properties of undefined (reading 'price')","stack":"TypeError: Cannot read properties of undefined (reading 'price')\n    at total (/app/src/cart.js:14:22)\n    at /app/node_modules/express/lib/router.js:3:1"},"msg":"request failed"}
+{"level":30,"time":1798629364025,"pid":7,"hostname":"web1","msg":"request completed"}
+{"level":50,"time":1798629365025,"pid":7,"hostname":"web1","err":{"type":"TypeError","message":"Cannot read properties of undefined (reading 'price')","stack":"TypeError: Cannot read properties of undefined (reading 'price')\n    at total (/app/src/cart.js:14:22)"},"msg":"request failed"}
+=== systemd
+Dec 30 11:16:01 web1 systemd[1]: Started shop.service - The shop.
+Dec 30 11:16:01 web1 shop[812]: reading the config
+@@Dec 30 11:16:01 web1 shop[812]: panic: open /etc/shop.yml: permission denied
+Dec 30 11:16:01 web1 shop[812]: goroutine 1 [running]:
+Dec 30 11:16:01 web1 shop[812]: main.main()
+Dec 30 11:16:01 web1 shop[812]:         /src/shop/main.go:12 +0x1d
+Dec 30 11:16:01 web1 systemd[1]: shop.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 30 11:16:01 web1 systemd[1]: shop.service: Failed with result 'exit-code'.
+Dec 30 11:16:01 web1 systemd[1]: shop.service: Scheduled restart job, restart counter is at 1.
+Dec 30 11:16:02 web1 systemd[1]: Started shop.service - The shop.
+Dec 30 11:16:02 web1 shop[815]: panic: open /etc/shop.yml: permission denied
+=== kubectl-events
+Events:
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  2m                 default-scheduler  Successfully assigned default/web-7d9 to node1
+  Normal   Pulling    30s (x4 over 2m)   kubelet            Pulling image "acme/shop:9.9"
+@@  Warning  Failed     29s (x4 over 2m)   kubelet            Failed to pull image "acme/shop:9.9": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/acme/shop:9.9": not found
+  Warning  Failed     29s (x4 over 2m)   kubelet            Error: ErrImagePull
+  Warning  Failed     2s (x6 over 2m)    kubelet            Error: ImagePullBackOff
+=== ruff
+@@F401 [*] `os` imported but unused
+ --> app/cart.py:1:8
+  |
+1 | import os
+  |        ^^
+  |
+help: Remove unused import: `os`
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.
+=== mypy
+@@app/cart.py:12: error: Incompatible return value type (got "str", expected "int")  [return-value]
+app/cart.py:19: note: See https://mypy.rtfd.io/en/stable/_refs.html
+Found 1 error in 1 file (checked 12 source files)
+=== pip-resolver
+Collecting flask==9.9.9
+@@  ERROR: Could not find a version that satisfies the requirement flask==9.9.9 (from versions: 0.1, 3.1.2)
+ERROR: No matching distribution found for flask==9.9.9
+
+[notice] A new release of pip is available: 25.3 -> 26.0
+=== git-push
+Enumerating objects: 5, done.
+To github.com:acme/shop.git
+@@ ! [rejected]        main -> main (fetch first)
+error: failed to push some refs to 'github.com:acme/shop.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally.
+=== cmake
+-- The CXX compiler identification is GNU 14.2.0
+-- Looking for pthread_create in errors - not found
+-- Found Threads: TRUE
+@@CMake Error at CMakeLists.txt:12 (find_package):
+  By not providing "FindFmt.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "Fmt", but
+  CMake did not find one.
+
+
+-- Configuring incomplete, errors occurred!
+=== cpp-template
+[ 12%] Building CXX object CMakeFiles/shop.dir/src/errors.cpp.o
+[ 25%] Building CXX object CMakeFiles/shop.dir/src/cart.cpp.o
+In file included from /usr/include/c++/14/vector:66,
+                 from /home/dev/shop/src/cart.cpp:1:
+@@/usr/include/c++/14/bits/stl_construct.h:133:7: error: static assertion failed: result type must be constructible from value type of input range
+/home/dev/shop/src/cart.cpp:12:20:   required from here
+gmake[2]: *** [CMakeFiles/shop.dir/build.make:90: CMakeFiles/shop.dir/src/cart.cpp.o] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:83: CMakeFiles/shop.dir/all] Error 2
+gmake: *** [Makefile:91: all] Error 2
+=== swift
+Building for debugging...
+[1/4] Write sources
+[2/4] Compiling Shop ErrorView.swift
+@@/home/dev/shop/Sources/Shop/Cart.swift:12:16: error: cannot find 'priec' in scope
+10 |     func total() -> Int {
+12 |         return priec
+   |                `- error: cannot find 'priec' in scope
+error: fatalError
+=== flutter
+Resolving dependencies...
+@@lib/cart.dart:12:12: Error: The getter 'priec' isn't defined for the class 'Cart'.
+ - 'Cart' is from 'package:shop/cart.dart' ('lib/cart.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'priec'.
+    return priec;
+           ^^^^^
+Target kernel_snapshot_program failed: Exception
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildDebug'.
+> Process 'command '/opt/flutter/bin/flutter'' finished with non-zero exit value 1
+
+BUILD FAILED in 20s
+Gradle task assembleDebug failed with exit code 1
+=== elixir
+Compiling 12 files (.ex)
+    warning: variable "error" is unused
+    │
+ 14 │     error = 1
+@@    error: undefined variable "priec"
+    │
+ 12 │     priec
+    │     ^^^^^
+    │
+    └─ lib/shop/cart.ex:12:5: Shop.Cart.total/1
+
+
+== Compilation error in file lib/shop/cart.ex ==
+** (CompileError) lib/shop/cart.ex: cannot compile module Shop.Cart (errors have been logged)
+=== node-crash
+> shop@1.0.0 start
+> node src/server.js
+
+node:internal/modules/cjs/loader:1423
+  throw err;
+  ^
+
+@@Error: Cannot find module 'expres'
+Require stack:
+- /home/dev/shop/src/server.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1420:15)
+    at Object.<anonymous> (/home/dev/shop/src/server.js:1:17) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ '/home/dev/shop/src/server.js' ]
+}
+
+Node.js v24.12.0
+=== node-cause
+@@Error: cannot read the orders
+    at load (/home/dev/shop/src/db.js:9:11) {
+@@  [cause]: Error: connect ECONNREFUSED 127.0.0.1:5432
+      at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+    errno: -111,
+    code: 'ECONNREFUSED'
+  }
+}
+=== psql
+CREATE TABLE
+CREATE INDEX
+@@psql:schema.sql:42: ERROR:  relation "customers" does not exist
+LINE 1: alter table customers add column email text;
+                    ^
+=== bash-script
+building the error pages
+0 errors
+deploy to staging
+@@./deploy.sh: line 12: rsync: command not found
+=== rustc-panic
+   Compiling shop v0.1.0 (/home/dev/shop)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running `target/debug/shop`
+
+@@thread 'main' (4242) panicked at src/main.rs:4:37:
+@@called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+=== clean-npm
+> shop@1.0.0 build
+> tsc && node scripts/errors.js
+
+wrote errors.json
+no errors found
+added 3 packages, and audited 4 packages in 1s
+
+found 0 vulnerabilities
+=== clean-server
+2026-12-30 10:00:01 INFO  Shop started, error page is on
+2026-12-30 10:00:02 INFO  GET /errors 200
+2026-12-30 10:00:03 WARN  slow query, 0 failed
+=== helm
+history.go:56: 2026-12-30 11:16:01 [debug] getting history for release shop
+@@Error: UPGRADE FAILED: cannot patch "shop" with kind Deployment: Deployment.apps "shop" is invalid: spec.selector: Invalid value: field is immutable
+=== kubectl-apply
+service/shop unchanged
+@@Error from server (Invalid): error when applying patch: Deployment.apps "shop" is invalid
+=== prettier
+Checking formatting...
+@@[warn] src/cart.ts
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+=== golangci
+@@internal/cart/cart.go:12:2: ineffectual assignment to err (ineffassign)
+	err = nil
+	^
+1 issues:
+* ineffassign: 1
+=== jenkins
+Started by user kim
+[Pipeline] { (Build)
+[Pipeline] sh
++ npm run build
+> tsc
+@@src/cart.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.
+[Pipeline] }
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] echo
+sending the error mail
+[Pipeline] }
+ERROR: script returned exit code 2
+Finished: FAILURE
+=== azure
+##[section]Starting: Build
+##[section]Starting: Checkout acme/shop@main to s
+##[section]Finishing: Checkout acme/shop@main to s
+##[section]Starting: Run the tests
+Script contents:
+npm test
+@@Error: Cannot find module 'vitest'
+Require stack:
+- /home/vsts/work/1/s/run.js
+##[error]Bash exited with code '1'.
+##[section]Finishing: Run the tests
+##[section]Starting: Finalize Job
+Cleaning up task key
+##[section]Finishing: Finalize Job
+##[section]Finishing: Build
+=== oom
+<--- Last few GCs --->
+
+[7:0x1]    42000 ms: Mark-Compact 2040.1 (2085.0) -> 2039.9 (2085.2) MB, pooled: 0 MB, 812.00 / 0.00 ms  (average mu = 0.1, current mu = 0.0) allocation failure; scavenge might not succeed
+
+<--- JS stacktrace --->
+
+@@FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0xe0b2c4 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+Aborted (core dumped)
+error Command failed with exit code 134.
+=== python-log
+2026-12-30 10:00:00,001 INFO shop: start
+2026-12-30 10:00:01,002 ERROR shop.orders: cannot save order 7
+Traceback (most recent call last):
+  File "/app/shop/orders.py", line 14, in save
+    db.insert(order)
+  File "/usr/lib/python3/dist-packages/psycopg/__init__.py", line 99, in insert
+    raise e
+@@psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "orders_pkey"
+2026-12-30 10:00:05,002 INFO shop: order 8 saved
+2026-12-30 10:00:06,002 ERROR shop.orders: cannot save order 9
+Traceback (most recent call last):
+  File "/app/shop/orders.py", line 14, in save
+    db.insert(order)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "orders_pkey"
+=== go-build-list
+# github.com/acme/shop/cart
+@@./cart.go:12:9: undefined: priec
+./cart.go:19:2: declared and not used: err
+ok  	github.com/acme/shop/money	0.003s
+FAIL	github.com/acme/shop/cart [build failed]
+FAIL
+=== act-warning-then-tsc
+> tsc --noEmit
+@@src/cart.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
+
+12     total = 'x'
+       ~~~~~
+
+
+Found 1 error in src/cart.ts:12
+
+=== bundler
+Fetching gem metadata from https://rubygems.org/..........
+Resolving dependencies...
+@@Could not find compatible versions
+
+Because rails >= 8.1.0 depends on Ruby >= 3.2.0
+  and Gemfile depends on rails ~> 8.1,
+  version solving has failed.
+=== yarn-berry
+➤ YN0000: · Yarn 4.12.0
+➤ YN0000: ┌ Resolution step
+@@➤ YN0035: │ @acme/money@npm:^9.0.0: Package not found
+➤ YN0035: │   Response Code: 404 (Not Found)
+➤ YN0000: └ Completed
+➤ YN0000: · Failed with errors in 0s 312ms
+=== ssh-deploy
+Warning: Permanently added 'web1.example.com' (ED25519) to the list of known hosts.
+@@deploy@web1.example.com: Permission denied (publickey).
+rsync: connection unexpectedly closed (0 bytes received so far) [sender]
+rsync error: unexplained error (code 255) at io.c(232) [sender=3.4.1]
+=== gh-allowed
+2026-12-30T11:16:01.0250627Z ##[group]Run npm run lint
+2026-12-30T11:16:01.0250627Z npm run lint
+2026-12-30T11:16:01.0250627Z shell: /usr/bin/bash -e {0}
+2026-12-30T11:16:01.0250627Z ##[endgroup]
+2026-12-30T11:16:02.0250627Z /home/runner/work/shop/shop/src/cart.js
+2026-12-30T11:16:02.0250627Z   12:16  error  'priec' is not defined  no-undef
+2026-12-30T11:16:02.0250627Z ✖ 1 problem (1 error, 0 warnings)
+2026-12-30T11:16:02.0250627Z ##[error]Process completed with exit code 1.
+2026-12-30T11:16:03.0250627Z ##[group]Run npm run build
+2026-12-30T11:16:03.0250627Z npm run build
+2026-12-30T11:16:03.0250627Z shell: /usr/bin/bash -e {0}
+2026-12-30T11:16:03.0250627Z ##[endgroup]
+2026-12-30T11:16:04.0250627Z build ok
+2026-12-30T11:16:05.0250627Z ##[group]Run npm test
+2026-12-30T11:16:05.0250627Z npm test
+2026-12-30T11:16:05.0250627Z shell: /usr/bin/bash -e {0}
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+@@2026-12-30T11:16:06.0250627Z Error: Cannot find module 'vitest'
+2026-12-30T11:16:06.0250627Z     at Module._resolveFilename (node:internal/modules/cjs/loader:1420:15)
+2026-12-30T11:16:06.0250627Z ##[error]Process completed with exit code 1.
+2026-12-30T11:16:07.0250627Z Post job cleanup.
+2026-12-30T11:16:07.0250627Z Cleaning up orphan processes
+=== gh-post-steps
+2026-12-30T11:16:05.0250627Z ##[group]Run npm test
+2026-12-30T11:16:05.0250627Z npm test
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+@@2026-12-30T11:16:06.0250627Z Error: Cannot find module 'vitest'
+2026-12-30T11:16:06.0250627Z ##[error]Process completed with exit code 1.
+2026-12-30T11:16:06.5250627Z ##[group]Run actions/upload-artifact@v6
+2026-12-30T11:16:06.5250627Z with:
+2026-12-30T11:16:06.5250627Z   if-no-files-found: error
+2026-12-30T11:16:06.5250627Z ##[endgroup]
+2026-12-30T11:16:06.6250627Z ##[error]No files were found with the provided path: coverage/. No artifacts will be uploaded.
+2026-12-30T11:16:07.0250627Z Post job cleanup.
+2026-12-30T11:16:07.0250627Z Cleaning up orphan processes
+=== gh-only-upload-fails
+2026-12-30T11:16:05.0250627Z ##[group]Run npm test
+2026-12-30T11:16:05.0250627Z npm test
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+2026-12-30T11:16:06.0250627Z ✓ throws an error
+2026-12-30T11:16:06.5250627Z ##[group]Run actions/upload-artifact@v6
+2026-12-30T11:16:06.5250627Z with:
+2026-12-30T11:16:06.5250627Z ##[endgroup]
+@@2026-12-30T11:16:06.6250627Z ##[error]No files were found with the provided path: coverage/. No artifacts will be uploaded.
+2026-12-30T11:16:07.0250627Z Post job cleanup.
+2026-12-30T11:16:07.0250627Z Cleaning up orphan processes
+=== gh-clean
+2026-12-30T11:16:05.0250627Z ##[group]Run npm test
+2026-12-30T11:16:05.0250627Z npm test
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+2026-12-30T11:16:06.0250627Z Error: this is printed by a test on purpose
+2026-12-30T11:16:06.0250627Z     at Object.<anonymous> (/home/runner/work/shop/shop/src/cart.test.js:3:9)
+2026-12-30T11:16:06.0250627Z 12 passing (30ms)
+2026-12-30T11:16:07.0250627Z Post job cleanup.
+2026-12-30T11:16:07.0250627Z Cleaning up orphan processes
+=== gh-log-failed
+test	Run ./deploy.sh	2026-12-30T11:16:05.0250627Z ##[group]Run ./deploy.sh
+test	Run ./deploy.sh	2026-12-30T11:16:05.0250627Z ./deploy.sh
+test	Run ./deploy.sh	2026-12-30T11:16:05.0250627Z ##[endgroup]
+test	Run ./deploy.sh	2026-12-30T11:16:05.1250627Z uploading 12 files, 0 errors
+@@test	Run ./deploy.sh	2026-12-30T11:16:05.2250627Z curl: (22) The requested URL returned error: 401
+test	Run ./deploy.sh	2026-12-30T11:16:05.2250627Z ##[error]Process completed with exit code 22.
+=== gh-setup-fails
+2026-12-30T11:16:05.0250627Z Current runner version: '2.330.0'
+2026-12-30T11:16:05.0250627Z ##[group]Runner Image Provisioner
+2026-12-30T11:16:05.0250627Z Hosted Compute Agent
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+2026-12-30T11:16:05.0250627Z Prepare all required actions
+2026-12-30T11:16:05.0250627Z Getting action download info
+@@2026-12-30T11:16:06.0250627Z ##[error]Unable to resolve action `acme/setup-shop@v9`, unable to find version `v9`
+=== gh-timeout
+2026-12-30T11:16:05.0250627Z ##[group]Run npm run e2e
+2026-12-30T11:16:05.0250627Z npm run e2e
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+2026-12-30T11:16:06.0250627Z waiting for the error page
+@@2026-12-30T17:16:06.0250627Z ##[error]The action 'Run npm run e2e' has timed out after 360 minutes.
+2026-12-30T17:16:07.0250627Z Post job cleanup.
+=== gh-secret-missing
+2026-12-30T11:16:05.0250627Z ##[group]Run aws-actions/configure-aws-credentials@v5
+2026-12-30T11:16:05.0250627Z with:
+2026-12-30T11:16:05.0250627Z   aws-region: eu-central-1
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+@@2026-12-30T11:16:06.0250627Z ##[error]Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers
+2026-12-30T11:16:07.0250627Z Post job cleanup.
+=== gh-retry-worked
+2026-12-30T11:16:05.0250627Z ##[group]Run ./integration.sh
+2026-12-30T11:16:05.0250627Z ./integration.sh
+2026-12-30T11:16:05.0250627Z ##[endgroup]
+2026-12-30T11:16:06.0250627Z Error: connect ECONNREFUSED 127.0.0.1:5432
+2026-12-30T11:16:06.0250627Z     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+2026-12-30T11:16:06.0250627Z attempt 1 failed, retrying in 2s
+2026-12-30T11:16:08.0250627Z Error: connect ECONNREFUSED 127.0.0.1:5432
+2026-12-30T11:16:08.0250627Z attempt 2 failed, retrying in 2s
+2026-12-30T11:16:10.0250627Z connected
+2026-12-30T11:16:11.0250627Z creating the tables
+2026-12-30T11:16:12.0250627Z starting the tests
+@@2026-12-30T11:16:13.0250627Z TypeError: Cannot read properties of undefined (reading 'price')
+2026-12-30T11:16:13.0250627Z     at total (/home/runner/work/shop/shop/src/cart.js:14:22)
+2026-12-30T11:16:13.0250627Z ##[error]Process completed with exit code 1.
+=== retry-worked-clean
+downloading https://example.com/errors.tar.gz
+curl: (28) Connection timed out after 10001 milliseconds
+retrying in 5s
+curl: (28) Connection timed out after 10001 milliseconds
+retrying in 5s
+downloaded 12 MB
+unpacking
+step 1
+step 2
+step 3
+step 4
+step 5
+step 6
+step 7
+step 8
+all files are in place
+=== server-retry-forever
+2026-12-30 10:00:01 INFO  Shop started
+@@2026-12-30 10:00:02 ERROR cannot connect to redis: dial tcp 127.0.0.1:6379: connect: connection refused, retrying in 1s
+@@2026-12-30 10:00:03 ERROR cannot connect to redis: dial tcp 127.0.0.1:6379: connect: connection refused, retrying in 2s
+@@2026-12-30 10:00:05 ERROR cannot connect to redis: dial tcp 127.0.0.1:6379: connect: connection refused, retrying in 4s
+@@2026-12-30 10:00:09 ERROR cannot connect to redis: dial tcp 127.0.0.1:6379: connect: connection refused, retrying in 8s
+=== server-crash
+2026-12-30 10:00:01 INFO  Shop started
+2026-12-30 10:00:02 INFO  GET /cart 200
+2026-12-30 10:03:02 ERROR GET /old: page not found in the archive
+2026-12-30 10:04:02 INFO  GET /cart 200
+@@2026-12-30 10:05:00 ERROR could not write to the cache: write /var/cache/shop/7: no space left on device
+@@panic: write /var/cache/shop/7: no space left on device
+
+goroutine 1 [running]:
+main.save(0x1)
+	/src/shop/cache.go:41 +0x1d
+exit status 2
+=== gitlab-multi
+[0KRunning with gitlab-runner 18.7.1 (37e7b6f4)[0;m
+section_start:1798647854:prepare_script
+section_end:1798647855:prepare_script
+section_start:1798647874:step_script
+$ npm ci
+npm warn deprecated glob@7.2.3: old
+added 12 packages, and audited 13 packages in 1s
+$ npm run lint || echo "lint has errors"
+/builds/acme/shop/src/a.js
+  1:1  error  'x' is not defined  no-undef
+✖ 1 problem (1 error, 0 warnings)
+lint has errors
+$ npm test
+@@FAIL src/cart.test.js
+@@  ● adds a product
+
+@@    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 2
+
+      at Object.toBe (src/cart.test.js:5:22)
+
+Tests:       1 failed, 3 passed, 4 total
+section_end:1798647880:step_script
+section_start:1798647880:cleanup_file_variables
+Cleaning up project directory and file based variables
+section_end:1798647881:cleanup_file_variables
+ERROR: Job failed: exit code 1
+=== shellcheck
+In deploy.sh line 3:
+cd $dir
+@@^-----^ SC2164 (warning): Use 'cd ... || exit' or 'cd ... || return' in case cd fails.
+@@   ^--^ SC2086 (info): Double quote to prevent globbing and word splitting.
+For more information:
+  https://www.shellcheck.net/wiki/SC2164 -- Use 'cd ... || exit' or 'cd ... |...
+=== dbt
+11:16:01  Running with dbt=1.11.0
+11:16:02  1 of 2 START sql table model shop.orders ... [RUN]
+11:16:03  1 of 2 ERROR creating sql table model shop.orders ... [ERROR in 0.52s]
+11:16:03  2 of 2 SKIP relation shop.report ... [SKIP]
+11:16:04  Completed with 1 error, 0 partial successes, and 0 warnings:
+11:16:04
+@@11:16:04    Database Error in model orders (models/orders.sql)
+@@  column "priec" does not exist
+  LINE 12:     priec
+11:16:04  Done. PASS=0 WARN=0 ERROR=1 SKIP=1 NO-OP=0 TOTAL=2
+=== android-manifest
+> Task :app:processDebugMainManifest FAILED
+@@/home/dev/app/src/main/AndroidManifest.xml:12:9-15:20 Error:
+	Attribute application@label value=(@string/app_name) from AndroidManifest.xml:12:9-41
+	is also present at [com.acme:lib:1.0] AndroidManifest.xml:9:18-40 value=(@string/lib).
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:processDebugMainManifest'.
+@@> Manifest merger failed : Attribute application@label value=(@string/app_name) from AndroidManifest.xml:12:9-41
+
+BUILD FAILED in 2s
+=== xcodebuild
+CompileSwift normal arm64 /Users/runner/work/shop/shop/Shop/ErrorView.swift (in target 'Shop' from project 'Shop')
+@@/Users/runner/work/shop/shop/Shop/Cart.swift:12:16: error: cannot find 'priec' in scope
+        return priec
+               ^~~~~
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	CompileSwift normal arm64 /Users/runner/work/shop/shop/Shop/Cart.swift (in target 'Shop' from project 'Shop')
+(1 failure)
+=== php-artisan
+   INFO  Running migrations.
+
+  2026_12_01_000000_create_errors_table ................ 12.31ms DONE
+  2026_12_02_000000_add_email_to_users ................. 3.02ms FAIL
+
+@@   Illuminate\Database\QueryException 
+
+@@  SQLSTATE[42S21]: Column already exists: 1060 Duplicate column name 'email' (Connection: mysql, SQL: alter table `users` add `email` varchar(255) not null)
+
+  at vendor/laravel/framework/src/Illuminate/Database/Connection.php:829
+    825▕                     $this->getName(), $query, $this->prepareBindings($bindings), $e
+  ➜ 829▕             throw new QueryException(
+
+      +9 vendor frames 
+
+  10  database/migrations/2026_12_02_000000_add_email_to_users.php:14
+      Illuminate\Support\Facades\Facade::__callStatic()
+=== php-fatal
+PHP Warning:  Undefined variable $error in /home/dev/shop/old.php on line 3
+@@PHP Fatal error:  Uncaught Error: Call to undefined function pric() in /home/dev/shop/src/Cart.php:12
+Stack trace:
+#0 /home/dev/shop/index.php(5): Cart->total()
+#1 {main}
+  thrown in /home/dev/shop/src/Cart.php on line 12
+=== nuxt-ts
+[nuxi] Building for production
+ℹ Building client...
+✓ 312 modules transformed.
+@@ERROR  Nuxt build error: RollupError: "priec" is not exported by "utils/cart.ts", imported by "pages/index.vue".
+  at getRollupError (node_modules/rollup/dist/es/shared/parseAst.js:401:41)
+=== tap-node
+TAP version 13
+# Subtest: throws an error
+ok 1 - throws an error
+# Subtest: adds a product
+@@not ok 2 - adds a product
+  ---
+  duration_ms: 1.2
+  location: '/home/dev/shop/test/cart.test.js:5:1'
+  failureType: 'testCodeFailure'
+@@  error: |-
+@@    Expected values to be strictly equal:
+    
+    2 !== 3
+    
+  code: 'ERR_ASSERTION'
+  ...
+1..2
+# tests 2
+# pass 1
+# fail 1
+=== make-missing-tool
+cc -c errors.c -o errors.o
+@@/bin/sh: 1: protoc: not found
+make: *** [Makefile:12: proto] Error 127
+=== scala
+[info] compiling 12 Scala sources to /home/dev/shop/target/scala-3.7.4/classes ...
+@@[error] -- [E006] Not Found Error: /home/dev/shop/src/main/scala/Cart.scala:12:4 -----------
+[error] 12 |    priec
+[error]    |    ^^^^^
+@@[error]    |    Not found: priec
+[error] one error found
+[error] (Compile / compileIncremental) Compilation failed
+[error] Total time: 3 s, completed Dec 30, 2026, 11:16:01 AM
+=== haskell
+[1 of 3] Compiling Errors           ( src/Errors.hs, dist/Errors.o )
+[2 of 3] Compiling Cart             ( src/Cart.hs, dist/Cart.o )
+
+@@src/Cart.hs:12:9: error: [GHC-88464]
+@@    Variable not in scope: priec :: Int
+   |
+12 | total = priec
+   |         ^^^^^
+=== bazel
+INFO: Analyzed target //shop:shop (12 packages loaded).
+@@ERROR: /home/dev/shop/shop/BUILD:3:10: Compiling shop/cart.cc failed: (Exit 1): gcc failed: error executing CppCompile command
+@@shop/cart.cc:12:10: error: 'priec' was not declared in this scope
+   12 |   return priec;
+Target //shop:shop failed to build
+ERROR: Build did NOT complete successfully
+=== k8s-python-app
+[pod/web-7d9c5b6f4-x2x9k/web] INFO start
+[pod/web-7d9c5b6f4-x2x9k/web] Traceback (most recent call last):
+[pod/web-7d9c5b6f4-x2x9k/web]   File "/app/main.py", line 3, in <module>
+[pod/web-7d9c5b6f4-x2x9k/web]     import flask
+@@[pod/web-7d9c5b6f4-x2x9k/web] ModuleNotFoundError: No module named 'flask'
+=== circular-python-custom
+Traceback (most recent call last):
+  File "/app/main.py", line 3, in <module>
+    run()
+  File "/app/shop/run.py", line 9, in run
+    raise Problem("no config")
+@@shop.errors.Problem: no config
+=== circleci-npm
+#!/bin/bash -eo pipefail
+npm test
+
+> shop@1.0.0 test
+> vitest run
+
+ RUN  v4.0.1 /home/circleci/project
+
+ ❯ src/cart.test.ts (3 tests | 1 failed) 12ms
+   ✓ throws an error for a negative price 1ms
+   × adds a product 5ms
+@@     → expected 2 to be 3 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+@@ FAIL  src/cart.test.ts > adds a product
+@@AssertionError: expected 2 to be 3 // Object.is equality
+ ❯ src/cart.test.ts:12:18
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+
+Exited with code exit status 1
+=== buildkite
+~~~ Running commands
+$ npm run lint
+> eslint .
+
+/workdir/src/cart.js
+@@  12:5  error  'total' is not defined  no-undef
+
+✖ 1 problem (1 error, 0 warnings)
+
+🚨 Error: The command exited with status 1
+^^^ +++
+=== turbo
+turbo 2.6.0
+
+• Packages in scope: @shop/ui, @shop/web
+• Running build in 2 packages
+@shop/ui:build: cache hit, replaying logs 8f2a9c
+@shop/ui:build: > tsc
+@shop/web:build: cache miss, executing 1b2c3d
+@shop/web:build: > tsc -b
+@@@shop/web:build: src/cart.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.
+@shop/web:build: npm error Lifecycle script `build` failed with error:
+@shop/web:build: npm error code 2
+@shop/web:build: ERROR: command finished with error: command (/repo/apps/web) npm run build exited (2)
+@shop/web#build: command (/repo/apps/web) npm run build exited (2)
+
+ Tasks:    1 successful, 2 total
+Cached:    1 cached, 2 total
+  Time:    3.1s
+Failed:    @shop/web#build
+
+ ERROR  run failed: command  exited (2)
+=== nx
+> nx run web:build
+
+@@src/cart.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
+
+12     total = "3";
+       ~~~~~
+
+Found 1 error in src/cart.ts:12
+
+ NX   Running target build for project web failed
+
+Failed tasks:
+
+- web:build
+=== cypress
+  Running:  cart.cy.js                                                                      (1 of 1)
+
+  Cart
+    ✓ shows an error for an empty cart (312ms)
+    1) adds a product
+
+  1 passing (5s)
+  1 failing
+
+  1) Cart
+       adds a product:
+@@     AssertionError: Timed out retrying after 4000ms: Expected to find element: `.cart-item`, but never found it.
+      at Context.eval (webpack://shop/./cypress/e2e/cart.cy.js:14:7)
+
+  (Results)
+  │ Tests:        2 │
+  │ Failing:      1 │
+=== karma
+Chrome Headless 143.0.0.0 (Linux 0.0.0) Cart adds a product FAILED
+@@	Error: Expected 2 to be 3.
+	    at <Jasmine>
+	    at UserContext.apply (src/app/cart.spec.ts:14:19)
+Chrome Headless 143.0.0.0 (Linux 0.0.0): Executed 12 of 12 (1 FAILED) (0.312 secs / 0.21 secs)
+TOTAL: 1 FAILED, 11 SUCCESS
+=== phpstan
+Note: Using configuration file /app/phpstan.neon.
+ 12/12 [============================] 100%
+
+ ------ -----------------------------------------------------------------
+  Line   src/Cart.php
+ ------ -----------------------------------------------------------------
+@@  12     Method Cart::total() should return int but returns string.
+         return.type
+ ------ -----------------------------------------------------------------
+
+ [ERROR] Found 1 error
+=== pylint
+************* Module shop.cart
+@@app/cart.py:3:0: C0114: Missing module docstring (missing-module-docstring)
+@@app/cart.py:12:4: E0602: Undefined variable 'total' (undefined-variable)
+
+------------------------------------------------------------------
+Your code has been rated at 7.50/10
+=== black
+@@would reformat app/cart.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted, 11 files would be left unchanged.
+=== pre-commit
+trim trailing whitespace.................................................Passed
+check yaml...............................................................Passed
+@@ruff.....................................................................Failed
+- hook id: ruff
+- exit code: 1
+
+@@app/cart.py:12:1: F401 [*] `os` imported but unused
+Found 1 error.
+[*] 1 fixable with the `--fix` option.
+=== cargo-clippy
+    Checking shop v0.1.0 (/app)
+warning: unused variable: `error`
+  --> src/lib.rs:3:9
+
+@@error: this comparison involving the minimum or maximum element for this type contains a case that is always true or always false
+  --> src/cart.rs:12:8
+   |
+12 |     if total >= 0 {
+   |        ^^^^^^^^^^
+
+warning: `shop` (lib) generated 1 warning
+error: could not compile `shop` (lib) due to 1 previous error; 1 warning emitted
+=== cargo-fmt
+@@Diff in /app/src/cart.rs:12:
+ fn total() -> u32 {
+-    1+2
++    1 + 2
+ }
+=== go-mod
+go: downloading github.com/stretchr/testify v1.10.0
+@@go: github.com/acme/money@v1.4.0: reading github.com/acme/money/go.mod at revision v1.4.0: git ls-remote -q origin in /root/go/pkg/mod/cache/vcs/1: exit status 128:
+@@	fatal: could not read Username for 'https://github.com': terminal prompts disabled
+=== zig
+src/main.zig:4:5: warning: unused
+@@src/main.zig:12:9: error: use of undeclared identifier 'total'
+        total += 1;
+        ^~~~~
+error: the following command failed with 1 compilation errors:
+/usr/bin/zig build-exe src/main.zig
+=== ocaml-dune
+File "bin/main.ml", line 12, characters 8-13:
+12 | let x = total + 1
+             ^^^^^
+@@Error: Unbound value total
+=== erlang-rebar
+===> Verifying dependencies...
+===> Compiling shop
+@@===> Compiling src/cart.erl failed
+@@src/cart.erl:12:5: variable 'Total' is unbound
+=== prisma
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "shop", schema "public" at "db:5432"
+
+@@Error: P1001: Can't reach database server at `db:5432`
+
+Please make sure your database server is running at `db:5432`.
+=== alembic
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Running upgrade 1a2b -> 3c4d, add price
+Traceback (most recent call last):
+  File "/venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+@@psycopg.errors.DuplicateColumn: column "price" of relation "orders" already exists
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/migrations/versions/3c4d_add_price.py", line 14, in upgrade
+    op.add_column("orders", sa.Column("price", sa.Integer()))
+@@sqlalchemy.exc.ProgrammingError: (psycopg.errors.DuplicateColumn) column "price" of relation "orders" already exists
+[SQL: ALTER TABLE orders ADD COLUMN price INTEGER]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+=== flyway
+Flyway Community Edition 11.0.0 by Redgate
+
+Database: jdbc:postgresql://db:5432/shop (PostgreSQL 17.2)
+Successfully validated 12 migrations (execution time 00:00.031s)
+Migrating schema "public" to version "12 - add price"
+@@ERROR: Migration of schema "public" to version "12 - add price" failed! Changes successfully rolled back.
+@@ERROR: Script V12__add_price.sql failed
+----------------------------------
+SQL State  : 42701
+Error Code : 0
+@@Message    : ERROR: column "price" of relation "orders" already exists
+Location   : db/migration/V12__add_price.sql
+Line       : 1
+=== docker-push
+The push refers to repository [docker.io/acme/shop]
+5f70bf18a086: Preparing
+1a2b3c4d5e6f: Preparing
+@@denied: requested access to the resource is denied
+=== aws-cli
+upload: dist/index.html to s3://shop/index.html
+@@An error occurred (AccessDenied) when calling the PutObject operation: User: arn:aws:iam::123456789012:user/ci is not authorized to perform: s3:PutObject
+make: *** [Makefile:12: deploy] Error 254
+=== gcloud
+Building using Dockerfile and deploying container to Cloud Run service [shop]
+Creating Revision...failed
+Deployment failed
+@@ERROR: (gcloud.run.deploy) Revision 'shop-00012-abc' is not ready and cannot serve traffic. The user-provided container failed to start and listen on the port defined provided by the PORT=8080 environment variable.
+=== kubectl-rollout
+Waiting for deployment "shop" rollout to finish: 1 old replicas are pending termination...
+@@error: timed out waiting for the condition
+=== pulumi
+Updating (prod)
+
+     Type                 Name       Status
+ +   pulumi:pulumi:Stack  shop-prod  **creating failed**     1 error
+ +   └─ aws:s3:Bucket     assets     **creating failed**     1 error
+
+Diagnostics:
+  aws:s3:Bucket (assets):
+@@    error: sdk-v2/provider2.go:572: sdk.helper_schema: creating S3 Bucket (shop-assets): BucketAlreadyExists: The requested bucket name is not available
+
+  pulumi:pulumi:Stack (shop-prod):
+    error: update failed
+
+Resources:
+    + 1 created
+=== uv
+Using CPython 3.13.1
+@@  × No solution found when resolving dependencies:
+@@  ╰─▶ Because only django<=5.2 is available and shop depends on django>=6, we
+      can conclude that shop's requirements are unsatisfiable.
+=== poetry
+Installing dependencies from lock file
+
+@@pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix the lock file.
+=== bun
+bun test v1.3.0
+
+src/cart.test.ts:
+12 |   expect(total([1])).toBe(3);
+                          ^
+@@error: expect(received).toBe(expected)
+
+Expected: 3
+Received: 1
+
+      at <anonymous> (/app/src/cart.test.ts:12:22)
+✗ adds a product [0.42ms]
+✓ throws an error for a negative price
+
+ 1 pass
+ 1 fail
+Ran 2 tests across 1 file. [12.00ms]
+=== deno
+Check file:///app/main.ts
+@@TS2322 [ERROR]: Type 'string' is not assignable to type 'number'.
+const total: number = "3";
+      ~~~~~
+    at file:///app/main.ts:12:7
+
+error: Type checking failed.
+=== svelte-check
+Loading svelte-check in workspace: /app
+Getting Svelte diagnostics...
+
+/app/src/lib/Cart.svelte:12:5
+@@Error: Type 'string' is not assignable to type 'number'. (ts)
+  let total: number = "3";
+
+====================================
+svelte-check found 1 error and 0 warnings in 1 file
+=== angular
+❯ Building...
+✔ Building...
+Application bundle generation failed. [3.214 seconds]
+
+@@✘ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]
+
+    src/app/cart.component.ts:12:4:
+      12 │     this.total = "3";
+         ╵     ~~~~~~~~~~
+=== astro
+16:12:01 [build] output: "static"
+16:12:03 [vite] ✓ built in 1.20s
+16:12:03 ▶ src/pages/index.astro
+@@Cannot read properties of undefined (reading 'title')
+  Stack trace:
+    at /app/dist/chunks/index.mjs:22:30
+=== jekyll
+Configuration file: /app/_config.yml
+            Source: /app
+      Generating... 
+@@  Liquid Exception: Could not locate the included file 'nav.html' in any of ["/app/_includes"]. in /_layouts/default.html
+                    ------------------------------------------------
+      Jekyll 4.4.1   Please append `--trace` to the `build` command 
+                     for any additional information or backtrace. 
+                    ------------------------------------------------
+=== mkdocs
+INFO    -  Cleaning site directory
+INFO    -  Building documentation to directory: /app/site
+@@WARNING -  Doc file 'index.md' contains a link 'setup.md', but the target is not found among documentation files.
+
+Aborted with 1 warnings in strict mode!
+=== latex
+This is pdfTeX, Version 3.141592653-2.6-1.40.26
+(./main.tex
+LaTeX2e <2025-11-01>
+@@! Undefined control sequence.
+l.12 \totl
+          {3}
+!  ==> Fatal error occurred, no output PDF file produced!
+Transcript written on main.log.
+=== gh-actionlint
+##[group]Run actionlint
+actionlint
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+@@.github/workflows/ci.yml:12:15: unknown Webhook event "pushh". see https://docs.github.com/en/actions for list of all Webhook event names [events]
+   |
+12 |   pushh:
+   |   ^~~~~~
+##[error]Process completed with exit code 1.
+Post job cleanup.
+=== gh-action-input
+##[group]Run actions/checkout@v5
+with:
+  repository: acme/shop
+##[endgroup]
+##[group]Run actions/download-artifact@v5
+with:
+  name: dist
+##[endgroup]
+Downloading single artifact
+@@##[error]Unable to download artifact(s): Artifact not found for name: dist
+        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.
+Post job cleanup.
+=== hadolint
+@@Dockerfile:3 DL3006 warning: Always tag the version of an image explicitly
+Dockerfile:7 DL3008 warning: Pin versions in apt get install
+make: *** [Makefile:4: lint] Error 1
+=== terraform-apply
+aws_instance.web: Creating...
+aws_instance.web: Still creating... [10s elapsed]
+╷
+@@│ Error: creating EC2 Instance: operation error EC2: RunInstances, https response error StatusCode: 400, api error VcpuLimitExceeded: You have requested more vCPU capacity than your current vCPU limit
+│ 
+│   with aws_instance.web,
+│   on main.tf line 12, in resource "aws_instance" "web":
+│   12: resource "aws_instance" "web" {
+│ 
+╵
+=== meson-ninja
+[1/3] Compiling C object shop.p/src_main.c.o
+[2/3] Compiling C object shop.p/src_cart.c.o
+FAILED: [code=1] shop.p/src_cart.c.o 
+cc -Ishop.p -I. -Wall -Werror=implicit -o shop.p/src_cart.c.o -c ../src/cart.c
+../src/cart.c: In function 'total':
+@@../src/cart.c:12:10: error: 'priec' undeclared (first use in this function); did you mean 'price'?
+   12 |   return priec;
+      |          ^~~~~
+ninja: build stopped: subcommand failed.
+=== swift-test
+Test Suite 'CartTests' started at 2026-12-30 10:00:00.123
+Test Case '-[ShopTests.CartTests testAdds]' started.
+@@/Users/dev/shop/Tests/CartTests.swift:12: error: -[ShopTests.CartTests testAdds] : XCTAssertEqual failed: ("2") is not equal to ("3")
+Test Case '-[ShopTests.CartTests testAdds]' failed (0.012 seconds).
+Test Suite 'CartTests' failed at 2026-12-30 10:00:00.140.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.012 (0.013) seconds
+=== junit-console
+JUnit Jupiter ✔
+└─ CartTest ✔
+   ├─ throwsError() ✔
+   └─ adds() ✘ expected: <3> but was: <2>
+
+Failures (1):
+  JUnit Jupiter:CartTest:adds()
+    MethodSource [className = 'com.acme.CartTest', methodName = 'adds', methodParameterTypes = '']
+@@    => org.opentest4j.AssertionFailedError: expected: <3> but was: <2>
+       com.acme.CartTest.adds(CartTest.java:12)
+
+Test run finished after 64 ms
+[         1 tests failed          ]
+=== gtest
+[==========] Running 2 tests from 1 test suite.
+[ RUN      ] Cart.ThrowsError
+[       OK ] Cart.ThrowsError (0 ms)
+[ RUN      ] Cart.Adds
+@@/app/tests/cart_test.cc:12: Failure
+Expected equality of these values:
+  total()
+    Which is: 2
+  3
+[  FAILED  ] Cart.Adds (0 ms)
+[  PASSED  ] 1 test.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Cart.Adds
+
+ 1 FAILED TEST
+=== catch2
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+tests is a Catch2 v3.7.0 host application.
+---------------------------------------
+adds a product
+---------------------------------------
+tests/cart.cpp:10
+.......................................
+
+@@tests/cart.cpp:12: FAILED:
+  REQUIRE( total() == 3 )
+with expansion:
+  2 == 3
+
+=======================================
+test cases: 2 | 1 passed | 1 failed
+assertions: 2 | 1 passed | 1 failed
+=== rubocop
+Inspecting 12 files
+...........C
+
+Offenses:
+
+@@app/cart.rb:12:1: C: [Correctable] Layout/TrailingWhitespace: Trailing whitespace detected.
+
+12 files inspected, 1 offense detected, 1 offense autocorrectable
+=== r-check
+* checking tests ...
+  Running ‘testthat.R’
+ ERROR
+Running the tests in ‘tests/testthat.R’ failed.
+Last 13 lines of output:
+  > test_check("shop")
+  [ FAIL 1 | WARN 0 | SKIP 0 | PASS 12 ]
+  
+  ══ Failed tests ════════════════════════════════
+@@  ── Failure ('test-cart.R:12:3'): adds a product ──
+@@  total(1, 1) not equal to 3.
+  1/1 mismatches
+  
+  [ FAIL 1 | WARN 0 | SKIP 0 | PASS 12 ]
+  Error: Test failures
+  Execution halted
+=== npm-audit
+# npm audit report
+
+@@lodash  <4.17.21
+@@Severity: high
+Prototype Pollution in lodash - https://github.com/advisories/GHSA-p6mc-m468-83gw
+fix available via `npm audit fix`
+
+1 high severity vulnerability
+=== npm-ci-lock
+npm warn old lockfile
+@@npm error code EUSAGE
+npm error
+@@npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
+npm error
+npm error Missing: lodash@4.17.21 from lock file
+npm error
+npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-30-debug-0.log
+=== mocha-hook
+  Cart
+    1) "before each" hook for "adds a product"
+
+  0 passing (2s)
+  1 failing
+
+  1) Cart
+       "before each" hook for "adds a product":
+@@     Error: Timeout of 2000ms exceeded. For async tests and hooks, ensure "done()" is called
+      at listOnTimeout (node:internal/timers:581:17)
+=== celery-less-python
+Traceback (most recent call last):
+  File "/app/run.py", line 3, in <module>
+    import shop
+  File "/app/shop/__init__.py", line 1, in <module>
+    from . import cart
+  File "/app/shop/cart.py", line 12
+    def total(
+             ^
+@@SyntaxError: '(' was never closed
+=== ruby-load
+@@/usr/local/lib/ruby/3.4.0/bundled_gems.rb:82:in 'Kernel.require': cannot load such file -- sidekiq (LoadError)
+	from /app/config/application.rb:4:in '<top (required)>'
+=== mysql-client
+@@ERROR 1045 (28000): Access denied for user 'shop'@'10.0.0.5' (using password: YES)
+=== rsync
+sending incremental file list
+@@rsync: [sender] link_stat "/app/dist" failed: No such file or directory (2)
+rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1338) [sender=3.4.1]
+=== wget
+--2026-12-30 10:00:00--  https://example.com/tool.tar.gz
+Resolving example.com (example.com)... 10.0.0.9
+Connecting to example.com (example.com)|10.0.0.9|:443... connected.
+@@HTTP request sent, awaiting response... 404 Not Found
+@@2026-12-30 10:00:01 ERROR 404: Not Found.
+=== tar
+@@tar: tool.tar.gz: Cannot open: No such file or directory
+tar: Error is not recoverable: exiting now
+=== apt
+Reading package lists...
+Building dependency tree...
+@@E: Unable to locate package libpq-devel
+=== apk
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.21/main/x86_64/APKINDEX.tar.gz
+@@ERROR: unable to select packages:
+@@  postgresql-devel (no such package):
+    required by: world[postgresql-devel]
+=== clean-lint
+$ eslint .
+$ tsc --noEmit
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+=== clean-pytest
+============================= test session starts ==============================
+platform linux -- Python 3.13.1, pytest-9.0.2
+collected 3 items
+
+tests/test_errors.py::test_raises_error PASSED                           [ 33%]
+tests/test_errors.py::test_failed_payment PASSED                         [ 66%]
+tests/test_errors.py::test_fatal PASSED                                  [100%]
+
+============================== 3 passed in 0.12s ===============================
+=== clean-terraform
+aws_s3_bucket.errors: Creating...
+aws_s3_bucket.errors: Creation complete after 2s [id=shop-errors]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+=== nestjs-boot
+[Nest] 812  - 12/30/2026, 11:16:01 AM     LOG [NestFactory] Starting Nest application...
+@@[Nest] 812  - 12/30/2026, 11:16:01 AM   ERROR [ExceptionHandler] Nest can't resolve dependencies of the CartService (?). Please make sure that the argument "PriceService" at index [0] is available in the CartModule context.
+@@Error: Nest can't resolve dependencies of the CartService (?). Please make sure that the argument "PriceService" at index [0] is available in the CartModule context.
+    at Injector.lookupComponentInParentModules (/app/node_modules/@nestjs/core/injector/injector.js:262:19)
+=== flask-run
+ * Serving Flask app 'shop'
+ * Debug mode: off
+@@Address already in use
+@@Port 5000 is in use by another program. Either identify and stop that program, or start the server with a different port.
+=== gunicorn-boot
+[2026-12-30 11:16:01 +0000] [812] [INFO] Starting gunicorn 23.0.0
+[2026-12-30 11:16:01 +0000] [812] [INFO] Listening at: http://0.0.0.0:8000 (812)
+[2026-12-30 11:16:01 +0000] [814] [ERROR] Exception in worker process
+Traceback (most recent call last):
+  File "/venv/lib/python3.13/site-packages/gunicorn/arbiter.py", line 608, in spawn_worker
+    worker.init_process()
+  File "/app/shop/wsgi.py", line 3, in <module>
+    import stripe
+@@ModuleNotFoundError: No module named 'stripe'
+[2026-12-30 11:16:01 +0000] [814] [INFO] Worker exiting (pid: 814)
+[2026-12-30 11:16:01 +0000] [812] [ERROR] Worker (pid:814) exited with code 3
+[2026-12-30 11:16:01 +0000] [812] [ERROR] Shutting down: Master
+[2026-12-30 11:16:01 +0000] [812] [ERROR] Reason: Worker failed to boot.
+=== elasticsearch-boot
+[2026-12-30T11:16:01,123][INFO ][o.e.n.Node               ] [es1] version[9.2.0]
+@@[2026-12-30T11:16:09,123][ERROR][o.e.b.Elasticsearch      ] [es1] node validation exception
+@@[1] bootstrap checks failed. You must address the points described in the following [1] lines before starting Elasticsearch.
+@@bootstrap check failure [1] of [1]: max virtual memory areas vm.max_map_count [65530] is too low, increase to at least [262144]
+[2026-12-30T11:16:09,223][INFO ][o.e.n.Node               ] [es1] stopping ...
+[2026-12-30T11:16:09,323][INFO ][o.e.n.Node               ] [es1] stopped
+=== caddy
+2026/12/30 11:16:01.123	INFO	using config from file	{"file": "/etc/caddy/Caddyfile"}
+@@Error: adapting config using caddyfile: /etc/caddy/Caddyfile:12: unrecognized directive: reverse_prxy
+=== haproxy
+[NOTICE]   (1) : haproxy version is 3.1.0
+@@[ALERT]    (1) : config : parsing [/usr/local/etc/haproxy/haproxy.cfg:12] : unknown keyword 'bnd' in 'frontend' section
+[ALERT]    (1) : config : Error(s) found in configuration file : /usr/local/etc/haproxy/haproxy.cfg
+[ALERT]    (1) : config : Fatal errors found in configuration.
+=== docker-run-port
+Unable to find image 'nginx:alpine' locally
+alpine: Pulling from library/nginx
+Status: Downloaded newer image for nginx:alpine
+@@docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint web: Bind for 0.0.0.0:80 failed: port is already allocated
+
+Run 'docker run --help' for more information
+=== docker-pull
+@@Error response from daemon: manifest for acme/shop:1.4.9 not found: manifest unknown: manifest unknown
+=== docker-from
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 312B done
+#1 DONE 0.0s
+#2 [internal] load metadata for docker.io/library/node:42
+@@#2 ERROR: docker.io/library/node:42: not found
+------
+ > [internal] load metadata for docker.io/library/node:42:
+------
+Dockerfile:1
+--------------------
+   1 | >>> FROM node:42
+   2 |     COPY . .
+--------------------
+@@ERROR: failed to solve: node:42: failed to resolve source metadata for docker.io/library/node:42: docker.io/library/node:42: not found
+=== git-clone
+Cloning into 'shop'...
+@@remote: Repository not found.
+@@fatal: repository 'https://github.com/acme/shop.git/' not found
+=== git-submodule
+Submodule 'lib' (git@github.com:acme/lib.git) registered for path 'lib'
+Cloning into '/app/lib'...
+@@git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+fatal: clone of 'git@github.com:acme/lib.git' into submodule path '/app/lib' failed
+=== ssh-hostkey
+@@Host key verification failed.
+lost connection
+=== openssl
+@@Error opening private key from server.key
+@@40F7:error:80000002:system library:file_open:No such file or directory:providers/implementations/storemgmt/file_store.c:267:calling stat(server.key)
+=== certbot
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+Requesting a certificate for shop.example.com
+
+@@Certbot failed to authenticate some domains (authenticator: nginx). The Certificate Authority reported these problems:
+  Domain: shop.example.com
+  Type:   dns
+@@  Detail: DNS problem: NXDOMAIN looking up A for shop.example.com - check that a DNS record exists for this domain
+
+Some challenges have failed.
+=== playwright-browsers
+  1) e2e/cart.spec.ts:3:1 › adds a product
+
+@@    Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium-1200/chrome-linux/chrome
+    ╔═════════════════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright Test or Playwright was just installed or updated. ║
+    ╚═════════════════════════════════════════════════════════════════════════╝
+
+  1 failed
+    e2e/cart.spec.ts:3:1 › adds a product
+=== node-esm
+file:///app/src/index.js:1
+import { total } from "./cart";
+         ^^^^^
+@@SyntaxError: The requested module './cart' does not provide an export named 'total'
+    at ModuleJob._instantiate (node:internal/modules/esm/module_job:228:21)
+
+Node.js v24.12.0
+=== node-oom
+<--- Last few GCs --->
+
+[812:0x6d3b000]    41234 ms: Mark-Compact 2046.3 (2083.1) -> 2045.9 (2083.4) MB, 812.12 / 0.00 ms  (average mu = 0.081, current mu = 0.004) allocation failure; scavenge might not succeed
+
+<--- JS stacktrace --->
+
+@@FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0xe1b9c0 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+Aborted (core dumped)
+=== pip-no-match
+Collecting shopkit==9.9
+@@  ERROR: Could not find a version that satisfies the requirement shopkit==9.9 (from versions: 1.0, 1.1)
+@@ERROR: No matching distribution found for shopkit==9.9
+=== pytest-import
+============================= test session starts ==============================
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+______________________ ERROR collecting tests/test_cart.py ______________________
+ImportError while importing test module '/app/tests/test_cart.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/test_cart.py:1: in <module>
+    from shop import cart
+shop/cart.py:3: in <module>
+    import stripe
+@@E   ModuleNotFoundError: No module named 'stripe'
+=========================== short test summary info ============================
+ERROR tests/test_cart.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.12s ===============================
+=== tox
+py313: install_deps> python -I -m pip install -r requirements.txt
+py313: commands[0]> pytest
+@@E       assert 2 == 3
+tests/test_cart.py:12: AssertionError
+FAILED tests/test_cart.py::test_adds - assert 2 == 3
+py313: exit 1 (0.52 seconds) /app> pytest pid=812
+  py313: FAIL code 1 (3.21=setup[2.61]+cmd[0.52] seconds)
+  evaluation failed :( (3.30 seconds)
+=== coverage-gate
+============================== 12 passed in 0.12s ===============================
+@@ERROR: Coverage failure: total of 71 is less than fail-under=80
+=== phpunit-php-error
+PHPUnit 12.4.0 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.1
+
+E                                                                   1 / 1 (100%)
+
+Time: 00:00.012, Memory: 8.00 MB
+
+There was 1 error:
+
+1) Tests\CartTest::testAdds
+@@TypeError: Cart::add(): Argument #1 ($price) must be of type int, string given, called in /app/tests/CartTest.php on line 12
+
+/app/src/Cart.php:9
+/app/tests/CartTest.php:12
+
+ERRORS!
+Tests: 1, Assertions: 0, Errors: 1.
+=== laravel-vite
+@@   Illuminate\Foundation\ViteManifestNotFoundException 
+
+@@  Vite manifest not found at: /app/public/build/manifest.json
+
+  at vendor/laravel/framework/src/Illuminate/Foundation/Vite.php:946
+    942▕         if (! is_file($path)) {
+  ➜ 946▕             throw new ViteManifestNotFoundException("Vite manifest not found at: $path");
+=== rails-pending
+rails aborted!
+@@ActiveRecord::PendingMigrationError: 
+
+@@Migrations are pending. To resolve this issue, run:
+
+        bin/rails db:migrate
+
+/app/spec/rails_helper.rb:23:in 'block in <main>'
+Tasks: TOP => spec
+=== gem-native
+Gem::Ext::BuildError: ERROR: Failed to build gem native extension.
+
+    current directory: /usr/local/bundle/gems/pg-1.6.0/ext
+/usr/local/bin/ruby extconf.rb
+checking for pg_config... no
+checking for libpq per pkg-config... no
+@@Unable to find PostgreSQL client library.
+*** extconf.rb failed ***
+Could not create Makefile due to some reason, probably lack of necessary libraries and/or headers.
+
+An error occurred while installing pg (1.6.0), and Bundler cannot continue.
+=== maven-enforcer
+[INFO] --- enforcer:3.6.2:enforce (default) @ shop ---
+@@[ERROR] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion failed with message:
+@@[ERROR] Detected JDK version 17.0.9 (JAVA_HOME=/usr/lib/jvm/java-17) is not in the allowed range [21,).
+[INFO] BUILD FAILURE
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.6.2:enforce (default) on project shop:
+[ERROR] Some Enforcer rules have failed. Look above for specific messages explaining why the rule failed.
+=== gradle-jdk
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file '/app/build.gradle' line: 3
+
+* What went wrong:
+@@An exception occurred applying plugin request [id: 'org.springframework.boot', version: '4.0.0']
+@@> Failed to apply plugin 'org.springframework.boot'.
+@@   > Spring Boot plugin requires Gradle 8.x (8.14 or later) or 9.x. The current version is Gradle 7.6
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+
+BUILD FAILED in 2s
+=== nuget
+  Determining projects to restore...
+@@/app/Shop.csproj : error NU1101: Unable to find package Acme.Money. No packages exist with this id in source(s): nuget.org
+  Failed to restore /app/Shop.csproj (in 1.2 sec).
+=== dotnet-crash
+@@Unhandled exception. System.InvalidOperationException: Unable to resolve service for type 'Shop.IPrices' while attempting to activate 'Shop.Cart'.
+   at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.ThrowHelperUnableToResolveService(Type type, Type requiredBy)
+   at Program.<Main>$(String[] args) in /app/Program.cs:line 14
+Aborted (core dumped)
+=== cpp-linker-win
+@@cart.obj : error LNK2019: unresolved external symbol "int __cdecl total(void)" referenced in function main
+C:\shop\Debug\shop.exe : fatal error LNK1120: 1 unresolved externals
+=== verilator
+@@%Error: cart.v:12:9: Can't find definition of variable: 'totl'
+%Error: Exiting due to 1 error(s)
+=== shell-syntax
+@@deploy.sh: line 12: syntax error near unexpected token `fi'
+deploy.sh: line 12: `fi'
+=== jq
+@@jq: error (at <stdin>:1): Cannot iterate over null (null)
+=== yaml-lint
+./deploy.yml
+@@  12:3      error    wrong indentation: expected 4 but found 2  (indentation)
+=== k8s-crashloop
+NAME                    READY   STATUS             RESTARTS      AGE
+web-7d9c5b6f4-x2x9k     0/1     CrashLoopBackOff   5 (32s ago)   4m
+Events:
+  Type     Reason     Age   From     Message
+  Normal   Pulled     4m    kubelet  Successfully pulled image
+@@  Warning  Failed     4m    kubelet  Error: failed to create containerd task: exec: "./shop": stat ./shop: no such file or directory
+  Warning  BackOff    3m    kubelet  Back-off restarting failed container
+=== mariadb-boot
+2026-12-30 11:16:01 0 [Note] Starting MariaDB 11.8.2 source revision as process 1
+@@2026-12-30 11:16:01 0 [ERROR] mariadbd: Can't create/write to file '/var/lib/mysql/aria_log_control' (Errcode: 13 "Permission denied")
+2026-12-30 11:16:01 0 [ERROR] mariadbd: Got error 'Can't create file' when trying to use aria control file '/var/lib/mysql/aria_log_control'
+2026-12-30 11:16:01 0 [ERROR] Plugin 'Aria' registration as a STORAGE ENGINE failed.
+2026-12-30 11:16:01 0 [ERROR] Aborting
+=== postgres-boot
+2026-12-30 11:16:01.123 UTC [1] LOG:  starting PostgreSQL 17.2
+@@2026-12-30 11:16:01.123 UTC [1] FATAL:  data directory "/var/lib/postgresql/data" has wrong ownership
+2026-12-30 11:16:01.123 UTC [1] HINT:  The server must be started by the user that owns the data directory.
+=== redis-boot
+@@*** FATAL CONFIG FILE ERROR (Redis 8.0.0) ***
+Reading the configuration file, at line 12
+>>> 'maxmemry 100mb'
+@@Bad directive or wrong number of arguments
+=== clean-gradle
+> Task :compileJava
+Note: /app/src/Cart.java uses or overrides a deprecated API.
+> Task :test
+
+ErrorHandlerTest > throws an exception when it failed() PASSED
+
+BUILD SUCCESSFUL in 3s
+4 actionable tasks: 4 executed
+=== clean-cmake-make
+-- Looking for pthread_create in pthreads - not found
+-- Performing Test HAVE_ERROR_T - Failed
+-- Configuring done (0.3s)
+[ 50%] Building C object CMakeFiles/shop.dir/error.c.o
+[100%] Linking C executable shop
+[100%] Built target shop
+=== clean-compose
+ Container shop-db-1  Started
+db-1   | 2026-12-30 11:16:01.123 UTC [1] LOG:  database system is ready to accept connections
+web-1  | npm warn deprecated glob@7.2.3
+web-1  | error handler registered
+web-1  | listening on 3000
+=== cucumber
+Using the default profile...
+...F--
+
+(::) failed steps (::)
+
+@@undefined method `total' for nil (NoMethodError)
+./features/step_definitions/cart_steps.rb:12:in `/^the total is (\d+)$/'
+features/cart.feature:8:in `the total is 20'
+
+Failing Scenarios:
+cucumber features/cart.feature:5 # Scenario: Add a product
+
+3 scenarios (1 failed, 2 passed)
+12 steps (1 failed, 2 skipped, 9 passed)
+0m0.312s
+=== behave
+Feature: Cart # features/cart.feature:1
+
+  Scenario: Add a product    # features/cart.feature:3
+    Given an empty cart      # features/steps/cart.py:5 0.000s
+    When I add a product     # features/steps/cart.py:9 0.001s
+      Traceback (most recent call last):
+        File "/usr/lib/python3/dist-packages/behave/model.py", line 1329, in run
+          match.run(runner.context)
+        File "features/steps/cart.py", line 11, in step_impl
+          context.cart.add(product)
+@@      AttributeError: 'NoneType' object has no attribute 'add'
+
+    Then the total is 20     # None
+
+
+Failing scenarios:
+  features/cart.feature:3  Add a product
+
+0 features passed, 1 failed, 0 skipped
+0 scenarios passed, 1 failed, 0 skipped
+1 step passed, 1 failed, 1 skipped, 0 undefined
+=== robot
+==============================================================================
+Shop
+==============================================================================
+Login Works                                                           | PASS |
+------------------------------------------------------------------------------
+Add Product                                                           | FAIL |
+@@Element 'css:button.add' not visible after 5 seconds.
+------------------------------------------------------------------------------
+Shop                                                                  | FAIL |
+2 tests, 1 passed, 1 failed
+==============================================================================
+Output:  /home/dev/shop/output.xml
+=== julia
+     Testing Running tests...
+Cart: Test Failed at /home/dev/Shop.jl/test/runtests.jl:9
+@@  Expression: total(cart) == 20
+   Evaluated: 0 == 20
+Stacktrace:
+ [1] macro expansion
+   @ /home/dev/Shop.jl/test/runtests.jl:9 [inlined]
+Test Summary: | Pass  Fail  Total  Time
+Cart          |    2     1      3  0.4s
+ERROR: LoadError: Some tests did not pass: 2 passed, 1 failed, 0 errored, 0 broken.
+in expression starting at /home/dev/Shop.jl/test/runtests.jl:5
+ERROR: Package Shop errored during testing
+=== crystal
+.F.
+
+Failures:
+
+  1) Cart adds a product
+@@     Failure/Error: cart.total.should eq(20)
+
+@@       Expected: 20
+            got: 0
+
+     # spec/cart_spec.cr:9
+
+Finished in 312 microseconds
+3 examples, 1 failures, 0 errors, 0 pending
+=== nim
+Hint: used config file '/etc/nim/nim.cfg' [Conf]
+.....
+@@/home/dev/shop/src/cart.nim(14, 9) Error: undeclared identifier: 'totl'
+candidates (edit distance, scope distance); see '--spellSuggest':
+ (1, 2): 'total'
+=== fortran
+gfortran -c -O2 cart.f90 -o cart.o
+cart.f90:12:14:
+
+   12 |   print *, totl
+      |              1
+@@Error: Symbol 'totl' at (1) has no IMPLICIT type; did you mean 'total'?
+make: *** [Makefile:8: cart.o] Error 1
+=== ada
+gcc -c cart.adb
+@@cart.adb:12:14: error: "Totl" is undefined
+cart.adb:12:14: error: possible misspelling of "Total"
+gnatmake: "cart.adb" compilation error
+=== elm
+Compiling ...
+Detected errors in 1 module.
+
+@@-- TYPE MISMATCH --------------------------------------------------- src/Cart.elm
+
+The 2nd argument to `add` is not what I expect:
+
+14|     add cart "2"
+                 ^^^
+This argument is a string of type:
+
+    String
+
+But `add` needs the 2nd argument to be:
+
+    Int
+=== detekt
+> Task :detekt FAILED
+complexity - 20min debt
+@@	LongMethod - [checkout] at /home/dev/shop/src/main/kotlin/Cart.kt:22:9
+
+Overall debt: 20min
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+@@Execution failed for task ':detekt'.
+@@> Analysis failed with 1 weighted issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+
+BUILD FAILED in 6s
+=== checkstyle
+[INFO] --- checkstyle:3.6.0:check (validate) @ shop ---
+[INFO] Starting audit...
+@@[ERROR] /home/dev/shop/src/main/java/Cart.java:14:5: Missing a Javadoc comment. [MissingJavadocMethod]
+Audit done.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (validate) on project shop: You have 1 Checkstyle violation. -> [Help 1]
+=== conda
+Channels:
+ - conda-forge
+ - defaults
+Platform: linux-64
+Collecting package metadata (repodata.json): done
+Solving environment: failed
+
+@@LibMambaUnsatisfiableError: Encountered problems while solving:
+  - package pandas-1.0.0-py38_0 requires python >=3.8,<3.9.0a0, but none of the providers can be installed
+
+Could not solve for environment specs
+=== sphinx
+Running Sphinx v8.1.3
+loading translations [en]... done
+building [html]: targets for 4 source files that are out of date
+reading sources... [100%] start
+
+@@Warning, treated as error:
+@@/home/dev/shop/docs/start.rst:12:Unknown directive type "cod-block".
+make: *** [Makefile:20: html] Error 2
+=== hugo
+Start building sites …
+hugo v0.140.0+extended linux/amd64
+
+Total in 41 ms
+@@Error: error building site: "/home/dev/blog/content/start.md:14:1": failed to extract shortcode: template for shortcode "vidio" not found
+=== docusaurus
+[INFO] [en] Creating an optimized production build...
+[SUCCESS] Generated static files in "build".
+
+@@[ERROR] Error: Unable to build website for locale en.
+    at tryToBuildLocale (/home/dev/docs/node_modules/@docusaurus/core/lib/commands/build/build.js:78:15)
+  [cause]: Error: Docusaurus found broken links!
+@@  [cause]: Error: Docusaurus found broken links!
+
+  Please check the pages of your site in the list below, and make sure you don't reference any path that does not exist.
+  - Broken link on source page path = /start:
+     -> linking to /instal
+[INFO] Docusaurus version: 3.7.0
+Node version: v22.12.0
+error Command failed with exit code 1.
+=== wrangler
+ ⛅️ wrangler 4.1.0
+-------------------
+
+@@✘ [ERROR] A request to the Cloudflare API (/accounts/abc/workers/scripts/shop) failed.
+
+  Authentication error [code: 10000]
+
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-30_10-00-00_000.log"
+=== serverless
+Running "serverless" from node_modules
+Deploying "shop" to stage "dev" (eu-west-1)
+
+✖ Stack shop-dev failed to deploy (12s)
+Environment: linux, node 20.11.0, framework 4.4.0
+@@Error:
+@@The security token included in the request is invalid.
+
+1 deprecation found: run 'serverless doctor' for more details
+=== cdk
+✨  Synthesis time: 3.21s
+
+ShopStack: deploying... [1/1]
+ShopStack: creating CloudFormation changeset...
+@@10:12:01 AM | CREATE_FAILED        | AWS::S3::Bucket | Images9BF4A8B1
+@@shop-images already exists
+
+ ❌  ShopStack failed: ToolkitError: The stack named ShopStack failed creation, it may need to be manually deleted from the AWS console: ROLLBACK_COMPLETE: shop-images already exists
+=== packer
+amazon-ebs.shop: output will be in this color.
+
+==> amazon-ebs.shop: Prevalidating any provided VPC information
+@@==> amazon-ebs.shop: Error querying AMI: AuthFailure: AWS was not able to validate the provided access credentials
+Build 'amazon-ebs.shop' errored after 1 second 206 milliseconds: Error querying AMI: AuthFailure: AWS was not able to validate the provided access credentials
+
+==> Wait completed after 1 second 206 milliseconds
+
+==> Some builds didn't complete successfully and had errors:
+--> amazon-ebs.shop: Error querying AMI: AuthFailure: AWS was not able to validate the provided access credentials
+
+==> Builds finished but no artifacts were created.
+=== kaniko
+INFO[0000] Retrieving image manifest node:22
+INFO[0002] Built cross stage deps: map[]
+INFO[0004] Running: [/bin/sh -c npm ci]
+@@npm error code EUSAGE
+npm error
+@@npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.
+error building image: error building stage: failed to execute command: waiting for process to exit: exit status 1
+=== skaffold
+Generating tags...
+ - shop -> shop:6f2a1b
+Starting deploy...
+ - deployment.apps/shop created
+Waiting for deployments to stabilize...
+@@ - deployment/shop: container shop is waiting to start: shop:6f2a1b can't be pulled
+    - pod/shop-7d9c5b-x2x: container shop is waiting to start: shop:6f2a1b can't be pulled
+ - deployment/shop failed. Error: container shop is waiting to start: shop:6f2a1b can't be pulled.
+1/1 deployment(s) failed
+=== semantic-release
+[10:12:01 AM] [semantic-release] › ℹ  Running semantic-release version 24.2.0
+[10:12:02 AM] [semantic-release] › ✔  Loaded plugin "verifyConditions" from "@semantic-release/npm"
+[10:12:03 AM] [semantic-release] › ✘  Failed step "verifyConditions" of plugin "@semantic-release/npm"
+@@[10:12:03 AM] [semantic-release] › ✘  EINVALIDNPMTOKEN Invalid npm token.
+The npm token configured in the NPM_TOKEN environment variable must be a valid token.
+=== npm-publish
+npm notice
+npm notice 📦  shop@1.2.0
+npm notice total files: 12
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and default access
+@@npm error code E403
+@@npm error 403 403 Forbidden - PUT https://registry.npmjs.org/shop - You cannot publish over the previously published versions: 1.2.0.
+npm error 403 In most cases, you or one of your dependencies are requesting
+npm error 403 a package version that is forbidden by your security policy, or
+npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-30T10_00_00_000Z-debug-0.log
+=== twine
+Uploading distributions to https://upload.pypi.org/legacy/
+Uploading shop-1.2.0-py3-none-any.whl
+100% ━━━━━━━━━━━━━━━━━━━━ 12.1/12.1 kB • 00:00 • ?
+@@ERROR    HTTPError: 400 Bad Request from https://upload.pypi.org/legacy/
+         File already exists ('shop-1.2.0-py3-none-any.whl'). See https://pypi.org/help/#file-name-reuse for more information.
+=== mvn-deploy
+[INFO] --- deploy:3.1.3:deploy (default-deploy) @ shop ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+@@[ERROR] Failed to execute goal org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy (default-deploy) on project shop: Failed to deploy artifacts: Could not transfer artifact com.shop:shop:jar:1.2.0 from/to releases (https://repo.shop.io/releases): status code: 401, reason phrase: Unauthorized (401) -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+=== goreleaser
+  • starting release...
+  • getting and validating git state
+  ⨯ release failed after 0s
+@@    error=git is in a dirty state
+    │ Please check in your pipeline what can be changing the following files:
+    │  M go.sum
+=== jest-snapshot
+PASS src/total.test.ts
+FAIL src/Cart.test.tsx
+  ● Cart › renders
+
+@@    expect(received).toMatchSnapshot()
+
+    Snapshot name: `Cart renders 1`
+
+    - Snapshot  - 1
+    + Received  + 1
+
+      <p>
+    -   20
+    +   0
+      </p>
+
+      12 |   const { container } = render(<Cart />);
+    > 13 |   expect(container).toMatchSnapshot();
+         |                     ^
+      at Object.<anonymous> (src/Cart.test.tsx:13:21)
+
+ › 1 snapshot failed.
+Snapshot Summary
+ › 1 snapshot failed from 1 test suite. Inspect your code changes or run `npm test -- -u` to update them.
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 4 passed, 5 total
+=== rollup
+src/main.js → dist/bundle.js...
+@@[!] RollupError: Could not resolve "./cart.js" from "src/main.js"
+src/main.js
+    at getRollupError (/home/dev/shop/node_modules/rollup/dist/shared/parseAst.js:397:41)
+=== esbuild
+@@✘ [ERROR] Could not resolve "./cart"
+
+    src/main.ts:1:22:
+      1 │ import { total } from "./cart";
+        ╵                       ~~~~~~~~
+
+1 error
+=== storybook
+info => Cleaning outputDir: storybook-static
+info => Building manager..
+info => Building preview..
+@@ERR! => Failed to build the preview
+@@ERR! SyntaxError: Unexpected token (14:8)
+ERR!     at /home/dev/shop/src/Cart.stories.tsx:14:8
+=== lerna
+lerna notice cli v8.1.9
+lerna info Executing command in 3 packages: "npm run build"
+lerna info run Ran npm script 'build' in '@shop/core' in 1.2s:
+lerna ERR! npm run build exited 2 in '@shop/web'
+lerna ERR! npm run build stdout:
+
+> @shop/web@1.0.0 build
+> tsc -p .
+
+@@src/cart.ts(14,9): error TS2339: Property 'price' does not exist on type 'Product'.
+npm ERR! Lifecycle script `build` failed with error:
+lerna ERR! npm run build exited 2 in '@shop/web'
+=== codecov
+==> Running upload-process
+info - 2026-12-30 10:00:01,201 -- ci service found: github-actions
+warning - 2026-12-30 10:00:01,240 -- No coverage files found
+info - 2026-12-30 10:00:02,100 -- Process Commit creating complete
+@@error - 2026-12-30 10:00:02,101 -- Commit creating failed: {"message":"Token required because branch is protected"}
+=== sonar
+INFO  Analysis report uploaded in 312ms
+INFO  ------------- Check Quality Gate status
+INFO  Waiting for the analysis report to be processed (max 300s)
+@@ERROR QUALITY GATE STATUS: FAILED - View details on https://sonar.shop.io/dashboard?id=shop
+INFO  EXECUTION FAILURE
+INFO  Total time: 21.201s
+ERROR Error during SonarScanner CLI execution
+=== vagrant
+Bringing machine 'default' up with 'virtualbox' provider...
+==> default: Importing base box 'ubuntu/jammy64'...
+==> default: Booting VM...
+@@There was an error while executing `VBoxManage`, a CLI used by Vagrant
+for controlling VirtualBox. The command and stderr is shown below.
+
+Command: ["startvm", "3a1b", "--type", "headless"]
+
+@@Stderr: VBoxManage: error: VT-x is not available (VERR_VMX_NO_VMX)
+VBoxManage: error: Details: code NS_ERROR_FAILURE (0x80004005), component ConsoleWrap, interface IConsole
+=== kustomize
+@@Error: accumulating resources: accumulation err='accumulating resources from 'deploy.yaml': evalsymlink failure on '/home/dev/k8s/deploy.yaml' : lstat /home/dev/k8s/deploy.yaml: no such file or directory'
+=== tomcat
+30-Dec-2026 10:00:01.120 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Server version name:   Apache Tomcat/10.1.34
+30-Dec-2026 10:00:02.310 INFO [main] org.apache.catalina.core.StandardService.startInternal Starting service [Catalina]
+@@30-Dec-2026 10:00:03.911 SEVERE [main] org.apache.catalina.core.StandardContext.startInternal One or more listeners failed to start. Full details will be found in the appropriate container log file
+@@30-Dec-2026 10:00:03.912 SEVERE [main] org.apache.catalina.core.StandardContext.startInternal Context [/shop] startup failed due to previous errors
+30-Dec-2026 10:00:04.020 INFO [main] org.apache.coyote.AbstractProtocol.start Starting ProtocolHandler ["http-nio-8080"]
+30-Dec-2026 10:00:04.120 INFO [main] org.apache.catalina.startup.Catalina.start Server startup in [2310] milliseconds
+=== airflow
+[2026-12-30T10:00:00.120+0000] {taskinstance.py:2613} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: shop.load manual__2026 [queued]>
+[2026-12-30T10:00:00.320+0000] {standard_task_runner.py:72} INFO - Started process 812 to run task
+[2026-12-30T10:00:01.020+0000] {logging_mixin.py:190} INFO - reading orders
+@@[2026-12-30T10:00:01.420+0000] {taskinstance.py:3313} ERROR - Task failed with exception
+Traceback (most recent call last):
+  File "/opt/airflow/lib/python3.12/site-packages/airflow/models/taskinstance.py", line 768, in _execute_task
+    result = _execute_callable(context=context, **execute_callable_kwargs)
+  File "/opt/airflow/dags/shop.py", line 22, in load
+    return rows[0]["id"]
+@@KeyError: 'id'
+[2026-12-30T10:00:01.520+0000] {taskinstance.py:1226} INFO - Marking task as FAILED. dag_id=shop, task_id=load
+[2026-12-30T10:00:01.620+0000] {local_task_job_runner.py:266} INFO - Task exited with return code 1
+=== spark
+26/12/30 10:00:00 INFO SparkContext: Running Spark version 3.5.4
+26/12/30 10:00:04 INFO DAGScheduler: Submitting ResultStage 0
+26/12/30 10:00:05 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+@@26/12/30 10:00:09 ERROR Executor: Exception in task 0.0 in stage 0.0 (TID 0)
+@@java.lang.NumberFormatException: For input string: "abc"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at com.shop.Load$.parse(Load.scala:22)
+26/12/30 10:00:09 WARN TaskSetManager: Lost task 0.0 in stage 0.0 (TID 0) (10.0.0.4 executor driver): java.lang.NumberFormatException: For input string: "abc"
+26/12/30 10:00:09 ERROR TaskSetManager: Task 0 in stage 0.0 failed 1 times; aborting job
+26/12/30 10:00:09 INFO SparkContext: Invoking stop() from shutdown hook
+=== wordpress
+[30-Dec-2026 10:00:00 UTC] PHP Deprecated:  Creation of dynamic property Shop::$cart is deprecated in /var/www/html/wp-content/plugins/shop/shop.php on line 12
+@@[30-Dec-2026 10:00:01 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function shop_total() in /var/www/html/wp-content/themes/shop/functions.php:22
+Stack trace:
+#0 /var/www/html/wp-settings.php(672): include()
+#1 {main}
+  thrown in /var/www/html/wp-content/themes/shop/functions.php on line 22
+=== rust-tracing
+2026-12-30T10:00:00.120Z  INFO shop: listening on 0.0.0.0:3000
+2026-12-30T10:00:04.310Z  INFO request{method=GET path=/cart}: shop: done status=200
+@@2026-12-30T10:00:05.911Z ERROR request{method=GET path=/orders}: shop::db: pool timed out while waiting for an open connection
+2026-12-30T10:00:06.310Z  INFO request{method=GET path=/cart}: shop: done status=200
+=== dmesg
+[    0.000000] Linux version 6.8.0-50-generic
+[    2.120000] EXT4-fs (sda1): mounted filesystem with ordered data mode
+[ 3912.310000] shop invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0
+@@[ 3912.311000] Out of memory: Killed process 812 (shop) total-vm:4120000kB, anon-rss:3900000kB, file-rss:0kB, shmem-rss:0kB
+=== logcat
+12-30 10:00:01.120  1201  1201 I ActivityManager: Start proc 812:com.shop/u0a120 for activity
+12-30 10:00:02.310   812   812 W com.shop: Accessing hidden method Landroid/view/View;
+@@12-30 10:00:02.911   812   812 E AndroidRuntime: FATAL EXCEPTION: main
+12-30 10:00:02.911   812   812 E AndroidRuntime: Process: com.shop, PID: 812
+@@12-30 10:00:02.911   812   812 E AndroidRuntime: java.lang.NullPointerException: Attempt to invoke virtual method 'int com.shop.Cart.total()' on a null object reference
+12-30 10:00:02.911   812   812 E AndroidRuntime: 	at com.shop.CartActivity.onCreate(CartActivity.java:42)
+12-30 10:00:02.920  1201  1301 W ActivityManager: Force finishing activity com.shop/.CartActivity
+=== rabbitmq
+2026-12-30 10:00:00.120000+00:00 [info] <0.230.0> Starting RabbitMQ 4.0.5 on Erlang 27.2
+@@2026-12-30 10:00:01.310000+00:00 [error] <0.230.0> Error on AMQP connection <0.812.0> (10.0.0.4:5432 -> 10.0.0.5:5672, state: starting):
+@@2026-12-30 10:00:01.310000+00:00 [error] <0.230.0> PLAIN login refused: user 'shop' - invalid credentials
+2026-12-30 10:00:01.320000+00:00 [info] <0.812.0> closing AMQP connection (10.0.0.4:5432 -> 10.0.0.5:5672)
+=== vault
+2026-12-30T10:00:00.120Z [INFO]  core: security barrier not initialized
+2026-12-30T10:00:00.220Z [INFO]  core: seal configuration missing, not initialized
+@@2026-12-30T10:00:01.120Z [ERROR] core: failed to unseal: error="cipher: message authentication failed"
+2026-12-30T10:00:01.220Z [INFO]  core: stored unseal keys supported, attempting fetch
+=== prometheus
+time=2026-12-30T10:00:00.120Z level=INFO source=main.go:640 msg="Starting Prometheus Server"
+@@time=2026-12-30T10:00:00.220Z level=ERROR source=main.go:1009 msg="Error loading config (--config.file=/etc/prometheus/prometheus.yml)" err="parsing YAML file: yaml: line 12: did not find expected key"
+=== cassandra
+INFO  [main] 2026-12-30 10:00:00,120 CassandraDaemon.java:661 - Hostname: node-1
+WARN  [main] 2026-12-30 10:00:00,220 NativeLibrary.java:201 - Unable to lock JVM memory (ENOMEM).
+@@ERROR [main] 2026-12-30 10:00:01,120 CassandraDaemon.java:887 - Exception encountered during startup: The seed provider lists no seeds.
+=== clean-jest-noise
+PASS src/cart.test.ts
+  ● Console
+
+    console.error
+      Error: network down
+        at Object.<anonymous> (src/cart.test.ts:12:9)
+
+PASS src/error.test.ts
+Test Suites: 2 passed, 2 total
+Tests:       8 passed, 8 total
+=== clean-docker-push
+The push refers to repository [ghcr.io/shop/web]
+5f70bf18a086: Layer already exists
+latest: digest: sha256:9f1a size: 1234
+=== clean-cargo
+   Compiling thiserror v2.0.9
+   Compiling error-chain v0.12.4
+warning: unused variable: `failed`
+ --> src/main.rs:4:9
+warning: `shop` (bin "shop") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.21s
+=== erlang
+@@cart.erl:3:12: function totl/1 undefined
+%    3| f() -> X = totl(3), X.
+%     |            ^
+
+=== lua
+start
+@@lua: cart.lua:3: attempt to index a nil value (local 'cart')
+stack traceback:
+	cart.lua:3: in main chunk
+	[C]: in ?
+=== perl
+Use of uninitialized value $total in print at shop.pl line 3.
+@@Global symbol "$totl" requires explicit package name (did you forget to declare "my $totl"?) at shop.pl line 9.
+Execution of shop.pl aborted due to compilation errors.
+=== composer-json
+Composer plugins have been disabled for safety in this non-interactive session.
+
+In JsonFile.php line 381:
+                                                                  
+@@  "./composer.json" does not contain valid JSON                     
+  Parse error on line 1:                                            
+  ...re": {"php": "^8.0",}}                                         
+  ----------------------^                                           
+  Expected: 'STRING' - It appears you have an extra trailing comma  
+                                                                  
+
+install [--prefer-source] [--prefer-dist]
+=== unknown-tool
+shopctl 2.1
+reading shop.yml
+@@could not read the prices: shop.yml has no list "prices"
+=== clean-git
+Initialized empty Git repository in /home/dev/shop/.git/
+[main (root-commit) a9d3a78] Fix the error that failed
+ 1 file changed, 1 insertion(+)
+Switched to a new branch 'fix'
+a9d3a78 Fix the error that failed
+=== clean-bun
+bun test v1.4.5 (a7733435c)
+
+a.test.ts:
+Error: no price
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.00ms]
+=== clean-minitest
+Run options: -v --seed 15467
+
+# Running:
+
+CartTest#test_error = no price: failed
+0.00 s = .
+
+1 runs, 1 assertions, 0 failures, 0 errors, 0 skips
+=== clean-unittest
+test_error (test_a.T.test_error) ... ERROR:root:payment failed
+NoneType: None
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK (expected failures=1)
+=== hooks-with-dots
+Check that no file is too large..........................................Passed
+Create the missing error files...........................................Passed
+Compile the web app......................................................Failed
+- hook id: compile-web
+- exit code: 2
+
+@@web/src/cart.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.
+Check the links..........................................................Skipped
+=== progress-dots-then-crash
+tests/test_errors.py ..................                                  [ 41%]
+@@tests/test_sort.py .....Fatal Python error: Segmentation fault
+
+Current thread 0x00007f3a1c2b3740 (most recent call first):
+  File "/home/dev/shop/tests/test_sort.py", line 12 in test_sort
+  File "/usr/lib/python3.13/site-packages/_pytest/python.py", line 159 in pytest_pyfunc_call
+Segmentation fault (core dumped)
+=== headings-with-rulers
+running 2 tests
+test [asm] tests/asm/cart.rs ... FAILED
+
+failures:
+
+---- [asm] tests/asm/cart.rs stdout ----
+------FileCheck stdout------------------------------
+
+------FileCheck stderr------------------------------
+@@/app/tests/asm/cart.rs:12:12: error: CHECK: expected string not found in input
+ // CHECK: call total
+           ^
+------------------------------------------
+
+error: the check with 'FileCheck' failed
+---- [asm] tests/asm/cart.rs stdout end ----
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; finished in 0.41s
+=== heading-before-stderr
+not ok 12 - parallel/test-cart-timeout
+  ---
+  duration_ms: 12001.4
+  exitcode: 1
+  stack: |-
+    --- stderr ---
+@@    Error: Timed out after 12000 ms while waiting for "the cart is ready"
+        at Timeout._onTimeout (/home/dev/shop/test/common/wait.js:41:14)
+    --- stdout ---
+    starting the cart
+  ...
+=== total-line-of-tests
+=== RUN   TestTotal
+@@    cart_test.go:12: got 0, want 20
+--- FAIL: TestTotal (0.01s)
+FAIL
+FAIL	github.com/acme/shop/cart	0.012s
+=== Failed
+=== FAIL: cart TestTotal (0.01s)
+    cart_test.go:12: got 0, want 20
+
+DONE 212 tests, 5 skipped, 1 failure in 4.930s
+make: *** [Makefile:12: test] Error 1
+=== only-stack-frames
+FAIL test/config.test.ts
+  ● finds the config
+
+@@    expect(received).toBe(expected) // Object.is equality
+
+@@    Expected: "/app/config.json"
+    Received: undefined
+
+      at Object.<anonymous> (test/config.test.ts:12:22)
+      at new Promise (<anonymous>)
+
+Tests:       1 failed, 41 passed, 42 total
+=== written-colors
+^[[42m^[[30m RUN ^[[39m^[[49m v3.0.4 /app
+^[[31m^[[1m^[[7m FAIL ^[[27m^[[22m^[[39m test/cart.test.ts > sums up
+@@^[[31m^[[1mAssertionError^[[22m: expected 18 to be 20 // Object.is equality^[[39m
+^[[36m ^[[2m❯^[[22m test/cart.test.ts:^[[2m12:20^[[22m^[[39m
+
+^[[2m Tests ^[[22m ^[[1m^[[31m1 failed^[[39m^[[22m^[[2m | ^[[22m^[[1m^[[32m41 passed^[[39m^[[22m
+=== early-fatal-stops-the-rest
++ git rev-parse HEAD
+@@fatal: detected dubious ownership in repository at '/app'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /app
++ node run-tests.js --changed
+Looking for changed files
+starting 12 checks
+@@Error: no files with tests were found
+    at main (/app/run-tests.js:12:9)
+make: *** [Makefile:12: test] Error 1
+=== scalatest
+[info] compiling 3 Scala sources to /home/dev/shop/target/scala-3.3.4/test-classes ...
+[info] CartSpec:
+[info] - adds a product
+@@[info] - sums up the prices *** FAILED ***
+@@[info]   0 did not equal 20 (CartSpec.scala:14)
+[info] - refuses an empty cart
+[info] Run completed in 312 milliseconds.
+[info] Total number of tests run: 3
+[info] Suites: completed 1, aborted 0
+[info] Tests: succeeded 2, failed 1, canceled 0, ignored 0, pending 0
+[info] *** 1 TEST FAILED ***
+[error] Failed tests:
+[error] 	CartSpec
+[error] (Test / test) sbt.TestsFailedException: Tests unsuccessful
+[error] Total time: 4 s, completed Dec 30, 2026, 10:12:01 AM
+=== kotest
+> Task :compileTestKotlin
+> Task :test
+
+CartTest > adds a product PASSED
+
+@@CartTest > sums up the prices FAILED
+@@    io.kotest.assertions.AssertionFailedError: expected:<20> but was:<0>
+        at com.shop.CartTest$1$2.invokeSuspend(CartTest.kt:17)
+        at com.shop.CartTest$1$2.invoke(CartTest.kt)
+
+12 tests completed, 1 failed
+
+> Task :test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///home/dev/shop/build/reports/tests/test/index.html
+
+BUILD FAILED in 9s
+4 actionable tasks: 4 executed
+=== xunit
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Shop -> /home/dev/shop/bin/Debug/net9.0/Shop.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.0)
+@@[xUnit.net 00:00:00.41]     Shop.Tests.CartTests.SumsUpThePrices [FAIL]
+@@[xUnit.net 00:00:00.41]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:00.41]       Expected: 20
+[xUnit.net 00:00:00.41]       Actual:   0
+[xUnit.net 00:00:00.42]   Finished:    Shop.Tests
+  Failed Shop.Tests.CartTests.SumsUpThePrices [5 ms]
+  Error Message:
+@@   Assert.Equal() Failure: Values differ
+Expected: 20
+Actual:   0
+  Stack Trace:
+     at Shop.Tests.CartTests.SumsUpThePrices() in /home/dev/shop/CartTests.cs:line 14
+
+Failed!  - Failed:     1, Passed:     4, Skipped:     0, Total:     5, Duration: 9 ms - Shop.Tests.dll (net9.0)
+=== boost-test
+Running 12 test cases...
+@@/home/dev/shop/test/cart.cpp(14): error: in "cart/sums": check total(c) == 20 has failed [0 != 20]
+
+*** 1 failure is detected in the test module "shop"
+=== doctest-cpp
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/home/dev/shop/test/cart.cpp:12:
+TEST CASE:  sums up the prices
+
+@@/home/dev/shop/test/cart.cpp:14: ERROR: CHECK( total(c) == 20 ) is NOT correct!
+  values: CHECK( 0 == 20 )
+
+===============================================================================
+[doctest] test cases:  3 |  2 passed | 1 failed | 0 skipped
+[doctest] assertions: 12 | 11 passed | 1 failed |
+[doctest] Status: FAILURE!
+=== meson-test
+ninja: Entering directory `/home/dev/shop/build'
+ninja: no work to do.
+ 1/3 cart:ok            OK              0.01s
+ 2/3 cart:sums          FAIL            0.02s   exit status 1
+>>> MALLOC_PERTURB_=12 /home/dev/shop/build/test_sums
+――――――――――――――――――――――――――――――――――――― ✀  ―――――――――――――――――――――――――――――――――――――
+stdout:
+sum of an empty cart: ok
+stderr:
+@@test_sums: ../test/sums.c:14: main: Assertion `total(c) == 20' failed.
+――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――
+ 3/3 cart:empty         OK              0.01s
+
+Summary of Failures:
+
+2/3 cart:sums FAIL            0.02s   exit status 1
+
+Ok:                 2
+Expected Fail:      0
+Fail:               1
+Unexpected Pass:    0
+Skipped:            0
+Timeout:            0
+=== autotools
+checking for a BSD-compatible install... /usr/bin/install -c
+checking whether build environment is sane... yes
+checking for gcc... gcc
+checking whether the C compiler works... yes
+checking for error_at_line... yes
+checking for library containing dlopen... none required
+checking for libxml-2.0 >= 2.9... no
+@@configure: error: Package requirements (libxml-2.0 >= 2.9) were not met:
+
+No package 'libxml-2.0' found
+
+Consider adjusting the PKG_CONFIG_PATH environment variable if you
+installed software in a non-standard prefix.
+=== automake-check
+make  check-TESTS
+make[1]: Entering directory '/home/dev/shop/test'
+PASS: test_add
+@@FAIL: test_sums
+PASS: test_empty
+============================================================================
+Testsuite summary for shop 1.2
+============================================================================
+# TOTAL: 3
+# PASS:  2
+# SKIP:  0
+# XFAIL: 0
+# FAIL:  1
+# XPASS: 0
+# ERROR: 0
+============================================================================
+See test/test-suite.log
+============================================================================
+make[1]: *** [Makefile:612: test-suite.log] Error 1
+make: *** [Makefile:720: check-TESTS] Error 2
+=== ava
+
+  ✔ adds a product
+  ✘ [fail]: sums up the prices
+  ─
+
+  sums up the prices
+
+  test/cart.js:9
+
+   8:   const cart = new Cart();
+   9:   t.is(cart.total, 20);
+  10: });
+
+@@  Difference (- actual, + expected):
+
+  - 0
+  + 20
+
+  › file://test/cart.js:9:5
+
+  ─
+
+  1 test failed
+=== jasmine
+Randomized with seed 44261
+Started
+..F..
+
+Failures:
+1) Cart sums up the prices
+  Message:
+@@    Expected 0 to be 20.
+  Stack:
+        at <Jasmine>
+        at UserContext.<anonymous> (/home/dev/shop/spec/cart.spec.js:9:24)
+        at <Jasmine>
+
+5 specs, 1 failure
+Finished in 0.012 seconds
+=== webdriverio
+[chrome 131.0.0.0 linux #0-0] Running: chrome (v131.0.0.0) on linux
+[chrome 131.0.0.0 linux #0-0] » /test/cart.e2e.js
+[chrome 131.0.0.0 linux #0-0] Cart
+[chrome 131.0.0.0 linux #0-0]    ✓ opens
+[chrome 131.0.0.0 linux #0-0]    ✖ adds a product
+[chrome 131.0.0.0 linux #0-0]
+[chrome 131.0.0.0 linux #0-0] 1 passing (4.1s)
+[chrome 131.0.0.0 linux #0-0] 1 failing
+[chrome 131.0.0.0 linux #0-0]
+[chrome 131.0.0.0 linux #0-0] 1) Cart adds a product
+@@[chrome 131.0.0.0 linux #0-0] element ("button.add") still not displayed after 5000ms
+[chrome 131.0.0.0 linux #0-0]     at async Context.<anonymous> (/home/dev/shop/test/cart.e2e.js:12:5)
+
+Spec Files:	 0 passed, 1 failed, 1 total (100% completed) in 00:00:07
+=== puppet
+Notice: Compiled catalog for web1 in environment production in 0.41 seconds
+Notice: /Stage[main]/Shop/File[/etc/shop.conf]/content: content changed '{sha256}ab' to '{sha256}cd'
+@@Error: /Stage[main]/Shop/Package[shop]/ensure: change from 'purged' to 'present' failed: Could not find package shop
+Notice: /Stage[main]/Shop/Service[shop]: Dependency Package[shop] has failures: true
+Warning: /Stage[main]/Shop/Service[shop]: Skipping because of failed dependencies
+Notice: Applied catalog in 2.31 seconds
+=== chef
+Converging 3 resources
+Recipe: shop::default
+  * apt_package[nginx] action install (up to date)
+  * template[/etc/shop.conf] action create
+
+    ================================================================================
+    Error executing action `create` on resource 'template[/etc/shop.conf]'
+    ================================================================================
+
+@@    Chef::Mixin::Template::TemplateError
+@@    ------------------------------------
+@@    undefined method `[]' for nil
+
+    Resource Declaration:
+    ---------------------
+    # In /var/chef/cache/cookbooks/shop/recipes/default.rb
+
+      3: template '/etc/shop.conf' do
+
+Running handlers:
+[2026-12-30T10:00:04+00:00] ERROR: Running exception handlers
+Running handlers complete
+[2026-12-30T10:00:04+00:00] ERROR: Exception handlers complete
+Infra Phase failed. 0 resources updated in 02 seconds
+[2026-12-30T10:00:04+00:00] FATAL: Chef::Exceptions::ChildConvergeError: Chef run process exited unsuccessfully (exit code 1)
+=== trivy
+2026-12-30T10:00:00Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-30T10:00:03Z	INFO	Number of language-specific files	num=1
+
+package-lock.json (npm)
+=======================
+Total: 1 (CRITICAL: 1)
+
+┌─────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────┐
+│ Library │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │          Title           │
+├─────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────┤
+@@│ lodash  │ CVE-2019-10744 │ CRITICAL │ fixed  │ 4.17.4            │ 4.17.12       │ prototype pollution      │
+└─────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────┘
+##[error]Process completed with exit code 1.
+=== gitleaks
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+@@Finding:     STRIPE_KEY=REDACTED
+Secret:      REDACTED
+RuleID:      stripe-access-token
+Entropy:     4.1
+File:        src/config.js
+Line:        4
+Commit:      1f2e3d4c
+
+10:00AM INF 12 commits scanned.
+10:00AM INF scan completed in 212ms
+10:00AM WRN leaks found: 1
+=== commitlint
+⧗   input: Fixed the cart
+@@✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+
+✖   found 2 problems, 0 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+=== lychee
+  [200] https://example.com/
+@@  [404] https://example.com/instal | Rejected status code (this depends on your "accept" configuration): Not Found
+🔍 12 Total (in 1s) ✅ 11 OK 🚫 1 Error
+Issues found in 1 input. Find details below.
+
+[docs/start.md]:
+@@   [404] https://example.com/instal | Rejected status code (this depends on your "accept" configuration): Not Found
+=== markdownlint
+markdownlint-cli2 v0.17.0 (markdownlint v0.37.0)
+Finding: **/*.md
+Linting: 12 file(s)
+Summary: 1 error(s)
+@@docs/start.md:12:3 MD009/no-trailing-spaces Trailing spaces [Expected: 0 or 2; Actual: 1]
+=== typos
+@@error: `recieve` should be `receive`
+  ╭▸ ./src/cart.rs:12:9
+  │
+12 │     // recieve the products
+  ╰╴       ━━━━━━━
+=== cspell
+1/12 ./README.md 91.12ms
+2/12 ./docs/start.md 12.31ms X
+@@./docs/start.md:14:9 - Unknown word (kubectx)
+3/12 ./docs/use.md 8.11ms
+CSpell: Files checked: 12, Issues found: 1 in 1 file.
+=== biome
+@@src/cart.ts:12:7 lint/suspicious/noDoubleEquals ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+@@  × Using == may be unsafe if you are relying on type coercion.
+
+    10 │ export function same(a, b) {
+  > 12 │   return a == b;
+       │            ^^
+
+Checked 14 files in 12ms. No fixes applied.
+Found 1 error.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+=== protoc
+@@shop/v1/cart.proto:12:3: "Product" is not defined.
+shop/v1/order.proto:4:1: Import "shop/v1/cart.proto" was not found or had errors.
+=== sqlfluff
+== [models/orders.sql] FAIL
+@@L:   4 | P:   5 | LT01 | Expected only single space before 'as' keyword. Found '  '.
+                       | [layout.spacing]
+All Finished 📜 🎉!
+=== nextest
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.10s
+────────────
+ Nextest run ID 3a1b with nextest profile: default
+    Starting 3 tests across 1 binary
+        PASS [   0.004s] shop cart::tests::adds
+        FAIL [   0.005s] shop cart::tests::sums
+  stdout ───
+
+    running 1 test
+    test cart::tests::sums ... FAILED
+
+    failures:
+
+    failures:
+        cart::tests::sums
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'cart::tests::sums' panicked at src/cart.rs:31:9:
+@@    assertion `left == right` failed: the sum is wrong
+      left: 0
+     right: 20
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [   0.006s] 3 tests run: 2 passed, 1 failed, 0 skipped
+        FAIL [   0.005s] shop cart::tests::sums
+error: test run failed
+=== swiftlint
+Linting Swift files in current working directory
+Linting 'Cart.swift' (1/3)
+Linting 'ErrorView.swift' (2/3)
+@@/Users/dev/shop/Sources/Cart.swift:12:9: error: Force Cast Violation: Force casts should be avoided (force_cast)
+Done linting! Found 1 violation, 1 serious in 3 files.
+=== ktlint
+10:00:01.120 [main] INFO com.pinterest.ktlint.cli.internal.KtlintCommandLine -- Enable default patterns
+@@/home/dev/shop/src/main/kotlin/Cart.kt:12:1: Unexpected indentation (6) (should be 4) (standard:indent)
+
+Summary error count (descending) by rule:
+  standard:indent: 1
+=== gofmt-diff
+Run test -z "$(gofmt -l .)" || (gofmt -d . && exit 1)
+@@diff internal/cart/cart.go.orig internal/cart/cart.go
+--- internal/cart/cart.go.orig
++++ internal/cart/cart.go
+@@ -1,5 +1,5 @@
+ package cart
+ 
+-func Total( a int) int {
++func Total(a int) int {
+ 	return a
+ }
+##[error]Process completed with exit code 1.
+=== generated-not-committed
+go generate ./...
+wrote internal/api/errors.go
+git diff --exit-code
+@@diff --git a/internal/api/errors.go b/internal/api/errors.go
+index 1f2e3d4..5a6b7c8 100644
+--- a/internal/api/errors.go
++++ b/internal/api/errors.go
+@@ -4,3 +4,4 @@ package api
+ const (
+ 	NotFound = "not found"
++	Forbidden = "forbidden"
+ )
+@@Generated files are not up to date. Run "go generate ./..." and commit the result.
+##[error]Process completed with exit code 1.
+=== size-limit
+
+@@  Package size limit has exceeded by 1.2 kB
+  Size limit: 10 kB
+  Size:       11.2 kB with all dependencies, minified and brotlied
+
+  Try to reduce size or increase limit in "size-limit" section of package.json
+=== fastlane
+[10:00:01]: ------------------------------
+[10:00:01]: --- Step: default_platform ---
+[10:00:01]: ------------------------------
+[10:00:02]: Driving the lane 'ios beta' 🚀
+[10:00:03]: $ xcodebuild -scheme Shop archive
+[10:00:41]: ▸ Compiling Cart.swift
+@@[10:00:44]: ▸ ❌  /Users/dev/shop/Sources/Cart.swift:12:9: cannot find 'totl' in scope
+[10:00:45]: ▸ ** ARCHIVE FAILED **
+[10:00:45]: Exit status: 65
+
++------+------------------+-------------+
+|           fastlane summary            |
++------+------------------+-------------+
+| Step | Action           | Time (in s) |
++------+------------------+-------------+
+| 💥   | build_app        | 42          |
++------+------------------+-------------+
+
+[10:00:45]: fastlane finished with errors
+[!] Error building the application - see the log above
+=== cocoapods
+Analyzing dependencies
+Adding spec repo `trunk` with CDN `https://cdn.cocoapods.org/`
+@@[!] CocoaPods could not find compatible versions for pod "Firebase/Core":
+  In Podfile:
+    Firebase/Core (~> 99.0)
+
+None of your spec sources contain a spec satisfying the dependency: `Firebase/Core (~> 99.0)`.
+=== gradle-wrapper
+Downloading https://services.gradle.org/distributions/gradle-8.99-bin.zip
+
+@@Exception in thread "main" java.io.FileNotFoundException: https://github.com/gradle/gradle-distributions/releases/download/v8.99/gradle-8.99-bin.zip
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getInputStream0(HttpURLConnection.java:2010)
+	at org.gradle.wrapper.Install.forceFetch(SourceFile:2)
+	at org.gradle.wrapper.GradleWrapperMain.main(SourceFile:67)
+=== docker-limit
+Step 1/4 : FROM node:22
+Trying to pull repository docker.io/library/node ...
+@@toomanyrequests: You have reached your unauthenticated pull rate limit. https://www.docker.com/increase-rate-limit
+##[error]Process completed with exit code 1.
+=== segfault-tests
+Running tests...
+test_add ... ok
+test_sums ... ok
+@@./run-tests.sh: line 9:  4812 Segmentation fault      (core dumped) ./build/tests --all
+##[error]Process completed with exit code 139.
+=== gh-canceled
+##[group]Run npm test
+npm test
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+
+> shop@1.0.0 test
+> vitest run
+
+ RUN  v2.1.8 /home/runner/work/shop/shop
+
+ ✓ src/cart.test.ts (3 tests) 12ms
+@@##[error]The operation was canceled.
+Post job cleanup.
+Cleaning up orphan processes
+Terminate orphan process: pid (2100) (node)
+=== bazel-test
+INFO: Analyzed 12 targets (0 packages loaded, 0 targets configured).
+FAIL: //cart:cart_test (see /home/dev/.cache/bazel/_bazel_dev/3a1b/execroot/_main/bazel-out/k8-fastbuild/testlogs/cart/cart_test/test.log)
+INFO: From Testing //cart:cart_test:
+==================== Test output for //cart:cart_test:
+exec ${PAGER:-/usr/bin/less} "$0" || exit 1
+Executing tests from //cart:cart_test
+-----------------------------------------------------------------------------
+Running main() from gmock_main.cc
+[==========] Running 2 tests from 1 test suite.
+[ RUN      ] Cart.Adds
+[       OK ] Cart.Adds (0 ms)
+[ RUN      ] Cart.Sums
+@@cart/cart_test.cc:14: Failure
+@@Expected equality of these values:
+  total(c)
+    Which is: 0
+  20
+[  FAILED  ] Cart.Sums (0 ms)
+[==========] 2 tests from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Cart.Sums
+
+ 1 FAILED TEST
+================================================================================
+INFO: Found 11 targets and 1 test target...
+INFO: Build completed, 1 test FAILED, 14 total actions
+//cart:cart_test                                                         FAILED in 0.3s
+  /home/dev/.cache/bazel/_bazel_dev/3a1b/execroot/_main/bazel-out/k8-fastbuild/testlogs/cart/cart_test/test.log
+
+Executed 1 out of 1 test: 1 fails locally.
+=== pip-compile-c
+Collecting psycopg2==2.9.10
+  Using cached psycopg2-2.9.10.tar.gz (385 kB)
+  Preparing metadata (setup.py): started
+  Preparing metadata (setup.py): finished with status 'error'
+  error: subprocess-exited-with-error
+
+  × python setup.py egg_info did not run successfully.
+  │ exit code: 1
+  ╰─> [23 lines of output]
+      running egg_info
+      writing psycopg2.egg-info/PKG-INFO
+
+@@      Error: pg_config executable not found.
+
+      pg_config is required to build psycopg2 from source.
+      [end of output]
+
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+error: metadata-generation-failed
+=== nox
+nox > Running session tests-3.12
+nox > Creating virtual environment (virtualenv) using python3.12 in .nox/tests-3-12
+nox > python -m pip install -e .
+nox > pytest
+============================= test session starts ==============================
+collected 2 items
+
+tests/test_cart.py .F                                                    [100%]
+
+=================================== FAILURES ===================================
+__________________________________ test_total __________________________________
+
+    def test_total():
+>       assert total([1, 2]) == 4
+@@E       assert 3 == 4
+E        +  where 3 = total([1, 2])
+
+tests/test_cart.py:8: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cart.py::test_total - assert 3 == 4
+========================= 1 failed, 1 passed in 0.03s ==========================
+nox > Command pytest failed with exit code 1
+nox > Session tests-3.12 failed.
+=== unity
+[Licensing::Module] Successfully connected to LicensingClient
+Refreshing native plugins compatible for Editor in 12.31 ms, found 3 plugins.
+-----CompilerOutput:-stdout--exitcode: 1--compilationhadfailure: True--outfile: Temp/Assembly-CSharp.dll
+@@Assets/Scripts/Cart.cs(12,9): error CS0103: The name 'totl' does not exist in the current context
+-----EndCompilerOutput---------------
+Scripts have compiler errors.
+Aborting batchmode due to failure:
+Scripts have compiler errors.
+Exiting batchmode successfully now!
+=== clean-tox
+py311: OK (12.21=setup[8.10]+cmd[4.11] seconds)
+py312: OK (11.02=setup[7.90]+cmd[3.12] seconds)
+lint: SKIP (0.01 seconds)
+  congratulations :) (23.40 seconds)
+=== clean-autotools
+checking for gcc... gcc
+checking for error.h... yes
+checking for strerror... no
+checking whether fail is declared... no
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: executing depfiles commands
+=== clean-gh-noise
+##[group]Run ./scripts/deploy.sh
+./scripts/deploy.sh
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+curl: (7) Failed to connect to 10.0.0.4 port 8080: Connection refused
+waiting for the server ...
+curl: (7) Failed to connect to 10.0.0.4 port 8080: Connection refused
+waiting for the server ...
+server is up
+deployed
+##[group]Run npm run smoke
+npm run smoke
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+12 pages checked, 0 broken
+Post job cleanup.
+=== django-runtests
+Testing against Django installed in '/home/runner/work/django/django/django' with up to 4 processes
+Found 17842 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (12 silenced).
+....................s............................x..............E.......
+.................................................F......
+======================================================================
+@@ERROR: test_empty_filter_count (aggregation.tests.AggregateAnnotationPruningTests.test_empty_filter_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/django/django/tests/aggregation/tests.py", line 2303, in test_empty_filter_count
+    self.assertEqual(Author.objects.filter(id__in=[]).count(), 0)
+  File "/home/runner/work/django/django/django/db/models/query.py", line 603, in count
+    return self.query.get_count(using=self.db)
+@@django.core.exceptions.EmptyResultSet
+
+======================================================================
+FAIL: test_total (cart.tests.CartTests.test_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/django/django/tests/cart/tests.py", line 12, in test_total
+    self.assertEqual(total([]), 1)
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 17842 tests in 412.331s
+
+FAILED (failures=1, errors=1, skipped=1204, expected failures=5)
+Used seed 1893461220 (generated)
+Destroying test database for alias 'default'...
+##[error]Process completed with exit code 1.
+=== pytest-xdist
+============================= test session starts ==============================
+platform linux -- Python 3.12.8, pytest-8.3.4, pluggy-1.5.0
+rootdir: /home/runner/work/shop/shop
+configfile: pyproject.toml
+plugins: xdist-3.6.1, cov-6.0.0
+created: 4/4 workers
+4 workers [312 items]
+
+........................................................................ [ 23%]
+............................F........................................... [ 46%]
+........................................................................ [ 69%]
+................................................................         [100%]
+=================================== FAILURES ===================================
+@@____________________ test_exports_the_errors[error-as-json] _____________________
+[gw2] linux -- Python 3.12.8 /opt/hostedtoolcache/Python/3.12.8/x64/bin/python
+
+kind = 'error-as-json'
+
+    @pytest.mark.parametrize("kind", ["plain", "error-as-json"])
+    def test_exports_the_errors(kind):
+>       assert export(kind) == {"errors": []}
+@@E       AssertionError: assert {'errors': None} == {'errors': []}
+E         
+E         Differing items:
+E         {'errors': None} != {'errors': []}
+
+tests/test_export.py:21: AssertionError
+----------------------------- Captured stderr call -----------------------------
+ERROR    shop.export:export.py:12 failed to write the cache
+============================= slowest 3 durations ==============================
+2.11s call     tests/test_db.py::test_big
+=========================== short test summary info ============================
+FAILED tests/test_export.py::test_exports_the_errors[error-as-json] - AssertionError: assert {'errors': None} == {'errors': []}
+================== 1 failed, 311 passed in 31.20s ==================
+##[error]Process completed with exit code 1.
+=== ginkgo
+Running Suite: Operator e2e - /home/runner/work/op/op/test/e2e
+==============================================================
+Random Seed: 1798647332
+
+Will run 41 of 52 specs
+SSSS••••••••••
+------------------------------
+@@• [FAILED] [12.034 seconds]
+Shop controller when a Shop is created [It] makes a Deployment
+/home/runner/work/op/op/test/e2e/shop_test.go:88
+
+  Timeline >>
+  STEP: creating the Shop @ 12/30/26 10:12:01.221
+  STEP: waiting for the Deployment @ 12/30/26 10:12:01.301
+  << Timeline
+
+@@  [FAILED] Timed out after 10.001s.
+@@  Expected success, but got an error:
+      <*errors.StatusError | 0xc000412320>:
+      deployments.apps "shop" not found
+  In [It] at: /home/runner/work/op/op/test/e2e/shop_test.go:101 @ 12/30/26 10:12:11.4
+------------------------------
+•••••••••••••••
+
+Summarizing 1 Failure:
+  [FAIL] Shop controller when a Shop is created [It] makes a Deployment
+  /home/runner/work/op/op/test/e2e/shop_test.go:101
+
+Ran 41 of 52 Specs in 212.012 seconds
+FAIL! -- 40 Passed | 1 Failed | 0 Pending | 11 Skipped
+--- FAIL: TestE2E (212.01s)
+FAIL
+
+Ginkgo ran 1 suite in 3m41.2s
+
+Test Suite Failed
+make: *** [Makefile:88: e2e] Error 1
+=== llvm-lit
+-- Testing: 48211 tests, 32 workers --
+PASS: LLVM :: Analysis/BasicAA/errors.ll (1 of 48211)
+PASS: LLVM :: Analysis/BasicAA/fail-noalias.ll (2 of 48211)
+UNSUPPORTED: LLVM :: CodeGen/AMDGPU/x.ll (3 of 48211)
+@@FAIL: LLVM :: CodeGen/X86/add-sat.ll (4 of 48211)
+******************** TEST 'LLVM :: CodeGen/X86/add-sat.ll' FAILED ********************
+Exit Code: 1
+
+Command Output (stderr):
+--
+RUN: at line 2: /build/bin/llc < /src/llvm/test/CodeGen/X86/add-sat.ll -mtriple=x86_64 | /build/bin/FileCheck /src/llvm/test/CodeGen/X86/add-sat.ll
++ /build/bin/llc -mtriple=x86_64
++ /build/bin/FileCheck /src/llvm/test/CodeGen/X86/add-sat.ll
+@@/src/llvm/test/CodeGen/X86/add-sat.ll:12:15: error: CHECK-NEXT: expected string not found in input
+; CHECK-NEXT: paddsw %xmm1, %xmm0
+              ^
+<stdin>:9:7: note: scanning from here
+func: # @func
+      ^
+
+--
+
+********************
+PASS: LLVM :: CodeGen/X86/zext.ll (5 of 48211)
+Testing Time: 212.34s
+
+Total Discovered Tests: 48211
+  Passed: 48208 (99.99%)
+  Failed:     1 (0.00%)
+FAILED: test/CMakeFiles/check-llvm 
+ninja: build stopped: subcommand failed.
+=== jest-suite-fails-to-run
+yarn run v1.22.22
+$ jest --ci
+PASS packages/money/index.test.ts
+FAIL packages/cart/index.test.ts
+  ● Test suite failed to run
+
+@@    Cannot find module '@shop/errors' from 'packages/cart/index.ts'
+
+    Require stack:
+      packages/cart/index.ts
+      packages/cart/index.test.ts
+
+      > 1 | import { ShopError } from "@shop/errors";
+          | ^
+
+      at Resolver._throwModNotFoundError (node_modules/jest-resolve/build/index.js:863:11)
+      at Object.<anonymous> (packages/cart/index.ts:1:1)
+
+PASS packages/errors/index.test.ts
+
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       18 passed, 18 total
+Snapshots:   0 total
+Time:        4.211 s
+Ran all test suites.
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+=== ember-qunit
+> ember test
+Environment: test
+cleaning up...
+Built project successfully. (build time: 11231ms)
+ok 1 Chrome 131.0 - [2 ms] - ember-qunit: Ember.onerror validation: Ember.onerror is functioning properly
+ok 2 Chrome 131.0 - [120 ms] - Integration | Component | cart: it shows an error
+@@not ok 3 Chrome 131.0 - [98 ms] - Integration | Component | cart: it shows the total
+    ---
+        actual: >
+            0
+        expected: >
+            20
+        stack: >
+                at Object.<anonymous> (http://localhost:7357/assets/tests.js:120:14)
+        message: >
+@@            the total is shown
+        negative: >
+            false
+    ...
+ok 4 Chrome 131.0 - [12 ms] - Unit | money: it adds
+
+1..4
+# tests 4
+# pass  3
+# skip  0
+# todo  0
+# fail  1
+Testem finished with non-zero exit code. Tests failed.
+=== phpcs
+> phpcs --standard=PSR12 src
+......E........ 15 / 15 (100%)
+
+FILE: /home/runner/work/shop/shop/src/Cart.php
+----------------------------------------------------------------------
+FOUND 2 ERRORS AFFECTING 2 LINES
+----------------------------------------------------------------------
+@@ 12 | ERROR | [x] Expected 1 space after IF keyword; 0 found
+ 14 | ERROR | [x] Whitespace found at end of line
+----------------------------------------------------------------------
+PHPCBF CAN FIX THE 2 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+----------------------------------------------------------------------
+
+Time: 312ms; Memory: 14MB
+
+Script phpcs --standard=PSR12 src handling the lint event returned with error code 2
+=== psalm
+Target PHP version: 8.4 (inferred from composer.json).
+Scanning files...
+Analyzing files...
+
+░░░░░░░░░░░░░░░E░░░░░░░░░░░░░░
+
+@@ERROR: InvalidReturnStatement - src/Cart.php:12:16 - The inferred type 'string' does not match the declared return type 'int' for App\Cart::total (see https://psalm.dev/128)
+        return "0";
+
+
+------------------------------
+1 errors found
+------------------------------
+7 other issues found.
+You can display them with --show-info=true
+------------------------------
+Checks took 3.12 seconds and used 312.112MB of memory
+=== cargo-deny
+    Updating crates.io index
+@@error[vulnerability]: Uncontrolled recursion in parser
+   ┌─ /home/runner/work/shop/shop/Cargo.lock:88:1
+   │
+88 │ idna 0.4.0 registry+https://github.com/rust-lang/crates.io-index
+   │ ---------------------------------------------------------------- security vulnerability detected
+   │
+   ├ ID: RUSTSEC-2024-0421
+   ├ Advisory: https://rustsec.org/advisories/RUSTSEC-2024-0421
+   ├ Solution: Upgrade to >=1.0.0 (try `cargo update -p idna`)
+   ├ idna v0.4.0
+     └── url v2.4.1
+
+warning[duplicate]: found 2 duplicate entries for crate 'syn'
+advisories FAILED, bans ok, licenses ok, sources ok
+##[error]Process completed with exit code 1.
+=== cargo-miri
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.21s
+     Running unittests src/lib.rs (target/miri/x86_64-unknown-linux-gnu/debug/deps/ring-0a1b2c3d4e5f6071)
+
+running 3 tests
+test tests::error_is_copied ... ok
+@@test tests::reads_past_the_end ... error: Undefined Behavior: memory access failed: attempting to access 4 bytes, but got alloc1234+0x10 which is at or beyond the end of the allocation of size 16 bytes
+  --> src/lib.rs:12:18
+   |
+12 |         unsafe { *self.ptr.add(self.len) }
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^ Undefined Behavior occurred here
+   |
+   = help: this indicates a bug in the program: it performed an invalid operation, and caused Undefined Behavior
+   = note: BACKTRACE on thread `tests::reads_pa`:
+
+note: some details are omitted, run with `MIRIFLAGS=-Zmiri-backtrace=full` for a verbose backtrace
+
+error: aborting due to 1 previous error
+
+error: test failed, to rerun pass `--lib`
+=== nix-build
+building '/nix/store/3xk1-shop-1.2.0.drv'...
+these 3 derivations will be built:
+  /nix/store/0a1b-shop-deps.drv
+@@error: builder for '/nix/store/3xk1-shop-1.2.0.drv' failed with exit code 2;
+       last 6 log lines:
+       > unpacking source archive /nix/store/7ab2-source
+       > building
+@@       > src/cart.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.
+       > npm error Lifecycle script `build` failed with error:
+       For full logs, run 'nix log /nix/store/3xk1-shop-1.2.0.drv'.
+error: 1 dependencies of derivation '/nix/store/9zz1-image.drv' failed to build
+=== rpmbuild
+Executing(%prep): /bin/sh -e /var/tmp/rpm-tmp.kO1
++ umask 022
++ cd /root/rpmbuild/BUILD
++ RPM_EC=0
+Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.fT2
++ umask 022
++ cd shop-1.2.0
++ gcc -O2 -o shop main.c
+@@main.c:3:10: fatal error: libpq-fe.h: No such file or directory
+    3 | #include <libpq-fe.h>
+      |          ^~~~~~~~~~~~
+compilation terminated.
+error: Bad exit status from /var/tmp/rpm-tmp.fT2 (%build)
+
+RPM build errors:
+    Bad exit status from /var/tmp/rpm-tmp.fT2 (%build)
+=== lintian
+dpkg-buildpackage: info: binary-only upload (no source included)
+Now running lintian shop_1.2.0-1_amd64.changes ...
+@@E: shop: no-copyright-file
+E: shop: missing-dependency-on-libc needed by usr/bin/shop
+W: shop: no-manual-page [usr/bin/shop]
+Finished running lintian.
+debuild: fatal error at line 1062:
+lintian failed
+=== kubeconform
+charts/shop/templates/service.yaml - Service shop is valid
+@@charts/shop/templates/deploy.yaml - Deployment shop is invalid: problem validating schema. Check JSON formatting: jsonschema: '/spec/replicas' does not validate with https://kubernetesjsonschema.dev/deployment-apps-v1.json#/properties/replicas/type: expected integer or null, but got string
+Summary: 2 resources found in 2 files - Valid: 1, Invalid: 1, Errors: 0, Skipped: 0
+##[error]Process completed with exit code 1.
+=== conftest
+@@FAIL - k8s/deploy.yaml - main - Containers must not run as root
+WARN - k8s/deploy.yaml - main - No limits are set
+
+12 tests, 10 passed, 1 warning, 1 failure, 0 exceptions
+##[error]Process completed with exit code 1.
+=== checkov
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+
+terraform scan results:
+
+Passed checks: 14, Failed checks: 1, Skipped checks: 0
+
+Check: CKV_AWS_53: "Ensure S3 bucket has block public ACLS enabled"
+	PASSED for resource: aws_s3_bucket.logs
+	File: /logs.tf:1-8
+@@Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
+@@	FAILED for resource: aws_s3_bucket.images
+	File: /images.tf:1-12
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
+
+		1  | resource "aws_s3_bucket" "images" {
+		2  |   acl = "public-read"
+##[error]Process completed with exit code 1.
+=== parcel
+> shop@1.0.0 build
+> parcel build src/index.html
+
+Building...
+🚨 Build failed.
+
+@@@parcel/core: Failed to resolve './cart' from './src/index.js'
+
+  /home/runner/work/shop/shop/src/index.js:1:19
+  > 1 | import { total } from "./cart";
+  >   |                       ^^^^^^^^
+
+💡 Did you mean './card'?
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+=== rspack
+> rspack build
+
+@@ERROR in ./src/index.ts
+@@  × Module not found: Can't resolve './cart' in '/home/runner/work/shop/shop/src'
+    ╭─[3:1]
+  1 │ import React from "react";
+  3 │ import { total } from "./cart";
+    · ───────────────────────────────
+    ╰────
+
+Rspack compiled with 1 error in 312 ms
+ ELIFECYCLE  Command failed with exit code 1.
+=== leiningen
+lein test shop.cart-test
+
+lein test :only shop.cart-test/sums-the-prices
+
+@@FAIL in (sums-the-prices) (cart_test.clj:12)
+adds all prices
+@@expected: (= 20 (total cart))
+  actual: (not (= 20 0))
+
+lein test shop.error-test
+
+Ran 14 tests containing 31 assertions.
+1 failures, 0 errors.
+Tests failed.
+Subprocess failed (exit code: 1)
+=== shutdown-signal
+##[group]Run make bench
+make bench
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+running bench 1 of 40
+running bench 2 of 40: error path
+running bench 3 of 40
+@@##[error]The runner has received a shutdown signal. This can happen when the runner service is stopped, or a manually started runner is canceled.
+##[error]The operation was canceled.
+Post job cleanup.
+=== compose-wait
+ Network shop_default  Creating
+ Network shop_default  Created
+ Container shop-db-1  Creating
+ Container shop-db-1  Created
+ Container shop-web-1  Creating
+ Container shop-web-1  Created
+ Container shop-db-1  Starting
+ Container shop-db-1  Started
+ Container shop-db-1  Waiting
+@@ Container shop-db-1  Error
+@@dependency failed to start: container shop-db-1 is unhealthy
+##[error]Process completed with exit code 1.
+=== pytest-internalerror
+============================= test session starts ==============================
+platform linux -- Python 3.12.8, pytest-8.3.4, pluggy-1.5.0
+rootdir: /home/runner/work/shop/shop
+INTERNALERROR> Traceback (most recent call last):
+INTERNALERROR>   File "/opt/venv/lib/python3.12/site-packages/_pytest/main.py", line 283, in wrap_session
+INTERNALERROR>     session.exitstatus = doit(config, session) or 0
+INTERNALERROR>   File "/home/runner/work/shop/shop/conftest.py", line 12, in pytest_collection_modifyitems
+INTERNALERROR>     order = json.load(open("order.json"))
+@@INTERNALERROR> FileNotFoundError: [Errno 2] No such file or directory: 'order.json'
+
+============================ no tests ran in 0.02s =============================
+##[error]Process completed with exit code 3.
+=== changesets
+🦋  info NO packages to be bumped at patch
+@@🦋  error Some packages have been changed but no changesets were found. Run `changeset add` to resolve this error.
+🦋  error If this change doesn't need a release, run `changeset add --empty`.
+##[error]Process completed with exit code 1.
+=== codespell
+##[group]Run codespell
+codespell
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+@@./docs/start.md:12: recieve ==> receive
+./src/cart.py:8: seperate ==> separate
+##[error]Process completed with exit code 65.
+=== vale
+ docs/start.md
+@@ 12:5   error    Did you really mean 'totl'?         Vale.Spelling
+ 14:1   warning  Use 'use' instead of 'utilize'.      Docs.Words
+
+✖ 1 error, 1 warning and 0 suggestions in 1 file.
+=== android-instrumented
+> Task :app:connectedDebugAndroidTest
+Starting 12 tests on test(AVD) - 14
+
+@@com.shop.CartScreenTest > showsTheTotal[test(AVD) - 14] FAILED
+@@	androidx.test.espresso.NoMatchingViewException: No views in hierarchy found matching: view.getId() is <2131230812/com.shop:id/total>
+	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+	at com.shop.CartScreenTest.showsTheTotal(CartScreenTest.kt:31)
+Tests on test(AVD) - 14 failed: There was 1 failure(s).
+
+> Task :app:connectedDebugAndroidTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:connectedDebugAndroidTest'.
+> There were failing tests. See the report at: file:///home/runner/work/shop/shop/app/build/reports/androidTests/connected/debug/index.html
+
+BUILD FAILED in 3m 12s
+=== flutter-test
+00:00 +0: loading /home/runner/work/shop/shop/test/cart_test.dart
+00:02 +0: adds a product
+00:02 +1: shows an error for an empty cart
+00:03 +2: sums the prices
+@@00:03 +2 -1: sums the prices [E]
+@@  Expected: <20>
+    Actual: <0>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 480:18  expect
+  test/cart_test.dart 17:5                            main.<fn>
+  
+00:04 +3 -1: Some tests failed.
+##[error]Process completed with exit code 1.
+=== dotnet-format
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+@@/home/runner/work/shop/shop/src/Cart.cs(12,5): error WHITESPACE: Fix whitespace formatting. Delete 4 characters. [/home/runner/work/shop/shop/src/Shop.csproj]
+/home/runner/work/shop/shop/src/Cart.cs(14,1): error IMPORTS: Fix imports ordering. [/home/runner/work/shop/shop/src/Shop.csproj]
+##[error]Process completed with exit code 2.
+=== buildah
+STEP 1/6: FROM docker.io/library/node:24
+STEP 2/6: WORKDIR /app
+STEP 3/6: COPY package.json .
+STEP 4/6: RUN npm install
+npm error code ETARGET
+@@npm error notarget No matching version found for left-pad@^9.0.0.
+npm error notarget In most cases you or one of your dependencies are requesting
+npm error notarget a package version that doesn't exist.
+npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-30T10_00_00_000Z-debug-0.log
+Error: building at STEP "RUN npm install": while running runtime: exit status 1
+##[error]Process completed with exit code 1.
+=== isort
+Fetching cached pip packages
+Collected isort==5.13.2 error-helper==1.0
+@@ERROR: /home/runner/work/shop/shop/app/cart.py Imports are incorrectly sorted and/or formatted.
+ERROR: /home/runner/work/shop/shop/app/views.py Imports are incorrectly sorted and/or formatted.
+Skipped 2 files
+##[error]Process completed with exit code 1.
+=== lld
+[ 98%] Building CXX object src/CMakeFiles/shop.dir/errors.cpp.o
+[ 99%] Linking CXX executable shop
+@@ld.lld: error: undefined symbol: total(Cart const&)
+>>> referenced by main.cpp:12
+>>>               src/CMakeFiles/shop.dir/main.cpp.o:(main)
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+gmake[2]: *** [src/CMakeFiles/shop.dir/build.make:112: src/shop] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:98: src/CMakeFiles/shop.dir/all] Error 2
+gmake: *** [Makefile:146: all] Error 2
+=== semantic-pr-title
+##[group]Run amannn/action-semantic-pull-request@v5
+with:
+  githubBaseUrl: https://api.github.com
+env:
+  GITHUB_TOKEN: ***
+##[endgroup]
+@@##[error]No release type found in pull request title "Cart totals". Add a prefix to indicate what kind of release this pull request corresponds to. For reference, see https://www.conventionalcommits.org/
+
+Available types:
+ - feat: A new feature
+ - fix: A bug fix
+=== vitest-unhandled
+ RUN  v3.0.5 /home/runner/work/shop/shop
+
+ ✓ src/money.test.ts (12 tests) 21ms
+ ✓ src/errors.test.ts (4 tests) 8ms
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+@@TypeError: Cannot read properties of null (reading 'close')
+ ❯ Timeout._onTimeout src/db.ts:31:10
+     29|   setTimeout(() => {
+     31|     pool.close();
+ ❯ listOnTimeout node:internal/timers:614:17
+
+This error originated in "src/errors.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+     Errors  1 error
+   Duration  1.12s
+ ELIFECYCLE  Command failed with exit code 1.
+=== mix-credo
+Checking 41 source files ...
+
+  Warnings - please take a look
+┃
+@@┃ [W] ↗ There should be no calls to IO.inspect/1.
+┃       lib/shop/cart.ex:12:5 #(Shop.Cart.total)
+
+Please report incorrect results: https://github.com/rrrene/credo/issues
+
+Analysis took 0.8 seconds (0.02s to load, 0.7s running 55 checks on 41 files)
+212 mods/funs, found 1 warning.
+##[error]Process completed with exit code 16.
+=== swiftpm-resolve
+Fetching https://github.com/apple/swift-nio.git
+Fetched https://github.com/apple/swift-nio.git from cache (3.21s)
+Computing version for https://github.com/apple/swift-nio.git
+@@error: Dependencies could not be resolved because root depends on 'swift-nio' 2.70.0..<3.0.0 and root depends on 'swift-nio' 1.0.0..<2.0.0.
+##[error]Process completed with exit code 1.
+=== buf-lint
+##[group]Run buf lint
+buf lint
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+@@proto/shop/v1/cart.proto:12:3:Field name "totalPrice" should be lower_snake_case, such as "total_price".
+proto/shop/v1/error.proto:3:1:Package name "shop" should be suffixed with a correctly formed version, such as "shop.v1".
+##[error]Process completed with exit code 100.
+=== clean-noisy-tests
+============================= test session starts ==============================
+collected 41 items
+
+tests/test_errors.py::test_error_is_logged PASSED                        [  2%]
+tests/test_errors.py::test_fatal PASSED                                  [  4%]
+-------------------------------- live log call ---------------------------------
+ERROR    shop:cart.py:12 failed to connect to the database
+CRITICAL shop:cart.py:14 giving up
+tests/test_cart.py::test_total PASSED                                    [  7%]
+======================== 41 passed, 2 warnings in 1.21s ========================
+=== clean-npm-ci-build
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it.
+added 812 packages, and audited 813 packages in 9s
+
+12 vulnerabilities (3 moderate, 9 high)
+
+To address all issues, run:
+  npm audit fix
+
+> shop@1.0.0 build
+> vite build
+
+vite v6.0.5 building for production...
+✓ 412 modules transformed.
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+dist/assets/ErrorPage-9f3k2.js   512.10 kB │ gzip: 160.02 kB
+✓ built in 3.21s
+=== powershell-step
+##[group]Run ./scripts/publish.ps1
+./scripts/publish.ps1
+shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+##[endgroup]
+Publishing version 1.2.0
+@@ParserError: D:\a\shop\shop\scripts\publish.ps1:12
+Line |
+  12 |      if ($env:TOKEN -eq "" {
+     |                           ~
+@@     | Missing closing ')' after expression in 'if' statement.
+##[error]Process completed with exit code 1.
+=== powershell-term
+##[group]Run nugget restore
+nugget restore
+shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+##[endgroup]
+@@nugget: D:\a\_temp\1f2e3d4c.ps1:2
+Line |
+   2 |  nugget restore
+     |  ~~~~~~
+@@     | The term 'nugget' is not recognized as a name of a cmdlet, function, script file, or executable program.
+     | Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+##[error]Process completed with exit code 1.
+=== cmd-path
+##[group]Run call build\vcvars.bat
+call build\vcvars.bat
+shell: C:\Windows\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+##[endgroup]
+Setting up the compiler
+@@The system cannot find the path specified.
+##[error]Process completed with exit code 1.
+=== api-extractor
+api-extractor 7.48.0  - https://api-extractor.com/
+
+Using configuration from ./api-extractor.json
+Analysis will use the bundled TypeScript version 5.4.2
+
+@@Warning: You have changed the API signature for this project. Please copy the file "temp/shop.api.md" to "etc/shop.api.md", or perform a local build (which does this automatically). See the Git repo documentation for more info.
+
+API Extractor completed with warnings
+npm error Lifecycle script `api:check` failed with error:
+npm error code 1
+npm error path /home/runner/work/shop/shop
+=== apt-404
+Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libpq5 amd64 16.6-0ubuntu0.24.04.1 [141 kB]
+@@Err:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libpq-dev amd64 16.6-0ubuntu0.24.04.1
+@@  404  Not Found [IP: 20.106.104.242 80]
+Fetched 141 kB in 1s (212 kB/s)
+@@E: Failed to fetch http://azure.archive.ubuntu.com/ubuntu/pool/main/p/postgresql-16/libpq-dev_16.6-0ubuntu0.24.04.1_amd64.deb  404  Not Found [IP: 20.106.104.242 80]
+E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+##[error]Process completed with exit code 100.
+=== artifact-missing
+##[group]Run actions/download-artifact@v4
+with:
+  name: dist
+env:
+  CI: true
+##[endgroup]
+Downloading single artifact
+@@##[error]Unable to download artifact(s): Artifact not found for name: dist
+        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.
+        For more information, visit the GitHub Artifacts FAQ: https://github.com/actions/toolkit/blob/main/packages/artifact/docs/faq.md
+=== docker-rate-limit
+##[group]Run docker compose pull
+docker compose pull
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+ redis Pulling 
+ postgres Pulling 
+@@ redis Error toomanyrequests: You have reached your unauthenticated pull rate limit. https://www.docker.com/increase-rate-limit
+ postgres Interrupted 
+@@Error response from daemon: toomanyrequests: You have reached your unauthenticated pull rate limit. https://www.docker.com/increase-rate-limit
+##[error]Process completed with exit code 18.
+=== nyc-threshold
+  31 passing (212ms)
+
+-------------|---------|----------|---------|---------|-------------------
+File         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------|---------|----------|---------|---------|-------------------
+All files    |   71.42 |    66.66 |      75 |   71.42 |                   
+ errors.js   |      50 |      100 |      50 |      50 | 12-19             
+-------------|---------|----------|---------|---------|-------------------
+@@ERROR: Coverage for lines (71.42%) does not meet global threshold (80%)
+ERROR: Coverage for functions (75%) does not meet global threshold (80%)
+npm error Lifecycle script `coverage` failed with error:
+npm error code 1
+=== nx-lint-many
+> nx run-many -t lint
+
+✔  nx run money:lint
+✔  nx run errors:lint
+✖  nx run cart:lint
+      
+      /home/runner/work/shop/shop/libs/cart/src/index.ts
+@@        12:5  error  A project tagged with "type:ui" can only depend on libs tagged with "type:util"  @nx/enforce-module-boundaries
+      
+      ✖ 1 problem (1 error, 0 warnings)
+
+———————————————————————————————————————————————
+ NX   Ran target lint for 3 projects (4s)
+✔  2/3 succeeded [0 read from cache]
+✖  1/3 targets failed, including the following:
+      - nx run cart:lint
+##[error]Process completed with exit code 1.
+=== rust-doctest
+   Doc-tests shop
+
+running 3 tests
+test src/error.rs - error::ShopError (line 12) ... ok
+@@test src/lib.rs - total (line 8) ... FAILED
+test src/lib.rs - Cart::add (line 31) ... ok
+
+failures:
+
+---- src/lib.rs - total (line 8) stdout ----
+@@error[E0432]: unresolved import `shop::totl`
+ --> src/lib.rs:9:5
+  |
+3 | use shop::totl;
+  |     ^^^^^^^^^^ no `totl` in the root
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0432`.
+Couldn't compile the test.
+
+failures:
+    src/lib.rs - total (line 8)
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+error: doctest failed, to rerun pass `--doc`
+##[error]Process completed with exit code 101.
+=== rustdoc-links
+ Documenting shop v0.1.0 (/home/runner/work/shop/shop)
+@@error: unresolved link to `Totl`
+  --> src/lib.rs:3:18
+   |
+3  | //! Look at the [`Totl`] type.
+   |                  ^^^^ no item named `Totl` in scope
+   |
+   = note: `-D rustdoc::broken-intra-doc-links` implied by `-D warnings`
+
+error: could not document `shop`
+##[error]Process completed with exit code 101.
+=== mocha-timeout
+  Orders
+    ✔ makes an order (41ms)
+    ✔ throws an error without a cart
+    1) sends the mail
+    ✔ cancels an order
+
+  3 passing (2s)
+  1 failing
+
+  1) Orders
+       sends the mail:
+@@     Error: Timeout of 2000ms exceeded. For async tests and hooks, ensure "done()" is called; if returning a Promise, ensure it resolves. (/home/runner/work/shop/shop/test/orders.test.js)
+      at listOnTimeout (node:internal/timers:608:17)
+      at process.processTimers (node:internal/timers:543:7)
+
+
+##[error]Process completed with exit code 1.
+=== sphinx-werror
+Running Sphinx v8.1.3
+loading pickled environment... done
+building [html]: targets for 12 source files that are out of date
+updating environment: 0 added, 3 changed, 0 removed
+reading sources... [100%] usage
+@@/home/runner/work/shop/shop/docs/usage.rst:12: ERROR: Unknown directive type "tabs".
+
+.. tabs::
+looking for now-outdated files... none found
+build finished with problems, 1 warning (with warnings treated as errors).
+make: *** [Makefile:20: html] Error 1
+=== oom-137
+##[group]Run npm run build
+npm run build
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+
+> shop@1.0.0 build
+> webpack --mode production
+
+@@Killed
+npm error path /home/runner/work/shop/shop
+npm error command failed
+npm error signal SIGKILL
+npm error command sh -c webpack --mode production
+##[error]Process completed with exit code 137.
+=== conda-build
+Collecting package metadata (repodata.json): ...working... done
+Solving environment: ...working... failed
+
+@@LibMambaUnsatisfiableError: Encountered problems while solving:
+@@  - nothing provides libboost >=1.99 needed by shop-1.2.0-h1234_0
+
+Could not solve for environment specs
+The following package could not be installed
+└─ shop is not installable because it requires
+   └─ libboost >=1.99 , which does not exist (perhaps a missing channel).
+##[error]Process completed with exit code 1.
+=== gradle-parallel
+> Task :core:compileJava
+> Task :web:compileJava
+> Task :core:test
+
+ErrorPageTest > shows the error page() PASSED
+
+> Task :web:checkstyleMain FAILED
+@@[ant:checkstyle] [ERROR] /home/runner/work/shop/shop/web/src/main/java/com/shop/Cart.java:12:5: '{' at column 5 should be on the previous line. [LeftCurly]
+
+> Task :core:test
+
+CartTest > sums() PASSED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':web:checkstyleMain'.
+> A failure occurred while executing org.gradle.api.plugins.quality.internal.CheckstyleAction
+   > Checkstyle rule violations were found. See the report at: file:///home/runner/work/shop/shop/web/build/reports/checkstyle/main.html
+
+BUILD FAILED in 1m 2s
+14 actionable tasks: 14 executed
+=== japicmp
+[INFO] --- japicmp:0.23.1:cmp (default) @ shop-api ---
+[INFO] Written file '/home/runner/work/shop/shop/api/target/japicmp/default.diff'.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  12.3 s
+[INFO] ------------------------------------------------------------------------
+@@[ERROR] Failed to execute goal com.github.siom79.japicmp:japicmp-maven-plugin:0.23.1:cmp (default) on project shop-api: There is at least one incompatibility: com.shop.Cart.total():METHOD_REMOVED -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+=== go-generics-build
+go: downloading golang.org/x/sync v0.10.0
+# github.com/acme/shop/internal/errors
+@@internal/errors/wrap.go:14:9: cannot use err (variable of type *ShopError) as error value in return statement: *ShopError does not implement error (missing method Error)
+internal/errors/wrap.go:21:2: missing return
+FAIL	github.com/acme/shop/internal/errors [build failed]
+ok  	github.com/acme/shop/cart	0.012s
+FAIL
+make: *** [Makefile:12: test] Error 1
+=== testify-suite
+=== RUN   TestStoreSuite
+=== RUN   TestStoreSuite/TestInsert
+=== RUN   TestStoreSuite/TestReturnsErrors
+time="2026-12-30T10:00:01Z" level=error msg="cannot open the store" path=/nope
+=== RUN   TestStoreSuite/TestUpdate
+@@    store_test.go:41: 
+        	Error Trace:	/home/runner/work/shop/shop/store/store_test.go:41
+@@        	Error:      	Received unexpected error:
+@@        	            	database is locked
+        	Test:       	TestStoreSuite/TestUpdate
+--- FAIL: TestStoreSuite (0.31s)
+    --- PASS: TestStoreSuite/TestInsert (0.10s)
+    --- PASS: TestStoreSuite/TestReturnsErrors (0.01s)
+    --- FAIL: TestStoreSuite/TestUpdate (0.20s)
+FAIL
+FAIL	github.com/acme/shop/store	0.330s
+FAIL
+=== playwright-ct-shard
+Running 212 tests using 4 workers, shard 2 of 4
+  ✓    1 [chromium] › errors.spec.ts:3:1 › shows an error page (1.2s)
+  ✘    2 [chromium] › cart.spec.ts:12:3 › adds a product (30.1s)
+  ✓    3 [chromium] › cart.spec.ts:21:3 › removes a product (0.9s)
+  ✘    4 [chromium] › cart.spec.ts:12:3 › adds a product (retry #1) (30.0s)
+
+
+@@  1) [chromium] › cart.spec.ts:12:3 › adds a product ───────────────────────────────────────────────
+
+@@    Test timeout of 30000ms exceeded.
+
+@@    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Add' })
+
+      14 |   await page.goto("/");
+    > 15 |   await page.getByRole("button", { name: "Add" }).click();
+         |                                                   ^
+
+        at /home/runner/work/shop/shop/e2e/cart.spec.ts:15:51
+
+  1 failed
+    [chromium] › cart.spec.ts:12:3 › adds a product ───────────────────────────────────────────────
+  211 passed (2.1m)
+##[error]Process completed with exit code 1.
+=== hatch-tests
+──────────────────────────── py3.13 ────────────────────────────
+Creating environment: hatch-test.py3.13
+Checking dependencies
+Syncing dependencies
+============================= test session starts ==============================
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+______________________ ERROR collecting tests/test_cart.py ______________________
+tests/test_cart.py:3: in <module>
+    from shop.cart import Cart
+src/shop/cart.py:8: in <module>
+    @dataclass(slot=True)
+@@E   TypeError: dataclass() got an unexpected keyword argument 'slot'
+=========================== short test summary info ============================
+ERROR tests/test_cart.py - TypeError: dataclass() got an unexpected keyword argument 'slot'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.21s ===============================
+##[error]Process completed with exit code 2.
+=== cmake-fetch
+-- The CXX compiler identification is GNU 13.3.0
+-- Looking for strerror_r - not found
+[1/9] Creating directories for 'googletest-populate'
+[2/9] Performing download step (git clone) for 'googletest-populate'
+Cloning into 'googletest-src'...
+@@fatal: unable to access 'https://github.com/google/googletest.git/': Could not resolve host: github.com
+Cloning into 'googletest-src'...
+fatal: unable to access 'https://github.com/google/googletest.git/': Could not resolve host: github.com
+FAILED: googletest-populate-prefix/src/googletest-populate-stamp/googletest-populate-download
+ninja: build stopped: subcommand failed.
+
+CMake Error at /usr/share/cmake-3.28/Modules/FetchContent.cmake:1679 (message):
+  Build step for googletest failed: 1
+Call Stack (most recent call first):
+  CMakeLists.txt:12 (FetchContent_MakeAvailable)
+
+-- Configuring incomplete, errors occurred!
+##[error]Process completed with exit code 1.
+=== gcc-werror
+[ 41%] Building C object src/CMakeFiles/shop.dir/error.c.o
+In file included from /home/runner/work/shop/shop/src/cart.c:3:
+/home/runner/work/shop/shop/src/cart.h:12:14: note: declared here
+/home/runner/work/shop/shop/src/cart.c: In function ‘total’:
+@@/home/runner/work/shop/shop/src/cart.c:31:9: error: ‘old_total’ is deprecated: use total_of [-Werror=deprecated-declarations]
+   31 |         return old_total(c);
+      |         ^~~~~~
+cc1: all warnings being treated as errors
+gmake[2]: *** [src/CMakeFiles/shop.dir/build.make:76: src/CMakeFiles/shop.dir/cart.c.o] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:98: src/CMakeFiles/shop.dir/all] Error 2
+gmake: *** [Makefile:146: all] Error 2
+=== kubectl-wait
+deployment.apps/shop created
+service/shop created
+@@error: timed out waiting for the condition on deployments/shop
+##[error]Process completed with exit code 1.
+=== helm-timeout
+Release "shop" does not exist. Installing it now.
+@@Error: context deadline exceeded
+##[error]Process completed with exit code 1.
+=== ruby-minitest-rails
+Running 41 tests in parallel using 4 processes
+Run options: --seed 31221
+
+# Running:
+
+.............F
+
+@@Failure:
+@@OrderTest#test_total [test/models/order_test.rb:12]:
+@@Expected: 20
+  Actual: 0
+
+
+bin/rails test test/models/order_test.rb:10
+
+...........................
+
+Finished in 1.212s, 33.8 runs/s, 71.0 assertions/s.
+41 runs, 86 assertions, 1 failures, 0 errors, 0 skips
+##[error]Process completed with exit code 1.
+=== phoenix-assets
+==> shop
+Compiling 41 files (.ex)
+@@     error: undefined function totl/1 (expected ShopWeb.CartLive to define such a function or for it to be imported)
+     │
+  12 │     assign(socket, total: totl(cart))
+     │                           ^^^^
+     │
+     └─ lib/shop_web/live/cart_live.ex:12:27: ShopWeb.CartLive.mount/3
+
+
+== Compilation error in file lib/shop_web/live/cart_live.ex ==
+** (CompileError) lib/shop_web/live/cart_live.ex: cannot compile module ShopWeb.CartLive (errors have been logged)
+##[error]Process completed with exit code 1.
+=== license-check
+##[group]Run ./scripts/check-license.sh
+./scripts/check-license.sh
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+Checking the license headers of 212 files
+@@The following files have no license header:
+  src/errors/index.ts
+  src/cart/total.ts
+##[error]Process completed with exit code 1.
+=== diff-snapshot
+##[group]Run make generate && git diff --exit-code
+make generate && git diff --exit-code
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+controller-gen object paths=./...
+@@diff --git a/api/v1/zz_generated.deepcopy.go b/api/v1/zz_generated.deepcopy.go
+index 1f2e3d4..5a6b7c8 100644
+--- a/api/v1/zz_generated.deepcopy.go
++++ b/api/v1/zz_generated.deepcopy.go
++// DeepCopyInto copies the error into out.
++func (in *Error) DeepCopyInto(out *Error) {
++	*out = *in
++}
+##[error]Process completed with exit code 1.
+=== coverage-xcode
+Test Suite 'All tests' started at 2026-12-30 10:00:01.123.
+Test Case '-[ShopTests.ErrorTests testThrows]' passed (0.012 seconds).
+Test Case '-[ShopTests.CartTests testTotal]' started.
+@@/Users/runner/work/shop/shop/ShopTests/CartTests.swift:12: error: -[ShopTests.CartTests testTotal] : XCTAssertEqual failed: ("0") is not equal to ("20")
+Test Case '-[ShopTests.CartTests testTotal]' failed (0.031 seconds).
+Test Suite 'All tests' failed at 2026-12-30 10:00:02.221.
+	 Executed 41 tests, with 1 failure (0 unexpected) in 1.021 (1.098) seconds
+** TEST FAILED **
+##[error]Process completed with exit code 65.
+=== clean-server-start
+2026-12-30T10:00:00.123Z INFO  shop::config: loading config path=/etc/shop.toml
+2026-12-30T10:00:00.131Z WARN  shop::mail: no mail server, mails are only written to the log
+2026-12-30T10:00:00.201Z INFO  shop::db: connected errors=0
+2026-12-30T10:00:00.212Z INFO  shop: listening on 0.0.0.0:8080
+2026-12-30T10:00:09.312Z INFO  shop::http: GET /missing status=404
+2026-12-30T10:00:12.001Z INFO  shop::http: POST /orders status=201
+=== elixir-warnings-as-errors
+Compiling 14 files (.ex)
+@@warning: variable "opts" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 31 │   def total(cart, opts) do
+    │                   ~~~~
+    │
+    └─ lib/shop/cart.ex:31:19: Shop.Cart.total/2
+
+Generated shop app
+Compilation failed due to warnings while using the --warnings-as-errors option
+##[error]Process completed with exit code 1.
+=== decoy-first-attempt
+##[group]Run nick-fields/retry@v3
+with:
+  max_attempts: 2
+  command: npm run e2e
+##[endgroup]
+Attempt 1
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+Attempt 1 failed. Reason: Child_process exited with error code 1
+Attempt 2
+> e2e
+> node e2e/run.js
+Server is ready
+@@AssertionError [ERR_ASSERTION]: Expected the title to be 'Shop', but it was 'Error 500'
+    at checkTitle (/home/runner/work/shop/shop/e2e/run.js:21:10)
+##[error]Final attempt failed. Child_process exited with error code 1
+=== expected-stderr-then-real
+> shop@1.0.0 test
+> node --test
+
+▶ parser
+  ✔ throws on bad input (1.2ms)
+SyntaxError: Unexpected token } in JSON at position 4
+    at JSON.parse (<anonymous>)
+    at parse (/home/runner/work/shop/shop/src/parse.js:4:15)
+  ✔ logs what is wrong (0.8ms)
+▶ parser (3.1ms)
+▶ cart
+  ✔ adds (0.2ms)
+  ✖ sums (1.9ms)
+▶ cart (2.9ms)
+ℹ tests 4
+ℹ pass 3
+ℹ fail 1
+
+✖ failing tests:
+
+test at test/cart.test.js:9:3
+@@✖ sums (1.9ms)
+@@  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  18 !== 20
+  
+      at TestContext.<anonymous> (/home/runner/work/shop/shop/test/cart.test.js:11:12) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 18,
+    expected: 20,
+    operator: 'strictEqual'
+  }
+##[error]Process completed with exit code 1.
+=== terraform-warning-first
+Initializing the backend...
+Initializing provider plugins...
+- Installed hashicorp/aws v5.80.0 (signed by HashiCorp)
+╷
+│ Warning: Deprecated attribute
+│ 
+│   on main.tf line 4, in resource "aws_s3_bucket" "logs":
+│    4:   acl = "private"
+│ 
+│ The attribute "acl" is deprecated. An error will be shown in a later version.
+╵
+╷
+@@│ Error: Reference to undeclared input variable
+│ 
+│   on main.tf line 12, in resource "aws_instance" "shop":
+│   12:   ami = var.amy
+│ 
+│ An input variable with the name "amy" has not been declared. Did you mean "ami"?
+╵
+##[error]Terraform exited with code 1.
+=== meson-setup
+The Meson build system
+Version: 1.6.0
+Project name: shop
+C compiler for the host machine: cc (gcc 13.3.0 "cc (Ubuntu 13.3.0) 13.3.0")
+Has header "error.h" : YES
+Checking for function "explicit_bzero" : NO 
+Found pkg-config: YES (/usr/bin/pkg-config) 1.8.1
+Run-time dependency libssh2 found: NO (tried pkgconfig and cmake)
+Run-time dependency glib-2.0 found: NO (tried pkgconfig and cmake)
+
+@@meson.build:14:7: ERROR: Dependency "glib-2.0" not found, tried pkgconfig and cmake
+
+A full log can be found at /home/runner/work/shop/shop/build/meson-logs/meson-log.txt
+##[error]Process completed with exit code 1.
+=== autoconf-configure
+checking for gcc... gcc
+checking whether the C compiler works... yes
+checking for error_at_line... no
+checking for library containing SSL_new... no
+@@configure: error: OpenSSL is needed, but it was not found
+See 'config.log' for more details
+##[error]Process completed with exit code 1.
+=== uv-build-sdist
+Using CPython 3.13.1
+Resolved 41 packages in 812ms
+  × Failed to build `psycopg2==2.9.9`
+@@  ├─▶ The build backend returned an error
+@@  ╰─▶ Call to `setuptools.build_meta:__legacy__.build_wheel` failed (exit status: 1)
+
+      [stdout]
+      running bdist_wheel
+      running egg_info
+
+      [stderr]
+@@      Error: pg_config executable not found.
+
+      pg_config is required to build psycopg2 from source.
+
+      hint: This usually indicates a problem with the package or the build environment.
+##[error]Process completed with exit code 1.
+=== poetry-lock
+Creating virtualenv shop in /home/runner/work/shop/shop/.venv
+Installing dependencies from lock file
+
+@@pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix the lock file.
+##[error]Process completed with exit code 1.
+=== black-check
+@@would reformat /home/runner/work/shop/shop/src/shop/errors.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted, 41 files would be left unchanged.
+##[error]Process completed with exit code 1.
+=== isort-again
+Skipped 2 files
+@@ERROR: /home/runner/work/shop/shop/src/shop/cart.py Imports are incorrectly sorted and/or formatted.
+##[error]Process completed with exit code 1.
+=== prettier-check
+Checking formatting...
+@@[warn] src/errors/index.ts
+[warn] src/cart.ts
+[warn] Code style issues found in 2 files. Run Prettier with --write to fix.
+##[error]Process completed with exit code 1.
+=== gofmt-list
+##[group]Run test -z "$(gofmt -l . | tee /dev/stderr)"
+test -z "$(gofmt -l . | tee /dev/stderr)"
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+@@internal/errors/wrap.go
+##[error]Process completed with exit code 1.
+=== golangci-again
+level=warning msg="[config_reader] The configuration option `run.skip-dirs` is deprecated"
+@@internal/cart/cart.go:31:12: Error return value of `f.Close` is not checked (errcheck)
+	defer f.Close()
+	             ^
+internal/cart/total.go:8:6: func `old` is unused (unused)
+2 issues:
+* errcheck: 1
+* unused: 1
+##[error]issues found
+=== helm-lint-values
+==> Linting charts/shop
+[INFO] Chart.yaml: icon is recommended
+@@[ERROR] templates/: template: shop/templates/deploy.yaml:12:22: executing "shop/templates/deploy.yaml" at <.Values.image.tag>: nil pointer evaluating interface {}.tag
+
+Error: 1 chart(s) linted, 1 chart(s) failed
+##[error]Process completed with exit code 1.
+=== bundler-native
+Fetching pg 1.5.9
+Installing pg 1.5.9 with native extensions
+@@Gem::Ext::BuildError: ERROR: Failed to build gem native extension.
+
+    current directory: /home/runner/work/shop/shop/vendor/bundle/ruby/3.3.0/gems/pg-1.5.9/ext
+/opt/hostedtoolcache/Ruby/3.3.6/x64/bin/ruby extconf.rb
+checking for pg_config... no
+@@Unable to find PostgreSQL client library.
+
+*** extconf.rb failed ***
+Could not create Makefile due to some reason, probably lack of necessary
+libraries and/or headers.
+
+An error occurred while installing pg (1.5.9), and Bundler cannot continue.
+##[error]Process completed with exit code 5.
+=== rails-credentials
+Running migrations
+bin/rails aborted!
+@@ArgumentError: key must be 16 bytes (ArgumentError)
+
+      cipher.key = secret
+                   ^^^^^^
+/home/runner/work/shop/shop/config/environment.rb:5:in `<main>'
+Tasks: TOP => db:schema:load => environment
+(See full trace by running task with --trace)
+##[error]Process completed with exit code 1.
+=== laravel-migrate
+   INFO  Running migrations.  
+
+  2026_12_01_000000_create_orders_table .......................... 12.31ms DONE
+  2026_12_02_000000_add_total_to_orders .......................... 3.02ms FAIL
+
+@@   Illuminate\Database\QueryException 
+
+@@  SQLSTATE[42S21]: Column already exists: 1060 Duplicate column name 'total' (Connection: mysql, SQL: alter table `orders` add `total` int not null)
+
+  at vendor/laravel/framework/src/Illuminate/Database/Connection.php:825
+    821▕                     $this->getName(), $query, $this->prepareBindings($bindings), $e
+  ➜ 825▕             );
+##[error]Process completed with exit code 1.
+=== flyway-again
+Flyway Community Edition 10.21.0 by Redgate
+Database: jdbc:postgresql://localhost:5432/shop (PostgreSQL 16.6)
+Successfully validated 12 migrations (execution time 00:00.031s)
+Current version of schema "public": 11
+Migrating schema "public" to version "12 - add total"
+@@ERROR: Migration of schema "public" to version "12 - add total" failed! Changes successfully rolled back.
+@@ERROR: Script V12__add_total.sql failed
+----------------------------------
+SQL State  : 42P07
+Error Code : 0
+@@Message    : ERROR: relation "totals" already exists
+Location   : db/V12__add_total.sql (/home/runner/work/shop/shop/db/V12__add_total.sql)
+Line       : 1
+Statement  : create table totals (id int)
+##[error]Process completed with exit code 1.
+=== pulumi-up
+Updating (prod)
+
+     Type                 Name       Status                  Info
+     pulumi:pulumi:Stack  shop-prod  **failed**              1 error
+ +   └─ aws:s3:Bucket     logs       **creating failed**     1 error
+
+Diagnostics:
+  aws:s3:Bucket (logs):
+@@    error: creating S3 Bucket (logs): operation error S3: CreateBucket, https response error StatusCode: 409, BucketAlreadyExists
+
+  pulumi:pulumi:Stack (shop-prod):
+    error: update failed
+
+Resources:
+    1 unchanged
+
+Duration: 4s
+##[error]Process completed with exit code 255.
+=== semantic-release-again
+[10:00:01 AM] [semantic-release] › ℹ  Running semantic-release version 24.2.0
+[10:00:02 AM] [semantic-release] › ✔  Loaded plugin "verifyConditions" from "@semantic-release/npm"
+[10:00:03 AM] [semantic-release] › ✘  Failed step "verifyConditions" of plugin "@semantic-release/npm"
+[10:00:03 AM] [semantic-release] › ✘  An error occurred while running semantic-release: AggregateError: 
+@@[10:00:03 AM] [semantic-release] › ✘  ENONPMTOKEN No npm token specified.
+An npm token must be created and set in the NPM_TOKEN environment variable on your CI environment.
+##[error]Process completed with exit code 1.
+=== git-push-rejected
+##[group]Run git push origin main
+git push origin main
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+To https://github.com/acme/shop
+@@ ! [rejected]        main -> main (fetch first)
+error: failed to push some refs to 'https://github.com/acme/shop'
+hint: Updates were rejected because the remote contains work that you do not have locally.
+##[error]Process completed with exit code 1.
+=== actionlint
+@@.github/workflows/ci.yml:12:9: unexpected key "need" for "job" section. expected one of "concurrency", "container", "needs" [syntax-check]
+   |
+12 |         need: build
+   |         ^~~~~
+##[error]Process completed with exit code 1.
+=== shellcheck-again
+
+In scripts/deploy.sh line 12:
+rm -rf $DIR/tmp
+@@       ^--^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean: 
+rm -rf "$DIR"/tmp
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2086 -- Double quote to prevent globbing ...
+##[error]Process completed with exit code 1.
+=== codespell-again
+@@./docs/errors.md:12: recieve ==> receive
+./docs/usage.md:3: teh ==> the
+##[error]Process completed with exit code 65.
+=== lychee-again
+@@[404] https://example.com/old-page | Rejected status code (this depends on your "accept" configuration): Not Found
+🔍 212 Total (in 12s) ✅ 211 OK 🚫 1 Error
+##[error]Process completed with exit code 2.
+=== hadolint-again
+@@Dockerfile:3 DL3008 warning: Pin versions in apt get install. Instead of `apt-get install <package>` use `apt-get install <package>=<version>`
+Dockerfile:9 DL3059 info: Multiple consecutive `RUN` instructions. Consider consolidation.
+##[error]Process completed with exit code 1.
+=== buf-breaking
+@@shop/v1/cart.proto:12:3:Field "2" with name "total" on message "Cart" changed type from "int32" to "string".
+##[error]Process completed with exit code 100.
+=== karma-again
+Chrome Headless 131.0.0.0 (Linux 0.0.0): Executed 11 of 41 SUCCESS (0 secs / 0.1 secs)
+ERROR: 'cannot load the cart', Object{status: 500}
+Chrome Headless 131.0.0.0 (Linux 0.0.0): Executed 12 of 41 SUCCESS (0 secs / 0.1 secs)
+@@Chrome Headless 131.0.0.0 (Linux 0.0.0) CartComponent should show the total FAILED
+@@	Expected '0' to equal '20'.
+	    at <Jasmine>
+	    at UserContext.apply (src/app/cart.component.spec.ts:21:35)
+Chrome Headless 131.0.0.0 (Linux 0.0.0): Executed 41 of 41 (1 FAILED) (0.412 secs / 0.301 secs)
+TOTAL: 1 FAILED, 40 SUCCESS
+##[error]Process completed with exit code 1.
+=== phpstan-table
+ ------ --------------------------------------------------------------------- 
+  Line   src/Cart.php                                                         
+ ------ --------------------------------------------------------------------- 
+@@  31     Method Shop\Cart::total() should return int but returns string.      
+         🪪  return.type                                                      
+ ------ --------------------------------------------------------------------- 
+
+ [ERROR] Found 1 error                                                          
+
+##[error]Process completed with exit code 1.
+=== dart-analyze
+Analyzing shop...
+
+@@  error - lib/cart.dart:12:9 - The getter 'pirce' isn't defined for the type 'Item'. Try importing the library that defines 'pirce'. - undefined_getter
+   info - lib/total.dart:3:8 - Unnecessary import. - unnecessary_import
+
+2 issues found.
+##[error]Process completed with exit code 3.
+=== supabase-connection
+Connecting to remote database...
+@@failed to connect to postgres: failed to connect to `host=db.example.com user=postgres database=postgres`: hostname resolving error (lookup db.example.com on 127.0.0.53:53: no such host)
+Try rerunning the command with --debug to troubleshoot the error.
+##[error]Process completed with exit code 1.
+=== swiftlint-again
+Linting Swift files in current working directory
+Linting 'Error.swift' (1/12)
+@@/Users/runner/work/shop/shop/Shop/Cart.swift:12:9: error: Force Cast Violation: Force casts should be avoided (force_cast)
+/Users/runner/work/shop/shop/Shop/Total.swift:3:1: warning: Line Length Violation: Line should be 120 characters or less (line_length)
+Done linting! Found 2 violations, 1 serious in 12 files.
+##[error]Process completed with exit code 2.
+=== wine-electron-builder
+  • electron-builder  version=25.1.8 os=6.8.0
+  • loaded configuration  file=package.json ("build" field)
+  • packaging       platform=linux arch=x64 electron=33.2.1
+  • default Electron icon is used  reason=application icon is not set
+@@  ⨯ Please specify project homepage, see https://www.electron.build/configuration#metadata  failedTask=build stackTrace=Error: Please specify project homepage
+##[error]Process completed with exit code 1.
+=== clean-tests-with-errors
+=== RUN   TestReturnsError
+time="2026-12-30T10:00:01Z" level=error msg="cannot open the store" path=/nope
+--- PASS: TestReturnsError (0.01s)
+=== RUN   TestPanics
+panic: no store [recovered]
+--- PASS: TestPanics (0.01s)
+PASS
+ok  	github.com/acme/shop/store	0.030s
+=== clean-build-warnings
+npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported
+added 612 packages in 9s
+vite v6.0.3 building for production...
+✓ 212 modules transformed.
+dist/assets/error-1f2e3d.js  12.10 kB
+(!) Some chunks are larger than 500 kB after minification.
+✓ built in 2.31s
+=== install-check-then-type-error
+##[group]Run ./build.sh
+./build.sh
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+./build.sh: line 4: nvm: command not found
+using the node of the system
+> tsc -p .
+@@src/orders.ts(41,9): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
+##[error]Process completed with exit code 2.
+=== rm-missing-then-link
+rm: cannot remove 'dist': No such file or directory
+cc -o shop cart.o total.o -lm
+@@/usr/bin/ld: total.o: in function `sum':
+@@total.c:(.text+0x1a): undefined reference to `round_price'
+collect2: error: ld returned 1 exit status
+make: *** [Makefile:14: shop] Error 1
+=== docker-inspect-then-push
+##[group]Run ./push.sh
+./push.sh
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+Error response from daemon: No such container: shop-old
+Building the image
+The push refers to repository [registry.example.com/shop]
+1f2e3d4c5b6a: Preparing
+@@unauthorized: access token has insufficient scopes
+##[error]Process completed with exit code 1.
+=== psql-role-then-migration
+psql: error: connection to server at "localhost" (::1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+waiting for the database ... ok
+Running 12 migrations
+0011_orders ... ok
+@@0012_total ... error: column "total" of relation "orders" already exists
+##[error]Process completed with exit code 1.
+=== healthcheck-retries
+curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server
+{"status":"ok"}
+Running the smoke tests
+GET /cart 200
+@@GET /orders expected 200 but got 500
+##[error]Process completed with exit code 1.
+=== pip-warning-then-import
+WARNING: Running pip as the 'root' user can result in broken permissions
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+shop 1.0 requires money<2, but you have money 2.1.0 which is incompatible.
+Successfully installed money-2.1.0
+Traceback (most recent call last):
+  File "/home/runner/work/shop/shop/manage.py", line 3, in <module>
+    from money import Price
+@@ImportError: cannot import name 'Price' from 'money' (/usr/lib/python3/site-packages/money/__init__.py)
+##[error]Process completed with exit code 1.
+=== git-describe-then-goreleaser
+fatal: No names found, cannot describe anything.
+no version, using 0.0.0
+go build -o shop .
+@@./main.go:9:2: "os" imported and not used
+make: *** [Makefile:6: build] Error 1
+=== vite-css-warning
+vite v6.0.3 building for production...
+[WARNING] Expected identifier but found "-" [css-syntax-error]
+✓ 41 modules transformed.
+✗ Build failed in 1.02s
+@@error during build:
+@@src/App.vue (12:9): "totl" is not exported by "src/cart.ts", imported by "src/App.vue".
+file: /home/runner/work/shop/shop/src/App.vue:12:9
+##[error]Process completed with exit code 1.
+=== bazel-compile
+INFO: Analyzed 41 targets (212 packages loaded, 4123 targets configured).
+WARNING: Download from https://mirror.example.com/zlib.tar.gz failed: class java.io.FileNotFoundException GET returned 404 Not Found
+@@ERROR: /home/runner/work/shop/shop/cart/BUILD:3:11: Compiling cart/total.cc failed: (Exit 1): gcc failed: error executing CppCompile command
+@@cart/total.cc:12:10: error: 'round_price' was not declared in this scope
+   12 |   return round_price(sum);
+      |          ^~~~~~~~~~~
+Target //cart:shop failed to build
+INFO: 212 processes: 41 internal, 171 linux-sandbox.
+FAILED: Build did NOT complete successfully
+##[error]Process completed with exit code 1.
+=== pants-tests
+10:00:01.12 [INFO] Starting: Run Pytest for tests/test_cart.py:tests
+10:00:04.31 [ERROR] Completed: Run Pytest - tests/test_cart.py:tests failed (exit code 1).
+============================= test session starts ==============================
+collected 3 items
+
+tests/test_cart.py .F.                                                   [100%]
+
+=================================== FAILURES ===================================
+__________________________________ test_total __________________________________
+
+    def test_total():
+@@>       assert total([]) == 20
+@@E       assert 0 == 20
+
+tests/test_cart.py:12: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cart.py::test_total - assert 0 == 20
+
+✕ tests/test_cart.py:tests failed in 2.31s.
+##[error]Process completed with exit code 1.
+=== busted-lua
+●●◼●
+3 successes / 1 failure / 0 errors / 0 pending : 0.012 seconds
+
+@@Failure → spec/cart_spec.lua @ 12
+cart sums up
+@@spec/cart_spec.lua:14: Expected objects to be equal.
+Passed in:
+(number) 0
+Expected:
+(number) 20
+make: *** [Makefile:3: test] Error 1
+=== godot-export
+Godot Engine v4.3.stable.official
+WARNING: No icon is set
+   at: export (platform/linux/export.cpp:41)
+@@SCRIPT ERROR: Parse Error: Identifier "totl" not declared in the current scope.
+          at: GDScript::reload (res://cart.gd:12)
+ERROR: Failed to load script "res://cart.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
+##[error]Process completed with exit code 1.
+=== arduino
+Sketch uses the core esp32:esp32
+/home/runner/work/shop/shop/cart/cart.ino: In function 'void loop()':
+@@/home/runner/work/shop/shop/cart/cart.ino:12:3: error: 'digitalWrit' was not declared in this scope; did you mean 'digitalWrite'?
+   12 |   digitalWrit(3, HIGH);
+      |   ^~~~~~~~~~~
+Error during build: exit status 1
+##[error]Process completed with exit code 1.
+=== latexmk
+This is pdfTeX, Version 3.141592653-2.6-1.40.26
+Package hyperref Warning: Draft mode on.
+LaTeX Warning: Reference `fig:errors' on page 3 undefined on input line 41.
+@@! LaTeX Error: File `money.sty' not found.
+
+Type X to quit or <RETURN> to proceed,
+l.3 \usepackage
+               {money}^^M
+!  ==> Fatal error occurred, no output PDF file produced!
+Latexmk: Errors, so I did not complete making targets
+##[error]Process completed with exit code 12.
+=== ansible-lint
+WARNING  Listing 1 violation(s) that are fatal
+@@name[missing]: All tasks should be named.
+site.yml:12 Task/Handler: command deploy
+
+Read documentation for instructions on how to ignore specific rule violations.
+
+Failed: 1 failure(s), 0 warning(s) on 12 files.
+##[error]Process completed with exit code 2.
+=== osv-scanner
+Scanned /home/runner/work/shop/shop/go.sum file and found 212 packages
++-------------------------------------+------+-----------+---------+---------+
+| OSV URL                             | CVSS | ECOSYSTEM | PACKAGE | VERSION |
++-------------------------------------+------+-----------+---------+---------+
+@@| https://osv.dev/GHSA-1234-5678-9abc | 7.5  | Go        | money   | 1.2.0   |
++-------------------------------------+------+-----------+---------+---------+
+##[error]Process completed with exit code 1.
+=== cypress-again
+  Cart
+    ✓ opens (412ms)
+    1) adds a product
+
+  1 passing (5s)
+  1 failing
+
+  1) Cart
+       adds a product:
+@@     AssertionError: Timed out retrying after 4000ms: Expected to find element: `.total`, but never found it.
+      at Context.eval (webpack://shop/./cypress/e2e/cart.cy.ts:12:7)
+
+  (Results)
+  │ Tests:        2                                                                                │
+  │ Failing:      1                                                                                │
+##[error]Process completed with exit code 1.
+=== storybook-test
+FAIL browser: chromium src/Cart.stories.tsx
+  ● Components/Cart › Empty › smoke-test
+
+@@    page.evaluate: StorybookTestRunnerError: 
+@@    An error occurred in the following story. Access the link for full output:
+    http://127.0.0.1:6006/?path=/story/components-cart--empty
+
+@@    Message:
+@@     Cannot read properties of undefined (reading 'items')
+
+Test Suites: 1 failed, 11 passed, 12 total
+##[error]Process completed with exit code 1.
+=== xcodebuild-sign
+note: Using codesigning identity override: -
+@@error: No profiles for 'com.acme.shop' were found: Xcode couldn't find any iOS App Development provisioning profiles matching 'com.acme.shop'. (in target 'Shop' from project 'Shop')
+** ARCHIVE FAILED **
+
+The following build commands failed:
+	Archiving project Shop with scheme Shop
+(1 failure)
+##[error]Process completed with exit code 65.
+=== nuget-restore
+  Determining projects to restore...
+@@/home/runner/work/shop/shop/Shop.csproj : error NU1102: Unable to find package Money with version (>= 9.0.0) [/home/runner/work/shop/shop/Shop.sln]
+/home/runner/work/shop/shop/Shop.csproj : error NU1102:   - Found 12 version(s) in nuget.org [ Nearest version: 8.1.0 ]
+  Failed to restore /home/runner/work/shop/shop/Shop.csproj (in 1.2 sec).
+##[error]Process completed with exit code 1.
+=== stylelint
+
+src/cart.css
+@@  12:3  ✖  Unexpected unknown property "colr"  property-no-unknown
+
+✖ 1 problem (1 error, 0 warnings)
+npm error code 2
+##[error]Process completed with exit code 2.
+=== wrangler-deploy
+ ⛅️ wrangler 3.99.0
+-------------------
+Total Upload: 41.20 KiB / gzip: 12.12 KiB
+
+@@✘ [ERROR] A request to the Cloudflare API (/accounts/***/workers/scripts/shop) failed.
+
+@@  Authentication error [code: 10000]
+
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler.log"
+##[error]Process completed with exit code 1.
+=== r-cmd-check
+* checking examples ... OK
+* checking for unstated dependencies in 'tests' ... OK
+* checking tests ...
+  Running 'testthat.R'
+ ERROR
+Running the tests in 'tests/testthat.R' failed.
+Last 13 lines of output:
+  > test_check("shop")
+  [ FAIL 1 | WARN 0 | SKIP 0 | PASS 11 ]
+
+  ══ Failed tests ═══════════════════════════════════════
+@@  ── Failure ('test-cart.R:12:3'): sums up ──
+@@  total(list()) not equal to 20.
+  1/1 mismatches
+  Error: Test failures
+  Execution halted
+Status: 1 ERROR
+##[error]Process completed with exit code 1.
+=== clean-optional-tools
+which: no ccache in (/usr/local/bin:/usr/bin:/bin)
+rm: cannot remove 'dist': No such file or directory
+cc -Wall -c -o cart.o cart.c
+cc -o shop cart.o
+Build finished
+=== mkdir-exists-then-mvn
+mkdir: cannot create directory 'target': File exists
+[INFO] Scanning for projects...
+[INFO] Building shop 1.0
+[INFO] Compiling 12 source files
+[INFO] -------------------------------------------------------------
+@@[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+@@[ERROR] /home/runner/work/shop/shop/src/main/java/com/shop/Cart.java:[12,9] cannot find symbol
+  symbol:   method totl()
+[INFO] BUILD FAILURE
+##[error]Process completed with exit code 1.
+=== docker-login-warning-then-build
+WARNING! Your password will be stored unencrypted in /root/.docker/config.json.
+Login Succeeded
+error: could not lock config file /root/.gitconfig: File exists
+go build ./...
+go: downloading golang.org/x/net v0.33.0
+# github.com/acme/shop/web
+@@web/server.go:31:15: srv.Listn undefined (type *http.Server has no field or method Listn)
+make: *** [Makefile:4: build] Error 1
+=== seed-duplicate-then-e2e
+Seeding the database
+duplicate key value violates unique constraint "users_email_key" (skipped)
+Seeded 41 rows
+Starting the browser
+@@Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/
+    at main (/home/runner/work/shop/shop/e2e/run.js:9:14)
+##[error]Process completed with exit code 1.
+=== systemctl-then-nginx
+Failed to stop shop.service: Unit shop.service not loaded.
+Copying 12 files
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+@@nginx: [emerg] cannot load certificate "/etc/ssl/shop.pem": BIO_new_file() failed
+nginx: configuration file /etc/nginx/nginx.conf test failed
+##[error]Process completed with exit code 1.
+=== tar-warning-then-checksum
+tar: Removing leading `/' from member names
+tar: /var/cache: file changed as we read it
+upload: ok
+Checking the checksum
+@@shop.tar.gz: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+##[error]Process completed with exit code 1.
+=== flutter-licenses-then-kotlin
+[!] Android toolchain - develop for Android devices
+    ✗ Some licenses were not accepted.
+Running Gradle task 'assembleRelease'...
+@@e: file:///home/runner/work/shop/shop/android/app/src/main/kotlin/Main.kt:12:9 Unresolved reference: totl
+FAILURE: Build failed with an exception.
+Running Gradle task 'assembleRelease'...                           41.2s
+Gradle task assembleRelease failed with exit code 1
+=== kustomize-again
+@@Error: accumulating resources: accumulation err='accumulating resources from 'deploy.yaml': open /home/runner/work/shop/shop/k8s/deploy.yaml: no such file or directory'
+##[error]Process completed with exit code 1.
+=== skaffold-again
+Generating tags...
+ - shop -> registry.example.com/shop:1f2e3d4
+Starting deploy...
+ - deployment.apps/shop configured
+Waiting for deployments to stabilize...
+@@ - deployment/shop: container web is waiting to start: registry.example.com/shop:1f2e3d4 can't be pulled
+    - pod/shop-5d9c: container web is waiting to start: registry.example.com/shop:1f2e3d4 can't be pulled
+ - deployment/shop failed. Error: container web is waiting to start.
+1/1 deployment(s) failed
+##[error]Process completed with exit code 1.
+=== crystal-spec
+.F..
+
+Failures:
+
+@@  1) Cart sums up
+@@     Failure/Error: cart.total.should eq 20
+
+@@       Expected: 20
+            got: 0
+
+     # spec/cart_spec.cr:12
+
+Finished in 1.2 milliseconds
+4 examples, 1 failures, 0 errors, 0 pending
+##[error]Process completed with exit code 1.
+=== nim-again
+Hint: used config file '/etc/nim/nim.cfg' [Conf]
+@@/home/runner/work/shop/shop/src/cart.nim(12, 10) Error: undeclared identifier: 'totl'
+##[error]Process completed with exit code 1.
+=== ocaml-dune-again
+File "bin/dune", line 3, characters 12-17:
+3 |  (libraries money))
+                ^^^^^
+@@Error: Library "money" not found.
+-> required by _build/default/bin/.main.eobjs/byte/dune__exe__Main.cmi
+##[error]Process completed with exit code 1.
+=== haskell-stack
+shop> build (lib + exe)
+shop> [1 of 3] Compiling Errors
+shop> [2 of 3] Compiling Cart
+
+@@shop> /home/runner/work/shop/shop/src/Cart.hs:12:9: error: [GHC-88464]
+@@shop>     Variable not in scope: totl :: [Item] -> Int
+
+Error: [S-7282]
+       Stack failed to execute the build plan.
+##[error]Process completed with exit code 1.
+=== typst
+@@error: unknown variable: totl
+  ┌─ report.typ:12:2
+  │
+12 │ #totl
+  │  ^^^^
+##[error]Process completed with exit code 1.
+=== vagrant-provision
+==> default: Running provisioner: shell...
+    default: Reading package lists...
+@@    default: E: Version '18' for 'postgresql' was not found
+The SSH command responded with a non-zero exit status. Vagrant
+assumes that this means the command failed.
+=== spectral-openapi
+/home/runner/work/shop/shop/openapi.yaml
+ 12:9  warning  operation-description  Operation "description" must be present.
+@@ 31:14    error  invalid-ref  '#/components/schemas/Totl' does not exist  paths./cart.get
+
+✖ 2 problems (1 error, 1 warning, 0 infos, 0 hints)
+##[error]Process completed with exit code 1.
+=== renovate-validator
+ INFO: Validating renovate.json
+@@ERROR: Found errors in configuration
+@@       "errors": [
+@@           {"message": "Invalid configuration option: schedul", "topic": "Configuration Error"}
+       ]
+##[error]Process completed with exit code 1.
+=== turbo-lint-parallel
+cart:lint: cache miss, executing 1f2e3d4c
+money:lint: cache hit, replaying logs 5a6b7c8d
+money:lint: 0 errors
+cart:lint: 
+cart:lint: /home/runner/work/shop/shop/packages/cart/index.ts
+@@cart:lint:   3:7  error  'unused' is assigned a value but never used  no-unused-vars
+cart:lint: 
+cart:lint: ERROR: command finished with error: command (/home/runner/work/shop/shop/packages/cart) pnpm run lint exited (1)
+ Tasks:    1 successful, 2 total
+ Failed:    cart#lint
+ ERROR  run failed: command  exited (1)
+##[error]Process completed with exit code 1.
+=== cosign-verify
+@@Error: no matching signatures: none of the expected identities matched what was in the certificate
+main.go:74: error during command execution: no matching signatures: none of the expected identities matched what was in the certificate
+##[error]Process completed with exit code 1.
+=== clean-deploy-with-noise
+Failed to stop shop.service: Unit shop.service not loaded.
+rm: cannot remove '/srv/shop.old': No such file or directory
+Copying 41 files
+Started shop.service
+Deployed version 1.2.0
+=== clean-pytest-expected-errors
+tests/test_errors.py::test_raises PASSED
+------------------------------ live log call -------------------------------
+ERROR    shop.pay:pay.py:12 the card was refused
+tests/test_errors.py::test_logs PASSED
+============================== 2 passed in 0.03s ===============================

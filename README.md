@@ -124,6 +124,7 @@ Everything also works as a command:
 ```sh
 oopsdex explain storage/logs/laravel.log     # the errors in a log, with their causes and fixes
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
+oopsdex cause ci.log                         # the error in a long log that made the rest fail
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 oopsdex explain                              # the last command that failed, with a hook in your shell
 oopsdex watch --docker shop-app-1            # the errors of a container, as they happen
@@ -141,6 +142,7 @@ oopsdex doctor                               # everything at once, one line for 
 | Feature | What it does |
 | --- | --- |
 | <a id="how-oopsdex-helps"></a>**[Explain errors](docs/commands.md#explain-errors)** | From logs, builds, tests and CI, also while your app runs. It knows [errors](https://oopsdex.ultradevx.dev/errors/) of more than 50 languages and tools |
+| **[Find the first error](docs/commands.md#the-first-error-in-a-long-log)** | `oopsdex cause ci.log` reads a whole log of a CI job, a build or a server, and names the error that made the rest fail |
 | <a id="security-checks"></a>**[Find security problems](docs/security-checks.md)** | [In your code](https://oopsdex.ultradevx.dev/security/), like SQL injection, and passwords and keys in every file. Some it can fix by itself |
 | <a id="packages-with-known-problems"></a>**[Check your packages](docs/packages-and-addresses.md#packages-with-known-problems)** | Shows which ones have known security problems, and the command to update them. It also works [without internet](docs/packages-and-addresses.md#packages-with-known-problems). [The news](https://oopsdex.ultradevx.dev/news/) has new ones every hour |
 | <a id="who-does-your-app-talk-to"></a>**[See who your app talks to](docs/packages-and-addresses.md#who-does-your-app-talk-to)** | Every outside address in your code, and the ones it contacts while it runs |

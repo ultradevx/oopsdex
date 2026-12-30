@@ -75,6 +75,28 @@ The header:
 Did a tool help you write it? That's fine, but try the fix yourself first. We
 don't merge entries that nobody has checked.
 
+## Teaching Oopsdex a new log
+
+`oopsdex cause` finds the first real error in a long log. If it chooses the wrong line for your
+tool, you can fix that without knowing Go:
+
+1. **Find the kind of line** in [`handbook/logs.json`](handbook/logs.json). Each group in `lines` says in
+   `about` what it is for, like "It says what is wrong" or "It only says that something failed".
+2. **Copy a line there** and change it. `match` is a
+   [regular expression](https://regex101.com) with `\\` in place of `\`, and `example` is a real
+   line of your log, without the time in front:
+   ```json
+   { "match": "^%Error: ", "example": "%Error: cart.v:12:9: Can't find definition of variable: 'totl'" }
+   ```
+   The first `match` that fits a line decides, so a special one comes before a general one. It must
+   work in Go and in JavaScript, so without `(?i)` and lookaheads.
+   If the line has the name of a failed test, put it in a group and give its number: `"name": 1`.
+   Two other lists make the answer less sure: `vague` for an error that doesn't say why, and
+   `tolerated` for an error that a script often goes on after.
+3. **Add a short log** to [`small.txt`](internal/cause/testdata/small.txt), without private data. Put `@@`
+   in front of the right line.
+4. **Try it:** `go test ./internal/cause` and `go run . cause your.log`
+
 ## Adding a security check
 
 A security check finds risky code. It is one file in
@@ -509,7 +531,7 @@ for new ones, run one test at a time:
 go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
 ```
 
-The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain),
+The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain and cause),
 `FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml) and `FuzzRead` (wasm). When one fails, Go saves the input
 in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 [Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.

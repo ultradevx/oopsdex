@@ -1,0 +1,89 @@
+[0KRunning with gitlab-runner 18.7.1 (37e7b6f4)[0;m
+[0K  on runner-3.example.internal t3_x8Kq, system ID: s_18de3c455e93[0;m
+section_start:1798647311:prepare_executor[0K[0K[36;1mPreparing the "shell" executor[0;m[0;m
+[0KUsing Shell (bash) executor...[0;m
+section_end:1798647312:prepare_executor[0Ksection_start:1798647312:prepare_script[0K[0K[36;1mPreparing environment[0;m[0;m
+Running on runner...
+section_end:1798647313:prepare_script[0Ksection_start:1798647313:get_sources[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+[32;1mGitaly correlation ID: de23328dea585cb28d32b13a80fae2c6[0;m
+[32;1mFetching changes with git depth set to 20...[0;m
+Reinitialized existing Git repository in /home/gitlab-runner/builds/t3_x8Kq/0/acme/shop/.git/
+[32;1mChecking out be7efcd5 as detached HEAD (ref is main)...[0;m
+
+[32;1mSkipping Git submodules setup[0;m
+section_end:1798647332:get_sources[0Ksection_start:1798647332:step_script[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+[32;1m$ go version[0;m
+go version go1.27.5 linux/amd64
+[32;1m$ go mod download -x[0;m
+# get https://proxy.golang.org/github.com/stretchr/testify/@v/v1.9.0.mod
+# get https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.mod
+# get https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.1.0.mod
+# get https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.mod
+# get https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.mod: 200 OK (0.048s)
+# get https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.mod: 200 OK (0.048s)
+# get https://proxy.golang.org/github.com/stretchr/testify/@v/v1.9.0.mod: 200 OK (0.049s)
+# get https://proxy.golang.org/go.uber.org/multierr/@v/v1.10.0.mod
+# get https://proxy.golang.org/go.uber.org/zap/@v/v1.27.0.mod
+# get https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.mod
+# get https://proxy.golang.org/go.uber.org/zap/@v/v1.27.0.mod: 200 OK (0.012s)
+# get https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.mod: 200 OK (0.012s)
+# get https://proxy.golang.org/go.uber.org/multierr/@v/v1.10.0.mod: 200 OK (0.013s)
+# get https://proxy.golang.org/gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.mod
+# get https://proxy.golang.org/gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.mod: 200 OK (0.006s)
+# get https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.1.0.mod: 200 OK (0.185s)
+# get https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.1.0.info
+# get https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.1.0.info: 200 OK (0.033s)
+# get https://proxy.golang.org/github.com/stretchr/testify/@v/v1.9.0.info
+# get https://proxy.golang.org/github.com/stretchr/testify/@v/v1.9.0.info: 200 OK (0.107s)
+# get https://proxy.golang.org/go.uber.org/zap/@v/v1.27.0.info
+# get https://proxy.golang.org/go.uber.org/zap/@v/v1.27.0.info: 200 OK (0.009s)
+# get https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.info
+# get https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.info: 200 OK (0.011s)
+# get https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.info
+# get https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.info: 200 OK (0.006s)
+# get https://proxy.golang.org/go.uber.org/multierr/@v/v1.10.0.info
+# get https://proxy.golang.org/go.uber.org/multierr/@v/v1.10.0.info: 200 OK (0.141s)
+# get https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.info
+# get https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.info: 200 OK (0.009s)
+# get https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.zip
+# get https://proxy.golang.org/github.com/stretchr/testify/@v/v1.9.0.zip
+# get https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.1.0.zip
+# get https://proxy.golang.org/go.uber.org/zap/@v/v1.27.0.zip
+# get https://proxy.golang.org/github.com/stretchr/testify/@v/v1.9.0.zip: 200 OK (0.015s)
+# get https://proxy.golang.org/go.uber.org/zap/@v/v1.27.0.zip: 200 OK (0.015s)
+# get https://proxy.golang.org/github.com/davecgh/go-spew/@v/v1.1.1.zip: 200 OK (0.015s)
+# get https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.zip
+# get https://proxy.golang.org/go.uber.org/multierr/@v/v1.10.0.zip
+# get https://proxy.golang.org/github.com/pmezard/go-difflib/@v/v1.0.0.zip: 200 OK (0.010s)
+# get https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.zip
+# get https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.zip: 200 OK (0.013s)
+# get https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.1.0.zip: 200 OK (0.134s)
+# get https://proxy.golang.org/go.uber.org/multierr/@v/v1.10.0.zip: 200 OK (0.136s)
+[32;1m$ go generate ./... || echo "go generate finished with warnings"[0;m
+internal/order/status.go:3: running "stringer": exec: "stringer": executable file not found in $PATH
+go generate finished with warnings
+[32;1m$ go vet ./internal/money ./internal/cart ./internal/store[0;m
+[32;1m$ go build -v ./...[0;m
+log/slog/internal
+html
+log/slog/internal/buffer
+github.com/acme/shop/internal/cart
+io/ioutil
+internal/profile
+github.com/go-chi/chi/v5
+expvar
+text/tabwriter
+runtime/pprof
+log/slog
+github.com/acme/shop/internal/order
+github.com/acme/shop/internal/store
+# github.com/acme/shop/internal/order
+internal/order/order.go:16:50: o.Status.String undefined (type Status has no field or method String)
+internal/order/order.go:21:21: undefined: _Status_index
+net/http/pprof
+github.com/go-chi/chi/v5/middleware
+github.com/acme/shop/internal/api
+github.com/acme/shop/cmd/shopd
+section_end:1798647348:step_script[0Ksection_start:1798647348:cleanup_file_variables[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+section_end:1798647349:cleanup_file_variables[0K[31;1mERROR: Job failed: exit status 1
+[0;m

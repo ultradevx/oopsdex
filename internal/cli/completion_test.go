@@ -19,6 +19,7 @@ func TestComplete(t *testing.T) {
 		{"check --", "--dry-run --exclude --fix --force --help --json --no-cache --online --plugin --sarif --since --staged"},
 		{"doctor --", "--exclude --help --json --markdown --offline"},
 		{"explain --", "--clipboard --follow --help --json"},
+		{"cause --", "--clipboard --help --json"},
 		{"pack", "packages"},
 		{"run --j", "--json"},
 		{"run --l", "--log"},

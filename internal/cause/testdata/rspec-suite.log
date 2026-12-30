@@ -1,0 +1,89 @@
+[0KRunning with gitlab-runner 18.7.1 (37e7b6f4)[0;m
+[0K  on runner-3.example.internal t3_x8Kq, system ID: s_f3fd87a2d0d2[0;m
+section_start:1798648922:prepare_executor[0K[0K[36;1mPreparing the "shell" executor[0;m[0;m
+[0KUsing Shell (bash) executor...[0;m
+section_end:1798648923:prepare_executor[0Ksection_start:1798648923:prepare_script[0K[0K[36;1mPreparing environment[0;m[0;m
+Running on runner...
+section_end:1798648924:prepare_script[0Ksection_start:1798648924:get_sources[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+[32;1mGitaly correlation ID: f0ead8dbd63557642eccfd6a9e95a6c7[0;m
+[32;1mFetching changes with git depth set to 20...[0;m
+Reinitialized existing Git repository in /home/gitlab-runner/builds/t3_x8Kq/0/acme/shop-rb/.git/
+[32;1mChecking out ec8e669d as detached HEAD (ref is main)...[0;m
+
+[32;1mSkipping Git submodules setup[0;m
+section_end:1798648943:get_sources[0Ksection_start:1798648943:step_script[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+[32;1m$ ruby -v[0;m
+ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [x86_64-linux]
+[32;1m$ bundle install --jobs 3 --retry 3[0;m
+Don't run Bundler as root. Installing your bundle as root will break this
+application for all non-root users on this machine.
+Fetching gem metadata from https://rubygems.org/...........
+Resolving dependencies...
+Fetching rake 13.4.2
+Installing rake 13.4.2
+Fetching public_suffix 7.1.0
+Fetching addressable 2.10.0
+  has no error in line 3
+  has no error in line 4
+  has no error in line 5
+  has no error in line 6
+  has no error in line 7
+  has no error in line 8
+  has no error in line 9
+  has no error in line 10
+  has no error in line 11
+  has no error in line 12
+  has no error in line 13
+  has no error in line 14
+  has no error in line 15
+  has no error in line 16
+  has no error in line 17
+  has no error in line 18
+  has no error in line 19
+  has no error in line 20
+  has no error in line 21
+  has no error in line 22
+  has no error in line 23
+  has no error in line 24
+  has no error in line 25
+
+Pending: (Failures listed here are expected and do not affect your suite's status)
+
+  1) errors shows the error page
+     # the error page is not ready
+     Failure/Error: raise NotImplementedError
+
+     NotImplementedError:
+       NotImplementedError
+     # ./spec/errors_spec.rb:12:in `block (2 levels) in <top (required)>'
+     # ./vendor/bundle/ruby/3.3.0/gems/webmock-6.0.0/lib/webmock/rspec.rb:42:in `block (2 levels) in <top (required)>'
+
+  2) errors sends the error report
+     # Temporarily skipped with xit
+     # ./spec/errors_spec.rb:15
+
+Failures:
+
+  1) Shop::Cart with a coupon takes the percent off
+     Failure/Error: raise ArgumentError, "coupon #{code} is expired" if expired?
+
+     ArgumentError:
+       coupon SPRING is expired
+     # ./lib/shop/coupon.rb:11:in `apply'
+     # ./lib/shop/cart.rb:17:in `total'
+     # ./spec/cart_spec.rb:11:in `block (3 levels) in <top (required)>'
+     # ./vendor/bundle/ruby/3.3.0/gems/webmock-6.0.0/lib/webmock/rspec.rb:42:in `block (2 levels) in <top (required)>'
+
+Finished in 0.0154 seconds (files took 0.38122 seconds to load)
+103 examples, 1 failure, 2 pending
+
+Failed examples:
+
+rspec ./spec/cart_spec.rb:10 # Shop::Cart with a coupon takes the percent off
+
+Coverage report generated for RSpec to coverage/index.html
+Line coverage: 23 / 23 (100.00%)
+Stopped processing SimpleCov as a previous error not related to SimpleCov has been detected
+section_end:1798648958:step_script[0Ksection_start:1798648958:cleanup_file_variables[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+section_end:1798648959:cleanup_file_variables[0K[31;1mERROR: Job failed: exit status 1
+[0;m

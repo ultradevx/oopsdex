@@ -58,6 +58,19 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 	return report, err
 }
 
+// First returns the entry for the first known error in a few lines, or nil. It doesn't guess what
+// is similar, so it is much quicker than Log.
+func First(lines []string, entries []handbook.Entry) *handbook.Entry {
+	f := finder{entries: entries, found: map[*handbook.Entry]*Finding{}}
+	for i, l := range lines {
+		f.line(i+1, []byte(l))
+	}
+	if found := f.findings(); len(found) > 0 {
+		return found[0].Entry
+	}
+	return nil
+}
+
 // read also returns the text of the unknown lines, which is longer than what is shown.
 func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 	c := newCollector(entries)

@@ -19,6 +19,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
 | `handbook/services/` | One file per online service, with its addresses |
+| `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
 | `skills/` | Instructions that let Claude use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
 | `packaging/claude/` | The small plugin for Claude's directory: a copy of the skills, and the online MCP server |
@@ -37,6 +38,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
@@ -74,6 +76,7 @@ and they never use `cli`:
 ```
 main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
+           ├→ cause     → explain, handbook, logs, redact
            ├→ check     → handbook, logs, plugin, project
            ├→ watch     → handbook, project
            ├→ packages  → project
@@ -155,6 +158,54 @@ message of `docker` itself. In the tests, the test program plays `docker`.
 where the log ended before the command, and says what it found only if the command fails. A
 command that fails twice in the same way can write exactly the same log again. Then only the
 time of the file says that it is new.
+
+## How `oopsdex cause` works
+
+It reads the log once, line by line, and keeps only the errors and a few lines around them. So a
+log of any size needs little memory. All it knows about tools is in
+[`handbook/logs.json`](../handbook/logs.json), and `internal/cause` only has the rules:
+
+1. **Cut off the front.** CI systems and Docker write a time, a job or the name of a container in
+   front of each line. This also says what kind of log it is. Containers and jobs that write at the
+   same time are read as if each had its own log.
+2. **Follow the steps.** In CI, only a step that failed counts. If it was allowed to fail, the job
+   went on, and a later step of the same job failed too. Then that one counts. Steps that only
+   clean up run after a failure, so they count only if nothing else failed.
+3. **Say what each line is.** The first pattern in the file that fits a line decides: an error, a
+   line that is only the result of one, a warning, the begin of a failed test, and so on. A heading,
+   a line of dots or a line of a stack trace is never the answer. When a block of tests passes, or a
+   retry works, the errors before it are forgotten.
+4. **Choose the error.** The first one of the highest level: an error with which a test or a task
+   failed, then an error of a tool, then the first line of a failed test that no pattern knows, then
+   what an app wrote to its log, then a line that only has a word like "failed". A script often goes
+   on after an error of a small command like `rm`. So if a later error is of another kind, it counts
+   more. "Caused by" in Java says more than the exception before it, and in a chain
+   of Python the first traceback is the cause. If a program can't reach another one, and that one
+   has an error too, the other one is the cause.
+5. **In the log of an app,** nothing ends, so there is no first error. It counts how often each
+   error repeats since its first time, and takes the most frequent one. An error that is there all
+   day loses against one that began later and comes as often. If the app crashed, it is the error at
+   the end, or the first one that gives the same reason.
+6. **Find the place.** The first file with a line number in or near the error that isn't from a
+   library.
+
+"Sure" must mean that it is right, so it says "probably" as soon as another line can be the reason:
+
+- another error comes before it, or one of another kind comes after it
+- more than a few lines come between it and the line that says that the step failed
+- it only says that something failed, but not why, or no pattern knows it
+- a later step ran after the one that failed
+- in the log of an app, another error is almost as frequent
+
+For a tool that it doesn't know, it takes the last line before the job failed. Without such a line,
+it takes one of the last lines of the log, if it says that something didn't work.
+
+It asks `explain` only about the error and the lines around it, and `redact` hides the secrets in all
+that comes out. People see only a few lines. `--json` and the tool `find_cause` have more, but never
+more than about 6,000 letters. The limits for each part are in `internal/cause/fit.go`.
+
+The tests have real logs with their answers in `internal/cause/testdata`. `small.txt` has a short one
+for each tool, and each of them is also tried inside the log of a CI system.
 
 ## How `oopsdex check` works
 

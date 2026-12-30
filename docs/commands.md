@@ -18,6 +18,8 @@ oopsdex explain "circular import"            # or search with a few words
 oopsdex explain --clipboard                  # or explain what you copied
 oopsdex explain                              # the last command that failed, with the hook for your shell
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
+oopsdex cause ci.log                         # the first real error in a long log: the one that made the rest fail
+gh run view --log-failed | oopsdex cause     # the same for a failed run on GitHub
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
 oopsdex doctor                               # everything at once: one line for each part of your project
@@ -173,6 +175,60 @@ the lines above it run twice.
 - **To switch it off,** delete the line and open a new terminal. For one shell only, start it
   with `OOPSDEX_HOOK_OFF=1 zsh`.
 
+### The first error in a long log
+
+The log of a CI job or a server can have thousands of lines, and many of them look like errors. The
+last ones often only say that something before them failed. `oopsdex cause` reads the whole log and
+names the one that made the rest fail:
+
+```
+$ oopsdex cause ci.log
+GitHub Actions, 4,812 lines. It failed in the step "Run npm test".
+
+❌ The first real error is in line 3,107:
+
+     3105   FAIL src/cart.test.ts > adds a product
+   > 3107   TypeError: Cannot read properties of undefined (reading 'price')
+     3108    ❯ total src/cart.ts:14:22
+
+   In your code: src/cart.ts:14
+
+   JavaScript code uses a value that isn't there
+
+   Cause:
+     …
+   Fix:
+     …
+
+What came after it, and is only a result of it:
+
+     3140   npm error Lifecycle script `test` failed with error:
+     3155   Process completed with exit code 1.
+
+Before it there are 2 lines that look like errors but didn't stop anything (first: line 212).
+```
+
+- **It works with** a file, what you pipe in, or `--clipboard`. `--json` is for scripts.
+- **It knows the logs of** GitHub Actions, GitLab, Azure Pipelines, Jenkins, Docker, Docker Compose,
+  Kubernetes and systemd, and what many compilers, test tools and package managers write.
+- **Give it the whole log,** not only the end. It can have any size.
+- **In the log of an app that runs all the time,** many errors have nothing to do with each other.
+  There it names the one that came in and then repeats the most, and shows its first time.
+- **It doesn't only know the errors of the handbook.** If the handbook has this one, you also get its
+  cause and fix.
+- **If another line can be the reason too, it says "probably".** For example, a script often goes on
+  after `cat: .env: No such file or directory`. If nothing in the log failed, it says that, and the
+  exit code is 1.
+- **If the log doesn't say why,** you see the commands of the step that failed.
+- **`--json` has more than the text:** the names of the tests that failed, the other errors in the
+  same step, and the commands.
+- **It hides passwords, keys and tokens** in the lines that it shows. Names, email addresses and IP
+  addresses stay, so [look at it before you share it](#share-a-log-without-its-secrets).
+
+Did it choose the wrong line? [Open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose) with a
+few lines of the log. Most tools need only
+[one new line in a file](../CONTRIBUTING.md#teaching-oopsdex-a-new-log), and no Go.
+
 ## Everything at once
 
 `oopsdex doctor` looks at your project from every side that Oopsdex knows, and gives one line
@@ -268,8 +324,9 @@ shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missi
 
 ## Scripts and CI
 
-For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
-it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
+For scripts and CI, add `--json` to `explain`, `cause`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
+it knows the error and 1 if not, also if it only found a similar one. `cause` exits with 0 if it found the error that
+made the rest fail, and 1 if nothing failed. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
 

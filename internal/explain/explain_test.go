@@ -16,6 +16,16 @@ func entry(t *testing.T, id, match string) handbook.Entry {
 	return e
 }
 
+func TestFirst(t *testing.T) {
+	entries := []handbook.Entry{entry(t, "a", "alpha failed"), entry(t, "b", "beta failed")}
+	if e := First([]string{"all is well", "beta failed", "alpha failed"}, entries); e == nil || e.ID != "b" {
+		t.Errorf("got %v, want b, which comes first", e)
+	}
+	if e := First([]string{"gamma failed"}, entries); e != nil {
+		t.Errorf("nobody knows this error, but it returns %s", e.ID)
+	}
+}
+
 func TestLog(t *testing.T) {
 	entries := []handbook.Entry{entry(t, "a", "first problem"), entry(t, "b", "second problem")}
 	log := "ok\nsecond problem\nfirst problem, first problem\nsecond problem\n"

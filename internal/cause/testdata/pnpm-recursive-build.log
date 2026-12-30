@@ -1,0 +1,133 @@
+﻿2026-12-30T16:19:07.8021121Z Current runner version: '2.338.2'
+2026-12-30T16:19:07.8029716Z ##[group]Runner Image Provisioner
+2026-12-30T16:19:07.8030455Z Hosted Compute Agent
+2026-12-30T16:19:07.8034418Z Version: 20261207.648
+2026-12-30T16:19:07.8036606Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-30T16:19:07.8045039Z Build Date: 2026-12-07T12:11:09Z
+2026-12-30T16:19:07.8049622Z Worker ID: {37621807-5f3d-c59b-9dce-0b347203123c}
+2026-12-30T16:19:07.8053026Z Region: westus3
+2026-12-30T16:19:07.8058507Z Cloud: Azure
+2026-12-30T16:19:07.8059659Z ##[endgroup]
+2026-12-30T16:19:07.8067205Z ##[group]Operating System
+2026-12-30T16:19:07.8073854Z Ubuntu
+2026-12-30T16:19:07.8079076Z 26.04.1
+2026-12-30T16:19:07.8086965Z LTS
+2026-12-30T16:19:07.8091114Z ##[endgroup]
+2026-12-30T16:19:07.8096626Z ##[group]Runner Image
+2026-12-30T16:19:07.8105145Z Image: ubuntu-26.04
+2026-12-30T16:19:07.8110971Z Version: 20261214.36.1
+2026-12-30T16:19:07.8119898Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-30T16:19:07.8122137Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-30T16:19:07.8124635Z ##[endgroup]
+2026-12-30T16:19:07.8124747Z ##[group]GITHUB_TOKEN Permissions
+2026-12-30T16:19:07.8133311Z Contents: read
+2026-12-30T16:19:07.8141990Z Metadata: read
+2026-12-30T16:19:07.8147912Z ##[endgroup]
+2026-12-30T16:19:19.5914567Z ##[group]Run pnpm run build
+2026-12-30T16:19:19.5916684Z [36;1mpnpm run build[0m
+2026-12-30T16:19:19.5919652Z shell: /usr/bin/bash -e {0}
+2026-12-30T16:19:19.5922365Z ##[endgroup]
+2026-12-30T16:19:19.9510076Z 
+2026-12-30T16:19:19.9510128Z > shop@1.4.0 build /home/runner/work/shop/shop
+2026-12-30T16:19:19.9510200Z > pnpm -r --stream --no-bail build
+2026-12-30T16:19:19.9510226Z 
+2026-12-30T16:19:20.2512660Z Scope: 7 of 8 workspace projects
+2026-12-30T16:19:20.2555766Z packages/errors build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:20.2561975Z packages/money build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:20.2565174Z packages/utils build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:20.3078942Z packages/errors build: building @shop/errors 1.4.0
+2026-12-30T16:19:20.3091230Z packages/errors build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:20.3157575Z packages/errors build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:20.3160267Z packages/errors build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:20.3162067Z packages/errors build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:20.3237383Z packages/money build: building @shop/money 1.4.0
+2026-12-30T16:19:20.3352461Z packages/money build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:20.3355544Z packages/money build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:20.3356664Z packages/money build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:20.3357983Z packages/money build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:20.3546805Z packages/utils build: building @shop/utils 1.4.0
+2026-12-30T16:19:20.3594973Z packages/utils build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:20.3632386Z packages/utils build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:20.3632436Z packages/utils build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:20.3632457Z packages/utils build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:22.7768881Z packages/errors build: copied the sources, 0 errors
+2026-12-30T16:19:22.8053775Z packages/errors build: Done
+2026-12-30T16:19:22.8770409Z packages/money build: copied the sources, 0 errors
+2026-12-30T16:19:22.8826199Z packages/money build: Done
+2026-12-30T16:19:22.9517748Z packages/utils build: copied the sources, 0 errors
+2026-12-30T16:19:22.9554629Z packages/utils build: Done
+2026-12-30T16:19:22.9561331Z packages/api build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:22.9562891Z packages/ui build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:22.9969594Z packages/ui build: building @shop/ui 1.4.0
+2026-12-30T16:19:22.9971333Z packages/ui build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:22.9972157Z packages/ui build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:22.9972606Z packages/ui build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:22.9972968Z packages/ui build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:22.9996035Z packages/api build: building @shop/api 1.4.0
+2026-12-30T16:19:22.9998024Z packages/api build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:23.0000248Z packages/api build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:23.0001640Z packages/api build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:23.0002711Z packages/api build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:24.9307075Z ##[error]packages/api build: src/index.ts(14,101): error TS2339: Property 'amount' does not exist on type 'Money'.
+2026-12-30T16:19:24.9522319Z packages/ui build: copied the sources, 0 errors
+2026-12-30T16:19:24.9720907Z packages/api build: Failed
+2026-12-30T16:19:24.9736843Z packages/ui build: Done
+2026-12-30T16:19:24.9741874Z packages/admin build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:24.9744723Z packages/web build$ node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs
+2026-12-30T16:19:25.0356195Z packages/web build: building @shop/web 1.4.0
+2026-12-30T16:19:25.0360720Z packages/web build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:25.0362704Z packages/web build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:25.0365171Z packages/web build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:25.0366070Z packages/web build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:25.0367107Z packages/admin build: building @shop/admin 1.4.0
+2026-12-30T16:19:25.0367975Z packages/admin build: warning: ENOENT: no such file or directory, open 'LICENSE'
+2026-12-30T16:19:25.0368509Z packages/admin build: warning: ENOENT: no such file or directory, open 'README.md'
+2026-12-30T16:19:25.0368893Z packages/admin build: warning: ENOENT: no such file or directory, open 'CHANGELOG.md'
+2026-12-30T16:19:25.0369248Z packages/admin build: warning: SENTRY_DSN is not set, errors will not be reported
+2026-12-30T16:19:26.5716174Z packages/web build: copied the sources, 0 errors
+2026-12-30T16:19:26.5867898Z packages/web build: Done
+2026-12-30T16:19:26.7396822Z packages/admin build: copied the sources, 0 errors
+2026-12-30T16:19:26.7512510Z packages/admin build: Done
+2026-12-30T16:19:26.7639704Z  ERR_PNPM_RECURSIVE_FAIL  
+2026-12-30T16:19:26.7639792Z 
+2026-12-30T16:19:26.7639844Z 
+2026-12-30T16:19:26.7639852Z Summary: 1 fails, 6 passes
+2026-12-30T16:19:26.7639921Z 
+2026-12-30T16:19:26.7639947Z /home/runner/work/shop/shop/packages/api:
+2026-12-30T16:19:26.7640038Z  ERROR  @shop/api@1.4.0 build: `node ../../scripts/banner.mjs && tsc -p . && node ../../scripts/copy.mjs`
+2026-12-30T16:19:26.7640071Z Exit status 2
+2026-12-30T16:19:26.8026814Z  ELIFECYCLE  Command failed with exit code 1.
+2026-12-30T16:19:26.8240530Z ##[error]Process completed with exit code 1.
+2026-12-30T16:19:26.8248973Z Post job cleanup.
+2026-12-30T16:19:26.8249841Z [command]/usr/bin/git version
+2026-12-30T16:19:26.8251922Z git version 2.56.1
+2026-12-30T16:19:26.8260324Z Temporarily overriding HOME='/home/runner/work/_temp/cb1db6f4-e667-04c5-51e0-1b30c8dae3af' before making global git config changes
+2026-12-30T16:19:26.8263099Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T16:19:26.8268609Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/shop/shop
+2026-12-30T16:19:26.8271983Z Removing SSH command configuration
+2026-12-30T16:19:26.8272679Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T16:19:26.8275454Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T16:19:26.8279057Z Removing HTTP extra header
+2026-12-30T16:19:26.8286614Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T16:19:26.8294444Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T16:19:26.8301511Z Removing includeIf entries pointing to credentials config files
+2026-12-30T16:19:26.8304660Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T16:19:26.8311787Z includeif.gitdir:/home/runner/work/shop/shop/.git.path
+2026-12-30T16:19:26.8311825Z includeif.gitdir:/home/runner/work/shop/shop/.git/worktrees/*.path
+2026-12-30T16:19:26.8319602Z includeif.gitdir:/github/workspace/.git.path
+2026-12-30T16:19:26.8325665Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-30T16:19:26.8327374Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/shop/shop/.git.path
+2026-12-30T16:19:26.8332298Z /home/runner/work/_temp/git-credentials-9f1a47f5-659f-57eb-c8ee-d02d9bc1c8f8.config
+2026-12-30T16:19:26.8336980Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/shop/shop/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-9f1a47f5\-659f\-57eb\-c8ee\-d02d9bc1c8f8\.config
+2026-12-30T16:19:26.8337269Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/shop/shop/.git/worktrees/*.path
+2026-12-30T16:19:26.8341229Z /home/runner/work/_temp/git-credentials-9f1a47f5-659f-57eb-c8ee-d02d9bc1c8f8.config
+2026-12-30T16:19:26.8348317Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/shop/shop/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-9f1a47f5\-659f\-57eb\-c8ee\-d02d9bc1c8f8\.config
+2026-12-30T16:19:26.8354251Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-30T16:19:26.8362029Z /github/runner_temp/git-credentials-9f1a47f5-659f-57eb-c8ee-d02d9bc1c8f8.config
+2026-12-30T16:19:26.8367901Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-9f1a47f5\-659f\-57eb\-c8ee\-d02d9bc1c8f8\.config
+2026-12-30T16:19:26.8376093Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-30T16:19:26.8380868Z /github/runner_temp/git-credentials-9f1a47f5-659f-57eb-c8ee-d02d9bc1c8f8.config
+2026-12-30T16:19:26.8388908Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-9f1a47f5\-659f\-57eb\-c8ee\-d02d9bc1c8f8\.config
+2026-12-30T16:19:26.8391919Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T16:19:26.8392699Z Removing credentials config '/home/runner/work/_temp/git-credentials-9f1a47f5-659f-57eb-c8ee-d02d9bc1c8f8.config'
+2026-12-30T16:19:26.8399193Z Cleaning up orphan processes

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
+import logs from "../handbook/logs.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
 import { commands } from "./commands.js";
 import { explainRun, output, tail } from "./github.js";
@@ -37,6 +38,20 @@ test("finds what the handbook says", () => {
     const finds = (line) => check(line, language(entry), checks).some((f) => f.entry === entry);
     for (const line of entry.found) assert.ok(finds(line), `${entry.id} doesn't find: ${line}`);
     for (const line of entry.ignored) assert.ok(!finds(line), `${entry.id} reports good code: ${line}`);
+  }
+});
+
+// Nothing in JavaScript reads handbook/logs.json yet, but its patterns must stay easy to use here.
+test("finds the examples of handbook/logs.json", () => {
+  const kinds = logs.logs.flatMap((log) => [log.front, log.jobs, log.steps, log.ends, log.failed].flatMap((list) => list ?? []));
+  const lines = logs.lines.flatMap((group) => group.like);
+  const rest = [logs.places, logs.unreachable, logs.vague, logs.tolerated, logs.own, logs.roots].flat();
+  for (const { match, example } of [...kinds, ...lines, ...rest]) {
+    assert.match(example, new RegExp(match));
+  }
+  for (const { script, until } of kinds) {
+    if (until) new RegExp(until);
+    if (script) new RegExp(script);
   }
 });
 
