@@ -18,6 +18,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
+| `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
 | `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
 | `skills/` | Instructions that let Claude use Oopsdex, one job per skill |

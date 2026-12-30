@@ -7,6 +7,25 @@ setup() {
   php artisan migrate --force
 }
 
+# For the silent changes: a project that began with the first Laravel 12, and still has its files.
+setup_old() {
+  composer create-project laravel/laravel . "12.0.*"
+  touch database/database.sqlite
+  php artisan migrate --force
+}
+
+# update does what the upgrade guide says. The files in config/ stay as they are.
+update() {
+  composer require --with-all-dependencies laravel/framework:^13.0 laravel/tinker:^3.0
+  php artisan optimize:clear
+}
+
+# new_config takes the settings of a new project, as many people do after an update.
+new_config() { cp "$NEW_APP"/config/*.php config/; }
+
+# no_error succeeds if Laravel wrote no error in its log.
+no_error() { [ ! -s storage/logs/laravel.log ] || { head -5 storage/logs/laravel.log; return 1; }; }
+
 versions() {
   php artisan --version --no-ansi | sed 's/ Framework//'
   php -r 'echo "PHP ", PHP_VERSION, "\n";'

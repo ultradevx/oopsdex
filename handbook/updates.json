@@ -1,0 +1,329 @@
+{
+ "updates/php/laravel-13/cached-models": {
+  "date": "2026-12-30",
+  "runs": [
+   {
+    "with": [
+     "Laravel 12.78.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "First request:  [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)\nSecond request: [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "First request:  [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)\nSecond request: [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "First request:  [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)\nSecond request: {\"__PHP_Incomplete_Class_Name\":\"Illuminate\\\\Database\\\\Eloquent\\\\Collection\"} (HTTP 200)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "First request:  [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)\nSecond request: {\"__PHP_Incomplete_Class_Name\":\"Illuminate\\\\Database\\\\Eloquent\\\\Collection\"} (HTTP 200)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1,
+     2
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "First request:  [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)\nSecond request: [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)",
+    "mark": "1d09811a"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1,
+     2
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "First request:  [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)\nSecond request: [{\"id\":1,\"name\":\"Shirt\"}] (HTTP 200)",
+    "mark": "1d09811a"
+   }
+  ]
+ },
+ "updates/php/laravel-13/domain-routes": {
+  "date": "2026-12-30",
+  "runs": [
+   {
+    "with": [
+     "Laravel 12.78.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The login page (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The page login of the shop www (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The page login of the shop www (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The page login of the shop www (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The login page (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)",
+    "mark": "9988204f"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The login page (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)",
+    "mark": "9988204f"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "www.example.com/login: The login page (HTTP 200)\nwww.example.com/about: The page about of the shop www (HTTP 200)",
+    "mark": "9988204f"
+   }
+  ]
+ },
+ "updates/php/laravel-13/email-subjects": {
+  "date": "2026-12-30",
+  "runs": [
+   {
+    "with": [
+     "Laravel 12.78.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Passwort zurücksetzen (button: Passwort zurücksetzen)\nSubject: E-Mail-Adresse bestätigen (button: E-Mail-Adresse bestätigen)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Reset your password (button: Passwort zurücksetzen)\nSubject: Verify your email address (button: E-Mail-Adresse bestätigen)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Reset your password (button: Passwort zurücksetzen)\nSubject: Verify your email address (button: E-Mail-Adresse bestätigen)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Reset your password (button: Passwort zurücksetzen)\nSubject: Verify your email address (button: E-Mail-Adresse bestätigen)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Passwort zurücksetzen (button: Passwort zurücksetzen)\nSubject: E-Mail-Adresse bestätigen (button: E-Mail-Adresse bestätigen)",
+    "mark": "99ae9988"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Passwort zurücksetzen (button: Passwort zurücksetzen)\nSubject: E-Mail-Adresse bestätigen (button: E-Mail-Adresse bestätigen)",
+    "mark": "99ae9988"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Subject: Passwort zurücksetzen (button: Passwort zurücksetzen)\nSubject: E-Mail-Adresse bestätigen (button: E-Mail-Adresse bestätigen)",
+    "mark": "99ae9988"
+   }
+  ]
+ },
+ "updates/php/laravel-13/logged-out": {
+  "date": "2026-12-30",
+  "runs": [
+   {
+    "with": [
+     "Laravel 12.78.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Ada (HTTP 200)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Ada (HTTP 200)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Nobody is logged in (HTTP 200)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Ada (HTTP 200)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1,
+     2
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "Ada (HTTP 200)",
+    "mark": "561e07e9"
+   }
+  ]
+ },
+ "updates/php/laravel-13/nested-scope": {
+  "date": "2026-12-30",
+  "runs": [
+   {
+    "with": [
+     "Laravel 12.78.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\"] (HTTP 200)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\",\"Laravel secrets\"] (HTTP 200)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\",\"Laravel secrets\"] (HTTP 200)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\",\"Laravel secrets\"] (HTTP 200)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\"] (HTTP 200)",
+    "mark": "d60e19f4"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\"] (HTTP 200)",
+    "mark": "d60e19f4"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Laravel 13.50.0",
+     "PHP 8.3.6"
+    ],
+    "shows": "[\"Laravel tips\"] (HTTP 200)",
+    "mark": "d60e19f4"
+   }
+  ]
+ }
+}

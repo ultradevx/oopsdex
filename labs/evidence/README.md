@@ -584,3 +584,15 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | security/secrets/stripe-live-key | A secret Stripe key is in the code |
 | Not tested yet | | security/swift/sql-injection | A Swift variable is put directly into an SQL query |
 | Not tested yet | | security/swift/token-not-encrypted | The iPhone app saves a login token without encryption |
+
+## Changes without an error
+
+Each one ran with the old version, the new version, and the new version with the fix.
+
+| | Entry | What changes |
+| --- | --- | --- |
+| ✓ [Test](updates/php/laravel-13/cached-models.md) | updates/php/laravel-13/cached-models | A model from the cache is broken on the second request |
+| ✓ [Test](updates/php/laravel-13/domain-routes.md) | updates/php/laravel-13/domain-routes | A route for a subdomain takes the place of another page |
+| ✓ [Test](updates/php/laravel-13/email-subjects.md) | updates/php/laravel-13/email-subjects | Two emails have an English subject again |
+| ✓ [Test](updates/php/laravel-13/logged-out.md) | updates/php/laravel-13/logged-out | Everybody is logged out after the update |
+| ✓ [Test](updates/php/laravel-13/nested-scope.md) | updates/php/laravel-13/nested-scope | Deleted or hidden rows show up in a list |

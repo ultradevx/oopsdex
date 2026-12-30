@@ -194,6 +194,8 @@
       "كل اللغات",
     "All <bdi>{1}</bdi> <b>{2}</b>":
       "كل <bdi>{1}</bdi> <b>{2}</b>",
+    "Updating to {1}? See what changes without an error":
+      "هل تحدّث إلى {1}؟ اعرف ما يتغير دون أي رسالة خطأ",
     "All security checks":
       "كل الفحوص الأمنية",
     "{1} security problems in code: the risk, and how to write it safely.":

@@ -35,6 +35,7 @@ type site struct {
 	URL      string // where the website will be, with / at the end
 	Errors   []entry
 	Checks   []entry
+	Updates  []updatePage      // what changes without an error, see updates.go
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
@@ -201,7 +202,11 @@ func load(files fs.FS, url string) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{files: files, URL: url, checks: checks}
+	changes, err := handbook.LoadChanges(files)
+	if err != nil {
+		return nil, err
+	}
+	s := &site{files: files, URL: url, checks: checks, Updates: loadUpdates(changes)}
 	if s.languages, err = loadLanguages(languageFiles); err != nil {
 		return nil, err
 	}
@@ -310,6 +315,7 @@ type page struct {
 	Systems     []system
 	Hint        string // example words for the search in a list
 	News        *newsPage
+	Update      *updatePage
 	Policy      string // what the browser allows the page to do; empty for pagePolicy
 	Script      string // the page's own script, like "check/report.js"
 }
@@ -469,6 +475,9 @@ func (s *site) build() (map[string][]byte, error) {
 		err = errors.Join(err, add(e.Path+"/index.html", "entry.html",
 			page{Path: e.Path + "/", Title: shareTitle(e), SearchTitle: pageTitle(e), Description: e.Summary, Entry: e}))
 	}
+	for _, p := range s.updatePages() {
+		err = errors.Join(err, add(p.Path+"index.html", "update.html", p))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -581,6 +590,9 @@ func (s *site) searchData() ([]byte, error) {
 	}
 	for _, e := range s.Errors {
 		out.Errors = append(out.Errors, e.search)
+	}
+	for _, u := range s.Updates {
+		out.Errors = append(out.Errors, u.search())
 	}
 	for _, c := range s.Checks {
 		out.Checks = append(out.Checks, c.search)

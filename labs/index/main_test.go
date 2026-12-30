@@ -34,10 +34,21 @@ func TestFiles(t *testing.T) {
 		t.Errorf("%s doesn't fit the pages in %s. Write it again: go run ./labs/index", handbook.TestsFile, pages)
 	}
 
+	changes, err := indexChanges(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onDisk(t, handbook.ProofsFile) != string(changes) {
+		t.Errorf("%s doesn't fit the pages in %s. Write it again: go run ./labs/index", handbook.ProofsFile, pages)
+	}
+
 	// Each new entry of the handbook also changes the list for people. Somebody who adds one
 	// needs no Go, so the list may be a little old. But it must never say more than the pages.
 	readme := onDisk(t, pages+"/README.md")
 	for _, row := range regexp.MustCompile(`(?m)^\| ✓ \[Test\]\((.+)\.md\) \|(.*?)(?: of [0-9]+)? \|`).FindAllStringSubmatch(readme, -1) {
+		if strings.HasPrefix(row[1], "updates/") {
+			continue // these rows have no steps
+		}
 		tests, err := read(onDisk(t, pages+"/"+row[1]+".md"))
 		if err != nil {
 			t.Fatal(err)
@@ -71,7 +82,14 @@ func TestCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	changes, err := handbook.LoadChanges(files)
+	if err != nil {
+		t.Fatal(err)
+	}
 	fixes := map[string]string{}
+	for _, c := range changes {
+		fixes[c.ID] = c.Fix
+	}
 	for _, e := range errs {
 		fixes[e.ID] = e.Fix
 	}

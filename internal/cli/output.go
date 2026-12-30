@@ -148,6 +148,22 @@ func printSections(w io.Writer, name, text, fix string, links []string) {
 	}
 }
 
+// printChange prints a silent change of an update.
+func printChange(w io.Writer, c *handbook.Change) {
+	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
+	fmt.Fprintf(w, "   From %s to %s, without an error. It can happen in %s.\n\n", c.Old, c.New, strings.Join(c.Hits, ", "))
+	for _, part := range [][2]string{{"What happens", c.Happens}, {"Example", c.Example}, {"Why it changed", c.Why}} {
+		dashboard.Heading(w, part[0])
+		printIndented(w, part[1])
+		fmt.Fprintln(w)
+	}
+	dashboard.Heading(w, "Fix")
+	printIndented(w, handbook.WithLabels(c.Fix, c.Tests))
+	fmt.Fprintln(w)
+	dashboard.Heading(w, "More")
+	dashboard.Links(w, c.Links)
+}
+
 // printIndented prints Markdown as it is, minus the ``` lines, which only
 // matter on GitHub. In a terminal it is laid out.
 func printIndented(w io.Writer, text string) {
@@ -230,13 +246,19 @@ func findingsJSON(sources []source) []jsonFinding {
 // Other tools depend on it: add fields freely, but don't rename or remove any.
 type jsonShow struct {
 	ID      string          `json:"id"`
-	Kind    string          `json:"kind"` // "error", "security" or "service"
+	Kind    string          `json:"kind"` // "error", "security", "service" or "update"
 	Title   string          `json:"title"`
+	Old     string          `json:"old,omitempty"`
+	New     string          `json:"new,omitempty"`
+	Hits    []string        `json:"hits,omitempty"`
+	Happens string          `json:"happens,omitempty"`
+	Example string          `json:"example,omitempty"`
 	Cause   string          `json:"cause,omitempty"`
 	Risk    string          `json:"risk,omitempty"`
 	About   string          `json:"about,omitempty"`
 	Fix     string          `json:"fix,omitempty"`
 	Tests   []handbook.Test `json:"tests,omitzero"`
+	Why     string          `json:"why,omitempty"`
 	Hosts   []string        `json:"hosts,omitempty"`
 	Warning string          `json:"warning,omitempty"`
 	Shared  bool            `json:"shared,omitempty"`

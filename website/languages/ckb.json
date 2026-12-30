@@ -194,6 +194,8 @@
       "هەموو زمانەکان",
     "All <bdi>{1}</bdi> <b>{2}</b>":
       "هەموو <bdi>{1}</bdi> <b>{2}</b>",
+    "Updating to {1}? See what changes without an error":
+      "نوێی دەکەیتەوە بۆ {1}؟ ببینە چی دەگۆڕێت بەبێ پەیامی هەڵە",
     "All security checks":
       "هەموو پشکنینە ئاسایشییەکان",
     "{1} security problems in code: the risk, and how to write it safely.":

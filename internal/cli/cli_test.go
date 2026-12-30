@@ -277,6 +277,15 @@ func TestShowJSON(t *testing.T) {
 		t.Errorf("service entry: %+v", e)
 	}
 
+	// A change that gives no error after an update.
+	if e := show("logged-out"); e.ID != "updates/php/laravel-13/logged-out" || e.Kind != "update" || e.Old != "Laravel 12" || e.New != "Laravel 13" ||
+		len(e.Hits) == 0 || e.Happens == "" || e.Fix == "" || e.Why == "" || len(e.Tests) == 0 {
+		t.Errorf("update entry: %+v", e)
+	}
+	if code, out, _ := oopsdex("", "show", "logged-out"); code != exitOK || !strings.Contains(out, "From Laravel 12 to Laravel 13, without an error") {
+		t.Errorf("show logged-out: %d\n%s", code, out)
+	}
+
 	// An unknown or ambiguous ID fails exactly like without --json, with no JSON.
 	for _, id := range []string{"nope", "sql-injection"} {
 		code, out, errOut := oopsdex("", "show", "--json", id)

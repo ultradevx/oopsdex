@@ -1,6 +1,6 @@
-// Index reads the pages in labs/evidence/ and writes two files: labs/evidence/README.md for
-// people, and handbook/tested.json for Oopsdex. labs/run.sh --save starts it. You can also run
-// it from the main folder: go run ./labs/index
+// Index reads the pages in labs/evidence/ and writes three files: labs/evidence/README.md for
+// people, and handbook/tested.json and handbook/updates.json for Oopsdex. labs/run.sh --save
+// starts it. You can also run it from the main folder: go run ./labs/index
 package main
 
 import (
@@ -21,9 +21,12 @@ import (
 const pages = "labs/evidence"
 
 func main() {
-	readme, tests, err := index(os.DirFS("."))
-	if err == nil {
-		err = errors.Join(os.WriteFile(pages+"/README.md", readme, 0o644), os.WriteFile(handbook.TestsFile, tests, 0o644))
+	files := os.DirFS(".")
+	readme, tests, err := index(files)
+	changes, problem := indexChanges(files)
+	if err = errors.Join(err, problem); err == nil {
+		err = errors.Join(os.WriteFile(pages+"/README.md", readme, 0o644), os.WriteFile(handbook.TestsFile, tests, 0o644),
+			os.WriteFile(handbook.ProofsFile, changes, 0o644))
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
@@ -79,7 +82,8 @@ func index(files fs.FS) (readme, tests []byte, err error) {
 	if err := enc.Encode(all); err != nil {
 		return nil, nil, err
 	}
-	return write(first, second), out.Bytes(), nil
+	changes, err := listChanges(files)
+	return append(write(first, second), changes...), out.Bytes(), err
 }
 
 var (
@@ -90,13 +94,12 @@ var (
 )
 
 // read finds the tests in a page that labs/run.sh wrote.
-func read(page string) ([]handbook.Test, error) {
+func read(page string) (out []handbook.Test, err error) {
 	page = strings.ReplaceAll(page, "\r\n", "\n") // Git on Windows
 	top := tested.FindStringSubmatch(page)
 	if top == nil {
 		return nil, errors.New(`the line "Tested on … with …" is missing. Let labs/run.sh --save write this page`)
 	}
-	var out []handbook.Test
 	for _, part := range strings.Split(page, "\n## ")[1:] {
 		heading, body, _ := strings.Cut(part, "\n")
 		_, heading, _ = strings.Cut(heading, ". ")
@@ -109,14 +112,8 @@ func read(page string) ([]handbook.Test, error) {
 			return nil, fmt.Errorf(`the part %q needs a line "Ran with …"`, heading)
 		}
 		t := handbook.Test{Date: top[1], With: strings.Split(with[1], ", ")}
-		if m != nil {
-			for _, number := range digits.FindAllString(m[1], -1) {
-				n, err := strconv.Atoi(number)
-				if err != nil {
-					return nil, err
-				}
-				t.Steps = append(t.Steps, n)
-			}
+		if t.Steps, err = stepNumbers(m); err != nil {
+			return nil, err
 		}
 		if fix := quoted(body); fix != "" {
 			t.Mark = handbook.Mark(fix)
@@ -125,6 +122,22 @@ func read(page string) ([]handbook.Test, error) {
 	}
 	if len(out) == 0 { // a page from before the steps had their own parts
 		out = append(out, handbook.Test{Date: top[1], With: strings.Split(top[2], ", ")})
+	}
+	return out, nil
+}
+
+// stepNumbers are the numbers in what stepPart found.
+func stepNumbers(m []string) ([]int, error) {
+	if m == nil {
+		return nil, nil
+	}
+	var out []int
+	for _, number := range digits.FindAllString(m[1], -1) {
+		n, err := strconv.Atoi(number)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, n)
 	}
 	return out, nil
 }

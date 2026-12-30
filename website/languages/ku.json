@@ -193,6 +193,8 @@
       "Hemû ziman",
     "All <bdi>{1}</bdi> <b>{2}</b>":
       "Hemû <bdi>{1}</bdi> <b>{2}</b>",
+    "Updating to {1}? See what changes without an error":
+      "Tu nû dikî bo {1}? Bibîne ku çi bêyî peyama çewtiyê diguhere",
     "All security checks":
       "Hemû kontrolên ewlehiyê",
     "{1} security problems in code: the risk, and how to write it safely.":

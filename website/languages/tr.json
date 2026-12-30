@@ -193,6 +193,8 @@
       "Tüm diller",
     "All <bdi>{1}</bdi> <b>{2}</b>":
       "Tüm <bdi>{1}</bdi> <b>{2}</b>",
+    "Updating to {1}? See what changes without an error":
+      "{1} sürümüne mi geçiyorsun? Hata mesajı olmadan nelerin değiştiğini gör",
     "All security checks":
       "Tüm güvenlik kontrolleri",
     "{1} security problems in code: the risk, and how to write it safely.":

@@ -465,10 +465,10 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 		return mcp.Failed("Give the ID of an entry. search_handbook finds them.")
 	}
 	var text, asJSON bytes.Buffer
-	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, nil, &text); err != nil {
+	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, nil, nil, &text); err != nil {
 		return mcp.Failed("%v. search_handbook finds the IDs.", strings.Replace(err.Error(), `"oopsdex list" shows them all`, "search_handbook finds them", 1))
 	}
-	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, nil, &asJSON)
+	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, nil, nil, &asJSON)
 	var entry map[string]any
 	if err := json.Unmarshal(asJSON.Bytes(), &entry); err != nil {
 		return mcp.Failed("%v", err)

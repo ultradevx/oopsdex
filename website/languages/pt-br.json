@@ -193,6 +193,8 @@
       "Todas as linguagens",
     "All <bdi>{1}</bdi> <b>{2}</b>":
       "Tudo de <bdi>{1}</bdi> <b>{2}</b>",
+    "Updating to {1}? See what changes without an error":
+      "Vai atualizar para o {1}? Veja o que muda sem nenhuma mensagem de erro",
     "All security checks":
       "Todas as verificações de segurança",
     "{1} security problems in code: the risk, and how to write it safely.":

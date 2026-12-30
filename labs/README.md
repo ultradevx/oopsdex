@@ -23,6 +23,15 @@ For a **security check**, it:
 5. attacks it again. Now the attack must fail, the app must still work, and Oopsdex must
    not report the code anymore.
 
+For a **change that gives no error** after an update, it:
+
+1. runs the code with the old version and keeps the result,
+2. runs the same code with the new version in three apps: an updated app, an updated app with the
+   config files of a new project, and a new app,
+3. checks that the result is different exactly where the handbook says it, and that no error is in
+   the log,
+4. applies the fix. Now the result must be the old one again.
+
 Each step that a case tries gets its own fresh copy of the app.
 
 ## What the labels mean
@@ -96,3 +105,21 @@ if the attack worked. See
 - Use the fix that the handbook gives. If it doesn't work, correct the handbook.
 - Attack only the app of the test, on your own computer. An attack must be harmless.
 - [`lib.sh`](lib.sh) has helpers like `write`, `serve`, `page` and `shows`.
+
+## Add a change that gives no error
+
+A case for a file in `handbook/updates/` has these functions. See
+[change-nested-scope.sh](laravel/cases/change-nested-scope.sh).
+
+```sh
+entry=updates/php/laravel-13/nested-scope
+
+code() { … }     # writes the code of the project, before the update
+measure() { … }  # prints what the app does now, in one or two short lines
+fix_1() { … }    # step 1 of the fix, after the update
+```
+
+- `measure` must print the same each time, so without a date or a number that changes.
+- If the change gives an error in one of the apps, the case fails: then it isn't silent.
+- The `setup.sh` of the lab needs four more functions: `setup_old` for the old version, `update`,
+  `new_config`, and `no_error`, which looks into the log. See [setup.sh](laravel/setup.sh).
