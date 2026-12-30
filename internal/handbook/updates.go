@@ -58,7 +58,7 @@ func LoadChanges(files fs.FS) ([]Change, error) {
 			var tests []Test
 			for _, r := range p.Runs {
 				if len(r.Steps) > 0 {
-					tests = append(tests, Test{r.Steps, p.Date, r.With, r.Mark})
+					tests = append(tests, Test{Steps: r.Steps, Date: p.Date, With: r.With, Mark: r.Mark})
 				}
 			}
 			if now := Current(c.Fix, tests); len(now) == len(tests) {
