@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"html"
+	"image/png"
 	"io"
 	"io/fs"
 	"os"
@@ -250,8 +252,16 @@ func TestSearchEngines(t *testing.T) {
 			t.Errorf("%s is missing", name)
 		}
 	}
-	if !strings.Contains(home, `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`"}`) {
-		t.Error("the home page doesn't say the name of the website")
+	logo := testURL + "oopsdex-logo.png"
+	if !strings.Contains(strings.ReplaceAll(home, `\/`, "/"), `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`", "image": "`+logo+`"}`) {
+		t.Error("the home page doesn't say the name of the website and its logo")
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "<url><loc>"+testURL+"</loc><image:image><image:loc>"+logo+"</image:loc>") {
+		t.Error("the sitemap doesn't have the logo")
+	}
+	// Google shows small pictures blurry.
+	if c, err := png.DecodeConfig(bytes.NewReader(files["oopsdex-logo.png"])); err != nil || c.Width < 1200 || c.Width != c.Height {
+		t.Errorf("the big logo is %d x %d: %v", c.Width, c.Height, err)
 	}
 	if !strings.Contains(string(files["robots.txt"]), "Sitemap: "+testURL+"sitemap.xml\n") {
 		t.Errorf("robots.txt: %s", files["robots.txt"])

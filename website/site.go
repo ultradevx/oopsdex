@@ -574,9 +574,14 @@ func addVersion(files map[string][]byte) {
 func sitemap(addresses []string) []byte {
 	var out bytes.Buffer
 	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
-		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-	for _, a := range addresses {
-		fmt.Fprintf(&out, "<url><loc>%s</loc></url>\n", template.HTMLEscapeString(a))
+		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">` + "\n")
+	for i, a := range addresses {
+		a = template.HTMLEscapeString(a)
+		var logo string
+		if i == 0 { // the home page
+			logo = "<image:image><image:loc>" + a + "oopsdex-logo.png</image:loc></image:image>"
+		}
+		fmt.Fprintf(&out, "<url><loc>%s</loc>%s</url>\n", a, logo)
 	}
 	out.WriteString("</urlset>\n")
 	return out.Bytes()
