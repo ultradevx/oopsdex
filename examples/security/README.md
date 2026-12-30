@@ -123,6 +123,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Blade page prints a variable without escaping it (XSS) | [`php/laravel/unescaped-output.blade.php`](php/laravel/unescaped-output.blade.php) |  |
 | A PHP page prints a visitor's input without escaping it (XSS) | [`php/unescaped-output.php`](php/unescaped-output.php) |  |
 | A PHP variable is put into a system command | [`php/shell-command.php`](php/shell-command.php) |  |
+| A PHP variable is put into a system command (Symfony) | [`php/shell-command.symfony.php`](php/shell-command.symfony.php) |  |
 | A variable is put directly into an SQL query | [`php/sql-injection.php`](php/sql-injection.php) |  |
 | Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production) | Fix it |
 | Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php) | Fix it |
