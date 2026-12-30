@@ -96,6 +96,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Kotlin variable is put directly into an SQL query | [`kotlin/sql-injection.kt`](kotlin/sql-injection.kt) |  |
+| A Kotlin variable is put directly into an SQL query (Ktor) | [`kotlin/sql-injection.ktor.kt`](kotlin/sql-injection.ktor.kt) |  |
 | The Android app may send data without encryption | [`kotlin/android/unencrypted-traffic/AndroidManifest.xml`](kotlin/android/unencrypted-traffic/AndroidManifest.xml) |  |
 
 ## Kubernetes
