@@ -29,7 +29,8 @@ func labeledHandbook() fstest.MapFS {
 		"handbook/services/flux.md": {Data: []byte("---\ntitle: Flux\nhosts: 'flux.example.com'\nabout: fills it\nlinks: https://flux.example.com/\n---\n")},
 		cause.File:                  {Data: logs},
 		handbook.TestsFile: {Data: []byte(`{"js/flux": [{"steps": [2], "date": "2026-12-30", "with": ["Node.js 22.24.0", "flux 2.0.1"], "mark": "` +
-			handbook.Mark("2. Install it:\n   `npm install flux`") + `"}]}`)},
+			handbook.Mark("2. Install it:\n   `npm install flux`") + `",
+			"row": {"program": "Node.js", "works": ["20.11.0", "22.24.0"], "fails": ["21.1.0"]}}]}`)},
 	}
 }
 
@@ -44,7 +45,8 @@ func runLabeled(stdin string, args ...string) (code int, stdout, stderr string) 
 // What people read about the two fixes.
 const (
 	labeledError = "     1. Ask somebody:\n        - a friend\n        - a teacher\n\n        ○ Not tested yet\n" +
-		"     2. Install it:\n        `npm install flux`\n        ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, flux 2.0.1\n\n     Good luck.\n"
+		"     2. Install it:\n        `npm install flux`\n        ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, flux 2.0.1\n" +
+		"        ✓ Works with Node.js 20.11.0 and 22.24.0. ✗ Doesn't work with 21.1.0.\n\n     Good luck.\n"
 	labeledCheck = "     1. Close it: `closeFlux(1)`\n     2. Ask.\n\n     ○ Not tested on a real app yet\n"
 )
 
@@ -77,7 +79,7 @@ func TestLabels(t *testing.T) {
 func TestLabelsJSON(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "app.js", "openFlux(1)\n")
-	const ran = `[{"steps":[2],"date":"2026-12-30","with":["Node.js 22.24.0","flux 2.0.1"]}]`
+	const ran = `[{"steps":[2],"date":"2026-12-30","with":["Node.js 22.24.0","flux 2.0.1"],"row":{"program":"Node.js","works":["20.11.0","22.24.0"],"fails":["21.1.0"]}}]`
 	for _, tt := range []struct {
 		stdin string
 		args  []string

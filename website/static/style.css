@@ -501,6 +501,9 @@ article > ol > li::before { content: counter(step); position: absolute; inset-in
 .ran { color: var(--good); font-weight: 500; }
 .ran svg, .not-ran svg { flex: none; width: 17px; height: 17px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .not-ran svg { stroke-width: 1.8; }
+.ran + .ran { margin-top: 4px; }
+.ran .fails { color: var(--accent); }
+.ran .fails svg { margin: 0; vertical-align: -3px; }
 /* This one is about the whole fix, not about its last step */
 article > :is(.ran, .not-ran) { margin-top: 24px; }
 article :not(pre) > code, aside p code { font-weight: 500; overflow-wrap: anywhere; }

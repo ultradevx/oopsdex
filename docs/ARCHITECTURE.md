@@ -596,6 +596,9 @@ rule is that a label never says more than what really ran:
 - Each test has a mark, a short fingerprint of the commands and versions in its steps. If somebody
   changes them, the mark doesn't fit anymore, and the label goes away until the test ran again.
 - Steps that only ran together say so.
+- If a step names a version, its case can have a row of versions. `labs/rows.sh` runs the cause and
+  the step on each one, and the label gets a second line, like "✓ Works with Node.js 20.11.0 and
+  22.24.0. ✗ Doesn't work with 21.1.0." Without `--save`, a result that isn't the saved one fails.
 - The checks of a plugin get no label, because we know nothing about their tests.
 
 The code is in [`internal/handbook/tested.go`](../internal/handbook/tested.go). The VS Code

@@ -52,6 +52,22 @@
   "labeled": "1. One  \n   ✓ Fixed it on Linux on 29 Dec 2026, with Go 1.27.4\n2. Two  \n   ✓ Fixed it together with step 1 on Linux on 30 Dec 2026, with Go 1.27.5"
  },
  {
+  "name": "a step that ran with several versions has a second line",
+  "fix": "1. Use `import.meta.dirname`.\n2. Ask.",
+  "tests": [
+   {"steps": [1], "date": "2026-12-30", "with": ["Node.js 22.24.0"], "row": {"program": "Node.js", "works": ["20.11.0", "22.24.0", "26.15.1"], "fails": ["21.0.0"]}}
+  ],
+  "labeled": "1. Use `import.meta.dirname`.  \n   ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0  \n   ✓ Works with Node.js 20.11.0, 22.24.0 and 26.15.1. ✗ Doesn't work with 21.0.0.\n2. Ask.  \n   ○ Not tested yet"
+ },
+ {
+  "name": "when steps ran together with several versions, the second line is below the last one",
+  "fix": "1. One.\n2. Two.",
+  "tests": [
+   {"steps": [1, 2], "date": "2026-12-30", "with": ["Go 1.27.5"], "row": {"program": "Go", "works": ["1.26.0", "1.27.5"]}}
+  ],
+  "labeled": "1. One.  \n   ✓ Fixed it together with step 2 on Linux on 30 Dec 2026, with Go 1.27.5\n2. Two.  \n   ✓ Fixed it together with step 1 on Linux on 30 Dec 2026, with Go 1.27.5  \n   ✓ Works with Go 1.26.0 and 1.27.5."
+ },
+ {
   "name": "a number with two digits needs more spaces",
   "fix": "9. Nine.\n10. Ten.",
   "tests": [

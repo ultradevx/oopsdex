@@ -538,7 +538,8 @@ func TestLabels(t *testing.T) {
 	fix := errs[slices.IndexFunc(errs, func(e handbook.Entry) bool { return "errors/"+e.ID == mixed })].Fix
 	_, second, _ := strings.Cut(fix, "\n2. ")
 	second, _, _ = strings.Cut(second, "\n3. ")
-	s, err := load(withTests{repo, fmt.Sprintf(`{"js/node/openssl-unsupported": [{"steps": [2], "date": "2026-12-30", "with": ["Node.js 22.24.0", "a<b 1.0"], "mark": %q}],
+	s, err := load(withTests{repo, fmt.Sprintf(`{"js/node/openssl-unsupported": [{"steps": [2], "date": "2026-12-30", "with": ["Node.js 22.24.0", "a<b 1.0"], "mark": %q,
+		"row": {"program": "Node.js", "works": ["18.0.0", "22.24.0"], "fails": ["17.9.1"]}}],
 		"security/python/eval": [{"date": "2026-12-29", "with": ["Python 3.15.3"]}]}`, handbook.Mark("2. "+second))}, testURL)
 	if err != nil {
 		t.Fatal(err)
@@ -562,7 +563,8 @@ func TestLabels(t *testing.T) {
 	}
 	for path, wants := range map[string][]string{
 		mixed: {
-			`<code>npm install -D webpack@4.47</code></pre></div>` + "\n" + `<p class="ran">Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, a&lt;b 1.0</p>` + "\n</li>",
+			`<code>npm install -D webpack@4.47</code></pre></div>` + "\n" + `<p class="ran">Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, a&lt;b 1.0</p>` + "\n" +
+				`<p class="ran"><span>Works with Node.js 18.0.0 and 22.24.0. <span class="fails">&#160;Doesn&#39;t work with 17.9.1.</span></span></p>` + "\n</li>",
 			// Below the list with the systems, and not a part of its last item.
 			"</li></ul>\n" + `<p class="not-ran">Not tested yet</p>` + "\n</li></ol>\n<p>The last way",
 			`<span>1 of 3 steps ran on a real app. ` + evidence + `js/node/openssl-unsupported.md">See the test</a></span>`,

@@ -24,6 +24,15 @@ type Test struct {
 	Date  string   `json:"date"`            // like "2026-12-30"
 	With  []string `json:"with"`            // like "Node.js 22.24.0"
 	Mark  string   `json:"mark,omitempty"`  // Mark of these steps, or of the whole fix, when they ran
+	Row   *Row     `json:"row,omitempty"`   // other versions that the same steps ran with
+}
+
+// Row says with which versions of a program some steps fixed the problem, and with which they didn't.
+// Most cases don't have one: it is for a fix that names a version.
+type Row struct {
+	Program string   `json:"program"`         // like "Node.js"
+	Works   []string `json:"works"`           // like "20.11.0", from old to new
+	Fails   []string `json:"fails,omitempty"` // the same
 }
 
 func loadTests(files fs.FS) (map[string][]Test, error) {
@@ -154,6 +163,9 @@ const (
 	NotRan = "○ "
 )
 
+// Fails starts the second half of a line about several versions, see Row.
+const Fails = "✗ "
+
 // WithLabels returns a fix with one more line per step: when it fixed the problem on a real app and
 // with which versions, or that it isn't tested yet. If no test says which steps it did, there is one
 // line for the whole fix. It only says that a part ran, because the test may have left out the rest. tests are what Current returns. Without a list there are no labels: then
@@ -183,14 +195,20 @@ func WithLabels(fix string, tests []Test) string {
 			out[last] += "  " // in Markdown, this starts a new line
 		}
 		indent := len(stepStart.FindString(lines[s.first]))
-		out = append(out, strings.Repeat(" ", indent)+label(s.number, tests))
+		text, row := label(s.number, tests)
+		out = append(out, strings.Repeat(" ", indent)+text)
+		if row != "" {
+			out[len(out)-1] += "  "
+			out = append(out, strings.Repeat(" ", indent)+row)
+		}
 	}
 	return strings.Join(append(out, lines[next:]...), "\n")
 }
 
 // label is the line for one step. If a step ran in several tests, the one with the fewest other
-// steps says the most about it.
-func label(number int, tests []Test) string {
+// steps says the most about it. row is a second line if it ran with several versions. When several
+// steps ran together, it only stands below the last one, because it is about all of them.
+func label(number int, tests []Test) (text, row string) {
 	var best *Test
 	for i, t := range tests {
 		if slices.Contains(t.Steps, number) && (best == nil || len(t.Steps) < len(best.Steps)) {
@@ -198,22 +216,42 @@ func label(number int, tests []Test) string {
 		}
 	}
 	if best == nil {
-		return NotRan + "Not tested yet"
+		return NotRan + "Not tested yet", ""
+	}
+	if best.Row != nil && number == slices.Max(best.Steps) {
+		row = best.Row.label()
 	}
 	others := slices.DeleteFunc(slices.Clone(best.Steps), func(n int) bool { return n == number })
 	switch len(others) {
 	case 0:
-		return Ran + "Fixed it" + best.when()
+		return Ran + "Fixed it" + best.when(), row
 	case 1:
-		return Ran + "Fixed it together with step " + Numbers(others) + best.when()
+		return Ran + "Fixed it together with step " + Numbers(others) + best.when(), row
 	}
-	return Ran + "Fixed it together with steps " + Numbers(others) + best.when()
+	return Ran + "Fixed it together with steps " + Numbers(others) + best.when(), row
+}
+
+// label is like "✓ Works with Node.js 20.11.0 and 22.24.0. ✗ Doesn't work with 21.1.0."
+func (r Row) label() string {
+	text := Ran + "Works with " + r.Program + " " + together(r.Works) + "."
+	if len(r.Fails) > 0 {
+		text += " " + Fails + "Doesn't work with " + together(r.Fails) + "."
+	}
+	return text
 }
 
 // Numbers is like "1, 3 and 4".
 func Numbers(list []int) string {
-	text := ""
+	words := make([]string, len(list))
 	for i, n := range list {
+		words[i] = strconv.Itoa(n)
+	}
+	return together(words)
+}
+
+func together(list []string) string {
+	text := ""
+	for i, word := range list {
 		switch {
 		case i == 0:
 		case i == len(list)-1:
@@ -221,7 +259,7 @@ func Numbers(list []int) string {
 		default:
 			text += ", "
 		}
-		text += strconv.Itoa(n)
+		text += word
 	}
 	return text
 }
