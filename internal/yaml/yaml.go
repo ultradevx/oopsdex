@@ -645,8 +645,9 @@ func unquote(text string, number int) string {
 			r, err := strconv.ParseUint(text[i+1:i+1+size], 16, 32)
 			if err != nil || r > utf8.MaxRune {
 				fail(number, "can't read a sign with \\%c", text[i])
+			} else {
+				out.WriteRune(rune(r))
 			}
-			out.WriteRune(rune(r))
 			i += size
 		}
 	}
