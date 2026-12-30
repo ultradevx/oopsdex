@@ -18,6 +18,8 @@
   path without `.exe`. If there is no program, the message says that the setting is wrong.
 - If the program is too old for the extension, the message says so and has the button
   **Update the program**. Other messages are now one line. The rest is in the output.
+- **Update the program** works again with Oopsdex v0.25.0 and newer, and with copies from npm,
+  Homebrew, Scoop, winget and other package managers.
 - A new icon with a transparent background.
 - **An Oopsdex view on the left**, with its own icon: the health of the project, all possible
   problems, the known errors in the logs, and tools. The number on the icon is the number of

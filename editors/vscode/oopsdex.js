@@ -1243,7 +1243,16 @@ function updateCommand(stdout) {
   const m = /^To update, run:\r?\n {2}(.+?)\r?$/m.exec(String(stdout));
   const file = String.raw`https://github\.com/ultradevx/oopsdex/releases/latest/download/oopsdex_[a-z0-9_]+`;
   const place = String.raw`([A-Za-z0-9/._-]+|'([^']|'\\'')+')`;
+  // The file, and a check of it with checksums.txt from the same release. \k is the same text again.
+  const checked = new RegExp(String.raw`^tmp=(\$\(mktemp\)|\$\(mktemp -d\)/oopsdex\.rpm) && curl -fL -o "\$tmp" `
+    + String.raw`(?<from>https://github\.com/ultradevx/oopsdex/releases/download/v\d+\.\d+\.\d+)/(?<name>oopsdex[a-z0-9._-]+)`
+    + String.raw` && curl -fsL \k<from>/checksums\.txt \| sed -n "s\|  \k<name>\$\|  \$tmp\|p" \| (sha256sum|shasum -a 256) -c`
+    + String.raw` && sudo (install "\$tmp" ${place}|dpkg -i "\$tmp"|dnf install "\$tmp") && rm "\$tmp"$`);
   const known = [
+    checked,
+    /^(oopsdex update --install|brew upgrade oopsdex|yay -S oopsdex-bin|nix profile upgrade oopsdex)$/,
+    /^(npx oopsdex@latest|npm install -g oopsdex@latest|docker pull ghcr\.io\/ultradevx\/oopsdex)$/,
+    /^(scoop update oopsdex|winget upgrade ultradevx\.oopsdex)$/,
     /^go install github\.com\/ultradevx\/oopsdex@v\d+\.\d+\.\d+$/,
     new RegExp(`^curl\\.exe -fL -o "[^"]+" ${file}\\.exe$`),
     new RegExp(`^tmp=\\$\\(mktemp\\) && curl -fL -o "\\$tmp" ${file} && sudo install "\\$tmp" ${place} && rm "\\$tmp"$`),

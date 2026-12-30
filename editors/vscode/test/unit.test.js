@@ -489,6 +489,16 @@ test("reads the update command, and only one that Oopsdex makes", () => {
   assert.equal(o.updateCommand(says(`curl.exe -fL -o "C:\\oopsdex.exe" https://example.com/oopsdex_windows_amd64.exe`)), "");
   assert.equal(o.updateCommand("You have v0.22.0. It is the newest version.\n"), "");
   assert.equal(o.updateCommand(undefined), "");
+  // Every command that the program can print, from its own test. The extension must know them all.
+  const update = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "update", "update_test.go"), "utf8");
+  const table = /func TestCommand\(.*?\n}/s.exec(update)[0];
+  const commands = [...table.matchAll(/^\s+(?:`([^`]+)`|"([^"]+)")},$/gm)].map((m) => m[1] ?? m[2]);
+  assert.ok(commands.length > 10, `found ${commands.length} commands in update_test.go`);
+  for (const cmd of commands) {
+    assert.equal(o.updateCommand(says(cmd)), cmd);
+    assert.equal(o.updateCommand(says(cmd + "; whoami")), "");
+    assert.equal(o.updateCommand(says(cmd.replace("/releases/download/", "/../../x/y/releases/download/"))), cmd.includes("/releases/") ? "" : cmd);
+  }
   // The words must be the ones that the program prints.
   const cli = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "cli", "cli.go"), "utf8");
   assert.ok(cli.includes('"\\nTo update, run:\\n  %s\\n"'));
