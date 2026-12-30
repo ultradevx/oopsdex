@@ -204,6 +204,12 @@ test("without tests from the program, there are no labels", () => {
   // A test that this version can't read never becomes a label.
   assert.deepEqual(problem([null, 1, {}, { date: "soon" }, { date: "2026-12-30", steps: "1", with: [1, "Go 1.27.5"] }]).tests,
     [{ steps: [], date: "2026-12-30", with: ["Go 1.27.5"] }]);
+  const run = { steps: [1], date: "2026-12-30", with: ["Go 1.27.5"] };
+  for (const row of [null, 1, {}, { program: "Go", works: "1.27.5" }, { program: 1, works: ["1.27.5"] }]) {
+    assert.deepEqual(problem([{ ...run, row }]).tests, [run]);
+  }
+  const row = { program: "Go", works: ["1.27.5"], fails: ["1.26.0"] };
+  assert.match(o.hoverMarkdown([problem([{ ...run, row }])]), /Go 1\.27\.5  \n   ✓ Works with Go 1\.27\.5\. ✗ Doesn't work with 1\.26\.0\./);
 });
 
 test("the hover keeps a title from being read as Markdown, and separates two problems", () => {

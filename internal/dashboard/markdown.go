@@ -71,9 +71,14 @@ func label(text string, indent, columns int) []line {
 		look = green
 	}
 	sign, words, _ := strings.Cut(text, " ")
+	all := line{{words, look}}
+	if works, fails, ok := strings.Cut(words, handbook.Fails); ok { // see handbook.Row
+		all = line{{works, look}, {handbook.Fails + fails, red}}
+	}
 	var out []line
-	for _, l := range (line{{words, look}}).wrap(columns - indent - 2) {
-		out = append(out, line{{strings.Repeat(" ", indent), plain}, {sign + " " + l.String(), look}})
+	for _, l := range all.wrap(columns - indent - 2) {
+		l[0].text = sign + " " + l[0].text
+		out = append(out, append(line{{strings.Repeat(" ", indent), plain}}, l...))
 		sign = " " // the next lines start below the first word
 	}
 	return out
