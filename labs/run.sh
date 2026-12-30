@@ -22,6 +22,8 @@ if [ ${#wanted[@]} -eq 0 ]; then
 fi
 
 mkdir -p "$WORK"
+touch "$WORK/started"
+source "$LABS/rows.sh"
 (cd "$REPO" && go build -o "$WORK/oopsdex" .) || exit 2
 export OOPSDEX=$WORK/oopsdex
 
@@ -113,6 +115,7 @@ prove_error() {
       run_case works works || { fail "the app doesn't do its job after $repair" "$out/works"; return 1; }
     fi
     run_case versions "versions-$repair" || { fail "the versions are missing" "$out/versions-$repair"; return 1; }
+    prove_row "$repair" || return 1
   done
 }
 
@@ -196,6 +199,7 @@ write_repairs() { # write_repairs <number of the first part> <what the test show
     part "$file" "$repair" | block sh
     echo; echo "Ran with $(relevant "$repair" <"$out/versions-$repair" | together)."
     echo "$shown:"; shorten "$out/after-$repair" 12 | block text
+    write_row "$repair"
     part=$((part + 1))
   done
 }

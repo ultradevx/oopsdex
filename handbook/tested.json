@@ -752,6 +752,31 @@
    "mark": "1b85453e"
   }
  ],
+ "js/node/no-such-file": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0"
+   ],
+   "mark": "d4c6d069",
+   "row": {
+    "program": "Node.js",
+    "works": [
+     "20.11.0",
+     "21.2.0",
+     "22.24.0",
+     "26.15.1"
+    ],
+    "fails": [
+     "20.10.0",
+     "21.1.0"
+    ]
+   }
+  }
+ ],
  "js/node/openssl-unsupported": [
   {
    "steps": [
@@ -759,8 +784,8 @@
    ],
    "date": "2026-12-30",
    "with": [
-    "Node.js 26.15.0",
-    "npm 11.21.3",
+    "Node.js 22.24.0",
+    "npm 10.9.9",
     "webpack 5.114.5"
    ],
    "mark": "8e5b7dc5"
@@ -771,11 +796,22 @@
    ],
    "date": "2026-12-30",
    "with": [
-    "Node.js 26.15.0",
-    "npm 11.21.3",
+    "Node.js 22.24.0",
+    "npm 10.9.9",
     "webpack 4.47.0"
    ],
-   "mark": "1419b3b2"
+   "mark": "c069b480",
+   "row": {
+    "program": "Node.js",
+    "works": [
+     "18.0.0",
+     "22.24.0",
+     "26.15.1"
+    ],
+    "fails": [
+     "17.9.1"
+    ]
+   }
   },
   {
    "steps": [
@@ -783,11 +819,87 @@
    ],
    "date": "2026-12-30",
    "with": [
-    "Node.js 26.15.0",
-    "npm 11.21.3",
+    "Node.js 22.24.0",
+    "npm 10.9.9",
     "webpack 4.46.0"
    ],
    "mark": "d0660104"
+  }
+ ],
+ "js/node/require-in-module": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9"
+   ],
+   "mark": "346dd2c2",
+   "row": {
+    "program": "Node.js",
+    "works": [
+     "20.11.0",
+     "21.2.0",
+     "22.24.0",
+     "26.15.1"
+    ],
+    "fails": [
+     "20.10.0",
+     "21.1.0"
+    ]
+   }
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9"
+   ],
+   "mark": "674fbf4b"
+  }
+ ],
+ "js/node/self-signed-certificate": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9"
+   ],
+   "mark": "2f8f3427"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "Node.js 22.24.0",
+    "npm 10.9.9"
+   ],
+   "mark": "2826ef3e",
+   "row": {
+    "program": "Node.js",
+    "works": [
+     "22.15.0",
+     "22.24.0",
+     "23.9.0",
+     "26.15.1"
+    ],
+    "fails": [
+     "22.14.0",
+     "23.8.0"
+    ]
+   }
   }
  ],
  "js/npm/ci-needs-lock-file": [

@@ -1,6 +1,6 @@
 # What is tested
 
-163 of 571 entries have a test on a real app. Of their 2204 steps in total, 273 ran in a test. Each
+166 of 571 entries have a test on a real app. Of their 2204 steps in total, 280 ran in a test. Each
 page shows the commands, the real output and the versions. The other steps come from
 experience or the official docs. `go run ./labs/index` writes this file.
 
@@ -170,10 +170,10 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](js/node/heap-out-of-memory.md) | 1 of 3 | js/node/heap-out-of-memory | Node.js ran out of memory |
 | ✓ [Test](js/node/import-outside-module.md) | 1, 2 and 3 of 4 | js/node/import-outside-module | A file uses import, but Node.js doesn't read it as a module |
 | Not tested yet | | js/node/jwt-malformed | The login token (JWT) is missing or isn't a real token |
-| Not tested yet | | js/node/no-such-file | Node.js doesn't find a file or folder |
+| ✓ [Test](js/node/no-such-file.md) | 1 of 5 | js/node/no-such-file | Node.js doesn't find a file or folder |
 | ✓ [Test](js/node/openssl-unsupported.md) | 1, 2 and 3 of 3 | js/node/openssl-unsupported | An old build tool doesn't work with this Node.js version |
-| Not tested yet | | js/node/require-in-module | A file uses require, but Node.js reads it as an ES module |
-| Not tested yet | | js/node/self-signed-certificate | Node.js doesn't trust the certificate of the server |
+| ✓ [Test](js/node/require-in-module.md) | 1, 2 and 3 of 4 | js/node/require-in-module | A file uses require, but Node.js reads it as an ES module |
+| ✓ [Test](js/node/self-signed-certificate.md) | 1, 2 and 3 of 4 | js/node/self-signed-certificate | Node.js doesn't trust the certificate of the server |
 | Not tested yet | | js/node/unhandled-rejection | Something failed in async code, and nobody caught it |
 | ✓ [Test](js/npm/ci-needs-lock-file.md) | 1 of 4 | js/npm/ci-needs-lock-file | npm ci needs a package-lock.json |
 | ✓ [Test](js/npm/eacces-permission-denied.md) | 1 and 2 of 3 | js/npm/eacces-permission-denied | npm isn't allowed to write to a folder |

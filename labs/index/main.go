@@ -87,6 +87,8 @@ var (
 	stepPart = regexp.MustCompile(`^Steps? ([0-9]+(?:(?:, | and | )[0-9]+)*) of the fix$`) // older pages have "1 2 and 3"
 	digits   = regexp.MustCompile(`[0-9]+`)
 	ranWith  = regexp.MustCompile(`(?m)^Ran with (.+)\.$`)
+	rowTable = regexp.MustCompile(`(?m)^\| (.+) \| Before \| After \|\n\| --- .*\n((?:\|.*\n?)+)`)
+	rowLine  = regexp.MustCompile(`(?m)^\| ([0-9.]+) \| .+ \| (works|doesn't work) \|$`)
 )
 
 // read finds the tests in a page that labs/run.sh wrote.
@@ -121,12 +123,30 @@ func read(page string) ([]handbook.Test, error) {
 		if fix := quoted(body); fix != "" {
 			t.Mark = handbook.Mark(fix)
 		}
+		t.Row = row(body)
 		out = append(out, t)
 	}
 	if len(out) == 0 { // a page from before the steps had their own parts
 		out = append(out, handbook.Test{Date: top[1], With: strings.Split(top[2], ", ")})
 	}
 	return out, nil
+}
+
+// row finds the table of versions that labs/rows.sh wrote. Most parts don't have one.
+func row(body string) *handbook.Row {
+	table := rowTable.FindStringSubmatch(body)
+	if table == nil {
+		return nil
+	}
+	out := &handbook.Row{Program: table[1]}
+	for _, m := range rowLine.FindAllStringSubmatch(table[2], -1) {
+		if m[2] == "works" {
+			out.Works = append(out.Works, m[1])
+		} else {
+			out.Fails = append(out.Fails, m[1])
+		}
+	}
+	return out
 }
 
 // quoted returns the steps of the handbook, or the whole fix, as they were when they ran. The page

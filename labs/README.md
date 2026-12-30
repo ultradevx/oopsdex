@@ -35,6 +35,8 @@ The program and the website show a line below each step of a fix:
 - **✓ Fixed it together with step 3 …**: the test did both steps, and then the problem was gone.
 - **✓ A part of this fix ran …**, below the whole fix: the problem was gone too, but the fix has no
   numbers, or the case doesn't say which steps it did.
+- **✓ Works with Node.js 20.11.0 and 22.24.0. ✗ Doesn't work with 21.1.0**: the same step also ran
+  with these versions. Only a step that names a version needs this line.
 - **○ Not tested yet**: no test ran this step. It comes from experience or the official docs.
 
 Nobody writes these labels by hand. They come from the pages in [`evidence/`](evidence), which
@@ -90,6 +92,12 @@ if the attack worked. See
 - If the fix in the handbook has no numbers, call it `fix` or `safe`.
 - A label has only the versions of programs that the case names. If yours uses one without its
   name, like PyYAML with `import yaml`, name it in a comment.
+- If the step names a version, like "Node.js 20.11 or newer", run it on several versions. Write a
+  line like `row_2="Node.js 20.10.0 20.11.0 24 newest"` above `fix_2`: the last version before the
+  change, the first one with it, and the newest. `24` is the newest 24.x. A release counts one week
+  after it came out. [`rows.sh`](rows.sh) downloads each version (about 110 MB on the disk) and
+  checks it. The test then fails if a version doesn't do what the saved evidence says, or if a new
+  version doesn't work. This is only for errors, and only for Node.js for now.
 - Each function starts in the folder of a fresh copy of the app. Files stay between
   the functions, variables and servers don't.
 - Use the real framework and the real command. Don't print a fake error.
