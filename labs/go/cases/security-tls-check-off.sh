@@ -41,7 +41,7 @@ attack() {
   go run . | shows 'impostor got the password my-password'
 }
 
-safe() {
+safe_2() {
   sed -i 's/InsecureSkipVerify: true/RootCAs: onlyOurBank()/' main.go
   write trust.go <<'E'
   package main

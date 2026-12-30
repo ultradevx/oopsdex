@@ -1,7 +1,7 @@
 // Tests for oopsdex.js, without VS Code: node --test test/unit.test.js
 // The samples in fixtures/ are real output of oopsdex check, doctor, explain and
 // show with --json, and checksums.txt of a release. check-autofix.json is written by hand, in
-// the shape of a certain fix ("autofix").
+// the shape of a certain fix ("autofix"), and so are the tests of the fixes ("tests").
 "use strict";
 
 const test = require("node:test");
@@ -171,6 +171,39 @@ test("the message of a problem is its title; the hover has the risk and the fix 
   assert.match(md, /\[Open the page on the website\]\(https:\/\/oopsdex\.ultradevx\.dev\/security\/js\/unescaped-html\/\)/);
   assert.match(md, /`oopsdex:ignore`/);
   assert.doesNotMatch(md, /command:/);
+});
+
+test("the labels are the same as in the program", () => {
+  const file = path.join(__dirname, "../../../internal/handbook/testdata/labels.json");
+  for (const { name, fix, tests, labeled } of JSON.parse(fs.readFileSync(file, "utf8"))) {
+    assert.equal(o.withLabels(fix, tests), labeled, name);
+  }
+});
+
+test("the hover and the pages say which steps of a fix ran on a real app", () => {
+  const ran = "   ✓ Fixed it on Linux on 30 Dec 2026, with Python 3.15.3\n2. ";
+  const problems = o.parseCheck({ code: 1, stdout: sample("check.json"), stderr: "" }).problems;
+  assert.ok(o.hoverMarkdown([problems[1]]).includes(ran));
+  assert.match(o.hoverMarkdown([problems[0]]), /\n\n○ Not tested on a real app yet\n\n/);
+
+  const { entry } = o.parseShow({ code: 0, stdout: sample("show.json"), stderr: "" });
+  assert.ok(o.entryMarkdown(entry).includes(ran));
+  assert.match(o.entryMarkdown(entry), /\n   ○ Not tested yet\n3\. /);
+  assert.doesNotMatch(entry.fix, /[✓○]/, "the commands for the terminal come from the fix without labels");
+
+  const { findings } = o.parseExplain({ code: 0, stdout: sample("explain.json"), stderr: "" });
+  assert.match(o.explanation("x", findings), /\n\n✓ A part of this fix ran on Linux on 29 Dec 2026, with Laravel 13\.49\.0, PHP 8\.5\.1\n\n## More/);
+});
+
+test("without tests from the program, there are no labels", () => {
+  const problem = (tests) => o.parseCheck({ code: 1, stderr: "", stdout: JSON.stringify([{ file: "a.js", line: 1, title: "x", fix: "1. Ask.", tests }]) }).problems[0];
+  for (const tests of [undefined, null, "yes", {}]) { // an older program has no such field
+    assert.doesNotMatch(o.hoverMarkdown([problem(tests)]), /[✓○]/);
+  }
+  assert.match(o.hoverMarkdown([problem([])]), /1\. Ask\.\n\n○ Not tested on a real app yet/);
+  // A test that this version can't read never becomes a label.
+  assert.deepEqual(problem([null, 1, {}, { date: "soon" }, { date: "2026-12-30", steps: "1", with: [1, "Go 1.27.5"] }]).tests,
+    [{ steps: [], date: "2026-12-30", with: ["Go 1.27.5"] }]);
 });
 
 test("the hover keeps a title from being read as Markdown, and separates two problems", () => {
@@ -489,6 +522,16 @@ test("reads the update command, and only one that Oopsdex makes", () => {
   assert.equal(o.updateCommand(says(`curl.exe -fL -o "C:\\oopsdex.exe" https://example.com/oopsdex_windows_amd64.exe`)), "");
   assert.equal(o.updateCommand("You have v0.22.0. It is the newest version.\n"), "");
   assert.equal(o.updateCommand(undefined), "");
+  // Every command that the program can print, from its own test. The extension must know them all.
+  const update = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "update", "update_test.go"), "utf8");
+  const table = /func TestCommand\(.*?\n}/s.exec(update)[0];
+  const commands = [...table.matchAll(/^\s+(?:`([^`]+)`|"([^"]+)")},$/gm)].map((m) => m[1] ?? m[2]);
+  assert.ok(commands.length > 10, `found ${commands.length} commands in update_test.go`);
+  for (const cmd of commands) {
+    assert.equal(o.updateCommand(says(cmd)), cmd);
+    assert.equal(o.updateCommand(says(cmd + "; whoami")), "");
+    assert.equal(o.updateCommand(says(cmd.replace("/releases/download/", "/../../x/y/releases/download/"))), cmd.includes("/releases/") ? "" : cmd);
+  }
   // The words must be the ones that the program prints.
   const cli = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "cli", "cli.go"), "utf8");
   assert.ok(cli.includes('"\\nTo update, run:\\n  %s\\n"'));

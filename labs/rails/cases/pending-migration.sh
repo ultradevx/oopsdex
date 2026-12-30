@@ -9,6 +9,9 @@ try() {
   visit /posts
 }
 
-fix() {
+fix_1_2() {
+  # "down" means that it didn't run yet, and "up" that it did.
+  bin/rails db:migrate:status | grep 'down .*Add text to posts'
   bin/rails db:migrate
+  bin/rails db:migrate:status | grep 'up .*Add text to posts'
 }

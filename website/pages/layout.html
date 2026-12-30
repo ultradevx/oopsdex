@@ -29,8 +29,8 @@
 <link rel="icon" href="{{.Root}}icon.png" type="image/png" sizes="512x512">
 <link rel="icon" href="{{.Root}}logo.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="{{.Root}}apple-touch-icon.png">
-{{if and .Description (not .Path) (eq .Language.ID "en")}}<!-- The name that Google shows above the address -->
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Oopsdex", "url": {{.URL}}}</script>
+{{if and .Description (not .Path) (eq .Language.ID "en")}}<!-- The name that Google shows above the address, and our logo for its pictures -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Oopsdex", "url": {{.URL}}, "image": {{print .URL "oopsdex-logo.png"}}}</script>
 {{end}}<link rel="preload" href="{{.Root}}fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{.Root}}style.css">
 <script type="module" src="{{.Root}}page.js"></script>

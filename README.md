@@ -16,7 +16,7 @@ get the cause and the fix. Point it at your project, and it shows possible
 security problems in the code, known ones in the packages it installs, and the
 outside addresses that it talks to.
 
-- **Reviewed:** a developer looked at every fix, and [many are proven on a real app](labs/evidence/README.md).
+- **Reviewed:** a developer looked at every fix. Each fix says what [ran on a real app](labs/README.md#what-the-labels-mean), when and with which versions.
 - **Private:** it runs on your computer, also without internet. Your code and logs stay there.
 - **Always the same answer,** also in your CI and inside your AI tool.
 
@@ -124,6 +124,7 @@ Everything also works as a command:
 ```sh
 oopsdex explain storage/logs/laravel.log     # the errors in a log, with their causes and fixes
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
+oopsdex cause ci.log                         # the error in a long log that made the rest fail
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 oopsdex explain                              # the last command that failed, with a hook in your shell
 oopsdex watch --docker shop-app-1            # the errors of a container, as they happen
@@ -141,6 +142,7 @@ oopsdex doctor                               # everything at once, one line for 
 | Feature | What it does |
 | --- | --- |
 | <a id="how-oopsdex-helps"></a>**[Explain errors](docs/commands.md#explain-errors)** | From logs, builds, tests and CI, also while your app runs. It knows [errors](https://oopsdex.ultradevx.dev/errors/) of more than 50 languages and tools |
+| **[Find the first error](docs/commands.md#the-first-error-in-a-long-log)** | `oopsdex cause ci.log` reads a whole log of a CI job, a build or a server, and names the error that made the rest fail |
 | <a id="security-checks"></a>**[Find security problems](docs/security-checks.md)** | [In your code](https://oopsdex.ultradevx.dev/security/), like SQL injection, and passwords and keys in every file. Some it can fix by itself |
 | <a id="packages-with-known-problems"></a>**[Check your packages](docs/packages-and-addresses.md#packages-with-known-problems)** | Shows which ones have known security problems, and the command to update them. It also works [without internet](docs/packages-and-addresses.md#packages-with-known-problems). [The news](https://oopsdex.ultradevx.dev/news/) has new ones every hour |
 | <a id="who-does-your-app-talk-to"></a>**[See who your app talks to](docs/packages-and-addresses.md#who-does-your-app-talk-to)** | Every outside address in your code, and the ones it contacts while it runs |
@@ -226,9 +228,10 @@ stack. Each one describes one problem, its cause and the fix, like
 **You don't need to know Go to contribute.** Did you solve an error at work? Add it, so the next
 developer doesn't lose the same hours.
 
-Every entry is reviewed before it's merged. Many are also proven: we cause the error in a
-[real app](labs), apply the fix and check that the error is gone. For security checks, we attack
-the app before and after the fix. **[See the evidence](labs/evidence/README.md).**
+Every entry is reviewed before it's merged. Many are also tested: we cause the error in a
+[real app](labs), apply a step of the fix and check that the error is gone. For security checks, we
+attack the app before and after the fix. What has no test yet says so.
+**[See the evidence](labs/evidence/README.md).**
 
 ## Roadmap
 

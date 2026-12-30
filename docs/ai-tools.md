@@ -9,18 +9,19 @@ without installing anything. ChatGPT can use [the online version](#online-withou
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
-looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them six tools:
+looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them seven tools:
 
 | Tool | What it does |
 | --- | --- |
 | `explain_error` | Explains an error message, the output of a command, or a log file of the project |
+| `find_cause` | Reads a whole CI log, build output or server log, and names the first real error: the one that made the rest fail. It also returns the tests that failed, other errors in the same step, its commands and the last lines until it failed, in about two pages |
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
 | `check_packages` | Finds known security problems in the installed packages, with the fixed version and how to update, like `oopsdex packages` |
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
 
-All six only read, and only read files in the folder of the project. Five use no internet.
+All seven only read, and only read files in the folder of the project. Six use no internet.
 `check_packages` does: it sends the names and versions of your public packages to
 [OSV.dev](https://osv.dev), and for PHP to Packagist, and nothing else.
 Install Oopsdex first, then add it to your AI tool:

@@ -8,13 +8,18 @@ cause() {
     [ -n "$(docker ps --quiet --filter publish=$PORT)" ] && break
     sleep 0.2
   done
+  echo "docker run --rm -p $PORT:80 alpine echo 'The new project runs'" >start.sh
 }
 
 try() {
-  docker run --rm -p $PORT:80 alpine echo "The new project runs"
+  bash start.sh
 }
 
-fix() {
+fix_1_2() {
   docker ps --filter publish=$PORT
   docker stop "$(docker ps --quiet --filter publish=$PORT)"
+}
+
+fix_3() {
+  sed -i "s/-p $PORT:80/-p $((PORT + 1)):80/" start.sh
 }

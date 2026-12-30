@@ -11,6 +11,6 @@ try() {
   dotnet run
 }
 
-fix() {
+fix_1() {
   sed -i 's/Lenght/Length/' Program.cs
 }

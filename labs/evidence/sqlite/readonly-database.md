@@ -1,6 +1,6 @@
 # SQLite may not write to the database file
 
-Tested on 2026-12-29 with Python 3.15.3 with SQLite 3.46.1, Node.js 26.15.0 with SQLite 3.54.1.
+Tested on 2026-12-30 with Node.js 26.15.1, SQLite 3.54.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -12,7 +12,7 @@ const db = new DatabaseSync("shop/shop.db");
 db.exec("INSERT INTO orders (product) VALUES ('Hat')");
 console.log(db.prepare("SELECT product FROM orders").all().map((order) => order.product));
 E
-chmod a-w shop/shop.db # like after copying it from a backup
+chmod -R a-w shop # like after copying it from a backup
 ````
 
 ## 2. Run the app
@@ -38,7 +38,7 @@ Error: attempt to write a readonly database
   errcode: 8,
   errstr: 'attempt to write a readonly database'
 }
-Node.js v26.15.0
+Node.js v26.15.1
 ````
 
 ## 3. What Oopsdex says
@@ -47,13 +47,21 @@ Node.js v26.15.0
    attempt to write a readonly database
 ````
 
-## 4. Apply the fix
+## 4. Steps 1 and 2 of the fix
+
+> 1. Check that the file is not read only, and that your program's user may write to it.
+
+> 2. The folder must be writable too, because SQLite creates a second file there.
+>    In Laravel, that is normally the folder `database`.
+
 ````sh
-ls -l shop/shop.db
 chmod u+w shop/shop.db
+# That isn't enough yet, because the folder is write protected too.
+{ node shop/order.mjs 2>&1 || true; } | grep 'attempt to write a readonly database'
+chmod u+w shop
 ````
 
-## 5. Run it again
+Ran with Node.js 26.15.1, SQLite 3.54.1.
 The error is gone:
 ````text
 [ 'Shoes', 'Hat' ]

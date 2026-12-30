@@ -11,8 +11,13 @@ setup() {
 }
 
 versions() {
+  local package
   echo "Django $(.venv/bin/python -m django --version)"
   .venv/bin/python --version
+  # Only the fix of some cases installs these.
+  for package in PyYAML nh3; do
+    .venv/bin/python -c 'import sys, importlib.metadata as m; print(sys.argv[1], m.version(sys.argv[1]))' "$package" 2>/dev/null || true
+  done
 }
 
 # Every case has a copy of the app. "source .venv/bin/activate" and the other

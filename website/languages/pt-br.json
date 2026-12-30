@@ -1,0 +1,579 @@
+{
+  "name": "Português do Brasil",
+  "texts": {
+    "Oopsdex: paste your error, get the fix":
+      "Oopsdex: cole seu erro e veja como resolver",
+    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
+      "Cole um erro do seu app e veja o que ele significa e como resolver. Gratuito e de código aberto.",
+    "Skip to the content":
+      "Pular para o conteúdo",
+    "Oopsdex":
+      "Oopsdex",
+    "Main":
+      "Menu principal",
+    "Check":
+      "Verificar",
+    "Errors":
+      "Erros",
+    "Security":
+      "Segurança",
+    "Install":
+      "Instalar",
+    "Contribute":
+      "Contribuir",
+    "News":
+      "Novidades",
+    "Discord":
+      "Discord",
+    "GitHub":
+      "GitHub",
+    "Search errors and security, or paste an error":
+      "Busque erros e segurança, ou cole um erro",
+    "Search":
+      "Buscar",
+    "Language":
+      "Idioma",
+    "Menu":
+      "Menu",
+    "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
+      "Gratuito e com <1>código aberto no GitHub</1>, escrito por devs como você. <2>Ajude a construir</2> ou <3>fale com a gente no Discord</3>.",
+    "No cookies, no ads, no tracking. <1>Privacy</1>":
+      "Sem cookies, sem anúncios, sem rastreamento. <1>Privacidade</1>",
+    "1 comment":
+      "1 comentário",
+    "{1} comments":
+      "{1} comentários",
+    "Opened on":
+      "Aberta em",
+    "by {1}":
+      "por {1}",
+    "New":
+      "Nova",
+    "Paste your error":
+      "Cole seu erro",
+    "Your error or log":
+      "Seu erro ou log",
+    "SQLSTATE[HY000] [2002] Connection refused":
+      "SQLSTATE[HY000] [2002] Connection refused",
+    "Stays in your browser. Nothing is sent.":
+      "Fica no seu navegador. Nada é enviado.",
+    "Open a file":
+      "Abrir um arquivo",
+    "Find the fix":
+      "Encontrar a solução",
+    "A log file":
+      "Um arquivo de log",
+    "The box needs JavaScript. You can also choose your error from <1>the list</1>.":
+      "A caixa precisa de JavaScript. Você também pode escolher seu erro <1>na lista</1>.",
+    "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
+      "Ou veja um destes: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
+    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
+      "<1>Procure problemas de segurança no projeto inteiro</1> ou <2>compartilhe um log sem os segredos</2>",
+    "Use it in your terminal":
+      "Use no terminal",
+    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
+      "O Oopsdex também é um programa pequeno e gratuito. Ele mostra os erros e os problemas de segurança do seu projeto em uma só tela, mesmo sem internet.",
+    "After the download, <1>install it with one command</1>.":
+      "Depois de baixar, <1>instale com um comando</1>.",
+    "Then run this in the folder of your project:":
+      "Depois rode isto na pasta do seu projeto:",
+    "Paste an error, or choose from the menu.":
+      "Cole um erro ou escolha no menu.",
+    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
+      "Também funciona na sua ferramenta de IA, como Claude, Codex, Cursor ou VS Code: <1>adicione em um passo</1>.",
+    "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
+      "O Oopsdex abre em um terminal, com seu nome e um menu. Um erro de banco de dados do Laravel é colado, e o Oopsdex mostra a causa e a solução.",
+    "Know why a command failed":
+      "Saiba por que um comando falhou",
+    "Put Oopsdex before a command. It runs as usual, and if it fails, you see the cause and the fix right below the output. If it works, Oopsdex says nothing.":
+      "Coloque o Oopsdex antes de um comando. Ele roda normalmente e, se falhar, você vê a causa e a solução logo abaixo da saída. Se funcionar, o Oopsdex não diz nada.",
+    "npm run build fails because the package esbuild isn't installed. Below the output, Oopsdex explains the error, with the cause and the fix.":
+      "O npm run build falha porque o pacote esbuild não está instalado. Abaixo da saída, o Oopsdex explica o erro, com a causa e a solução.",
+    "See each error while your app runs":
+      "Veja cada erro enquanto seu app roda",
+    "Keep Oopsdex open next to your app. When a new error lands in the log, you see its cause and its fix right away. If the same error comes back, it only says so in one line.":
+      "Deixe o Oopsdex aberto ao lado do seu app. Quando um erro novo cai no log, você vê a causa e a solução na hora. Se o mesmo erro voltar, ele só avisa em uma linha.",
+    "A Laravel log gets new lines. Oopsdex explains each new error in the terminal below it, and says only in one line when the same error comes back.":
+      "Um log do Laravel recebe novas linhas. O Oopsdex explica cada erro novo no terminal abaixo e avisa em uma só linha quando o mesmo erro volta.",
+    "Look through all {1} errors":
+      "Veja todos os {1} erros",
+    "All errors":
+      "Todos os erros",
+    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "Há também <1>{1} verificações de segurança</1> que mostram código arriscado e como escrevê-lo com segurança.",
+    "Help build Oopsdex":
+      "Ajude a construir o Oopsdex",
+    "{1}, from one Markdown file to a plugin for your editor. These are easy:":
+      "{1}, de um arquivo Markdown a um plugin para o seu editor. Estas são fáceis:",
+    "See all open tasks":
+      "Ver todas as tarefas abertas",
+    "Made by developers like you":
+      "Feito por devs como você",
+    "You?":
+      "Você?",
+    "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
+      "Resolveu um erro hoje? Adicione-o e você aparece aqui poucos minutos depois do merge.",
+    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
+      "O Oopsdex ajudou você? Uma estrela no <1>GitHub</1> ajuda outros devs a encontrá-lo.",
+    "Copy":
+      "Copiar",
+    "Copied":
+      "Copiado",
+    "Not allowed":
+      "Não permitido",
+    "Download for":
+      "Baixar para",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "Não foi possível carregar os erros. Confira sua conexão e tente de novo.",
+    "Found it:":
+      "Encontrado:",
+    "Found {1} errors. Start with the first one:":
+      "{1} erros encontrados. Comece pelo primeiro:",
+    "This looks similar:":
+      "Este é parecido:",
+    "These look similar:":
+      "Estes são parecidos:",
+    "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "O Oopsdex ainda não conhece este erro. Você colou a mensagem inteira? Se resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
+    "{1} found":
+      "Encontrados: {1}",
+    "Nothing found. Try one word less, or <1>paste the whole error</1>.":
+      "Nada encontrado. Tente com uma palavra a menos ou <1>cole o erro inteiro</1>.",
+    "You can also <1>tell us about it</1>.":
+      "Você também pode <1>contar para a gente</1>.",
+    "No exact match, but this looks similar:":
+      "Nenhum resultado exato, mas este é parecido:",
+    "No exact match, but these look similar:":
+      "Nenhum resultado exato, mas estes são parecidos:",
+    "{1} couldn't be read. You can also paste the error into the box.":
+      "Não foi possível ler {1}. Você também pode colar o erro na caixa.",
+    "{1} is empty, or it is a folder. Open a log file.":
+      "{1} está vazio ou é uma pasta. Abra um arquivo de log.",
+    "{1} doesn't look like text. Open a log file, or paste the error into the box.":
+      "{1} não parece ser texto. Abra um arquivo de log ou cole o erro na caixa.",
+    "Only the last {1} MB of this file were read.":
+      "Só os últimos {1} MB deste arquivo foram lidos.",
+    "Found it in {1}:":
+      "Encontrado em {1}:",
+    "Found {1} errors in {2}. Start with the first one:":
+      "{1} erros encontrados em {2}. Comece pelo primeiro:",
+    "Found no known error in {1}, but this looks similar:":
+      "Nenhum erro conhecido em {1}, mas este é parecido:",
+    "Found no known error in {1}, but these look similar:":
+      "Nenhum erro conhecido em {1}, mas estes são parecidos:",
+    "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "Nenhum erro conhecido em {1}. Se houver um e você resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
+    "Back":
+      "Voltar",
+    "Page {1}":
+      "Página {1}",
+    "Next":
+      "Próxima",
+    "{1} fits these filters":
+      "{1} corresponde a estes filtros",
+    "{1} fit these filters":
+      "{1} correspondem a estes filtros",
+    ", {1} to {2} here":
+      ", {1} a {2} aqui",
+    "Most computers":
+      "A maioria dos computadores",
+    "Apple chip (M1 or newer)":
+      "Chip Apple (M1 ou mais novo)",
+    "{1} errors, explained in simple words: the cause and the fix.":
+      "{1} erros explicados em palavras simples: a causa e a solução.",
+    "Check your project with all of them":
+      "Verifique seu projeto com todas elas",
+    "Search in all languages":
+      "Busque em todas as linguagens",
+    "Search, like: {1}":
+      "Busque, por exemplo: {1}",
+    "What do you work with?":
+      "Com o que você trabalha?",
+    "All languages":
+      "Todas as linguagens",
+    "All <bdi>{1}</bdi> <b>{2}</b>":
+      "Tudo de <bdi>{1}</bdi> <b>{2}</b>",
+    "All security checks":
+      "Todas as verificações de segurança",
+    "{1} security problems in code: the risk, and how to write it safely.":
+      "{1} problemas de segurança em código: o risco e como escrever com segurança.",
+    "Install Oopsdex":
+      "Instalar o Oopsdex",
+    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
+      "Baixe o Oopsdex para Windows, macOS ou Linux, ou instale com um comando. Gratuito e de código aberto.",
+    "Free, for Windows, macOS and Linux.":
+      "Gratuito, para Windows, macOS e Linux.",
+    "The newest version is {1}.":
+      "A versão mais nova é a {1}.",
+    "Your computer":
+      "Seu computador",
+    "Download and install":
+      "Baixar e instalar",
+    "Download for {1}<small>{2}</small>":
+      "Baixar para {1}<small>{2}</small>",
+    "Then paste this into {1}, so your computer finds Oopsdex from every folder. A double click isn't enough.":
+      "Depois cole isto em {1}, para que seu computador encontre o Oopsdex em qualquer pasta. Só dar dois cliques não basta.",
+    "Or both with one command":
+      "Ou os dois com um comando",
+    "Paste it into {1}. It downloads and installs Oopsdex.":
+      "Cole em {1}. O comando baixa e instala o Oopsdex.",
+    "Try it":
+      "Experimente",
+    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
+      "Abra um novo terminal na pasta do seu projeto e cole um erro ou escolha no menu:",
+    "See the errors and security problems of your project in one screen:":
+      "Veja os erros e os problemas de segurança do seu projeto em uma só tela:",
+    "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
+      "O painel em um terminal. Ele mostra seis erros do projeto my-shop, com o arquivo de cada um.",
+    "Or let Oopsdex look at everything at once, with one line for each part of your project:":
+      "Ou deixe o Oopsdex olhar tudo de uma vez, com uma linha para cada parte do seu projeto:",
+    "Explain one error:":
+      "Explique um erro:",
+    "Put <code>oopsdex run --</code> before a command, and Oopsdex explains its errors when it fails:":
+      "Coloque <code>oopsdex run --</code> antes de um comando, e o Oopsdex explica os erros quando ele falhar:",
+    "Before you share a log, hide its passwords, keys and email addresses, here or <1>in your browser</1>:":
+      "Antes de compartilhar um log, esconda as senhas, chaves e e-mails, aqui ou <1>no seu navegador</1>:",
+    "Good to know":
+      "Bom saber",
+    "To update Oopsdex later, run <code>oopsdex update</code>. It shows the command for your computer, and <code>oopsdex update --install</code> installs it if you downloaded Oopsdex from GitHub. If your copy doesn't know this command yet, install it again.":
+      "Para atualizar o Oopsdex depois, rode <code>oopsdex update</code>. Ele mostra o comando para o seu computador, e <code>oopsdex update --install</code> faz a instalação se você baixou o Oopsdex do GitHub. Se a sua cópia ainda não conhece esse comando, instale de novo.",
+    "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
+      "Você tem o <1>Node.js</1>? Então pode usar o Oopsdex sem instalar, e todos os comandos funcionam assim:",
+    "Do you use <1>Scoop</1> on Windows? Then this works too:":
+      "Você usa o <1>Scoop</1> no Windows? Então isto também funciona:",
+    "Do you have Go? Then this works too:":
+      "Você tem o Go? Então isto também funciona:",
+    "Every file has a proof from GitHub that it comes from our release workflow and nobody changed it. This checks it:":
+      "Cada arquivo tem uma prova do GitHub de que veio do nosso fluxo de release e de que ninguém o alterou. Isto faz a verificação:",
+    "<1>Check a download</1> also shows it without an account at GitHub, with <code>cosign verify-blob</code>.":
+      "<1>Verificar um download</1> também mostra como fazer isso sem uma conta no GitHub, com <code>cosign verify-blob</code>.",
+    "<1>Checksums</1> and <2>older versions</2>":
+      "<1>Checksums</1> e <2>versões anteriores</2>",
+    "In VS Code":
+      "No VS Code",
+    "The extension underlines possible security problems while you write the code, with the risk and the fix. Select an error, right-click and choose \"Oopsdex: Explain this error\": the cause and the fix open next to your code.":
+      "A extensão sublinha possíveis problemas de segurança enquanto você escreve o código, com o risco e a solução. Selecione um erro, clique com o botão direito e escolha \"Oopsdex: Explain this error\": a causa e a solução abrem ao lado do seu código.",
+    "It uses the program, so install Oopsdex first. Then search for \"Oopsdex\" in the Extensions view, or run:":
+      "Ela usa o programa, então instale o Oopsdex primeiro. Depois busque \"Oopsdex\" na aba Extensões ou rode:",
+    "In VSCodium, Cursor and Windsurf, search for \"Oopsdex\" there too: it's on Open VSX.":
+      "No VSCodium, no Cursor e no Windsurf, busque \"Oopsdex\" também: ele está no Open VSX.",
+    "Visual Studio Marketplace":
+      "Visual Studio Marketplace",
+    "Open VSX":
+      "Open VSX",
+    "Use it in your AI tool":
+      "Use na sua ferramenta de IA",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
+      "Claude, ChatGPT, Codex, Gemini CLI, Cursor e VS Code podem usar o manual diretamente. Quando seu build falha, a IA consulta uma solução revisada em vez de adivinhar, e pode procurar problemas de segurança no seu código.",
+    "In the Claude app":
+      "No app do Claude",
+    "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
+      "O Oopsdex está no diretório do Claude. Conecte uma vez, sem instalar nada:",
+    "Connect it in Claude":
+      "Conectar no Claude",
+    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "Ele explica erros, busca no manual e verifica um trecho de código que você enviar, mas não consegue ler seus arquivos. O que você envia vai para o nosso servidor na Cloudflare, que não guarda nada: veja a <1>privacidade</1>.",
+    "In Claude Code":
+      "No Claude Code",
+    "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
+      "O Oopsdex só lê, e só os arquivos do seu projeto. Ele não precisa de internet para isso, exceto para procurar problemas de segurança conhecidos nos seus pacotes: nesse caso, envia os nomes e as versões deles para o OSV.dev. Instale primeiro e depois rode isto na pasta do seu projeto:",
+    "Other AI tools":
+      "Outras ferramentas de IA",
+    "Online, without installing":
+      "Online, sem instalar",
+    "In ChatGPT and other AI tools, add this address as a connector:":
+      "No ChatGPT e em outras ferramentas de IA, adicione este endereço como conector:",
+    "In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.":
+      "No Codex: <code>codex mcp add oopsdex --url</code> e o endereço. No Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> e o endereço.",
+    "Codex":
+      "Codex",
+    "Run this once. Codex then uses Oopsdex in every project:":
+      "Rode isto uma vez. Depois, o Codex usa o Oopsdex em todos os projetos:",
+    "Gemini CLI":
+      "Gemini CLI",
+    "Run this in the folder of your project. Gemini only uses it in folders that you trust:":
+      "Rode isto na pasta do seu projeto. O Gemini só o usa em pastas em que você confia:",
+    "Cursor":
+      "Cursor",
+    "Save this as <code>.cursor/mcp.json</code> in your project:":
+      "Salve isto como <code>.cursor/mcp.json</code> no seu projeto:",
+    "VS Code":
+      "VS Code",
+    "Save this as <code>.vscode/mcp.json</code> in your project:":
+      "Salve isto como <code>.vscode/mcp.json</code> no seu projeto:",
+    "Claude Desktop":
+      "Claude Desktop",
+    "Download for Claude Desktop":
+      "Baixar para o Claude Desktop",
+    "Open the file. Claude Desktop installs it and asks for the folder of your project. You don't need to install Oopsdex for this.":
+      "Abra o arquivo. O Claude Desktop o instala e pede a pasta do seu projeto. Você não precisa instalar o Oopsdex para isso.",
+    "Or add this to <code>claude_desktop_config.json</code> yourself, with the folder of your project:":
+      "Ou adicione isto você mesmo ao <code>claude_desktop_config.json</code>, com a pasta do seu projeto:",
+    "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
+      "Se sua ferramenta de IA não encontrar o <code>oopsdex</code>, escreva o caminho completo dele em <code>command</code>. A ferramenta de IA envia o que o Oopsdex devolve para o modelo de IA dela. <1>Mais sobre ferramentas de IA</1>",
+    "ARM computers":
+      "Computadores ARM",
+    "PowerShell":
+      "PowerShell",
+    "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
+      "O Oopsdex ainda não é assinado, então o Windows pode mostrar um aviso na primeira vez. Escolha Mais informações e depois Executar assim mesmo.",
+    "Intel chip":
+      "Chip Intel",
+    "Terminal":
+      "Terminal",
+    "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
+      "O Oopsdex ainda não é assinado, então o macOS pode bloqueá-lo na primeira vez. Permita em Ajustes do Sistema, em Privacidade e Segurança.",
+    "a terminal":
+      "um terminal",
+    "Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.":
+      "Tarefas abertas para o seu primeiro pull request, outras maiores e erros que você resolveu: o que fazer, por onde começar e como ajudamos.",
+    "1 more task is taken right now: somebody works on it.":
+      "Mais 1 tarefa está ocupada agora: alguém está trabalhando nela.",
+    "{1} more tasks are taken right now: somebody works on them.":
+      "Mais {1} tarefas estão ocupadas agora: alguém está trabalhando nelas.",
+    "Pick a task that fits what you know. Each one says why it matters, where to start in the code, and when it's done.":
+      "Escolha uma tarefa que combine com o que você sabe. Cada uma diz por que é importante, por onde começar no código e quando está pronta.",
+    "Pick a task.":
+      "Escolha uma tarefa.",
+    "Tap it to read all of it on GitHub.":
+      "Toque nela para ler tudo no GitHub.",
+    "Write <code>/take</code> in a comment,":
+      "Escreva <code>/take</code> em um comentário,",
+    "and it is yours. Nobody else starts the same one.":
+      "e ela é sua. Ninguém mais começa a mesma.",
+    "Open a pull request.":
+      "Abra um pull request.",
+    "<1>CONTRIBUTING.md</1> sets you up in minutes.":
+      "O <1>CONTRIBUTING.md</1> deixa tudo pronto em minutos.",
+    "Get a review,":
+      "Receba uma revisão,",
+    "usually within a day, and your picture on our start page.":
+      "normalmente em até um dia, e sua foto na nossa página inicial.",
+    "How hard":
+      "Dificuldade",
+    "All":
+      "Todas",
+    "Easy":
+      "Fácil",
+    "Medium":
+      "Média",
+    "Hard":
+      "Difícil",
+    "Expert":
+      "Especialista",
+    "Kind":
+      "Tipo",
+    "Code":
+      "Código",
+    "Add an error":
+      "Adicionar um erro",
+    "Add a security check":
+      "Adicionar uma verificação de segurança",
+    "Add an example":
+      "Adicionar um exemplo",
+    "Add a fix":
+      "Adicionar uma solução",
+    "Translate the website":
+      "Traduzir o site",
+    "1 open task":
+      "1 tarefa aberta",
+    "{1} open tasks":
+      "{1} tarefas abertas",
+    "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
+      "Nenhuma tarefa aberta corresponde a todos estes filtros. Tente outro ou <1>pergunte no Discord</1> o que você pode fazer.",
+    "More tasks":
+      "Mais tarefas",
+    "The open tasks are <1>on GitHub</1>.":
+      "As tarefas abertas estão <1>no GitHub</1>.",
+    "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
+      "Conhece um erro que ainda não está aqui? <1>Adicione ao manual</1>. Dúvidas? Pergunte na tarefa ou <2>no nosso Discord</2>.",
+    "Share a log without its secrets":
+      "Compartilhe um log sem os segredos",
+    "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
+      "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
+    "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
+      "Cole um log, e o Oopsdex esconde as senhas, chaves, tokens, e-mails e endereços IP públicos. Os erros continuam lá, para que outras pessoas ainda possam ajudar você.",
+    "Your log":
+      "Seu log",
+    "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
+      "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Hide secrets":
+      "Esconder segredos",
+    "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
+      "Esta página precisa de JavaScript. Você também pode <1>instalar o Oopsdex</1> e rodar <code>oopsdex redact app.log</code>.",
+    "No log here? <1>Try an example</1>":
+      "Sem um log aqui? <1>Teste um exemplo</1>",
+    "Download safe.log":
+      "Baixar safe.log",
+    "What it hides":
+      "O que ele esconde",
+    "Passwords, keys and tokens, by their name, like <code>password=</code> or <code>Authorization</code>, or by their shape, like <code>sk_live_</code> or <code>AKIA</code>":
+      "Senhas, chaves e tokens, pelo nome, como <code>password=</code> ou <code>Authorization</code>, ou pelo formato, como <code>sk_live_</code> ou <code>AKIA</code>",
+    "Private keys, and long random parts of addresses, like a link to reset a password":
+      "Chaves privadas e partes longas e aleatórias de endereços, como um link para redefinir uma senha",
+    "Email addresses and public IP addresses. The same one gets the same name everywhere, like <code>[email-1]</code>, so you still see that the same visitor came back.":
+      "E-mails e endereços IP públicos. O mesmo endereço recebe o mesmo nome em todo lugar, como <code>[email-1]</code>, então você ainda vê que o mesmo visitante voltou.",
+    "User names in paths, like <code>/home/ana</code> or <code>C:\\Users\\Ana</code>":
+      "Nomes de usuário em caminhos, como <code>/home/ana</code> ou <code>C:\\Users\\Ana</code>",
+    "What it keeps":
+      "O que ele mantém",
+    "Every error message, and private and local addresses like <code>127.0.0.1</code> or <code>10.0.0.5</code>. They aren't personal, and they are often the clue. Read the result before you share it: Oopsdex can miss secrets that it doesn't know.":
+      "Todas as mensagens de erro e os endereços privados e locais, como <code>127.0.0.1</code> ou <code>10.0.0.5</code>. Eles não são pessoais e muitas vezes são a pista. Leia o resultado antes de compartilhar: o Oopsdex pode deixar passar segredos que não conhece.",
+    "It's the same as the program, in your terminal:":
+      "É igual ao programa, no seu terminal:",
+    "It stopped. Load this page again, or try another browser.":
+      "A página parou. Recarregue-a ou tente outro navegador.",
+    "This file is too big for the browser. Use the program: oopsdex redact app.log":
+      "Este arquivo é grande demais para o navegador. Use o programa: oopsdex redact app.log",
+    "Paste a log first, or open a file.":
+      "Cole um log primeiro ou abra um arquivo.",
+    "Hiding the secrets…":
+      "Escondendo os segredos…",
+    "It stopped. Try again.":
+      "O processo parou. Tente de novo.",
+    "This shows the first {1} of {2} lines. Copy and Download have all of them.":
+      "Aqui aparecem as primeiras {1} de {2} linhas. Copiar e Baixar incluem todas.",
+    "Download {1}":
+      "Baixar {1}",
+    "The error in this log, and how to fix it":
+      "O erro neste log e como resolver",
+    "{1} errors in this log, and how to fix them":
+      "{1} erros neste log e como resolver",
+    "Copy didn't work":
+      "Não foi possível copiar",
+    "Check your project for security problems":
+      "Procure problemas de segurança no seu projeto",
+    "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
+      "Abra uma pasta, um ZIP ou um arquivo lock e veja senhas, código arriscado e pacotes com problemas conhecidos. Seu código fica no seu dispositivo.",
+    "Check your project":
+      "Verifique seu projeto",
+    "Finds passwords in your code, risky lines, and packages with known security problems.":
+      "Encontra senhas no código, linhas arriscadas e pacotes com problemas de segurança conhecidos.",
+    "Your code stays on this device.":
+      "Seu código fica neste dispositivo.",
+    "Open a folder":
+      "Abrir uma pasta",
+    "Open a ZIP or a file":
+      "Abrir um ZIP ou um arquivo",
+    "The folder of a project":
+      "A pasta de um projeto",
+    "A ZIP file, or files of a project":
+      "Um arquivo ZIP ou arquivos de um projeto",
+    "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex check</code>.":
+      "Esta página precisa de JavaScript. Você também pode <1>instalar o Oopsdex</1> e rodar <code>oopsdex check</code>.",
+    "No project here? <1>Look at an example</1>":
+      "Sem um projeto aqui? <1>Veja um exemplo</1>",
+    "Risk":
+      "Risco",
+    "Fix":
+      "Solução",
+    "More about this":
+      "Mais sobre isto",
+    "How do I know that my code stays here?":
+      "Como sei que meu código fica aqui?",
+    "The check runs in your browser. This page has a rule that blocks requests to other websites, except to two public lists of security problems: OSV.dev and Packagist. They are only asked when you press the button for it.":
+      "A verificação roda no seu navegador. Esta página tem uma regra que bloqueia requisições para outros sites, exceto para duas listas públicas de problemas de segurança: OSV.dev e Packagist. Elas só são consultadas quando você aperta o botão para isso.",
+    "Try it: turn off your internet when the page says that it is ready. The check still works.":
+      "Faça o teste: desligue a internet quando a página disser que está pronta. A verificação continua funcionando.",
+    "What does it look for?":
+      "O que ela procura?",
+    "The same as the program: all <1>{1} security checks</1> of the handbook, for <bdi>{2}</bdi>, and passwords in the code. Known keys, like those of AWS and Stripe, are found in every text file. Packages come from <bdi>{3}</bdi>.":
+      "O mesmo que o programa: todas as <1>{1} verificações de segurança</1> do manual, para <bdi>{2}</bdi>, e senhas no código. Chaves conhecidas, como as da AWS e do Stripe, são encontradas em qualquer arquivo de texto. Os pacotes vêm de <bdi>{3}</bdi>.",
+    "Open the main folder of your project, because this page can't see what is in the folders above it.":
+      "Abra a pasta principal do seu projeto, porque esta página não consegue ver o que há nas pastas acima dela.",
+    "Is a project on GitHub? Add <code>/archive/HEAD.zip</code> to its address to download it.":
+      "O projeto está no GitHub? Adicione <code>/archive/HEAD.zip</code> ao endereço dele para baixá-lo.",
+    "Oopsdex reads single lines, so it can report good code and miss real problems. Nothing found doesn't mean that a project is secure.":
+      "O Oopsdex lê linha por linha, então pode apontar código bom e deixar passar problemas reais. Não encontrar nada não significa que um projeto é seguro.",
+    "Can it do this after every change?":
+      "Dá para fazer isso depois de cada mudança?",
+    "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
+      "Sim. <1>Instale o Oopsdex</1>, um programa pequeno e gratuito com as mesmas verificações, e rode estes comandos no seu projeto ou no seu CI:",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "O Oopsdex verifica um projeto pequeno e encontra uma injeção de SQL em src/orders.js, com o risco e a solução.",
+    "The check stopped. Load this page again, or try another browser.":
+      "A verificação parou. Recarregue esta página ou tente outro navegador.",
+    "Ready. Your code stays on this device.":
+      "Pronta. Seu código fica neste dispositivo.",
+    "Reading {1} …":
+      "Lendo {1} …",
+    "the project":
+      "o projeto",
+    "1 file":
+      "1 arquivo",
+    "{1} files":
+      "{1} arquivos",
+    "This page is old. Load it again.":
+      "Esta página está desatualizada. Recarregue-a.",
+    "Found 1 possible problem in {1}.":
+      "1 possível problema encontrado em {1}.",
+    "Found {2} possible problems in {1}.":
+      "{2} possíveis problemas encontrados em {1}.",
+    "Found no known problems in the code of {1}. That doesn't mean it is secure.":
+      "Nenhum problema conhecido encontrado no código de {1}. Isso não significa que ele é seguro.",
+    "Found 1 package. See below.":
+      "1 pacote encontrado. Veja abaixo.",
+    "Found {1} packages. See below.":
+      "{1} pacotes encontrados. Veja abaixo.",
+    "Found no package to look up in {1}.":
+      "Nenhum pacote para consultar em {1}.",
+    "Found no code and no list of packages in {1} that Oopsdex knows. Open the main folder of a project, a ZIP of it, or a file like package-lock.json.":
+      "Não há em {1} código nem lista de pacotes que o Oopsdex conheça. Abra a pasta principal de um projeto, um ZIP dela ou um arquivo como package-lock.json.",
+    "Read 1 code file.":
+      "1 arquivo de código lido.",
+    "Read {1} code files.":
+      "{1} arquivos de código lidos.",
+    "Read 1 other file.":
+      "1 outro arquivo lido.",
+    "Read {1} other files.":
+      "{1} outros arquivos lidos.",
+    "Tests and installed packages are left out.":
+      "Testes e pacotes instalados ficam de fora.",
+    "Check again":
+      "Verificar de novo",
+    "Open one ZIP at a time, without other files.":
+      "Abra um ZIP por vez, sem outros arquivos.",
+    "Your browser may call it “upload”, but your files stay on this device. Safari hides files like .env from this page. To check them too, open a ZIP.":
+      "Seu navegador pode chamar isso de “upload”, mas seus arquivos ficam neste dispositivo. O Safari esconde desta página arquivos como .env. Para verificá-los também, abra um ZIP.",
+    "the example":
+      "o exemplo",
+    "Open one folder at a time, without other files.":
+      "Abra uma pasta por vez, sem outros arquivos.",
+    "Security check":
+      "Verificação de segurança",
+    "Go":
+      "Go",
+    "No Go needed":
+      "Não precisa de Go",
+    "Test apps":
+      "Testar apps",
+    "Tools":
+      "Ferramentas",
+    "Website":
+      "Site",
+    "{1} January":
+      "{1} de janeiro",
+    "{1} February":
+      "{1} de fevereiro",
+    "{1} March":
+      "{1} de março",
+    "{1} April":
+      "{1} de abril",
+    "{1} May":
+      "{1} de maio",
+    "{1} June":
+      "{1} de junho",
+    "{1} July":
+      "{1} de julho",
+    "{1} August":
+      "{1} de agosto",
+    "{1} September":
+      "{1} de setembro",
+    "{1} October":
+      "{1} de outubro",
+    "{1} November":
+      "{1} de novembro",
+    "{1} December":
+      "{1} de dezembro"
+  }
+}

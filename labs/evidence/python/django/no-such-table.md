@@ -1,6 +1,6 @@
 # Django can't find a database table
 
-Tested on 2026-12-23 with Django 6.1.4, Python 3.14.4.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -41,13 +41,45 @@ django.db.utils.OperationalError: no such table: shop_order
    django.db.utils.OperationalError: no such table: shop_order
 ````
 
-## 4. Apply the fix
+## 4. Steps 1 and 2 of the fix
+
+> 1. Make the migration, then run it. You need both commands:
+>    ```sh
+>    python manage.py makemigrations
+>    python manage.py migrate
+>    ```
+
+> 2. If it says "No changes detected", the app may have no `migrations` folder.
+>    Name the app, and Django creates it: `python manage.py makemigrations shop`
+
+````sh
+# An app without this folder. Django finds no changes then, until we name the app.
+rm -r shop/migrations
+.venv/bin/python manage.py makemigrations | shows 'No changes detected'
+.venv/bin/python manage.py makemigrations shop
+.venv/bin/python manage.py migrate
+````
+
+Ran with Django 6.1.4, Python 3.14.6.
+The error is gone:
+````text
+Orders: 0
+````
+
+## 5. Step 1 of the fix
+
+> 1. Make the migration, then run it. You need both commands:
+>    ```sh
+>    python manage.py makemigrations
+>    python manage.py migrate
+>    ```
+
 ````sh
 .venv/bin/python manage.py makemigrations
 .venv/bin/python manage.py migrate
 ````
 
-## 5. Run it again
+Ran with Django 6.1.4, Python 3.14.6.
 The error is gone:
 ````text
 Orders: 0

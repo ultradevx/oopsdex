@@ -42,7 +42,7 @@ attack() {
   page / | shows our-password
 }
 
-safe() {
+safe_2() {
   sed -i "s/rejectUnauthorized: false/ca: fs.readFileSync('company-ca.pem')/" pay.js
 }
 

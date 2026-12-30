@@ -135,6 +135,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A PHP variable is put into a system command | [`php/shell-command.php`](php/shell-command.php) |  |
 | A PHP variable is put into a system command (Symfony) | [`php/shell-command.symfony.php`](php/shell-command.symfony.php) |  |
 | A variable is put directly into an SQL query | [`php/sql-injection.php`](php/sql-injection.php) |  |
+| A variable is put directly into an SQL query (WordPress) | [`php/sql-injection.wordpress.php`](php/sql-injection.wordpress.php) |  |
 | Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production) | Fix it |
 | Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php) | Fix it |
 | PHP doesn't check who it is talking to | [`php/tls-check-off.php`](php/tls-check-off.php) | Fix it |

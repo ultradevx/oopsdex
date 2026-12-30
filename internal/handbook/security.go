@@ -32,6 +32,7 @@ type Check struct {
 	Risk      string
 	Fix       string    // how to fix it by hand
 	AutoFix   []AutoFix // the fixes that are always right, for the different forms of the problem
+	Tests     []Test    // what ran on a real app, see Current. nil for the check of a plugin
 }
 
 // AutoFix changes a line that a check finds into safe code. A check only has one if the
@@ -65,7 +66,15 @@ func (c *Check) IsSecret() bool { return strings.HasPrefix(c.ID, SecretsFolder) 
 
 // LoadChecks reads every check in handbook/security/.
 func LoadChecks(files fs.FS) ([]Check, error) {
-	return load(files, "handbook/security", ParseCheck)
+	tests, err := loadTests(files)
+	if err != nil {
+		return nil, err
+	}
+	return load(files, "handbook/security", func(id, text string) (Check, error) {
+		c, err := ParseCheck(id, text)
+		c.Tests = Current(c.Fix, tests[c.ID])
+		return c, err
+	})
 }
 
 // ParseCheck reads one security check.

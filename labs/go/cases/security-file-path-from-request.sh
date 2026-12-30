@@ -36,7 +36,7 @@ attack() {
   page '/file?name=../.env' | shows my-secret-key
 }
 
-safe() {
+safe_1() {
   write main.go <<'E'
   package main
 

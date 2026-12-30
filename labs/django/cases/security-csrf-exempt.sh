@@ -35,7 +35,7 @@ attack() {
     shows 'Your new email address: eve@example.com'
 }
 
-safe() {
+safe_1() {
   sed -i '/^@csrf_exempt/d' shop/views.py
   sed -i 's/<form.*/&\n  {% csrf_token %}/' shop/templates/email.html
 }

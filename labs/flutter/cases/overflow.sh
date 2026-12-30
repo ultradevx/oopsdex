@@ -20,6 +20,6 @@ try() {
   visit 'ProductPage()'
 }
 
-fix() {
+fix_1() {
   sed -i "s/Text(\(.*\)),$/Expanded(child: Text(\1)),/" lib/page.dart
 }

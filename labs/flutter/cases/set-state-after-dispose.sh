@@ -36,6 +36,6 @@ try() {
   visit 'OrdersPage()'
 }
 
-fix() {
+fix_1() {
   sed -i 's/^    setState(/    if (!mounted) return;\n&/' lib/page.dart
 }

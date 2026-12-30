@@ -19,7 +19,8 @@ const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list o
 const LANGUAGES = ["php", "js", "python", "go", "rust", "java", "csharp"];
 
 const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
-- explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes, and tested many of them on a real app.
+- explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes.
+- In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
 - search_handbook finds entries by a few words. get_entry gives the whole entry.
 - check_code looks for possible security problems in a piece of code. Each result is possible, not certain.
 This online version can't read files.`;
@@ -140,13 +141,16 @@ function text(args, name, { optional = false } = {}) {
   return value;
 }
 
+// labeled is the fix with what ran on a real app. export.go writes it for each entry with a test.
+const labeled = (entry) => entry.labeled ?? `${entry.fix}\n\n○ Not tested on a real app yet`;
+
 // entryText writes an entry like the program does, for the AI to read.
 function entryText(entry, line) {
   const kind = entry.id.startsWith("security/") ? "Risk" : "Cause";
   return [
     `${entry.id.startsWith("security/") ? "⚠️  Possible problem:" : "❌"} ${entry.title}`,
     ...(line ? [`   ${line}`] : []),
-    "", `${kind}:`, entry.why, "", "Fix:", entry.fix,
+    "", `${kind}:`, entry.why, "", "Fix:", labeled(entry),
     ...(entry.links?.length ? ["", "More:", ...entry.links] : []),
     "", `Page: ${page(entry.id)}`,
   ].join("\n");
@@ -154,7 +158,7 @@ function entryText(entry, line) {
 
 const entryData = (entry) => ({
   id: entry.id, title: entry.title, page: page(entry.id),
-  [entry.id.startsWith("security/") ? "risk" : "cause"]: entry.why, fix: entry.fix, links: entry.links ?? [],
+  [entry.id.startsWith("security/") ? "risk" : "cause"]: entry.why, fix: entry.fix, tests: entry.tests ?? [], links: entry.links ?? [],
 });
 const short = (entry) => ({ id: entry.id, title: entry.title, page: page(entry.id) });
 

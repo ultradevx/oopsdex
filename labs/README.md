@@ -11,7 +11,7 @@ For an **error**, it:
 
 1. causes the error on purpose,
 2. checks that the real error appears and that `oopsdex explain` recognizes it,
-3. applies the fix from the handbook,
+3. applies one step of the fix from the handbook,
 4. checks that the error is gone.
 
 For a **security check**, it:
@@ -19,9 +19,27 @@ For a **security check**, it:
 1. adds the unsafe code and checks that the app works,
 2. attacks it, and the attack must succeed,
 3. checks that `oopsdex check` finds the code,
-4. applies the fix from the handbook,
+4. applies one step of the fix from the handbook,
 5. attacks it again. Now the attack must fail, the app must still work, and Oopsdex must
    not report the code anymore.
+
+Each step that a case tries gets its own fresh copy of the app.
+
+## What the labels mean
+
+The program and the website show a line below each step of a fix:
+
+- **✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0**: this step alone solved the
+  problem in a test, on that day and with these versions. It doesn't promise that it works with
+  every version or on every system.
+- **✓ Fixed it together with step 3 …**: the test did both steps, and then the problem was gone.
+- **✓ A part of this fix ran …**, below the whole fix: the problem was gone too, but the fix has no
+  numbers, or the case doesn't say which steps it did.
+- **○ Not tested yet**: no test ran this step. It comes from experience or the official docs.
+
+Nobody writes these labels by hand. They come from the pages in [`evidence/`](evidence), which
+`labs/run.sh --save` writes. If somebody changes the commands or the versions in a step, its label
+goes away until the test ran again.
 
 ## Run them
 
@@ -36,6 +54,11 @@ labs/run.sh --save laravel           # also update the evidence
 ```
 
 To start with a newer version of a framework, delete `/tmp/oopsdex-labs` first.
+
+You can also run every lab on GitHub: open the workflow
+[Labs](https://github.com/ultradevx/oopsdex/actions/workflows/labs.yml), and choose your branch.
+With **save**, it commits the new evidence to this branch, but never to `main`. GitHub starts no
+checks for this commit, so close and open your pull request afterwards.
 
 ## Add a case
 
@@ -52,15 +75,21 @@ try() {                              # must fail now, and work after the fix
   visit /
 }
 
-fix() {                              # the fix from the handbook
+fix_2() {                            # step 2 of the fix in the handbook
   php artisan key:generate
 }
 ```
 
-A security case has `unsafe`, `works`, `attack` and `safe` instead. `attack` succeeds only
+A security case has `unsafe`, `works`, `attack` and `safe_1` instead. `attack` succeeds only
 if the attack worked. See
 [security-sql-injection.sh](laravel/cases/security-sql-injection.sh).
 
+- The number is the step in the handbook. Write one function for each step. Leave out
+  a step that you can't try here, like one for Windows. It then says "Not tested yet".
+- `fix_1_2` does steps 1 and 2 together. Use it only if one of them alone isn't enough.
+- If the fix in the handbook has no numbers, call it `fix` or `safe`.
+- A label has only the versions of programs that the case names. If yours uses one without its
+  name, like PyYAML with `import yaml`, name it in a comment.
 - Each function starts in the folder of a fresh copy of the app. Files stay between
   the functions, variables and servers don't.
 - Use the real framework and the real command. Don't print a fake error.

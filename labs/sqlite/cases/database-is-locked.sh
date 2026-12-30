@@ -29,7 +29,13 @@ try() {
   wait
 }
 
-fix() {
+works() {
+  # Both programs must have saved their order.
+  python3 -c 'import sqlite3; print(sqlite3.connect("shop/shop.db").execute("SELECT product FROM orders").fetchall())' |
+    grep Shirt | grep Hat
+}
+
+fix_1() {
   # The slow work comes first, and the write ends at once.
   write shop/import.py <<'E'
   import sqlite3
@@ -41,4 +47,8 @@ fix() {
   with sqlite3.connect("shop/shop.db") as db:
       db.execute("INSERT INTO orders (product) VALUES ('Shirt')")
 E
+}
+
+fix_3() {
+  sed -i 's/timeout=1)/timeout=20)/' shop/order.py
 }

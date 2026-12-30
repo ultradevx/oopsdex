@@ -31,6 +31,6 @@ try() {
   go run .
 }
 
-fix() {
+fix_1() {
   go mod tidy
 }

@@ -138,6 +138,8 @@ func TestClean(t *testing.T) {
 		"title\x1b]0;evil\x07":               "title]0;evil",
 		"cut off \x1b[31":                    "cut off ",
 		"C1 \u009b31m":                       "C1 31m",
+		"^[[1m^[[31mnpm^[[39m error^[[K":     "npm error", // written out with letters
+		"^[a-z]+ and ^[[a-z]":                "^[a-z]+ and ^[[a-z]",
 		"bad utf-8 \xff ok":                  "bad utf-8 \xff ok",
 	} {
 		if got := string(clean([]byte(in))); got != want {

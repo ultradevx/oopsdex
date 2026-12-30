@@ -37,10 +37,10 @@ E
 
 try() {
   npm run build
-  node dist/open.js
+  node dist/open.js | shows '1024<'
 }
 
-fix() {
+fix_1() {
   write src/Width.jsx <<'E'
   import React, { useEffect, useState } from 'react';
 

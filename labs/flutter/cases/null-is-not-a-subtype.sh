@@ -27,6 +27,11 @@ try() {
   visit 'ProfilePage()'
 }
 
-fix() {
+fix_2() {
+  sed -i -e "s/json\['name'\]/json['name'] as String?/" -e 's/final String name/final String? name/' \
+    -e "s/user.name}/user.name ?? 'Guest'}/" lib/page.dart
+}
+
+fix_3() {
   sed -i "s/json\['name'\]/json['name'] ?? ''/" lib/page.dart
 }

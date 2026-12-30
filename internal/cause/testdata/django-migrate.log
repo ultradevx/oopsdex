@@ -1,0 +1,144 @@
+[0KRunning with gitlab-runner 18.7.1 (37e7b6f4)[0;m
+[0K  on runner-3.example.internal t3_x8Kq, system ID: s_3d9d726c34ae[0;m
+section_start:1798647853:prepare_executor[0K[0K[36;1mPreparing the "shell" executor[0;m[0;m
+[0KUsing Shell (bash) executor...[0;m
+section_end:1798647854:prepare_executor[0Ksection_start:1798647854:prepare_script[0K[0K[36;1mPreparing environment[0;m[0;m
+Running on runner...
+section_end:1798647855:prepare_script[0Ksection_start:1798647855:get_sources[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+[32;1mGitaly correlation ID: e7638dfcf156ade7cfc237d9439205d5[0;m
+[32;1mFetching changes with git depth set to 20...[0;m
+Reinitialized existing Git repository in /home/gitlab-runner/builds/t3_x8Kq/0/acme/shop-django/.git/
+[32;1mChecking out 7a9047ec as detached HEAD (ref is main)...[0;m
+
+[32;1mSkipping Git submodules setup[0;m
+section_end:1798647874:get_sources[0Ksection_start:1798647874:step_script[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+[32;1m$ python --version[0;m
+Python 3.13.18
+[32;1m$ python -m pip list[0;m
+Package  Version
+-------- -------
+asgiref  3.14.0
+Django   6.1.4
+pip      26.3
+sqlparse 0.6.1
+[32;1m$ ./deploy.sh[0;m
+System check identified some issues:
+?: (security.W003) You don't appear to be using Django's built-in cross-site request forgery protection via the middleware ('django.middleware.csrf.CsrfViewMiddleware' is not in your MIDDLEWARE). Enabling the middleware is the safest approach to ensure you don't leave any holes.
+?: (security.W009) Your SECRET_KEY has less than 50 characters, less than 5 unique characters, or it's prefixed with 'django-insecure-' indicating that it was generated automatically by Django. Please generate a long and random value, otherwise many of Django's security-critical features will be vulnerable to attack.
+?: (security.W012) SESSION_COOKIE_SECURE is not set to True. Using a secure-only session cookie makes it more difficult for network traffic sniffers to hijack user sessions.
+?: (security.W018) You should not have DEBUG set to True in deployment.
+
+System check identified 6 issues (0 silenced).
+waiting for the database
+OperationalError: the lock file of the last backup is still there
+error: database is not ready (try 1), waiting
+OperationalError: the lock file of the last backup is still there
+error: database is not ready (try 2), waiting
+Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, sessions, shop
+Running pre-migrate handlers for application contenttypes
+Running pre-migrate handlers for application auth
+Running pre-migrate handlers for application sessions
+Running pre-migrate handlers for application admin
+Running pre-migrate handlers for application shop
+Running migrations:
+  Applying contenttypes.0001_initial... OK (0.005s)
+  Applying auth.0001_initial... OK (0.013s)
+  Applying admin.0001_initial... OK (0.007s)
+  Applying admin.0002_logentry_remove_auto_add... OK (0.008s)
+  Applying admin.0003_logentry_add_action_flag_choices... OK (0.006s)
+  Applying contenttypes.0002_remove_content_type_name... OK (0.010s)
+  Applying auth.0002_alter_permission_name_max_length... OK (0.007s)
+  Applying auth.0003_alter_user_email_max_length... OK (0.006s)
+  Applying auth.0004_alter_user_username_opts... OK (0.005s)
+  Applying auth.0005_alter_user_last_login_null... OK (0.009s)
+  Applying auth.0006_require_contenttypes_0002... OK (0.001s)
+  Applying auth.0007_alter_validators_add_error_messages... OK (0.006s)
+  Applying auth.0008_alter_user_username_max_length... OK (0.007s)
+  Applying auth.0009_alter_user_last_name_max_length... OK (0.005s)
+  Applying auth.0010_alter_group_name_max_length... OK (0.005s)
+  Applying auth.0011_update_proxy_permissions... OK (0.005s)
+  Applying auth.0012_alter_user_first_name_max_length... OK (0.006s)
+  Applying sessions.0001_initial... OK (0.003s)
+  Applying shop.0002_order_coupon... OK (0.005s)
+  Applying shop.0003_customer_email_unique...Traceback (most recent call last):
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/backends/sqlite3/base.py", line 359, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.IntegrityError: UNIQUE constraint failed: new__shop_customer.email
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/gitlab-runner/builds/t3_x8Kq/0/acme/shop-django/manage.py", line 4, in <module>
+    execute_from_command_line(sys.argv)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/core/management/__init__.py", line 443, in execute_from_command_line
+    utility.execute()
+    ~~~~~~~~~~~~~~~^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/core/management/__init__.py", line 437, in execute
+    self.fetch_command(subcommand).run_from_argv(self.argv)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/core/management/base.py", line 422, in run_from_argv
+    self.execute(*args, **cmd_options)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/core/management/base.py", line 466, in execute
+    output = self.handle(*args, **options)
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/core/management/base.py", line 113, in wrapper
+    res = handle_func(*args, **kwargs)
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/core/management/commands/migrate.py", line 355, in handle
+    post_migrate_state = executor.migrate(
+        targets,
+    ...<3 lines>...
+        fake_initial=fake_initial,
+    )
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/migrations/executor.py", line 137, in migrate
+    state = self._migrate_all_forwards(
+        state, plan, full_plan, fake=fake, fake_initial=fake_initial
+    )
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/migrations/executor.py", line 169, in _migrate_all_forwards
+    state = self.apply_migration(
+        state, migration, fake=fake, fake_initial=fake_initial
+    )
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/migrations/executor.py", line 257, in apply_migration
+    state = migration.apply(state, schema_editor)
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/migrations/migration.py", line 132, in apply
+    operation.database_forwards(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.app_label, schema_editor, old_state, project_state
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/migrations/operations/fields.py", line 243, in database_forwards
+    schema_editor.alter_field(from_model, from_field, to_field)
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/utils.py", line 94, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/gitlab-runner/.venvs/django/lib/python3.13/site-packages/django/db/backends/sqlite3/base.py", line 359, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.IntegrityError: UNIQUE constraint failed: new__shop_customer.email
+ERROR: migrate failed, the old version keeps running
+shop
+ [X] 0001_initial
+ [X] 0002_order_coupon
+ [ ] 0003_customer_email_unique
+ [ ] 0004_order_paid
+ERROR: deploy stopped
+section_end:1798647876:step_script[0Ksection_start:1798647876:cleanup_file_variables[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+section_end:1798647877:cleanup_file_variables[0K[31;1mERROR: Job failed: exit status 3
+[0;m

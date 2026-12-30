@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "17 5 * * 1" # every Monday
   workflow_dispatch:
+    inputs:
+      save:
+        description: Commit the new evidence to this branch (never to main)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -119,3 +124,43 @@ jobs:
         with:
           name: evidence-${{ matrix.lab }}
           path: labs/evidence/
+
+  # Commits the evidence of all labs, if somebody asked for it. This is the only job that may write.
+  save:
+    needs: lab
+    # A lab where a case failed still sends the pages of its other cases.
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && inputs.save &&
+      startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: evidence-*
+          path: ${{ runner.temp }}/new
+      - name: Take the pages that a lab wrote
+        run: |
+          # Each lab sends all pages, but the ones of the other labs are the old ones.
+          cp -R labs/evidence "$RUNNER_TEMP/old"
+          for lab in "$RUNNER_TEMP"/new/evidence-*/; do
+            while IFS= read -r -d '' page; do
+              cmp -s "$lab$page" "$RUNNER_TEMP/old/$page" || install -D -m 644 "$lab$page" "labs/evidence/$page"
+            done < <(cd "$lab" && find . -type f -name '*.md' ! -path ./README.md -print0)
+          done
+          go run ./labs/index
+      - name: Commit them to this branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git add labs/evidence handbook/tested.json
+          if git diff --cached --quiet; then echo "Nothing is new."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Update the evidence of the labs"
+          git push origin "HEAD:refs/heads/$BRANCH"

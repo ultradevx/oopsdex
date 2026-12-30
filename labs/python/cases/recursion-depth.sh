@@ -15,7 +15,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_2() {
   # A negative number never gets to 0, so also stop below it.
   sed -i 's/if n == 0:/if n <= 0:/' app.py
 }

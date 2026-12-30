@@ -1,6 +1,6 @@
 # Node.js reads a login token without checking its signature
 
-Tested on 2026-12-24 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.2.
+Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2, jsonwebtoken 9.0.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -43,22 +43,24 @@ server.js:8
   const user = jwt.decode(req.query.token);
 ````
 
-## 4. The safe code
+## 4. Steps 1 and 2 of the fix
+
+> 1. Use `verify` with your secret, and say which algorithm is allowed:
+>    `jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] })`
+
+> 2. `verify` throws an error for a wrong or old token. Catch it and answer with 401.
+
 ````sh
-sed -i "s/jwt.decode(req.query.token)/jwt.verify(req.query.token, key, { algorithms: ['HS256'] })/" server.js
+sed -i "s/const user = .*/let user;\n\
+  try {\n\
+    user = jwt.verify(req.query.token, key, { algorithms: ['HS256'] });\n\
+  } catch {\n\
+    return res.sendStatus(401);\n\
+  }/" server.js
 ````
 
-## 5. Attack it again
+Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, jsonwebtoken 9.0.3.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Error</title>
-</head>
-<body>
-<pre>JsonWebTokenError: invalid signature<br> &nbsp; &nbsp;at /app/node_modules/jsonwebtoken/verify.js:171:19<br> &nbsp; &nbsp;at getSecret (/app/node_modules/jsonwebtoken/verify.js:97:14)<br> &nbsp; &nbsp;at module.expo
-</body>
-</html>
+Unauthorized
 ````

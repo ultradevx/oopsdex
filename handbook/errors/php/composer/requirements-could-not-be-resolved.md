@@ -15,7 +15,9 @@ PHP extension is missing.
    - `requires php ^8.2 but your php version (8.1.0)`: switch to that PHP
      version, or use an older version of the package.
    - `requires PHP extension ext-intl`: install that extension.
-2. Ask what blocks a package: `composer why-not vendor/package 2.0`
+2. Ask what blocks another version of a package that you have:
+   `composer why-not vendor/package 2.0`
+   It doesn't know a package that isn't in your project yet.
 3. If other packages have to move too:
    `composer require vendor/package --with-all-dependencies`
 

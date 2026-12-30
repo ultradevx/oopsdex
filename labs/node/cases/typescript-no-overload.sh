@@ -12,10 +12,10 @@ E
 
 try() {
   npx tsc
-  node shop/app.ts
+  node shop/app.ts | shows 'Shoes 2026'
 }
 
-fix() {
+fix_4() {
   # The day can be undefined, and no form of new Date() takes that.
   sed -i 's/new Date(order.day)/new Date(order.day ?? "2026-01-31")/' shop/app.ts
 }

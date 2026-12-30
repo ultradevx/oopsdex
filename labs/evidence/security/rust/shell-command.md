@@ -1,6 +1,6 @@
 # Rust runs a command through a shell
 
-Tested on 2026-12-23 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.5, rusqlite 0.44.0, tokio 1.55.0, tower-http 0.7.1.
+Tested on 2026-12-30 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.6, rusqlite 0.44.0, tokio 1.55.1, tower-http 0.7.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -30,11 +30,15 @@ E
 ````sh
 start_shop
 # Ask for: hours.txt; cat secret.txt
-page '/size?file=hours.txt;+cat+secret.txt' | shows only-for-the-owner
+page '/size?file=hours.txt;+cat+secret.txt' -i | shows only-for-the-owner
 ````
 
 The attack works:
 ````text
+HTTP/1.1 200 OK
+content-type: text/plain; charset=utf-8
+content-length: 41
+date: Wed, 30 Dec 2026 18:32:48 GMT
 18 hours.txt
 PASSWORD=only-for-the-owner
 ````
@@ -45,12 +49,20 @@ src/main.rs:6
   let out = Command::new("sh").arg("-c").arg(format!("wc -c {file}")).output();
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Start the program directly, with each part as its own argument:
+>    `Command::new("ping").args(["-c", "1", &host])`
+
 ````sh
 sed -i 's/Command::new(.*/Command::new("wc").args(["-c", file]).output();/' src/main.rs
 ````
 
-## 5. Attack it again
+Ran with Rust 1.97.0, axum 0.8.9, tokio 1.55.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
+HTTP/1.1 200 OK
+content-type: text/plain; charset=utf-8
+content-length: 0
+date: Wed, 30 Dec 2026 18:32:51 GMT
 ````

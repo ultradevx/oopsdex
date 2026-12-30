@@ -85,7 +85,7 @@ attack() {
   echo "customers.txt is gone"
 }
 
-safe() {
+safe_1() {
   # A format that only contains data, on both sides
   sed -i 's/(Order) new ObjectInputStream(request.getInputStream()).readObject()/new ObjectMapper().readValue(request.getInputStream(), Order.class)/
     s/import java.io.ObjectInputStream;/import tools.jackson.databind.ObjectMapper;/' src/main/java/shop/Orders.java

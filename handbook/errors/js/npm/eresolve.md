@@ -19,4 +19,5 @@ needs `react@18`, but the project has `react@19`.
 3. If a package doesn't support your version yet, look for a newer release:
    `npm view PACKAGE peerDependencies`
 4. As a last resort: `npm install --legacy-peer-deps`. npm then ignores the
-   conflict, so test the part of your app that uses the package.
+   conflict, so test the part of your app that uses the package. This counts for this one
+   command only: the next `npm install` or `npm ci` needs it too.

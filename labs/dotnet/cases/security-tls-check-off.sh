@@ -25,7 +25,7 @@ attack() {
   page / | shows our-password
 }
 
-safe() {
+safe_1_3() {
   # The normal check. The company's own certificate is one that this computer trusts.
   sed -i '/ServerCertificateCustomValidationCallback/d' Program.cs
   mkdir trusted

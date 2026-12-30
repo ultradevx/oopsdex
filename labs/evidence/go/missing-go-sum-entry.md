@@ -1,6 +1,6 @@
 # go.sum doesn't list a package you use
 
-Tested on 2026-12-23 with Go 1.27.5, modernc.org/sqlite 1.64.0.
+Tested on 2026-12-30 with Go 1.27.5, modernc.org/sqlite 1.64.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -48,12 +48,15 @@ main.go:7:2: missing go.sum entry for module providing package modernc.org/sqlit
    missing go.sum entry for module providing package modernc.org/sqlite (imported by shop); to add:
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Run `go mod tidy`
+
 ````sh
 go mod tidy
 ````
 
-## 5. Run it again
+Ran with Go 1.27.5, modernc.org/sqlite 1.64.0.
 The error is gone:
 ````text
 Connected to SQLite 3.54.1
