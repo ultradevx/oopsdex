@@ -74,6 +74,8 @@ Usage:
                                    branch left that one, like --since main
   oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
                                    as they are staged
+  oopsdex check --history [folder] passwords and keys in all old commits, also if they are deleted
+                                   now, and which commit brought them in
   oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
                                    certificate check that is off. It changes only files that
                                    Git has as they are, so you can undo it. --force changes
@@ -665,9 +667,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	if err != nil {
 		return 0, err
 	}
-	var online, staged, asSARIF, fix, dryRun, force, noCache bool
-	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
-		"--no-cache": &noCache})
+	var online, staged, history, asSARIF, fix, dryRun, force, noCache bool
+	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--history": &history, "--sarif": &asSARIF, "--fix": &fix,
+		"--dry-run": &dryRun, "--force": &force, "--no-cache": &noCache})
 	args, since, onlyChanged, err := takeSince(args)
 	if err != nil {
 		return 0, err
@@ -683,6 +685,8 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New(`--fix and --json don't work together. --json shows each fix as "autofix"`)
 	case asSARIF && asJSON:
 		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
+	case history && (fix || staged || online || onlyChanged || len(pluginFiles) > 0):
+		return 0, errors.New("--history only looks for passwords and keys in old commits. It doesn't work with --fix, --staged, --since, --online or --plugin")
 	case asSARIF && (fix || staged || online || onlyChanged):
 		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged, --since or --online")
 	case staged && onlyChanged:
@@ -691,6 +695,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
 		return 0, errors.New("--online looks at the versions of the whole project, and --staged only at the next commit. Use one of the two")
+	}
+	if history {
+		return runCheckHistory(folder, exclude, checks, asJSON, asSARIF, version, stdout, stderr)
 	}
 	plugins, err := openPlugins(pluginFiles)
 	if err != nil {

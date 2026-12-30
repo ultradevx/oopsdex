@@ -35,6 +35,8 @@ func Ignores(file string, line []byte) (this, next bool) {
 type Code struct {
 	Files  int      // files that were read
 	Unread []string // files that should have been read but couldn't be
+
+	ignored func(Line) // gets the lines with an ignoreMark, or nil
 }
 
 // Line is one line of a project's code.
@@ -110,11 +112,16 @@ func (exclude Exclude) walkCode(root string, reads func(name string) bool, unrea
 // Lines calls line for each line of one file of a project, except for ignored lines. It
 // reports whether the file is text. Other files have no lines.
 func Lines(name string, content []byte, line func(Line)) (text bool, err error) {
+	return LinesWithIgnored(name, content, line, nil)
+}
+
+// LinesWithIgnored is like Lines, but calls ignored for each ignored line.
+func LinesWithIgnored(name string, content []byte, line, ignored func(Line)) (text bool, err error) {
 	f := bytes.NewReader(content)
 	if !isText(f) {
 		return false, nil
 	}
-	var code Code
+	code := Code{ignored: ignored}
 	code.read(name, f, line)
 	if len(code.Unread) > 0 {
 		err = fmt.Errorf("can't read all of %s", name)
@@ -148,8 +155,11 @@ func (code *Code) read(name string, f io.Reader, line func(Line)) {
 		ignore := ignoreNext
 		ignoreThis, next := Ignores(name, full)
 		ignoreNext = next
+		l := Line{name, p.number, full, rest, isComment(name, rest), text}
 		if !ignore && !ignoreThis {
-			line(Line{name, p.number, full, rest, isComment(name, rest), text})
+			line(l)
+		} else if code.ignored != nil {
+			code.ignored(l)
 		}
 	}
 }

@@ -170,7 +170,9 @@ func gitError(err error, says []byte) error {
 func gitCommand(root string, args ...string) *exec.Cmd {
 	cmd := exec.Command("git", append([]string{"-C", root, "-c", "core.fsmonitor=false", "-c", "core.pager=cat"}, args...)...)
 	cmd.Env = append(gitEnv(os.Environ(), root), "LC_ALL=C", "GIT_OPTIONAL_LOCKS=0",
-		"GIT_NO_LAZY_FETCH=1") // for a missing object, it would start the core.sshCommand of the project
+		// For a missing object, Git would start the core.sshCommand of the project. Older versions only
+		// know the second one of these.
+		"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=none")
 	return cmd
 }
 

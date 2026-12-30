@@ -202,6 +202,13 @@ and then one `git cat-file --batch` for their content, because starting Git for 
 long. The settings of a project can name programs that Git starts, so it only uses commands that
 don't start any, and a test checks that.
 
+`check --history` is in `history.go` in `internal/project` and `internal/check`. One `git log --raw`
+gives each version of each file, the oldest commit first, and one `git cat-file --batch` gives the
+contents. Many commits have the same content, so each one is read once. It only runs the checks for
+passwords and keys, and remembers a hash of each one that it found, to report it once. If the copy
+of the repository doesn't have all commits, the command ends with an error, because "not checked"
+must not look like "nothing found".
+
 `--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
 through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
 don't have the option.

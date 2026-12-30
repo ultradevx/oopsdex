@@ -48,7 +48,48 @@ only the place:
 ```
 
 A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
-tells you. It only reads the files as they are now, not the old commits.
+tells you. It only reads the files as they are now. For the old commits, there is `--history`.
+
+### In old commits
+
+A key that somebody deleted is still in the history of Git, and everybody with a copy of the
+repository can read it. This looks for passwords and keys in every version of every file, in all
+branches and tags:
+
+```sh
+oopsdex check --history
+```
+
+```
+⚠️  Possible problem in an old commit: An AWS access key is in the code
+   src/upload.js:3   added in 4f2a91c03b, 2025-03-04
+     const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+```
+
+Each password or key is there once, with the first commit that has it. The line is the one in that
+commit. To see it: `git show 4f2a91c03b:src/upload.js`
+
+**What to do with a key that was found:**
+
+1. Make it useless first: delete the key where it came from, or change the password. Do this also
+   if the repository is private, because old copies stay on many computers.
+2. Look at the log or the bill of the service for things you didn't do.
+3. Now it can stay in the old commits. Only deleting it there doesn't help: somebody may already
+   have it, and then everybody needs a new copy of the repository.
+
+Good to know:
+
+- It needs the whole history. A copy that was made with `git clone --depth 1` only has the last
+  commit, and this is usual in CI. Then Oopsdex checks what is there, says that the older commits
+  are missing, and ends with an error. `git fetch --unshallow` gets them. In GitHub Actions, give
+  `actions/checkout` the setting `fetch-depth: 0`.
+- It uses no internet, and downloads nothing by itself.
+- Files that Git ignores now count too, if they are in a commit.
+- Tests, installed packages and files over 1 MB are left out, like always.
+- Is one made up, or already useless? If the file still has it, add `oopsdex:ignore` there. This
+  also counts for the older versions of that file. If not, leave out the file with
+  `--exclude "src/upload.js"`.
+- It works with `--json`, which also has the `commit` and its `date`, and with `--sarif`.
 
 ## Following a value
 

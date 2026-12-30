@@ -127,7 +127,7 @@ func printableError(err error) string {
 // fields freely, but don't rename or remove any.
 type jsonProblem struct {
 	File  string   `json:"file"`
-	Line  int      `json:"line"`
+	Line  int      `json:"line"` // with Commit, the line in that commit
 	Text  string   `json:"text"`
 	From  int      `json:"from,omitempty"` // the line where the value comes from a visitor
 	ID    string   `json:"id"`
@@ -136,6 +136,9 @@ type jsonProblem struct {
 	Fix   string   `json:"fix"`
 	Links []string `json:"links,omitempty"`
 	Page  string   `json:"page,omitempty"` // only in the MCP tools
+	// With --history, the commit that brought it in, and its day, like 2025-03-04.
+	Commit string `json:"commit,omitempty"`
+	Date   string `json:"date,omitempty"`
 	// Autofix is a change that always fixes the problem. A program that applies it must
 	// first check that the line is still Old, and leave it alone if not.
 	Autofix *jsonAutofix `json:"autofix,omitempty"`
@@ -163,6 +166,7 @@ func problemsJSON(r check.Report) []jsonProblem {
 			problem := jsonProblem{
 				File: p.File, Line: p.Line, Text: p.Text, From: p.From, ID: f.Check.ID,
 				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Links: f.Check.Links,
+				Commit: p.Commit, Date: p.Date,
 			}
 			if p.Fix != nil {
 				problem.Autofix = &jsonAutofix{Title: p.Fix.Title, Line: p.Line, Old: p.Fix.Old, New: p.Fix.New}

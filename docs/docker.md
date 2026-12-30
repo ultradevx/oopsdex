@@ -19,7 +19,8 @@ npm run build 2>&1 | docker run --rm -i ghcr.io/ultradevx/oopsdex explain
   `--network none`.
 - **The image is almost empty.** It has the program, the certificates for HTTPS, and nothing else.
   So `oopsdex run -- <command>` and `oopsdex watch -- <command>` can't start your command,
-  `check --staged` finds no Git, and `packages` doesn't see what is installed outside of your folder.
+  `check --staged` and `check --history` find no Git, and `packages` doesn't see what is installed
+  outside of your folder.
 - **It doesn't run as root.** If only you can read your folder, or if it should write into it, for
   example with `check --fix` or `redact --output`, start it as yourself: `docker run --rm --user "$(id -u):$(id -g)" …`
 - **It has versions.** `ghcr.io/ultradevx/oopsdex:0.24.0` always stays the same, and `latest` is the

@@ -56,6 +56,11 @@ type Place struct {
 	Text string   // shortened, and without passwords and keys
 	From int      // the line where the value comes from a visitor, if it is another one, or 0
 	Fix  *LineFix // nil if Oopsdex can't fix it by itself
+
+	// Only from History: the commit that brought it in, and its day, like 2025-03-04. With OrOlder, it
+	// can also be one before that, which is missing here.
+	Commit, Date string
+	OrOlder      bool
 }
 
 // LineFix is a certain fix for a line: the whole line before and after it, and what it does,
@@ -70,6 +75,11 @@ type Report struct {
 	Findings     []Finding // in the order of the handbook
 	Unclear      []Unclear // YAML files whose settings couldn't be checked
 	Broken       []Broken  // plugins with an error
+
+	// Only from History
+	Commits  int
+	Versions int  // of all files together. Others are the files
+	Shallow  bool // older commits are missing, so they weren't checked
 }
 
 // Unclear is a YAML file that Oopsdex can't read.

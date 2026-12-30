@@ -482,14 +482,10 @@ func (c *Check) Hide(line string) string {
 		var out strings.Builder
 		last := 0
 		for _, at := range p.re.FindAllStringSubmatchIndex(line, -1) {
-			start, end := at[0], at[1]
+			start, end, isGroup := secretAt(line, at)
 			keep := 4
-			if len(at) > 2 && at[2] >= 0 {
-				start, end, keep = at[2], at[3], 0
-			}
-			// The pattern may stop too early, and the rest is a part of the secret too.
-			for end > start && end < len(line) && !strings.ContainsRune(" \t\"'`,;()<>@\\", rune(line[end])) {
-				end++
+			if isGroup {
+				keep = 0
 			}
 			if end <= start || start < last || strings.Contains(line[start:end], Hidden) {
 				continue
@@ -503,4 +499,39 @@ func (c *Check) Hide(line string) string {
 		line = out.String() + line[last:]
 	}
 	return line
+}
+
+// secretAt says where the secret is in a line, for a match of a pattern at these places.
+func secretAt(line string, at []int) (start, end int, isGroup bool) {
+	start, end = at[0], at[1]
+	if len(at) > 2 && at[2] >= 0 {
+		start, end, isGroup = at[2], at[3], true
+	}
+	// The pattern may stop too early, and the rest is a part of the secret too.
+	for end > start && end < len(line) && !strings.ContainsRune(" \t\"'`,;()<>@\\", rune(line[end])) {
+		end++
+	}
+	return start, end, isGroup
+}
+
+// Secrets returns the passwords and keys that Hide hides in a line. For a private key, that is
+// only the part on its first line, and often nothing.
+func (c *Check) Secrets(line string) []string {
+	var secrets []string
+	for _, p := range c.Patterns {
+		for _, at := range p.re.FindAllStringSubmatchIndex(line, -1) {
+			if start, end, _ := secretAt(line, at); end > start {
+				secrets = append(secrets, line[start:end])
+			}
+		}
+	}
+	return secrets
+}
+
+// MayFind reports whether the check can find something in a text at all. It only looks for words,
+// which is much faster than reading each line.
+func (c *Check) MayFind(text []byte) bool {
+	return slices.ContainsFunc(c.Patterns, func(p Pattern) bool {
+		return slices.ContainsFunc(p.literals, func(word []byte) bool { return bytes.Contains(text, word) })
+	})
 }

@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/url"
 	"os"
@@ -66,6 +68,12 @@ type sarifResult struct {
 	Level     string          `json:"level"`
 	Message   sarifText       `json:"message"`
 	Locations []sarifLocation `json:"locations"`
+	// Prints say whether two results are the same problem.
+	Prints *sarifPrints `json:"partialFingerprints,omitempty"`
+}
+
+type sarifPrints struct {
+	Line string `json:"primaryLocationLineHash"` // the name that GitHub reads
 }
 
 type sarifLocation struct {
@@ -121,13 +129,21 @@ func printCheckSARIF(w io.Writer, r check.Report, checks []handbook.Check, versi
 	for _, f := range r.Findings {
 		for _, p := range f.Places {
 			address := url.URL{Path: path.Join(base, p.File)} // for a space or a # in the name
-			run.Results = append(run.Results, sarifResult{
+			result := sarifResult{
 				Rule: f.Check.ID, RuleIndex: index[f.Check.ID], Level: "warning",
 				Message: sarifText{Text: f.Check.Title + ".\n" + f.Check.Risk},
 				Locations: []sarifLocation{{sarifPlace{
 					File: sarifFile{address.String(), "%SRCROOT%"}, Region: sarifRegion{p.Line},
 				}}},
-			})
+			}
+			if p.Commit != "" {
+				result.Message.Text = fmt.Sprintf("%s. It is in an old commit: %s. The line is the one in that commit.\n%s", f.Check.Title, addedIn(p), f.Check.Risk)
+				// GitHub would compare the line of today, which is another one. So two old keys that
+				// were in the same line would be one problem.
+				sum := sha256.Sum256(fmt.Appendf(nil, "%s\n%s\n%d", p.Commit, p.File, p.Line))
+				result.Prints = &sarifPrints{fmt.Sprintf("%x:1", sum[:8])}
+			}
+			run.Results = append(run.Results, result)
 		}
 	}
 	enc := json.NewEncoder(w)

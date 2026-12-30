@@ -27,6 +27,7 @@ oopsdex check path/to/project                # or in another one
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
 oopsdex check --since main                   # only problems on lines that you changed
 oopsdex check --staged                       # only what is staged for the next commit
+oopsdex check --history                      # passwords and keys in all old commits, also deleted ones
 oopsdex check --no-cache                     # check every file again, also unchanged ones
 oopsdex check --exclude "examples/**"        # leave out files and folders
 oopsdex check --plugin empty-catch.wasm      # also a check that somebody wrote as a program, in a sandbox
