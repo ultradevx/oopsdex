@@ -34,6 +34,12 @@ app.get("/", async (req: Request, res: Response) => {
 	db.query("SELECT a FROM b".concat(where)); // oopsdex:ignore only for admins
 }
 `,
+		"object.js": `function a(req) {
+	const where = " WHERE id = " + req.query.id;
+	db.query({ "text": "SELECT a FROM b".concat(where), "values": [] });
+	db.query({ "text": "SELECT a FROM b WHERE id = $1", "values": [req.query.id, where] });
+}
+`,
 		"pattern.js": `function a(req) {
 	const sql = "SELECT a FROM b WHERE id = " + req.query.id;
 	db.query(sql);
@@ -50,6 +56,7 @@ db.query("SELECT a FROM b LIMIT " + page;
 	want := []Place{
 		{File: "broken.js", Line: 2, Text: `db.query("SELECT a FROM b LIMIT " + page;`},
 		{File: "lines.js", Line: 4, Text: `res.json(await db.query("SELECT a FROM b".concat(where)));`, From: 2},
+		{File: "object.js", Line: 3, Text: `db.query({ "text": "SELECT a FROM b".concat(where), "values": [] });`, From: 2},
 		{File: "pattern.js", Line: 2, Text: `const sql = "SELECT a FROM b WHERE id = " + req.query.id;`},
 	}
 	cache := t.TempDir()

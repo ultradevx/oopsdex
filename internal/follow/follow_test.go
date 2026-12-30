@@ -56,6 +56,9 @@ func TestFound(t *testing.T) {
 				db.query(sql); // <
 			}`,
 		"an object with the text": `function a(req) { const sql = "SELECT " + req.query.a; db.query({ text: sql, values: [] }); } // <`,
+		"an object with quotes": `function a(req) { const sql = "SELECT " + req.query.a; db.query({ "text": sql, "values": [] }); // <
+			db.query({ 'timeout': 1, 'sql': sql }); // <
+			db.query({ "query": sql }); } // <`,
 		"TypeScript": `
 			export class Users {
 				constructor(private readonly db: Pool) {}
@@ -87,6 +90,7 @@ func TestNotFound(t *testing.T) {
 	for name, code := range map[string]string{
 		"a list of values":                    `function a(req) { const sql = "SELECT * FROM a WHERE id = ?"; db.query(sql, [req.query.id]); }`,
 		"an object with values":               `function a(req) { const q = { text: "SELECT $1", values: [req.query.id] }; db.query(q); db.query({ text: "SELECT $1", values: [req.query.id] }); }`,
+		"an object with quotes":               `function a(req) { const a = "SELECT " + req.query.a; db.query({ "text": "SELECT $1", "values": [req.query.id], "name": a }); }`,
 		"a number":                            `function a(req) { const id = parseInt(req.query.id, 10); const s = "SELECT " + id; db.query(s); }`,
 		"a calculation":                       `function a(req) { const from = (req.query.page - 1) * 20; let s = "SELECT a LIMIT 20, "; s += from; db.query(s); }`,
 		"a plus in front":                     `function a(req) { const id = +req.query.id; const s = "SELECT " + id; db.query(s); }`,

@@ -492,7 +492,11 @@ func (w *walker) object(i int, s *scope) (all, query value) {
 			}
 		}
 		all = join(all, inObject(v))
-		if key.kind == name && (key.text == "text" || key.text == "sql" || key.text == "query") {
+		word := key.text
+		if key.kind == text { // like { "text": a }
+			word = string(key.raw)
+		}
+		if word == "text" || word == "sql" || word == "query" {
 			query = v
 		}
 		if i = max(i+1, j); w.is(i, ",") {
