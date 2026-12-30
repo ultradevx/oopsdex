@@ -133,3 +133,31 @@ also start one yourself: `/oopsdex:security-check`. The skills include the handb
 they work without installing Oopsdex. With [the MCP tools](#in-your-ai-tools-mcp) connected,
 they use those first. Unlike the `oopsdex` command, which reads
 your code on your computer, Claude Code sends the code and logs it reads to its AI model.
+
+### In the Claude app
+
+The same skills work in a chat in the browser and in the desktop app, without installing Oopsdex:
+
+1. Connect [Oopsdex in Claude's directory](https://claude.ai/directory/oopsdex). The skills use it.
+2. Open [Plugins](https://claude.ai/customize/plugins), choose **Add**, then **Add marketplace**,
+   and enter `ultradevx/oopsdex`. Then add the plugin **oopsdex**.
+3. Type `/` in a chat and choose a skill, or only describe your problem.
+
+Skills need **Code execution and file creation**, under
+[Settings > Capabilities](https://claude.ai/settings/capabilities). On a Team or Enterprise plan, an
+Owner may have to allow plugins and add the connector.
+
+In a chat, Claude can't open your project or run your commands. So the skills work with what you
+paste or attach:
+
+| Skill | In a chat |
+| --- | --- |
+| `explain-error` | Explains the error that you paste, and shows the fix |
+| `fix-build` | You run the command and paste the error. It gives one fix at a time |
+| `explain-ci` | Reads the log of the failed job that you paste |
+| `security-check` | Checks the code that you paste or attach. It can't check your packages |
+| `check-changes` | Checks the lines that you added in a `git diff` |
+| `share-log` | Sends you to [our page](https://oopsdex.ultradevx.dev/share/) that hides the secrets in your browser, before you paste a log |
+| `add-error`, `add-security-check` | Write the finished file, with a link to create it on GitHub. They can't test it first |
+
+What the skills look up goes to our server, which saves nothing. Leave out passwords and keys.

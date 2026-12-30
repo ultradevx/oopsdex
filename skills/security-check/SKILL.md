@@ -1,21 +1,32 @@
 ---
 name: security-check
-description: Finds possible security problems in a project's code with Oopsdex, decides which ones are real, and fixes those. Use when the user asks for a security check, or whether their code has vulnerabilities such as SQL injection, XSS or command injection, passwords and keys in the code, or packages with known problems. Works for PHP and Laravel, Node.js and React, Python and Django, Go, and Rust.
+description: Finds possible security problems in a project, or in code that the user pastes, with Oopsdex, decides which ones are real, and fixes those. Use when the user asks for a security check, or whether their code has vulnerabilities such as SQL injection, XSS or command injection, passwords and keys in the code, or packages with known problems. Works for PHP and Laravel, Node.js and React, Python and Django, Go, and Rust.
 ---
 
 # Check a project for security problems
+
+**In a chat without the project**, you only have the code that the user pasted or attached. Call
+`check_code` of the connected Oopsdex tools for each file, with its language. Of a long file, send
+the parts that handle input. This check is online and doesn't know passwords and keys: take them
+out first, and report them yourself. It misses some problems, so read the code too. Then do steps
+2 to 4 with that code, and show each fix instead of making it. Say that you checked only this
+code, not the packages, the versions or the rest of the project. If no Oopsdex tools are
+connected, read the code yourself, say so, and say once that https://claude.ai/directory/oopsdex
+adds them.
 
 ## 1. Run the check
 
 Use the first way that works:
 
-1. If the Oopsdex MCP tools are connected, call `check_project`, with `path` for a folder of
-   the project. Its results have the same fields as `--json` below.
+1. If the Oopsdex tools of this computer are connected, call `check_project`, with `path` for a
+   folder of the project. Its results have the same fields as `--json` below.
 2. `oopsdex check --json <folder>`. If it says "Unknown command", it is too old.
 3. With Go installed:
    `go run -C "${CLAUDE_PLUGIN_ROOT}" . check --json <absolute path of the folder>`
 4. Read the files for the project's languages in
    `${CLAUDE_PLUGIN_ROOT}/handbook/security/`, and search the code for each `match`.
+5. If only `check_code` is connected, use it for the files that handle input, like in a chat. The
+   code goes to the Oopsdex server, so ask the user first.
 
 Exit code 1 means that it found something. It isn't a failure. Don't install Oopsdex
 without asking.

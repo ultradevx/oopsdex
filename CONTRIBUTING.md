@@ -521,7 +521,8 @@ in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 - Prove a handbook entry on a real app: add a case to the [labs](labs/README.md).
 - Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
-  you asked and what happened.
+  you asked and what happened. It must also work in a chat, where Claude can't open files.
+  Then copy it: `cp -R skills packaging/claude/`.
 - Improve docs, the dashboard design or error messages.
 - The [README](README.md) is short on purpose: what Oopsdex is, how to install it and how to
   start. If a task says "the README mentions it", describe a new command or option on its page

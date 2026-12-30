@@ -212,7 +212,8 @@ whole project. In the Claude app and ChatGPT, Oopsdex runs online: it only sees 
 sends to it, and saves nothing.
 
 <a id="skills-for-claude-code"></a>**[All AI tools, step by step](docs/ai-tools.md)**. There are
-also [eight skills for Claude Code](docs/ai-tools.md#skills-for-claude-code).
+also [eight skills](docs/ai-tools.md#skills-for-claude-code) for Claude Code and
+[for the Claude app](docs/ai-tools.md#in-the-claude-app).
 
 [![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
 

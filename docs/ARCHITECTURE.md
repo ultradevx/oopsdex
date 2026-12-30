@@ -19,8 +19,9 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
 | `handbook/services/` | One file per online service, with its addresses |
-| `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
+| `skills/` | Instructions that let Claude use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
+| `packaging/claude/` | The small plugin for Claude's directory: a copy of the skills, and the online MCP server |
 | `labs/` | Test apps that prove the handbook, and the evidence |
 | `bot/` | Oopsie, the bot of our Discord server, the online MCP server, and the GitHub App that explains failed runs |
 | `website/` | Turns the handbook into our website, with one page per entry |
@@ -476,6 +477,17 @@ works for every framework.
 
 `plugin.json` has no `version` on purpose. Claude Code then treats every commit on
 `main` as a new version, so people get new handbook entries when the plugin updates.
+
+There are two plugins with the same name and the same skills:
+
+- **This whole repo,** for Claude Code. It has the handbook and the program in it, so the skills work
+  on the computer of the user. It doesn't add the online MCP server: people who already use
+  `oopsdex mcp` would get each tool twice, and errors would leave the computer.
+- **`packaging/claude/`,** for Claude's directory. A chat has no files, so this one adds the online MCP
+  server, in `.mcp.json`. The directory wants at most 512 files, and this repo has more.
+
+If you change a skill, copy it: `cp -R skills packaging/claude/`. A test checks that both are the
+same.
 
 ## How the labs work
 

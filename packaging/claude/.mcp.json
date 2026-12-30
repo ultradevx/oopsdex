@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "oopsdex": { "type": "http", "url": "https://oopsdex-mcp.ultradevx.dev/mcp" }
+  }
+}

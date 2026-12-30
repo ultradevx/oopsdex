@@ -5,12 +5,17 @@ description: Hides the passwords, keys, tokens, email addresses and public IP ad
 
 # Share a log without its secrets
 
+**In a chat**, never send the log to the online Oopsdex tools, the ones with `check_code`: they
+can't hide secrets. If the log isn't here yet, point the user to
+https://oopsdex.ultradevx.dev/share/ first: that page hides the secrets in their browser. If it is
+here already, hide them yourself as step 2 says, and say that Oopsdex didn't check it.
+
 ## 1. Hide the secrets
 
 Use the first way that works:
 
-1. If the Oopsdex MCP tools are connected, call `redact` with `text`, or with `file` for a log
-   of the project.
+1. If the Oopsdex tools of this computer are connected, call `redact` with `text`, or with `file`
+   for a log of the project.
 2. `oopsdex redact <log file> --output safe.log`, or `<command> 2>&1 | oopsdex redact`
 3. With Go installed, but not Oopsdex:
    `go run -C "${CLAUDE_PLUGIN_ROOT}" . redact <absolute path of the log file>`
