@@ -8,6 +8,7 @@ package yaml
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -638,14 +639,15 @@ func unquote(text string, number int) string {
 			fail(number, `YAML doesn't know \%c in a text`, text[i])
 		}
 		if size > 0 {
-			var r rune
-			if i+size >= len(text) && i+size != len(text)-1 {
+			if i+size >= len(text) {
 				fail(number, "a sign with \\%c is too short", text[i])
 			}
-			if _, err := fmt.Sscanf(text[i+1:i+1+size], "%x", &r); err != nil {
+			r, err := strconv.ParseUint(text[i+1:i+1+size], 16, 32)
+			if err != nil || r > utf8.MaxRune {
 				fail(number, "can't read a sign with \\%c", text[i])
+			} else {
+				out.WriteRune(rune(r))
 			}
-			out.WriteRune(r)
 			i += size
 		}
 	}

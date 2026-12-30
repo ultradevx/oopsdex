@@ -194,11 +194,26 @@ func TestNoTextOfTheFileInMistakes(t *testing.T) {
 	}
 }
 
+// A sign with too few digits, or a number that no sign has, is a mistake in the file, and never
+// a crash.
+func TestWrongSigns(t *testing.T) {
+	for _, text := range []string{`"\xa\\"`, `"\x"`, `"\xa"`, `"\u00e\\"`, `"\U0000004\n"`, `"\x+1"`, `"\UFFFFFFFF"`, `"\U00110000"`} {
+		if docs, err := Parse([]byte("a: " + text)); err == nil {
+			t.Errorf("%s: got %q, want an error", text, docs[0].Pairs[0].Value.Text)
+		}
+	}
+	docs, err := Parse([]byte(`a: "\x41\u00e9\U0001F600"`))
+	if err != nil || docs[0].Pairs[0].Value.Text != "Aé😀" {
+		t.Errorf("got %v, %v", docs, err)
+	}
+}
+
 func FuzzParse(f *testing.F) {
 	f.Add("a:\n  - b: [1, {c: 'd'}]\n    e: |\n      f\n")
 	f.Add("a: &x \"\\u00e9\"\nb: *x\n<<: {c: d}\n")
 	f.Add("!a ': 1\n- !Sub \"b: c\"\n")
 	f.Add("\v\":")
+	f.Add(`"\xa\\"`)
 	f.Fuzz(func(t *testing.T, text string) {
 		docs, err := Parse([]byte(text))
 		if err != nil && docs != nil {
