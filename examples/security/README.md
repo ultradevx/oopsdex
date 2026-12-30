@@ -168,6 +168,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Python variable is put directly into an SQL query | [`python/sql-injection.py`](python/sql-injection.py) |  |
 | A Python variable is put directly into an SQL query (FastAPI) | [`python/sql-injection.fastapi.py`](python/sql-injection.fastapi.py) |  |
 | A Python variable is put into a system command | [`python/shell-command.py`](python/shell-command.py) |  |
+| A Python variable is put into a system command (FastAPI) | [`python/shell-command.fastapi.py`](python/shell-command.fastapi.py) |  |
 | Django's debug mode is switched on in the code | [`python/django/debug-mode-on/settings.py`](python/django/debug-mode-on/settings.py) |  |
 | Flask's debug mode is switched on in the code | [`python/flask-debug-mode-on.py`](python/flask-debug-mode-on.py) | Fix it |
 | Python doesn't check who it is talking to | [`python/tls-check-off.py`](python/tls-check-off.py) | Fix it |
