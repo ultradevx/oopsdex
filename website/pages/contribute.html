@@ -20,8 +20,8 @@
 </div>
 {{end}}<div class="tasks">
 <p id="shown" role="status">{{with .Site.Board}}{{count (len .) "open task" "open tasks"}}{{end}}</p>
-{{with .Site.TakenTasks}}<p id="taken">{{count . "more task is taken right now: somebody works on it." "more tasks are taken right now: somebody works on them."}}</p>
-{{end}}{{with .Site.Board}}
+<p id="taken">{{with .Site.TakenTasks}}{{count . "more task is taken right now: somebody works on it." "more tasks are taken right now: somebody works on them."}}{{end}}</p>
+{{with .Site.Board}}
 <ul class="board-list" data-one="1 open task" data-many="{1} open tasks">
 {{range .}}{{template "task-row" .}}{{end}}</ul>
 <p class="empty" hidden>No open task fits all of these filters. Try another one, or <a href="https://discord.gg/KgAMnmDbje">ask us on Discord</a> what you could do.</p>
