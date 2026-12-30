@@ -365,19 +365,29 @@ func (s *site) addTimes(added map[string]commit) {
 	}
 }
 
+func git(args ...string) (string, error) {
+	out, err := exec.Command("git", args...).Output()
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w", args[0], err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// allCommits gives an error if Git has only the newest commits. Then it would look like one person
+// had added everything, on one day.
+func allCommits() error {
+	short, err := git("rev-parse", "--is-shallow-repository")
+	if err == nil && short == "true" {
+		err = errors.New("to know who changed an entry and when, the website needs all commits: git fetch --unshallow")
+	}
+	return err
+}
+
 // addedBy returns the commit that added each file of the handbook. A file that only got another
 // name isn't new, so it has none.
 func addedBy() (map[string]commit, error) {
-	git := func(args ...string) (string, error) {
-		out, err := exec.Command("git", args...).Output()
-		if err != nil {
-			return "", fmt.Errorf("git %s: %w", args[0], err)
-		}
-		return strings.TrimSpace(string(out)), nil
-	}
-	// With only the newest commit, it would look like one person had added everything.
-	if short, err := git("rev-parse", "--is-shallow-repository"); err != nil || short == "true" {
-		return nil, errors.Join(err, errors.New("to know who added an entry, the website needs all commits: git fetch --unshallow"))
+	if err := allCommits(); err != nil {
+		return nil, err
 	}
 	log, err := git("log", "--diff-filter=A", "--format=commit %H %cI", "--name-only", "--", "handbook")
 	if err != nil {

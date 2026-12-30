@@ -109,6 +109,8 @@ If the AI tool can't find `oopsdex`, write its whole path in `command`, like
 `/usr/local/bin/oopsdex`. Like the skills below, the AI tool sends what the tools return to
 its AI model.
 
+Do you build an AI tool of your own? It can also load the whole handbook as [one JSON file](data.md).
+
 ## Skills for Claude Code
 
 If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:

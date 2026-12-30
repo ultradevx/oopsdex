@@ -30,6 +30,8 @@ jobs:
       VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits, because oopsdex.json has the date of the newest change
       - name: Check the version
         run: ./scripts/check-version.sh "$VERSION"
       - uses: actions/setup-go@v7
@@ -53,6 +55,8 @@ jobs:
         run: ./scripts/build-vsix.sh "$VERSION"
       - name: Build the browser extension
         run: ./scripts/build-browser.sh "$VERSION"
+      - name: Write the handbook as data for other tools
+        run: ./scripts/build-data.sh
       # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
       # nobody can change that together with a file. docs/check-a-download.md says how to check it.
       # Before publishing, so a release without it never comes out.

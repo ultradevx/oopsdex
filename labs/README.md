@@ -23,6 +23,15 @@ For a **security check**, it:
 5. attacks it again. Now the attack must fail, the app must still work, and Oopsdex must
    not report the code anymore.
 
+For a **change that gives no error** after an update, it:
+
+1. runs the code with the old version and keeps the result,
+2. runs the same code with the new version in three apps: an updated app, an updated app with the
+   config files of a new project, and a new app,
+3. checks that the result is different exactly where the handbook says it, and that no error is in
+   the log,
+4. applies the fix. Now the result must be the old one again.
+
 Each step that a case tries gets its own fresh copy of the app.
 
 ## What the labels mean
@@ -35,6 +44,8 @@ The program and the website show a line below each step of a fix:
 - **✓ Fixed it together with step 3 …**: the test did both steps, and then the problem was gone.
 - **✓ A part of this fix ran …**, below the whole fix: the problem was gone too, but the fix has no
   numbers, or the case doesn't say which steps it did.
+- **✓ Works with Node.js 20.11.0 and 22.24.0. ✗ Doesn't work with 21.1.0**: the same step also ran
+  with these versions. Only a step that names a version needs this line.
 - **○ Not tested yet**: no test ran this step. It comes from experience or the official docs.
 
 Nobody writes these labels by hand. They come from the pages in [`evidence/`](evidence), which
@@ -90,9 +101,33 @@ if the attack worked. See
 - If the fix in the handbook has no numbers, call it `fix` or `safe`.
 - A label has only the versions of programs that the case names. If yours uses one without its
   name, like PyYAML with `import yaml`, name it in a comment.
+- If the step names a version, like "Node.js 20.11 or newer", run it on several versions. Write a
+  line like `row_2="Node.js 20.10.0 20.11.0 24 newest"` above `fix_2`: the last version before the
+  change, the first one with it, and the newest. `24` is the newest 24.x. A release counts one week
+  after it came out. [`rows.sh`](rows.sh) downloads each version (about 110 MB on the disk) and
+  checks it. The test then fails if a version doesn't do what the saved evidence says, or if a new
+  version doesn't work. This is only for errors, and only for Node.js for now.
 - Each function starts in the folder of a fresh copy of the app. Files stay between
   the functions, variables and servers don't.
 - Use the real framework and the real command. Don't print a fake error.
 - Use the fix that the handbook gives. If it doesn't work, correct the handbook.
 - Attack only the app of the test, on your own computer. An attack must be harmless.
 - [`lib.sh`](lib.sh) has helpers like `write`, `serve`, `page` and `shows`.
+
+## Add a change that gives no error
+
+A case for a file in `handbook/updates/` has these functions. See
+[change-nested-scope.sh](laravel/cases/change-nested-scope.sh).
+
+```sh
+entry=updates/php/laravel-13/nested-scope
+
+code() { … }     # writes the code of the project, before the update
+measure() { … }  # prints what the app does now, in one or two short lines
+fix_1() { … }    # step 1 of the fix, after the update
+```
+
+- `measure` must print the same each time, so without a date or a number that changes.
+- If the change gives an error in one of the apps, the case fails: then it isn't silent.
+- The `setup.sh` of the lab needs four more functions: `setup_old` for the old version, `update`,
+  `new_config`, and `no_error`, which looks into the log. See [setup.sh](laravel/setup.sh).

@@ -4,6 +4,7 @@
 //	go run ./website          writes the website into website/public
 //	go run ./website -serve   also shows it on http://localhost:8080
 //	go run ./website -online  also asks for the newest version, the contributors and the news
+//	go run ./website -data .  only writes oopsdex.json, the handbook for other tools, see docs/data.md
 //	go run ./website -texts   puts new texts into the files of the languages, see CONTRIBUTING.md
 package main
 
@@ -20,7 +21,15 @@ func main() {
 	serve := flag.Bool("serve", false, "show the website on http://localhost:8080")
 	online := flag.Bool("online", false, "also ask for the newest version, the contributors and the news")
 	texts := flag.Bool("texts", false, "only put new texts of the pages into website/languages, for the translators")
+	data := flag.String("data", "", "only write oopsdex.json and its checksum into this folder")
 	flag.Parse()
+	if *data != "" {
+		if err := writeData(*address, *data); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *texts {
 		if err := updateLanguages(*address); err != nil {
 			fmt.Fprintln(os.Stderr, "Error:", err)
@@ -67,6 +76,10 @@ func run(address string, online, serve bool) error {
 		if err := s.addOnline(); err != nil {
 			return err
 		}
+	}
+	// Without all commits, the file for other tools has the day of the newest test instead.
+	if s.Changed, err = lastChange(); err != nil && online {
+		return err
 	}
 	if s.program, err = buildProgram(); err != nil {
 		return err

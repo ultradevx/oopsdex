@@ -11,7 +11,7 @@ MD4.
 
 ## Fix
 1. Update the build tool: webpack 5, or `react-scripts` 5.
-2. If you have to stay on webpack 4, its last version works too:
+2. If you have to stay on webpack 4, its last version works too, with Node.js 18 or newer:
    `npm install -D webpack@4.47`
 3. If you can't update now, turn the old algorithms back on for the build:
    - macOS and Linux:

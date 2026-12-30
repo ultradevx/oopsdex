@@ -1,0 +1,45 @@
+{{define "main"}}{{with .Update}}
+<section class="top"><div class="wide">
+<p class="labels"><a href="{{$.Root}}news/">News</a> / <a href="{{$.Root}}{{.Errors}}">{{.Product}}</a></p>
+<h1>{{$.Title}}</h1>
+<p>{{$.Description}}</p>
+<ol class="changes">
+{{range .Changes}}<li><a href="#{{.Name}}">{{.Title}}</a></li>
+{{end}}</ol>
+</div></section>
+<div class="wide which">
+<p><strong>An updated app</strong> has the new version, but still its own files in <code>config/</code>. Many people also copy the new config files from a new project. That can change more, so we tried both.</p>
+</div>
+{{range $change := .Changes}}<section class="wide text change" id="{{.Name}}">
+<article>
+<h2>{{.Title}}</h2>
+{{.Happens}}
+<div class="code sample"><pre><code>{{.Example}}</code></pre></div>
+<h3>Fix</h3>
+{{.Fix}}
+<h3>Why it changed</h3>
+{{.Why}}
+</article>
+<aside>
+<h3>Where it happens</h3>
+<ul class="apps">
+{{range .Apps}}<li>{{.Name}} <b{{if .Hit}} class="hit"{{end}}>{{if .Hit}}Yes{{else}}No{{end}}</b></li>
+{{end}}</ul>
+{{with .Proof}}<h3>What our test showed</h3>
+{{with .Old}}<p>{{index .With 0}}</p>
+<pre class="shown"><code>{{.Shows}}</code></pre>
+{{end}}{{with .Hit}}<p>{{index .With 0}}, the same code</p>
+<pre class="shown other"><code>{{.Shows}}</code></pre>
+{{end}}{{with .Fixed}}<p>{{index .With 0}} with the fix</p>
+<pre class="shown"><code>{{.Shows}}</code></pre>
+{{end}}<p class="proof"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.4l3 3 6-6.4"/></svg><span>Ran on {{date .Date ""}}, and there was no error in the log. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/{{$change.ID}}.md">See the test</a></span></p>
+{{else}}<p>Not tested on a real app yet. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/README.md">Add a test</a></p>
+{{end}}<h3>Read more</h3>
+<ul class="links">{{range .Links}}<li><a href="{{.}}">{{short .}}</a></li>{{end}}</ul>
+<p>Something wrong or missing? <a href="https://github.com/ultradevx/oopsdex/edit/main/handbook/{{.ID}}.md">Improve this part</a></p>
+</aside>
+</section>
+{{end}}<div class="wide which last">
+<p>These are only the changes without an error that we tested. The official upgrade guide has all changes, also the ones that do give an error: <a href="{{.Guide}}">{{short .Guide}}</a></p>
+</div>
+{{end}}{{end}}

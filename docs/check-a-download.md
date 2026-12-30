@@ -18,8 +18,8 @@ gh attestation verify oopsdex_linux_amd64 --repo ultradevx/oopsdex \
   [releases page](https://github.com/ultradevx/oopsdex/releases/latest), and
   [tell us](../SECURITY.md) if it still fails.
 
-It works for every file of a release, also for `oopsdex.mcpb`, `oopsdex.vsix`
-and `oopsdex-browser.zip`.
+It works for every file of a release, also for `oopsdex.mcpb`, `oopsdex.vsix`,
+`oopsdex-browser.zip` and `oopsdex.json`.
 
 ## Without an account
 

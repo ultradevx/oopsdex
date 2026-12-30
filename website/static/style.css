@@ -512,6 +512,9 @@ article > ol > li::before { content: counter(step); position: absolute; inset-in
 .ran { color: var(--good); font-weight: 500; }
 .ran svg, .not-ran svg { flex: none; width: 17px; height: 17px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .not-ran svg { stroke-width: 1.8; }
+.ran + .ran { margin-top: 4px; }
+.ran .fails { color: var(--accent); }
+.ran .fails svg { margin: 0; vertical-align: -3px; }
 /* This one is about the whole fix, not about its last step */
 article > :is(.ran, .not-ran) { margin-top: 24px; }
 article :not(pre) > code, aside p code { font-weight: 500; overflow-wrap: anywhere; }
@@ -529,6 +532,25 @@ aside > :first-child { margin-top: 0; }
 .by img { flex: none; border-radius: 50%; }
 .links { margin: 8px 0 24px; padding: 0; list-style: none; }
 .links li { padding-block: 5px; overflow-wrap: anywhere; }
+
+/* updates/: what changes without an error */
+.changes { margin: 22px 0 0; padding: 16px 24px 16px 3em; border-radius: 16px; background: #1e212c; font-weight: 600; }
+.changes li { padding-block: 5px; }
+.changes ::marker { color: #ffcf33; }
+main > .which { padding-block: 32px 0; }
+.which p { max-width: 90ch; margin: 0; }
+.change { padding-block: 40px; border-bottom: 1px solid var(--line); scroll-margin-top: 10px; }
+.change h3 { margin: 28px 0 0; font-size: 20px; line-height: 1.2; }
+.change aside > h3:first-child { margin-top: 5px; }
+.change article > .code { margin-top: 18px; }
+.apps { margin: 8px 0 0; padding: 0; list-style: none; }
+.apps li { display: flex; justify-content: space-between; gap: 16px; padding-block: 7px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+.apps b { flex: none; }
+.apps .hit { color: var(--accent); }
+.shown { margin: 6px 0 0; padding: 12px 14px; border-inline-start: 4px solid var(--good); border-radius: 10px; background: var(--code); color: #fff; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.shown.other { border-color: var(--accent); }
+main > .last { padding-bottom: 48px; }
+.part .update { margin: 16px 0 0; }
 
 /* Other entries, at the end of one */
 main > .near { padding-block: 4px 56px; }

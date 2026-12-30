@@ -300,7 +300,10 @@ func (a App) Run(args []string) int {
 		case "list":
 			code, err = runList(args, entries, checks, services, stdout)
 		case "show":
-			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
+			var changes []handbook.Change
+			if changes, err = handbook.LoadChanges(a.Handbook); err == nil {
+				code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
+			}
 		case "mcp":
 			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, a.Advisories, stdin, stdout, stderr)
 		case "lsp":
@@ -1188,7 +1191,7 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 
 // runShow prints one entry. With --open it also opens its page on the website, with browse,
 // or with the browser of this system if browse is nil.
-func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, browse func(string) error, stdout io.Writer) (int, error) {
+func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, browse func(string) error, stdout io.Writer) (int, error) {
 	asJSON, open := false, false
 	var names []string
 	for _, a := range args {
@@ -1254,6 +1257,19 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 				})
 			}
 			printService(stdout, s)
+			return nil
+		})
+	}
+	for i := range changes {
+		add(changes[i].ID, website+changes[i].Page(), func() error {
+			c := &changes[i]
+			if asJSON {
+				return printHandbookJSON(stdout, jsonShow{
+					ID: c.ID, Kind: "update", Title: c.Title, Old: c.Old, New: c.New, Hits: c.Hits,
+					Happens: c.Happens, Example: c.Example, Fix: c.Fix, Tests: c.Tests, Why: c.Why, Links: c.Links,
+				})
+			}
+			printChange(stdout, c)
 			return nil
 		})
 	}

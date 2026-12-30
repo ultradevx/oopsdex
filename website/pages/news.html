@@ -53,6 +53,7 @@
 <summary>{{template "logo" .Logo}}<strong>{{.Name}}</strong><small>{{(index .Lines 0).Latest}}</small></summary>
 <ul>
 {{range .Lines}}<li><strong>{{.Latest}}</strong>{{with .Ends}} until {{date . ""}}{{end}}</li>
+{{end}}{{range $.Site.UpdatesNamed .Name}}<li><a href="{{$.Root}}{{.Path}}">What changes in {{.New}} without an error</a></li>
 {{end}}</ul>
 </details>
 {{end}}</div>

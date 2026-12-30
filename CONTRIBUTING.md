@@ -292,6 +292,24 @@ with a few differences:
 - **Never use a real key as an example**, also not an old one. Make one up, like
   `AKIA0123456789ABCDEF`.
 
+## Adding a change that gives no error
+
+After a big update, some things work in another way, and there is no error message. Each one is a
+file in [`handbook/updates/`](handbook/updates), like
+[`php/laravel-13/logged-out.md`](handbook/updates/php/laravel-13/logged-out.md). All files in one
+folder are one page of the website, like `updates/laravel-13/`.
+
+- `old` and `new` are the two versions, like `Laravel 12` and `Laravel 13`.
+- `hits` says where it happens: `an updated app`, `an updated app with the new config files`,
+  `a new app`, or several of them.
+- The first of the `links` is the official upgrade guide.
+- The sections are `What happens`, `Example`, `Fix` with numbered steps, and `Why it changed`. If the
+  makers don't say why, write that.
+
+It needs a test that runs the old version, the new version, and the new version with the fix. See
+[Add a change that gives no error](labs/README.md#add-a-change-that-gives-no-error). Try to find a
+case where your sentence isn't true: an older app, a new app, or another way to write the code.
+
 ## Writing a plugin with a check
 
 A check in the handbook looks for a pattern in a line, or for a setting in a YAML file. If yours

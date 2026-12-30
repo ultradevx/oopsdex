@@ -34,10 +34,21 @@ func TestFiles(t *testing.T) {
 		t.Errorf("%s doesn't fit the pages in %s. Write it again: go run ./labs/index", handbook.TestsFile, pages)
 	}
 
+	changes, err := indexChanges(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onDisk(t, handbook.ProofsFile) != string(changes) {
+		t.Errorf("%s doesn't fit the pages in %s. Write it again: go run ./labs/index", handbook.ProofsFile, pages)
+	}
+
 	// Each new entry of the handbook also changes the list for people. Somebody who adds one
 	// needs no Go, so the list may be a little old. But it must never say more than the pages.
 	readme := onDisk(t, pages+"/README.md")
 	for _, row := range regexp.MustCompile(`(?m)^\| ✓ \[Test\]\((.+)\.md\) \|(.*?)(?: of [0-9]+)? \|`).FindAllStringSubmatch(readme, -1) {
+		if strings.HasPrefix(row[1], "updates/") {
+			continue // these rows have no steps
+		}
 		tests, err := read(onDisk(t, pages+"/"+row[1]+".md"))
 		if err != nil {
 			t.Fatal(err)
@@ -71,7 +82,14 @@ func TestCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	changes, err := handbook.LoadChanges(files)
+	if err != nil {
+		t.Fatal(err)
+	}
 	fixes := map[string]string{}
+	for _, c := range changes {
+		fixes[c.ID] = c.Fix
+	}
 	for _, e := range errs {
 		fixes[e.ID] = e.Fix
 	}
@@ -84,8 +102,15 @@ func TestCases(t *testing.T) {
 	}
 	entry := regexp.MustCompile(`(?m)^entry=(.+)$`)
 	repair := regexp.MustCompile(`(?m)^(fix|safe)((?:_[0-9]+)*)\(\) \{$`)
+	row := regexp.MustCompile(`(?m)^row.*`)
+	goodRow := regexp.MustCompile(`^row((?:_[0-9]+)+)="Node\.js(?: (?:newest|[0-9]+(?:\.[0-9]+\.[0-9]+)?))+"$`)
 	for _, name := range cases {
 		text := onDisk(t, name)
+		for _, line := range row.FindAllString(text, -1) {
+			if m := goodRow.FindStringSubmatch(line); m == nil || !strings.Contains(text, "\nfix"+m[1]+"() {\n") {
+				t.Errorf("%s: a row looks like row_2=\"Node.js 20.11.0 24 newest\", and needs a function like fix_2 for the same steps, not %s", name, line)
+			}
+		}
 		m := entry.FindStringSubmatch(text)
 		if m == nil || fixes[m[1]] == "" {
 			t.Errorf("%s: the line entry=… must name an entry of the handbook", name)
@@ -120,6 +145,22 @@ func TestSteps(t *testing.T) {
 		if err != nil || len(tests) != 1 || !slices.Equal(tests[0].Steps, want) {
 			t.Errorf("%q gives %+v and the error %v, want the steps %v", heading, tests, err, want)
 		}
+	}
+}
+
+// TestRow reads the table that labs/rows.sh writes.
+func TestRow(t *testing.T) {
+	const start = "Tested on 2026-12-30 with Node.js 22.24.0.\n\n## 4. Step 1 of the fix\n\n> 1. `one`\n\nRan with Node.js 22.24.0.\n"
+	tests, err := read(start + "\nThe same with other versions:\n\n| Node.js | Before | After |\n| --- | --- | --- |\n| 20.11.0 | the error | works |\n" +
+		"| 21.1.0 | another error | doesn't work |\n| 22.24.0 | the error | works |\n\nWith Node.js 21.1.0 it fails:\n````text\n| 1.2.3 | no | works |\n````\n")
+	if err != nil || len(tests) != 1 || tests[0].Row == nil {
+		t.Fatalf("got %+v and the error %v, want one test with a row", tests, err)
+	}
+	if r := tests[0].Row; r.Program != "Node.js" || !slices.Equal(r.Works, []string{"20.11.0", "22.24.0"}) || !slices.Equal(r.Fails, []string{"21.1.0"}) {
+		t.Errorf("got %+v", r)
+	}
+	if tests, err := read(start); err != nil || tests[0].Row != nil {
+		t.Errorf("without a table, got %+v and the error %v", tests, err)
 	}
 }
 

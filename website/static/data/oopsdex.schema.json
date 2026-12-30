@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oopsdex.ultradevx.dev/data/oopsdex.schema.json",
+  "title": "The data of Oopsdex",
+  "description": "Every error and security check of Oopsdex, with what was tested. New keys can come at any time, so ignore what you don't know. https://github.com/ultradevx/oopsdex/blob/main/docs/data.md explains it.",
+  "type": "object",
+  "required": ["$schema", "format", "date", "source", "license", "licenseText", "entries"],
+  "properties": {
+    "$schema": { "type": "string", "pattern": "^https?://" },
+    "format": { "description": "Changes only if a program that reads the file would break.", "const": 1 },
+    "date": { "description": "The day of the newest change or test, not the day when the file was made.", "$ref": "#/$defs/date" },
+    "source": { "$ref": "#/$defs/link" },
+    "license": { "description": "The SPDX name of the license.", "const": "MIT" },
+    "licenseText": { "description": "Keep it in every copy.", "$ref": "#/$defs/text" },
+    "entries": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "link": { "type": "string", "pattern": "^https://[^ ]+$" },
+    "step": { "description": "The number of a step in the fix.", "type": "integer", "minimum": 1 },
+    "entry": {
+      "type": "object",
+      "required": ["id", "kind", "title", "topics", "link", "source", "patterns", "examples", "why", "fix", "steps", "testsWithoutStep", "links"],
+      "properties": {
+        "id": { "description": "Its file in the folder handbook/, without .md.", "type": "string", "pattern": "^[a-z]+(/[a-z0-9_.-]+)+$" },
+        "kind": { "description": "error or security. More kinds can come later.", "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "topics": { "description": "The language, framework or tool, from large to small, like PHP and Laravel.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "link": { "description": "Its page on the website.", "type": "string", "pattern": "^https?://[^ ]+/$" },
+        "source": { "description": "Its file in the handbook.", "$ref": "#/$defs/link" },
+        "patterns": { "description": "Regular expressions of Go for one line of a log or of code. One of them is enough. Empty for a check of YAML files.", "$ref": "#/$defs/texts" },
+        "examples": { "description": "Lines of a log, or risky code, that the entry finds.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "files": { "description": "Security checks only: the names of the files that it reads.", "$ref": "#/$defs/texts" },
+        "except": { "description": "Security checks only: a line that fits one of these is fine.", "$ref": "#/$defs/texts" },
+        "yaml": { "description": "Security checks for YAML files only: the settings that are a risk, by their place in the file.", "$ref": "#/$defs/texts" },
+        "when": { "description": "With yaml only: one of these settings must be in the file too.", "$ref": "#/$defs/texts" },
+        "safe": { "description": "Security checks only: code that is fine.", "$ref": "#/$defs/texts" },
+        "why": { "description": "The cause of an error or the risk of a security problem, as Markdown.", "$ref": "#/$defs/text" },
+        "fix": { "description": "The whole fix, as Markdown.", "$ref": "#/$defs/text" },
+        "steps": {
+          "description": "The numbered steps of the fix. Empty if the fix has no numbers.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["number", "text", "tests"],
+            "properties": {
+              "number": { "$ref": "#/$defs/step" },
+              "text": { "description": "Markdown.", "$ref": "#/$defs/text" },
+              "tests": { "description": "Empty if this step isn't tested yet.", "type": "array", "items": { "$ref": "#/$defs/test" } }
+            }
+          }
+        },
+        "testsWithoutStep": { "description": "Tests that ran a part of the fix, but don't say which steps.", "type": "array", "items": { "$ref": "#/$defs/test" } },
+        "evidence": { "description": "The page with the commands and the output of the tests. Only there if there is one.", "$ref": "#/$defs/link" },
+        "links": { "description": "Where to read more.", "type": "array", "items": { "$ref": "#/$defs/link" } }
+      }
+    },
+    "test": {
+      "description": "One run on a real app.",
+      "type": "object",
+      "required": ["date", "result", "system", "versions", "together"],
+      "properties": {
+        "date": { "$ref": "#/$defs/date" },
+        "result": { "description": "Whether the problem was gone. With fails, this step does not work with these versions.", "enum": ["works", "fails"] },
+        "system": { "description": "Where it ran, like Linux.", "$ref": "#/$defs/text" },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "version"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "version": { "type": "string", "pattern": "^v?[0-9]" }
+            }
+          }
+        },
+        "together": { "description": "The other steps that ran in the same test. Empty if this step ran alone.", "type": "array", "items": { "$ref": "#/$defs/step" } }
+      }
+    }
+  }
+}

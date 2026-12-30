@@ -26,7 +26,8 @@ certificate in between. Or it's a test server with a certificate that you made y
    - macOS and Linux: `export NODE_EXTRA_CA_CERTS=/path/to/company.pem`
    - PowerShell: `$env:NODE_EXTRA_CA_CERTS = "C:\certs\company.pem"`
 3. If your browser opens the address without a warning, your system knows the certificate
-   already. Node.js 22.15 or newer can use that: `node --use-system-ca app.js`
+   already. Node.js 22.15 or newer can use that, but not 23.0 to 23.8:
+   `node --use-system-ca app.js`
 4. Only for npm, this is enough: `npm config set cafile /path/to/company.pem`
 
 Don't use `NODE_TLS_REJECT_UNAUTHORIZED=0`, `rejectUnauthorized: false` or

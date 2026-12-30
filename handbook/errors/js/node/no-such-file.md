@@ -20,7 +20,7 @@ command, and not at the folder of your code.
    const path = require("node:path");
    const file = path.join(__dirname, "config.json");
    ```
-   In a file with `import` (Node.js 20.11 or newer):
+   In a file with `import` (Node.js 20.11 or newer, but not 21.0 and 21.1):
    ```js
    import path from "node:path";
    const file = path.join(import.meta.dirname, "config.json");

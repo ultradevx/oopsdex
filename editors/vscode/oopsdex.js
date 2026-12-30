@@ -171,14 +171,20 @@ function autofix(v) {
   return { title: v.title.trim(), line: v.line, old: v.old, new: v.new };
 }
 
-// tests reads what ran on a real app: [{ steps, date, with }]. It is undefined if nobody knows:
+// tests reads what ran on a real app: [{ steps, date, with, row }]. It is undefined if nobody knows:
 // an older program doesn't say it, and neither does the check of a plugin.
 function tests(v) {
   if (!Array.isArray(v)) {
     return undefined;
   }
   return v.filter((t) => t && typeof t === "object" && /^\d{4}-\d\d-\d\d$/.test(t.date))
-    .map((t) => ({ steps: Array.isArray(t.steps) ? t.steps.filter(Number.isInteger) : [], date: t.date, with: strings(t.with) }));
+    .map((t) => ({ steps: Array.isArray(t.steps) ? t.steps.filter(Number.isInteger) : [], date: t.date, with: strings(t.with), ...row(t.row) }));
+}
+
+// row reads which other versions of a program ran: { program, works, fails }. Most tests have none.
+function row(v) {
+  const works = strings(v?.works);
+  return works.length && str(v.program) ? { row: { program: v.program, works, fails: strings(v.fails) } } : {};
 }
 
 // autofixEdit says what "Fix it" does with the line as it is in the editor now: { line, text }
@@ -698,25 +704,34 @@ function withLabels(fix, tests) {
         out[out.length - 1] += "  "; // in Markdown, this starts a new line
       }
     }
-    out.push(" ".repeat(s.indent) + stepLabel(s.number, withSteps));
+    out.push(stepLabel(s.number, withSteps).map((line) => " ".repeat(s.indent) + line).join("  \n"));
   }
   return [...out, ...lines.slice(next)].join("\n");
 }
 
-// stepLabel is the line for one step. If a step ran in several tests, the one with the fewest
-// other steps says the most about it.
+// stepLabel gives the line for one step, and a second one if it ran with several versions. If a step
+// ran in several tests, the one with the fewest other steps says the most about it. When several
+// steps ran together, the second line only stands below the last one, because it is about all of them.
 function stepLabel(number, tests) {
   const [best] = tests.filter((t) => t.steps.includes(number)).sort((a, b) => a.steps.length - b.steps.length);
   if (!best) {
-    return "○ Not tested yet";
+    return ["○ Not tested yet"];
   }
+  const more = best.row && number === Math.max(...best.steps) ? [rowLabel(best.row)] : [];
   const others = best.steps.filter((n) => n !== number);
   if (others.length === 0) {
-    return `✓ Fixed it${ranOn(best)}`;
+    return [`✓ Fixed it${ranOn(best)}`, ...more];
   }
-  const names = [others.slice(0, -1).join(", "), others.at(-1)].filter(Boolean).join(" and ");
-  return `✓ Fixed it together with step${others.length > 1 ? "s" : ""} ${names}${ranOn(best)}`;
+  return [`✓ Fixed it together with step${others.length > 1 ? "s" : ""} ${together(others)}${ranOn(best)}`, ...more];
 }
+
+// rowLabel is like "✓ Works with Node.js 20.11.0 and 22.24.0. ✗ Doesn't work with 21.1.0."
+function rowLabel({ program, works, fails }) {
+  return `✓ Works with ${program} ${together(works)}.${fails?.length ? ` ✗ Doesn't work with ${together(fails)}.` : ""}`;
+}
+
+// together is like "1, 3 and 4".
+const together = (list) => [list.slice(0, -1).join(", "), list.at(-1)].filter(Boolean).join(" and ");
 
 function ranOn(test) {
   const [year, month, day] = test.date.split("-").map(Number);

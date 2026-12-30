@@ -2,7 +2,9 @@
 title: Perl can't find a module
 match: 'Can.t locate [^ ]+\.pm in @INC'
 example: 'Can''t locate JSON.pm in @INC (you may need to install the JSON module)'
-links: https://perldoc.perl.org/perldiag https://perldoc.perl.org/lib
+links:
+  - https://perldoc.perl.org/perldiag
+  - https://perldoc.perl.org/lib
 ---
 
 ## Cause

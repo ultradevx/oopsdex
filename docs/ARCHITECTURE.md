@@ -18,6 +18,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
+| `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
 | `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
 | `skills/` | Instructions that let Claude use Oopsdex, one job per skill |
@@ -432,6 +433,20 @@ can't be reached, the old news stay, and the next run continues from there. With
 - **We only say which version to install if it comes from the list of versions,** never from a
   security record. Some records name versions that only paying customers get.
 
+## How the data for other tools is made
+
+[`website/data.go`](../website/data.go) writes `data/oopsdex.json` with each build of the website, from
+the same entries as the pages. [docs/data.md](data.md) explains it to the people who use it.
+
+- **It has no facts of its own.** To change something in it, change the handbook or run a lab.
+- **The same handbook gives the same bytes.** So nothing from GitHub or from the clock is in it. The date
+  is the one of the newest commit in the handbook, or of the newest test. That needs all commits.
+  Without them, a build on your computer only uses the tests.
+- **A new key also goes into the schema,** `website/static/data/oopsdex.schema.json`. A test fails
+  otherwise. Never take a key away or give it another meaning without a new `format`.
+
+`scripts/build-data.sh` puts the same file into each release.
+
 ## How the Discord server stays up to date
 
 A channel with a message for everything is one that nobody reads. So `internal/discord` has two
@@ -609,6 +624,9 @@ rule is that a label never says more than what really ran:
 - Each test has a mark, a short fingerprint of the commands and versions in its steps. If somebody
   changes them, the mark doesn't fit anymore, and the label goes away until the test ran again.
 - Steps that only ran together say so.
+- If a step names a version, its case can have a row of versions. `labs/rows.sh` runs the cause and
+  the step on each one, and the label gets a second line, like "✓ Works with Node.js 20.11.0 and
+  22.24.0. ✗ Doesn't work with 21.1.0." Without `--save`, a result that isn't the saved one fails.
 - The checks of a plugin get no label, because we know nothing about their tests.
 
 The code is in [`internal/handbook/tested.go`](../internal/handbook/tested.go). The VS Code

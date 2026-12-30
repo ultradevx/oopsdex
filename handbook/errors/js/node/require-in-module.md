@@ -20,7 +20,7 @@ with `.mjs`, or it uses `import` or `export` itself. There, `require` doesn't ex
    ```
    For your own files, write the whole name, with `.js` at the end.
 2. In the same file, change `module.exports = ...` to `export default ...`, and
-   `__dirname` to `import.meta.dirname` (Node.js 20.11 or newer).
+   `__dirname` to `import.meta.dirname` (Node.js 20.11 or newer, but not 21.0 and 21.1).
 3. If only this file is old code, like a config file, rename it so that it ends with
    `.cjs`. Then `require` works in it.
 4. If you still need `require` in an ES module, make it yourself:

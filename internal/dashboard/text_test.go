@@ -92,4 +92,12 @@ func TestLabels(t *testing.T) {
 	if looks[green] != "✓ Fixed it on Linux,|  with Go 1.27|" || looks[faint] != "○ Not tested yet|" {
 		t.Errorf("green is %q and faint is %q", looks[green], looks[faint])
 	}
+
+	rows = markdown("1. Do this  \n   ✓ Works with Go 1.26 and 1.27. ✗ Doesn't work with 1.25.", 40, true)
+	if got := lines(rows); got != "1. Do this\n   ✓ Works with Go 1.26 and 1.27. ✗\n     Doesn't work with 1.25." {
+		t.Errorf("a line about several versions is\n%s", got)
+	}
+	if first := rows[1]; len(first) != 3 || first[1].style != green || first[2] != (span{"✗", red}) {
+		t.Errorf("the half that doesn't work must be red: %v", first)
+	}
 }

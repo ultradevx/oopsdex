@@ -19,7 +19,8 @@
 <ul class="entries"{{english}}>
 {{range .Entries}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}{{with .Message}}<code>{{.}}</code>{{end}}</a></li>
 {{end}}</ul>
-</div>
+{{if $.In "errors/"}}{{range $.Site.UpdatesOf .ID}}<p class="update"><a href="{{$.Root}}{{.Path}}">Updating to {{.New}}? See what changes without an error</a></p>
+{{end}}{{end}}</div>
 {{end}}</section>
 {{end}}</div>
 {{end}}

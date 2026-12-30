@@ -22,6 +22,8 @@ if [ ${#wanted[@]} -eq 0 ]; then
 fi
 
 mkdir -p "$WORK"
+touch "$WORK/started"
+source "$LABS/rows.sh"
 (cd "$REPO" && go build -o "$WORK/oopsdex" .) || exit 2
 export OOPSDEX=$WORK/oopsdex
 
@@ -78,6 +80,8 @@ fail() {
 # with 1 when it finds something, which isn't a failure here.
 problems() { "$OOPSDEX" check --json "$app" || [ $? -eq 1 ]; }
 
+source "$LABS/change.sh"
+
 found_error() { "$OOPSDEX" explain --json "$1" | jq -e --arg id "$entry" 'any(.[]; .id == $id)' >/dev/null; }
 found_problem() { problems | jq -e --arg id "$entry" 'any(.[]; .id == $id)' >/dev/null; }
 
@@ -113,6 +117,7 @@ prove_error() {
       run_case works works || { fail "the app doesn't do its job after $repair" "$out/works"; return 1; }
     fi
     run_case versions "versions-$repair" || { fail "the versions are missing" "$out/versions-$repair"; return 1; }
+    prove_row "$repair" || return 1
   done
 }
 
@@ -179,38 +184,53 @@ relevant() {
 
 together() { paste -sd, | sed 's/,/, /g'; }
 
+# steps_name <numbers> is the heading for these steps, like " 1 3".
+steps_name() {
+  case $1 in
+    " "*" "*) echo "Steps$(sed 's/\([0-9]\) /\1, /g; s/, \([0-9]*\)$/ and \1/' <<<"$1") of the fix" ;;
+    " "*) echo "Step$1 of the fix" ;;
+    *) echo "The fix" ;;
+  esac
+}
+
+# quote_step <number> prints a step of the handbook as a quote.
+quote_step() { handbook_step "$1" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | sed 's/^/> /; s/ *$//'; }
+
 # write_repairs writes one part per function that applies the fix. go run ./labs/index
 # reads these parts, so keep its test right if you change the text.
 write_repairs() { # write_repairs <number of the first part> <what the test showed>
-  local part=$1 shown=$2 repair numbers number title
+  local part=$1 shown=$2 repair numbers number
   for repair in $(repairs); do
     numbers=$(tr -cd '0-9_' <<<"$repair" | tr _ ' ') # like " 1 3"
-    title="The fix"
-    case $numbers in
-      " "*" "*) title="Steps$(sed 's/\([0-9]\) /\1, /g; s/, \([0-9]*\)$/ and \1/' <<<"$numbers") of the fix" ;;
-      " "*) title="Step$numbers of the fix" ;;
-    esac
-    echo; echo "## $part. $title"
-    for number in ${numbers:-all}; do echo; handbook_step "$number" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | sed 's/^/> /; s/ *$//'; done
+    echo; echo "## $part. $(steps_name "$numbers")"
+    for number in ${numbers:-all}; do echo; quote_step "$number"; done
     echo
     part "$file" "$repair" | block sh
     echo; echo "Ran with $(relevant "$repair" <"$out/versions-$repair" | together)."
     echo "$shown:"; shorten "$out/after-$repair" 12 | block text
+    write_row "$repair"
     part=$((part + 1))
   done
 }
 
 write_evidence() {
-  local title first to="$LABS/evidence/$entry.md"
+  local title first with to="$LABS/evidence/$entry.md"
   first=$(repairs | head -1)
+  if [ "$kind" = change ]; then
+    with=$(cat "$out"/versions-* | sort -u | together)
+  else
+    with=$(relevant "$first" <"$out/versions-$first" | together)
+  fi
   title=$("$OOPSDEX" show "$entry" | head -1)
   mkdir -p "$(dirname "$to")"
   {
     echo "# $title"
     echo
-    echo "Tested on $(date -u +%F) with $(relevant "$first" <"$out/versions-$first" | together)."
+    echo "Tested on $(date -u +%F) with $with."
     echo "Written by \`labs/run.sh\`. Don't edit this file, change the case instead."
-    if [ "$kind" = error ]; then
+    if [ "$kind" = change ]; then
+      write_change
+    elif [ "$kind" = error ]; then
       echo; echo "## 1. Cause the error"; part "$file" cause | block sh
       echo; echo "## 2. Run the app"; part "$file" try | block sh
       echo; echo "It fails with the real error:"; shorten "$out/before" | block text
@@ -272,7 +292,7 @@ for want in "${wanted[@]}"; do
     [ -f "$file" ] || { echo "There is no case called $lab/$name."; exit 2; }
     number=$((number + 1))
     entry=$(sed -n 's/^entry=//p' "$file")
-    kind=error; [[ $entry == security/* ]] && kind=problem
+    kind=error; [[ $entry == security/* ]] && kind=problem; [[ $entry == updates/* ]] && kind=change
     run=$WORK/$lab/cases/$name app=$run/app out=$run/out
     rm -rf "$run"; mkdir -p "$out"; cp -a "$base" "$app"
     # Every lab has its own ports, so several labs can run at the same time.
