@@ -17,7 +17,7 @@ const explainText = (text) => explained({ ...explain(text, errors), similar: sim
 
 // AI tools show an icon next to our server, and look for it at the address of the server.
 const WEBSITE = "https://oopsdex.ultradevx.dev/";
-const ICONS = { "/favicon.ico": "favicon.ico", "/icon.png": "icon-512.png" };
+const ICONS = { "/favicon.ico": "favicon.ico", "/icon.png": "icon.png" };
 const PAGE = `<!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8">
