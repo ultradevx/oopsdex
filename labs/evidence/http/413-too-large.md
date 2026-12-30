@@ -1,6 +1,6 @@
 # The request is larger than the server allows (413)
 
-Tested on 2026-12-30 with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6, nginx 1.24.0.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0, nginx 1.28.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -40,7 +40,7 @@ ask_through_nginx
 It fails with the real error:
 ````text
 AxiosError: Request failed with status code 413
-2026/12/30 18:41:07 [error] 4091#4091: *1 client intended to send too large body: 1200012 bytes, client: 127.0.0.1, server: , request: "POST /api/photos HTTP/1.1", host: "127.0.0.1:27412"
+2026/12/30 22:21:48 [error] 3997#3997: *1 client intended to send too large body: 1200012 bytes, client: 127.0.0.1, server: , request: "POST /api/photos HTTP/1.1", host: "127.0.0.1:27412"
 ````
 
 ## 3. What Oopsdex says
@@ -66,7 +66,7 @@ sleep 1
 sed -i 's/express.json()/express.json({ limit: "5mb" })/' app.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, nginx 1.24.0.
+Ran with Node.js 26.15.0, express 5.3.0, nginx 1.28.3.
 The error is gone:
 ````text
 200 Got a photo of 900000 bytes
@@ -86,7 +86,7 @@ export const request = { method: 'POST', path: '/api/photos', body };
 E
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, nginx 1.24.0.
+Ran with Node.js 26.15.0, express 5.3.0, nginx 1.28.3.
 The error is gone:
 ````text
 200 Got a photo of 900000 bytes

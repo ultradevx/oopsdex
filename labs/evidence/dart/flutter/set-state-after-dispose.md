@@ -1,6 +1,6 @@
 # setState ran after the page was closed (Flutter)
 
-Tested on 2026-12-29 with Flutter 3.50.4, Dart 3.14.4.
+Tested on 2026-12-30 with Flutter 3.50.4, Dart 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -47,7 +47,7 @@ It fails with the real error:
 00:00 +0: open the page
 ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
 The following assertion was thrown running a test:
-setState() called after dispose(): _OrdersPageState#84538(lifecycle state: defunct, not mounted)
+setState() called after dispose(): _OrdersPageState#37520(lifecycle state: defunct, not mounted)
 This error happens if you call setState() on a State object for a widget that no longer appears in
 the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error
 can occur when code calls setState() from a timer, from an animation callback, or after an
@@ -74,15 +74,18 @@ Failing tests:
 ## 3. What Oopsdex says
 ````text
 ❌ setState ran after the page was closed (Flutter)
-   setState() called after dispose(): _OrdersPageState#84538(lifecycle state: defunct, not mounted)
+   setState() called after dispose(): _OrdersPageState#37520(lifecycle state: defunct, not mounted)
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. After an `await`, check before you update: `if (!mounted) return;`
+
 ````sh
 sed -i 's/^    setState(/    if (!mounted) return;\n&/' lib/page.dart
 ````
 
-## 5. Run it again
+Ran with Flutter 3.50.4, Dart 3.14.4.
 The error is gone:
 ````text
 00:00 +0: loading /app/test/visit_test.dart

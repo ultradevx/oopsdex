@@ -1,6 +1,6 @@
 # Laravel didn't get a valid CSRF token
 
-Tested on 2026-12-23 with Laravel 13.49.0, PHP 8.5.4.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -63,14 +63,42 @@ It fails with the real error:
    CSRF token mismatch.",
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Put the token in every form that isn't `GET`:
+>    ```blade
+>    <form method="POST" action="/orders">
+>        @csrf
+>    ```
+>    Laravel 13 also accepts a form without it if the browser says that it comes from
+>    the same website. Browsers say so only with `https://` or on `localhost`.
+
 ````sh
 sed -i 's/^<form.*/&\n  @csrf/' resources/views/order.blade.php
 # Laravel can miss a change that comes less than a second after the last one.
 php artisan view:clear
 ````
 
-## 5. Run it again
+Ran with Laravel 13.50.0, PHP 8.5.4.
+The error is gone:
+````text
+Order saved
+````
+
+## 5. Step 4 of the fix
+
+> 4. If another program sends the request, like a payment service, it can't have a
+>    token. Leave out only that address, in `bootstrap/app.php`:
+>    ```php
+>    $middleware->validateCsrfTokens(except: ['stripe/webhook']);
+>    ```
+
+````sh
+# Here the program that sends the request is curl. It can't have a token.
+sed -i "s#^ *->withMiddleware(function .*#&\n        \$middleware->validateCsrfTokens(except: ['orders']);#" bootstrap/app.php
+````
+
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 Order saved

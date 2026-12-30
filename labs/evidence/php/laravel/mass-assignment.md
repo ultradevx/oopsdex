@@ -1,6 +1,6 @@
 # Laravel blocked filling a model field
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -27,7 +27,7 @@ shows '"title":"Hello"' < page.html
 It fails with the real error:
 ````text
 GET /new?title=Hello: HTTP 500
-[2026-12-30 18:35:10] local.ERROR: Add [title] to fillable property to allow mass assignment on [App\Models\Post]. {"exception":"[object] (Illuminate\\Database\\Eloquent\\MassAssignmentException(code: 0): Add [title] to 
+[2026-12-30 22:23:25] local.ERROR: Add [title] to fillable property to allow mass assignment on [App\Models\Post]. {"exception":"[object] (Illuminate\\Database\\Eloquent\\MassAssignmentException(code: 0): Add [title] to 
 [stacktrace]
 #0 /app/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Model.php(856): Illuminate\\Database\\Eloquent\\Model->fill()
 #1 /app/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(1829): Illuminate\\Database\\Eloquent\\Model->newInstance()
@@ -55,11 +55,11 @@ sed -i "s/return false;/return true;/; s#^ *//\$#            'title' => ['requir
 sed -i 's/Illuminate\\Http\\Request;/App\\Http\\Requests\\PostRequest;/; s/fn (Request /fn (PostRequest /; s/->all()/->validated()/' routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 GET /new?title=Hello: HTTP 201
-{"title":"Hello","updated_at":"2026-12-30T18:35:07.000000Z","created_at":"2026-12-30T18:35:07.000000Z","id":1}
+{"title":"Hello","updated_at":"2026-12-30T22:23:24.000000Z","created_at":"2026-12-30T22:23:24.000000Z","id":1}
 ````
 
 ## 5. Step 1 of the fix
@@ -71,9 +71,9 @@ GET /new?title=Hello: HTTP 201
 sed -i "s/^{\$/{\n    protected \$fillable = ['title'];\n/" app/Models/Post.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 GET /new?title=Hello: HTTP 201
-{"title":"Hello","updated_at":"2026-12-30T18:35:10.000000Z","created_at":"2026-12-30T18:35:10.000000Z","id":1}
+{"title":"Hello","updated_at":"2026-12-30T22:23:25.000000Z","created_at":"2026-12-30T22:23:25.000000Z","id":1}
 ````

@@ -1,6 +1,6 @@
 # PostgreSQL rejected the username or password
 
-Tested on 2026-12-25 with PostgreSQL 19.0.
+Tested on 2026-12-30 with PostgreSQL 19.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -26,7 +26,31 @@ psql: error: connection to server at "127.0.0.1", port 21007 failed: FATAL:  pas
    password authentication failed for user "postgres"
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Check the user, password, host and port in your settings, often `DATABASE_URL` in
+>    `.env`. If two PostgreSQL servers run on this computer, the port decides which one.
+
+````sh
+# Somebody still knows the password.
+sed -i 's/forgotten/right-password/' .env
+````
+
+Ran with PostgreSQL 19.0.
+The error is gone:
+````text
+  page   
+---------
+ Welcome
+(1 row)
+````
+
+## 5. Step 6 of the fix
+
+> 6. If not, open `pg_hba.conf` on the server. In the line for your connection, change
+>    `scram-sha-256` to `trust` and reload the server. Run `\password postgres` in `psql`.
+>    Then change the line back and reload again.
+
 ````sh
 unset PGPASSWORD # nobody knows the old password
 # Let this computer in without a password, but only for a moment.
@@ -41,7 +65,7 @@ sed -i 's/forgotten/new-password/' .env
 if PGPASSWORD=wrong psql -c 'SELECT 1'; then return 1; fi
 ````
 
-## 5. Run it again
+Ran with PostgreSQL 19.0.
 The error is gone:
 ````text
   page   

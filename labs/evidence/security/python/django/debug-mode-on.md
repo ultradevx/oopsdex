@@ -1,6 +1,6 @@
 # Django's debug mode is switched on in the code
 
-Tested on 2026-12-30 with Django 6.1.4, Python 3.13.18.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -43,7 +43,7 @@ mysite/settings.py:26
   DEBUG = True
 ````
 
-## 4. Steps 1 2 and 3 of the fix
+## 4. Steps 1, 2 and 3 of the fix
 
 > 1. Make "off" the default, and switch it on only on your own computer:
 >    `DEBUG = os.environ.get("DJANGO_DEBUG") == "1"`
@@ -63,7 +63,7 @@ sed -i 's/^ALLOWED_HOSTS = .*/ALLOWED_HOSTS = ["127.0.0.1"]/' mysite/settings.py
 { .venv/bin/python manage.py check --deploy 2>&1 || true; } | shows SECURE_SSL_REDIRECT
 ````
 
-Ran with Django 6.1.4, Python 3.13.18.
+Ran with Django 6.1.4, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>

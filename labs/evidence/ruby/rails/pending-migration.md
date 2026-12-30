@@ -1,6 +1,6 @@
 # Rails has database changes that didn't run yet
 
-Tested on 2026-12-29 with Rails 8.1.4.1, Ruby 4.1.0.
+Tested on 2026-12-30 with Rails 8.1.4.1, Ruby 4.1.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -29,12 +29,21 @@ You have 1 pending migration:
    ActiveRecord::PendingMigrationError (
 ````
 
-## 4. Apply the fix
+## 4. Steps 1 and 2 of the fix
+
+> 1. Run the changes: `bin/rails db:migrate`
+
+> 2. Load the page again. To see what has run, use `bin/rails db:migrate:status`. `down`
+>    means that it didn't run yet.
+
 ````sh
+# "down" means that it didn't run yet, and "up" that it did.
+bin/rails db:migrate:status | grep 'down .*Add text to posts'
 bin/rails db:migrate
+bin/rails db:migrate:status | grep 'up .*Add text to posts'
 ````
 
-## 5. Run it again
+Ran with Rails 8.1.4.1, Ruby 4.1.0.
 The error is gone:
 ````text
 GET /posts: HTTP 200

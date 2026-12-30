@@ -1,6 +1,6 @@
 # A Rust variable is put directly into an SQL query
 
-Tested on 2026-12-30 with Rust 1.97.0, axum 0.8.9, rusqlite 0.44.0, tokio 1.55.1.
+Tested on 2026-12-30 with Rust 1.100.1, axum 0.8.9, rusqlite 0.44.0, tokio 1.55.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -44,10 +44,18 @@ page "/users?name=x'+or+'1'='1" -i | shows secret-boss@example.com
 
 The attack works:
 ````text
+warning: unused dependency `reqwest`
+ --> Cargo.toml:8:1
+  |
+8 | reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `reqwest`
 HTTP/1.1 200 OK
 content-type: text/plain; charset=utf-8
 content-length: 39
-date: Wed, 30 Dec 2026 19:10:30 GMT
+date: Wed, 30 Dec 2026 22:23:40 GMT
 ana@example.com
 secret-boss@example.com
 ````
@@ -67,11 +75,19 @@ sed -i -e "s/prepare(.*/prepare(\"SELECT mail FROM users WHERE name = ?1\")?;/" 
   -e 's/query_map(\[\]/query_map([name]/' src/main.rs
 ````
 
-Ran with Rust 1.97.0, axum 0.8.9, rusqlite 0.44.0, tokio 1.55.1.
+Ran with Rust 1.100.1, axum 0.8.9, rusqlite 0.44.0, tokio 1.55.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
+warning: unused dependency `reqwest`
+ --> Cargo.toml:8:1
+  |
+8 | reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `reqwest`
 HTTP/1.1 200 OK
 content-type: text/plain; charset=utf-8
 content-length: 0
-date: Wed, 30 Dec 2026 19:10:33 GMT
+date: Wed, 30 Dec 2026 22:23:43 GMT
 ````

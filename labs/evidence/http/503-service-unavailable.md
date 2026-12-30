@@ -1,6 +1,6 @@
 # The server cannot answer right now (503)
 
-Tested on 2026-12-30 with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -51,7 +51,7 @@ seconds=$(page /api/posts --head | sed -n 's/^Retry-After: \([0-9]*\).*/\1/p')
 sleep "$seconds"
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0.
+Ran with Node.js 26.15.0, express 5.3.0.
 The error is gone:
 ````text
 200 All posts

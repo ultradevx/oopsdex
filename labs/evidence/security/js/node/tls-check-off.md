@@ -1,6 +1,6 @@
 # Node.js doesn't check who it is talking to
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -63,20 +63,20 @@ pay.js:4
 sed -i "s/rejectUnauthorized: false/ca: fs.readFileSync('company-ca.pem')/" pay.js
 ````
 
-Ran with Node.js 26.15.1.
+Ran with Node.js 26.15.0.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 node:events:505
     throw er; // Unhandled 'error' event
     ^
 Error: self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca
-    at TLSSocket.onConnectSecure (node:internal/tls/wrap:1886:34)
+    at TLSSocket.onConnectSecure (node:internal/tls/wrap:1872:34)
     at TLSSocket.emit (node:events:514:20)
 … (7 more lines) …
     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
   code: 'DEPTH_ZERO_SELF_SIGNED_CERT'
 }
-Node.js v26.15.1
+Node.js v26.15.0
 The impostor received: nothing
 ````

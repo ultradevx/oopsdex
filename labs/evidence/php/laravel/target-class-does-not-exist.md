@@ -1,6 +1,6 @@
 # Laravel can't find a class it needs to create
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -23,7 +23,7 @@ visit /
 It fails with the real error:
 ````text
 GET /: HTTP 500
-[2026-12-30 18:37:25] local.ERROR: Target class [PostController] does not exist. {"exception":"[object] (Illuminate\\Contracts\\Container\\BindingResolutionException(code: 0): Target class [PostController] does not exist
+[2026-12-30 22:25:00] local.ERROR: Target class [PostController] does not exist. {"exception":"[object] (Illuminate\\Contracts\\Container\\BindingResolutionException(code: 0): Target class [PostController] does not exist
 [stacktrace]
 #0 /app/vendor/laravel/framework/src/Illuminate/Container/Container.php(1196): Illuminate\\Container\\Container->reflectBuildable()
 #1 /app/vendor/laravel/framework/src/Illuminate/Container/Container.php(975): Illuminate\\Container\\Container->build()
@@ -55,7 +55,7 @@ Route::get('/', [PostController::class, 'index']);
 E
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 GET /: HTTP 200

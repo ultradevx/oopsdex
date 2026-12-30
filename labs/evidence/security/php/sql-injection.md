@@ -1,6 +1,6 @@
 # A variable is put directly into an SQL query
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -44,7 +44,7 @@ routes/web.php:7
 sed -i "s/DB::select(.*/DB::table('users')->where('name', \$name)->get(['name', 'email']);/" routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 []
@@ -60,7 +60,7 @@ The attack fails, the app still works, and Oopsdex no longer reports the code:
 sed -i "s/DB::select(.*/DB::table('users')->whereRaw('name = ?', [\$name])->get(['name', 'email']);/" routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 []

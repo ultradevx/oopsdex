@@ -1,6 +1,6 @@
 # A foreign key stops the change (MySQL)
 
-Tested on 2026-12-30 with MySQL 8.0.46.
+Tested on 2026-12-30 with MySQL 26.10.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -37,7 +37,7 @@ ERROR 1451 (23000) at line 1: Cannot delete or update a parent row: a foreign ke
 db --user=root shop -e "DELETE FROM orders WHERE user_id = 7"
 ````
 
-Ran with MySQL 8.0.46.
+Ran with MySQL 26.10.0.
 The error is gone:
 ````text
 users with an order
@@ -54,7 +54,7 @@ db --user=root shop -e "ALTER TABLE orders ADD CONSTRAINT fk_user \
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
 ````
 
-Ran with MySQL 8.0.46.
+Ran with MySQL 26.10.0.
 The error is gone:
 ````text
 users with an order

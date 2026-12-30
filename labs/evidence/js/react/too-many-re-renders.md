@@ -1,6 +1,6 @@
 # A React component changes its state on every render
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2, jsdom 31.3.0.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -39,7 +39,7 @@ It fails with the real error:
 > app@1.0.0 build
 > esbuild server.jsx --bundle --platform=node --packages=external --format=esm --outfile=dist/server.js
   dist/server.js  521b 
-⚡ Done in 4ms
+⚡ Done in 3ms
 curl: (22) The requested URL returned error: 500
 Error: Too many re-renders. React limits the number of renders to prevent an infinite loop.
     at dispatchAction (/app/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:4147:15)
@@ -65,12 +65,12 @@ Error: Too many re-renders. React limits the number of renders to prevent an inf
 sed -i 's/onClick={setCount(count + 1)}/onClick={() => setCount(count + 1)}/' src/Cart.jsx
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
+Ran with Node.js 26.15.0, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
 The error is gone:
 ````text
 > app@1.0.0 build
 > esbuild server.jsx --bundle --platform=node --packages=external --format=esm --outfile=dist/server.js
   dist/server.js  527b 
-⚡ Done in 54ms
+⚡ Done in 3ms
 <button>Shoes: <!-- -->0</button>
 ````

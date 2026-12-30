@@ -1,6 +1,6 @@
 # A Python variable is put into a system command
 
-Tested on 2026-12-30 with Django 6.1.4, Python 3.13.18.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -44,7 +44,7 @@ shop/views.py:6
 sed -i 's/check_output(.*/check_output(["wc", "-c", file]))/' shop/views.py
 ````
 
-Ran with Django 6.1.4, Python 3.13.18.
+Ran with Django 6.1.4, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 subprocess.CalledProcessError: Command '['wc', '-c', 'manage.py; cat mysite/settings.py']' returned non-zero exit status 1.
@@ -58,7 +58,7 @@ subprocess.CalledProcessError: Command '['wc', '-c', 'manage.py; cat mysite/sett
 sed -i -e 's/{file}/{shlex.quote(file)}/' -e '1i import shlex' shop/views.py
 ````
 
-Ran with Django 6.1.4, Python 3.13.18.
+Ran with Django 6.1.4, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 subprocess.CalledProcessError: Command 'wc -c 'manage.py; cat mysite/settings.py'' returned non-zero exit status 1.

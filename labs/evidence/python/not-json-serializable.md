@@ -1,6 +1,6 @@
 # Python can't turn this value into JSON
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -45,12 +45,54 @@ when serializing dict item 'created'
    TypeError: Object of type datetime is not JSON serializable
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Turn this value into a simple one before `json.dumps`:
+>    - `datetime` and `date`: `created.isoformat()`
+>    - `set`: `sorted(tags)`, or `list(tags)`
+>    - `int64` and `float32` from NumPy or pandas: `count.item()`
+>    - `ndarray` from NumPy: `values.tolist()`
+>    - `Decimal`: `str(price)`, so that no digit gets lost
+>    - `bytes`: `data.decode("utf-8")`, if it is text
+
 ````sh
 sed -i 's/datetime(2025, 1, 31)}/datetime(2025, 1, 31).isoformat()}/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
+The error is gone:
+````text
+{"created": "2025-01-31T00:00:00"}
+````
+
+## 5. Step 2 of the fix
+
+> 2. If there are dates in many places, give `json.dumps` a function for them:
+>    ```python
+>    def to_json(value):
+>        if isinstance(value, (date, datetime)):
+>            return value.isoformat()
+>        raise TypeError(f"{type(value).__name__} is not JSON serializable")
+>
+>    text = json.dumps(order, default=to_json)
+>    ```
+
+````sh
+write app.py <<'E'
+import json
+from datetime import date, datetime
+
+def to_json(value):
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    raise TypeError(f"{type(value).__name__} is not JSON serializable")
+
+order = {"created": datetime(2025, 1, 31)}
+print(json.dumps(order, default=to_json))
+E
+````
+
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 {"created": "2025-01-31T00:00:00"}

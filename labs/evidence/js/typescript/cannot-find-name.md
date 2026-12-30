@@ -1,6 +1,6 @@
 # TypeScript doesn't know this name
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, typescript 7.1.2.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -49,7 +49,7 @@ npm install --save-dev @types/node
 sed -i 's/"compilerOptions": {/&\n    "types": ["node"],/' tsconfig.json
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, typescript 7.1.2.
+Ran with Node.js 26.15.0, npm 11.21.3, typescript 7.1.2.
 The error is gone:
 ````text
 The shop runs on linux

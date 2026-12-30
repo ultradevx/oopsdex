@@ -1,6 +1,6 @@
 # The server knows you but doesn't allow this (403)
 
-Tested on 2026-12-30 with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -48,7 +48,7 @@ AxiosError: Request failed with status code 403
 sed -i 's/ana-token/boss-token/' request.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0.
+Ran with Node.js 26.15.0, express 5.3.0.
 The error is gone:
 ````text
 200 All orders
@@ -63,7 +63,7 @@ The error is gone:
 sed -i "s/allowed = \['admin'\]/allowed = ['admin', 'support']/" app.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0.
+Ran with Node.js 26.15.0, express 5.3.0.
 The error is gone:
 ````text
 200 All orders

@@ -1,6 +1,6 @@
 # What is tested
 
-163 of 571 entries have a test on a real app. Of their 2204 steps in total, 163 ran in a test. Each
+163 of 571 entries have a test on a real app. Of their 2204 steps in total, 273 ran in a test. Each
 page shows the commands, the real output and the versions. The other steps come from
 experience or the official docs. `go run ./labs/index` writes this file.
 
@@ -32,25 +32,25 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | dart/flutter/missing-plugin | The native part of a Flutter package is missing |
 | Not tested yet | | dart/flutter/no-provider-scope | Riverpod has no ProviderScope around the app |
 | Not tested yet | | dart/flutter/no-route-for-location | go_router has no page for this address (Flutter) |
-| ✓ [Test](dart/flutter/null-is-not-a-subtype.md) |  | dart/flutter/null-is-not-a-subtype | A value has another type than your Dart code expects |
-| ✓ [Test](dart/flutter/overflow.md) |  | dart/flutter/overflow | A Row or Column holds more than fits (Flutter) |
+| ✓ [Test](dart/flutter/null-is-not-a-subtype.md) | 2 and 3 of 4 | dart/flutter/null-is-not-a-subtype | A value has another type than your Dart code expects |
+| ✓ [Test](dart/flutter/overflow.md) | 1 of 3 | dart/flutter/overflow | A Row or Column holds more than fits (Flutter) |
 | Not tested yet | | dart/flutter/provider-not-found | No Provider above this widget (Flutter) |
-| ✓ [Test](dart/flutter/set-state-after-dispose.md) |  | dart/flutter/set-state-after-dispose | setState ran after the page was closed (Flutter) |
-| ✓ [Test](dart/flutter/unbounded-height.md) |  | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
-| ✓ [Test](dart/null-check-operator.md) |  | dart/null-check-operator | A value marked with ! was null |
+| ✓ [Test](dart/flutter/set-state-after-dispose.md) | 1 of 2 | dart/flutter/set-state-after-dispose | setState ran after the page was closed (Flutter) |
+| ✓ [Test](dart/flutter/unbounded-height.md) | 1 and 2 of 2 | dart/flutter/unbounded-height | A ListView has no height limit inside a Column (Flutter) |
+| ✓ [Test](dart/null-check-operator.md) | 3 and 4 of 4 | dart/null-check-operator | A value marked with ! was null |
 | Not tested yet | | dart/pubspec-yaml | pubspec.yaml has a line that isn't valid YAML |
-| ✓ [Test](dart/version-solving-failed.md) |  | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
-| ✓ [Test](docker/cannot-connect-to-daemon.md) |  | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
-| ✓ [Test](docker/exec-not-found.md) |  | docker/exec-not-found | The container can't find the program it should start |
-| ✓ [Test](docker/port-already-allocated.md) |  | docker/port-already-allocated | Another container or program already uses this port |
+| ✓ [Test](dart/version-solving-failed.md) | 2 of 4 | dart/version-solving-failed | Dart packages ask for versions that do not fit together |
+| ✓ [Test](docker/cannot-connect-to-daemon.md) | 2 of 3 | docker/cannot-connect-to-daemon | Docker isn't running, or you may not use it |
+| ✓ [Test](docker/exec-not-found.md) | 2 of 5 | docker/exec-not-found | The container can't find the program it should start |
+| ✓ [Test](docker/port-already-allocated.md) | 1, 2 and 3 of 4 | docker/port-already-allocated | Another container or program already uses this port |
 | Not tested yet | | docker/pull-rate-limit | Docker Hub's download limit is reached |
 | Not tested yet | | dotnet/entity-framework/save-changes | Entity Framework couldn't save your changes |
 | Not tested yet | | dotnet/file-in-use | Another program still has this file open |
-| ✓ [Test](dotnet/maui/workload-missing.md) |  | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
+| ✓ [Test](dotnet/maui/workload-missing.md) | 1 of 5 | dotnet/maui/workload-missing | .NET needs an extra part to build this app |
 | Not tested yet | | dotnet/name-does-not-exist | C# doesn't know this name here |
-| ✓ [Test](dotnet/no-definition.md) |  | dotnet/no-definition | This C# type doesn't have a method or value with this name |
-| ✓ [Test](dotnet/null-reference.md) |  | dotnet/null-reference | .NET code uses an object that is null |
-| ✓ [Test](dotnet/type-not-found.md) |  | dotnet/type-not-found | C# doesn't know this type or namespace |
+| ✓ [Test](dotnet/no-definition.md) | 1 of 7 | dotnet/no-definition | This C# type doesn't have a method or value with this name |
+| ✓ [Test](dotnet/null-reference.md) | 2 and 3 of 5 | dotnet/null-reference | .NET code uses an object that is null |
+| ✓ [Test](dotnet/type-not-found.md) | 1 of 6 | dotnet/type-not-found | C# doesn't know this type or namespace |
 | Not tested yet | | dotnet/unable-to-resolve-service | .NET doesn't know how to make this service |
 | Not tested yet | | dynamodb/key-does-not-match | The key in your request isn't like the key of the DynamoDB table |
 | Not tested yet | | elixir/connection-not-available | Elixir waited too long for a database connection |
@@ -121,10 +121,10 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](http/502-bad-gateway.md) | 3 of 6 | http/502-bad-gateway | The server in front gets no answer from your app (502) |
 | ✓ [Test](http/503-service-unavailable.md) | 1 of 4 | http/503-service-unavailable | The server cannot answer right now (503) |
 | ✓ [Test](http/504-gateway-timeout.md) | 4 and 6 of 6 | http/504-gateway-timeout | The server in front waited too long for your app (504) |
-| ✓ [Test](java/cannot-find-symbol.md) |  | java/cannot-find-symbol | Java doesn't know a name in your code |
+| ✓ [Test](java/cannot-find-symbol.md) | 2 of 6 | java/cannot-find-symbol | Java doesn't know a name in your code |
 | Not tested yet | | java/class-cast | This object has another type than your code says |
-| ✓ [Test](java/class-file-version.md) |  | java/class-file-version | The program needs a newer Java |
-| ✓ [Test](java/class-not-found.md) |  | java/class-not-found | Java can't find a class while the program runs |
+| ✓ [Test](java/class-file-version.md) | 2 and 3 of 4 | java/class-file-version | The program needs a newer Java |
+| ✓ [Test](java/class-not-found.md) | 2 of 6 | java/class-not-found | Java can't find a class while the program runs |
 | Not tested yet | | java/gradle/could-not-find-method-implementation | Gradle doesn't know implementation() at this place |
 | Not tested yet | | java/gradle/could-not-resolve-files | Gradle can't find or download a library |
 | Not tested yet | | java/gradle/invalid-source-release | The Gradle project needs a newer Java than the one that builds it |
@@ -133,13 +133,13 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | java/gson-begin-object | The JSON looks different than Gson expects |
 | Not tested yet | | java/heap-space | Java has no memory left |
 | Not tested yet | | java/hibernate/dialect | Hibernate couldn't ask the database what it is |
-| ✓ [Test](java/null-pointer.md) |  | java/null-pointer | Java code uses an object that is null |
+| ✓ [Test](java/null-pointer.md) | 2 and 3 of 5 | java/null-pointer | Java code uses an object that is null |
 | Not tested yet | | java/number-format | Java can't read this text as a number |
-| ✓ [Test](java/spring/bean-cycle.md) |  | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
+| ✓ [Test](java/spring/bean-cycle.md) | 2 and 4 of 4 | java/spring/bean-cycle | Spring beans depend on each other in a cycle |
 | Not tested yet | | java/spring/no-datasource | Spring Boot doesn't know which database to use |
 | Not tested yet | | java/spring/no-qualifying-bean | Spring can't find the bean that your class needs |
 | Not tested yet | | java/spring/placeholder | Spring can't find this setting |
-| ✓ [Test](java/spring/port-already-in-use.md) |  | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
+| ✓ [Test](java/spring/port-already-in-use.md) | 2, 3 and 4 of 4 | java/spring/port-already-in-use | Another program already uses the port of the Spring Boot app |
 | Not tested yet | | js/angular/expression-changed | A value changed while Angular was showing it |
 | Not tested yet | | js/angular/inject-context | Angular inject() is called outside an injection context |
 | Not tested yet | | js/angular/no-provider | Angular doesn't know where to get this service |
@@ -273,12 +273,12 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | mysql/table-already-exists | This MySQL table is already there |
 | Not tested yet | | mysql/unknown-column | MySQL doesn't know this column |
 | Not tested yet | | mysql/unknown-database | MySQL has no database with this name |
-| ✓ [Test](nginx/arguments.md) |  | nginx/arguments | An nginx setting has too many or too few values |
-| ✓ [Test](nginx/bind.md) |  | nginx/bind | nginx can't listen on this address |
-| ✓ [Test](nginx/directive-not-allowed.md) |  | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
-| ✓ [Test](nginx/host-not-found-in-upstream.md) |  | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
-| ✓ [Test](nginx/no-such-file.md) |  | nginx/no-such-file | nginx doesn't find a file |
-| ✓ [Test](nginx/unknown-directive.md) |  | nginx/unknown-directive | nginx doesn't know a word in its settings |
+| ✓ [Test](nginx/arguments.md) | 1 and 4 of 4 | nginx/arguments | An nginx setting has too many or too few values |
+| ✓ [Test](nginx/bind.md) | 1 and 4 of 5 | nginx/bind | nginx can't listen on this address |
+| ✓ [Test](nginx/directive-not-allowed.md) | 1, 2 and 5 of 5 | nginx/directive-not-allowed | A line of the nginx settings is at the wrong place |
+| ✓ [Test](nginx/host-not-found-in-upstream.md) | 5 of 5 | nginx/host-not-found-in-upstream | nginx doesn't find the server that it should pass requests to |
+| ✓ [Test](nginx/no-such-file.md) | 2 of 5 | nginx/no-such-file | nginx doesn't find a file |
+| ✓ [Test](nginx/unknown-directive.md) | 1 and 5 of 5 | nginx/unknown-directive | nginx doesn't know a word in its settings |
 | Not tested yet | | objective-c/index-beyond-bounds | An Objective-C array has no element at this place |
 | Not tested yet | | objective-c/insert-nil-object | nil is put into an Objective-C array or dictionary |
 | Not tested yet | | objective-c/not-key-value-compliant | A storyboard or a key names a property that isn't there |
@@ -312,18 +312,18 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | php/foreach-not-an-array | PHP foreach got something that isn't a list |
 | ✓ [Test](php/headers-already-sent.md) | 3 of 4 | php/headers-already-sent | PHP printed something before it sent the headers |
 | Not tested yet | | php/laravel/bootstrap-cache | Laravel can't write into bootstrap/cache |
-| ✓ [Test](php/laravel/class-not-found.md) |  | php/laravel/class-not-found | PHP can't find a class that the code uses |
+| ✓ [Test](php/laravel/class-not-found.md) | 1 of 4 | php/laravel/class-not-found | PHP can't find a class that the code uses |
 | Not tested yet | | php/laravel/command-not-defined | Artisan doesn't know this command |
-| ✓ [Test](php/laravel/csrf-token-mismatch.md) |  | php/laravel/csrf-token-mismatch | Laravel didn't get a valid CSRF token |
+| ✓ [Test](php/laravel/csrf-token-mismatch.md) | 1 and 4 of 4 | php/laravel/csrf-token-mismatch | Laravel didn't get a valid CSRF token |
 | ✓ [Test](php/laravel/mass-assignment.md) | 1 and 2 of 2 | php/laravel/mass-assignment | Laravel blocked filling a model field |
 | Not tested yet | | php/laravel/method-not-defined | Your Laravel model doesn't have this method |
 | ✓ [Test](php/laravel/missing-app-key.md) | 1, 2 and 3 of 3 | php/laravel/missing-app-key | Laravel has no application key |
 | ✓ [Test](php/laravel/route-not-defined.md) | 2 and 3 of 4 | php/laravel/route-not-defined | A named route doesn't exist |
 | ✓ [Test](php/laravel/sqlstate-1045-access-denied.md) | 1, 2, 3 and 4 of 4 | php/laravel/sqlstate-1045-access-denied | The database rejected the username or password |
-| ✓ [Test](php/laravel/sqlstate-1062-duplicate-entry.md) |  | php/laravel/sqlstate-1062-duplicate-entry | The database already has a row with this value |
+| ✓ [Test](php/laravel/sqlstate-1062-duplicate-entry.md) | 1, 2 and 3 of 3 | php/laravel/sqlstate-1062-duplicate-entry | The database already has a row with this value |
 | ✓ [Test](php/laravel/sqlstate-2002-connection-refused.md) | 1 of 4 | php/laravel/sqlstate-2002-connection-refused | Laravel can't reach the database server |
 | ✓ [Test](php/laravel/storage-not-writable.md) | 2 of 3 | php/laravel/storage-not-writable | Laravel isn't allowed to write its log file |
-| ✓ [Test](php/laravel/table-not-found.md) |  | php/laravel/table-not-found | Laravel can't find a database table |
+| ✓ [Test](php/laravel/table-not-found.md) | 1 and 3 of 4 | php/laravel/table-not-found | Laravel can't find a database table |
 | ✓ [Test](php/laravel/target-class-does-not-exist.md) | 1 of 4 | php/laravel/target-class-does-not-exist | Laravel can't find a class it needs to create |
 | Not tested yet | | php/laravel/valid-cache-path | Laravel misses the folder for its finished pages |
 | Not tested yet | | php/laravel/view-not-found | Laravel can't find a view |
@@ -341,23 +341,23 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | php/unsupported-operand-types | PHP can't do math with these two types |
 | Not tested yet | | php/wordpress/callback-not-found | WordPress calls a function that doesn't exist |
 | Not tested yet | | php/wordpress/translation-too-early | A plugin or theme loads its translation too early |
-| ✓ [Test](postgres/column-does-not-exist.md) |  | postgres/column-does-not-exist | PostgreSQL can't find a column |
+| ✓ [Test](postgres/column-does-not-exist.md) | 2 of 4 | postgres/column-does-not-exist | PostgreSQL can't find a column |
 | Not tested yet | | postgres/database-does-not-exist | PostgreSQL has no database with this name |
-| ✓ [Test](postgres/duplicate-key.md) |  | postgres/duplicate-key | This value is already in the PostgreSQL table |
+| ✓ [Test](postgres/duplicate-key.md) | 3 of 3 | postgres/duplicate-key | This value is already in the PostgreSQL table |
 | Not tested yet | | postgres/host-not-found | PostgreSQL's address has a host name that nobody knows |
-| ✓ [Test](postgres/password-authentication-failed.md) |  | postgres/password-authentication-failed | PostgreSQL rejected the username or password |
-| ✓ [Test](postgres/relation-does-not-exist.md) |  | postgres/relation-does-not-exist | PostgreSQL can't find a table |
+| ✓ [Test](postgres/password-authentication-failed.md) | 1 and 6 of 6 | postgres/password-authentication-failed | PostgreSQL rejected the username or password |
+| ✓ [Test](postgres/relation-does-not-exist.md) | 2 of 4 | postgres/relation-does-not-exist | PostgreSQL can't find a table |
 | Not tested yet | | postgres/role-does-not-exist | PostgreSQL doesn't have a user with this name |
-| ✓ [Test](postgres/row-level-security.md) |  | postgres/row-level-security | A PostgreSQL rule doesn't allow this row |
+| ✓ [Test](postgres/row-level-security.md) | 2 and 4 of 4 | postgres/row-level-security | A PostgreSQL rule doesn't allow this row |
 | Not tested yet | | postgres/syntax-error | PostgreSQL can't understand this SQL query |
-| ✓ [Test](postgres/too-many-clients.md) |  | postgres/too-many-clients | PostgreSQL has no free connection left |
-| ✓ [Test](postgres/transaction-aborted.md) |  | postgres/transaction-aborted | An earlier command in this PostgreSQL transaction failed |
+| ✓ [Test](postgres/too-many-clients.md) | 3 of 4 | postgres/too-many-clients | PostgreSQL has no free connection left |
+| ✓ [Test](postgres/transaction-aborted.md) | 1, 2 and 3 of 3 | postgres/transaction-aborted | An earlier command in this PostgreSQL transaction failed |
 | Not tested yet | | powershell/argument-null | PowerShell got an empty value for a parameter |
 | Not tested yet | | powershell/null-array | PowerShell can't index into an empty variable |
 | Not tested yet | | powershell/null-valued-expression | PowerShell can't call a method on an empty value |
 | Not tested yet | | python/address-in-use | Another program already uses this port (Python) |
 | Not tested yet | | python/argument-missing | Python call is missing an argument |
-| ✓ [Test](python/cannot-import-name.md) |  | python/cannot-import-name | This Python module doesn't have the name that you import |
+| ✓ [Test](python/cannot-import-name.md) | 3 of 5 | python/cannot-import-name | This Python module doesn't have the name that you import |
 | Not tested yet | | python/celery/broker | Celery can't connect to its broker |
 | ✓ [Test](python/circular-import.md) | 1 and 2 of 4 | python/circular-import | Two Python files import each other |
 | Not tested yet | | python/connection-refused | Python connection refused by the server |
@@ -372,32 +372,32 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](python/django/no-such-table.md) | 1 and 2 of 5 | python/django/no-such-table | Django can't find a database table |
 | Not tested yet | | python/django/not-null | Django saved an entry without a value that it needs |
 | Not tested yet | | python/django/template-missing | Django can't find this HTML template |
-| ✓ [Test](python/expected-indented-block.md) |  | python/expected-indented-block | Python expects spaces at the start of a line |
+| ✓ [Test](python/expected-indented-block.md) | 1 and 2 of 3 | python/expected-indented-block | Python expects spaces at the start of a line |
 | ✓ [Test](python/externally-managed-environment.md) | 1 of 2 | python/externally-managed-environment | pip may not change the system's Python |
 | Not tested yet | | python/fastapi/bcrypt-version | This passlib version is too old for your bcrypt |
 | Not tested yet | | python/fastapi/could-not-import-module | Uvicorn can't import your app's file |
 | Not tested yet | | python/fastapi/python-multipart | FastAPI needs python-multipart for form data |
 | Not tested yet | | python/fastapi/response-validation | The answer of your FastAPI function doesn't fit its model |
-| ✓ [Test](python/file-not-found.md) |  | python/file-not-found | Python can't find a file or folder |
+| ✓ [Test](python/file-not-found.md) | 2 of 5 | python/file-not-found | Python can't find a file or folder |
 | Not tested yet | | python/file-shadows-module | Your Python file has the same name as a module |
 | Not tested yet | | python/flask/cannot-build-url | Flask can't make an address for this name |
 | Not tested yet | | python/flask/no-secret-key | Flask has no secret key for sessions |
 | Not tested yet | | python/flask/outside-app-context | Flask code runs outside the application context |
 | Not tested yet | | python/flask/template-not-found | Flask can't find this HTML template |
-| ✓ [Test](python/invalid-literal-for-int.md) |  | python/invalid-literal-for-int | Python can't turn this text into a whole number |
+| ✓ [Test](python/invalid-literal-for-int.md) | 3 and 4 of 4 | python/invalid-literal-for-int | Python can't turn this text into a whole number |
 | Not tested yet | | python/invalid-syntax | Python can't understand this line |
-| ✓ [Test](python/json-expecting-value.md) |  | python/json-expecting-value | Python got something that isn't JSON |
-| ✓ [Test](python/key-error.md) |  | python/key-error | Python can't find this key in a dictionary |
+| ✓ [Test](python/json-expecting-value.md) | 4 of 5 | python/json-expecting-value | Python got something that isn't JSON |
+| ✓ [Test](python/key-error.md) | 2 of 4 | python/key-error | Python can't find this key in a dictionary |
 | Not tested yet | | python/list-index | Python list has no element at this position |
-| ✓ [Test](python/module-has-no-attribute.md) |  | python/module-has-no-attribute | This Python module doesn't have what you use from it |
+| ✓ [Test](python/module-has-no-attribute.md) | 3 of 5 | python/module-has-no-attribute | This Python module doesn't have what you use from it |
 | ✓ [Test](python/module-not-found.md) | 2 and 3 of 4 | python/module-not-found | Python can't find a package |
-| ✓ [Test](python/name-not-defined.md) |  | python/name-not-defined | Python doesn't know this name |
-| ✓ [Test](python/no-attribute.md) |  | python/no-attribute | This Python value has another type than you think |
-| ✓ [Test](python/none-not-subscriptable.md) |  | python/none-not-subscriptable | Python tried to index a None value |
-| ✓ [Test](python/not-callable.md) |  | python/not-callable | Python can't call this value like a function |
+| ✓ [Test](python/name-not-defined.md) | 5 of 7 | python/name-not-defined | Python doesn't know this name |
+| ✓ [Test](python/no-attribute.md) | 4 of 6 | python/no-attribute | This Python value has another type than you think |
+| ✓ [Test](python/none-not-subscriptable.md) | 3 of 3 | python/none-not-subscriptable | Python tried to index a None value |
+| ✓ [Test](python/not-callable.md) | 1 of 6 | python/not-callable | Python can't call this value like a function |
 | Not tested yet | | python/not-enough-values | Python got fewer values than names |
-| ✓ [Test](python/not-iterable.md) |  | python/not-iterable | Python can't go through this value like a list |
-| ✓ [Test](python/not-json-serializable.md) |  | python/not-json-serializable | Python can't turn this value into JSON |
+| ✓ [Test](python/not-iterable.md) | 2 of 5 | python/not-iterable | Python can't go through this value like a list |
+| ✓ [Test](python/not-json-serializable.md) | 1 and 2 of 3 | python/not-json-serializable | Python can't turn this value into JSON |
 | Not tested yet | | python/not-supported-between | Python can't compare these two types |
 | Not tested yet | | python/pandas/key-error | pandas can't find this column in the table |
 | Not tested yet | | python/pandas/setting-with-copy | pandas may be changing a copy of your data |
@@ -409,15 +409,15 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | python/pip/no-matching-version | pip can't find a version of this package for you |
 | Not tested yet | | python/pydantic/basesettings-moved | BaseSettings is now in another package |
 | Not tested yet | | python/pydantic/field-required | Pydantic didn't get a value that the model needs |
-| ✓ [Test](python/recursion-depth.md) |  | python/recursion-depth | A Python function calls itself too many times |
+| ✓ [Test](python/recursion-depth.md) | 2 of 4 | python/recursion-depth | A Python function calls itself too many times |
 | Not tested yet | | python/requests-max-retries | Python requests couldn't connect to the server |
 | Not tested yet | | python/sqlalchemy/detached-instance | SQLAlchemy object used after its session closed |
 | Not tested yet | | python/sqlalchemy/pool-limit | SQLAlchemy has no free database connection left |
 | Not tested yet | | python/string-to-float | Python can't turn this text into a number |
 | Not tested yet | | python/unexpected-keyword | Python function doesn't know this argument name |
-| ✓ [Test](python/unicode-decode.md) |  | python/unicode-decode | Python couldn't read a file as UTF-8 |
+| ✓ [Test](python/unicode-decode.md) | 1 and 3 of 3 | python/unicode-decode | Python couldn't read a file as UTF-8 |
 | Not tested yet | | python/unsupported-operand | Python can't use this operator on these types |
-| ✓ [Test](python/variable-before-assignment.md) |  | python/variable-before-assignment | A Python function uses its variable before it has a value |
+| ✓ [Test](python/variable-before-assignment.md) | 1 and 3 of 3 | python/variable-before-assignment | A Python function uses its variable before it has a value |
 | Not tested yet | | r/could-not-find-function | R doesn't know this function |
 | Not tested yet | | r/no-package | An R package isn't installed |
 | Not tested yet | | r/non-numeric-argument | R calculates with something that isn't a number |
@@ -431,16 +431,16 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | ruby/rails/adapter-gem | Rails has no gem for your database |
 | Not tested yet | | ruby/rails/authenticity-token | The form has no valid security token |
 | Not tested yet | | ruby/rails/forbidden-attributes | Rails doesn't allow these form values yet |
-| ✓ [Test](ruby/rails/no-route-matches.md) |  | ruby/rails/no-route-matches | Rails has no route for this address |
-| ✓ [Test](ruby/rails/pending-migration.md) |  | ruby/rails/pending-migration | Rails has database changes that didn't run yet |
+| ✓ [Test](ruby/rails/no-route-matches.md) | 1 and 2 of 5 | ruby/rails/no-route-matches | Rails has no route for this address |
+| ✓ [Test](ruby/rails/pending-migration.md) | 1 and 2 of 5 | ruby/rails/pending-migration | Rails has database changes that didn't run yet |
 | Not tested yet | | ruby/rails/record-not-found | Rails didn't find this row in the database |
 | Not tested yet | | ruby/rails/table-missing | Rails can't find this table |
 | Not tested yet | | ruby/rails/template-missing | Rails can't find the view for this page |
-| ✓ [Test](ruby/rails/uninitialized-constant.md) |  | ruby/rails/uninitialized-constant | Ruby on Rails can't find a class or module |
+| ✓ [Test](ruby/rails/uninitialized-constant.md) | 1 and 2 of 7 | ruby/rails/uninitialized-constant | Ruby on Rails can't find a class or module |
 | Not tested yet | | ruby/syntax-end | An end is missing in your Ruby file |
 | Not tested yet | | ruby/undefined-local | Ruby doesn't know this name |
-| ✓ [Test](ruby/undefined-method-nil.md) |  | ruby/undefined-method-nil | Ruby calls a method on nil |
-| ✓ [Test](rust/already-borrowed-as-immutable.md) |  | rust/already-borrowed-as-immutable | Rust code changes a value that is still borrowed |
+| ✓ [Test](ruby/undefined-method-nil.md) | 2 and 3 of 5 | ruby/undefined-method-nil | Ruby calls a method on nil |
+| ✓ [Test](rust/already-borrowed-as-immutable.md) | 1 and 2 of 3 | rust/already-borrowed-as-immutable | Rust code changes a value that is still borrowed |
 | Not tested yet | | rust/borrow-of-moved-value | Rust value was used after it was moved |
 | Not tested yet | | rust/cannot-find-value | Rust doesn't know this name here |
 | Not tested yet | | rust/does-not-implement-display | Rust doesn't know how to print this type |
@@ -466,8 +466,8 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | solidity/expected-semicolon | Solidity expects a missing semicolon |
 | Not tested yet | | solidity/reverted-with-reason | A smart contract refused the transaction (reverted) |
 | Not tested yet | | solidity/undeclared-identifier | Solidity does not know a name you use |
-| ✓ [Test](sqlite/database-is-locked.md) |  | sqlite/database-is-locked | Another connection is writing to the SQLite database |
-| ✓ [Test](sqlite/no-such-table.md) |  | sqlite/no-such-table | SQLite can't find the table |
+| ✓ [Test](sqlite/database-is-locked.md) | 1 and 3 of 4 | sqlite/database-is-locked | Another connection is writing to the SQLite database |
+| ✓ [Test](sqlite/no-such-table.md) | 3 of 4 | sqlite/no-such-table | SQLite can't find the table |
 | ✓ [Test](sqlite/readonly-database.md) | 1 and 2 of 4 | sqlite/readonly-database | SQLite may not write to the database file |
 | Not tested yet | | swift/alamofire/unacceptable-status-code | The server answered your Alamofire request with an error |
 | Not tested yet | | swift/decoding-key-not-found | The JSON doesn't have a key that your Swift struct needs |
@@ -490,9 +490,9 @@ experience or the official docs. `go run ./labs/index` writes this file.
 
 | | Steps that ran | Entry | Problem |
 | --- | --- | --- | --- |
-| ✓ [Test](security/csharp/sql-injection.md) |  | security/csharp/sql-injection | A C# variable is put directly into an SQL query |
-| ✓ [Test](security/csharp/tls-check-off.md) |  | security/csharp/tls-check-off | C# doesn't check who it is talking to |
-| ✓ [Test](security/csharp/unescaped-output.md) |  | security/csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
+| ✓ [Test](security/csharp/sql-injection.md) | 1 of 3 | security/csharp/sql-injection | A C# variable is put directly into an SQL query |
+| ✓ [Test](security/csharp/tls-check-off.md) | 1 and 3 of 3 | security/csharp/tls-check-off | C# doesn't check who it is talking to |
+| ✓ [Test](security/csharp/unescaped-output.md) | 1 and 2 of 2 | security/csharp/unescaped-output | An ASP.NET page prints a variable as HTML without escaping it (XSS) |
 | Not tested yet | | security/dart/flutter/token-not-encrypted | The Flutter app saves a login token without encryption |
 | Not tested yet | | security/dart/sql-injection | A Dart variable is put directly into an SQL query |
 | Not tested yet | | security/dart/tls-check-off | Dart doesn't check who it is talking to |
@@ -507,9 +507,9 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](security/go/sql-injection.md) | 1 of 2 | security/go/sql-injection | A Go variable is put directly into an SQL query |
 | ✓ [Test](security/go/tls-check-off.md) | 2 of 2 | security/go/tls-check-off | Go doesn't check who it is talking to |
 | ✓ [Test](security/go/unescaped-output.md) | 1 and 2 of 2 | security/go/unescaped-output | Go prints a variable as HTML without escaping it (XSS) |
-| ✓ [Test](security/java/shell-command.md) |  | security/java/shell-command | A Java variable is put into a system command |
-| ✓ [Test](security/java/sql-injection.md) |  | security/java/sql-injection | A Java variable is put directly into an SQL query |
-| ✓ [Test](security/java/unsafe-deserialization.md) |  | security/java/unsafe-deserialization | Java turns data from a visitor into objects |
+| ✓ [Test](security/java/shell-command.md) | 1 and 2 of 2 | security/java/shell-command | A Java variable is put into a system command |
+| ✓ [Test](security/java/sql-injection.md) | 1 and 2 of 3 | security/java/sql-injection | A Java variable is put directly into an SQL query |
+| ✓ [Test](security/java/unsafe-deserialization.md) | 1 of 2 | security/java/unsafe-deserialization | Java turns data from a visitor into objects |
 | Not tested yet | | security/js/angular/unescaped-html | An Angular app switches the protection against foreign HTML off (XSS) |
 | ✓ [Test](security/js/node/address-from-request.md) | 1 and 2 of 3 | security/js/node/address-from-request | A visitor may choose which address Node.js opens (SSRF) |
 | Not tested yet | | security/js/node/cookie-readable-by-scripts | Scripts in the browser can read this cookie |
@@ -561,8 +561,8 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](security/python/unsafe-yaml-load.md) | 1 of 3 | security/python/unsafe-yaml-load | Python loads YAML in a way that can run code |
 | Not tested yet | | security/python/weak-password-hash | Python saves passwords with md5 or sha1 |
 | Not tested yet | | security/redis/open-to-the-network | The Redis server accepts everybody |
-| ✓ [Test](security/ruby/rails/sql-injection.md) |  | security/ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
-| ✓ [Test](security/ruby/shell-command.md) |  | security/ruby/shell-command | A Ruby variable is put into a system command |
+| ✓ [Test](security/ruby/rails/sql-injection.md) | 1, 2, 3 and 4 of 4 | security/ruby/rails/sql-injection | A Ruby variable is put directly into an SQL query |
+| ✓ [Test](security/ruby/shell-command.md) | 2 and 4 of 4 | security/ruby/shell-command | A Ruby variable is put into a system command |
 | ✓ [Test](security/rust/cors-allows-every-website.md) | 1 of 2 | security/rust/cors-allows-every-website | Every website may use this Rust API from a browser |
 | Not tested yet | | security/rust/password-with-md5 | Rust saves passwords with md5 or sha1 |
 | ✓ [Test](security/rust/shell-command.md) | 1 of 2 | security/rust/shell-command | Rust runs a command through a shell |

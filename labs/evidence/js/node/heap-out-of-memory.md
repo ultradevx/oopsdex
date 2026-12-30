@@ -1,6 +1,6 @@
 # Node.js ran out of memory
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, webpack 5.114.5.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -19,18 +19,18 @@ It fails with the real error:
 > app@1.0.0 build
 > webpack --mode=production
 <--- Last few GCs --->
-42[30226:0x55d9940d1000]      224 ms: Incremental Mark-Compact (reduce) 19.2 (20.0) -> 18.2 (20.0) MB, pooled: 0.0 MB, 4.85 / 0.00 ms (+ 0.0 ms in 0 steps since start of marking, biggest step 0.0 ms, walltime since start
+09[5366:0x55d034b18000]      344 ms: Incremental Mark-Compact (reduce) 19.4 (20.5) -> 18.1 (20.0) MB, pooled: 0.0 MB, 1.31 / 0.00 ms (+ 0.1 ms in 4 steps since start of marking, biggest step 0.0 ms, walltime since start 
 FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
 ----- Native stack trace -----
- 1: 0x55d97dcb7385  [webpack]
- 2: 0x55d97dcb7610 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [webpack]
- 3: 0x55d97e184cd4  [webpack]
- 4: 0x55d97e4046a7  [webpack]
- 5: 0x55d97e40280a  [webpack]
- 6: 0x55d97e342ca7  [webpack]
- 7: 0x55d97e8a4323  [webpack]
- 8: 0x55d97efd6436  [webpack]
-Aborted
+ 1: 0x55d02c314385  [webpack]
+ 2: 0x55d02c314610 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [webpack]
+ 3: 0x55d02c7cc094  [webpack]
+ 4: 0x55d02ca4ba67  [webpack]
+ 5: 0x55d02ca49bca  [webpack]
+ 6: 0x55d02c98a067  [webpack]
+ 7: 0x55d02ceeae23  [webpack]
+ 8: 0x55d02d61d436  [webpack]
+Aborted (core dumped)
 ````
 
 ## 3. What Oopsdex says
@@ -50,7 +50,7 @@ Aborted
 echo 'NODE_OPTIONS=--max-old-space-size=4096 npm run build' >build.sh
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, webpack 5.114.5.
+Ran with Node.js 26.15.0, npm 11.21.3, webpack 5.114.5.
 The error is gone:
 ````text
 > app@1.0.0 build
@@ -59,5 +59,5 @@ asset main.js 212 KiB [emitted] [minimized] (name: main) 1 related asset
 orphan modules 648 KiB [orphan] 8 modules
 runtime modules 390 bytes 1 module
 ./src/index.js + 8 modules 648 KiB [built] [code generated]
-webpack 5.114.5 compiled successfully in 1970 ms
+webpack 5.114.5 compiled successfully in 1789 ms
 ````

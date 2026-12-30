@@ -1,6 +1,6 @@
 # Django doesn't accept this host name
 
-Tested on 2026-12-30 with Django 6.1.4, Python 3.14.6.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -47,7 +47,7 @@ django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'www.example.co
 sed -i "s/^ALLOWED_HOSTS = .*/ALLOWED_HOSTS = ['www.example.com']/" mysite/settings.py
 ````
 
-Ran with Django 6.1.4, Python 3.14.6.
+Ran with Django 6.1.4, Python 3.14.4.
 The error is gone:
 ````text
 Welcome

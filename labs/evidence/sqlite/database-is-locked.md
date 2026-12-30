@@ -1,6 +1,6 @@
 # Another connection is writing to the SQLite database
 
-Tested on 2026-12-29 with Python 3.15.3 with SQLite 3.46.1, Node.js 26.15.0 with SQLite 3.54.1.
+Tested on 2026-12-30 with Python 3.15.3, SQLite 3.46.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -49,7 +49,11 @@ sqlite3.OperationalError: database is locked
    database is locked
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. End every write quickly. In Python, call `commit()` or use `with connection:` around
+>    it. In Laravel, keep slow work like requests out of `DB::transaction`.
+
 ````sh
 # The slow work comes first, and the write ends at once.
 write shop/import.py <<'E'
@@ -64,8 +68,24 @@ with sqlite3.connect("shop/shop.db") as db:
 E
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3, SQLite 3.46.1.
 The error is gone:
 ````text
 [('Shoes',), ('Shirt',), ('Hat',)]
+````
+
+## 5. Step 3 of the fix
+
+> 3. Wait longer before giving up:
+>    - Python: `sqlite3.connect("app.db", timeout=20)`
+>    - Laravel, for `sqlite` in `config/database.php`: `'busy_timeout' => 5000,`
+
+````sh
+sed -i 's/timeout=1)/timeout=20)/' shop/order.py
+````
+
+Ran with Python 3.15.3, SQLite 3.46.1.
+The error is gone:
+````text
+[('Shoes',), ('Shirt',), ('Shirt',), ('Hat',)]
 ````
