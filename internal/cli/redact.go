@@ -47,28 +47,11 @@ func runRedact(args []string, checks []handbook.Check, stdin io.Reader, stdout, 
 			inputs = append(inputs, a)
 		}
 	}
-	if len(inputs) > 1 {
-		return 0, errors.New("redact reads one log at a time. Give one file, or - for what you pipe in")
+	in, name, done, err := openLog("redact", inputs, stdin, stderr)
+	if err != nil {
+		return 0, err
 	}
-
-	in, name := stdin, ""
-	if len(inputs) == 1 && inputs[0] != "-" {
-		name = inputs[0]
-		f, err := os.Open(name)
-		if errors.Is(err, os.ErrNotExist) {
-			return 0, fmt.Errorf("there is no file called %q", name)
-		}
-		if err != nil {
-			return 0, err
-		}
-		defer f.Close()
-		if info, err := f.Stat(); err == nil && info.IsDir() {
-			return 0, isFolder(name)
-		}
-		in = f
-	} else if f, ok := stdin.(*os.File); ok && isTerminal(f) {
-		fmt.Fprintln(stderr, "Paste the log, then press Ctrl+D (on Windows: Ctrl+Z, then Enter). Or give a file: oopsdex redact app.log")
-	}
+	defer done()
 
 	out, finish := stdout, func() error { return nil }
 	if output != "" {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -46,6 +47,10 @@ Usage:
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
+  oopsdex cause <file>             name the first real error in a long log: the one that made the
+                                   rest fail. For the log of a CI job, a build or a server
+  <command> 2>&1 | oopsdex cause   the same for what a command prints. --clipboard reads the
+                                   text you copied
   oopsdex run [--json] [--log <file>] -- <command>
                                    run a command as usual, and explain its errors if it fails,
                                    like: oopsdex run -- npm run build
@@ -119,13 +124,14 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain, check, watch, packages,
-                                   doctor, list or show as JSON. run prints it to standard error,
+  --json                           print the result of explain, cause, check, watch,
+                                   packages, doctor, list or show as JSON. run prints it to standard error,
                                    after the output of the command, and only if that fails
   --version, --help
 
 Exit codes:
   explain   0 = explained, 1 = no known error found
+  cause     0 = found it, 1 = nothing in the log failed
   run       the exit code of the command
   redact    0 = done
   doctor    0 = no problem (warnings are fine), 1 = a problem
@@ -142,7 +148,7 @@ Exit codes:
 
 const (
 	exitOK      = 0
-	exitNothing = 1 // explain found no known error
+	exitNothing = 1 // explain found no known error, or cause no error at all
 	exitProblem = 1 // check, watch or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
@@ -161,7 +167,7 @@ type App struct {
 	News       string                                   // the address of the news about versions
 	Wait       func() bool                              // called by explain --follow and run --watch until it returns false. nil = half a second, until Ctrl+C
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
-	Copied     func() (string, error)                   // the text in the clipboard, for explain --clipboard. nil = the clipboard of this system
+	Copied     func() (string, error)                   // the text in the clipboard, for --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
@@ -192,7 +198,7 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
 		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
@@ -249,7 +255,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "lsp", "__complete":
+	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "lsp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -270,6 +276,8 @@ func (a App) Run(args []string) int {
 			} else {
 				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), a.Copied, stdin, stdout, stderr)
 			}
+		case "cause":
+			code, err = runCause(args, a.Handbook, entries, checks, a.Copied, stdin, stdout, stderr)
 		case "run":
 			code, err = runRun(args, entries, a.Wait, stdin, stdout, stderr)
 		case "redact":
@@ -294,7 +302,7 @@ func (a App) Run(args []string) int {
 		case "show":
 			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
 		case "mcp":
-			code, err = runMCP(args, a.Program.Version, entries, checks, services, a.Advisories, stdin, stdout, stderr)
+			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, a.Advisories, stdin, stdout, stderr)
 		case "lsp":
 			code, err = runLSP(args, a.Program.Version, checks, stdin, stdout, stderr)
 		case "__complete":
@@ -353,8 +361,59 @@ func (a App) Run(args []string) int {
 		return fail(outage.Serve(title, list, stdout))
 	}
 
-	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
+	fmt.Fprintf(stderr, "Unknown command %q.", cmd)
+	if near := nearCommand(cmd); near != "" {
+		fmt.Fprintf(stderr, " Did you mean %q?", near)
+	}
+	fmt.Fprintf(stderr, "\n\n%s", shortHelp)
 	return exitFailure
+}
+
+// nearCommand returns the one command that differs from cmd by at most two letters, or ""
+// if there is none or more than one. Short words are skipped, because two letters change them too much.
+func nearCommand(cmd string) string {
+	var matches []string
+	best := 3
+	for _, name := range slices.Sorted(maps.Keys(commands)) {
+		d := editDistance(cmd, name)
+		switch {
+		case d > 2:
+		case d < best:
+			matches, best = []string{name}, d
+		case d == best:
+			matches = append(matches, name)
+		}
+	}
+	if len(matches) != 1 || min(len([]rune(cmd)), len(matches[0])) < 4 {
+		return ""
+	}
+	return matches[0]
+}
+
+// editDistance counts the letters that are wrong, missing, extra or swapped with a neighbour.
+func editDistance(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	d := make([][]int, len(ra)+1)
+	for i := range d {
+		d[i] = make([]int, len(rb)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
+		}
+	}
+	return d[len(ra)][len(rb)]
 }
 
 func printDetected(w io.Writer, folder string, found []outage.Detection) {

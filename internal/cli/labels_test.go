@@ -4,16 +4,22 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
 
+	"github.com/ultradevx/oopsdex/internal/cause"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 // labeledHandbook has one error and one check with two steps each. A test ran step 2 of the error,
 // and nothing ran for the check.
 func labeledHandbook() fstest.MapFS {
+	logs, err := os.ReadFile("../../" + cause.File) // the MCP server needs it
+	if err != nil {
+		panic(err)
+	}
 	const fix = "1. Ask somebody:\n   - a friend\n   - a teacher\n2. Install it:\n   `npm install flux`\n\nGood luck.\n"
 	return fstest.MapFS{
 		"handbook/errors/js/flux.md": {Data: []byte("---\ntitle: The flux is empty\nmatch: 'flux is empty'\nexample: 'Error: flux is empty'\nlinks: https://example.com/\n---\n" +
@@ -21,6 +27,7 @@ func labeledHandbook() fstest.MapFS {
 		"handbook/security/js/flux.md": {Data: []byte("---\ntitle: The flux is open\nfiles: '*.js'\nmatch: 'openFlux\\('\nunsafe: 'openFlux(1)'\nsafe: 'closeFlux(1)'\n---\n" +
 			"## Risk\nAnybody can drink it.\n## Fix\n1. Close it: `closeFlux(1)`\n2. Ask.\n")},
 		"handbook/services/flux.md": {Data: []byte("---\ntitle: Flux\nhosts: 'flux.example.com'\nabout: fills it\nlinks: https://flux.example.com/\n---\n")},
+		cause.File:                  {Data: logs},
 		handbook.TestsFile: {Data: []byte(`{"js/flux": [{"steps": [2], "date": "2026-12-30", "with": ["Node.js 22.24.0", "flux 2.0.1"], "mark": "` +
 			handbook.Mark("2. Install it:\n   `npm install flux`") + `"}]}`)},
 	}

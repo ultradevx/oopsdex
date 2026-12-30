@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"regexp"
@@ -127,6 +128,23 @@ func Quote(w io.Writer, indent, text string) {
 		return
 	}
 	io.WriteString(w, indent+text+"\n")
+}
+
+// Numbered prints a line of a log after its number, like Quote. The main one gets an arrow.
+func Numbered(w io.Writer, number, width int, text string, isMain bool) {
+	start, look := fmt.Sprintf("     %*d   ", width, number), plain
+	if isMain {
+		start, look = fmt.Sprintf("   > %*d   ", width, number), strong
+	}
+	p, ok := w.(*painter)
+	if !ok {
+		io.WriteString(w, start+text+"\n")
+		return
+	}
+	for _, l := range (line{{text, look}}).wrap(max(20, p.columns-len(start)-1)) {
+		p.write(start + l.encode(p.color) + "\n")
+		start = strings.Repeat(" ", len(start))
+	}
 }
 
 const partMargin = "   " // of the text below a heading
