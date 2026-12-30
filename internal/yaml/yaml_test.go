@@ -194,9 +194,10 @@ func TestNoTextOfTheFileInMistakes(t *testing.T) {
 	}
 }
 
-// A sign with too few digits is a mistake in the file, and never a crash.
-func TestSignWithTooFewDigits(t *testing.T) {
-	for _, text := range []string{`"\xa\\"`, `"\x"`, `"\xa"`, `"\u00e\\"`, `"\U0000004\n"`, `"\x+1"`} {
+// A sign with too few digits, or a number that no sign has, is a mistake in the file, and never
+// a crash.
+func TestWrongSigns(t *testing.T) {
+	for _, text := range []string{`"\xa\\"`, `"\x"`, `"\xa"`, `"\u00e\\"`, `"\U0000004\n"`, `"\x+1"`, `"\UFFFFFFFF"`, `"\U00110000"`} {
 		if docs, err := Parse([]byte("a: " + text)); err == nil {
 			t.Errorf("%s: got %q, want an error", text, docs[0].Pairs[0].Value.Text)
 		}
