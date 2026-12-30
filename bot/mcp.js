@@ -19,10 +19,11 @@ const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list o
 const LANGUAGES = ["php", "js", "python", "go", "rust", "java", "csharp"];
 
 const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
-- To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
-- To look for possible security problems in a piece of code, call check_code. Each result is possible, not certain: look at the line before you change it.
-This online version can't read files. For a whole project, the program Oopsdex has the tool check_project: ${SITE}/install/#ai`;
+- explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes.
+- In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
+- search_handbook finds entries by a few words. get_entry gives the whole entry.
+- check_code looks for possible security problems in a piece of code. Each result is possible, not certain.
+This online version can't read files.`;
 
 // CORS lets AI tools in the browser call it too, like the MCP Inspector or Glama's test.
 const CORS = {
@@ -135,9 +136,13 @@ const readOnly = (title) => ({ title, readOnlyHint: true, openWorldHint: false }
 function text(args, name, { optional = false } = {}) {
   const value = args[name];
   if (value === undefined && optional) return "";
-  if (typeof value !== "string" || value.trim() === "") throw failed(`Give ${name} as text.`);
+  if (value === undefined) throw failed(`"${name}" is missing. It must be a text.`);
+  if (typeof value !== "string" || value.trim() === "") throw failed(`"${name}" must be a text, and not empty.`);
   return value;
 }
+
+// labeled is the fix with what ran on a real app. export.go writes it for each entry with a test.
+const labeled = (entry) => entry.labeled ?? `${entry.fix}\n\n○ Not tested on a real app yet`;
 
 // entryText writes an entry like the program does, for the AI to read.
 function entryText(entry, line) {
@@ -145,7 +150,7 @@ function entryText(entry, line) {
   return [
     `${entry.id.startsWith("security/") ? "⚠️  Possible problem:" : "❌"} ${entry.title}`,
     ...(line ? [`   ${line}`] : []),
-    "", `${kind}:`, entry.why, "", "Fix:", entry.fix,
+    "", `${kind}:`, entry.why, "", "Fix:", labeled(entry),
     ...(entry.links?.length ? ["", "More:", ...entry.links] : []),
     "", `Page: ${page(entry.id)}`,
   ].join("\n");
@@ -153,16 +158,18 @@ function entryText(entry, line) {
 
 const entryData = (entry) => ({
   id: entry.id, title: entry.title, page: page(entry.id),
-  [entry.id.startsWith("security/") ? "risk" : "cause"]: entry.why, fix: entry.fix, links: entry.links ?? [],
+  [entry.id.startsWith("security/") ? "risk" : "cause"]: entry.why, fix: entry.fix, tests: entry.tests ?? [], links: entry.links ?? [],
 });
 const short = (entry) => ({ id: entry.id, title: entry.title, page: page(entry.id) });
 
+// A description only says what its own tool does and when it helps. Claude's directory doesn't
+// allow texts about other tools, or about how the AI should behave.
 const TOOLS = [
   {
     name: "explain_error",
     title: "Explain an error",
     description: "Finds known errors in an error message or the output of a command, and returns the cause and a reviewed fix for each one. " +
-      "Use it when a command, a build, a test or an app fails, before you guess a fix. Give the error message, or the last lines of the output. " +
+      "Use it when a command, a build, a test or an app fails. Give the error message, or the last lines of the output. " +
       "If nothing is known, it says so and may name similar entries, which are only guesses.",
     inputSchema: schema({ text: string("The error message, or the output that contains it. Several lines are fine.") }, "text"),
     annotations: readOnly("Explain an error"),
@@ -191,7 +198,7 @@ const TOOLS = [
     name: "search_handbook",
     title: "Search the handbook",
     description: "Searches the handbook of errors and security checks with a few words, like \"laravel csrf\" or \"python circular import\". " +
-      "Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
+      "Use it to find what the handbook has about a topic. Returns the best matching entries, each with its ID, title and page.",
     inputSchema: schema({ query: string("A few words, like the name of a framework and of the problem.") }, "query"),
     annotations: readOnly("Search the handbook"),
     run(args, { handbook, explain }) {
@@ -209,7 +216,7 @@ const TOOLS = [
     name: "get_entry",
     title: "Get a handbook entry",
     description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix. " +
-      "The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
+      "Use it when the ID of an entry is known. The last part of an ID is enough if only one entry ends with it.",
     inputSchema: schema({ id: string('The ID, like "errors/php/laravel/missing-app-key" or "security/js/predictable-token".') }, "id"),
     annotations: readOnly("Get a handbook entry"),
     run(args, { handbook }) {
@@ -226,8 +233,8 @@ const TOOLS = [
     name: "check_code",
     title: "Check code for security problems",
     description: "Finds possible security problems in a piece of code, like SQL injection, unescaped HTML or system commands built from input. " +
-      "Returns each problem with the line, the risk and the fix. Each result is possible, not certain: look at the line before you change it. " +
-      "Nothing found doesn't prove that the code is secure. It reads only the code you send, not files.",
+      "Use it for new or changed code. Returns each problem with the line, the risk and the fix. Each result is possible, not certain, " +
+      "and nothing found doesn't prove that the code is secure. It reads only the code that it gets, not files.",
     inputSchema: schema({
       code: string("The code to check, or the part of it that handles input."),
       language: { type: "string", enum: LANGUAGES, description: "The language: php (also Laravel and Blade), js (also TypeScript and React), python, go, rust, java or csharp." },

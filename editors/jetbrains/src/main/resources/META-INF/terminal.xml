@@ -1,0 +1,9 @@
+<!-- Only for IDEs with the terminal. The second menu is the one of its older version. -->
+<idea-plugin>
+    <actions>
+        <reference ref="Oopsdex.Explain">
+            <add-to-group group-id="Terminal.ReworkedTerminalContextMenu" anchor="last"/>
+            <add-to-group group-id="Terminal.OutputContextMenu" anchor="last"/>
+        </reference>
+    </actions>
+</idea-plugin>

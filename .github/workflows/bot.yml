@@ -22,6 +22,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
       WEBSITE_KEY: ${{ secrets.WEBSITE_KEY }}
+      EXPLAIN_APP_KEY: ${{ secrets.EXPLAIN_APP_KEY }}
+      EXPLAIN_APP_SECRET: ${{ secrets.EXPLAIN_APP_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -46,9 +48,12 @@ jobs:
           if [ -z "$WEBSITE_KEY" ]; then
             echo "::notice::The secret WEBSITE_KEY is not set, so Oopsie doesn't update the website every hour."
           fi
+          if [ -z "$EXPLAIN_APP_KEY" ] || [ -z "$EXPLAIN_APP_SECRET" ]; then
+            echo "::notice::The secrets of the GitHub App are not set, so it doesn't explain failed runs."
+          fi
           secrets=()
-          if [ -n "$DISCORD_BOT_TOKEN$WEBSITE_KEY" ]; then
-            jq -n 'env | {DISCORD_BOT_TOKEN, WEBSITE_KEY} | map_values(select(. != ""))' > "$RUNNER_TEMP/secrets.json"
+          if [ -n "$DISCORD_BOT_TOKEN$WEBSITE_KEY$EXPLAIN_APP_KEY$EXPLAIN_APP_SECRET" ]; then
+            jq -n 'env | {DISCORD_BOT_TOKEN, WEBSITE_KEY, EXPLAIN_APP_KEY, EXPLAIN_APP_SECRET} | map_values(select(. != ""))' > "$RUNNER_TEMP/secrets.json"
             secrets=(--secrets-file "$RUNNER_TEMP/secrets.json")
           fi
           npx --yes wrangler@4.177.0 deploy "${secrets[@]}"

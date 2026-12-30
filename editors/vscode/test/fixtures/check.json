@@ -7,6 +7,7 @@
     "title": "JavaScript puts a variable into the page as HTML (XSS)",
     "risk": "If a visitor can write the text, they can add code that runs in other people's\nbrowsers. This is called cross-site scripting (XSS).",
     "fix": "1. If it's only text, use `textContent`. The browser then never reads it as HTML:\n   `list.textContent = name;`\n2. To add an element, create it and put the text inside:\n   ```js\n   const item = document.createElement(\"li\");\n   item.textContent = name;\n   list.append(item);\n   ```\n3. If it must be HTML, clean it first, for example with DOMPurify:\n   `box.innerHTML = DOMPurify.sanitize(message);`",
+    "tests": [],
     "links": [
       "https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML"
     ]
@@ -19,6 +20,27 @@
     "title": "Text is run as Python code",
     "risk": "Whoever controls the text controls the program. On a server, they could read its secrets\nand files.",
     "fix": "1. To read data, use `json.loads(text)`. For a Python list or dict, use\n   `ast.literal_eval(text)`.\n2. To choose an action by name, use a dict: `actions = {\"add\": add}; actions[name]()`\n3. To calculate formulas, use a library that doesn't run code, like `simpleeval`.",
+    "tests": [
+      {
+        "steps": [
+          1
+        ],
+        "date": "2026-12-30",
+        "with": [
+          "Python 3.15.3"
+        ]
+      },
+      {
+        "steps": [
+          3
+        ],
+        "date": "2026-12-29",
+        "with": [
+          "Python 3.15.2",
+          "simpleeval 1.0.7"
+        ]
+      }
+    ],
     "links": [
       "https://docs.python.org/3/library/ast.html#ast.literal_eval"
     ]

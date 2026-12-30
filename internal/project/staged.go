@@ -67,7 +67,7 @@ func (s Staged) ReadCode(exclude Exclude, reads func(name string) bool, line fun
 	var code Code
 	var list []StagedFile
 	for _, f := range s.List {
-		if isOwn(f.Name, exclude) && reads(f.Name) {
+		if IsOwn(f.Name, exclude) && reads(f.Name) {
 			list = append(list, f)
 		}
 	}
@@ -128,8 +128,8 @@ func (s Staged) ReadCode(exclude Exclude, reads func(name string) bool, line fun
 	return code, nil
 }
 
-// isOwn reports whether ReadCode would come to a file on its way through the folder.
-func isOwn(name string, exclude Exclude) bool {
+// IsOwn reports whether ReadCode would come to a file on its way through the folder.
+func IsOwn(name string, exclude Exclude) bool {
 	for i, c := range name {
 		if c != '/' {
 			continue

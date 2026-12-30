@@ -16,26 +16,26 @@
 {{if .Site.Tasks}}<!-- page.js shows the filters, because they do nothing without it. -->
 <div class="filters" hidden>
 <div class="filter" role="group" aria-label="How hard"><span>How hard</span><button type="button" data-level="" aria-pressed="true">All</button><button type="button" data-level="easy">Easy</button><button type="button" data-level="medium">Medium</button><button type="button" data-level="hard">Hard</button><button type="button" data-level="expert">Expert</button></div>
-<div class="filter" role="group" aria-label="Kind"><span>Kind</span><button type="button" data-kind="" aria-pressed="true">All</button><button type="button" data-kind="code">Code</button><button type="button" data-kind="error">Add an error</button><button type="button" data-kind="check">Add a security check</button><button type="button" data-kind="example">Add an example</button><button type="button" data-kind="fix">Add a fix</button></div>
+<div class="filter" role="group" aria-label="Kind"><span>Kind</span><button type="button" data-kind="" aria-pressed="true">All</button><button type="button" data-kind="code">Code</button><button type="button" data-kind="error">Add an error</button><button type="button" data-kind="check">Add a security check</button><button type="button" data-kind="example">Add an example</button><button type="button" data-kind="fix">Add a fix</button><button type="button" data-kind="translation">Translate the website</button></div>
 </div>
 {{end}}<div class="tasks">
 <p id="shown" role="status">{{with .Site.Board}}{{count (len .) "open task" "open tasks"}}{{end}}</p>
+<p id="taken">{{with .Site.TakenTasks}}{{count . "more task is taken right now: somebody works on it." "more tasks are taken right now: somebody works on them."}}{{end}}</p>
 {{with .Site.Board}}
-<ul class="board-list" data-one="open task" data-many="open tasks">
+<ul class="board-list" data-one="1 open task" data-many="{1} open tasks">
 {{range .}}{{template "task-row" .}}{{end}}</ul>
 <p class="empty" hidden>No open task fits all of these filters. Try another one, or <a href="https://discord.gg/KgAMnmDbje">ask us on Discord</a> what you could do.</p>
 <nav class="pages" aria-label="More tasks" hidden></nav>
 {{else}}
 <p class="taken">The open tasks are <a href="https://github.com/ultradevx/oopsdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22">on GitHub</a>.</p>
-{{end}}{{with .Site.TakenTasks}}<p class="taken">{{count . "more task is" "more tasks are"}} taken right now: somebody works on {{if eq . 1}}it{{else}}them{{end}}.</p>
 {{end}}<p class="taken">Do you know an error that isn't here yet? <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error">Add it to the handbook</a>. Questions? Ask on the task, or <a href="https://discord.gg/KgAMnmDbje">on our Discord</a>.</p>
 </div>
 </div>
 {{with .Site.People}}<section class="wide people">
 <h2>Made by developers like you</h2>
 <ul>
-{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy">{{.Name}}</a></li>
-{{end}}<li><a href="#top"><span class="you" aria-hidden="true">+</span>You?</a></li>
+{{range .}}<li><a href="https://github.com/{{.Name}}"><img src="{{$.Root}}{{.Picture}}" alt="" width="76" height="76" loading="lazy"><span>{{.Name}}</span></a></li>
+{{end}}<li><a href="#top"><span class="you" aria-hidden="true">+</span><span>You?</span></a></li>
 </ul>
 </section>
 {{end}}{{end}}

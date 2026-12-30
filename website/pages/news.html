@@ -38,7 +38,7 @@
 <!-- Each logo is here once, because the list has hundreds of rows. -->
 <svg class="hidden" aria-hidden="true"><defs>{{range .Logos}}<g id="logo-{{.}}">{{logo .}}</g>{{end}}</defs></svg>
 <p id="shown" role="status">{{count (len .All) "security problem" "security problems"}}</p>
-<ul class="board-list" data-one="security problem" data-many="security problems">
+<ul class="board-list" data-one="1 security problem" data-many="{1} security problems">
 {{range .All}}<li data-severity="{{or .Severity "unknown"}}" data-product="{{.Product}}"><a href="{{.Link}}"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#logo-{{.Logo}}"/></svg><span><strong>{{.Title}}</strong><span class="facts"><span>{{.ID}}</span><span>{{.Product}}</span><span>{{date .Day $.Site.Today}}</span>{{with .Do}}<b>{{.}}</b>{{end}}</span></span>{{with .Severity}}<b class="level {{.}}">{{.}}</b>{{end}}</a></li>
 {{end}}</ul>
 <p class="empty" hidden>Nothing fits. Try another word, or fewer filters.</p>

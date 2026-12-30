@@ -1,6 +1,7 @@
 package handbook
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -8,22 +9,31 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/follow"
+	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
 // Check finds one kind of possible security problem in code. It is one file in
 // handbook/security/, described in CONTRIBUTING.md.
 type Check struct {
-	ID       string // e.g. "security/php/laravel/sql-injection"
-	Title    string
-	Files    []string // names it reads, like "*.php" or "config/app.php"
-	Patterns Patterns
-	Except   []*regexp.Regexp // lines that match one of these are fine
-	Unsafe   []string         // lines the check must find
-	Safe     []string         // lines the check must not find
-	Links    []string
-	Risk     string
-	Fix      string   // how to fix it by hand
-	AutoFix  *AutoFix // nil if there is no fix that is always right
+	ID        string // e.g. "security/php/laravel/sql-injection"
+	Title     string
+	Files     []string         // names it reads, like "*.php" or "config/app.php"
+	Patterns  Patterns         // for one line at a time. Empty if it has YAML
+	YAML      []yaml.Rule      // for settings in YAML files, by their place in the file
+	When      []yaml.Rule      // with YAML: one of these must be in the file too
+	Follow    *follow.Rules    // with Patterns: how to follow a value over several lines. Can be nil
+	reader    reader           // reads the files for Follow
+	intoWords [][]byte         // each name that Follow.Into matches has one of these
+	Except    []*regexp.Regexp // lines that match one of these are fine
+	Unsafe    []string         // lines the check must find, or whole files for YAML
+	Safe      []string         // lines the check must not find, or whole files
+	Links     []string
+	Risk      string
+	Fix       string    // how to fix it by hand
+	AutoFix   []AutoFix // the fixes that are always right, for the different forms of the problem
+	Tests     []Test    // what ran on a real app, see Current. nil for the check of a plugin
 }
 
 // AutoFix changes a line that a check finds into safe code. A check only has one if the
@@ -40,9 +50,10 @@ type AutoFix struct {
 type FixedExample struct{ Unsafe, Fixed string }
 
 var securityFormat = format{
-	keys:     []string{"files", "match", "except", "unsafe", "safe", "fix"},
-	quoted:   []string{"files", "match", "except", "unsafe", "safe"},
+	keys:     []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "except", "unsafe", "safe", "fix"},
+	quoted:   []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "except", "unsafe", "safe"},
 	blocks:   []string{"fix"},
+	texts:    []string{"unsafe", "safe"},
 	sections: []string{"Risk", "Fix"},
 }
 
@@ -56,7 +67,15 @@ func (c *Check) IsSecret() bool { return strings.HasPrefix(c.ID, SecretsFolder) 
 
 // LoadChecks reads every check in handbook/security/.
 func LoadChecks(files fs.FS) ([]Check, error) {
-	return load(files, "handbook/security", ParseCheck)
+	tests, err := loadTests(files)
+	if err != nil {
+		return nil, err
+	}
+	return load(files, "handbook/security", func(id, text string) (Check, error) {
+		c, err := ParseCheck(id, text)
+		c.Tests = Current(c.Fix, tests[c.ID])
+		return c, err
+	})
 }
 
 // ParseCheck reads one security check.
@@ -72,7 +91,21 @@ func ParseCheck(id, text string) (Check, error) {
 	if secret {
 		least = 2
 	}
-	patterns, err := newPatterns(d.header["match"], least)
+	var patterns Patterns
+	var rules, when []yaml.Rule
+	if d.header["yaml"] != nil {
+		if rules, when, err = parseYAMLRules(d.header, secret); err != nil {
+			return Check{}, err
+		}
+	} else {
+		if d.header["when"] != nil {
+			return Check{}, errors.New("when only works together with yaml")
+		}
+		if patterns, err = newPatterns(d.header["match"], least); err != nil {
+			return Check{}, err
+		}
+	}
+	rulesForValues, reader, words, err := parseFollow(d.header, secret)
 	if err != nil {
 		return Check{}, err
 	}
@@ -97,36 +130,256 @@ func ParseCheck(id, text string) (Check, error) {
 		}
 		except = append(except, re)
 	}
-	var fix *AutoFix
+	var fixes []AutoFix
 	if lines, ok := d.header["fix"]; ok {
 		if secret {
 			return Check{}, errors.New("fix: a check for passwords and keys can't have one, because it would show them")
 		}
-		if fix, err = parseFix(lines); err != nil {
+		if fixes, err = parseFixes(lines); err != nil {
 			return Check{}, fmt.Errorf("fix: %w", err)
 		}
-		for _, ex := range fix.Fixed {
-			if !slices.Contains(d.header["unsafe"], ex.Unsafe) {
-				return Check{}, fmt.Errorf("fix: %q is not one of the unsafe examples; use the same text", ex.Unsafe)
+		for _, fix := range fixes {
+			for _, ex := range fix.Fixed {
+				if !slices.Contains(d.header["unsafe"], ex.Unsafe) {
+					return Check{}, fmt.Errorf("fix: %q is not one of the unsafe examples; use the same text", ex.Unsafe)
+				}
 			}
 		}
 	}
 	return Check{
-		ID:       "security/" + id,
-		Title:    d.header["title"][0],
-		Files:    d.header["files"],
-		Patterns: patterns,
-		Except:   except,
-		Unsafe:   d.header["unsafe"],
-		Safe:     d.header["safe"],
-		Links:    d.header["links"],
-		Risk:     d.sections["Risk"],
-		Fix:      d.sections["Fix"],
-		AutoFix:  fix,
+		ID:        "security/" + id,
+		Title:     d.header["title"][0],
+		Files:     d.header["files"],
+		Patterns:  patterns,
+		YAML:      rules,
+		When:      when,
+		Follow:    rulesForValues,
+		reader:    reader,
+		intoWords: words,
+		Except:    except,
+		Unsafe:    d.header["unsafe"],
+		Safe:      d.header["safe"],
+		Links:     d.header["links"],
+		Risk:      d.sections["Risk"],
+		Fix:       d.sections["Fix"],
+		AutoFix:   fixes,
 	}, nil
 }
 
-// parseFix reads the lines below "fix:":
+// reader follows the values in a file of one language.
+type reader func(code []byte, rules follow.Rules) (follow.Result, bool)
+
+// followed says in which files Oopsdex can follow a value: the end of their names, for each language.
+var followed = []struct {
+	ends []string
+	read reader
+}{
+	{[]string{".js", ".ts", ".mjs", ".cjs"}, follow.JavaScript},
+	{[]string{".py"}, follow.Python},
+}
+
+// readerFor returns what follows a value in these files. They must be in the same language, because the
+// names of the functions in from, clean and into are too.
+func readerFor(files []string) (reader, error) {
+	var all []string
+	for _, language := range followed {
+		if !slices.ContainsFunc(files, func(f string) bool { return !slices.Contains(language.ends, path.Ext(f)) }) {
+			return language.read, nil
+		}
+		all = append(all, strings.Join(language.ends, ", "))
+	}
+	return nil, fmt.Errorf("files: Oopsdex can only follow values in files that end with %s, not in %s",
+		strings.Join(all, ", or only with "), strings.Join(files, ", "))
+}
+
+// parseFollow reads the keys that say how to follow a value. Without them, it gives nil.
+func parseFollow(header map[string][]string, secret bool) (rules *follow.Rules, read reader, intoWords [][]byte, err error) {
+	keys := []string{"from", "clean", "into", "text"}
+	if !slices.ContainsFunc(keys, func(key string) bool { return header[key] != nil }) {
+		return nil, nil, nil, nil
+	}
+	if secret || header["match"] == nil {
+		return nil, nil, nil, errors.New("from, clean, into and text only work together with match, and not for passwords and keys")
+	}
+	if read, err = readerFor(header["files"]); err != nil {
+		return nil, nil, nil, err
+	}
+	var all []*regexp.Regexp
+	for _, key := range keys {
+		list := header[key]
+		if len(list) == 0 {
+			return nil, nil, nil, fmt.Errorf("%s is missing; from, clean, into and text belong together", key)
+		}
+		for _, expr := range list {
+			if re, err := regexp.Compile(expr); err != nil {
+				return nil, nil, nil, fmt.Errorf("%s '%s' is not a valid regular expression: %w", key, expr, err)
+			} else if re.MatchString("") {
+				return nil, nil, nil, fmt.Errorf("%s '%s' matches everything", key, expr)
+			}
+		}
+		all = append(all, regexp.MustCompile("(?:"+strings.Join(list, ")|(?:")+")"))
+	}
+	into, err := newPatterns(header["into"], 3)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("into: %w", err)
+	}
+	for _, p := range into {
+		intoWords = append(intoWords, p.literals...)
+	}
+	return &follow.Rules{From: all[0], Safe: all[1], Into: all[2], Text: all[3]}, read, intoWords, nil
+}
+
+// Flow is a value from a visitor that reaches a line, for example of a query.
+type Flow struct{ Line, From int }
+
+// called matches what comes after the start of a name if it is a call, like query<User>(a).
+var called = regexp.MustCompile(`^\w*\s*[(<?!/]`)
+
+// MayFollowIn reports whether FollowIn can find something in a file. It only looks for a call of
+// one of the functions, which is much faster than reading the file.
+func (c *Check) MayFollowIn(text []byte) bool {
+	for _, word := range c.intoWords {
+		for rest := text; ; {
+			i := bytes.Index(rest, word)
+			if i < 0 {
+				break
+			}
+			rest = rest[i+len(word):]
+			if called.Match(rest[:min(len(rest), 60)]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// FollowIn follows the values in a whole file. found are the places where one from a visitor
+// arrives, and that Finds alone doesn't see. fine are lines that Finds reports, although every
+// value in them is safe, or although found says more about them.
+func (c *Check) FollowIn(text []byte, line func(number int) []byte) (found []Flow, fine []int) {
+	if c.Follow == nil {
+		return nil, nil
+	}
+	r, ok := c.reader(text, *c.Follow)
+	if !ok {
+		return nil, nil
+	}
+	reported := func(number int) bool { return !r.Safe[number] && c.Finds(line(number)) }
+	excepted := func(number int) bool {
+		return slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(number)) })
+	}
+	for _, f := range r.Found {
+		// The value is on the line of the call, or on a later one, if the call goes over several lines.
+		// Then the first line isn't about this value, whatever the patterns say about it.
+		at := slices.DeleteFunc(slices.Clone(f.Through), func(number int) bool { return number < f.Line })
+		if len(at) == 0 {
+			at = []int{f.Line} // it was put into the text before the call
+		}
+		if slices.ContainsFunc(f.Through, reported) || slices.ContainsFunc(at, reported) || // the same problem
+			!slices.ContainsFunc(at, func(number int) bool { return !excepted(number) }) ||
+			slices.ContainsFunc(found, func(other Flow) bool { return other.Line == f.Line }) {
+			continue
+		}
+		found = append(found, Flow{f.Line, f.From})
+		if reported(f.Line) {
+			fine = append(fine, f.Line)
+		}
+	}
+	for number := range r.Safe {
+		if c.Finds(line(number)) {
+			fine = append(fine, number)
+		}
+	}
+	return found, fine
+}
+
+// parseYAMLRules reads the keys of a check for YAML files.
+func parseYAMLRules(header map[string][]string, secret bool) (rules, when []yaml.Rule, err error) {
+	switch {
+	case header["match"] != nil:
+		return nil, nil, errors.New("use match or yaml, and not both")
+	case header["fix"] != nil:
+		return nil, nil, errors.New("fix: a check with yaml can't have one yet")
+	case secret:
+		return nil, nil, errors.New("yaml: a check for passwords and keys needs match, because it also reads broken files")
+	}
+	for _, f := range header["files"] {
+		if ext := path.Ext(f); ext != ".yml" && ext != ".yaml" {
+			return nil, nil, fmt.Errorf("files: yaml only reads files that end with .yml or .yaml, not %q", f)
+		}
+	}
+	read := func(key string) (list []yaml.Rule) {
+		for _, text := range header[key] {
+			rule, wrong := yaml.ParseRule(text)
+			if wrong != nil && err == nil {
+				err = fmt.Errorf("%s: %w", key, wrong)
+			}
+			list = append(list, rule)
+		}
+		return list
+	}
+	rules, when = read("yaml"), read("when")
+	return rules, when, err
+}
+
+// FindsIn returns the lines of a YAML file that have the problem. The lines in Except are fine.
+func (c *Check) FindsIn(documents []*yaml.Node, line func(number int) []byte) []int {
+	has := func(r yaml.Rule) bool { return len(r.Find(documents)) > 0 }
+	if len(c.When) > 0 && !slices.ContainsFunc(c.When, has) {
+		return nil
+	}
+	var found []int
+	for _, r := range c.YAML {
+		found = append(found, r.Find(documents)...)
+	}
+	slices.Sort(found)
+	return slices.DeleteFunc(slices.Compact(found), func(number int) bool {
+		return slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(number)) })
+	})
+}
+
+// MayFindIn reports whether a YAML file can have the problem at all. It only looks for words,
+// which is much faster than reading the file.
+func (c *Check) MayFindIn(text []byte) bool {
+	return slices.ContainsFunc(c.YAML, func(r yaml.Rule) bool { return bytes.Contains(text, []byte(r.Word())) })
+}
+
+// parseFixes reads the lines below "fix:". They are one fix, or a list of them, in which each
+// one starts with "- title:".
+func parseFixes(lines []string) ([]AutoFix, error) {
+	isStart := func(line string) bool { return strings.HasPrefix(strings.TrimSpace(line), "- title:") }
+	if len(lines) == 0 || !isStart(lines[0]) {
+		if i := slices.IndexFunc(lines, isStart); i >= 0 {
+			return nil, errors.New(`with several fixes, the first one starts with "- title:" too`)
+		}
+		fix, err := parseFix(lines)
+		if err != nil {
+			return nil, err
+		}
+		return []AutoFix{*fix}, nil
+	}
+	var fixes []AutoFix
+	for len(lines) > 0 {
+		end := slices.IndexFunc(lines[1:], isStart) + 1
+		if end == 0 {
+			end = len(lines)
+		}
+		one := slices.Clone(lines[:end])
+		one[0] = strings.Replace(one[0], "- ", "  ", 1)
+		fix, err := parseFix(one)
+		if err != nil {
+			return nil, fmt.Errorf("number %d: %w", len(fixes)+1, err)
+		}
+		if slices.ContainsFunc(fixes, func(f AutoFix) bool { return f.Title == fix.Title }) {
+			return nil, fmt.Errorf("two fixes have the title %q; say what is different", fix.Title)
+		}
+		fixes = append(fixes, *fix)
+		lines = lines[end:]
+	}
+	return fixes, nil
+}
+
+// parseFix reads the lines of one fix:
 //
 //	title: Check the certificate again
 //	replace: 'pattern'
@@ -214,18 +467,21 @@ func parseFix(lines []string) (*AutoFix, error) {
 	return fix, nil
 }
 
-// FixLine returns the line with the problem fixed, if this check has a fix for it: the check
-// finds the line, the fix changes it, and then the check doesn't find it anymore. Everything
-// else in the line stays as it is.
-func (c *Check) FixLine(line string) (string, bool) {
-	if c.AutoFix == nil || !c.Finds([]byte(line)) {
-		return "", false
+// FixLine returns the line with the problem fixed, and the title of the fix that did it, if
+// this check has a fix for it: the check finds the line, the fix changes it, and then the check
+// doesn't find it anymore. The first such fix is used. Everything else in the line stays as it
+// is.
+func (c *Check) FixLine(line string) (fixed, title string, ok bool) {
+	if len(c.AutoFix) == 0 || !c.Finds([]byte(line)) {
+		return "", "", false
 	}
-	fixed := c.AutoFix.Replace.ReplaceAllString(line, c.AutoFix.With)
-	if fixed == line || c.Finds([]byte(fixed)) {
-		return "", false
+	for _, fix := range c.AutoFix {
+		fixed := fix.Replace.ReplaceAllString(line, fix.With)
+		if fixed != line && !c.Finds([]byte(fixed)) {
+			return fixed, fix.Title, true
+		}
 	}
-	return fixed, true
+	return "", "", false
 }
 
 // Reads reports whether the check is about this file. The name is relative to

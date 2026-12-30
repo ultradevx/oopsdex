@@ -1,0 +1,14 @@
+{
+  "bash-deploy": { "line": 71, "step": "step_script", "file": "migrate.sh", "fileLine": 11 },
+  "cargo-sys-crate": { "line": 71, "also": [37, 65, 72], "step": "step_script" },
+  "clean-docker-build": { "line": null },
+  "compose-startup": { "line": 71, "also": [75], "step": "db-1" },
+  "django-migrate": { "line": 71, "also": [134], "step": "step_script" },
+  "go-build": { "line": 63, "also": [81, 82], "step": "step_script" },
+  "go-test-panic": { "line": 71, "also": [69, 70], "step": "Run go test -count=1 -coverprofile=cover.out ./...", "file": "internal/cart/cart.go", "fileLine": 38 },
+  "make-linker": { "line": 115, "also": [114], "file": "/home/dev/shopd/src/order.c", "fileLine": 19 },
+  "npm-install-404": { "line": 71, "also": [70, 73] },
+  "pnpm-recursive-build": { "line": 71, "also": [73], "step": "Run pnpm run build", "file": "src/index.ts", "fileLine": 14 },
+  "rspec-suite": { "line": 71, "also": [67, 68, 70], "step": "step_script", "file": "lib/shop/coupon.rb", "fileLine": 11 },
+  "spring-boot-start": { "line": 71, "file": "Pricing.java", "fileLine": 15 }
+}

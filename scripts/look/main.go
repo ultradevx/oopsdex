@@ -1,5 +1,5 @@
 // Look takes a first look at a pull request, and prints a comment for it. first-look.yml runs it
-// for people who aren't in the team, and Oopsie writes the comment.
+// for everybody except the owner, and Oopsie writes the comment.
 //
 //	go run ./scripts/look <pull.json> [<number of a task>...]
 //
@@ -23,6 +23,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/scripts/oopsie"
 )
 
 // Pull is the part of GitHub's answer that we need.
@@ -87,14 +89,14 @@ func look(file string, tasks []string) (string, error) {
 	if h := aboutFormat(changes); h != "" {
 		hints = append(hints, h)
 	}
-	tested := slices.ContainsFunc(changes, change.isText)
+	tested := slices.ContainsFunc(changes, change.isText) && !slices.ContainsFunc(changes, change.isRules)
 	if tested {
 		mistakes, err := test(changes)
 		if err != nil {
 			return "", err
 		}
 		if len(mistakes) > 0 {
-			hints = append(hints, "Our tests found this in your files:\n"+fence(strings.Join(mistakes, "\n")))
+			hints = append(hints, "Our tests found this in your files:\n"+oopsie.Fence(strings.Join(mistakes, "\n")))
 		}
 	}
 	return write(pull, hints, tested), nil
@@ -103,6 +105,7 @@ func look(file string, tasks []string) (string, error) {
 // change is a file that the pull request adds, changes or deletes.
 type change struct {
 	name    string
+	added   bool
 	deleted bool
 	data    []byte
 }
@@ -111,6 +114,12 @@ type change struct {
 func (c change) isText() bool {
 	return strings.HasPrefix(c.name, "handbook/") && strings.HasSuffix(c.name, ".md") ||
 		strings.HasPrefix(c.name, "examples/security/")
+}
+
+// isRules says whether this changes our own code, which can allow something new, like another key in
+// the handbook. Then the code from main can't judge the files, and only the normal tests can.
+func (c change) isRules() bool {
+	return !c.added && strings.HasPrefix(c.name, "internal/") && strings.HasSuffix(c.name, ".go") && !strings.HasSuffix(c.name, "_test.go")
 }
 
 // merge returns our newest code together with the pull request, as a tree of Git. The branch can be
@@ -140,7 +149,7 @@ func changedFiles(tree string) ([]change, error) {
 		if len(about) != 5 || !filepath.IsLocal(name) {
 			return nil, fmt.Errorf("can't read the change %q", parts[i])
 		}
-		c := change{name: name, deleted: about[4] == "D"}
+		c := change{name: name, added: about[4] == "A", deleted: about[4] == "D"}
 		if !c.deleted {
 			if !strings.HasPrefix(about[1], "100") {
 				continue
@@ -212,7 +221,7 @@ func aboutFormat(changes []change) string {
 	if len(names) == 0 {
 		return ""
 	}
-	return "The Go code isn't formatted yet. This does it:\n" + fence("gofmt -w "+strings.Join(names, " "))
+	return "The Go code isn't formatted yet. This does it:\n" + oopsie.Fence("gofmt -w "+strings.Join(names, " "))
 }
 
 // test runs our own tests with the text files of the pull request, in a copy of our newest code.
@@ -262,8 +271,8 @@ var (
 	testLine = regexp.MustCompile(`^\s+[a-z_]+_test\.go:[0-9]+: (.*)`)
 )
 
-// most is how many mistakes one comment shows, and long is the longest line of one.
-const most, long = 12, 300
+// most is how many mistakes one comment shows.
+const most = 12
 
 // messages takes what is wrong out of the output of the tests, without the names of our tests.
 func messages(out string) []string {
@@ -286,42 +295,26 @@ func messages(out string) []string {
 		if text = strings.TrimSpace(text); text == "" || slices.Contains(list, text) {
 			continue
 		}
-		if r := []rune(text); len(r) > long {
-			text = string(r[:long]) + "…"
-		}
-		if list = append(list, text); len(list) == most {
+		if list = append(list, oopsie.Shorten(text)); len(list) == most {
 			return append(list, "…")
 		}
 	}
 	return list
 }
 
-var ticks = regexp.MustCompile("`+")
-
-// fence shows text from a stranger as it is: in there, no @name gets a message and no link works.
-func fence(text string) string {
-	mark := "```"
-	for _, run := range ticks.FindAllString(text, -1) {
-		if len(run) >= len(mark) {
-			mark = run + "`"
-		}
-	}
-	return mark + "text\n" + text + "\n" + mark
-}
-
-// sign is how first-look.yml finds the comment again.
+// sign is how comment.sh finds the comment again.
 const sign = "<!-- oopsie: first look -->"
 
 func write(pull Pull, hints []string, tested bool) string {
 	var b strings.Builder
-	b.WriteString(sign + "\n")
+	b.WriteString(sign + "\n" + oopsie.Name + "\n")
 	switch pull.Known {
 	case "NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR":
 		fmt.Fprintf(&b, "Welcome, @%s, and thank you for your first pull request here! 💛", pull.User.Login)
 	default:
 		fmt.Fprintf(&b, "Thank you, @%s! 💛", pull.User.Login)
 	}
-	b.WriteString(" I'm Oopsie, the bot of Oopsdex, and I took a first look.\n\n")
+	b.WriteString(" I'm the bot of Oopsdex, and I took a first look.\n\n")
 	switch {
 	case len(hints) == 1:
 		b.WriteString("One small thing:\n\n")
@@ -338,6 +331,6 @@ func write(pull Pull, hints []string, tested bool) string {
 	if len(hints) > 0 {
 		b.WriteString("\nI look again when you change something, and update this comment. ")
 	}
-	b.WriteString("Next, one of us reads it. Questions are welcome here or on [Discord](https://discord.gg/KgAMnmDbje).\n")
+	b.WriteString("Next, one of us reads it. Questions are welcome here or on " + oopsie.Discord + ".\n")
 	return b.String()
 }

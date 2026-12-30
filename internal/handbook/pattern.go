@@ -25,18 +25,24 @@ type Patterns []Pattern
 
 // Find returns where the first match starts in the line, or -1.
 func (ps Patterns) Find(line []byte) int {
+	start, _ := ps.Place(line)
+	return start
+}
+
+// Place returns where the first match starts and ends in the line, or -1.
+func (ps Patterns) Place(line []byte) (start, end int) {
 	for _, p := range ps {
 		for _, lit := range p.literals {
 			if !bytes.Contains(line, lit) {
 				continue
 			}
 			if loc := p.re.FindIndex(line); loc != nil {
-				return loc[0]
+				return loc[0], loc[1]
 			}
 			break
 		}
 	}
-	return -1
+	return -1, -1
 }
 
 // newPatterns compiles the "match" values of a file. Each must contain at least
@@ -51,18 +57,7 @@ func newPatterns(exprs []string, minLiteral int) (Patterns, error) {
 		if err != nil {
 			return nil, fmt.Errorf("match '%s' is not a valid regular expression: %w", expr, err)
 		}
-		tree, err := syntax.Parse(expr, syntax.Perl)
-		if err != nil {
-			return nil, err
-		}
-		p := Pattern{re: re}
-		for _, lit := range requiredLiterals(tree.Simplify()) {
-			p.literals = append(p.literals, []byte(lit))
-			if len(lit) < minLiteral {
-				p.literals = nil
-				break
-			}
-		}
+		p := Pattern{re: re, literals: Literals(expr, minLiteral)}
 		if p.literals == nil {
 			return nil, fmt.Errorf("match '%s' is too general: include at least %d characters in a row of the "+
 				"exact text (if it contains |, in each alternative)", expr, minLiteral)
@@ -71,6 +66,27 @@ func newPatterns(exprs []string, minLiteral int) (Patterns, error) {
 	}
 	return ps, nil
 }
+
+// Literals returns pieces of plain text. Every match of the regular expression has at least one
+// of them, so a line without them needs no slower search. It returns nil if there are none, or
+// if one is shorter than minLiteral.
+func Literals(expr string, minLiteral int) [][]byte {
+	tree, err := syntax.Parse(expr, syntax.Perl)
+	if err != nil {
+		return nil
+	}
+	var list [][]byte
+	for _, lit := range requiredLiterals(tree.Simplify()) {
+		if len(lit) < minLiteral {
+			return nil
+		}
+		list = append(list, []byte(lit))
+	}
+	return list
+}
+
+// maxLetters is how many letters in [ ] are tried one by one.
+const maxLetters = 8
 
 // requiredLiterals returns pieces of plain text, one of which must appear in
 // every match of the expression, or nil if it can't tell.
@@ -81,6 +97,18 @@ func requiredLiterals(re *syntax.Regexp) []string {
 			return nil // (?i): the text can appear in any case
 		}
 		return []string{string(re.Rune)}
+	case syntax.OpCharClass:
+		// "[✓✔]", also written as (?:✓|✔)
+		var all []string
+		for i := 0; i < len(re.Rune); i += 2 {
+			for r := re.Rune[i]; r <= re.Rune[i+1]; r++ {
+				if len(all) == maxLetters {
+					return nil
+				}
+				all = append(all, string(r))
+			}
+		}
+		return all
 	case syntax.OpCapture, syntax.OpPlus:
 		return requiredLiterals(re.Sub[0])
 	case syntax.OpAlternate:

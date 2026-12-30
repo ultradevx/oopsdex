@@ -3,10 +3,12 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -14,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 	"unicode"
 
@@ -39,9 +42,15 @@ Usage:
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   oopsdex explain --clipboard      explain the error you copied
+  oopsdex explain                  explain the last command that failed, with the hook below.
+                                   Without it, paste the error
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
+  oopsdex cause <file>             name the first real error in a long log: the one that made the
+                                   rest fail. For the log of a CI job, a build or a server
+  <command> 2>&1 | oopsdex cause   the same for what a command prints. --clipboard reads the
+                                   text you copied
   oopsdex run [--json] [--log <file>] -- <command>
                                    run a command as usual, and explain its errors if it fails,
                                    like: oopsdex run -- npm run build
@@ -63,6 +72,9 @@ Usage:
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
                                    Give it once for each pattern. dashboard has it too
+  oopsdex check --plugin <file.wasm>
+                                   also run a check that somebody wrote as a program. It runs
+                                   in a sandbox. Give it once for each plugin
   oopsdex check --since <branch>   only problems on lines that are new or changed since your
                                    branch left that one, like --since main
   oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
@@ -86,9 +98,15 @@ Usage:
                                    on the website, and prints the address if no browser opens
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
                                    handbook and the security check. The README says how
+  oopsdex lsp                      let editors like Neovim, Helix or Emacs show the security
+                                   checks while you write. docs/editors.md says how
   oopsdex update                   is there a newer version? (needs internet)
+  oopsdex update --install         download it, check it with checksums.txt, and replace this
+                                   program
   oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
                                    fish or powershell. The README says how
+  oopsdex hook <shell>             remember what the last failed command printed, for oopsdex
+                                   explain, in bash, zsh or fish. The README says how
 
 Packages with known security problems (needs internet):
   oopsdex packages [folder]        ask OSV.dev about the packages your project installs,
@@ -106,13 +124,14 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain, check, watch, packages,
-                                   doctor, list or show as JSON. run prints it to standard error,
+  --json                           print the result of explain, cause, check, watch,
+                                   packages, doctor, list or show as JSON. run prints it to standard error,
                                    after the output of the command, and only if that fails
   --version, --help
 
 Exit codes:
   explain   0 = explained, 1 = no known error found
+  cause     0 = found it, 1 = nothing in the log failed
   run       the exit code of the command
   redact    0 = done
   doctor    0 = no problem (warnings are fine), 1 = a problem
@@ -123,12 +142,13 @@ Exit codes:
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
+            with --install: 0 = you have the newest version now
   all       2 = something went wrong
 `
 
 const (
 	exitOK      = 0
-	exitNothing = 1 // explain found no known error
+	exitNothing = 1 // explain found no known error, or cause no error at all
 	exitProblem = 1 // check, watch or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
@@ -147,7 +167,7 @@ type App struct {
 	News       string                                   // the address of the news about versions
 	Wait       func() bool                              // called by explain --follow and run --watch until it returns false. nil = half a second, until Ctrl+C
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
-	Copied     func() (string, error)                   // the text in the clipboard, for explain --clipboard. nil = the clipboard of this system
+	Copied     func() (string, error)                   // the text in the clipboard, for --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
@@ -178,7 +198,7 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
 		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
@@ -221,6 +241,13 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
+	case "hook":
+		code, err := runHook(args, stdout)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
 	case "completion":
 		code, err := runCompletion(args, stdout)
 		if err != nil {
@@ -228,7 +255,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "__complete":
+	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "lsp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -249,6 +276,8 @@ func (a App) Run(args []string) int {
 			} else {
 				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), a.Copied, stdin, stdout, stderr)
 			}
+		case "cause":
+			code, err = runCause(args, a.Handbook, entries, checks, a.Copied, stdin, stdout, stderr)
 		case "run":
 			code, err = runRun(args, entries, a.Wait, stdin, stdout, stderr)
 		case "redact":
@@ -257,7 +286,7 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout, stderr)
 		case "watch":
 			if container, ok, wrong := takeContainer(args); wrong != nil {
 				err = wrong
@@ -273,7 +302,9 @@ func (a App) Run(args []string) int {
 		case "show":
 			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
 		case "mcp":
-			code, err = runMCP(args, a.Program.Version, entries, checks, services, a.Advisories, stdin, stdout, stderr)
+			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, a.Advisories, stdin, stdout, stderr)
+		case "lsp":
+			code, err = runLSP(args, a.Program.Version, checks, stdin, stdout, stderr)
 		case "__complete":
 			var ids []string
 			for _, e := range entries {
@@ -330,8 +361,59 @@ func (a App) Run(args []string) int {
 		return fail(outage.Serve(title, list, stdout))
 	}
 
-	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
+	fmt.Fprintf(stderr, "Unknown command %q.", cmd)
+	if near := nearCommand(cmd); near != "" {
+		fmt.Fprintf(stderr, " Did you mean %q?", near)
+	}
+	fmt.Fprintf(stderr, "\n\n%s", shortHelp)
 	return exitFailure
+}
+
+// nearCommand returns the one command that differs from cmd by at most two letters, or ""
+// if there is none or more than one. Short words are skipped, because two letters change them too much.
+func nearCommand(cmd string) string {
+	var matches []string
+	best := 3
+	for _, name := range slices.Sorted(maps.Keys(commands)) {
+		d := editDistance(cmd, name)
+		switch {
+		case d > 2:
+		case d < best:
+			matches, best = []string{name}, d
+		case d == best:
+			matches = append(matches, name)
+		}
+	}
+	if len(matches) != 1 || min(len([]rune(cmd)), len(matches[0])) < 4 {
+		return ""
+	}
+	return matches[0]
+}
+
+// editDistance counts the letters that are wrong, missing, extra or swapped with a neighbour.
+func editDistance(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	d := make([][]int, len(ra)+1)
+	for i := range d {
+		d[i] = make([]int, len(rb)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
+		}
+	}
+	return d[len(ra)][len(rb)]
 }
 
 func printDetected(w io.Writer, folder string, found []outage.Detection) {
@@ -374,6 +456,14 @@ func runExplain(args []string, entries []handbook.Entry, ageHint string, copied 
 		}
 		sources = append(sources, source{report: report})
 	case len(inputs) == 0:
+		s, ok, err := lastFailed(entries, stdin, stderr)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			sources = append(sources, s)
+			break
+		}
 		inputs = []string{"-"}
 	}
 	for _, in := range inputs {
@@ -448,10 +538,11 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	return code, err
 }
 
-// untilStopped returns a function that waits for a moment, and returns false after Ctrl+C.
+// untilStopped returns a function that waits for a moment, and returns false after Ctrl+C, or
+// when another program ends Oopsdex. Then the programs that it started can end too, like "docker logs".
 func untilStopped() (wait func() bool, done func()) {
 	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, os.Interrupt)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	return func() bool {
 		select {
 		case <-stop:
@@ -624,8 +715,12 @@ func takeSince(args []string) (rest []string, since string, found bool, err erro
 	return rest, since, found, nil
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout, stderr io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
+	if err != nil {
+		return 0, err
+	}
+	args, pluginFiles, err := takePlugins(args)
 	if err != nil {
 		return 0, err
 	}
@@ -655,8 +750,13 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New("--staged checks what is in the next commit, but --fix changes the files on your disk. Use one of the two")
 	case staged && online:
 		return 0, errors.New("--online looks at the versions of the whole project, and --staged only at the next commit. Use one of the two")
-	case staged:
-		return runCheckStaged(folder, exclude, checks, asJSON, stdout)
+	}
+	plugins, err := openPlugins(pluginFiles)
+	if err != nil {
+		return 0, err
+	}
+	if staged {
+		return runCheckStaged(folder, exclude, checks, plugins, asJSON, stdout, stderr)
 	}
 
 	// Git is asked first, so that a wrong name stops before anything else.
@@ -673,6 +773,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	}
 	report, err := check.ProjectCached(folder, exclude, checks, cacheDir)
 	if err != nil {
+		return 0, err
+	}
+	if err := plugins.addTo(&report, folder, exclude, false, checks); err != nil {
 		return 0, err
 	}
 	if onlyChanged {
@@ -692,7 +795,7 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		}
 		used = versions.WithInstalled(used, frameworks)
 	}
-	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 {
+	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 && len(report.Broken) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
 		var hint string
 		if len(exclude) > 0 {
@@ -706,13 +809,17 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 			return 0, err
 		}
 		if dryRun {
+			code := exitOK
 			if len(report.Findings) > 0 {
-				return exitProblem, nil
+				code = exitProblem
 			}
-			return exitOK, nil
+			return brokenPlugins(report, code, stderr)
 		}
 		if fixed {
 			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
+				return 0, err
+			}
+			if err := plugins.addTo(&report, folder, exclude, false, checks); err != nil {
 				return 0, err
 			}
 			if onlyChanged {
@@ -725,7 +832,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		code = exitProblem
 	}
 	if asSARIF {
-		return code, printCheckSARIF(stdout, report, checks, version, folder)
+		if err := printCheckSARIF(stdout, report, plugins.checks(checks), version, folder); err != nil {
+			return 0, err
+		}
+		return brokenPlugins(report, code, stderr)
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached
@@ -743,14 +853,16 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	}
 	switch {
 	case asJSON:
-		return code, printCheckJSON(stdout, report, versionsJSON(compared))
+		if err := printCheckJSON(stdout, report, versionsJSON(compared)); err != nil {
+			return 0, err
+		}
 	case online:
 		printVersions(stdout, compared)
 	case len(frameworks) > 0:
 		fmt.Fprintln(stdout, "\nIs a version you use too old, like PHP or PostgreSQL? This also compares them with our")
 		fmt.Fprintln(stdout, "security news from the internet: oopsdex check --online")
 	}
-	return code, nil
+	return brokenPlugins(report, code, stderr)
 }
 
 // runPackages looks for known security problems in the packages that a project installs.
@@ -1112,7 +1224,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
 					ID: e.ID, Kind: "error", Title: e.Title,
-					Cause: e.Cause, Fix: e.Fix, Links: e.Links,
+					Cause: e.Cause, Fix: e.Fix, Tests: e.Tests, Links: e.Links,
 				})
 			}
 			printEntry(stdout, e)
@@ -1125,7 +1237,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
 					ID: c.ID, Kind: "security", Title: c.Title,
-					Risk: c.Risk, Fix: c.Fix, Links: c.Links,
+					Risk: c.Risk, Fix: c.Fix, Tests: c.Tests, Links: c.Links,
 				})
 			}
 			printCheckEntry(stdout, c)
@@ -1166,10 +1278,12 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	return 0, fmt.Errorf("%q can mean several entries. Give the whole ID:\n  %s", want, strings.Join(ids, "\n  "))
 }
 
-// runUpdate shows whether there is a newer version, and the command that installs it.
+// runUpdate shows whether there is a newer version, and the command that installs it. With
+// --install, it installs it.
 func runUpdate(args []string, p update.Program, releases string, stdout io.Writer) (int, error) {
-	if len(args) > 0 {
-		return 0, fmt.Errorf("update needs nothing after it, but got %q", args[0])
+	install := false
+	if args = takeFlags(args, map[string]*bool{"--install": &install}); len(args) > 0 {
+		return 0, fmt.Errorf("update only knows --install, but got %q", args[0])
 	}
 	newest, err := update.Newest(releases)
 	if err != nil {
@@ -1188,7 +1302,30 @@ func runUpdate(args []string, p update.Program, releases string, stdout io.Write
 	default:
 		fmt.Fprintf(stdout, "You have %s. The newest version is %s.\n", p.Version, newest)
 	}
+	switch {
+	case install && p.Managed():
+		fmt.Fprintln(stdout, "\n--install only updates a program that you downloaded from GitHub. This one was installed another way.")
+	case install:
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer stop()
+		err := p.Install(ctx, releases, newest, func(text string) { fmt.Fprintln(stdout, text) })
+		if err == nil {
+			fmt.Fprintf(stdout, "Updated %s from %s to %s.\n", printable(p.Path), p.Version, newest)
+			return exitOK, nil
+		}
+		if !errors.Is(err, update.ErrRights) {
+			return 0, err
+		}
+		fmt.Fprintf(stdout, "\nYour user may not change %s, so nothing was changed.\n", printable(filepath.Dir(p.Path)))
+		if p.System == "windows" {
+			fmt.Fprintln(stdout, "Open a terminal as administrator, and run it there: oopsdex update --install")
+			return exitProblem, nil
+		}
+	}
 	fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
+	if !install && !p.Managed() && p.System != "windows" { // there, it is the command
+		fmt.Fprintln(stdout, "\nOr let Oopsdex do it: oopsdex update --install")
+	}
 	fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
 	return exitProblem, nil
 }

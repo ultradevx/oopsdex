@@ -44,6 +44,9 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 			}
 			fmt.Fprintf(w, "   %s:%d\n", printable(p.File), p.Line)
 			dashboard.Quote(w, "     ", p.Text)
+			if p.From > 0 {
+				fmt.Fprintf(w, "     A visitor can choose the value. It comes from line %d.\n", p.From)
+			}
 			if p.Fix != nil {
 				fmt.Fprintf(w, "     Fix it: %s\n", logs.Excerpt([]byte(strings.TrimSpace(p.Fix.New))))
 			}
@@ -52,12 +55,22 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 			fmt.Fprintf(w, "   … and %s (--json shows all)\n", plural(len(f.Places)-maxPlaces, "more place"))
 		}
 		fmt.Fprintln(w)
-		printSections(w, "Risk", f.Check.Risk, f.Check.Fix, f.Check.Links)
+		printSections(w, "Risk", f.Check.Risk, handbook.WithLabels(f.Check.Fix, f.Check.Tests), f.Check.Links)
 		fmt.Fprintln(w)
 	}
 
 	if len(r.Unread) > 0 {
 		fmt.Fprintf(w, "Couldn't read %s, for example %s.\n\n", plural(len(r.Unread), "file or folder"), printable(r.Unread[0]))
+	}
+	if len(r.Unclear) > 0 {
+		fmt.Fprintf(w, "Couldn't check the settings in %s:\n", plural(len(r.Unclear), "YAML file"))
+		for _, u := range r.Unclear[:min(len(r.Unclear), maxPlaces)] {
+			fmt.Fprintf(w, "   %s: %s\n", printable(u.File), printable(u.Reason))
+		}
+		if len(r.Unclear) > maxPlaces {
+			fmt.Fprintf(w, "   … and %s\n", plural(len(r.Unclear)-maxPlaces, "more file"))
+		}
+		fmt.Fprintln(w)
 	}
 	if len(r.Findings) == 0 {
 		fmt.Fprintln(w, "No known problems found. That doesn't prove the project is secure: Oopsdex only")
@@ -70,7 +83,7 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 	for _, f := range r.Findings {
 		fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
 	}
-	fmt.Fprintln(w, "\nOopsdex reads single lines, so some of them can be fine. Look at each one.")
+	fmt.Fprintln(w, "\nOopsdex reads most code line by line, so some of them can be fine. Look at each one.")
 	fmt.Fprintln(w, "To hide one that is fine, add this comment to its line: oopsdex:ignore and the reason")
 	if fixes > 0 && r.Staged == 0 {
 		fmt.Fprintf(w, "\nOopsdex can fix %s by itself: oopsdex check --fix\n", plural(fixes, "place"))
@@ -80,8 +93,13 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 
 func printCheckEntry(w io.Writer, c *handbook.Check) {
 	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
-	fmt.Fprintf(w, "   Unsafe: %s\n   Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
-	printSections(w, "Risk", c.Risk, c.Fix, c.Links)
+	if strings.Contains(c.Unsafe[0]+c.Safe[0], "\n") { // a part of a file
+		indent := func(text string) string { return "      " + strings.ReplaceAll(text, "\n", "\n      ") }
+		fmt.Fprintf(w, "   Unsafe:\n%s\n   Safe:\n%s\n\n", indent(c.Unsafe[0]), indent(c.Safe[0]))
+	} else {
+		fmt.Fprintf(w, "   Unsafe: %s\n   Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
+	}
+	printSections(w, "Risk", c.Risk, handbook.WithLabels(c.Fix, c.Tests), c.Links)
 }
 
 // printable removes control characters from a file name, which could otherwise
@@ -108,13 +126,19 @@ func printableError(err error) string {
 // jsonProblem is the --json format of check. Other tools depend on it: add
 // fields freely, but don't rename or remove any.
 type jsonProblem struct {
-	File  string   `json:"file"`
-	Line  int      `json:"line"`
-	Text  string   `json:"text"`
-	ID    string   `json:"id"`
-	Title string   `json:"title"`
-	Risk  string   `json:"risk"`
-	Fix   string   `json:"fix"`
+	File  string `json:"file"`
+	Line  int    `json:"line"`
+	Text  string `json:"text"`
+	From  int    `json:"from,omitempty"` // the line where the value comes from a visitor
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Risk  string `json:"risk"`
+	Fix   string `json:"fix"`
+
+	// The steps of the fix that ran on a real app. Without any, it is []. The check of a plugin
+	// and the versions of --online don't have this field.
+	Tests []handbook.Test `json:"tests,omitzero"`
+
 	Links []string `json:"links,omitempty"`
 	Page  string   `json:"page,omitempty"` // only in the MCP tools
 	// Autofix is a change that always fixes the problem. A program that applies it must
@@ -142,11 +166,11 @@ func problemsJSON(r check.Report) []jsonProblem {
 	for _, f := range r.Findings {
 		for _, p := range f.Places {
 			problem := jsonProblem{
-				File: p.File, Line: p.Line, Text: p.Text, ID: f.Check.ID,
-				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Links: f.Check.Links,
+				File: p.File, Line: p.Line, Text: p.Text, From: p.From, ID: f.Check.ID,
+				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Tests: f.Check.Tests, Links: f.Check.Links,
 			}
 			if p.Fix != nil {
-				problem.Autofix = &jsonAutofix{Title: f.Check.AutoFix.Title, Line: p.Line, Old: p.Fix.Old, New: p.Fix.New}
+				problem.Autofix = &jsonAutofix{Title: p.Fix.Title, Line: p.Line, Old: p.Fix.Old, New: p.Fix.New}
 			}
 			list = append(list, problem)
 		}

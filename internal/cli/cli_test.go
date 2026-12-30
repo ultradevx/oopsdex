@@ -294,6 +294,7 @@ func TestMistakes(t *testing.T) {
 		want string
 	}{
 		{[]string{"explian"}, "Unknown command"},
+		{[]string{"explian"}, `Did you mean "explain"?`},
 		{[]string{"explain", "nope.log"}, "no file called"},
 		{[]string{"explain", "a b", "c d"}, "no file called"},
 		{[]string{"explain", "testdata"}, "is a folder"},

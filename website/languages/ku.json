@@ -1,0 +1,579 @@
+{
+  "name": "Kurdî (Kurmancî)",
+  "texts": {
+    "Oopsdex: paste your error, get the fix":
+      "Oopsdex: çewtiya xwe pêve bike, çareseriyê bibîne",
+    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
+      "Çewtiyekê ji sepana xwe pêve bike û bibîne ku wateya wê çi ye û çawa tê çareserkirin. Belaş û çavkaniya vekirî ye.",
+    "Skip to the content":
+      "Here naverokê",
+    "Oopsdex":
+      "Oopsdex",
+    "Main":
+      "Menuya sereke",
+    "Check":
+      "Kontrol",
+    "Errors":
+      "Çewtî",
+    "Security":
+      "Ewlehî",
+    "Install":
+      "Sazkirin",
+    "Contribute":
+      "Beşdarî",
+    "News":
+      "Nûçe",
+    "Discord":
+      "Discord",
+    "GitHub":
+      "GitHub",
+    "Search errors and security, or paste an error":
+      "Li çewtî û ewlehiyê bigere, an çewtiyekê pêve bike",
+    "Search":
+      "Bigere",
+    "Language":
+      "Ziman",
+    "Menu":
+      "Menu",
+    "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
+      "Belaş e û <1>çavkaniya wê li GitHubê vekirî ye</1>, ji aliyê pêşdebirên wek te ve hatiye nivîsandin. <2>Di çêkirina wê de alîkar be</2>, an <3>li Discordê bi me re biaxive</3>.",
+    "No cookies, no ads, no tracking. <1>Privacy</1>":
+      "Ne cookie, ne reklam, ne şopandin. <1>Nepenî</1>",
+    "1 comment":
+      "1 şîrove",
+    "{1} comments":
+      "{1} şîrove",
+    "Opened on":
+      "Hat vekirin",
+    "by {1}":
+      "ji aliyê {1}",
+    "New":
+      "Nû",
+    "Paste your error":
+      "Çewtiya xwe pêve bike",
+    "Your error or log":
+      "Çewtî an loga te",
+    "SQLSTATE[HY000] [2002] Connection refused":
+      "SQLSTATE[HY000] [2002] Connection refused",
+    "Stays in your browser. Nothing is sent.":
+      "Di geroka te de dimîne. Tiştek nayê şandin.",
+    "Open a file":
+      "Pelekê veke",
+    "Find the fix":
+      "Çareseriyê bibîne",
+    "A log file":
+      "Peleke logê",
+    "The box needs JavaScript. You can also choose your error from <1>the list</1>.":
+      "Ji bo vê qutiyê JavaScript pêwîst e. Tu dikarî çewtiya xwe ji <1>lîsteyê</1> jî hilbijêrî.",
+    "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
+      "An li yekê binêre: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
+    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
+      "<1>Hemû projeya xwe ji bo pirsgirêkên ewlehiyê kontrol bike</1> an <2>logekê bêyî razên wê parve bike</2>",
+    "Use it in your terminal":
+      "Di termînala xwe de bi kar bîne",
+    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
+      "Oopsdex bernameyeke biçûk a belaş e jî. Çewtî û pirsgirêkên ewlehiyê yên projeya te di yek ekranê de nîşan dide, bêyî înternetê jî.",
+    "After the download, <1>install it with one command</1>.":
+      "Piştî daxistinê, <1>bi yek fermanê saz bike</1>.",
+    "Then run this in the folder of your project:":
+      "Paşê vê di peldanka projeya xwe de bixebitîne:",
+    "Paste an error, or choose from the menu.":
+      "Çewtiyekê pêve bike, an ji menuyê hilbijêre.",
+    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
+      "Ew di amûra te ya AI de jî dixebite, wek Claude, Codex, Cursor an VS Code: <1>bi yek gavê lê zêde bike</1>.",
+    "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
+      "Oopsdex di termînalekê de vedibe, bi navê xwe û menuyekê. Çewtiyeke databasê ya Laravelê tê pêvekirin, û Oopsdex sedem û çareseriyê nîşan dide.",
+    "Know why a command failed":
+      "Bizane çima fermanek bi ser neket",
+    "Put Oopsdex before a command. It runs as usual, and if it fails, you see the cause and the fix right below the output. If it works, Oopsdex says nothing.":
+      "Oopsdexê li ber fermanekê deyne. Ferman wek her car dixebite, û heke bi ser nekeve, tu rasterast li binê encamê sedem û çareseriyê dibînî. Heke bixebite, Oopsdex tiştekî nabêje.",
+    "npm run build fails because the package esbuild isn't installed. Below the output, Oopsdex explains the error, with the cause and the fix.":
+      "npm run build bi ser nakeve, ji ber ku pakêta esbuild ne sazkirî ye. Li binê encamê, Oopsdex çewtiyê rave dike, bi sedem û çareseriyê re.",
+    "See each error while your app runs":
+      "Dema sepana te dixebite her çewtiyê bibîne",
+    "Keep Oopsdex open next to your app. When a new error lands in the log, you see its cause and its fix right away. If the same error comes back, it only says so in one line.":
+      "Oopsdexê li kêleka sepana xwe vekirî bihêle. Dema çewtiyeke nû dikeve logê, tu tavilê sedem û çareseriya wê dibînî. Heke heman çewtî vegere, ew tenê di yek rêzê de dibêje.",
+    "A Laravel log gets new lines. Oopsdex explains each new error in the terminal below it, and says only in one line when the same error comes back.":
+      "Logeke Laravelê rêzên nû distîne. Oopsdex her çewtiya nû di termînala jêrîn de rave dike, û dema heman çewtî vedigere tenê di yek rêzê de dibêje.",
+    "Look through all {1} errors":
+      "Li hemû {1} çewtiyan binêre",
+    "All errors":
+      "Hemû çewtî",
+    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "Herwiha <1>{1} kontrolên ewlehiyê</1> hene ku koda bi rîsk nîşan didin û çawa bi ewlehî tê nivîsandin.",
+    "Help build Oopsdex":
+      "Di çêkirina Oopsdexê de alîkar be",
+    "{1}, from one Markdown file to a plugin for your editor. These are easy:":
+      "{1}, ji yek pela Markdown heta pêveka edîtora te. Ev hêsan in:",
+    "See all open tasks":
+      "Hemû karên vekirî bibîne",
+    "Made by developers like you":
+      "Ji aliyê pêşdebirên wek te ve hatiye çêkirin",
+    "You?":
+      "Tu?",
+    "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
+      "Te îro çewtiyek çareser kir? Lê zêde bike, û tu çend deqe piştî qebûlkirinê li vir î.",
+    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
+      "Oopsdex alîkariya te kir? Stêrkek li <1>GitHubê</1> alîkariya pêşdebirên din dike ku wê bibînin.",
+    "Copy":
+      "Kopî bike",
+    "Copied":
+      "Hat kopîkirin",
+    "Not allowed":
+      "Destûr tune",
+    "Download for":
+      "Daxîne ji bo",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "Çewtî nehatin barkirin. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "Found it:":
+      "Hat dîtin:",
+    "Found {1} errors. Start with the first one:":
+      "{1} çewtî hatin dîtin. Bi ya yekem dest pê bike:",
+    "This looks similar:":
+      "Ev dişibe wê:",
+    "These look similar:":
+      "Ev dişibin wê:",
+    "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "Oopsdex hîn vê çewtiyê nas nake. Te hemû peyam pêve kir? Heke tu wê çareser bikî, ji kerema xwe <1>ji me re bibêje çawa</1>, da ku kesê din wê li vir bibîne.",
+    "{1} found":
+      "Hatin dîtin: {1}",
+    "Nothing found. Try one word less, or <1>paste the whole error</1>.":
+      "Tiştek nehat dîtin. Bi peyvek kêmtir biceribîne, an <1>hemû çewtiyê pêve bike</1>.",
+    "You can also <1>tell us about it</1>.":
+      "Tu dikarî <1>ji me re jî bibêjî</1>.",
+    "No exact match, but this looks similar:":
+      "Ne tam heman e, lê ev dişibe wê:",
+    "No exact match, but these look similar:":
+      "Ne tam heman e, lê ev dişibin wê:",
+    "{1} couldn't be read. You can also paste the error into the box.":
+      "{1} nehat xwendin. Tu dikarî çewtiyê di qutiyê de jî pêve bikî.",
+    "{1} is empty, or it is a folder. Open a log file.":
+      "{1} vala ye, an peldank e. Peleke logê veke.",
+    "{1} doesn't look like text. Open a log file, or paste the error into the box.":
+      "{1} naşibe nivîsê. Peleke logê veke, an çewtiyê di qutiyê de pêve bike.",
+    "Only the last {1} MB of this file were read.":
+      "Tenê {1} MB yên dawî yên vê pelê hatin xwendin.",
+    "Found it in {1}:":
+      "Di {1} de hat dîtin:",
+    "Found {1} errors in {2}. Start with the first one:":
+      "{1} çewtî di {2} de hatin dîtin. Bi ya yekem dest pê bike:",
+    "Found no known error in {1}, but this looks similar:":
+      "Di {1} de çewtiyeke naskirî nehat dîtin, lê ev dişibe wê:",
+    "Found no known error in {1}, but these look similar:":
+      "Di {1} de çewtiyeke naskirî nehat dîtin, lê ev dişibin wê:",
+    "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "Di {1} de çewtiyeke naskirî nehat dîtin. Heke çewtiyek tê de hebe û tu wê çareser bikî, ji kerema xwe <1>ji me re bibêje çawa</1>, da ku kesê din wê li vir bibîne.",
+    "Back":
+      "Paş",
+    "Page {1}":
+      "Rûpel {1}",
+    "Next":
+      "Pêş",
+    "{1} fits these filters":
+      "{1} li van parzûnan tê",
+    "{1} fit these filters":
+      "{1} li van parzûnan tên",
+    ", {1} to {2} here":
+      ", li vir {1} heta {2}",
+    "Most computers":
+      "Piraniya komputeran",
+    "Apple chip (M1 or newer)":
+      "Çîpa Apple (M1 an nûtir)",
+    "{1} errors, explained in simple words: the cause and the fix.":
+      "{1} çewtî, bi peyvên hêsan hatine ravekirin: sedem û çareserî.",
+    "Check your project with all of them":
+      "Projeya xwe bi hemûyan kontrol bike",
+    "Search in all languages":
+      "Di hemû zimanan de bigere",
+    "Search, like: {1}":
+      "Bigere, wek: {1}",
+    "What do you work with?":
+      "Tu bi çi kar dikî?",
+    "All languages":
+      "Hemû ziman",
+    "All <bdi>{1}</bdi> <b>{2}</b>":
+      "Hemû <bdi>{1}</bdi> <b>{2}</b>",
+    "All security checks":
+      "Hemû kontrolên ewlehiyê",
+    "{1} security problems in code: the risk, and how to write it safely.":
+      "{1} pirsgirêkên ewlehiyê di kodê de: rîsk, û çawa bi ewlehî tê nivîsandin.",
+    "Install Oopsdex":
+      "Oopsdexê saz bike",
+    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
+      "Oopsdexê ji bo Windows, macOS an Linux daxîne, an bi yek fermanê saz bike. Belaş û çavkaniya vekirî ye.",
+    "Free, for Windows, macOS and Linux.":
+      "Belaş, ji bo Windows, macOS û Linux.",
+    "The newest version is {1}.":
+      "Guhertoya herî nû {1} e.",
+    "Your computer":
+      "Komputera te",
+    "Download and install":
+      "Daxistin û sazkirin",
+    "Download for {1}<small>{2}</small>":
+      "Daxîne ji bo {1}<small>{2}</small>",
+    "Then paste this into {1}, so your computer finds Oopsdex from every folder. A double click isn't enough.":
+      "Paşê vê di {1} de pêve bike, da ku komputera te Oopsdexê ji her peldankê bibîne. Du caran tikandin têrê nake.",
+    "Or both with one command":
+      "An herdu bi yek fermanê",
+    "Paste it into {1}. It downloads and installs Oopsdex.":
+      "Di {1} de pêve bike. Ew Oopsdexê dadixe û saz dike.",
+    "Try it":
+      "Biceribîne",
+    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
+      "Termînaleke nû di peldanka projeya xwe de veke, û çewtiyekê pêve bike an ji menuyê hilbijêre:",
+    "See the errors and security problems of your project in one screen:":
+      "Çewtî û pirsgirêkên ewlehiyê yên projeya xwe di yek ekranê de bibîne:",
+    "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
+      "Dashboard di termînalekê de. Şeş çewtiyên projeya my-shop nîşan dide, bi pela her yekê re.",
+    "Or let Oopsdex look at everything at once, with one line for each part of your project:":
+      "An bila Oopsdex bi carekê li her tiştî binêre, bi yek rêzê ji bo her beşa projeya te:",
+    "Explain one error:":
+      "Çewtiyekê rave bike:",
+    "Put <code>oopsdex run --</code> before a command, and Oopsdex explains its errors when it fails:":
+      "<code>oopsdex run --</code> li ber fermanekê deyne, û Oopsdex çewtiyên wê rave dike dema bi ser nakeve:",
+    "Before you share a log, hide its passwords, keys and email addresses, here or <1>in your browser</1>:":
+      "Berî ku tu logekê parve bikî, şîfre, kilît û navnîşanên e-nameyê yên wê veşêre, li vir an <1>di geroka xwe de</1>:",
+    "Good to know":
+      "Baş e ku bizanî",
+    "To update Oopsdex later, run <code>oopsdex update</code>. It shows the command for your computer, and <code>oopsdex update --install</code> installs it if you downloaded Oopsdex from GitHub. If your copy doesn't know this command yet, install it again.":
+      "Ji bo nûkirina Oopsdexê di pêşerojê de, <code>oopsdex update</code> bixebitîne. Ew fermana ji bo komputera te nîşan dide, û <code>oopsdex update --install</code> wê saz dike heke te Oopsdex ji GitHubê daxistibe. Heke guhertoya te hîn vê fermanê nas neke, wê dîsa saz bike.",
+    "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
+      "<1>Node.js</1> li cem te heye? Wê demê tu dikarî Oopsdexê bêyî sazkirinê bidî destpêkirin, û her ferman wiha dixebite:",
+    "Do you use <1>Scoop</1> on Windows? Then this works too:":
+      "Tu li Windowsê <1>Scoop</1> bi kar tînî? Wê demê ev jî dixebite:",
+    "Do you have Go? Then this works too:":
+      "Go li cem te heye? Wê demê ev jî dixebite:",
+    "Every file has a proof from GitHub that it comes from our release workflow and nobody changed it. This checks it:":
+      "Her pel belgeyeke GitHubê heye ku ew ji release workflow a me tê û kesî ew neguhertiye. Ev wê kontrol dike:",
+    "<1>Check a download</1> also shows it without an account at GitHub, with <code>cosign verify-blob</code>.":
+      "<1>Daxistinekê kontrol bike</1> nîşan dide ku ew bêyî hesabê GitHubê jî çawa dibe, bi <code>cosign verify-blob</code>.",
+    "<1>Checksums</1> and <2>older versions</2>":
+      "<1>Checksum</1> û <2>guhertoyên kevntir</2>",
+    "In VS Code":
+      "Di VS Code de",
+    "The extension underlines possible security problems while you write the code, with the risk and the fix. Select an error, right-click and choose \"Oopsdex: Explain this error\": the cause and the fix open next to your code.":
+      "Dema tu kodê dinivîsî, pêvek xêzekê dikişîne binê pirsgirêkên ewlehiyê yên gengaz, bi rîsk û çareseriyê re. Çewtiyekê hilbijêre, bi mişkê li rastê bitikîne û \"Oopsdex: Explain this error\" hilbijêre: sedem û çareserî li kêleka koda te vedibin.",
+    "It uses the program, so install Oopsdex first. Then search for \"Oopsdex\" in the Extensions view, or run:":
+      "Ew bernameyê bi kar tîne, loma pêşî Oopsdexê saz bike. Paşê di beşa Extensions de li \"Oopsdex\" bigere, an vê bixebitîne:",
+    "In VSCodium, Cursor and Windsurf, search for \"Oopsdex\" there too: it's on Open VSX.":
+      "Di VSCodium, Cursor û Windsurf de jî li \"Oopsdex\" bigere: ew li Open VSX heye.",
+    "Visual Studio Marketplace":
+      "Visual Studio Marketplace",
+    "Open VSX":
+      "Open VSX",
+    "Use it in your AI tool":
+      "Di amûra xwe ya AI de bi kar bîne",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
+      "Claude, ChatGPT, Codex, Gemini CLI, Cursor û VS Code dikarin rêberê rasterast bi kar bînin. Dema builda te bi ser nakeve, AI li şûna texmînkirinê li çareseriyeke kontrolkirî digere, û dikare koda te ji bo pirsgirêkên ewlehiyê kontrol bike.",
+    "In the Claude app":
+      "Di sepana Claude de",
+    "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
+      "Oopsdex di lîsteya connectorên Claude de ye. Carekê girê bide, bêyî ku tu tiştekî saz bikî:",
+    "Connect it in Claude":
+      "Di Claude de girê bide",
+    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "Ew çewtiyan rave dike, di rêberê de digere û perçeya koda ku tu didî wê kontrol dike, lê nikare pelên te bixwîne. Tiştê ku tu dişînî diçe servera me ya li Cloudflare, ku tiştekî tomar nake: li <1>nepenî</1> binêre.",
+    "In Claude Code":
+      "Di Claude Code de",
+    "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
+      "Oopsdex tenê dixwîne, û tenê pelên projeya te. Ji bo vê înternet ne pêwîst e, ji bilî lêgerîna li pirsgirêkên ewlehiyê yên naskirî di pakêtên te de: wê demê nav û guhertoyên wan ji OSV.dev re dişîne. Pêşî wê saz bike, paşê vê di peldanka projeya xwe de bixebitîne:",
+    "Other AI tools":
+      "Amûrên din ên AI",
+    "Online, without installing":
+      "Online, bêyî sazkirinê",
+    "In ChatGPT and other AI tools, add this address as a connector:":
+      "Di ChatGPT û amûrên din ên AI de, vê navnîşanê wek connector lê zêde bike:",
+    "In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.":
+      "Di Codex de: <code>codex mcp add oopsdex --url</code> û navnîşan. Di Gemini CLI de: <code>gemini mcp add --transport http oopsdex</code> û navnîşan.",
+    "Codex":
+      "Codex",
+    "Run this once. Codex then uses Oopsdex in every project:":
+      "Vê carekê bixebitîne. Paşê Codex di her projeyê de Oopsdexê bi kar tîne:",
+    "Gemini CLI":
+      "Gemini CLI",
+    "Run this in the folder of your project. Gemini only uses it in folders that you trust:":
+      "Vê di peldanka projeya xwe de bixebitîne. Gemini wê tenê di peldankên ku tu pê bawer î de bi kar tîne:",
+    "Cursor":
+      "Cursor",
+    "Save this as <code>.cursor/mcp.json</code> in your project:":
+      "Vê wek <code>.cursor/mcp.json</code> di projeya xwe de tomar bike:",
+    "VS Code":
+      "VS Code",
+    "Save this as <code>.vscode/mcp.json</code> in your project:":
+      "Vê wek <code>.vscode/mcp.json</code> di projeya xwe de tomar bike:",
+    "Claude Desktop":
+      "Claude Desktop",
+    "Download for Claude Desktop":
+      "Daxîne ji bo Claude Desktop",
+    "Open the file. Claude Desktop installs it and asks for the folder of your project. You don't need to install Oopsdex for this.":
+      "Pelê veke. Claude Desktop wê saz dike û peldanka projeya te dipirse. Ji bo vê ne pêwîst e ku tu Oopsdexê saz bikî.",
+    "Or add this to <code>claude_desktop_config.json</code> yourself, with the folder of your project:":
+      "An vê bi xwe li <code>claude_desktop_config.json</code> zêde bike, bi peldanka projeya xwe re:",
+    "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
+      "Heke amûra te ya AI <code>oopsdex</code> nebîne, riya wê ya tevahî di <code>command</code> de binivîse. Amûr tiştê ku Oopsdex vedigerîne ji modela xwe ya AI re dişîne. <1>Bêtir li ser amûrên AI</1>",
+    "ARM computers":
+      "Komputerên ARM",
+    "PowerShell":
+      "PowerShell",
+    "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
+      "Oopsdex hîn ne îmzekirî ye, loma dibe ku Windows cara yekem te hişyar bike. More info hilbijêre, paşê Run anyway.",
+    "Intel chip":
+      "Çîpa Intel",
+    "Terminal":
+      "Termînal",
+    "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
+      "Oopsdex hîn ne îmzekirî ye, loma dibe ku macOS cara yekem wê asteng bike. Di System Settings de, di bin Privacy & Security de destûrê bidê.",
+    "a terminal":
+      "termînalekê",
+    "Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.":
+      "Karên vekirî ji bo pull requesta te ya yekem, karên mezintir, û çewtiyên ku te çareser kirine: çi bikî, li ku dest pê bikî, û em çawa alîkar in.",
+    "1 more task is taken right now: somebody works on it.":
+      "1 karê din niha hatiye girtin: kesek li ser dixebite.",
+    "{1} more tasks are taken right now: somebody works on them.":
+      "{1} karên din niha hatine girtin: hin kes li ser dixebitin.",
+    "Pick a task that fits what you know. Each one says why it matters, where to start in the code, and when it's done.":
+      "Karekî ku li zanîna te tê hilbijêre. Her yek dibêje çima girîng e, li ku ya kodê dest pê bikî, û kengî qediyayî ye.",
+    "Pick a task.":
+      "Karekî hilbijêre.",
+    "Tap it to read all of it on GitHub.":
+      "Lê bitikîne da ku hemûyî li GitHubê bixwînî.",
+    "Write <code>/take</code> in a comment,":
+      "Di şîroveyekê de <code>/take</code> binivîse,",
+    "and it is yours. Nobody else starts the same one.":
+      "û ew ê te ye. Kesekî din bi heman karî dest pê nake.",
+    "Open a pull request.":
+      "Pull requestekê veke.",
+    "<1>CONTRIBUTING.md</1> sets you up in minutes.":
+      "<1>CONTRIBUTING.md</1> te di çend deqeyan de amade dike.",
+    "Get a review,":
+      "Kontrola koda xwe bistîne,",
+    "usually within a day, and your picture on our start page.":
+      "bi gelemperî di rojekê de, û wêneyê te dikeve rûpela me ya destpêkê.",
+    "How hard":
+      "Çiqas dijwar",
+    "All":
+      "Hemû",
+    "Easy":
+      "Hêsan",
+    "Medium":
+      "Navîn",
+    "Hard":
+      "Dijwar",
+    "Expert":
+      "Pispor",
+    "Kind":
+      "Cure",
+    "Code":
+      "Kod",
+    "Add an error":
+      "Çewtiyekê lê zêde bike",
+    "Add a security check":
+      "Kontroleke ewlehiyê lê zêde bike",
+    "Add an example":
+      "Nimûneyekê lê zêde bike",
+    "Add a fix":
+      "Çareseriyekê lê zêde bike",
+    "Translate the website":
+      "Malperê wergerîne",
+    "1 open task":
+      "1 karê vekirî",
+    "{1} open tasks":
+      "{1} karên vekirî",
+    "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
+      "Tu karê vekirî li hemû van parzûnan nayê. Yekî din biceribîne, an <1>li Discordê ji me bipirse</1> ku tu dikarî çi bikî.",
+    "More tasks":
+      "Karên din",
+    "The open tasks are <1>on GitHub</1>.":
+      "Karên vekirî <1>li GitHubê</1> ne.",
+    "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
+      "Tu çewtiyekê dizanî ku hîn ne li vir e? <1>Wê li rêberê zêde bike</1>. Pirsên te hene? Li ser karî bipirse, an <2>li Discorda me</2>.",
+    "Share a log without its secrets":
+      "Logekê bêyî razên wê parve bike",
+    "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
+      "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
+    "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
+      "Logekê pêve bike, û Oopsdex şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî vedişêre. Çewtî dimînin, loma yên din hîn dikarin alîkariya te bikin.",
+    "Your log":
+      "Loga te",
+    "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
+      "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Hide secrets":
+      "Razan veşêre",
+    "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
+      "Ji bo vê rûpelê JavaScript pêwîst e. Tu dikarî <1>Oopsdexê saz jî bikî</1> û <code>oopsdex redact app.log</code> bixebitînî.",
+    "No log here? <1>Try an example</1>":
+      "Li vir log tune? <1>Nimûneyekê biceribîne</1>",
+    "Download safe.log":
+      "safe.log daxîne",
+    "What it hides":
+      "Çi vedişêre",
+    "Passwords, keys and tokens, by their name, like <code>password=</code> or <code>Authorization</code>, or by their shape, like <code>sk_live_</code> or <code>AKIA</code>":
+      "Şîfre, kilît û token, bi navê wan, wek <code>password=</code> an <code>Authorization</code>, an bi şiklê wan, wek <code>sk_live_</code> an <code>AKIA</code>",
+    "Private keys, and long random parts of addresses, like a link to reset a password":
+      "Kilîtên taybet, û beşên dirêj ên rasthatî yên navnîşanan, wek girêdana ji bo guhertina şîfreyê",
+    "Email addresses and public IP addresses. The same one gets the same name everywhere, like <code>[email-1]</code>, so you still see that the same visitor came back.":
+      "Navnîşanên e-nameyê û navnîşanên IP yên giştî. Heman navnîşan li her derê heman navî distîne, wek <code>[email-1]</code>, loma tu hîn jî dibînî ku heman mêvan vegeriyaye.",
+    "User names in paths, like <code>/home/ana</code> or <code>C:\\Users\\Ana</code>":
+      "Navên bikarhêneran di riyan de, wek <code>/home/ana</code> an <code>C:\\Users\\Ana</code>",
+    "What it keeps":
+      "Çi dihêle",
+    "Every error message, and private and local addresses like <code>127.0.0.1</code> or <code>10.0.0.5</code>. They aren't personal, and they are often the clue. Read the result before you share it: Oopsdex can miss secrets that it doesn't know.":
+      "Her peyama çewtiyê, û navnîşanên taybet û herêmî wek <code>127.0.0.1</code> an <code>10.0.0.5</code>. Ew ne kesane ne, û pir caran ew serê şopê ne. Berî parvekirinê encamê bixwîne: dibe ku Oopsdex razên ku nas nake nebîne.",
+    "It's the same as the program, in your terminal:":
+      "Heman tişt e wek bernameyê, di termînala te de:",
+    "It stopped. Load this page again, or try another browser.":
+      "Sekinî. Vê rûpelê dîsa bar bike, an gerokeke din biceribîne.",
+    "This file is too big for the browser. Use the program: oopsdex redact app.log":
+      "Ev pel ji bo gerokê pir mezin e. Bernameyê bi kar bîne: oopsdex redact app.log",
+    "Paste a log first, or open a file.":
+      "Pêşî logekê pêve bike, an pelekê veke.",
+    "Hiding the secrets…":
+      "Raz tên veşartin…",
+    "It stopped. Try again.":
+      "Sekinî. Dîsa biceribîne.",
+    "This shows the first {1} of {2} lines. Copy and Download have all of them.":
+      "Ev {1} rêzên pêşîn ji {2} rêzan nîşan dide. Di kopî û daxistinê de hemû hene.",
+    "Download {1}":
+      "{1} daxîne",
+    "The error in this log, and how to fix it":
+      "Çewtiya di vê logê de, û çawa tê çareserkirin",
+    "{1} errors in this log, and how to fix them":
+      "{1} çewtî di vê logê de, û çawa tên çareserkirin",
+    "Copy didn't work":
+      "Kopîkirin bi ser neket",
+    "Check your project for security problems":
+      "Projeya xwe ji bo pirsgirêkên ewlehiyê kontrol bike",
+    "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
+      "Peldankekê, ZIPekê an peleke lock veke û şîfre, koda bi rîsk û pakêtên bi pirsgirêkên naskirî bibîne. Koda te li ser cîhaza te dimîne.",
+    "Check your project":
+      "Projeya xwe kontrol bike",
+    "Finds passwords in your code, risky lines, and packages with known security problems.":
+      "Şîfreyên di koda te de, rêzên bi rîsk, û pakêtên bi pirsgirêkên ewlehiyê yên naskirî dibîne.",
+    "Your code stays on this device.":
+      "Koda te li ser vê cîhazê dimîne.",
+    "Open a folder":
+      "Peldankekê veke",
+    "Open a ZIP or a file":
+      "ZIPekê an pelekê veke",
+    "The folder of a project":
+      "Peldanka projeyekê",
+    "A ZIP file, or files of a project":
+      "Peleke ZIP, an pelên projeyekê",
+    "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex check</code>.":
+      "Ji bo vê rûpelê JavaScript pêwîst e. Tu dikarî <1>Oopsdexê saz jî bikî</1> û <code>oopsdex check</code> bixebitînî.",
+    "No project here? <1>Look at an example</1>":
+      "Li vir proje tune? <1>Li nimûneyekê binêre</1>",
+    "Risk":
+      "Rîsk",
+    "Fix":
+      "Çareserî",
+    "More about this":
+      "Bêtir li ser vê",
+    "How do I know that my code stays here?":
+      "Ez çawa dizanim ku koda min li vir dimîne?",
+    "The check runs in your browser. This page has a rule that blocks requests to other websites, except to two public lists of security problems: OSV.dev and Packagist. They are only asked when you press the button for it.":
+      "Kontrol di geroka te de dixebite. Qaîdeyeke vê rûpelê heye ku daxwazên ji malperên din re asteng dike, ji bilî du lîsteyên giştî yên pirsgirêkên ewlehiyê: OSV.dev û Packagist. Tenê dema tu bişkoka wê bitikînî ji wan tê pirsîn.",
+    "Try it: turn off your internet when the page says that it is ready. The check still works.":
+      "Biceribîne: dema rûpel dibêje ku amade ye, înterneta xwe bigire. Kontrol hîn jî dixebite.",
+    "What does it look for?":
+      "Ew li çi digere?",
+    "The same as the program: all <1>{1} security checks</1> of the handbook, for <bdi>{2}</bdi>, and passwords in the code. Known keys, like those of AWS and Stripe, are found in every text file. Packages come from <bdi>{3}</bdi>.":
+      "Heman tişt wek bernameyê: hemû <1>{1} kontrolên ewlehiyê</1> yên rêberê, ji bo <bdi>{2}</bdi>, û şîfreyên di kodê de. Kilîtên naskirî, wek yên AWS û Stripe, di her pela nivîsê de tên dîtin. Pakêt ji van tên: <bdi>{3}</bdi>.",
+    "Open the main folder of your project, because this page can't see what is in the folders above it.":
+      "Peldanka sereke ya projeya xwe veke, ji ber ku ev rûpel nikare bibîne çi di peldankên li jora wê de heye.",
+    "Is a project on GitHub? Add <code>/archive/HEAD.zip</code> to its address to download it.":
+      "Proje li GitHubê ye? <code>/archive/HEAD.zip</code> li navnîşana wê zêde bike da ku wê daxînî.",
+    "Oopsdex reads single lines, so it can report good code and miss real problems. Nothing found doesn't mean that a project is secure.":
+      "Oopsdex rêz bi rêz dixwîne, loma dibe ku koda baş wek pirsgirêk nîşan bide û pirsgirêkên rastîn nebîne. Ku tiştek nehat dîtin nayê wê wateyê ku proje ewle ye.",
+    "Can it do this after every change?":
+      "Ew dikare vê piştî her guhertinê bike?",
+    "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
+      "Erê. <1>Oopsdexê saz bike</1>, bernameyeke biçûk a belaş bi heman kontrolan, û van di projeya xwe an di CIya xwe de bixebitîne:",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex projeyeke biçûk kontrol dike û SQL injectionekê di src/orders.js de dibîne, bi rîsk û çareseriyê re.",
+    "The check stopped. Load this page again, or try another browser.":
+      "Kontrol sekinî. Vê rûpelê dîsa bar bike, an gerokeke din biceribîne.",
+    "Ready. Your code stays on this device.":
+      "Amade ye. Koda te li ser vê cîhazê dimîne.",
+    "Reading {1} …":
+      "{1} tê xwendin…",
+    "the project":
+      "proje",
+    "1 file":
+      "1 pel",
+    "{1} files":
+      "{1} pel",
+    "This page is old. Load it again.":
+      "Ev rûpel kevn e. Wê dîsa bar bike.",
+    "Found 1 possible problem in {1}.":
+      "Di {1} de 1 pirsgirêka gengaz hat dîtin.",
+    "Found {2} possible problems in {1}.":
+      "Di {1} de {2} pirsgirêkên gengaz hatin dîtin.",
+    "Found no known problems in the code of {1}. That doesn't mean it is secure.":
+      "Di koda {1} de pirsgirêkeke naskirî nehat dîtin. Ev nayê wê wateyê ku ew ewle ye.",
+    "Found 1 package. See below.":
+      "1 pakêt hat dîtin. Li jêr binêre.",
+    "Found {1} packages. See below.":
+      "{1} pakêt hatin dîtin. Li jêr binêre.",
+    "Found no package to look up in {1}.":
+      "Di {1} de tu pakêt ji bo lêgerînê nehat dîtin.",
+    "Found no code and no list of packages in {1} that Oopsdex knows. Open the main folder of a project, a ZIP of it, or a file like package-lock.json.":
+      "Di {1} de ne kod û ne lîsteyeke pakêtan hat dîtin ku Oopsdex nas dike. Peldanka sereke ya projeyekê, ZIPa wê, an peleke wek package-lock.json veke.",
+    "Read 1 code file.":
+      "1 pela kodê hat xwendin.",
+    "Read {1} code files.":
+      "{1} pelên kodê hatin xwendin.",
+    "Read 1 other file.":
+      "1 pela din hat xwendin.",
+    "Read {1} other files.":
+      "{1} pelên din hatin xwendin.",
+    "Tests and installed packages are left out.":
+      "Test û pakêtên sazkirî ne tê de ne.",
+    "Check again":
+      "Dîsa kontrol bike",
+    "Open one ZIP at a time, without other files.":
+      "Her carê yek ZIP veke, bêyî pelên din.",
+    "Your browser may call it “upload”, but your files stay on this device. Safari hides files like .env from this page. To check them too, open a ZIP.":
+      "Dibe ku geroka te jê re bibêje “upload”, lê pelên te li ser vê cîhazê dimînin. Safari pelên wek .env ji vê rûpelê vedişêre. Ji bo kontrolkirina wan jî, ZIPekê veke.",
+    "the example":
+      "nimûne",
+    "Open one folder at a time, without other files.":
+      "Her carê yek peldank veke, bêyî pelên din.",
+    "Security check":
+      "Kontrola ewlehiyê",
+    "Go":
+      "Go",
+    "No Go needed":
+      "Go ne pêwîst e",
+    "Test apps":
+      "Sepanên ceribandinê",
+    "Tools":
+      "Amûr",
+    "Website":
+      "Malper",
+    "{1} January":
+      "{1} Rêbendan",
+    "{1} February":
+      "{1} Reşemî",
+    "{1} March":
+      "{1} Adar",
+    "{1} April":
+      "{1} Avrêl",
+    "{1} May":
+      "{1} Gulan",
+    "{1} June":
+      "{1} Pûşper",
+    "{1} July":
+      "{1} Tîrmeh",
+    "{1} August":
+      "{1} Gelawêj",
+    "{1} September":
+      "{1} Rezber",
+    "{1} October":
+      "{1} Kewçêr",
+    "{1} November":
+      "{1} Sermawez",
+    "{1} December":
+      "{1} Berfanbar"
+  }
+}

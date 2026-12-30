@@ -28,7 +28,7 @@ try() {
     WHERE client_port IS NOT NULL GROUP BY 1, 2"
 }
 
-fix() {
+fix_3() {
   # Create one pool when the app starts, and not one for each request.
   sed -i '/new Pool/d' server.mjs
   sed -i 's/^http.createServer/const pool = new Pool({ max: 10 });\n&/' server.mjs

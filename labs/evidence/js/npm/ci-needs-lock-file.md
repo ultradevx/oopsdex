@@ -1,15 +1,23 @@
 # npm ci needs a package-lock.json
 
-Tested on 2026-12-23 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
 ````sh
-rm package-lock.json
+# The lock file is only missing in Git, so everything works on the computer of the developer.
+echo node_modules >.gitignore
+git init --quiet
+git add . ':!package-lock.json'
+git commit --quiet -m 'Open the shop'
 ````
 
 ## 2. Run the app
 ````sh
+# Like a CI service: get the project from Git, and install it.
+rm -rf ci
+git clone --quiet . ci
+cd ci
 npm ci
 ````
 
@@ -28,17 +36,19 @@ npm error npm ci
 npm error
 npm error Options:
 npm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]
-npm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]
-npm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]
-npm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]
-npm error [--no-bin-links] [--no-fund] [--dry-run]
-npm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]
-npm error [-ws|--workspaces] [--include-workspace-root] [--install-links]
+… (73 more lines) …
+npm error
+npm error   --include-workspace-root
+npm error     Include the workspace root when workspaces are enabled for a command.
+npm error
+npm error   --install-links
+npm error     When set file: protocol dependencies will be packed and installed as
+npm error
 npm error
 npm error aliases: clean-install, ic, install-clean, isntall-clean
 npm error
 npm error Run "npm help ci" for more info
-npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-23T13_49_59_472Z-debug-0.log
+npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-30T22_22_09_506Z-debug-0.log
 ````
 
 ## 3. What Oopsdex says
@@ -47,16 +57,25 @@ npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-23T13
    can only install with an existing package-lock.json or
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Create the file with `npm install`, then commit `package-lock.json`.
+
 ````sh
 npm install
+git add package-lock.json
+git commit -m 'Add the lock file'
 ````
 
-## 5. Run it again
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
-added 146 packages, and audited 147 packages in 2s
-43 packages are looking for funding
+added 152 packages, and audited 153 packages in 2s
+42 packages are looking for funding
   run `npm fund` for details
 found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
 ````

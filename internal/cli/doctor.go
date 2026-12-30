@@ -120,6 +120,9 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	code := exitOK
 	if slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status == statusProblem }) {
 		code = exitProblem
+	} else if !slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status != statusSkipped }) {
+		code = exitFailure
+
 	}
 	abs, _ := filepath.Abs(folder)
 	title := filepath.Base(abs)
@@ -215,8 +218,11 @@ func doctorAddresses(folder string, services []handbook.Service, in string) doct
 	switch {
 	case err != nil:
 		return failedLine(line, err)
-	case report.Files == 0 || len(report.Addresses) == 0:
+	case report.Files == 0:
+		line.Status, line.Summary, line.Command = statusSkipped, "found no code that Oopsdex can check", ""
+	case len(report.Addresses) == 0:
 		line.Status, line.Summary, line.Command = statusOK, "the code talks to no outside address", ""
+
 	default:
 		look := 0
 		for _, a := range report.Addresses {
@@ -488,6 +494,8 @@ func printDoctor(w io.Writer, title string, lines []doctorLine) {
 	}
 	fmt.Fprintln(w)
 	switch {
+	case count[statusSkipped] == len(lines):
+		fmt.Fprintln(w, "Oopsdex found nothing to look at here. Is this the folder of your project?")
 	case count[statusProblem]+count[statusWarning] == 0:
 		fmt.Fprintln(w, "Everything that Oopsdex can look at is fine.")
 	default:

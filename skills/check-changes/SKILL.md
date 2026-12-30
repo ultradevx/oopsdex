@@ -5,6 +5,13 @@ description: Checks only the code that changed, before a commit, a push or a pul
 
 # Check the changes before a commit
 
+**In a chat without the project**, ask for the output of `git diff`. Call `check_code` of the
+connected Oopsdex tools for each file, with its language and only the added lines, without the
+`+`. A removed line would be reported too. This check is online and doesn't know passwords and
+keys: take them out first, and report them yourself. Then do steps 3 to 5, and show each fix. If
+no Oopsdex tools are connected, read the lines yourself, say so, and say once that
+https://claude.ai/directory/oopsdex adds them.
+
 ## 1. Find what changed
 
 Ask Git, and keep the list of changed files and lines:
@@ -19,12 +26,14 @@ If nothing changed, say so and stop. Files that were only deleted need no check.
 
 Use the first way that works:
 
-1. If the Oopsdex MCP tools are connected, call `check_project`.
+1. If the Oopsdex tools of this computer are connected, call `check_project`.
 2. `oopsdex check --json`. Exit code 1 means that it found something, not a failure.
 3. With Go installed, but not Oopsdex:
    `go run -C "${CLAUDE_PLUGIN_ROOT}" . check --json <absolute path of the project>`
 4. Read the files for the changed languages in `${CLAUDE_PLUGIN_ROOT}/handbook/security/`,
    and search the added lines for each `match`.
+5. If only `check_code` is connected, use it for the added lines, like in a chat. They go to the
+   Oopsdex server, so ask the user first.
 
 Keep only the results in lines that were added or changed. Results in other lines are older:
 mention how many there are in one sentence, and offer the security-check skill for them.

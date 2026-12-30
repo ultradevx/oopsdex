@@ -2,13 +2,18 @@
 //   go run ./bot > bot/handbook.json && node --test bot/bot.test.js
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHmac, generateKeyPairSync, verify } from "node:crypto";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
+import logs from "../handbook/logs.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
+import labels from "../internal/handbook/testdata/labels.json" with { type: "json" };
 import { commands } from "./commands.js";
+import { explainRun, output, tail } from "./github.js";
+import { serve as serveMCP } from "./mcp.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -30,10 +35,25 @@ test("finds what the handbook says", () => {
       assert.ok(explain(line, errors).findings.some((f) => f.entry === entry), `${entry.id} doesn't find: ${line}`);
     }
   }
-  for (const entry of checks) {
+  // The checks for YAML have no patterns, because they need the whole file.
+  for (const entry of checks.filter((c) => c.match.length > 0)) {
     const finds = (line) => check(line, language(entry), checks).some((f) => f.entry === entry);
     for (const line of entry.found) assert.ok(finds(line), `${entry.id} doesn't find: ${line}`);
     for (const line of entry.ignored) assert.ok(!finds(line), `${entry.id} reports good code: ${line}`);
+  }
+});
+
+// Nothing in JavaScript reads handbook/logs.json yet, but its patterns must stay easy to use here.
+test("finds the examples of handbook/logs.json", () => {
+  const kinds = logs.logs.flatMap((log) => [log.front, log.jobs, log.steps, log.ends, log.failed].flatMap((list) => list ?? []));
+  const lines = logs.lines.flatMap((group) => group.like);
+  const rest = [logs.places, logs.unreachable, logs.vague, logs.tolerated, logs.own, logs.roots].flat();
+  for (const { match, example } of [...kinds, ...lines, ...rest]) {
+    assert.match(example, new RegExp(match));
+  }
+  for (const { script, until } of kinds) {
+    if (until) new RegExp(until);
+    if (script) new RegExp(script);
   }
 });
 
@@ -469,6 +489,18 @@ test("the MCP server answers older clients and those without a handshake", async
   }
 });
 
+// Claude's directory asks for this: https://claude.com/docs/connectors/building/review-criteria
+test("the description of an MCP tool is only about this tool", async () => {
+  const response = await worker.fetch(new Request("https://bot.example/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), {});
+  const { tools } = (await response.json()).result;
+  assert.equal(tools.length, 4);
+  for (const { name, description, inputSchema } of tools) {
+    const text = JSON.stringify([description, inputSchema]);
+    for (const other of tools) if (other.name !== name) assert.ok(!text.includes(other.name), `${name} mentions ${other.name}`);
+    assert.doesNotMatch(text, /https?:|before you|\balways\b|\bnever\b|\bmust\b/i, name);
+  }
+});
+
 test("the MCP tools explain, search, show and check", async () => {
   const explained = await tool("explain_error", { text: "npm error code ERESOLVE\nnpm error ERESOLVE unable to resolve dependency tree" });
   assert.equal(explained.isError, false);
@@ -498,6 +530,37 @@ test("the MCP tools explain, search, show and check", async () => {
   assert.match(clean.content[0].text, /doesn't prove/);
 });
 
+// export.go writes the labels, so that they are the same as in the program.
+test("the MCP tools say which steps of a fix ran on a real app", async () => {
+  const [withoutTest] = labels.filter((example) => example.tests?.length === 0);
+  const untested = withoutTest.labeled.slice(withoutTest.fix.length);
+  for (const entry of [...handbook.errors, ...handbook.checks]) {
+    assert.equal(Boolean(entry.labeled), Boolean(entry.tests), entry.id);
+    const { content, structuredContent } = await tool("get_entry", { id: entry.id });
+    assert.ok(content[0].text.includes(`\nFix:\n${entry.labeled ?? entry.fix + untested}\n`), entry.id);
+    assert.equal(structuredContent.fix, entry.fix, "the data keeps the fix of the handbook");
+    assert.deepEqual(structuredContent.tests, entry.tests ?? []);
+  }
+
+  const flux = { id: "errors/js/flux", title: "No flux", match: ["flux is empty"], why: "Nobody knows.", found: [], fix: "1. Ask.\n2. Wait.",
+    labeled: "1. Ask.  \n   ○ Not tested yet\n2. Wait.  \n   ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0",
+    tests: [{ steps: [2], date: "2026-12-30", with: ["Node.js 22.24.0"] }] };
+  const ask = async (name, args) => {
+    const response = await serveMCP(new Request("https://bot.example/mcp", { method: "POST",
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }),
+      { handbook: prepare({ errors: [flux], checks: [{ ...flux, id: "security/js/flux" }] }), explain, check });
+    return (await response.json()).result;
+  };
+  for (const [name, args, list] of [["explain_error", { text: "flux is empty" }, "findings"], ["check_code", { code: "flux is empty", language: "js" }, "problems"]]) {
+    const { content, structuredContent } = await ask(name, args);
+    assert.ok(content[0].text.includes(flux.labeled), content[0].text);
+    assert.deepEqual(structuredContent[list][0].tests, flux.tests);
+    assert.equal(structuredContent[list][0].fix, flux.fix);
+  }
+  const { instructions } = (await mcp({ method: "server/discover", params: { _meta: modern } })).body.result;
+  assert.match(instructions, /"✓ ".*"○ "/);
+});
+
 test("the MCP server says clearly what is wrong", async () => {
   for (const [name, args] of [["explain_error", {}], ["explain_error", { text: 42 }], ["search_handbook", { query: " " }],
     ["check_code", { code: "x", language: "cobol" }], ["check_code", { language: "js" }]]) {
@@ -505,6 +568,7 @@ test("the MCP server says clearly what is wrong", async () => {
     assert.equal(result.isError, true, `${name} ${JSON.stringify(args)}`);
     assert.ok(result.content[0].text.length > 5);
   }
+  assert.equal((await tool("explain_error", {})).content[0].text, '"text" is missing. It must be a text.');
   assert.equal((await mcp({ method: "tools/call", params: { name: "nope" } })).body.error.code, -32602);
   assert.equal((await mcp({ method: "resources/list" })).body.error.code, -32601);
   assert.equal((await mcp("not json")).status, 400);
@@ -522,6 +586,30 @@ test("the MCP server says clearly what is wrong", async () => {
   assert.match(options.headers.get("Access-Control-Allow-Headers"), /MCP-Protocol-Version/);
 });
 
+test("AI tools see that the online MCP server needs no sign-in", async () => {
+  for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server", "/.well-known/openid-configuration", "/authorize"]) {
+    assert.equal((await worker.fetch(new Request("https://bot.example" + path), {})).status, 404, path);
+  }
+  for (const path of ["/register", "/token"]) {
+    const response = await worker.fetch(new Request("https://bot.example" + path, { method: "POST", body: "{}" }), {});
+    assert.equal(response.status, 404, path);
+  }
+  assert.equal((await worker.fetch(new Request("https://bot.example/"), {})).status, 200);
+});
+
+test("the server has the icon of Oopsdex", async (t) => {
+  const page = await worker.fetch(new Request("https://bot.example/"), {});
+  assert.match(page.headers.get("Content-Type"), /^text\/html/);
+  const [, icon] = (await page.text()).match(/<link rel="icon" href="([^"]+)"/);
+  const asked = t.mock.method(globalThis, "fetch", async () => new Response("picture"));
+  for (const path of [icon, "/favicon.ico"]) {
+    assert.equal(await (await worker.fetch(new Request("https://bot.example" + path), {})).text(), "picture", path);
+    const file = asked.mock.calls.at(-1).arguments[0].replace("https://oopsdex.ultradevx.dev/", "../website/static/");
+    assert.ok(existsSync(new URL(file, import.meta.url)), `${file} is missing`);
+  }
+});
+
 test("Glama can see that the online MCP server is ours", async () => {
   const { GLAMA, serve } = await import("./mcp.js");
   const response = await serve(new Request("https://oopsie.example" + GLAMA), { handbook: prepare(handbook), explain, check });
@@ -530,4 +618,160 @@ test("Glama can see that the online MCP server is ours", async () => {
   const claim = await response.json();
   assert.equal(claim.$schema, "https://glama.ai/mcp/schemas/connector.json");
   assert.match(claim.claim, /^glama_claim_[\w-]+$/);
+});
+
+// The GitHub App, with a GitHub that we play ourselves. The log is like a real one: each line has
+// its time, and the steps before and after the failed one are in it too.
+const LOG = [
+  "\uFEFF2026-12-29T15:00:01.1000000Z ##[group]Run echo SQLSTATE[HY000] [2002] Connection refused",
+  "2026-12-29T15:00:01.2000000Z SQLSTATE[HY000] [2002] Connection refused",
+  "2026-12-29T15:00:10.0000000Z SQLSTATE[HY000] [2002] Connection refused",
+  "2026-12-29T15:00:10.0000000Z ##[group]Run npm ci # npm error code ENOENT",
+  "2026-12-29T15:00:10.0000001Z shell: /usr/bin/bash -e {0}",
+  "2026-12-29T15:00:10.0000002Z ##[endgroup]",
+  "2026-12-29T15:00:11.0000000Z token=ghs_abcdefghijklmnopqrstuvwxyz0123456789",
+  "2026-12-29T15:00:12.0000000Z \u001b[31mnpm error code ERESOLVE\u001b[0m\r",
+  "2026-12-29T15:00:12.5000000Z ##[error]Process completed with exit code 1.",
+  "2026-12-29T15:00:12.6000000Z ##[group]Run cat server.log",
+  "2026-12-29T15:00:12.6000001Z ##[endgroup]",
+  "2026-12-29T15:00:12.7000000Z FATAL: password authentication failed for user \"ana\"",
+  "2026-12-29T15:00:20.0000000Z Post job cleanup.",
+  "2026-12-29T15:00:21.0000000Z FATAL: password authentication failed for user \"ana\"",
+].join("\n") + "\n";
+const STEP = { name: "Run `npm` ci @team", conclusion: "failure", started_at: "2026-12-29T15:00:10Z", completed_at: "2026-12-29T15:00:12Z" };
+const RUN = {
+  id: 7, run_attempt: 2, workflow_id: 5, name: "CI", event: "pull_request", conclusion: "failure", head_branch: "fix#1", head_sha: "abc",
+  head_repository: { owner: { login: "ana" } }, html_url: "https://github.com/shop/app/actions/runs/7",
+};
+const REPOSITORY = { id: 3, full_name: "shop/app" };
+
+// github plays GitHub, and remembers the comments that somebody writes.
+function github({ comments = [], sha = "abc", log = LOG, jobs = 1 } = {}) {
+  const written = [], asked = [];
+  const answer = (method, path) => {
+    if (path === "/repos/shop/app/pulls?state=open&head=ana%3Afix%231") return [{ number: 1, head: { sha: "old" } }, { number: 2, head: { sha } }];
+    if (path === "/repos/shop/app/actions/runs/7/attempts/2/jobs?per_page=100") {
+      const job = (id) => ({ id, name: `test ${id}`, html_url: `https://github.com/shop/app/job/${id}`, conclusion: "failure", steps: [{ ...STEP, conclusion: "success" }, STEP] });
+      return { jobs: [{ id: 99, conclusion: "success", steps: [] }, { id: 98, conclusion: "failure", steps: [] }, ...Array.from({ length: jobs }, (_, i) => job(i + 1))] };
+    }
+    if (/^\/repos\/shop\/app\/actions\/jobs\/\d+\/logs$/.test(path)) return "https://logs.test/1";
+    const page = path.match(/^\/repos\/shop\/app\/issues\/2\/comments\?per_page=100&page=(\d+)$/);
+    if (page) return comments.slice((page[1] - 1) * 100, page[1] * 100);
+    if (method === "GET") throw new Error(`a strange request: ${path}`);
+  };
+  const ask = async (method, path, body) => {
+    asked.push(path);
+    if (method !== "GET" && !path.endsWith("/access_tokens")) written.push([method, path, body.body]);
+    return answer(method, path);
+  };
+  const storage = (range) => {
+    const [from, to] = range.match(/^bytes=(\d+)-(\d*)$/).slice(1);
+    const all = Buffer.from(log);
+    const part = all.subarray(Number(from), to === "" ? all.length : Number(to) + 1);
+    return new Response(part, { status: 206, headers: { "Content-Range": `bytes ${from}-${Number(from) + part.length - 1}/${all.length}` } });
+  };
+  return { ask, storage, written, asked };
+}
+
+test("reads only what the failed step printed", () => {
+  assert.equal(output(LOG, STEP), "token=ghs_abcdefghijklmnopqrstuvwxyz0123456789\n\u001b[31mnpm error code ERESOLVE\u001b[0m\nProcess completed with exit code 1.");
+  // The start of a long step isn't in the end of the log.
+  assert.equal(output(LOG.slice(LOG.indexOf("2026-12-29T15:00:12.0")), STEP), "\u001b[31mnpm error code ERESOLVE\u001b[0m\nProcess completed with exit code 1.");
+  assert.equal(output("", STEP), "");
+  // And of much output, only the last lines.
+  assert.equal(tail("one\ntwo\nthree", 100), "one\ntwo\nthree");
+  assert.equal(tail("one\ntwo\nthree", 8), "three");
+  assert.equal(tail("a long line", 4), "line");
+});
+
+test("explains a failed run in one comment", async (t) => {
+  let hub;
+  const ranges = [];
+  t.mock.method(globalThis, "fetch", async (url, { headers }) => {
+    assert.equal(url, "https://logs.test/1");
+    assert.equal(headers.Authorization, undefined, "the storage of the logs must not get our token");
+    ranges.push(headers.Range);
+    return hub.storage(headers.Range);
+  });
+  const run = async (options, change = {}) => {
+    hub = github(options);
+    await explainRun(hub.ask, 42, { ...RUN, ...change }, REPOSITORY, errors);
+    return hub.written;
+  };
+  const mark = "<!-- oopsdex: workflow 5 -->";
+  const ours = { id: 8, performed_via_github_app: { id: 42 }, body: `${mark}\nold` };
+
+  const [[method, path, body], ...others] = await run({ jobs: 9 });
+  assert.deepEqual([method, path, others], ["POST", "/repos/shop/app/issues/2/comments", []]);
+  assert.ok(body.startsWith(mark) && body.includes("[This error on the Oopsdex website](https://oopsdex.ultradevx.dev/errors/js/npm/eresolve/)"), body);
+  assert.ok(body.includes("[`test 5`](https://github.com/shop/app/job/5), step `Run npm ci @team`") && !body.includes("test 6"), body);
+  assert.equal(body.match(/^### /gm).length, 1, "only the error of the failed step, and once");
+  for (const secret of ["ghs_", "token=", "ana", "2002", "error code"]) assert.ok(!body.includes(secret), `${secret} is from the log`);
+
+  // The same comment again after the next run, also if there are many others.
+  const strange = { ...ours, id: 9, performed_via_github_app: null };
+  const comments = [strange, ...Array.from({ length: 120 }, () => ({ body: "hi" })), ours];
+  assert.deepEqual((await run({ comments })).map((w) => w.slice(0, 2)), [["PATCH", "/repos/shop/app/issues/comments/8"]]);
+  assert.deepEqual(await run({ comments: [{ ...ours, body }], jobs: 9 }), [], "it says the same already");
+  assert.match((await run({ comments: [ours] }, { conclusion: "success" }))[0][2], /passes now/);
+  assert.match((await run({ comments: [ours], log: "x" }))[0][2], /still fails/);
+
+  // Nothing to say.
+  assert.deepEqual(await run({ log: "" }), []);
+  assert.deepEqual(await run({ log: LOG.replace("ERESOLVE", "EODD") }), []);
+  assert.deepEqual(await run({}, { conclusion: "success" }), []);
+  assert.deepEqual(await run({ sha: "newer" }), []);
+
+  // Of a big log, only the end.
+  ranges.length = 0;
+  const big = "2026-12-29T15:00:01.0000000Z x\n".repeat(20_000) + LOG;
+  assert.equal((await run({ log: big })).length, 1);
+  assert.deepEqual(ranges, ["bytes=0-0", `bytes=${Buffer.byteLength(big) - 256 * 1024}-`]);
+});
+
+test("listens only to GitHub, and proves who it is", async (t) => {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const env = { EXPLAIN_APP_ID: "42", EXPLAIN_APP_KEY: privateKey.export({ type: "pkcs1", format: "pem" }), EXPLAIN_APP_SECRET: "test" };
+  const event = { action: "completed", workflow_run: RUN, repository: REPOSITORY, installation: { id: 11 } };
+  const send = async (body, { settings = env, secret = "test", kind = "workflow_run" } = {}) => {
+    const waiting = [];
+    const signature = "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
+    const request = new Request("https://oopsie.test/github", { method: "POST", body, headers: { "X-Hub-Signature-256": signature, "X-GitHub-Event": kind } });
+    const { status } = await worker.fetch(request, settings, { waitUntil: (promise) => waiting.push(promise) });
+    await Promise.all(waiting);
+    return [status, waiting.length];
+  };
+  const hub = github();
+  t.mock.method(globalThis, "fetch", async (url, { method, headers, body }) => {
+    if (url === "https://logs.test/1") return hub.storage(headers.Range);
+    const path = url.replace("https://api.github.com", "");
+    const token = headers.Authorization.replace("Bearer ", "");
+    if (path === "/app/installations/11/access_tokens") {
+      const [head, claims, signature] = token.split(".");
+      assert.ok(verify("sha256", `${head}.${claims}`, publicKey, Buffer.from(signature, "base64url")));
+      const { iss, exp } = JSON.parse(Buffer.from(claims, "base64url"));
+      assert.ok(iss === "42" && exp - Date.now() / 1000 < 600);
+      assert.deepEqual(JSON.parse(body), { repository_ids: [3], permissions: { actions: "read", pull_requests: "write" } });
+      return Response.json({ token: "one-hour" });
+    }
+    assert.equal(token, "one-hour");
+    const answer = await hub.ask(method, path, body && JSON.parse(body));
+    return typeof answer === "string" ? new Response(null, { status: 302, headers: { Location: answer } }) : Response.json(answer ?? {});
+  });
+
+  assert.deepEqual(await send(JSON.stringify(event)), [202, 1]);
+  assert.equal(hub.written.length, 1);
+  // A newer key format works too.
+  const newer = { ...env, EXPLAIN_APP_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) };
+  assert.deepEqual(await send(JSON.stringify(event), { settings: newer }), [202, 1]);
+  assert.equal(hub.written.length, 2);
+
+  assert.deepEqual(await send(JSON.stringify(event), { secret: "wrong" }), [401, 0]);
+  assert.deepEqual(await send(JSON.stringify(event), { settings: {} }), [503, 0]);
+  assert.deepEqual(await send("{}", { kind: "ping" }), [202, 0]);
+  for (const change of [{ event: "push" }, { conclusion: "cancelled" }]) {
+    assert.deepEqual(await send(JSON.stringify({ ...event, workflow_run: { ...RUN, ...change } })), [202, 0]);
+  }
+  assert.deepEqual(await send(JSON.stringify({ ...event, action: "requested" })), [202, 0]);
+  assert.equal(hub.written.length, 2);
 });

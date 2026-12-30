@@ -1,22 +1,33 @@
 entry=http/400-bad-request
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    app.post('/api/posts', express.json(), (req, res) => res.send(`Saved ${req.body.title}`));
-  }
+  export const app = express();
+  app.post('/api/posts', express.json(), (req, res) => {
+    if (!req.body?.title) return res.status(400).send('The title is missing');
+    res.send(`Saved ${req.body.title}`);
+  });
 E
-  echo '{"method":"POST","path":"/api/posts","headers":{"Content-Type":"application/json"},"body":"{title: Hello}"}' > request.json
+  write request.js <<'E'
+  const data = { title: 'Hello' };
+  export const request = { method: 'POST', path: '/api/posts', body: data };
+E
 }
 
 try() {
   ask
 }
 
-fix() {
-  # Turn the object into JSON before you send it.
-  echo '{"method":"POST","path":"/api/posts","headers":{"Content-Type":"application/json"},"body":"{\"title\":\"Hello\"}"}' > request.json
+fix_2_3() {
+  write request.js <<'E'
+  const data = { title: 'Hello' };
+  export const request = {
+    method: 'POST',
+    path: '/api/posts',
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  };
+E
 }

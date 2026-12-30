@@ -16,7 +16,10 @@ npm run build 2>&1 | oopsdex explain         # what a command prints
 oopsdex explain "npm error code ERESOLVE"    # an error you paste
 oopsdex explain "circular import"            # or search with a few words
 oopsdex explain --clipboard                  # or explain what you copied
+oopsdex explain                              # the last command that failed, with the hook for your shell
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
+oopsdex cause ci.log                         # the first real error in a long log: the one that made the rest fail
+gh run view --log-failed | oopsdex cause     # the same for a failed run on GitHub
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
 oopsdex doctor                               # everything at once: one line for each part of your project
@@ -28,6 +31,7 @@ oopsdex check --since main                   # only problems on lines that you c
 oopsdex check --staged                       # only what is staged for the next commit
 oopsdex check --no-cache                     # check every file again, also unchanged ones
 oopsdex check --exclude "examples/**"        # leave out files and folders
+oopsdex check --plugin empty-catch.wasm      # also a check that somebody wrote as a program, in a sandbox
 oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
 
 oopsdex packages                             # known security problems in installed packages (needs internet)
@@ -48,6 +52,7 @@ oopsdex show missing-app-key                 # one entry
 oopsdex show missing-app-key --open          # the same, and open its page in the browser
 
 oopsdex update                               # is there a newer version? (needs internet)
+oopsdex update --install                     # install it
 ```
 
 A big old project can have many possible problems on the first day. `--since main` shows only those on lines that are new or changed since your branch left `main`, also in files that you haven't committed. In CI, the branch and its history must be there: fetch with `fetch-depth: 0`. Changes inside of submodules are left out.
@@ -136,6 +141,93 @@ $ oopsdex explain storage/logs/laravel.log
   always says when it isn't sure.
 - **Runs on your computer.** The handbook is built into the program, so
   `explain` works offline. Your logs never leave your machine.
+
+### The last command that failed
+
+With a hook in your shell, `oopsdex explain` knows what the last failed command printed. You don't
+have to copy anything, or run the command again:
+
+```sh
+npm run build      # fails
+oopsdex explain    # explains it
+```
+
+Add one line to the start file of your shell, and open a new terminal:
+
+| Shell | File | Line |
+| --- | --- | --- |
+| Bash | `~/.bashrc`, on macOS `~/.bash_profile` | `eval "$(oopsdex hook bash)"` |
+| Zsh | `~/.zshrc` | `eval "$(oopsdex hook zsh)"` |
+| fish | `~/.config/fish/config.fish` | `oopsdex hook fish \| source` |
+
+`oopsdex` must be in the `PATH` before this line. Put the line near the top of the file, because
+the lines above it run twice.
+
+- **How it works:** the line starts your shell inside of Oopsdex, like the program `script` does.
+  Commands still write to a real terminal, so colors and programs like `vim` work as before.
+- **What it keeps:** the end of the output of the last command that failed, at most 256 KB. Each
+  terminal has its own. It is a private file in the folder for temporary files, which only you
+  can read. It is deleted after an hour, and when you close the terminal. Nothing is sent
+  anywhere.
+- **Where it doesn't work:** on Windows, except in WSL. In the terminal of VS Code it does nothing,
+  because it would switch off what VS Code adds there. Select the error instead, and choose
+  **Oopsdex: Explain this error**. Bash 4.3 and older need a free `DEBUG` trap.
+- **To switch it off,** delete the line and open a new terminal. For one shell only, start it
+  with `OOPSDEX_HOOK_OFF=1 zsh`.
+
+### The first error in a long log
+
+The log of a CI job or a server can have thousands of lines, and many of them look like errors. The
+last ones often only say that something before them failed. `oopsdex cause` reads the whole log and
+names the one that made the rest fail:
+
+```
+$ oopsdex cause ci.log
+GitHub Actions, 4,812 lines. It failed in the step "Run npm test".
+
+❌ The first real error is in line 3,107:
+
+     3105   FAIL src/cart.test.ts > adds a product
+   > 3107   TypeError: Cannot read properties of undefined (reading 'price')
+     3108    ❯ total src/cart.ts:14:22
+
+   In your code: src/cart.ts:14
+
+   JavaScript code uses a value that isn't there
+
+   Cause:
+     …
+   Fix:
+     …
+
+What came after it, and is only a result of it:
+
+     3140   npm error Lifecycle script `test` failed with error:
+     3155   Process completed with exit code 1.
+
+Before it there are 2 lines that look like errors but didn't stop anything (first: line 212).
+```
+
+- **It works with** a file, what you pipe in, or `--clipboard`. `--json` is for scripts.
+- **It knows the logs of** GitHub Actions, GitLab, Azure Pipelines, Jenkins, Docker, Docker Compose,
+  Kubernetes and systemd, and what many compilers, test tools and package managers write.
+- **Give it the whole log,** not only the end. It can have any size.
+- **In the log of an app that runs all the time,** many errors have nothing to do with each other.
+  There it names the one that came in and then repeats the most, and shows its first time.
+- **It doesn't only know the errors of the handbook.** If the handbook has this one, you also get its
+  cause and fix.
+- **If another line can be the reason too, it says "probably".** For example, a script often goes on
+  after `cat: .env: No such file or directory`. If nothing in the log failed, it says that, and the
+  exit code is 1.
+- **If the log doesn't say why,** you see the commands of the step that failed.
+- **`--json` has more than the text:** the names of the tests that failed, the other errors in the
+  same step, and the commands.
+- **It hides passwords, keys and tokens** in the lines that it shows. Names, email addresses and IP
+  addresses stay, so [look at it before you share it](#share-a-log-without-its-secrets).
+
+Did it choose the wrong line? [Open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose) with a
+few lines of the log. Most tools need only
+[one new line in a file](../CONTRIBUTING.md#teaching-oopsdex-a-new-log), and no Go.
 
 ## Everything at once
 
@@ -232,10 +324,15 @@ shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missi
 
 ## Scripts and CI
 
-For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
-it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
+For scripts and CI, add `--json` to `explain`, `cause`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
+it knows the error and 1 if not, also if it only found a similar one. `cause` exits with 0 if it found the error that
+made the rest fail, and 1 if nothing failed. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
+
+In the JSON of `explain`, `check` and `show`, `tests` says what ran on a real app: the steps of the fix, the date and
+the versions. `[]` means that nothing ran yet. A test without `steps` did a part of the fix, but nobody wrote down which
+steps. The check of a plugin has no `tests`.
 
 `oopsdex check --sarif` prints the same problems as
 [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.

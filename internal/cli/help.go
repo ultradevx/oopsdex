@@ -13,6 +13,8 @@ Errors
   oopsdex explain <file>       explain the errors in a log
   oopsdex explain "<error>"    explain an error you paste, or search with a few words
   oopsdex explain --clipboard  explain the error you copied
+  oopsdex explain              explain the last command that failed. It needs: oopsdex hook
+  oopsdex cause <file>         the error in a long log that made the rest fail
   oopsdex run -- <command>     run a command, and explain its errors if it fails
   oopsdex run --watch -- <command>   the same, and again after each change in this folder
   oopsdex redact <file>        a log without passwords and personal data, to share it
@@ -33,7 +35,8 @@ More
   oopsdex                      the start screen: paste an error, or choose from a menu
   oopsdex status               are GitHub, npm and other services down right now?
   oopsdex mcp                  let AI tools use the handbook
-  oopsdex update               is there a newer version?
+  oopsdex lsp                  let your editor show security problems while you write
+  oopsdex update               is there a newer version? With --install, it installs it
 
 The options of a command, like check: oopsdex check --help
 Everything on one page: oopsdex help --all

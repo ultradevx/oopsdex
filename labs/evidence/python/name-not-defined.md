@@ -1,6 +1,6 @@
 # Python doesn't know this name
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -34,13 +34,23 @@ NameError: name 'total' is not defined
    NameError: name 'total' is not defined
 ````
 
-## 4. Apply the fix
+## 4. Step 5 of the fix
+
+> 5. A variable from inside a function doesn't exist outside. Give it back with `return`:
+>    ```python
+>    def add(prices):
+>        total = sum(prices)
+>        return total
+>
+>    total = add([5, 7])
+>    ```
+
 ````sh
 # Give the value back with "return", and keep it.
-sed -i 's/^    total = sum(prices)$/    return sum(prices)/; s/^add(\[5, 7\])$/total = add([5, 7])/' app.py
+sed -i 's/^    total = sum(prices)$/&\n    return total/; s/^add(\[5, 7\])$/total = add([5, 7])/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 12

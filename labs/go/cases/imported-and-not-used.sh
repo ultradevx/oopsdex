@@ -19,6 +19,10 @@ try() {
   go run .
 }
 
-fix() {
+fix_1() {
   sed -i '/"os"/d' main.go
+}
+
+fix_2() {
+  go run golang.org/x/tools/cmd/goimports@latest -w .
 }

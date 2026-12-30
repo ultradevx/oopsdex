@@ -88,6 +88,9 @@ func fieldsOf(data []byte) (map[string]string, error) {
 			}
 		case []any:
 			kind = "list"
+			if strings.HasSuffix(name, "tests") {
+				break // it depends on what the labs ran, not on the program. TestLabelsJSON looks at its fields
+			}
 			for _, item := range v {
 				add(name+"[]", item)
 			}

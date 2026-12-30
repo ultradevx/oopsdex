@@ -25,8 +25,12 @@ attack() {
   page "/users?name=x'+or+'1'='1" | shows secret-boss@example.com
 }
 
-safe() {
-  sed -i "s/DB::select(.*/DB::select('select name, email from users where name = ?', [\$name]);/" routes/web.php
+safe_1() {
+  sed -i "s/DB::select(.*/DB::table('users')->where('name', \$name)->get(['name', 'email']);/" routes/web.php
+}
+
+safe_2() {
+  sed -i "s/DB::select(.*/DB::table('users')->whereRaw('name = ?', [\$name])->get(['name', 'email']);/" routes/web.php
 }
 
 add_users() {

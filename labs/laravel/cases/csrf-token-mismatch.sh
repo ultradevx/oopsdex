@@ -22,8 +22,13 @@ try() {
   page /orders -b cookies.txt -H 'Accept: application/json' -d "_token=$token" -d shoes=2 | shows 'Order saved'
 }
 
-fix() {
+fix_1() {
   sed -i 's/^<form.*/&\n  @csrf/' resources/views/order.blade.php
   # Laravel can miss a change that comes less than a second after the last one.
   php artisan view:clear
+}
+
+fix_4() {
+  # Here the program that sends the request is curl. It can't have a token.
+  sed -i "s#^ *->withMiddleware(function .*#&\n        \$middleware->validateCsrfTokens(except: ['orders']);#" bootstrap/app.php
 }

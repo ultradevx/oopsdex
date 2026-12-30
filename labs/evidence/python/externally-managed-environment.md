@@ -1,6 +1,6 @@
 # pip may not change the system's Python
 
-Tested on 2026-12-23 with Django 6.1.4, Python 3.12.3.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -33,7 +33,7 @@ error: externally-managed-environment
     If you wish to install a non-Debian packaged Python application,
     it may be easiest to use pipx install xyz, which will manage a
     virtual environment for you. Make sure you have pipx installed.
-    See /usr/share/doc/python3.12/README.venv for more information.
+    See /usr/share/doc/python3.14/README.venv for more information.
 note: If you believe this is a mistake, please contact your Python installation or OS distribution provider. You can override this, at the risk of breaking your Python installation or OS, by passing --break-system-packag
 hint: See PEP 668 for the detailed specification.
 ````
@@ -44,17 +44,26 @@ hint: See PEP 668 for the detailed specification.
    error: externally-managed-environment
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. For a project, use a virtual environment:
+>    ```sh
+>    python3 -m venv .venv
+>    source .venv/bin/activate
+>    python -m pip install PACKAGE
+>    ```
+>    If `venv` is missing on Ubuntu or Debian: `sudo apt install python3-venv`
+
 ````sh
 "$(system_python)" -m venv .venv
 source .venv/bin/activate
 python -m pip install Django
 ````
 
-## 5. Run it again
+Ran with Django 6.1.4, Python 3.14.4.
 The error is gone:
 ````text
-Requirement already satisfied: Django in ./.venv/lib/python3.12/site-packages (6.1.4)
-Requirement already satisfied: asgiref>=3.9.1 in ./.venv/lib/python3.12/site-packages (from Django) (3.14.0)
-Requirement already satisfied: sqlparse>=0.5.0 in ./.venv/lib/python3.12/site-packages (from Django) (0.6.1)
+Requirement already satisfied: Django in ./.venv/lib/python3.14/site-packages (6.1.4)
+Requirement already satisfied: asgiref>=3.9.1 in ./.venv/lib/python3.14/site-packages (from Django) (3.14.0)
+Requirement already satisfied: sqlparse>=0.5.0 in ./.venv/lib/python3.14/site-packages (from Django) (0.6.1)
 ````

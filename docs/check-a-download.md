@@ -23,8 +23,28 @@ and `oopsdex-browser.zip`.
 
 ## Without an account
 
+Every release after v0.24.0 also has a signature from [Sigstore](https://www.sigstore.dev) for each
+file. It says the same: the release workflow of this project made the file. You need
+[cosign](https://docs.sigstore.dev/cosign/system_config/installation/), and next to the file its
+signature. That is the file with `.sigstore.json` at the end, from the same
+[release](https://github.com/ultradevx/oopsdex/releases/latest).
+
+```sh
+cosign verify-blob oopsdex_linux_amd64 --bundle oopsdex_linux_amd64.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/ultradevx/oopsdex/\.github/workflows/release\.yml@refs/(heads/main|tags/v[0-9.]+)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+It says `Verified OK`, or gives an error. With an error, don't start the file.
+
+There is no secret key that somebody could steal. GitHub proves to Sigstore which workflow signs a
+file, and Sigstore writes that into the signature and into a public list.
+
+## Only the checksum
+
 `checksums.txt` of the release shows whether the download is complete. It is in the same place
-as the files, so it can't show whether somebody changed both.
+as the files, so it can't show whether somebody changed both. `oopsdex update --install`, and the
+command that `oopsdex update` shows, check it for you before they change the program.
 
 ```sh
 sha256sum --check --ignore-missing checksums.txt      # Linux

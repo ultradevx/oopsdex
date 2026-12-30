@@ -16,9 +16,10 @@ func TestComplete(t *testing.T) {
 		{"s", "scan serve show status"},
 		{"--", "--help --version"},
 		{"__", ""},
-		{"check --", "--dry-run --exclude --fix --force --help --json --no-cache --online --sarif --since --staged"},
+		{"check --", "--dry-run --exclude --fix --force --help --json --no-cache --online --plugin --sarif --since --staged"},
 		{"doctor --", "--exclude --help --json --markdown --offline"},
 		{"explain --", "--clipboard --follow --help --json"},
+		{"cause --", "--clipboard --help --json"},
 		{"pack", "packages"},
 		{"run --j", "--json"},
 		{"run --l", "--log"},
@@ -93,6 +94,16 @@ func TestCompletionScripts(t *testing.T) {
 		_, _, errOut := oopsdex("", "completion")
 		if !slices.Contains(regexp.MustCompile(`\w+`).FindAllString(errOut, -1), shell) {
 			t.Errorf("the error doesn't name %s: %s", shell, errOut)
+		}
+	}
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		if code, out, _ := oopsdex("", "hook", shell); code != exitOK || !strings.Contains(out, "oopsdex hook --start") {
+			t.Errorf("hook %s: exit code %d, %q", shell, code, out)
+		}
+	}
+	for _, args := range [][]string{{"hook"}, {"hook", "cmd"}, {"hook", "--ready"}} { // no terminal here
+		if code, _, errOut := oopsdex("", args...); code != exitFailure || errOut == "" {
+			t.Errorf("%v: exit code %d, %q", args, code, errOut)
 		}
 	}
 	if code, _, errOut := oopsdex("", "completion", "cmd"); code != exitFailure || !strings.Contains(errOut, `"cmd"`) {

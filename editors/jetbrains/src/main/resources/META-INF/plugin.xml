@@ -1,0 +1,29 @@
+<idea-plugin>
+    <id>dev.ultradevx.oopsdex</id>
+    <name>Oopsdex</name>
+    <vendor url="https://oopsdex.ultradevx.dev">UltradevX</vendor>
+    <description><![CDATA[
+        <p>Select an error in the editor, the console or the terminal, right-click it and choose
+        <b>Explain with Oopsdex</b>. A window shows the cause and the fix.</p>
+        <p>The answers come from the <a href="https://oopsdex.ultradevx.dev">Oopsdex handbook</a>, which
+        developers write and review. It works offline: your errors never leave your computer.</p>
+        <p>The plugin uses the free program <code>oopsdex</code>.
+        <a href="https://oopsdex.ultradevx.dev/install/">Install it</a> first.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="terminal.xml">org.jetbrains.plugins.terminal</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Oopsdex" anchor="right" icon="/icons/oopsdex.svg"
+                    factoryClass="dev.ultradevx.oopsdex.AnswerWindow"/>
+    </extensions>
+
+    <actions>
+        <action id="Oopsdex.Explain" class="dev.ultradevx.oopsdex.ExplainAction" icon="/icons/oopsdex.svg"
+                text="Explain with Oopsdex" description="Show the cause and the fix of the selected error">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ConsoleEditorPopupMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

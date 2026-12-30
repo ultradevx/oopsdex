@@ -1,6 +1,6 @@
 # A Row or Column holds more than fits (Flutter)
 
-Tested on 2026-12-29 with Flutter 3.50.4, Dart 3.14.4.
+Tested on 2026-12-30 with Flutter 3.50.4, Dart 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -61,12 +61,16 @@ Failing tests:
    A RenderFlex overflowed by 650 pixels on the right.
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. In a `Row`, wrap the wide child in `Expanded` or `Flexible`, so it takes only the room
+>    that is left.
+
 ````sh
 sed -i "s/Text(\(.*\)),$/Expanded(child: Text(\1)),/" lib/page.dart
 ````
 
-## 5. Run it again
+Ran with Flutter 3.50.4, Dart 3.14.4.
 The error is gone:
 ````text
 00:00 +0: loading /app/test/visit_test.dart

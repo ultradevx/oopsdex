@@ -12,6 +12,6 @@ try() {
   dotnet run
 }
 
-fix() {
+fix_1() {
   dotnet add package Newtonsoft.Json
 }

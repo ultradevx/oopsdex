@@ -14,7 +14,7 @@ try() {
   python -m pip install --dry-run Django
 }
 
-fix() {
+fix_1() {
   "$(system_python)" -m venv .venv
   source .venv/bin/activate
   python -m pip install Django

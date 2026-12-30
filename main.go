@@ -32,5 +32,6 @@ func main() {
 		Stdout:     os.Stdout,
 		Stderr:     os.Stderr,
 	}
+	app.Program.RemoveOld()
 	os.Exit(app.Run(os.Args[1:]))
 }

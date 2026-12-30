@@ -5,7 +5,7 @@
 <html><head><meta charset="utf-8"><style>
 @font-face{font-family:Rubik;src:url(../../website/static/fonts/rubik.woff2) format("woff2");font-weight:400 800}
 @font-face{font-family:"JetBrains Mono";src:url(../../website/static/fonts/jetbrains-mono.woff2) format("woff2");font-weight:400 700}
-:root{--page:#16171d;--ink:#f3f3f5;--quiet:#b4b5bd;--line:#4a4c57;--code:#262831}
+:root{--page:#0f1118;--ink:#f3f3f5;--quiet:#b4b5bd;--line:#4a4e5d;--code:#1e212c}
 *{box-sizing:border-box;margin:0}
 body{background:var(--page)}
 #stage{padding:26px 28px 28px;background:var(--page);width:max-content}
@@ -41,7 +41,7 @@ let term,next=0;
 window.start=async function(){
   await Promise.all([document.fonts.load('15px "JetBrains Mono"'),document.fonts.load('bold 15px "JetBrains Mono"'),document.fonts.load('500 21px Rubik')]);
   term=new Terminal({cols:S.columns,rows:S.rows,fontFamily:'"JetBrains Mono",monospace',fontSize:15,lineHeight:1.1,allowProposedApi:true,cursorInactiveStyle:'block',
-    theme:{background:'#262831',foreground:'#f3f3f5',cursor:'#f3f3f5',cursorAccent:'#262831',red:'#ff7a6b',brightRed:'#ff8b7c',green:'#7fd99a',brightGreen:'#7fd99a',yellow:'#ffd166',brightYellow:'#ffd166',cyan:'#6fd3e0',brightCyan:'#6fd3e0'}});
+    theme:{background:'#1e212c',foreground:'#f3f3f5',cursor:'#f3f3f5',cursorAccent:'#1e212c',red:'#ff7a6b',brightRed:'#ff8b7c',green:'#7fd99a',brightGreen:'#7fd99a',yellow:'#ffd166',brightYellow:'#ffd166',cyan:'#6fd3e0',brightCyan:'#6fd3e0'}});
   term.loadAddon(new Unicode11Addon.Unicode11Addon());term.unicode.activeVersion='11';
   term.open($('term'));
   // At twice the size, the headless browser tells it the wrong size of the canvas. Without

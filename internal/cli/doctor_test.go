@@ -172,7 +172,22 @@ func TestDoctorOffline(t *testing.T) {
 		t.Errorf("warnings don't fail, and the left out areas don't count:\n%s", out)
 	}
 }
+func TestDoctorEmptyFolder(t *testing.T) {
+	code, out, errOut := doctorApp(t, "v0.6.0", t.TempDir(), "--offline")
 
+	if code != exitFailure {
+		t.Errorf("exit code = %d, want %d", code, exitFailure)
+	}
+	if !strings.Contains(out, "– Addresses") {
+		t.Errorf("expected Addresses to be skipped:\n%s", out)
+	}
+	if !strings.Contains(out+errOut, "Oopsdex found nothing to look at here") {
+		t.Errorf("missing empty-folder message:\n%s%s", out, errOut)
+	}
+	if strings.Contains(out, "Everything that Oopsdex can look at is fine.") {
+		t.Errorf("reported success even though every check was skipped:\n%s", out)
+	}
+}
 func TestDoctorJSON(t *testing.T) {
 	folder := sickShop(t)
 	code, out, _ := doctorApp(t, "v0.5.0", folder, "--json", "--offline")
@@ -232,7 +247,7 @@ func TestDoctorMarkdown(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
 	}
-	if code, _, errOut := doctorApp(t, "v0.6.0", t.TempDir(), "--offline", "--markdown"); code != exitOK {
+	if code, _, errOut := doctorApp(t, "v0.6.0", t.TempDir(), "--offline", "--markdown"); code != exitFailure {
 		t.Errorf("empty project: exit code %d, %s", code, errOut)
 	}
 }

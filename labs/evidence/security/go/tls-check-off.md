@@ -1,6 +1,6 @@
 # Go doesn't check who it is talking to
 
-Tested on 2026-12-23 with Go 1.27.5, modernc.org/sqlite 1.64.0.
+Tested on 2026-12-30 with Go 1.27.5.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -52,7 +52,11 @@ main.go:14
   TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 ````
 
-## 4. The safe code
+## 4. Step 2 of the fix
+
+> 2. If the other server uses your company's own certificate, trust only that one:
+>    add it with `pool.AppendCertsFromPEM(pem)` and set `RootCAs: pool`.
+
 ````sh
 sed -i 's/InsecureSkipVerify: true/RootCAs: onlyOurBank()/' main.go
 write trust.go <<'E'
@@ -75,9 +79,9 @@ func onlyOurBank() *x509.CertPool {
 E
 ````
 
-## 5. Attack it again
+Ran with Go 1.27.5.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 exit status 1
-Post "https://127.0.0.1:26910": tls: failed to verify certificate: x509: certificate signed by unknown authority (possibly because of "x509: invalid signature: parent certificate cannot sign this kind of certificate" whi
+Post "https://127.0.0.1:26912": tls: failed to verify certificate: x509: certificate signed by unknown authority (possibly because of "x509: invalid signature: parent certificate cannot sign this kind of certificate" whi
 ````

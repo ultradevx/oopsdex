@@ -1,6 +1,6 @@
 # A C# variable is put directly into an SQL query
 
-Tested on 2026-12-29 with .NET SDK 11.0.101, Microsoft.Data.Sqlite 11.0.1.
+Tested on 2026-12-30 with .NET SDK 11.0.101, Microsoft.Data.Sqlite 11.0.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -43,7 +43,7 @@ The attack works:
 Build succeeded.
     0 Warning(s)
     0 Error(s)
-Time Elapsed 00:00:01.17
+Time Elapsed 00:00:01.36
 ["ana@example.com","secret-boss@example.com"]
 ````
 
@@ -53,17 +53,24 @@ Program.cs:16
   command.CommandText = $"SELECT email FROM users WHERE name = '{name}'";
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Write a name with `@` in the query, and pass the value separately:
+>    ```csharp
+>    var command = new SqlCommand("SELECT * FROM users WHERE id = @id", connection);
+>    command.Parameters.AddWithValue("@id", id);
+>    ```
+
 ````sh
 sed -i "s/CommandText = \$\"SELECT.*/CommandText = \"SELECT email FROM users WHERE name = @name\";\n    command.Parameters.AddWithValue(\"@name\", name);/" Program.cs
 ````
 
-## 5. Attack it again
+Ran with .NET SDK 11.0.101, Microsoft.Data.Sqlite 11.0.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 Build succeeded.
     0 Warning(s)
     0 Error(s)
-Time Elapsed 00:00:01.16
+Time Elapsed 00:00:01.39
 []
 ````

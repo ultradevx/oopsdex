@@ -1,6 +1,6 @@
 # Java doesn't know a name in your code
 
-Tested on 2026-12-29 with Java 25.0.5.1, Spring Boot 4.2.1.
+Tested on 2026-12-30 with Java 25.0.5.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -50,12 +50,17 @@ It fails with the real error:
    .java:[4,5] cannot find symbol
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If it says `class List` or `class Scanner`, the import is missing. Write it at the top
+>    of the file: `import java.util.List;`
+>    Your editor can do it: Alt+Enter in IntelliJ, and Ctrl+. in VS Code.
+
 ````sh
 sed -i 's/^package shop;/package shop;\n\nimport java.util.List;/' src/main/java/shop/Cart.java
 ````
 
-## 5. Run it again
+Ran with Java 25.0.5.1.
 The error is gone:
 ````text
 ````

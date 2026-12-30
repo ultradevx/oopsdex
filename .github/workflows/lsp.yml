@@ -1,0 +1,42 @@
+name: Language server
+
+# Opens a file in real editors, with the settings from docs/editors.md, and looks at what they
+# show.
+on:
+  push:
+    branches: [main]
+    paths: &paths [internal/lsp/**, internal/cli/lsp.go, internal/project/ignore.go, docs/editors.md, scripts/editors/**, .github/workflows/lsp.yml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lsp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [neovim, helix, emacs]
+    name: test (${{ matrix.editor }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build oopsdex
+        run: |
+          go build -o "$RUNNER_TEMP/bin/" .
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Get the editor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/editors/get.sh ${{ matrix.editor }} "$RUNNER_TEMP/editor" >> "$GITHUB_PATH"
+      - name: Open a file in it
+        run: scripts/editors/${{ matrix.editor }}.sh

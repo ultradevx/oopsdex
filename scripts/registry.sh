@@ -22,7 +22,7 @@ jq -n --arg version "${version#v}" --arg tag "$version" --arg sha "$sha" '{
     mimeType: "image/png",
     sizes: ["512x512"]
   }],
-  remotes: [{ type: "streamable-http", url: "https://oopsie.oopsdex.workers.dev/mcp" }],
+  remotes: [{ type: "streamable-http", url: "https://oopsdex-mcp.ultradevx.dev/mcp" }],
   packages: [{
     registryType: "mcpb",
     identifier: ("https://github.com/ultradevx/oopsdex/releases/download/" + $tag + "/oopsdex.mcpb"),

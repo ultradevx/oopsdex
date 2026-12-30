@@ -1,6 +1,6 @@
 # nginx doesn't find a file
 
-Tested on 2026-12-29 with nginx 1.31.11.
+Tested on 2026-12-30 with nginx 1.31.11.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -25,7 +25,7 @@ page /about --fail || { cat error.log; return 1; }
 It fails with the real error:
 ````text
 curl: (22) The requested URL returned error: 404
-2026/12/29 08:42:52 [error] 4917#4917: *1 open() "/app/html/about" failed (2: No such file or directory), client: 127.0.0.1, server: , request: "GET /about HTTP/1.1", host: "127.0.0.1:19810"
+2026/12/30 22:21:51 [error] 3741#3741: *1 open() "/app/html/about" failed (2: No such file or directory), client: 127.0.0.1, server: , request: "GET /about HTTP/1.1", host: "127.0.0.1:19810"
 ````
 
 ## 3. What Oopsdex says
@@ -34,14 +34,23 @@ curl: (22) The requested URL returned error: 404
    open() "/app/html/about" failed (2: No such file or directory), client: 127.0.0.1, server: , request: "GET /about HTTP/1.1", host: "127.0.0.1:19810"
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If a page of your React or Vue app works until you reload it, send `index.html` for
+>    every address that isn't a file:
+>    ```nginx
+>    location / {
+>      try_files $uri /index.html;
+>    }
+>    ```
+
 ````sh
 sed -i 's#root html;#& try_files $uri /index.html;#' conf.d/default.conf
 nginx -s reload
 sleep 1
 ````
 
-## 5. Run it again
+Ran with nginx 1.31.11.
 The error is gone:
 ````text
 <h1>Welcome</h1>

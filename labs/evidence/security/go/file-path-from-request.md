@@ -1,6 +1,6 @@
 # A visitor may be able to choose which file Go opens
 
-Tested on 2026-12-23 with Go 1.27.5, modernc.org/sqlite 1.64.0.
+Tested on 2026-12-30 with Go 1.27.5.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -47,7 +47,15 @@ main.go:10
   data, err := os.ReadFile("uploads/" + r.FormValue("name"))
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Open files through `os.Root` (Go 1.24 and newer), which can't leave its
+>    folder:
+>    ```go
+>    root, err := os.OpenRoot("uploads")
+>    file, err := root.Open(r.FormValue("name"))
+>    ```
+
 ````sh
 write main.go <<'E'
 package main
@@ -77,7 +85,7 @@ func main() {
 E
 ````
 
-## 5. Attack it again
+Ran with Go 1.27.5.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 There is no such file

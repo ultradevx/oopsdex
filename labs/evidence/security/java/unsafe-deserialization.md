@@ -1,6 +1,6 @@
 # Java turns data from a visitor into objects
 
-Tested on 2026-12-29 with Java 25.0.5.1, Spring Boot 4.2.1.
+Tested on 2026-12-30 with Java 25.0.5.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -87,7 +87,7 @@ echo "customers.txt is gone"
 
 The attack works:
 ````text
-{"timestamp":"2026-12-29T11:16:12.850Z","status":500,"error":"Internal Server Error","path":"/orders"}
+{"timestamp":"2026-12-30T22:24:10.502Z","status":500,"error":"Internal Server Error","path":"/orders"}
 customers.txt is gone
 ````
 
@@ -97,7 +97,11 @@ src/main/java/shop/Orders.java:12
   var order = (Order) new ObjectInputStream(request.getInputStream()).readObject();
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Use a format that only contains data, like JSON:
+>    `new ObjectMapper().readValue(request.getInputStream(), Order.class)`
+
 ````sh
 # A format that only contains data, on both sides
 sed -i 's/(Order) new ObjectInputStream(request.getInputStream()).readObject()/new ObjectMapper().readValue(request.getInputStream(), Order.class)/
@@ -105,9 +109,9 @@ sed -i 's/(Order) new ObjectInputStream(request.getInputStream()).readObject()/n
 sed -i "s/new ObjectOutputStream(System.out).writeObject(order);/System.out.print(\"{\\\\\"product\\\\\": \\\\\"\" + order.product + \"\\\\\"}\");/" clients/Customer.java
 ````
 
-## 5. Attack it again
+Ran with Java 25.0.5.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-{"timestamp":"2026-12-29T11:16:22.853Z","status":500,"error":"Internal Server Error","path":"/orders"}
+{"timestamp":"2026-12-30T22:24:24.586Z","status":500,"error":"Internal Server Error","path":"/orders"}
 customers.txt is still there
 ````

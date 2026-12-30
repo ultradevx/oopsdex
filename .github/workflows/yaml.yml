@@ -1,0 +1,41 @@
+name: YAML
+
+# Reads the YAML files of real projects with the reader in internal/yaml and with Ruby's. Each
+# value and each line must be the same.
+on:
+  push:
+    branches: [main]
+    paths: &paths [internal/yaml/**, .github/workflows/yaml.yml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yaml-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: compare with Ruby
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Get real projects
+        run: |
+          get() {
+            git init --quiet "$RUNNER_TEMP/real/$1"
+            git -C "$RUNNER_TEMP/real/$1" fetch --quiet --depth=1 "https://github.com/$1.git" "$2"
+            git -C "$RUNNER_TEMP/real/$1" checkout --quiet FETCH_HEAD
+          }
+          get kubernetes/examples 22934a040acbb0c0aa103023ccbd871507bf17f6
+          get docker/awesome-compose 2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959
+          get actions/starter-workflows e3c451d60f119b71caebf13c98ac45da6e15b4b7
+          get argoproj/argo-cd afca940b99eef84f44618ef3f57b50320ae827da
+      - name: Compare
+        run: OOPSDEX_YAML="$RUNNER_TEMP/real" go test ./internal/yaml -run TestRealFiles -v

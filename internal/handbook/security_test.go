@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
 func loadChecks(t testing.TB) []Check {
@@ -38,15 +40,18 @@ func TestHandbookSecurity(t *testing.T) {
 			if len([]rune(c.Title)) > 70 {
 				t.Error("title is longer than 70 characters")
 			}
-			for _, line := range c.Unsafe {
-				if !c.Finds([]byte(line)) {
-					t.Errorf("the check doesn't find this unsafe code: %s", line)
+			for _, text := range c.Unsafe {
+				if !finds(t, c, text) {
+					t.Errorf("the check doesn't find this unsafe code: %s", text)
 				}
 			}
-			for _, line := range c.Safe {
-				if c.Finds([]byte(line)) {
-					t.Errorf("the check reports this safe code: %s", line)
+			for _, text := range c.Safe {
+				if finds(t, c, text) {
+					t.Errorf("the check reports this safe code: %s", text)
 				}
+			}
+			if c.YAML != nil {
+				testYAMLRules(t, c)
 			}
 			for _, p := range c.Patterns {
 				used := false
@@ -66,7 +71,7 @@ func TestHandbookSecurity(t *testing.T) {
 					t.Errorf("no safe example needs the except '%s'; add one or remove it", re)
 				}
 			}
-			if c.AutoFix != nil {
+			if len(c.AutoFix) > 0 {
 				testAutoFix(t, c, checks)
 			}
 			for n, line := range strings.Split(c.Risk+"\n"+c.Fix, "\n") {
@@ -80,7 +85,7 @@ func TestHandbookSecurity(t *testing.T) {
 					continue
 				}
 				for _, line := range checks[j].Safe {
-					if c.Finds([]byte(line)) {
+					if (c.YAML == nil || checks[j].YAML != nil) && finds(t, c, line) {
 						t.Errorf("%s calls this safe, but this check reports it: %s", checks[j].ID, line)
 					}
 				}
@@ -89,20 +94,92 @@ func TestHandbookSecurity(t *testing.T) {
 	}
 }
 
-// testAutoFix proves a fix with the examples of its check. It must turn each listed unsafe
-// example into exactly its fixed line, which no check finds anymore. It must leave all other
-// examples alone.
+// finds tries a check on an example: a line, or a whole file for a check with yaml.
+func finds(t *testing.T, c *Check, text string) bool {
+	t.Helper()
+	if c.YAML == nil {
+		lines := strings.Split(text, "\n")
+		found, fine := c.FollowIn([]byte(text), func(n int) []byte { return []byte(lines[n-1]) })
+		for i, line := range lines {
+			if c.Finds([]byte(line)) && !slices.Contains(fine, i+1) {
+				return true
+			}
+		}
+		return len(found) > 0
+	}
+	documents, err := yaml.Parse([]byte(text))
+	if err != nil {
+		t.Errorf("can't read this example: %v\n%s", err, text)
+		return false
+	}
+	lines := strings.Split(text, "\n")
+	found := c.FindsIn(documents, func(n int) []byte { return []byte(lines[n-1]) })
+	return len(found) > 0 && c.MayFindIn([]byte(text))
+}
+
+// testYAMLRules checks that no rule is there for nothing.
+func testYAMLRules(t *testing.T, c *Check) {
+	alone := *c
+	for _, r := range c.YAML {
+		alone.YAML = []yaml.Rule{r}
+		if !slices.ContainsFunc(c.Unsafe, func(text string) bool { return finds(t, &alone, text) }) {
+			t.Errorf("no unsafe example needs '%s'; add one that does", r)
+		}
+	}
+	alone = *c
+	alone.When = nil
+	if c.When != nil && !slices.ContainsFunc(c.Safe, func(text string) bool { return finds(t, &alone, text) }) {
+		t.Error("no safe example needs when; add one, or remove it")
+	}
+}
+
+// testAutoFix proves the fixes of a check with its examples. Each fix must turn each unsafe
+// example that it lists into exactly its fixed line, which no check finds anymore. It must leave
+// all other examples alone, also the ones of another fix.
 func testAutoFix(t *testing.T, c *Check, checks []Check) {
 	listed := map[string]bool{}
-	for _, ex := range c.AutoFix.Fixed {
-		listed[ex.Unsafe] = true
-		if !c.AutoFix.Replace.MatchString(ex.Unsafe) {
+	for _, fix := range c.AutoFix {
+		for _, ex := range fix.Fixed {
+			listed[ex.Unsafe] = true
+		}
+	}
+	for i := range c.AutoFix {
+		testOneFix(t, c, &c.AutoFix[i], checks)
+	}
+	// An unsafe example that isn't listed shows where the fix isn't certain, so it must not
+	// change it.
+	for _, line := range c.Unsafe {
+		if _, _, ok := c.FixLine(line); ok && !listed[line] {
+			t.Errorf(`fix: it changes this unsafe example, so add it below "fixed:": %s`, line)
+		}
+	}
+	for _, line := range c.Safe {
+		if fixed, _, ok := c.FixLine(line); ok {
+			t.Errorf("fix: it changes the safe example %s into %s", line, fixed)
+		}
+	}
+}
+
+func testOneFix(t *testing.T, c *Check, fix *AutoFix, checks []Check) {
+	alone := *c // so that no other fix can do its work
+	alone.AutoFix = []AutoFix{*fix}
+	for _, other := range c.AutoFix {
+		for _, ex := range other.Fixed {
+			if _, _, ok := alone.FixLine(ex.Unsafe); ok && other.Title != fix.Title {
+				t.Errorf("fix: %q and %q both change this example, so make one of them stricter: %s", fix.Title, other.Title, ex.Unsafe)
+			}
+		}
+	}
+	for _, ex := range fix.Fixed {
+		if !fix.Replace.MatchString(ex.Unsafe) {
 			t.Errorf("fix: replace doesn't match the unsafe example: %s", ex.Unsafe)
 		}
-		got, ok := c.FixLine(ex.Unsafe)
+		got, title, ok := c.FixLine(ex.Unsafe)
 		switch {
 		case !ok:
 			t.Errorf("fix: it doesn't fix %s\nIt must change the line, and then the check must not find it anymore", ex.Unsafe)
+		case title != fix.Title:
+			t.Errorf("fix: %q changes the example of %q: %s", title, fix.Title, ex.Unsafe)
 		case got != ex.Fixed:
 			t.Errorf("fix: %s\nbecomes %s\nwant    %s", ex.Unsafe, got, ex.Fixed)
 		}
@@ -114,18 +191,6 @@ func testAutoFix(t *testing.T, c *Check, checks []Check) {
 				!checks[j].Finds([]byte(ex.Unsafe)) {
 				t.Errorf("fix: %s finds a new problem in the fixed line: %s", checks[j].ID, ex.Fixed)
 			}
-		}
-	}
-	// An unsafe example that isn't listed shows where the fix isn't certain, so it must not
-	// change it.
-	for _, line := range c.Unsafe {
-		if _, ok := c.FixLine(line); ok && !listed[line] {
-			t.Errorf(`fix: it changes this unsafe example, so add it below "fixed:": %s`, line)
-		}
-	}
-	for _, line := range c.Safe {
-		if fixed, ok := c.FixLine(line); ok {
-			t.Errorf("fix: it changes the safe example %s into %s", line, fixed)
 		}
 	}
 }
@@ -188,14 +253,14 @@ func TestParseFix(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []FixedExample{{"abc", "abb"}}
-	if c.AutoFix == nil || c.AutoFix.Title != "Write acc" || c.AutoFix.With != "a${1}b" ||
-		!slices.Equal(c.AutoFix.Fixed, want) || len(c.Links) != 1 {
+	if len(c.AutoFix) != 1 || c.AutoFix[0].Title != "Write acc" || c.AutoFix[0].With != "a${1}b" ||
+		!slices.Equal(c.AutoFix[0].Fixed, want) || len(c.Links) != 1 {
 		t.Fatalf("got %+v %+v", c.AutoFix, c.Links)
 	}
-	if got, ok := c.FixLine("  abc // x"); !ok || got != "  abb // x" {
+	if got, title, ok := c.FixLine("  abc // x"); !ok || got != "  abb // x" || title != "Write acc" {
 		t.Errorf("got %q %v", got, ok)
 	}
-	if _, ok := c.FixLine("nothing"); ok {
+	if _, _, ok := c.FixLine("nothing"); ok {
 		t.Error("a line that the check doesn't find must not be fixed")
 	}
 	if _, err := ParseCheck("secrets/a", strings.Replace(text, "'*.go'", "'*'", 1)); err == nil {
@@ -228,6 +293,28 @@ func TestExcept(t *testing.T) {
 	}
 }
 
+// A check can find the same problem in several forms, and each form can have its own fix.
+func TestSeveralFixes(t *testing.T) {
+	const text = "---\ntitle: a\nfiles: '*.py'\nmatch: '(load|open)_bad'\nunsafe:\n  - 'load_bad(x)'\n  - 'open_bad(x)'\n  - 'load_bad, open_bad'\nsafe: 'x'\n" +
+		"fix:\n  - title: Load it well\n    replace: 'load_bad'\n    with: 'load'\n    fixed:\n      - unsafe: 'load_bad(x)'\n        fixed: 'load(x)'\n" +
+		"  - title: Open it well\n    replace: 'open_bad'\n    with: 'open'\n    fixed:\n      - unsafe: 'open_bad(x)'\n        fixed: 'open(x)'\n" +
+		"---\n## Risk\na\n## Fix\nb\n"
+	c, err := ParseCheck("python/a", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct{ line, fixed, title string }{
+		{"load_bad(1)", "load(1)", "Load it well"},
+		{"open_bad(1)", "open(1)", "Open it well"},
+		{"load_bad, open_bad", "", ""}, // one fix alone doesn't make this line safe
+		{"load(1)", "", ""},
+	} {
+		if fixed, title, ok := c.FixLine(tt.line); fixed != tt.fixed || title != tt.title || ok != (tt.fixed != "") {
+			t.Errorf("FixLine(%q) = %q, %q, %v, want %q, %q", tt.line, fixed, title, ok, tt.fixed, tt.title)
+		}
+	}
+}
+
 func TestParseCheckMistakes(t *testing.T) {
 	const good = "---\ntitle: a\nfiles: '*.go'\nmatch: 'abc'\nunsafe: 'abc'\nsafe: 'x'\n---\n## Risk\na\n## Fix\nb\n"
 	if _, err := ParseCheck("go/a", good); err != nil {
@@ -254,6 +341,9 @@ func TestParseCheckMistakes(t *testing.T) {
 		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  title: b", "twice"},
 		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  fixed:\n    - 'abc'", "starts with"},
 		{"safe: 'x'", "safe: 'x'\nfix:\n- title: a", "unexpected list item"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  - title: a\n    replace: 'b'\n    with: 'c'\n    fixed:\n      - unsafe: 'abc'\n        fixed: 'acc'\n  - title: d", "number 2: replace is missing"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n  title: a\n  - title: b", "starts with \"- title:\" too"},
+		{"safe: 'x'", "safe: 'x'\nfix:\n" + strings.Repeat("  - title: a\n    replace: 'b'\n    with: 'c'\n    fixed:\n      - unsafe: 'abc'\n        fixed: 'acc'\n", 2), "two fixes have the title"},
 	} {
 		text := strings.Replace(good, tt.old, tt.new, 1)
 		if tt.old == "safe: 'x'\n" { // not the end of "unsafe"
@@ -262,5 +352,172 @@ func TestParseCheckMistakes(t *testing.T) {
 		if _, err := ParseCheck("go/a", text); err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
 		}
+	}
+}
+
+func TestFollowIn(t *testing.T) {
+	const good = `---
+title: Too much
+files: '*.js'
+match: 'query\(.*\+'
+from: '^req\.query$'
+clean: '^Number$'
+into:
+  - 'query$'
+  - 'run$'
+text: 'SELECT'
+except: 'fine'
+unsafe: 'query(a + b)'
+safe: 'query(a)'
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("js/a", good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const code = `const a = req.query.a
+const b = "SELECT " + a
+db.query(b)
+db.run(b) // fine
+db.query("SELECT " + a)
+const c = Number(a)
+db.query("SELECT " + c)
+db.query("SELECT " + d)
+db.run(b); db.run(b)`
+	lines := strings.Split(code, "\n")
+	line := func(n int) []byte { return []byte(lines[n-1]) }
+	found, fine := c.FollowIn([]byte(code), line)
+	// The patterns find line 5 and 8, and they are right about it.
+	if want := []Flow{{3, 1}, {9, 1}}; !slices.Equal(found, want) || !slices.Equal(fine, []int{7}) {
+		t.Errorf("found %v and %v is fine, want %v and line 7", found, fine, want)
+	}
+	if found, fine := c.FollowIn([]byte("a = (\n"+code), line); found != nil || fine != nil {
+		t.Errorf("it can't read this, but it found %v and %v is fine", found, fine)
+	}
+	for _, tt := range []struct{ old, new, want string }{
+		{"'*.js'", "'*.go'", "can only follow values in files that end with .js"},
+		{"'*.js'", "\n  - '*.js'\n  - '*.py'", "or only with .py, not in *.js, *.py"},
+		{"text: 'SELECT'\n", "", "text is missing"},
+		{"'^Number$'", "'^(Number$'", "clean '^(Number$' is not a valid"},
+		{"'^Number$'", "'a?'", "matches everything"},
+		{"'*.js'\nmatch: 'query\\(.*\\+'", "'*.yml'\nyaml: 'a.b'", "only work together with match"},
+	} {
+		_, err := ParseCheck("js/a", strings.Replace(good, tt.old, tt.new, 1))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
+		}
+	}
+}
+
+// The files of a check say which language it reads.
+func TestFollowInPython(t *testing.T) {
+	const text = `---
+title: Too much
+files: '*.py'
+match: 'query\(.*\+'
+from: '^request\.args$'
+clean: '^int$'
+into: 'query$'
+text: 'SELECT'
+unsafe: 'query(a + b)'
+safe: 'query(a)'
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("python/a", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const code = `a = request.args["a"]
+b = "SELECT %s" % a
+if a:
+    db.query(b)
+db.query("SELECT " + str(int(a)))`
+	lines := strings.Split(code, "\n")
+	found, fine := c.FollowIn([]byte(code), func(n int) []byte { return []byte(lines[n-1]) })
+	if !slices.Equal(found, []Flow{{4, 1}}) || !slices.Equal(fine, []int{5}) {
+		t.Errorf("found %v and %v is fine, want line 4 from line 1, and line 5", found, fine)
+	}
+}
+
+func TestParseYAMLCheck(t *testing.T) {
+	const good = `---
+title: Too much
+files: '*.yml'
+yaml:
+  - 'a.*.b: ^true$'
+  - 'c[]'
+when: 'on.push'
+except: 'fine'
+unsafe:
+  - |
+    on: {push: }
+    a:
+      x:
+        b: true
+
+  - |
+      c: [1]
+safe: |
+  a: 1
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("docker/a", good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"on: {push: }\na:\n  x:\n    b: true", "c: [1]"}
+	if len(c.YAML) != 2 || len(c.When) != 1 || !slices.Equal(c.Unsafe, want) || !slices.Equal(c.Safe, []string{"a: 1"}) {
+		t.Errorf("got %d rules, %d conditions, unsafe %q and safe %q", len(c.YAML), len(c.When), c.Unsafe, c.Safe)
+	}
+	if c.Finds([]byte("b: true")) {
+		t.Error("one line is never enough for it")
+	}
+	documents, err := yaml.Parse([]byte("on: {push: }\nc:\n  - 1\n  - 2 # fine\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := []string{"", "", "  - 1", "  - 2 # fine"}
+	if got := c.FindsIn(documents, func(n int) []byte { return []byte(lines[n-1]) }); !slices.Equal(got, []int{3}) {
+		t.Errorf("got lines %v, want 3", got)
+	}
+	for _, tt := range []struct{ old, new, want string }{
+		{"when: 'on.push'", "match: 'abcd'", "use match or yaml"},
+		{"'*.yml'", "'*.go'", "only reads files that end with .yml"},
+		{"'c[]'", "'c[0]'", "yaml: can't read"},
+		{"'on.push'", "'on..push'", "when: can't read"},
+		{"except: 'fine'", "fix:\n  title: a", "can't have one yet"},
+		{"safe: |\n  a: 1\n", "safe: |\n", "safe: write the text on the lines below"},
+	} {
+		_, err := ParseCheck("docker/a", strings.Replace(good, tt.old, tt.new, 1))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
+		}
+	}
+	if _, err := ParseCheck("secrets/a", good); err == nil || !strings.Contains(err.Error(), "needs match") {
+		t.Errorf("a check for passwords: got error %v", err)
+	}
+	if _, err := ParseCheck("go/a", "---\ntitle: a\nfiles: '*.go'\nmatch: 'abcd'\nwhen: 'on'\nunsafe: 'abcd'\nsafe: 'x'\n---\n\n## Risk\na\n\n## Fix\nb\n"); err == nil || !strings.Contains(err.Error(), "together with yaml") {
+		t.Errorf("when alone: got error %v", err)
 	}
 }

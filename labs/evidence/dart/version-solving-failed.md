@@ -1,6 +1,6 @@
 # Dart packages ask for versions that do not fit together
 
-Tested on 2026-12-29 with Flutter 3.50.4, Dart 3.14.4.
+Tested on 2026-12-30 with Flutter 3.50.4, Dart 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -29,12 +29,16 @@ Failed to update packages.
    version solving failed.
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Change the version of that package in `pubspec.yaml`, for example to `any`, then run
+>    `dart pub get` again.
+
 ````sh
 sed -i 's/http: ^999.0.0/http: any/' pubspec.yaml
 ````
 
-## 5. Run it again
+Ran with Flutter 3.50.4, Dart 3.14.4.
 The error is gone:
 ````text
 Resolving dependencies...

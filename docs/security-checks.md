@@ -26,6 +26,10 @@ There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, 
 with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
 injection, unescaped HTML and system commands built from input.
 
+For YAML files of Kubernetes, Docker Compose and GitHub Actions, the checks know where a setting
+is in the file. So `privileged: true` is only reported where it really is about a container. If
+Oopsdex can't read such a file, for example a template of Helm, it says so.
+
 **[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
 anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
 
@@ -46,11 +50,70 @@ only the place:
 A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
 tells you. It only reads the files as they are now, not the old commits.
 
+## Following a value
+
+For SQL injection in JavaScript, TypeScript and Python (`.js`, `.ts`, `.mjs`, `.cjs`, `.py`), Oopsdex
+knows more than one line. Inside one function, it follows where a value comes from:
+
+```js
+const id = req.query.id; // a visitor can choose it
+const where = " WHERE id = " + id;
+db.query("SELECT * FROM users".concat(where)); // found here
+```
+
+```
+   src/users.js:3
+     db.query("SELECT * FROM users".concat(where)); // found here
+     A visitor can choose the value. It comes from line 1.
+```
+
+It also sees when a query is fine, and doesn't report it:
+
+- The value is only text or numbers from the code, like `const TABLE = "users"`.
+- It went through a function that cleans it, like `parseInt`, `Number` or `mysql.escape`. In Python, that
+  is `int`, `float` or `connection.ops.quote_name`, for example.
+
+| It follows a value through | It doesn't follow it |
+| --- | --- |
+| Variables, also with `+=`, and `const { id } = req.query` | Into another function or file. The arguments of a function are unknown |
+| `` `…${id}` ``, `+`, `join`, `concat`, `trim` and the like | Through functions it doesn't know, like `clean(id)` |
+| `if`, loops, and functions inside of the function | In files with JSX, or with code that it can't read |
+| Lists with `push`, and objects | Through a check, like `if (!allowed.includes(sort)) return`. Then the value counts as unknown |
+
+If it isn't sure about a value, the patterns decide, as for all other code.
+
+### In Python
+
+```python
+def user():
+    id = request.args.get("id")  # a visitor can choose it
+    parts = ["SELECT * FROM users"]
+    parts.append("WHERE id = " + id)
+    return db.execute(" ".join(parts))  # found here
+```
+
+It knows how these give your code what a visitor sent:
+
+| | From a visitor | Only a number, so it is fine |
+| --- | --- | --- |
+| **Flask** | `request.args`, `request.form`, `request.get_json()` and the like, and `id` in `@app.route("/users/<id>")` | `<int:id>`, and `request.args.get("id", type=int)` |
+| **Django** | `request.GET`, `request.POST`, `request.body` and the like, also with `self.request` | |
+| **FastAPI** | The arguments of a function with `@app.get("/users")` and the like, if their type is a text: `id: str` | `id: int`, `id: UUID` and the like |
+
+| It follows a value through | It doesn't follow it |
+| --- | --- |
+| Variables, also with `+=`, `a, b = c, d` and `(a := b)` | Into another function or file. The arguments of a function are unknown, if they aren't from the table above |
+| `f"…{id}"`, `+`, `%`, `.format()`, `join`, `strip` and the like. `%d` and `{id:d}` only take a number | Through functions it doesn't know, like `clean(id)` |
+| `if`, `for`, `while`, `try`, `with`, `match`, and `[a for a in b]` | Through a check, like `if sort not in COLUMNS: abort(400)`. Then the value counts as unknown |
+| Lists with `append`, `extend` and `+=`, and functions inside of the function | In objects, like `self.query`, and the fields of a Pydantic model. They are unknown |
+
+It reads Python 3, and most of Python 2. If it can't read a file, the patterns decide alone.
+
 ## What it can't do
 
-Oopsdex reads one line at a time. It doesn't know where a value
-comes from, so some results are fine, and it misses problems that it has no pattern
-for. "Nothing found" doesn't mean that an app is secure.
+Except for YAML files and [the values it can follow](#following-a-value), Oopsdex reads one line
+at a time. It doesn't know where a value comes from, so some results are fine, and it misses
+problems that it has no pattern for. "Nothing found" doesn't mean that an app is secure.
 
 If a result is fine, add a comment to the end of the line: `oopsdex:ignore` and the reason. It
 counts only for this line. Where a comment can't come after code, like in `.env`, write it alone
@@ -101,6 +164,25 @@ oopsdex check --exclude "examples/**" --exclude "*.min.js"
   and the logs of the dashboard.
 
 Put patterns in quotes, so that your shell doesn't change them.
+
+## Your own checks, as plugins
+
+A plugin is a security check that somebody wrote as a program, in a `.wasm` file. It can do what a
+pattern can't, like looking at several lines at once:
+
+```sh
+oopsdex check --plugin empty-catch.wasm
+```
+
+Give `--plugin` once for each file. It works together with `--staged`, `--since`, `--json` and
+`--sarif`, and what the plugin finds is shown like everything else.
+
+You don't have to trust a plugin with your computer. It runs in a sandbox: it gets the text of the
+files that it asks for and gives back numbers of lines. It can't open a file, use the network or
+start a program, and it stops when it needs too much time or memory. Still, read its results with
+care, because we don't check the plugins of other people.
+
+[Write your own](../CONTRIBUTING.md#writing-a-plugin-with-a-check) in Go, Rust or another language.
 
 ## Before every commit
 

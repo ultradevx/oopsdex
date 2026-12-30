@@ -331,7 +331,7 @@ const tests = [
     await waitFor("the command in the terminal", async () => {
       await vscode.commands.executeCommand("workbench.action.terminal.selectAll");
       await vscode.commands.executeCommand("workbench.action.terminal.copySelection");
-      return /releases\/latest\/download\/oopsdex_/.test((await vscode.env.clipboard.readText()).replace(/\s+/g, ""));
+      return /releases\/download\/v[\d.]+\/oopsdex_|oopsdexupdate--install/.test((await vscode.env.clipboard.readText()).replace(/\s+/g, ""));
     });
     terminal.dispose();
   }],

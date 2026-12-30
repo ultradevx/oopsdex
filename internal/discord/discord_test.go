@@ -87,7 +87,7 @@ func (s *server) discord(w http.ResponseWriter, r *http.Request) {
 	if q := r.URL.Query(); q.Get("wait") != "true" || q.Get("with_components") != "true" {
 		s.t.Error("Discord ignores the boxes without with_components, and sends no id without wait")
 	}
-	if size := len([]rune(all(m))); size > 2000 {
+	if size := len([]rune(all(m))); size > 2000 && m.Boxes == nil {
 		s.t.Errorf("a message has %d letters", size)
 	}
 	if _, id, ok := strings.Cut(r.URL.Path, "/messages/"); ok {
@@ -110,6 +110,9 @@ func (s *server) discord(w http.ResponseWriter, r *http.Request) {
 // all is the whole text of a message.
 func all(m message) string {
 	out := m.Content
+	for _, b := range m.Boxes {
+		out += "\n" + b.Text
+	}
 	var add func([]part)
 	add = func(parts []part) {
 		for _, p := range parts {

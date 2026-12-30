@@ -143,11 +143,19 @@ func watchLog(path string, entries []handbook.Entry) (finish func() (explain.Rep
 }
 
 // onlyNew leaves out the errors of the log that the output of the command has too, so that
-// they aren't explained twice.
+// they aren't explained twice. Unknown lines stay, if they are only in the log.
 func onlyNew(log, output explain.Report) explain.Report {
 	log.Findings = slices.DeleteFunc(log.Findings, func(f explain.Finding) bool {
 		return slices.ContainsFunc(output.Findings, func(o explain.Finding) bool { return o.Entry == f.Entry })
 	})
+	all := len(log.Others)
+	log.Others = slices.DeleteFunc(log.Others, func(u explain.Unknown) bool {
+		return slices.ContainsFunc(output.Others, func(o explain.Unknown) bool { return o.Text == u.Text })
+	})
+	log.OtherCount -= all - len(log.Others)
+	if len(log.Others) == 0 {
+		log.OtherCount = 0 // only older ones are left, and nobody can see which
+	}
 	return log
 }
 
@@ -157,6 +165,11 @@ func printRunReports(w io.Writer, sources []source) {
 	var all explain.Report // of the sources without a known error
 	found := false
 	for _, s := range sources {
+		if len(s.report.Findings) == 0 && len(s.report.Others) > 0 { // the known ones are in the output too
+			fmt.Fprintf(w, "\nIn %s:\n", printable(s.name))
+			printOthers(w, s.report, false)
+			continue
+		}
 		if len(s.report.Findings) == 0 {
 			all.Unknown = append(all.Unknown, s.report.Unknown...)
 			if len(s.report.Similar) > 0 {

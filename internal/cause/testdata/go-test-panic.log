@@ -1,0 +1,139 @@
+﻿2026-12-30T16:16:06.3772953Z Current runner version: '2.338.2'
+2026-12-30T16:16:06.3778944Z ##[group]Runner Image Provisioner
+2026-12-30T16:16:06.3783746Z Hosted Compute Agent
+2026-12-30T16:16:06.3789032Z Version: 20261207.648
+2026-12-30T16:16:06.3795414Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-30T16:16:06.3800151Z Build Date: 2026-12-07T12:11:09Z
+2026-12-30T16:16:06.3802197Z Worker ID: {013da7b4-4e20-677b-13ba-e18273bdd137}
+2026-12-30T16:16:06.3804736Z Region: westus3
+2026-12-30T16:16:06.3806181Z Cloud: Azure
+2026-12-30T16:16:06.3810873Z ##[endgroup]
+2026-12-30T16:16:06.3815992Z ##[group]Operating System
+2026-12-30T16:16:06.3821526Z Ubuntu
+2026-12-30T16:16:06.3821871Z 26.04.1
+2026-12-30T16:16:06.3830166Z LTS
+2026-12-30T16:16:06.3837743Z ##[endgroup]
+2026-12-30T16:16:06.3846643Z ##[group]Runner Image
+2026-12-30T16:16:06.3855217Z Image: ubuntu-26.04
+2026-12-30T16:16:06.3855653Z Version: 20261214.36.1
+2026-12-30T16:16:06.3862915Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-30T16:16:06.3869298Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-30T16:16:06.3871322Z ##[endgroup]
+2026-12-30T16:16:06.3878906Z ##[group]GITHUB_TOKEN Permissions
+2026-12-30T16:16:06.3882523Z Contents: read
+2026-12-30T16:16:06.3885484Z Metadata: read
+2026-12-30T16:16:06.3888254Z ##[endgroup]
+2026-12-30T16:16:07.2176268Z ##[group]Run actions/setup-go@v7
+2026-12-30T16:16:07.2184067Z with:
+2026-12-30T16:16:07.2190239Z   go-version-file: go.mod
+2026-12-30T16:16:07.2193973Z   check-latest: false
+2026-12-30T16:16:07.2198095Z   token: ***
+2026-12-30T16:16:07.2203510Z   cache: true
+2026-12-30T16:16:07.2210183Z ##[endgroup]
+2026-12-30T16:16:07.2212844Z ##[group]Installed version
+2026-12-30T16:16:07.2213759Z Setup go version spec 1.27.5
+2026-12-30T16:16:07.2214928Z Found in cache @ /opt/hostedtoolcache/go/1.27.5/x64
+2026-12-30T16:16:07.2223003Z Added go to the path
+2026-12-30T16:16:07.2230058Z Successfully set up Go version 1.27.5
+2026-12-30T16:16:07.2230656Z ##[endgroup]
+2026-12-30T16:16:07.2235680Z go version go1.27.5 linux/amd64
+2026-12-30T16:16:07.2243278Z 
+2026-12-30T16:16:15.3764026Z ##[group]Run go vet ./...
+2026-12-30T16:16:15.3771579Z [36;1mgo vet ./...[0m
+2026-12-30T16:16:15.3773763Z shell: /usr/bin/bash -e {0}
+2026-12-30T16:16:15.3777976Z env:
+2026-12-30T16:16:15.3782926Z   GOTOOLCHAIN: local
+2026-12-30T16:16:15.3786848Z ##[endgroup]
+2026-12-30T16:16:15.3945079Z go: downloading github.com/stretchr/testify v1.9.0
+2026-12-30T16:16:15.3987298Z go: downloading go.uber.org/zap v1.27.0
+2026-12-30T16:16:15.4047182Z go: downloading github.com/go-chi/chi/v5 v5.1.0
+2026-12-30T16:16:15.6276715Z go: downloading go.uber.org/multierr v1.10.0
+2026-12-30T16:16:15.6566436Z go: downloading github.com/davecgh/go-spew v1.1.1
+2026-12-30T16:16:15.6577246Z go: downloading github.com/pmezard/go-difflib v1.0.0
+2026-12-30T16:16:15.6719930Z go: downloading gopkg.in/yaml.v3 v3.0.1
+2026-12-30T16:16:31.1035805Z ##[group]Run go build -v ./cmd/...
+2026-12-30T16:16:31.1036162Z [36;1mgo build -v ./cmd/...[0m
+2026-12-30T16:16:31.1036353Z shell: /usr/bin/bash -e {0}
+2026-12-30T16:16:31.1039126Z env:
+2026-12-30T16:16:31.1046009Z   GOTOOLCHAIN: local
+2026-12-30T16:16:31.1049461Z ##[endgroup]
+2026-12-30T16:16:31.1864254Z github.com/acme/shop/cmd/shopd
+2026-12-30T16:16:31.6527805Z ##[group]Run go test -count=1 -coverprofile=cover.out ./...
+2026-12-30T16:16:31.6532254Z [36;1mgo test -count=1 -coverprofile=cover.out ./...[0m
+2026-12-30T16:16:31.6538956Z shell: /usr/bin/bash -e {0}
+2026-12-30T16:16:31.6541529Z env:
+2026-12-30T16:16:31.6545928Z   GOTOOLCHAIN: local
+2026-12-30T16:16:31.6546891Z ##[endgroup]
+2026-12-30T16:16:35.7427874Z 	github.com/acme/shop/cmd/shopd		coverage: 0.0% of statements
+2026-12-30T16:16:35.7427905Z ok  	github.com/acme/shop/internal/api	0.010s	coverage: 88.9% of statements
+2026-12-30T16:16:35.7427967Z --- FAIL: TestTotalMatrix (0.00s)
+2026-12-30T16:16:35.7427979Z     --- FAIL: TestTotalMatrix/1_items_0_percent (0.00s)
+2026-12-30T16:16:35.7428007Z panic: assignment to entry in nil map [recovered, repanicked]
+2026-12-30T16:16:35.7428067Z 
+2026-12-30T16:16:35.7428071Z goroutine 24 [running]:
+2026-12-30T16:16:35.7428119Z testing.tRunner.func1.2({0x9102c8, 0x98e9c0})
+2026-12-30T16:16:35.7428145Z 	/usr/local/go1.27.5/src/testing/testing.go:2125 +0x232
+2026-12-30T16:16:35.7428205Z testing.tRunner.func1()
+2026-12-30T16:16:35.7428269Z 	/usr/local/go1.27.5/src/testing/testing.go:2128 +0x329
+2026-12-30T16:16:35.7428341Z panic({0x9102c8?, 0x98e9c0?})
+2026-12-30T16:16:35.7428401Z 	/usr/local/go1.27.5/src/runtime/panic.go:859 +0x125
+2026-12-30T16:16:35.7428486Z github.com/acme/shop/internal/cart.(*Cart).Discount(...)
+2026-12-30T16:16:35.7428493Z 	/home/runner/work/shop/shop/internal/cart/cart.go:38
+2026-12-30T16:16:35.7428515Z github.com/acme/shop/internal/cart.TestTotalMatrix.func1(0x140a30808d88)
+2026-12-30T16:16:35.7428572Z 	/home/runner/work/shop/shop/internal/cart/cart_test.go:32 +0x12d
+2026-12-30T16:16:35.7428651Z testing.tRunner(0x140a30808d88, 0x140a307b0228)
+2026-12-30T16:16:35.7428658Z 	/usr/local/go1.27.5/src/testing/testing.go:2195 +0xea
+2026-12-30T16:16:35.7428718Z created by testing.(*T).Run in goroutine 23
+2026-12-30T16:16:35.7428768Z 	/usr/local/go1.27.5/src/testing/testing.go:2260 +0x4d4
+2026-12-30T16:16:35.7428839Z FAIL	github.com/acme/shop/internal/cart	0.007s
+2026-12-30T16:16:35.7428873Z ok  	github.com/acme/shop/internal/money	0.005s	coverage: 88.9% of statements
+2026-12-30T16:16:35.7855730Z ok  	github.com/acme/shop/internal/store	0.054s	coverage: 100.0% of statements
+2026-12-30T16:16:35.7855766Z FAIL
+2026-12-30T16:16:35.8324094Z ##[error]Process completed with exit code 1.
+2026-12-30T16:16:35.8325648Z ##[group]Run go tool cover -func=cover.out
+2026-12-30T16:16:35.8327768Z [36;1mgo tool cover -func=cover.out[0m
+2026-12-30T16:16:35.8330865Z shell: /usr/bin/bash -e {0}
+2026-12-30T16:16:35.8336427Z env:
+2026-12-30T16:16:35.8340824Z   GOTOOLCHAIN: local
+2026-12-30T16:16:35.8348589Z ##[endgroup]
+2026-12-30T16:16:35.9462452Z github.com/acme/shop/cmd/shopd/main.go:12:		main		0.0%
+2026-12-30T16:16:35.9462512Z github.com/acme/shop/internal/api/api.go:13:		Routes		88.9%
+2026-12-30T16:16:35.9462581Z github.com/acme/shop/internal/money/money.go:8:		String		100.0%
+2026-12-30T16:16:35.9462621Z github.com/acme/shop/internal/money/money.go:17:	Percent		0.0%
+2026-12-30T16:16:35.9462669Z github.com/acme/shop/internal/money/money.go:22:	Parse		100.0%
+2026-12-30T16:16:35.9462724Z github.com/acme/shop/internal/store/store.go:20:	New		100.0%
+2026-12-30T16:16:35.9462769Z github.com/acme/shop/internal/store/store.go:23:	Save		100.0%
+2026-12-30T16:16:35.9462833Z total:							(statements)	82.5%
+2026-12-30T16:16:35.9468374Z Post job cleanup.
+2026-12-30T16:16:35.9476204Z [command]/usr/bin/git version
+2026-12-30T16:16:35.9480457Z git version 2.56.1
+2026-12-30T16:16:35.9482760Z Temporarily overriding HOME='/home/runner/work/_temp/e0495a45-9c2d-2acc-d840-060be0ede2cb' before making global git config changes
+2026-12-30T16:16:35.9485157Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T16:16:35.9486682Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/shop/shop
+2026-12-30T16:16:35.9489896Z Removing SSH command configuration
+2026-12-30T16:16:35.9493191Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T16:16:35.9497817Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T16:16:35.9499483Z Removing HTTP extra header
+2026-12-30T16:16:35.9499667Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T16:16:35.9506073Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T16:16:35.9510479Z Removing includeIf entries pointing to credentials config files
+2026-12-30T16:16:35.9515107Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T16:16:35.9523182Z includeif.gitdir:/home/runner/work/shop/shop/.git.path
+2026-12-30T16:16:35.9525976Z includeif.gitdir:/home/runner/work/shop/shop/.git/worktrees/*.path
+2026-12-30T16:16:35.9530823Z includeif.gitdir:/github/workspace/.git.path
+2026-12-30T16:16:35.9532759Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-30T16:16:35.9539578Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/shop/shop/.git.path
+2026-12-30T16:16:35.9541161Z /home/runner/work/_temp/git-credentials-ba53ade5-6ab2-3fd1-ebb2-e9b878f0795e.config
+2026-12-30T16:16:35.9548137Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/shop/shop/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ba53ade5\-6ab2\-3fd1\-ebb2\-e9b878f0795e\.config
+2026-12-30T16:16:35.9548173Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/shop/shop/.git/worktrees/*.path
+2026-12-30T16:16:35.9554310Z /home/runner/work/_temp/git-credentials-ba53ade5-6ab2-3fd1-ebb2-e9b878f0795e.config
+2026-12-30T16:16:35.9562218Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/shop/shop/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ba53ade5\-6ab2\-3fd1\-ebb2\-e9b878f0795e\.config
+2026-12-30T16:16:35.9562821Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-30T16:16:35.9569335Z /github/runner_temp/git-credentials-ba53ade5-6ab2-3fd1-ebb2-e9b878f0795e.config
+2026-12-30T16:16:35.9572246Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ba53ade5\-6ab2\-3fd1\-ebb2\-e9b878f0795e\.config
+2026-12-30T16:16:35.9577892Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-30T16:16:35.9585109Z /github/runner_temp/git-credentials-ba53ade5-6ab2-3fd1-ebb2-e9b878f0795e.config
+2026-12-30T16:16:35.9592686Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ba53ade5\-6ab2\-3fd1\-ebb2\-e9b878f0795e\.config
+2026-12-30T16:16:35.9594755Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T16:16:35.9603312Z Removing credentials config '/home/runner/work/_temp/git-credentials-ba53ade5-6ab2-3fd1-ebb2-e9b878f0795e.config'
+2026-12-30T16:16:35.9606407Z Cleaning up orphan processes

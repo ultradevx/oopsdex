@@ -44,7 +44,7 @@ func FollowLines(follow func(wait func() bool, fn func(number int, line []byte))
 		waited int  // since then
 		first  bool // since then, Follow didn't wait yet
 	}
-	f := finder{entries: entries, found: map[*handbook.Entry]*Finding{}}
+	f, s := newFinder(), newScanner(entries)
 	states := map[*handbook.Entry]*state{}
 
 	repeats := func(waited int) {
@@ -68,7 +68,7 @@ func FollowLines(follow func(wait func() bool, fn func(number int, line []byte))
 		repeats(quiet)
 		return wait()
 	}, func(number int, line []byte) {
-		if !f.line(number, line) || len(f.found) == len(states) {
+		if !f.add(number, s.line(line)) || len(f.found) == len(states) {
 			return
 		}
 		for _, finding := range f.findings() {

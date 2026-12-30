@@ -17,7 +17,7 @@ try() {
   page /about --fail || { cat error.log; return 1; }
 }
 
-fix() {
+fix_2() {
   sed -i 's#root html;#& try_files $uri /index.html;#' conf.d/default.conf
   nginx -s reload
   sleep 1

@@ -21,7 +21,7 @@ npx oopsdex packages                             # known security problems in in
 
 To have it in every folder as `oopsdex`, run `npm install -g oopsdex`.
 
-Oopsdex isn't only for JavaScript: it knows errors of more than 20 languages and tools, like
+Oopsdex isn't only for JavaScript: it knows errors of more than 50 languages and tools, like
 Laravel, Django, Docker and Git. It runs on your computer, and your code and logs stay there.
 
 [All commands](https://github.com/ultradevx/oopsdex/blob/main/docs/commands.md),

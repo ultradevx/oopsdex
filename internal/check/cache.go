@@ -22,12 +22,15 @@ type hit struct {
 	Check int // its number in the list of checks
 	Line  int
 	Text  string // without passwords and keys, as it is shown
+	From  int    // the same as in Place
 	fix   *LineFix
 }
 
 // fileResult is what was found in one file.
 type fileResult struct {
 	HasLines bool
+	IsCode   bool   // a check reads it for more than passwords and keys
+	Unclear  string // why a YAML file can't be read
 	Hits     []hit
 	key      cacheKey
 	unread   bool

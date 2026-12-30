@@ -1,6 +1,6 @@
 # npm packages need different versions of the same package
 
-Tested on 2026-12-23 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, react 19.3.1, react-dom 19.3.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -29,14 +29,12 @@ npm error peer react@"^18.3.1" from react-dom@18.3.1
 npm error node_modules/react-dom
 npm error   react-dom@"^18.0.0" from the root project
 npm error
-npm error Fix the upstream dependency conflict, or retry
-npm error this command with --force or --legacy-peer-deps
-npm error to accept an incorrect (and potentially broken) dependency resolution.
+npm error Fix the upstream dependency conflict, or retry this command with --force or --legacy-peer-deps to accept an incorrect (and potentially broken) dependency resolution.
 npm error
 npm error
 npm error For a full report see:
-npm error ~/.npm/_logs/2026-12-23T13_50_04_532Z-eresolve-report.txt
-npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-23T13_50_04_532Z-debug-0.log
+npm error ~/.npm/_logs/2026-12-30T22_22_20_666Z-eresolve-report.txt
+npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-30T22_22_20_666Z-debug-0.log
 ````
 
 ## 3. What Oopsdex says
@@ -45,16 +43,48 @@ npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-23T13
    npm error code ERESOLVE
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Install versions that belong together, for example:
+>    `npm install react@19 react-dom@19`
+
 ````sh
 npm install react@19 react-dom@19
 ````
 
-## 5. Run it again
+Ran with Node.js 26.15.0, npm 11.21.3, react 19.3.1, react-dom 19.3.1.
 The error is gone:
 ````text
-up to date, audited 147 packages in 415ms
-43 packages are looking for funding
+up to date, audited 153 packages in 460ms
+42 packages are looking for funding
   run `npm fund` for details
 found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+````
+
+## 5. Step 3 of the fix
+
+> 3. If a package doesn't support your version yet, look for a newer release:
+>    `npm view PACKAGE peerDependencies`
+
+````sh
+# react-dom 18 doesn't support react 19. The newest release does.
+npm view react-dom peerDependencies
+npm install react-dom@latest
+````
+
+Ran with Node.js 26.15.0, npm 11.21.3, react 19.3.1, react-dom 19.3.1.
+The error is gone:
+````text
+up to date, audited 153 packages in 460ms
+42 packages are looking for funding
+  run `npm fund` for details
+found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
 ````

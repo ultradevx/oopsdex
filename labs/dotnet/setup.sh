@@ -15,7 +15,7 @@ setup() {
 
 versions() {
   dotnet --version | sed 's/^/.NET SDK /'
-  sed -n 's/.*Include="\(Microsoft.Data.Sqlite\)" Version="\([^"]*\)".*/\1 \2/p' shop.csproj
+  sed -n 's/.*<PackageReference Include="\([^"]*\)" Version="\([^"]*\)".*/\1 \2/p' shop.csproj
 }
 
 # start_shop builds the web app and starts it.

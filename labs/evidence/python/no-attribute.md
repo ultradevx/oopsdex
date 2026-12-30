@@ -1,6 +1,6 @@
 # This Python value has another type than you think
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -31,13 +31,17 @@ AttributeError: 'list' object has no attribute 'split'
    AttributeError: 'list' object has no attribute 'split'
 ````
 
-## 4. Apply the fix
+## 4. Step 4 of the fix
+
+> 4. For `list`, you may want one item and not the whole list: `lines[0].split()`, or
+>    `for line in lines:`
+
 ````sh
 # One item of the list, not the whole list.
 sed -i 's/lines\.split()/lines[0].split()/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 ['red', 'green']

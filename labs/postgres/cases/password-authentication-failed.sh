@@ -10,7 +10,12 @@ try() {
   psql "$DATABASE_URL" -c "SELECT 'Welcome' AS page"
 }
 
-fix() {
+fix_1() {
+  # Somebody still knows the password.
+  sed -i 's/forgotten/right-password/' .env
+}
+
+fix_6() {
   unset PGPASSWORD # nobody knows the old password
   # Let this computer in without a password, but only for a moment.
   sed -i '/127.0.0.1/s/scram-sha-256/trust/' data/pg_hba.conf

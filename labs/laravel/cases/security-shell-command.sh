@@ -23,6 +23,15 @@ attack() {
   page '/size?file=robots.txt;+cat+../.env' | grep -m1 APP_KEY | sed 's/base64:.*/(the secret key)/' | shows APP_KEY
 }
 
-safe() {
+safe_1() {
+  # PHP can tell the size without a command.
+  sed -i 's/return shell_exec(.*/return filesize($file)." $file";/' routes/web.php
+}
+
+safe_2() {
   sed -i "s/shell_exec(.*/Process::run(['wc', '-c', \$file])->output();/" routes/web.php
+}
+
+safe_3() {
+  sed -i 's/shell_exec(.*/shell_exec("wc -c ".escapeshellarg($file));/' routes/web.php
 }

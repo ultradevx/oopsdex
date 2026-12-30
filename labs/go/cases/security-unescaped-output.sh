@@ -32,6 +32,12 @@ attack() {
   page '/search?q=<script>steal()</script>' --globoff | shows '<script>steal()</script>'
 }
 
-safe() {
+safe_1() {
   sed -i 's/template.HTML(q)/q/' main.go
+}
+
+safe_2() {
+  go get github.com/microcosm-cc/bluemonday@latest
+  sed -i -e 's/template.HTML(q)/template.HTML(bluemonday.UGCPolicy().Sanitize(q))/' \
+    -e 's|^\t"os"$|&\n\n\t"github.com/microcosm-cc/bluemonday"|' main.go
 }

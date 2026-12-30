@@ -1,6 +1,6 @@
 # Python can't find this key in a dictionary
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -31,12 +31,15 @@ KeyError: 'name'
    KeyError: 'name'
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If the key can be missing, use a default: `user.get("name", "Guest")`
+
 ````sh
 sed -i 's/user\["name"\]/user.get("name", "Guest")/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 Hello Guest

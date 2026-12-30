@@ -52,16 +52,10 @@ func TestAboutFormat(t *testing.T) {
 	}
 }
 
-func TestFence(t *testing.T) {
-	if got := fence("a ````` @ana"); !strings.HasPrefix(got, "``````text\n") || !strings.HasSuffix(got, "\n``````") {
-		t.Errorf("the text can leave its block:\n%s", got)
-	}
-}
-
 func TestMessages(t *testing.T) {
 	list := messages("--- FAIL: TestHandbook (0.00s)\n    --- FAIL: TestHandbook/go/a (0.00s)\n        errors_test.go:49: no example matches 'x'\n" +
 		"        errors_test.go:64: line 3 is long: " + strings.Repeat("x", 500) + "\nFAIL\n")
-	if len(list) != 2 || list[0] != "go/a: no example matches 'x'" || len([]rune(list[1])) != long+1 {
+	if len(list) != 2 || list[0] != "go/a: no example matches 'x'" || len([]rune(list[1])) != 301 {
 		t.Errorf("%q", list)
 	}
 	if list := messages(strings.Repeat("    a_test.go:1: same\n", 30)); len(list) != 1 {
@@ -126,7 +120,7 @@ func TestLook(t *testing.T) {
 	}
 
 	got := pull("Closes #7", map[string]string{"handbook/errors/shop/closed.md": entry})
-	for _, want := range []string{sign, "Welcome, @ana", "pass the tests"} {
+	for _, want := range []string{sign + "\n<a href", "docs/oopsie/logo.png", "Welcome, @ana", "pass the tests"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("a good entry: want %q in\n%s", want, got)
 		}
@@ -152,6 +146,14 @@ func TestLook(t *testing.T) {
 	}
 	if _, err := os.Stat(ran); err == nil {
 		t.Error("it ran code of the pull request")
+	}
+
+	got = pull("Closes #7", map[string]string{
+		"handbook/errors/shop/closed.md": strings.Replace(entry, "title:", "color: red\ntitle:", 1),
+		"internal/handbook/document.go":  "package handbook\n",
+	})
+	if !strings.Contains(got, "Nothing to change") {
+		t.Errorf("our code allows something new, and the tests of main don't know it:\n%s", got)
 	}
 
 	old := pull("Closes #7", map[string]string{"README.md": "Another text\n"})

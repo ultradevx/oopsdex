@@ -1,0 +1,580 @@
+{
+  "name": "العربية",
+  "rightToLeft": true,
+  "texts": {
+    "Oopsdex: paste your error, get the fix":
+      "Oopsdex: الصق الخطأ واعرف حله",
+    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
+      "الصق خطأ من تطبيقك واعرف معناه وكيف تصلحه. مجاني ومفتوح المصدر.",
+    "Skip to the content":
+      "انتقل إلى المحتوى",
+    "Oopsdex":
+      "Oopsdex",
+    "Main":
+      "القائمة الرئيسية",
+    "Check":
+      "الفحص",
+    "Errors":
+      "الأخطاء",
+    "Security":
+      "الأمان",
+    "Install":
+      "التثبيت",
+    "Contribute":
+      "المساهمة",
+    "News":
+      "الأخبار",
+    "Discord":
+      "Discord",
+    "GitHub":
+      "GitHub",
+    "Search errors and security, or paste an error":
+      "ابحث في الأخطاء والأمان، أو الصق خطأ",
+    "Search":
+      "بحث",
+    "Language":
+      "اللغة",
+    "Menu":
+      "القائمة",
+    "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
+      "مجاني و<1>مفتوح المصدر على GitHub</1>، كتبه مطورون مثلك. <2>ساعد في بنائه</2>، أو <3>تحدث معنا على Discord</3>.",
+    "No cookies, no ads, no tracking. <1>Privacy</1>":
+      "بلا ملفات تعريف ارتباط، وبلا إعلانات، وبلا تتبع. <1>الخصوصية</1>",
+    "1 comment":
+      "تعليق واحد",
+    "{1} comments":
+      "التعليقات: {1}",
+    "Opened on":
+      "فُتحت في",
+    "by {1}":
+      "بواسطة {1}",
+    "New":
+      "جديدة",
+    "Paste your error":
+      "الصق الخطأ",
+    "Your error or log":
+      "الخطأ أو السجل",
+    "SQLSTATE[HY000] [2002] Connection refused":
+      "SQLSTATE[HY000] [2002] Connection refused",
+    "Stays in your browser. Nothing is sent.":
+      "يبقى في متصفحك. لا يُرسل أي شيء.",
+    "Open a file":
+      "افتح ملفًا",
+    "Find the fix":
+      "ابحث عن الحل",
+    "A log file":
+      "ملف سجل",
+    "The box needs JavaScript. You can also choose your error from <1>the list</1>.":
+      "يحتاج هذا المربع إلى JavaScript. يمكنك أيضًا اختيار الخطأ من <1>القائمة</1>.",
+    "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
+      "أو انظر إلى أحدها: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
+    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
+      "<1>افحص مشروعك كله بحثًا عن المشكلات الأمنية</1> أو <2>شارك سجلًا بدون أسراره</2>",
+    "Use it in your terminal":
+      "استخدمه في الطرفية",
+    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
+      "‏Oopsdex هو أيضًا برنامج صغير مجاني. يعرض أخطاء مشروعك ومشكلاته الأمنية في شاشة واحدة، حتى بدون إنترنت.",
+    "After the download, <1>install it with one command</1>.":
+      "بعد التنزيل، <1>ثبّته بأمر واحد</1>.",
+    "Then run this in the folder of your project:":
+      "ثم شغّل هذا في مجلد مشروعك:",
+    "Paste an error, or choose from the menu.":
+      "الصق خطأ، أو اختر من القائمة.",
+    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
+      "يعمل أيضًا في أداة الذكاء الاصطناعي التي تستخدمها، مثل Claude أو Codex أو Cursor أو VS Code: <1>أضفه في خطوة واحدة</1>.",
+    "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
+      "يبدأ Oopsdex في الطرفية، مع اسمه وقائمة. يُلصق خطأ قاعدة بيانات من Laravel، فيعرض Oopsdex السبب والحل.",
+    "Know why a command failed":
+      "اعرف لماذا فشل الأمر",
+    "Put Oopsdex before a command. It runs as usual, and if it fails, you see the cause and the fix right below the output. If it works, Oopsdex says nothing.":
+      "ضع Oopsdex قبل الأمر. يعمل الأمر كالمعتاد، وإذا فشل ترى السبب والحل أسفل المخرجات مباشرة. وإذا نجح، لا يقول Oopsdex شيئًا.",
+    "npm run build fails because the package esbuild isn't installed. Below the output, Oopsdex explains the error, with the cause and the fix.":
+      "يفشل npm run build لأن الحزمة esbuild غير مثبتة. أسفل المخرجات، يشرح Oopsdex الخطأ مع السبب والحل.",
+    "See each error while your app runs":
+      "شاهد كل خطأ أثناء عمل تطبيقك",
+    "Keep Oopsdex open next to your app. When a new error lands in the log, you see its cause and its fix right away. If the same error comes back, it only says so in one line.":
+      "أبقِ Oopsdex مفتوحًا بجانب تطبيقك. عندما يظهر خطأ جديد في السجل، ترى سببه وحله فورًا. وإذا تكرر الخطأ نفسه، يذكره في سطر واحد فقط.",
+    "A Laravel log gets new lines. Oopsdex explains each new error in the terminal below it, and says only in one line when the same error comes back.":
+      "تصل أسطر جديدة إلى سجل Laravel. يشرح Oopsdex كل خطأ جديد في الطرفية أسفله، ويكتفي بسطر واحد عندما يتكرر الخطأ نفسه.",
+    "Look through all {1} errors":
+      "تصفح كل الأخطاء ({1})",
+    "All errors":
+      "كل الأخطاء",
+    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "توجد أيضًا <1>فحوص أمنية ({1})</1> تعرض الشيفرة الخطرة وكيف تكتبها بأمان.",
+    "Help build Oopsdex":
+      "ساعد في بناء Oopsdex",
+    "{1}, from one Markdown file to a plugin for your editor. These are easy:":
+      "{1}، من ملف Markdown واحد إلى إضافة لمحررك. هذه مهام سهلة:",
+    "See all open tasks":
+      "اعرض كل المهام المفتوحة",
+    "Made by developers like you":
+      "صنعه مطورون مثلك",
+    "You?":
+      "أنت؟",
+    "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
+      "هل حللت خطأ اليوم؟ أضفه، وستظهر هنا بعد دقائق من الدمج.",
+    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
+      "هل ساعدك Oopsdex؟ نجمة على <1>GitHub</1> تساعد مطورين آخرين في العثور عليه.",
+    "Copy":
+      "نسخ",
+    "Copied":
+      "تم النسخ",
+    "Not allowed":
+      "غير مسموح",
+    "Download for":
+      "تنزيل لنظام",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "تعذر تحميل الأخطاء. تحقق من اتصالك وحاول مرة أخرى.",
+    "Found it:":
+      "وجدناه:",
+    "Found {1} errors. Start with the first one:":
+      "عدد الأخطاء التي وجدناها: {1}. ابدأ بالأول:",
+    "This looks similar:":
+      "هذا يبدو مشابهًا:",
+    "These look similar:":
+      "هذه تبدو مشابهة:",
+    "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "لا يعرف Oopsdex هذا الخطأ بعد. هل لصقت الرسالة كاملة؟ إذا حللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
+    "{1} found":
+      "النتائج: {1}",
+    "Nothing found. Try one word less, or <1>paste the whole error</1>.":
+      "لم نجد شيئًا. جرّب كلمة أقل، أو <1>الصق الخطأ كاملًا</1>.",
+    "You can also <1>tell us about it</1>.":
+      "يمكنك أيضًا <1>إخبارنا عنه</1>.",
+    "No exact match, but this looks similar:":
+      "لا يوجد تطابق تام، لكن هذا يبدو مشابهًا:",
+    "No exact match, but these look similar:":
+      "لا يوجد تطابق تام، لكن هذه تبدو مشابهة:",
+    "{1} couldn't be read. You can also paste the error into the box.":
+      "تعذرت قراءة {1}. يمكنك أيضًا لصق الخطأ في المربع.",
+    "{1} is empty, or it is a folder. Open a log file.":
+      "{1} فارغ، أو أنه مجلد. افتح ملف سجل.",
+    "{1} doesn't look like text. Open a log file, or paste the error into the box.":
+      "لا يبدو {1} نصًا. افتح ملف سجل، أو الصق الخطأ في المربع.",
+    "Only the last {1} MB of this file were read.":
+      "قُرئ آخر {1} ميغابايت فقط من هذا الملف.",
+    "Found it in {1}:":
+      "وجدناه في {1}:",
+    "Found {1} errors in {2}. Start with the first one:":
+      "عدد الأخطاء التي وجدناها في {2}: {1}. ابدأ بالأول:",
+    "Found no known error in {1}, but this looks similar:":
+      "لم نجد خطأ معروفًا في {1}، لكن هذا يبدو مشابهًا:",
+    "Found no known error in {1}, but these look similar:":
+      "لم نجد خطأ معروفًا في {1}، لكن هذه تبدو مشابهة:",
+    "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "لم نجد خطأ معروفًا في {1}. إذا كان فيه خطأ وحللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
+    "Back":
+      "السابق",
+    "Page {1}":
+      "الصفحة {1}",
+    "Next":
+      "التالي",
+    "{1} fits these filters":
+      "{1} حسب هذه المرشحات",
+    "{1} fit these filters":
+      "{1} حسب هذه المرشحات",
+    ", {1} to {2} here":
+      "، المعروض هنا من {1} إلى {2}",
+    "Most computers":
+      "معظم الحواسيب",
+    "Apple chip (M1 or newer)":
+      "شريحة Apple ‏(M1 أو أحدث)",
+    "{1} errors, explained in simple words: the cause and the fix.":
+      "أخطاء مشروحة بكلمات بسيطة ({1}): السبب والحل.",
+    "Check your project with all of them":
+      "افحص مشروعك بها كلها",
+    "Search in all languages":
+      "ابحث في كل اللغات",
+    "Search, like: {1}":
+      "ابحث مثلًا عن: {1}",
+    "What do you work with?":
+      "بماذا تعمل؟",
+    "All languages":
+      "كل اللغات",
+    "All <bdi>{1}</bdi> <b>{2}</b>":
+      "كل <bdi>{1}</bdi> <b>{2}</b>",
+    "All security checks":
+      "كل الفحوص الأمنية",
+    "{1} security problems in code: the risk, and how to write it safely.":
+      "مشكلات أمنية في الشيفرة ({1}): الخطر، وكيف تكتبها بأمان.",
+    "Install Oopsdex":
+      "تثبيت Oopsdex",
+    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
+      "نزّل Oopsdex لأنظمة Windows أو macOS أو Linux، أو ثبّته بأمر واحد. مجاني ومفتوح المصدر.",
+    "Free, for Windows, macOS and Linux.":
+      "مجاني، لأنظمة Windows وmacOS وLinux.",
+    "The newest version is {1}.":
+      "أحدث إصدار هو {1}.",
+    "Your computer":
+      "حاسوبك",
+    "Download and install":
+      "التنزيل والتثبيت",
+    "Download for {1}<small>{2}</small>":
+      "تنزيل لنظام {1}<small>{2}</small>",
+    "Then paste this into {1}, so your computer finds Oopsdex from every folder. A double click isn't enough.":
+      "ثم الصق هذا في {1}، ليجد حاسوبك Oopsdex من أي مجلد. النقر المزدوج لا يكفي.",
+    "Or both with one command":
+      "أو كلاهما بأمر واحد",
+    "Paste it into {1}. It downloads and installs Oopsdex.":
+      "الصقه في {1}. ينزّل Oopsdex ويثبّته.",
+    "Try it":
+      "جرّبه",
+    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
+      "افتح طرفية جديدة في مجلد مشروعك، والصق خطأ أو اختر من القائمة:",
+    "See the errors and security problems of your project in one screen:":
+      "شاهد أخطاء مشروعك ومشكلاته الأمنية في شاشة واحدة:",
+    "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
+      "لوحة المعلومات في الطرفية. تعرض ستة أخطاء من المشروع my-shop، مع ملف كل خطأ.",
+    "Or let Oopsdex look at everything at once, with one line for each part of your project:":
+      "أو دع Oopsdex ينظر إلى كل شيء مرة واحدة، بسطر واحد لكل جزء من مشروعك:",
+    "Explain one error:":
+      "اشرح خطأ واحدًا:",
+    "Put <code>oopsdex run --</code> before a command, and Oopsdex explains its errors when it fails:":
+      "ضع <code>oopsdex run --</code> قبل الأمر، فيشرح Oopsdex أخطاءه عندما يفشل:",
+    "Before you share a log, hide its passwords, keys and email addresses, here or <1>in your browser</1>:":
+      "قبل أن تشارك سجلًا، أخفِ كلمات المرور والمفاتيح وعناوين البريد الإلكتروني فيه، هنا أو <1>في متصفحك</1>:",
+    "Good to know":
+      "من المفيد أن تعرف",
+    "To update Oopsdex later, run <code>oopsdex update</code>. It shows the command for your computer, and <code>oopsdex update --install</code> installs it if you downloaded Oopsdex from GitHub. If your copy doesn't know this command yet, install it again.":
+      "لتحديث Oopsdex لاحقًا، شغّل <code>oopsdex update</code>. يعرض الأمر المناسب لحاسوبك، و<code>oopsdex update --install</code> يثبّته إذا نزّلت Oopsdex من GitHub. إذا كانت نسختك لا تعرف هذا الأمر بعد، فثبّته من جديد.",
+    "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
+      "هل لديك <1>Node.js</1>؟ إذن يمكنك تشغيل Oopsdex بدون تثبيته، وكل أمر يعمل هكذا:",
+    "Do you use <1>Scoop</1> on Windows? Then this works too:":
+      "هل تستخدم <1>Scoop</1> على Windows؟ إذن هذا يعمل أيضًا:",
+    "Do you have Go? Then this works too:":
+      "هل لديك Go؟ إذن هذا يعمل أيضًا:",
+    "Every file has a proof from GitHub that it comes from our release workflow and nobody changed it. This checks it:":
+      "لكل ملف إثبات من GitHub بأنه جاء من سير عمل الإصدار لدينا وأن أحدًا لم يغيّره. هذا الأمر يتحقق منه:",
+    "<1>Check a download</1> also shows it without an account at GitHub, with <code>cosign verify-blob</code>.":
+      "توضح صفحة <1>التحقق من ملف التنزيل</1> أيضًا كيف تفعل ذلك بدون حساب على GitHub، باستخدام <code>cosign verify-blob</code>.",
+    "<1>Checksums</1> and <2>older versions</2>":
+      "<1>المجاميع الاختبارية</1> و<2>الإصدارات الأقدم</2>",
+    "In VS Code":
+      "في VS Code",
+    "The extension underlines possible security problems while you write the code, with the risk and the fix. Select an error, right-click and choose \"Oopsdex: Explain this error\": the cause and the fix open next to your code.":
+      "تضع الإضافة خطًا تحت المشكلات الأمنية المحتملة أثناء كتابتك للشيفرة، مع الخطر والحل. حدد خطأ، وانقر بالزر الأيمن، واختر \"Oopsdex: Explain this error\": يفتح السبب والحل بجانب شيفرتك.",
+    "It uses the program, so install Oopsdex first. Then search for \"Oopsdex\" in the Extensions view, or run:":
+      "تستخدم الإضافة البرنامج، لذلك ثبّت Oopsdex أولًا. ثم ابحث عن \"Oopsdex\" في عرض الإضافات، أو شغّل:",
+    "In VSCodium, Cursor and Windsurf, search for \"Oopsdex\" there too: it's on Open VSX.":
+      "في VSCodium وCursor وWindsurf، ابحث هناك أيضًا عن \"Oopsdex\": فهو على Open VSX.",
+    "Visual Studio Marketplace":
+      "Visual Studio Marketplace",
+    "Open VSX":
+      "Open VSX",
+    "Use it in your AI tool":
+      "استخدمه في أداة الذكاء الاصطناعي",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
+      "تستطيع Claude وChatGPT وCodex وGemini CLI وCursor وVS Code استخدام الدليل مباشرة. عندما يفشل البناء، يبحث الذكاء الاصطناعي عن حل مُراجَع بدل التخمين، ويمكنه أن يفحص شيفرتك بحثًا عن المشكلات الأمنية.",
+    "In the Claude app":
+      "في تطبيق Claude",
+    "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
+      "‏Oopsdex موجود في قائمة موصلات Claude. اربطه مرة واحدة، دون تثبيت أي شيء:",
+    "Connect it in Claude":
+      "اربطه في Claude",
+    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "يشرح الأخطاء، ويبحث في الدليل، ويفحص قطعة الشيفرة التي تعطيه إياها، لكنه لا يستطيع قراءة ملفاتك. ما ترسله يذهب إلى خادمنا على Cloudflare، وهو لا يحفظ شيئًا: انظر <1>الخصوصية</1>.",
+    "In Claude Code":
+      "في Claude Code",
+    "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
+      "‏Oopsdex يقرأ فقط، ويقرأ ملفات مشروعك فقط. لا يحتاج إلى الإنترنت لهذا، إلا للبحث عن مشكلات أمنية معروفة في حزمك: عندها يرسل أسماءها وإصداراتها إلى OSV.dev. ثبّته أولًا، ثم شغّل هذا في مجلد مشروعك:",
+    "Other AI tools":
+      "أدوات ذكاء اصطناعي أخرى",
+    "Online, without installing":
+      "عبر الإنترنت، بدون تثبيت",
+    "In ChatGPT and other AI tools, add this address as a connector:":
+      "في ChatGPT وأدوات الذكاء الاصطناعي الأخرى، أضف هذا العنوان كموصل:",
+    "In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.":
+      "في Codex: <code>codex mcp add oopsdex --url</code> ثم العنوان. في Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> ثم العنوان.",
+    "Codex":
+      "Codex",
+    "Run this once. Codex then uses Oopsdex in every project:":
+      "شغّل هذا مرة واحدة. بعدها يستخدم Codex أداة Oopsdex في كل مشروع:",
+    "Gemini CLI":
+      "Gemini CLI",
+    "Run this in the folder of your project. Gemini only uses it in folders that you trust:":
+      "شغّل هذا في مجلد مشروعك. لا يستخدمه Gemini إلا في المجلدات التي تثق بها:",
+    "Cursor":
+      "Cursor",
+    "Save this as <code>.cursor/mcp.json</code> in your project:":
+      "احفظ هذا باسم <code>.cursor/mcp.json</code> في مشروعك:",
+    "VS Code":
+      "VS Code",
+    "Save this as <code>.vscode/mcp.json</code> in your project:":
+      "احفظ هذا باسم <code>.vscode/mcp.json</code> في مشروعك:",
+    "Claude Desktop":
+      "Claude Desktop",
+    "Download for Claude Desktop":
+      "تنزيل لـ Claude Desktop",
+    "Open the file. Claude Desktop installs it and asks for the folder of your project. You don't need to install Oopsdex for this.":
+      "افتح الملف. يثبّته Claude Desktop ويسأل عن مجلد مشروعك. لا تحتاج إلى تثبيت Oopsdex لهذا.",
+    "Or add this to <code>claude_desktop_config.json</code> yourself, with the folder of your project:":
+      "أو أضف هذا بنفسك إلى <code>claude_desktop_config.json</code>، مع مجلد مشروعك:",
+    "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
+      "إذا لم تجد أداة الذكاء الاصطناعي <code>oopsdex</code>، فاكتب مساره الكامل في <code>command</code>. ترسل الأداة ما يعيده Oopsdex إلى نموذج الذكاء الاصطناعي الخاص بها. <1>المزيد عن أدوات الذكاء الاصطناعي</1>",
+    "ARM computers":
+      "حواسيب ARM",
+    "PowerShell":
+      "PowerShell",
+    "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
+      "لم يُوقَّع Oopsdex رقميًا بعد، لذلك قد يحذرك Windows في المرة الأولى. اختر More info، ثم Run anyway.",
+    "Intel chip":
+      "شريحة Intel",
+    "Terminal":
+      "Terminal",
+    "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
+      "لم يُوقَّع Oopsdex رقميًا بعد، لذلك قد يحظره macOS في المرة الأولى. اسمح به في System Settings، تحت Privacy & Security.",
+    "a terminal":
+      "طرفية",
+    "Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.":
+      "مهام مفتوحة لأول طلب سحب لك، ومهام أكبر، وأخطاء حللتها: ماذا تفعل، ومن أين تبدأ، وكيف نساعدك.",
+    "1 more task is taken right now: somebody works on it.":
+      "هناك مهمة أخرى محجوزة الآن: يعمل عليها شخص ما.",
+    "{1} more tasks are taken right now: somebody works on them.":
+      "مهام أخرى محجوزة الآن: {1}. يعمل عليها أشخاص آخرون.",
+    "Pick a task that fits what you know. Each one says why it matters, where to start in the code, and when it's done.":
+      "اختر مهمة تناسب ما تعرفه. كل مهمة تقول لماذا هي مهمة، ومن أين تبدأ في الشيفرة، ومتى تكتمل.",
+    "Pick a task.":
+      "اختر مهمة.",
+    "Tap it to read all of it on GitHub.":
+      "اضغط عليها لتقرأها كاملة على GitHub.",
+    "Write <code>/take</code> in a comment,":
+      "اكتب <code>/take</code> في تعليق،",
+    "and it is yours. Nobody else starts the same one.":
+      "فتصبح لك. لا يبدأ أحد غيرك المهمة نفسها.",
+    "Open a pull request.":
+      "افتح طلب سحب.",
+    "<1>CONTRIBUTING.md</1> sets you up in minutes.":
+      "يجهزك <1>CONTRIBUTING.md</1> في دقائق.",
+    "Get a review,":
+      "احصل على مراجعة،",
+    "usually within a day, and your picture on our start page.":
+      "عادة خلال يوم، وتظهر صورتك في صفحتنا الرئيسية.",
+    "How hard":
+      "مدى الصعوبة",
+    "All":
+      "الكل",
+    "Easy":
+      "سهلة",
+    "Medium":
+      "متوسطة",
+    "Hard":
+      "صعبة",
+    "Expert":
+      "للخبراء",
+    "Kind":
+      "النوع",
+    "Code":
+      "شيفرة",
+    "Add an error":
+      "إضافة خطأ",
+    "Add a security check":
+      "إضافة فحص أمني",
+    "Add an example":
+      "إضافة مثال",
+    "Add a fix":
+      "إضافة حل",
+    "Translate the website":
+      "ترجمة الموقع",
+    "1 open task":
+      "مهمة مفتوحة واحدة",
+    "{1} open tasks":
+      "المهام المفتوحة: {1}",
+    "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
+      "لا توجد مهمة مفتوحة تناسب كل هذه المرشحات. جرّب مرشحًا آخر، أو <1>اسألنا على Discord</1> عما يمكنك فعله.",
+    "More tasks":
+      "مهام أخرى",
+    "The open tasks are <1>on GitHub</1>.":
+      "المهام المفتوحة موجودة <1>على GitHub</1>.",
+    "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
+      "هل تعرف خطأ غير موجود هنا بعد؟ <1>أضفه إلى الدليل</1>. لديك أسئلة؟ اسأل في المهمة، أو <2>على Discord</2>.",
+    "Share a log without its secrets":
+      "شارك سجلًا بدون أسراره",
+    "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
+      "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
+    "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
+      "الصق سجلًا، فيخفي Oopsdex كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه. تبقى الأخطاء، فيستطيع الآخرون مساعدتك.",
+    "Your log":
+      "السجل",
+    "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
+      "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Hide secrets":
+      "أخفِ الأسرار",
+    "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
+      "تحتاج هذه الصفحة إلى JavaScript. يمكنك أيضًا <1>تثبيت Oopsdex</1> وتشغيل <code>oopsdex redact app.log</code>.",
+    "No log here? <1>Try an example</1>":
+      "ليس لديك سجل؟ <1>جرّب مثالًا</1>",
+    "Download safe.log":
+      "تنزيل safe.log",
+    "What it hides":
+      "ما الذي يخفيه",
+    "Passwords, keys and tokens, by their name, like <code>password=</code> or <code>Authorization</code>, or by their shape, like <code>sk_live_</code> or <code>AKIA</code>":
+      "كلمات المرور والمفاتيح والرموز المميزة، حسب اسمها، مثل <code>password=</code> أو <code>Authorization</code>، أو حسب شكلها، مثل <code>sk_live_</code> أو <code>AKIA</code>",
+    "Private keys, and long random parts of addresses, like a link to reset a password":
+      "المفاتيح الخاصة، والأجزاء العشوائية الطويلة من العناوين، مثل رابط إعادة تعيين كلمة المرور",
+    "Email addresses and public IP addresses. The same one gets the same name everywhere, like <code>[email-1]</code>, so you still see that the same visitor came back.":
+      "عناوين البريد الإلكتروني وعناوين IP العامة. يأخذ العنوان نفسه الاسم نفسه في كل مكان، مثل <code>[email-1]</code>، فتظل ترى أن الزائر نفسه عاد.",
+    "User names in paths, like <code>/home/ana</code> or <code>C:\\Users\\Ana</code>":
+      "أسماء المستخدمين في المسارات، مثل <code>/home/ana</code> أو <code>C:\\Users\\Ana</code>",
+    "What it keeps":
+      "ما الذي يبقيه",
+    "Every error message, and private and local addresses like <code>127.0.0.1</code> or <code>10.0.0.5</code>. They aren't personal, and they are often the clue. Read the result before you share it: Oopsdex can miss secrets that it doesn't know.":
+      "كل رسالة خطأ، والعناوين الخاصة والمحلية مثل <code>127.0.0.1</code> أو <code>10.0.0.5</code>. فهي ليست شخصية، وكثيرًا ما تكون هي الدليل على السبب. اقرأ النتيجة قبل أن تشاركها: قد تفوت Oopsdex أسرار لا يعرفها.",
+    "It's the same as the program, in your terminal:":
+      "هو نفسه البرنامج الذي في الطرفية:",
+    "It stopped. Load this page again, or try another browser.":
+      "توقف العمل. أعد تحميل هذه الصفحة، أو جرّب متصفحًا آخر.",
+    "This file is too big for the browser. Use the program: oopsdex redact app.log":
+      "هذا الملف أكبر من أن يفتحه المتصفح. استخدم البرنامج: oopsdex redact app.log",
+    "Paste a log first, or open a file.":
+      "الصق سجلًا أولًا، أو افتح ملفًا.",
+    "Hiding the secrets…":
+      "يجري إخفاء الأسرار…",
+    "It stopped. Try again.":
+      "توقف العمل. حاول مرة أخرى.",
+    "This shows the first {1} of {2} lines. Copy and Download have all of them.":
+      "تظهر هنا أول {1} من أصل {2} من الأسطر. زرا النسخ والتنزيل يشملانها كلها.",
+    "Download {1}":
+      "تنزيل {1}",
+    "The error in this log, and how to fix it":
+      "الخطأ في هذا السجل، وكيف تصلحه",
+    "{1} errors in this log, and how to fix them":
+      "الأخطاء في هذا السجل ({1})، وكيف تصلحها",
+    "Copy didn't work":
+      "تعذر النسخ",
+    "Check your project for security problems":
+      "افحص مشروعك بحثًا عن المشكلات الأمنية",
+    "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
+      "افتح مجلدًا أو ملف ZIP أو ملف قفل، وشاهد كلمات المرور والشيفرة الخطرة والحزم ذات المشكلات المعروفة. تبقى شيفرتك على جهازك.",
+    "Check your project":
+      "افحص مشروعك",
+    "Finds passwords in your code, risky lines, and packages with known security problems.":
+      "يجد كلمات المرور في شيفرتك، والأسطر الخطرة، والحزم ذات المشكلات الأمنية المعروفة.",
+    "Your code stays on this device.":
+      "تبقى شيفرتك على هذا الجهاز.",
+    "Open a folder":
+      "افتح مجلدًا",
+    "Open a ZIP or a file":
+      "افتح ملف ZIP أو ملفًا آخر",
+    "The folder of a project":
+      "مجلد مشروع",
+    "A ZIP file, or files of a project":
+      "ملف ZIP، أو ملفات من مشروع",
+    "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex check</code>.":
+      "تحتاج هذه الصفحة إلى JavaScript. يمكنك أيضًا <1>تثبيت Oopsdex</1> وتشغيل <code>oopsdex check</code>.",
+    "No project here? <1>Look at an example</1>":
+      "ليس لديك مشروع هنا؟ <1>انظر إلى مثال</1>",
+    "Risk":
+      "الخطر",
+    "Fix":
+      "الحل",
+    "More about this":
+      "المزيد عن هذا",
+    "How do I know that my code stays here?":
+      "كيف أعرف أن شيفرتي تبقى هنا؟",
+    "The check runs in your browser. This page has a rule that blocks requests to other websites, except to two public lists of security problems: OSV.dev and Packagist. They are only asked when you press the button for it.":
+      "يعمل الفحص في متصفحك. لهذه الصفحة قاعدة تمنع الطلبات إلى المواقع الأخرى، باستثناء قائمتين عامتين للمشكلات الأمنية: OSV.dev وPackagist. ولا تُسألان إلا عندما تضغط على الزر المخصص لذلك.",
+    "Try it: turn off your internet when the page says that it is ready. The check still works.":
+      "جرّب ذلك: افصل الإنترنت عندما تقول الصفحة إنها جاهزة. يظل الفحص يعمل.",
+    "What does it look for?":
+      "عمّ يبحث؟",
+    "The same as the program: all <1>{1} security checks</1> of the handbook, for <bdi>{2}</bdi>, and passwords in the code. Known keys, like those of AWS and Stripe, are found in every text file. Packages come from <bdi>{3}</bdi>.":
+      "عن الأشياء نفسها التي يبحث عنها البرنامج: كل <1>الفحوص الأمنية ({1})</1> في الدليل، للغات <bdi>{2}</bdi>، وكلمات المرور في الشيفرة. أما المفاتيح المعروفة، مثل مفاتيح AWS وStripe، فيجدها في كل ملف نصي. وتأتي الحزم من <bdi>{3}</bdi>.",
+    "Open the main folder of your project, because this page can't see what is in the folders above it.":
+      "افتح المجلد الرئيسي لمشروعك، لأن هذه الصفحة لا ترى ما في المجلدات التي فوقه.",
+    "Is a project on GitHub? Add <code>/archive/HEAD.zip</code> to its address to download it.":
+      "هل المشروع على GitHub؟ أضف <code>/archive/HEAD.zip</code> إلى عنوانه لتنزيله.",
+    "Oopsdex reads single lines, so it can report good code and miss real problems. Nothing found doesn't mean that a project is secure.":
+      "يقرأ Oopsdex كل سطر وحده، لذلك قد يبلّغ عن شيفرة سليمة وتفوته مشكلات حقيقية. عدم العثور على شيء لا يعني أن المشروع آمن.",
+    "Can it do this after every change?":
+      "هل يمكنه فعل هذا بعد كل تغيير؟",
+    "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
+      "نعم. <1>ثبّت Oopsdex</1>، وهو برنامج صغير مجاني فيه الفحوص نفسها، وشغّل هذه الأوامر في مشروعك أو في نظام CI لديك:",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "يفحص Oopsdex مشروعًا صغيرًا ويجد حقن SQL في src/orders.js، مع الخطر والحل.",
+    "The check stopped. Load this page again, or try another browser.":
+      "توقف الفحص. أعد تحميل هذه الصفحة، أو جرّب متصفحًا آخر.",
+    "Ready. Your code stays on this device.":
+      "جاهز. تبقى شيفرتك على هذا الجهاز.",
+    "Reading {1} …":
+      "تجري قراءة {1} …",
+    "the project":
+      "المشروع",
+    "1 file":
+      "ملف واحد",
+    "{1} files":
+      "الملفات: {1}",
+    "This page is old. Load it again.":
+      "هذه الصفحة قديمة. أعد تحميلها.",
+    "Found 1 possible problem in {1}.":
+      "وجدنا مشكلة محتملة واحدة في {1}.",
+    "Found {2} possible problems in {1}.":
+      "عدد المشكلات المحتملة في {1}: {2}.",
+    "Found no known problems in the code of {1}. That doesn't mean it is secure.":
+      "لم نجد مشكلات معروفة في شيفرة {1}. هذا لا يعني أنها آمنة.",
+    "Found 1 package. See below.":
+      "وجدنا حزمة واحدة. انظر أدناه.",
+    "Found {1} packages. See below.":
+      "عدد الحزم التي وجدناها: {1}. انظر أدناه.",
+    "Found no package to look up in {1}.":
+      "لم نجد حزمة للبحث عنها في {1}.",
+    "Found no code and no list of packages in {1} that Oopsdex knows. Open the main folder of a project, a ZIP of it, or a file like package-lock.json.":
+      "لم نجد في {1} شيفرة ولا قائمة حزم يعرفها Oopsdex. افتح المجلد الرئيسي لمشروع، أو ملف ZIP منه، أو ملفًا مثل package-lock.json.",
+    "Read 1 code file.":
+      "قُرئ ملف شيفرة واحد.",
+    "Read {1} code files.":
+      "ملفات الشيفرة المقروءة: {1}.",
+    "Read 1 other file.":
+      "وقُرئ ملف آخر واحد.",
+    "Read {1} other files.":
+      "الملفات الأخرى المقروءة: {1}.",
+    "Tests and installed packages are left out.":
+      "لا يشمل الفحص الاختبارات والحزم المثبتة.",
+    "Check again":
+      "افحص مرة أخرى",
+    "Open one ZIP at a time, without other files.":
+      "افتح ملف ZIP واحدًا في كل مرة، بدون ملفات أخرى.",
+    "Your browser may call it “upload”, but your files stay on this device. Safari hides files like .env from this page. To check them too, open a ZIP.":
+      "قد يسمي متصفحك هذا ”رفعًا“، لكن ملفاتك تبقى على هذا الجهاز. يخفي Safari ملفات مثل ‎.env عن هذه الصفحة. لفحصها أيضًا، افتح ملف ZIP.",
+    "the example":
+      "المثال",
+    "Open one folder at a time, without other files.":
+      "افتح مجلدًا واحدًا في كل مرة، بدون ملفات أخرى.",
+    "Security check":
+      "فحص أمني",
+    "Go":
+      "Go",
+    "No Go needed":
+      "لا يلزم Go",
+    "Test apps":
+      "تطبيقات للاختبار",
+    "Tools":
+      "أدوات",
+    "Website":
+      "الموقع",
+    "{1} January":
+      "{1} يناير",
+    "{1} February":
+      "{1} فبراير",
+    "{1} March":
+      "{1} مارس",
+    "{1} April":
+      "{1} أبريل",
+    "{1} May":
+      "{1} مايو",
+    "{1} June":
+      "{1} يونيو",
+    "{1} July":
+      "{1} يوليو",
+    "{1} August":
+      "{1} أغسطس",
+    "{1} September":
+      "{1} سبتمبر",
+    "{1} October":
+      "{1} أكتوبر",
+    "{1} November":
+      "{1} نوفمبر",
+    "{1} December":
+      "{1} ديسمبر"
+  }
+}

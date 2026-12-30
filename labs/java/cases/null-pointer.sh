@@ -25,6 +25,11 @@ try() {
   visit '/price?of=coffee'
 }
 
-fix() {
+fix_2() {
+  # Somebody forgot this product.
+  sed -i 's/Map.of("tea", "2 euros")/Map.of("tea", "2 euros", "coffee", "3 euros")/' src/main/java/shop/Prices.java
+}
+
+fix_3() {
   sed -i 's/return price.toUpperCase();/if (price != null) {\n            return price.toUpperCase();\n        }\n        return "We have no " + of;/' src/main/java/shop/Prices.java
 }

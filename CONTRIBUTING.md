@@ -68,12 +68,35 @@ The header:
 
 - The fix works. You have used it, or it comes from the official docs.
 - It explains why, not only what to type.
+- Its steps are one list with the numbers 1, 2, 3 and so on, because the tests name them by number.
 - It warns about a fix that is dangerous or only hides the problem.
 - It uses short lines (at most 90 characters) and simple words. Many readers
   aren't native English speakers.
 
 Did a tool help you write it? That's fine, but try the fix yourself first. We
 don't merge entries that nobody has checked.
+
+## Teaching Oopsdex a new log
+
+`oopsdex cause` finds the first real error in a long log. If it chooses the wrong line for your
+tool, you can fix that without knowing Go:
+
+1. **Find the kind of line** in [`handbook/logs.json`](handbook/logs.json). Each group in `lines` says in
+   `about` what it is for, like "It says what is wrong" or "It only says that something failed".
+2. **Copy a line there** and change it. `match` is a
+   [regular expression](https://regex101.com) with `\\` in place of `\`, and `example` is a real
+   line of your log, without the time in front:
+   ```json
+   { "match": "^%Error: ", "example": "%Error: cart.v:12:9: Can't find definition of variable: 'totl'" }
+   ```
+   The first `match` that fits a line decides, so a special one comes before a general one. It must
+   work in Go and in JavaScript, so without `(?i)` and lookaheads.
+   If the line has the name of a failed test, put it in a group and give its number: `"name": 1`.
+   Two other lists make the answer less sure: `vague` for an error that doesn't say why, and
+   `tolerated` for an error that a script often goes on after.
+3. **Add a short log** to [`small.txt`](internal/cause/testdata/small.txt), without private data. Put `@@`
+   in front of the right line.
+4. **Try it:** `go test ./internal/cause` and `go run . cause your.log`
 
 ## Adding a security check
 
@@ -104,7 +127,7 @@ What an attacker could do, in one to four short lines.
 | --- | --- |
 | `title` | The possible problem, in plain words. At most 70 characters. |
 | `files` | Which files to read, like `*.php` or `config/app.php`. |
-| `match` | A regular expression for the risky code. It is tried on one line at a time. |
+| `match` | A regular expression for the risky code. It is tried on one line at a time. For YAML files, there is [a better way](#a-check-for-yaml-files). |
 | `except` | Optional: lines that match this are fine, for example because they call a cleaning function. |
 | `unsafe` | Real code that the check must find. Add one for each `match`. |
 | `safe` | Similar code that it must **not** report, like the fixed version. |
@@ -133,6 +156,70 @@ than good, because people stop reading the results.
 **Looking for an idea?** `go test -v -run TestMistakes ./internal/check` shows typical
 mistakes that no check finds yet.
 
+### A check for YAML files
+
+In settings for Kubernetes, Docker Compose or GitHub Actions, one line isn't enough:
+`privileged: true` is only a problem in the right place. Write `yaml` in place of `match`, with
+the path of the setting. See
+[untrusted-checkout.md](handbook/security/github-actions/untrusted-checkout.md?plain=1).
+
+```yaml
+files:
+  - '*compose*.yml'
+  - '*compose*.yaml'
+yaml: 'services.*.privileged: ^true$'
+unsafe: |
+  services:
+    app:
+      privileged: true
+safe: |
+  services:
+    app:
+      privileged: false
+```
+
+| Path | What it finds |
+| --- | --- |
+| `services.app.image` | The setting `image`, with any value |
+| `services.*.image` | `*` is any key |
+| `jobs.*.steps[].run` | `[]` is each item of a list |
+| `**.containers[].image` | `**` is any number of levels, so it works for a Pod and a Deployment |
+| `services.*.image: :latest$` | After `: ` comes a regular expression for the value |
+
+- **Several paths:** write a list. Each one needs an `unsafe` example.
+- **`when`** is optional. It has paths too, and one of them must be in the file. For example, a
+  check only counts for workflows with `on.pull_request_target`.
+- **The examples are small files.** Write `|` and the lines below it, with more spaces in front.
+- In a script after `run: |`, the regular expression is tried on each line, and Oopsdex shows the
+  line that matches.
+
+### A check that follows a value
+
+Some problems are split over several lines: one line reads what a visitor sent, and a later one puts
+it into a query. For JavaScript with TypeScript, and for Python, a check can follow the value inside one
+function. Add these four keys to a check with `match`, see the ones for SQL injection
+[in JavaScript](handbook/security/js/node/sql-injection.md?plain=1) and
+[in Python](handbook/security/python/sql-injection.md?plain=1). Each one has one or more regular
+expressions:
+
+| Key | What to write |
+| --- | --- |
+| `from` | What comes from a visitor, like `^req\.query$`. The answer of a function has `()` at the end: `^req\.get\(\)$` |
+| `clean` | Functions that make the value safe **for this problem**, like `^parseInt$` |
+| `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts |
+| `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out |
+
+In Python, `from` can also have a decorator, like `^@app\.get\(\)$`. Then the arguments of this function
+come from a visitor. With `<id>` in the address, only those count that are in the address. Otherwise their
+type decides: `str` is a text, and a type that `clean` matches is fine, like `int`.
+
+The names are written as in the code, with dots, and without what is in the brackets. Add `unsafe` and
+`safe` examples with several lines after `|`. A line that `match` finds is no longer reported if every
+value in it is fixed or clean, so be careful with `clean`.
+
+A check is for one language, because the names of the functions are too. **Another language** needs its
+own reader in [internal/follow](internal/follow). The keys stay the same.
+
 ### A fix that Oopsdex makes by itself
 
 `oopsdex check --fix` changes the line, if the check has a `fix`. Add one **only if the change is
@@ -158,6 +245,26 @@ fix:
 | `with` | What to write instead. `${1}` is what the first group `( )` found. Write `$$` for a `$`. |
 | `fixed` | Each `unsafe` example that the fix changes, and the line after the fix. |
 
+Some checks find the same problem in several forms, and each form needs another text. Then
+write a list, where each fix starts with `- title:`. Oopsdex takes the first one that fixes the
+line. See [unsafe-yaml-load.md](handbook/security/python/unsafe-yaml-load.md?plain=1).
+
+```yaml
+fix:
+  - title: Load only plain data
+    replace: '(\bLoader\s*=\s*yaml\.C?)(Unsafe)?Loader\b'
+    with: '${1}SafeLoader'
+    fixed:
+      - unsafe: 'config = yaml.load(file, Loader=yaml.Loader)'
+        fixed: 'config = yaml.load(file, Loader=yaml.SafeLoader)'
+  - title: Use the safe function
+    replace: '\byaml\.unsafe_load(_all)?\('
+    with: 'yaml.safe_load${1}('
+    fixed:
+      - unsafe: 'config = yaml.unsafe_load(file)'
+        fixed: 'config = yaml.safe_load(file)'
+```
+
 The tests prove it with your examples:
 
 - Each `unsafe` example below `fixed` becomes exactly its `fixed` line, and the check doesn't
@@ -166,6 +273,8 @@ The tests prove it with your examples:
   isn't certain there, like `verify=False` alone on a line, where Oopsdex can't see which
   function gets it.
 - It never changes a `safe` example.
+- With several fixes, each one has its own examples and its own title, and no two of them change
+  the same example.
 
 Oopsdex only offers the fix if the check finds the line, the line changes, and no check finds a
 problem in it afterwards. It never changes a line with a password or key, a comment, or a line
@@ -182,6 +291,99 @@ with a few differences:
   one, it is only what the group finds: `password: "([^"]+)"`
 - **Never use a real key as an example**, also not an old one. Make one up, like
   `AKIA0123456789ABCDEF`.
+
+## Writing a plugin with a check
+
+A check in the handbook looks for a pattern in a line, or for a setting in a YAML file. If yours
+needs real logic, for example over several lines, write it as a plugin: a program that becomes a
+`.wasm` file. Then anybody can use it, without waiting for us:
+
+```sh
+oopsdex check --plugin empty-catch.wasm
+```
+
+You can use Go, Rust, AssemblyScript or any other language that builds WebAssembly. One plugin is
+one check. It exports its memory with the name `memory`, and three functions:
+
+| Function | What it does |
+| --- | --- |
+| `about() → text` | Says what the plugin looks for, as JSON |
+| `alloc(size) → address` | Gives a place in the memory of the plugin for the input |
+| `check(address, name, text) → text` | Gives the numbers of the lines with a problem, like `[3, 17]`, or `[]`. At the address, there is first the name of the file with `name` bytes, and then its text as UTF-8 with `text` bytes |
+
+Numbers and addresses are of the type `i32`. A text that you give back is one number of the type
+`i64`: `address << 32 | size`, both in bytes.
+
+`about` gives a JSON object like this. `links` can be left out, everything else is needed:
+
+```json
+{
+  "title": "An error is caught and thrown away",
+  "files": ["*.js", "*.php", "config/app.php"],
+  "risk": "Nobody ever sees the error …",
+  "fix": "Handle the error, or write it to your log.",
+  "links": ["https://cwe.mitre.org/data/definitions/390.html"]
+}
+```
+
+[`examples/plugins/empty-catch`](examples/plugins/empty-catch/main.go) is a whole plugin in Go. Its
+first lines say how to build it. In Rust, one file is enough:
+
+```rust
+const ABOUT: &str = r#"{
+    "title": "A TODO about security was forgotten",
+    "files": ["*.py", "*.rs"],
+    "risk": "Somebody knew about a problem, and it is still there.",
+    "fix": "Do what the comment says, or explain in it why that isn't needed."
+}"#;
+
+fn give(text: String) -> u64 {
+    let text = text.into_bytes().leak(); // Oopsdex reads it after the function has ended
+    (text.as_ptr() as u64) << 32 | text.len() as u64
+}
+
+#[no_mangle]
+pub extern "C" fn about() -> u64 {
+    give(ABOUT.to_string())
+}
+
+#[no_mangle]
+pub extern "C" fn alloc(size: usize) -> *mut u8 {
+    vec![0; size].leak().as_mut_ptr()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn check(at: *mut u8, name: usize, text: usize) -> u64 {
+    let input = Vec::from_raw_parts(at, name + text, name + text); // from alloc, and freed at the end
+    let text = String::from_utf8_lossy(&input[name..]);
+    let lines: Vec<String> = (1..)
+        .zip(text.lines())
+        .filter(|(_, line)| line.contains("TODO") && line.contains("security"))
+        .map(|(number, _)| number.to_string())
+        .collect();
+    give(format!("[{}]", lines.join(",")))
+}
+```
+
+```sh
+rustup target add wasm32-unknown-unknown
+rustc --target wasm32-unknown-unknown --crate-type cdylib -O todo.rs
+```
+
+Good to know:
+
+- **A plugin only calculates.** There are no files, no network, no time and no other programs. If
+  your language asks for them, like Go does, it gets an error or nothing. What a plugin prints is
+  only shown when it crashes.
+- **There are limits:** 64 MB of memory, a billion steps for one file (about two seconds), 20
+  billion for all files together, and 8 MB for the `.wasm` file.
+- **An error ends the plugin**, but no other check. Oopsdex then says what went wrong, and the
+  command ends with an error, so that it doesn't look like success.
+- Oopsdex leaves out tests, installed packages, files with more than 1 MB and lines with
+  `oopsdex:ignore` by itself. It also hides passwords and keys in the lines that it shows.
+- SIMD, threads and components don't work. Leave them switched off when you build.
+
+[How plugins run](docs/ARCHITECTURE.md#how-plugins-run) explains the sandbox.
 
 ## Adding a service
 
@@ -223,6 +425,49 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
   are never sent. If the list doesn't say it, read the settings, see `settings.go`.
 - Give an error if the file isn't readable, so that it doesn't look like one without problems.
 
+## Translating the website
+
+The website is also in [Arabic](https://oopsdex.ultradevx.dev/ar/),
+[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/) and
+[Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/). Yours may be
+[one of the open tasks](https://github.com/ultradevx/oopsdex/labels/translation). Each language is one
+file in [`website/languages`](website/languages), and you only need that file. A text that isn't
+translated yet shows up in English, so a part of a language is already a help.
+
+**Fix a translation:** search for the text in the file of the language, and change it. If you
+speak one of these languages, please read a page or two: that alone helps a lot.
+
+**Add a language:**
+
+1. Make a file with the [code of the language](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes),
+   like `website/languages/fr.json`, with its name as its speakers write it. A language that is
+   written from right to left also needs `"rightToLeft": true`.
+
+   ```json
+   {
+     "name": "Français",
+     "texts": {}
+   }
+   ```
+
+2. Run `go run ./website -texts`. It puts all English texts into the file, in the order of the
+   pages, and says how many are left. Run it again when a page has new texts.
+3. Look for the flag for the menu, like `website/static/flags/fr.svg`. Many are there already. If
+   yours isn't, copy it from the folder `flags/4x3` of [flag-icons](https://github.com/lipis/flag-icons).
+4. Write your language into the empty texts, and look at it with `go run ./website -serve`, for
+   example on `http://localhost:8080/fr/`.
+
+Some texts have small parts that your translation needs too. You can put them where your
+language wants them:
+
+- `<1>` and `</1>` are around the words of a link: `After the download, <1>install it</1>.`
+- `{1}` becomes a number or a name: `{1} found`. If the word changes with the number, write a
+  text that fits every number, like `Found: {1}`.
+- `<code>oopsdex update</code>` is a command, so it stays the same.
+
+The build stops and names the text if such a part is missing. The errors, the security checks,
+the news and the privacy page are only in English for now.
+
 ## Setup for working on the code
 
 1. Install [Go](https://go.dev/dl/) 1.25+ and [Git](https://git-scm.com/).
@@ -251,8 +496,8 @@ follow and what is planned.
 3. Push the branch to your fork: `git push -u origin feat/short-description`
 4. On GitHub, open a pull request from your branch to `main` in
    `ultradevx/oopsdex`.
-5. CI runs the tests automatically, and Oopsie writes a comment if something small is missing. A
-   maintainer reviews and merges your PR.
+5. CI runs the tests automatically, and Oopsie writes a comment if something small is missing, or
+   shows the lines that matter when a test fails. A maintainer reviews and merges your PR.
 
 ## Adding a service to the outage check
 
@@ -293,8 +538,8 @@ for new ones, run one test at a time:
 go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
 ```
 
-The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain),
-`FuzzPatterns` (handbook) and `FuzzBody` (requests). When one fails, Go saves the input
+The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain and cause),
+`FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml) and `FuzzRead` (wasm). When one fails, Go saves the input
 in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 [Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.
 
@@ -302,10 +547,12 @@ in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
 - Improve detection (new manifest files, fewer false positives).
-- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md).
+- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md). Each step
+  that ran gets a label, like "✓ Fixed it on Linux on 30 Dec 2026, with …".
 - Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
-  you asked and what happened.
+  you asked and what happened. It must also work in a chat, where Claude can't open files.
+  Then copy it: `cp -R skills packaging/claude/`.
 - Improve docs, the dashboard design or error messages.
 - The [README](README.md) is short on purpose: what Oopsdex is, how to install it and how to
   start. If a task says "the README mentions it", describe a new command or option on its page

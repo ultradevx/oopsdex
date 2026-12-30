@@ -1,0 +1,118 @@
+mkdir -p build
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/main.o src/main.c
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/money.o src/money.c
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/cart.o src/cart.c
+src/money.c: In function ‘money_run’:
+src/money.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/money.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+src/cart.c: In function ‘cart_run’:
+src/cart.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/cart.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/stock.o src/stock.c
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/order.o src/order.c
+src/stock.c: In function ‘stock_run’:
+src/stock.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/stock.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/mail.o src/mail.c
+src/order.c: In function ‘order_run’:
+src/order.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/order.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/report.o src/report.c
+src/mail.c: In function ‘mail_run’:
+src/mail.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/mail.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/config.o src/config.c
+src/report.c: In function ‘report_run’:
+src/report.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/report.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/http.o src/http.c
+src/config.c: In function ‘config_run’:
+src/config.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/config.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/json.o src/json.c
+src/http.c: In function ‘http_run’:
+src/http.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/http.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/log.o src/log.c
+src/json.c: In function ‘json_run’:
+src/json.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/json.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+src/log.c: In function ‘log_run’:
+src/log.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/log.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/util.o src/util.c
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/hash.o src/hash.c
+gcc -O2 -g -Wall -Wextra -D_FORTIFY_SOURCE=2 -c -o build/bench.o src/bench.c
+src/util.c: In function ‘util_run’:
+src/util.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/util.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+src/hash.c: In function ‘hash_run’:
+src/hash.c:13:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   13 |     for (int i = 0; i < n; i++) sum = sum * 31 + in[i];
+      |                       ^
+src/hash.c:11:9: warning: unused variable ‘unused_error_count’ [-Wunused-variable]
+   11 |     int unused_error_count;
+      |         ^~~~~~~~~~~~~~~~~~
+checking src/money.h for errors
+checking src/cart.h for errors
+checking src/stock.h for errors
+checking src/order.h for errors
+checking src/mail.h for errors
+checking src/report.h for errors
+checking src/config.h for errors
+checking src/http.h for errors
+checking src/json.h for errors
+checking src/log.h for errors
+checking src/util.h for errors
+checking src/hash.h for errors
+gcc -o shopd build/main.o build/money.o build/cart.o build/stock.o build/order.o build/mail.o build/report.o build/config.o build/http.o build/json.o build/log.o build/util.o build/hash.o -lm
+gcc -o bench build/bench.o build/hash.o
+/usr/bin/ld: build/order.o: in function `order_total':
+/home/dev/shopd/src/order.c:19:(.text+0xea): undefined reference to `discount_apply'
+collect2: error: ld returned 1 exit status
+make: *** [Makefile:9: shopd] Error 1
+make: Target 'all' not remade because of errors.

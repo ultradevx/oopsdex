@@ -13,10 +13,10 @@
 </nav>
 <p id="found" role="status"></p>
 {{range .Groups}}<section id="{{.ID}}">
-<nav class="parts" aria-label="{{.Title}}"><a href="#">All languages</a>{{if gt (len .Parts) 1}} <a href="{{.Link}}">All {{.Title}} <b>{{len .Entries}}</b></a>{{$id := .ID}}{{range .Parts}}{{if ne .ID $id}} <a href="{{.Link}}">{{.Title}} <b>{{len .Entries}}</b></a>{{end}}{{end}}{{end}}</nav>
+<nav class="parts" aria-label="{{.Title}}"><a href="#">All languages</a>{{if gt (len .Parts) 1}} <a href="{{.Link}}">All <bdi>{{.Title}}</bdi> <b>{{len .Entries}}</b></a>{{$id := .ID}}{{range .Parts}}{{if ne .ID $id}} <a href="{{.Link}}"><bdi>{{.Title}}</bdi> <b>{{len .Entries}}</b></a>{{end}}{{end}}{{end}}</nav>
 {{$language := .}}{{range .Parts}}<div class="part"{{if ne .ID $language.ID}} id="{{.ID}}"{{end}} data-words="{{$language.Title}} {{.Title}} {{.ID}}">
-<h2><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#logo-{{.Logo}}"/></svg>{{.Title}} <b>{{len .Entries}}</b></h2>
-<ul class="entries">
+<h2><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#logo-{{.Logo}}"/></svg><bdi>{{.Title}}</bdi> <b>{{len .Entries}}</b></h2>
+<ul class="entries"{{english}}>
 {{range .Entries}}<li><a href="{{$.Root}}{{.Path}}/">{{.Title}}{{with .Message}}<code>{{.}}</code>{{end}}</a></li>
 {{end}}</ul>
 </div>

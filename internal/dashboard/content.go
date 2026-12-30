@@ -138,7 +138,7 @@ func errorsTab(r explain.ProjectReport) Tab {
 		if g.logs > 1 {
 			g.item.facts = []string{fmt.Sprintf("on %s in %s", plural(g.lines, "line"), plural(g.logs, "log")), "newest"}
 		}
-		g.item.detail = detail(g.sample, "Cause", g.entry.Cause, g.entry.Fix, g.places, g.entry.Links)
+		g.item.detail = detail(g.sample, "Cause", g.entry.Cause, handbook.WithLabels(g.entry.Fix, g.entry.Tests), g.places, g.entry.Links)
 		tab.items = append(tab.items, *g.item)
 	}
 
@@ -222,7 +222,7 @@ func securityTab(r check.Report, checks []handbook.Check) Tab {
 			}
 			places = append(places, block{place, fmt.Sprintf("%s:%d", p.File, p.Line)}, block{literal, p.Text})
 		}
-		it.detail = append(detail(first.Text, "Risk", f.Check.Risk, f.Check.Fix, places, f.Check.Links),
+		it.detail = append(detail(first.Text, "Risk", f.Check.Risk, handbook.WithLabels(f.Check.Fix, f.Check.Tests), places, f.Check.Links),
 			block{gap, ""}, block{heading, "Is this code fine?"},
 			block{paragraphs, "Oopsdex reads single lines and can't know where a value comes from. If this code is fine, add a comment to its line: `oopsdex:ignore` and the reason."})
 		tab.items = append(tab.items, it)
@@ -255,6 +255,12 @@ func securityTab(r check.Report, checks []handbook.Check) Tab {
 		}
 	}
 	tab.notes = append(tab.notes, unread(r.Unread)...)
+	if len(r.Unclear) > 0 {
+		u := r.Unclear[0]
+		tab.notes = append(tab.notes, block{gap, ""},
+			block{remark, "Couldn't check the settings in " + plural(len(r.Unclear), "YAML file") + ", for example:"},
+			block{place, u.File + ": " + u.Reason})
+	}
 	return tab
 }
 

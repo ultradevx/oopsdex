@@ -14,12 +14,9 @@ package that isn't installed. A path like `./utils` is a file that doesn't
 exist at that place.
 
 ## Fix
-For a package:
-1. Install what the project needs: `npm install`
+1. For a package, install what the project needs: `npm install`
 2. If it still isn't found, it isn't in `package.json`: `npm install express`
-
-For a file:
-1. Check the path and the upper and lower case. Linux cares about case, so
+3. For a file, check the path and the upper and lower case. Linux cares about case, so
    `./Utils` can work on your computer and fail on the server.
-2. In ES modules, write the file ending: `import x from './utils.js'`
-3. If the path is in `dist` or `build`, build the project first.
+4. In ES modules, write the file ending: `import x from './utils.js'`
+5. If the path is in `dist` or `build`, build the project first.

@@ -1,6 +1,6 @@
 # nginx can't listen on this address
 
-Tested on 2026-12-29 with nginx 1.31.11.
+Tested on 2026-12-30 with nginx 1.31.11.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -17,7 +17,8 @@ E
 ## 2. Run the app
 ````sh
 nginx
-page / | shows Welcome
+# The other program shows the same website, so check that nginx answers.
+curl -sS --include "$(sed -n 's/.*listen \(.*\);/\1/p' conf.d/default.conf)" | shows 'Server: nginx'
 ````
 
 It fails with the real error:
@@ -36,15 +37,28 @@ nginx: [emerg] still could not bind()
    bind() to 127.0.0.1:19804 failed (98: Address already in use)
 ````
 
-## 4. Apply the fix
+## 4. Steps 1 and 4 of the fix
+
+> 1. Find the program that has the port, here 80: `sudo ss -ltnp | grep ':80 '`
+
+> 4. If you need both, give nginx another port: `listen 8080;`
+
 ````sh
-ss -ltnp "sport = :$PORT"
-kill "$(cat ../app.pid)" # nobody needs the other program
-while answers; do sleep 0.1; done
+ss -ltnp | grep ":$PORT "
+sed -i "s/listen .*/listen 127.0.0.1:$((PORT + 1));/" conf.d/default.conf
 ````
 
-## 5. Run it again
+Ran with nginx 1.31.11.
 The error is gone:
 ````text
+HTTP/1.1 200 OK
+Server: nginx/1.31.11
+Date: Wed, 30 Dec 2026 22:21:49 GMT
+Content-Type: text/html
+Content-Length: 17
+Last-Modified: Wed, 30 Dec 2026 22:21:46 GMT
+Connection: keep-alive
+ETag: "6b3583fa-11"
+Accept-Ranges: bytes
 <h1>Welcome</h1>
 ````

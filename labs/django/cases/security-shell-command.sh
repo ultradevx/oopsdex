@@ -20,9 +20,14 @@ works() {
 attack() {
   start_django
   # Ask for: manage.py; cat mysite/settings.py
-  page '/size?file=manage.py;+cat+mysite/settings.py' | grep '^SECRET_KEY = .django-' | sed 's/= .*/= (the secret key)/' | shows SECRET_KEY
+  page '/size?file=manage.py;+cat+mysite/settings.py' >page.html
+  grep '^SECRET_KEY = .django-' page.html | sed 's/= .*/= (the secret key)/' || { grep '^subprocess' server.log | tail -1; return 1; }
 }
 
-safe() {
+safe_1() {
   sed -i 's/check_output(.*/check_output(["wc", "-c", file]))/' shop/views.py
+}
+
+safe_2() {
+  sed -i -e 's/{file}/{shlex.quote(file)}/' -e '1i import shlex' shop/views.py
 }

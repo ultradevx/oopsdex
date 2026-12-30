@@ -34,7 +34,9 @@ if [ "${1:-}" = what ]; then
 fi
 [ "$want" = nothing ] && exit
 
-say() { gh api "repos/$REPO/issues/$ISSUE/comments" -f body="$1" --silent; }
+# The name of Oopsie with the logo, because GitHub doesn't show the picture of the bot on a phone.
+name=$(< "$(dirname "$0")/oopsie/name.md")
+say() { gh api "repos/$REPO/issues/$ISSUE/comments" -f body="$name"$'\n\n'"$1" --silent; }
 
 issue=$(gh api "repos/$REPO/issues/$ISSUE")
 has=$(jq -r '[.assignees[].login] | join(" ")' <<< "$issue")
@@ -55,6 +57,16 @@ if [ -n "$has" ]; then
   exit
 fi
 
+# A translation is for somebody new who speaks the language.
+if jq -e '.labels | any(.name == "translation")' <<< "$issue" > /dev/null; then
+  case $KNOWN in
+    OWNER | MEMBER | COLLABORATOR)
+      say "We keep this one for somebody new who speaks the language, @$PERSON! 💛 [Here are the other tasks](https://oopsdex.ultradevx.dev/contribute/)."
+      exit
+      ;;
+  esac
+fi
+
 open=$(gh api "repos/$REPO/issues?assignee=$PERSON&state=open&per_page=100" -q '[.[] | select(.pull_request | not)] | length')
 if [ "$open" -ge "$most" ]; then
   say "Thank you, @$PERSON! 💛 You have $open open tasks already, so please finish one of them first."
@@ -65,6 +77,9 @@ gh api "repos/$REPO/issues/$ISSUE/assignees" -f "assignees[]=$PERSON" --silent
 guide="[Setup for working on the code](https://github.com/$REPO/blob/main/CONTRIBUTING.md#setup-for-working-on-the-code) gets you started."
 if jq -e '.labels | any(.name == "new error")' <<< "$issue" > /dev/null; then
   guide="[Adding an error](https://github.com/$REPO/blob/main/CONTRIBUTING.md#adding-an-error) has all the steps."
+fi
+if jq -e '.labels | any(.name == "translation")' <<< "$issue" > /dev/null; then
+  guide="[Translating the website](https://github.com/$REPO/blob/main/CONTRIBUTING.md#translating-the-website) has all the steps."
 fi
 hello="It's yours, @$PERSON!"
 case $KNOWN in

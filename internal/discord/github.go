@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -23,9 +24,18 @@ type GitHub struct {
 var errNotFound = errors.New("GitHub doesn't know it")
 
 func (g GitHub) ask(path string, answer any) error {
-	req, err := http.NewRequest(http.MethodGet, g.API+path, nil)
+	body, err := g.get(path)
 	if err != nil {
 		return err
+	}
+	defer body.Close()
+	return json.NewDecoder(body).Decode(answer)
+}
+
+func (g GitHub) get(path string) (io.ReadCloser, error) {
+	req, err := http.NewRequest(http.MethodGet, g.API+path, nil)
+	if err != nil {
+		return nil, err
 	}
 	if g.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+g.Token)
@@ -33,16 +43,18 @@ func (g GitHub) ask(path string, answer any) error {
 	client := http.Client{Timeout: 30 * time.Second}
 	res, err := client.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer res.Body.Close()
-	if res.StatusCode == http.StatusNotFound {
-		return errNotFound
+	switch res.StatusCode {
+	case http.StatusOK:
+		return res.Body, nil
+	case http.StatusNotFound:
+		err = errNotFound
+	default:
+		err = fmt.Errorf("GitHub says %s to %s", res.Status, path)
 	}
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("GitHub says %s to %s", res.Status, path)
-	}
-	return json.NewDecoder(res.Body).Decode(answer)
+	res.Body.Close()
+	return nil, err
 }
 
 const pageSize = 100 // the most that GitHub allows

@@ -1,7 +1,10 @@
 // Oopsie, our Discord bot. It runs on Cloudflare Workers: Discord sends each command
-// as a web request, and the answer goes back in the response. Nothing is saved.
+// as a web request, and the answer goes back in the response. Nothing is saved. Our GitHub App
+// (github.js) and the online MCP server (mcp.js) are here too.
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
+import { receive } from "./github.js";
+import { bytes } from "./hex.js";
 import { GLAMA, serve as serveMCP } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
@@ -12,14 +15,33 @@ const ready = prepare(handbook);
 const { errors, checks, similar } = ready;
 const explainText = (text) => explained({ ...explain(text, errors), similar: similar(text) });
 
+// AI tools show an icon next to our server, and look for it at the address of the server.
+const WEBSITE = "https://oopsdex.ultradevx.dev/";
+const ICONS = { "/favicon.ico": "favicon.ico", "/icon.png": "icon.png" };
+const PAGE = `<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Oopsdex for AI tools</title>
+<link rel="icon" href="/icon.png" type="image/png" sizes="512x512">
+<p>I'm Oopsie, the Discord bot of <a href="${WEBSITE}">Oopsdex</a>. AI tools can use the handbook at /mcp:
+<a href="${WEBSITE}install/#ai">how to add it</a>.</p>
+</html>
+`;
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     // The online MCP server for AI tools. See mcp.js.
-    if (["/mcp", GLAMA].includes(new URL(request.url).pathname)) return serveMCP(request, { handbook: ready, explain, check });
+    const { pathname } = new URL(request.url);
+    if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
+    if (Object.hasOwn(ICONS, pathname)) return fetch(WEBSITE + ICONS[pathname]);
+    // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and
+    // /register. We have none, and only a 404 tells them so.
+    if (!["/", "/github"].includes(pathname)) return new Response("There is nothing at this address.\n", { status: 404 });
     if (request.method !== "POST") {
-      return new Response("I'm Oopsie, the Discord bot of Oopsdex: https://github.com/ultradevx/oopsdex\n" +
-        "AI tools can use the handbook at /mcp.\n");
+      return new Response(PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
+    if (pathname === "/github") return receive(request, env, context, errors);
     const body = await request.text();
     if (!(await fromDiscord(request, body, env.DISCORD_PUBLIC_KEY))) {
       return new Response("This request isn't from Discord.\n", { status: 401 });
@@ -53,11 +75,6 @@ async function fromDiscord(request, body, publicKey) {
   if (!signature || !time) return false;
   const key = await crypto.subtle.importKey("raw", bytes(publicKey), "Ed25519", false, ["verify"]);
   return crypto.subtle.verify("Ed25519", key, signature, new TextEncoder().encode(time + body));
-}
-
-function bytes(hex) {
-  if (!/^([0-9a-f]{2})+$/i.test(hex ?? "")) return null;
-  return Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
 }
 
 const PING = 1, COMMAND = 2, BUTTON = 3, FORM = 5;

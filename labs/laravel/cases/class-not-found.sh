@@ -25,6 +25,6 @@ try() {
   visit /
 }
 
-fix() {
+fix_1() {
   sed -i 's/^namespace .*;$/&\n\nuse App\\Models\\Post;/' app/Http/Controllers/PostController.php
 }

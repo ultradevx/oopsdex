@@ -107,9 +107,13 @@ func printCheckSARIF(w io.Writer, r check.Report, checks []handbook.Check, versi
 			help += "\n\nMore:\n" + strings.Join(c.Links, "\n")
 			markdown += "\n\n## More\n\n- <" + strings.Join(c.Links, ">\n- <") + ">"
 		}
+		page := website + c.ID + "/"
+		if strings.HasPrefix(c.ID, "plugin/") {
+			page = "" // it isn't in the handbook
+		}
 		run.Tool.Driver.Rules = append(run.Tool.Driver.Rules, sarifRule{
 			ID: c.ID, Short: sarifText{Text: c.Title}, Full: sarifText{Text: c.Risk},
-			Help: sarifText{Text: help, Markdown: markdown}, HelpURL: website + c.ID + "/",
+			Help: sarifText{Text: help, Markdown: markdown}, HelpURL: page,
 			Default: sarifLevel{"warning"}, Properties: sarifProperties{[]string{"security"}},
 		})
 	}

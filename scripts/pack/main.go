@@ -57,7 +57,14 @@ func pack(name, folder string, at time.Time) (err error) {
 		if err != nil {
 			return err
 		}
-		header := &zip.FileHeader{Name: filepath.ToSlash(inside), Method: zip.Deflate, Modified: at}
+		// Open VSX refuses files with extra fields, and Go writes one for Modified. These two are the
+		// old way without it. They count from 1980, in steps of two seconds.
+		header := &zip.FileHeader{
+			Name:         filepath.ToSlash(inside),
+			Method:       zip.Deflate,
+			ModifiedDate: uint16(at.Day() + int(at.Month())<<5 + (at.Year()-1980)<<9),
+			ModifiedTime: uint16(at.Second()/2 + at.Minute()<<5 + at.Hour()<<11),
+		}
 		// Other rights depend on the settings of the computer.
 		header.SetMode(0o644)
 		if info.Mode()&0o100 != 0 {

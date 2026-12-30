@@ -1,6 +1,6 @@
 # A value marked with ! was null
 
-Tested on 2026-12-29 with Flutter 3.50.4, Dart 3.14.4.
+Tested on 2026-12-30 with Flutter 3.50.4, Dart 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -64,12 +64,51 @@ Failing tests:
    Null check operator used on a null value
 ````
 
-## 4. Apply the fix
+## 4. Step 3 of the fix
+
+> 3. Or give a default: `user.name ?? ''`
+
 ````sh
 sed -i "s/user.name!/user.name ?? 'Guest'/" lib/page.dart
 ````
 
-## 5. Run it again
+Ran with Flutter 3.50.4, Dart 3.14.4.
+The error is gone:
+````text
+00:00 +0: loading /app/test/visit_test.dart
+00:00 +0: open the page
+00:00 +1: All tests passed!
+````
+
+## 5. Step 4 of the fix
+
+> 4. Or check first:
+>    `final name = user.name; if (name != null) print(name.length);`
+
+````sh
+write lib/page.dart <<'E'
+import 'package:material_ui/material_ui.dart';
+
+class User {
+  const User({this.name});
+  final String? name;
+}
+
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key, this.user = const User()});
+  final User user;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = user.name;
+    if (name != null) return Text('Hello $name');
+    return const Text('Hello');
+  }
+}
+E
+````
+
+Ran with Flutter 3.50.4, Dart 3.14.4.
 The error is gone:
 ````text
 00:00 +0: loading /app/test/visit_test.dart

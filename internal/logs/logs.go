@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"errors"
 	"io"
+	"regexp"
 	"unicode/utf16"
 	"unicode/utf8"
 )
@@ -22,22 +23,7 @@ var ErrDamaged = errors.New("this compressed log (.gz) is damaged or incomplete"
 // into memory. Pieces of one very long line share a line number. The slice is
 // only valid during the call.
 func EachLine(r io.Reader, fn func(number int, line []byte)) error {
-	br := bufio.NewReaderSize(r, MaxPiece)
-	if start, _ := br.Peek(2); bytes.Equal(start, []byte{0x1F, 0x8B}) { // what every .gz file starts with
-		br = bufio.NewReaderSize(&gzipReader{src: br}, MaxPiece)
-	}
-	bom, _ := br.Peek(3)
-	switch {
-	case bytes.HasPrefix(bom, []byte{0xEF, 0xBB, 0xBF}):
-		br.Discard(3)
-	case bytes.HasPrefix(bom, []byte{0xFF, 0xFE}): // what ">" writes in Windows PowerShell
-		br.Discard(2)
-		br = bufio.NewReaderSize(&utf16Reader{src: br}, MaxPiece)
-	case bytes.HasPrefix(bom, []byte{0xFE, 0xFF}):
-		br.Discard(2)
-		br = bufio.NewReaderSize(&utf16Reader{src: br, bigEndian: true}, MaxPiece)
-	}
-
+	br := decoded(r)
 	number := 1
 	for {
 		line, err := br.ReadSlice('\n')
@@ -55,6 +41,26 @@ func EachLine(r io.Reader, fn func(number int, line []byte)) error {
 			return err
 		}
 	}
+}
+
+// decoded reads a log as UTF-8, also if it is compressed or has another encoding.
+func decoded(r io.Reader) *bufio.Reader {
+	br := bufio.NewReaderSize(r, MaxPiece)
+	if start, _ := br.Peek(2); bytes.Equal(start, []byte{0x1F, 0x8B}) { // what every .gz file starts with
+		br = bufio.NewReaderSize(&gzipReader{src: br}, MaxPiece)
+	}
+	bom, _ := br.Peek(3)
+	switch {
+	case bytes.HasPrefix(bom, []byte{0xEF, 0xBB, 0xBF}):
+		br.Discard(3)
+	case bytes.HasPrefix(bom, []byte{0xFF, 0xFE}): // what ">" writes in Windows PowerShell
+		br.Discard(2)
+		br = bufio.NewReaderSize(&utf16Reader{src: br}, MaxPiece)
+	case bytes.HasPrefix(bom, []byte{0xFE, 0xFF}):
+		br.Discard(2)
+		br = bufio.NewReaderSize(&utf16Reader{src: br, bigEndian: true}, MaxPiece)
+	}
+	return br
 }
 
 // gzipReader unpacks a compressed log while reading.
@@ -125,8 +131,8 @@ func (u *utf16Reader) unit() (uint16, error) {
 // of an error message, and other control characters, so that printing a line
 // from a log can't control the user's terminal.
 func clean(line []byte) []byte {
-	dirty := bytes.IndexFunc(line, isControl)
-	if dirty < 0 {
+	line = withoutWrittenColors(line)
+	if !hasControl(line) {
 		return line
 	}
 	out := make([]byte, 0, len(line))
@@ -172,18 +178,43 @@ func clean(line []byte) []byte {
 	return out
 }
 
+// writtenColor finds a color code that is written out with the letters ^ and [. Some tools of CI
+// systems write the control character like this.
+var writtenColor = regexp.MustCompile(`\^\[\[[\d;]*[mK]`)
+
+func withoutWrittenColors(line []byte) []byte {
+	if !bytes.Contains(line, []byte("^[[")) {
+		return line
+	}
+	return writtenColor.ReplaceAll(line, nil)
+}
+
 func isControl(r rune) bool {
 	return r < 0x20 && r != '\t' || r >= 0x7f && r < 0xa0
+}
+
+// hasControl looks for a character with isControl. It reads bytes instead of characters, because
+// it runs for every line of a log. From 0x80 on, these characters are two bytes in UTF-8.
+func hasControl(line []byte) bool {
+	for i, b := range line {
+		if b < 0x20 && b != '\t' || b == 0x7f || b == 0xc2 && i+1 < len(line) && line[i+1] >= 0x80 && line[i+1] < 0xa0 {
+			return true
+		}
+	}
+	return false
 }
 
 // MaxExcerpt is how many characters of a line are shown to the user.
 const MaxExcerpt = 160
 
 // Excerpt shortens a line so that it can be shown.
-func Excerpt(line []byte) string {
+func Excerpt(line []byte) string { return Shorten(line, MaxExcerpt) }
+
+// Shorten cuts a line that has more characters than that, and adds a … as a sign.
+func Shorten(line []byte, most int) string {
 	count := 0
 	for i := range string(line) {
-		if count == MaxExcerpt {
+		if count == most {
 			return string(line[:i]) + "…"
 		}
 		count++

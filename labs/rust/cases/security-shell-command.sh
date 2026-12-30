@@ -30,9 +30,9 @@ works() {
 attack() {
   start_shop
   # Ask for: hours.txt; cat secret.txt
-  page '/size?file=hours.txt;+cat+secret.txt' | shows only-for-the-owner
+  page '/size?file=hours.txt;+cat+secret.txt' -i | shows only-for-the-owner
 }
 
-safe() {
+safe_1() {
   sed -i 's/Command::new(.*/Command::new("wc").args(["-c", file]).output();/' src/main.rs
 }
