@@ -55,6 +55,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Go variable is put directly into an SQL query | [`go/sql-injection.go`](go/sql-injection.go) |  |
+| A Go variable is put directly into an SQL query (Gin) | [`go/sql-injection.gin.go`](go/sql-injection.gin.go) |  |
 | A Go variable is put into a shell command | [`go/shell-command.go`](go/shell-command.go) |  |
 | A visitor may be able to choose which file Go opens | [`go/file-path-from-request.go`](go/file-path-from-request.go) |  |
 | Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) |  |
