@@ -27,7 +27,11 @@ fix_1_3() {
 fix_1_2() {
   npm install
   npm run dev -- --port $((PORT + 1)) >vite.log 2>&1 &
-  for _ in $(seq 100); do [ ! -e public/hot ] || break; sleep 0.2; done
-  # It keeps running until the end of the test.
-  lsof -t -iTCP:$((PORT + 1)) -sTCP:LISTEN >"$APP/../vite.pid"
+  # It keeps running until the end of the test. A slow computer needs some time to start it.
+  for _ in $(seq 300); do
+    if [ -e public/hot ] && lsof -t -iTCP:$((PORT + 1)) -sTCP:LISTEN >"$APP/../vite.pid"; then return; fi
+    sleep 0.2
+  done
+  cat vite.log
+  return 1
 }
