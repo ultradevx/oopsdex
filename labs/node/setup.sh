@@ -37,8 +37,6 @@ versions() {
     bcrypt isomorphic-dompurify jsdom jsonwebtoken mathjs mingo; do
     # The packages of the second line are only there if the case installed them.
     if [ ! -f "node_modules/$package/package.json" ]; then continue; fi
-    # The TypeScript cases don't use React, even if their entry talks about it.
-    if [ -f tsconfig.json ] && [[ $package == react* ]]; then continue; fi
     echo "$package $(node -p 'JSON.parse(fs.readFileSync(`node_modules/${process.argv[1]}/package.json`)).version' "$package")"
   done
 }

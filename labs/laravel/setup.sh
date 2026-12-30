@@ -43,8 +43,6 @@ start_laravel() {
 # the user "shop" and the password "right-password". It runs until the case ends.
 start_mysql() {
   local dir=$APP/../mysql port=$((PORT + 1)) server
-  # The server from the test of the last fix may still be stopping.
-  for _ in $(seq 100); do [ -e "$dir/../mysql.pid" ] || break; sleep 0.1; done
   mkdir -p "$dir"
   # A copy, because Ubuntu's AppArmor only lets the original use /var/lib/mysql.
   cp "$(command -v mariadbd || PATH=$PATH:/usr/sbin command -v mysqld)" "$dir/server"; server=$dir/server

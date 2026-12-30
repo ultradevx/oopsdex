@@ -1,6 +1,7 @@
 entry=java/spring/bean-cycle
 
 cause() {
+  # Spring Boot can't create these two, because each one needs the other one first.
   write src/main/java/shop/Orders.java <<'E'
   package shop;
 

@@ -26,13 +26,7 @@ versions() {
 # start_mysql starts the server on port $DB_PORT, with the user "root" without a password
 # and an empty database "shop". It runs until the case ends.
 start_mysql() {
-  local data
-  # The server from the test of the last fix may still be stopping.
-  for _ in $(seq 100); do [ -e "$APP/../mysql.pid" ] || break; sleep 0.1; done
-  # The app is deleted after each fix, maybe before its server has stopped. So the data is not in it.
-  data=$(mktemp -d "$APP/../data.XXXXXX")
-  mv "$APP/data" "$data"
-  mysqld --no-defaults --datadir="$data/data" --bind-address=127.0.0.1 --port="$DB_PORT" \
+  mysqld --no-defaults --datadir="$APP/data" --bind-address=127.0.0.1 --port="$DB_PORT" \
     --mysqlx=OFF --socket="$APP/../mysql.sock" --pid-file="$APP/../mysql.pid" \
     --log-error="$APP/mysql.log" >/dev/null 2>&1 &
   for _ in $(seq 300); do

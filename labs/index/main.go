@@ -84,7 +84,8 @@ func index(files fs.FS) (readme, tests []byte, err error) {
 
 var (
 	tested   = regexp.MustCompile(`(?m)^Tested on ([0-9-]{10}) with (.+)\.$`)
-	stepPart = regexp.MustCompile(`^Steps? ([0-9 and]+) of the fix$`)
+	stepPart = regexp.MustCompile(`^Steps? ([0-9]+(?:(?:, | and | )[0-9]+)*) of the fix$`) // older pages have "1 2 and 3"
+	digits   = regexp.MustCompile(`[0-9]+`)
 	ranWith  = regexp.MustCompile(`(?m)^Ran with (.+)\.$`)
 )
 
@@ -109,10 +110,12 @@ func read(page string) ([]handbook.Test, error) {
 		}
 		t := handbook.Test{Date: top[1], With: strings.Split(with[1], ", ")}
 		if m != nil {
-			for _, word := range strings.Fields(m[1]) {
-				if n, err := strconv.Atoi(word); err == nil {
-					t.Steps = append(t.Steps, n)
+			for _, number := range digits.FindAllString(m[1], -1) {
+				n, err := strconv.Atoi(number)
+				if err != nil {
+					return nil, err
 				}
+				t.Steps = append(t.Steps, n)
 			}
 		}
 		if fix := quoted(body); fix != "" {

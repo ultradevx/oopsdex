@@ -83,7 +83,8 @@ if the attack worked. See
   a step that you can't try here, like one for Windows. It then says "Not tested yet".
 - `fix_1_2` does steps 1 and 2 together. Use it only if one of them alone isn't enough.
 - If the fix in the handbook has no numbers, call it `fix` or `safe`.
-
+- A label has only the versions of programs that the case names. If yours uses one without its
+  name, like PyYAML with `import yaml`, name it in a comment.
 - Each function starts in the folder of a fresh copy of the app. Files stay between
   the functions, variables and servers don't.
 - Use the real framework and the real command. Don't print a fake error.

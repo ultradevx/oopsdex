@@ -2,7 +2,7 @@ entry=java/spring/port-already-in-use
 
 cause() {
   build_shop
-  # The app from before still runs, in another terminal.
+  # The Spring Boot app from before still runs, in another terminal.
   cp target/shop-0.0.1-SNAPSHOT.jar earlier.jar
   java -jar earlier.jar >earlier.log 2>&1 &
   echo $! >"$APP/../earlier.pid"

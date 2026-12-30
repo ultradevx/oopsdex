@@ -106,6 +106,23 @@ func TestCases(t *testing.T) {
 	}
 }
 
+// TestSteps reads the headings that labs/run.sh writes, and the ones it wrote before.
+func TestSteps(t *testing.T) {
+	for heading, want := range map[string][]int{
+		"Step 2 of the fix":               {2},
+		"Steps 1 and 3 of the fix":        {1, 3},
+		"Steps 1, 2 and 3 of the fix":     {1, 2, 3},
+		"Steps 1 2 and 3 of the fix":      {1, 2, 3},
+		"Steps 2, 3, 4 and 10 of the fix": {2, 3, 4, 10},
+		"The fix":                         nil,
+	} {
+		tests, err := read("Tested on 2026-12-30 with Go 1.27.5.\n\n## 4. " + heading + "\n\n> 1. `one`\n\nRan with Go 1.27.5.\n")
+		if err != nil || len(tests) != 1 || !slices.Equal(tests[0].Steps, want) {
+			t.Errorf("%q gives %+v and the error %v, want the steps %v", heading, tests, err, want)
+		}
+	}
+}
+
 func TestIndex(t *testing.T) {
 	entry := func(title, fix string) *fstest.MapFile {
 		return &fstest.MapFile{Data: []byte("---\ntitle: " + title + "\nmatch: '" + title + "'\nexample: '" + title + "'\n---\n## Cause\nBad.\n## Fix\n" + fix)}

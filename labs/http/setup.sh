@@ -46,8 +46,7 @@ versions() {
   for package in express axios express-rate-limit; do
     echo "$package $(node -p 'JSON.parse(fs.readFileSync(`node_modules/${process.argv[1]}/package.json`)).version' "$package")"
   done
-  # Only a few cases use nginx, but more entries talk about it.
-  if [ -f nginx.conf ]; then command nginx -v 2>&1 | sed 's/.*nginx\//nginx /; s/ (.*//'; fi
+  command nginx -v 2>&1 | sed 's/.*nginx\//nginx /; s/ (.*//'
 }
 
 # ask starts the app and sends the request of request.js to it.

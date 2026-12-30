@@ -163,14 +163,16 @@ handbook_step() {
     inside || want == "all" { print }'
 }
 
-# relevant keeps the versions that say something about this case: the first one, and the
-# ones that the handbook entry or the case name. It leaves out what older tests ran with, or
-# their versions would stay forever.
+# relevant <function> keeps the versions that say something about this fix: the first one, and
+# the programs that the case names, without its other fixes. The handbook doesn't count: it also
+# talks about programs that the case doesn't use.
 relevant() {
-  local line first=yes about
-  about=$("$OOPSDEX" show --json "$entry" | jq -r 'del(.tests) | .. | strings'; cat "$file")
+  local line name first=yes about
+  about=$(awk -v keep="$1() {" '/^(fix|safe)[_0-9]*\(\) \{$/ { other = $0 != keep } !other; /^}$/ { other = 0 }' "$file")
   while read -r line; do
-    if [ "$first" = yes ] || grep -qiP "(?<![\w-])\Q${line% *}\E(?![\w-])" <<<"$about"; then echo "$line"; fi
+    name=${line% *}
+    name=${name//[^a-zA-Z0-9]/.} # the code of a Rust app writes "tower-http" as tower_http
+    if [ "$first" = yes ] || grep -qiP "(?<![a-z0-9-])$name(?![a-z0-9-])" <<<"$about"; then echo "$line"; fi
     first=no
   done
 }
@@ -185,27 +187,28 @@ write_repairs() { # write_repairs <number of the first part> <what the test show
     numbers=$(tr -cd '0-9_' <<<"$repair" | tr _ ' ') # like " 1 3"
     title="The fix"
     case $numbers in
-      " "*" "*) title="Steps$(sed 's/ \([0-9]*\)$/ and \1/' <<<"$numbers") of the fix" ;;
+      " "*" "*) title="Steps$(sed 's/\([0-9]\) /\1, /g; s/, \([0-9]*\)$/ and \1/' <<<"$numbers") of the fix" ;;
       " "*) title="Step$numbers of the fix" ;;
     esac
     echo; echo "## $part. $title"
     for number in ${numbers:-all}; do echo; handbook_step "$number" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | sed 's/^/> /; s/ *$//'; done
     echo
     part "$file" "$repair" | block sh
-    echo; echo "Ran with $(relevant <"$out/versions-$repair" | together)."
+    echo; echo "Ran with $(relevant "$repair" <"$out/versions-$repair" | together)."
     echo "$shown:"; shorten "$out/after-$repair" 12 | block text
     part=$((part + 1))
   done
 }
 
 write_evidence() {
-  local title to="$LABS/evidence/$entry.md"
+  local title first to="$LABS/evidence/$entry.md"
+  first=$(repairs | head -1)
   title=$("$OOPSDEX" show "$entry" | head -1)
   mkdir -p "$(dirname "$to")"
   {
     echo "# $title"
     echo
-    echo "Tested on $(date -u +%F) with $(together <"$out/versions-$(repairs | head -1)")."
+    echo "Tested on $(date -u +%F) with $(relevant "$first" <"$out/versions-$first" | together)."
     echo "Written by \`labs/run.sh\`. Don't edit this file, change the case instead."
     if [ "$kind" = error ]; then
       echo; echo "## 1. Cause the error"; part "$file" cause | block sh
@@ -224,18 +227,26 @@ write_evidence() {
   } >"$to"
 }
 
-# stop_all stops the servers of the current case, like MySQL. The trap does it too when
-# somebody stops this script with Ctrl+C.
+# stop_all stops the servers of the current case, like MySQL, and waits until they have ended:
+# until then, they still write into the app. The trap does it too when somebody stops this script
+# with Ctrl+C.
 run=$WORK/none
 stop_all() {
-  local file pid
+  local file pid pids=()
   for file in "$run"/*.pid; do
-    pid=$(cat "$file" 2>/dev/null) || continue
+    pid=$(cat "$file" 2>/dev/null)
+    [ -n "$pid" ] || continue
+    pids+=(-p "$pid")
     kill "$pid" 2>/dev/null
     # PostgreSQL waits for its open connections, until it gets this. MySQL ignores it.
     kill -INT "$pid" 2>/dev/null
   done
-  return 0
+  [ ${#pids[@]} -gt 0 ] || return 0
+  for _ in $(seq 100); do
+    # Z is a program that has ended, but whose parent hasn't noticed it yet.
+    ps -o stat= "${pids[@]}" 2>/dev/null | grep -qv '^Z' || return 0
+    sleep 0.1
+  done
 }
 trap stop_all EXIT
 trap 'exit 130' INT TERM HUP
