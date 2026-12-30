@@ -171,6 +171,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Django's debug mode is switched on in the code | [`python/django/debug-mode-on/settings.py`](python/django/debug-mode-on/settings.py) |  |
 | Flask's debug mode is switched on in the code | [`python/flask-debug-mode-on.py`](python/flask-debug-mode-on.py) | Fix it |
 | Python doesn't check who it is talking to | [`python/tls-check-off.py`](python/tls-check-off.py) | Fix it |
+| Python doesn't check who it is talking to (httpx) | [`python/tls-check-off.httpx.py`](python/tls-check-off.httpx.py) | Fix it |
 | Python loads YAML in a way that can run code | [`python/unsafe-yaml-load.py`](python/unsafe-yaml-load.py) | Fix it |
 | Python loads data from a visitor with pickle | [`python/pickle-from-input.py`](python/pickle-from-input.py) |  |
 | Python reads a login token without checking its signature | [`python/jwt-not-verified.py`](python/jwt-not-verified.py) |  |
