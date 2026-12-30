@@ -1,6 +1,6 @@
 # Rust doesn't check who it is talking to
 
-Tested on 2026-12-23 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.5, rusqlite 0.44.0, tokio 1.55.0, tower-http 0.7.1.
+Tested on 2026-12-30 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.6, rusqlite 0.44.0, tokio 1.55.1, tower-http 0.7.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -48,14 +48,19 @@ src/main.rs:6
   .tls_danger_accept_invalid_certs(true)
 ````
 
-## 4. The safe code
+## 4. Step 2 of the fix
+
+> 2. If the other server uses your company's own certificate, trust only that one:
+>    `.tls_certs_only([Certificate::from_pem(&pem)?])` (reqwest 0.13 and newer).
+>    `.add_root_certificate(...)` still trusts all the usual ones as well.
+
 ````sh
 sed -i -e 's/\.tls_danger_accept.*/.tls_certs_only([reqwest::Certificate::from_pem(\&pem)?])/' \
   -e 's|^\( *\)let client = |\1let pem = std::fs::read("bank/cert.pem")?;\n&|' src/main.rs
 ````
 
-## 5. Attack it again
+Ran with Rust 1.97.0, reqwest 0.13.6, tokio 1.55.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-Error: reqwest::Error { kind: Request, url: "https://localhost:11908/account", source: hyper_util::client::legacy::Error(Connect, Custom { kind: Other, error: Custom { kind: InvalidData, error: InvalidCertificate(Unknown
+Error: reqwest::Error { kind: Request, url: "https://localhost:11902/account", source: hyper_util::client::legacy::Error(Connect, Custom { kind: Other, error: Custom { kind: InvalidData, error: InvalidCertificate(Unknown
 ````

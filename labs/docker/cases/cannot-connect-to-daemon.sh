@@ -10,7 +10,7 @@ try() {
   docker run --rm alpine echo Welcome
 }
 
-fix() {
+fix_2() {
   source profile.sh
   docker context ls # it says that DOCKER_HOST is set
   sed -i '/DOCKER_HOST/d' profile.sh

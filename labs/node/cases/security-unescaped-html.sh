@@ -31,6 +31,13 @@ attack() {
   page '/comment?body=<script>steal()</script>' | shows '<script>steal()</script>'
 }
 
-safe() {
+safe_1() {
   sed -i 's|<div dangerously.*/>|<div>{comment.body}</div>|' server.jsx
+}
+
+safe_2() {
+  # React renders on the server here, so it needs the package that also works there.
+  npm install isomorphic-dompurify
+  sed -i "1i import DOMPurify from 'isomorphic-dompurify';" server.jsx
+  sed -i 's/__html: comment.body/__html: DOMPurify.sanitize(comment.body)/' server.jsx
 }

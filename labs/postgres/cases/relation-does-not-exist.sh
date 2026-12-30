@@ -12,7 +12,6 @@ try() {
   psql shop -c 'SELECT count(*) FROM orders'
 }
 
-fix() {
-  psql shop -c '\conninfo' -c '\dt *.*'
+fix_2() {
   psql shop -f migration.sql
 }

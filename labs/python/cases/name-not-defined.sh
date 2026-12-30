@@ -14,7 +14,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_5() {
   # Give the value back with "return", and keep it.
-  sed -i 's/^    total = sum(prices)$/    return sum(prices)/; s/^add(\[5, 7\])$/total = add([5, 7])/' app.py
+  sed -i 's/^    total = sum(prices)$/&\n    return total/; s/^add(\[5, 7\])$/total = add([5, 7])/' app.py
 }

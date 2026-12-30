@@ -16,6 +16,11 @@ try() {
   dotnet run
 }
 
-fix() {
+fix_2() {
+  # The program forgot this user.
+  sed -i 's/new("Ana", new("Lisbon"))/&, new("Ben", new("Porto"))/' Program.cs
+}
+
+fix_3() {
   sed -i 's/user.Address.City/user?.Address?.City ?? "unknown"/' Program.cs
 }

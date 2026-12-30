@@ -9,6 +9,6 @@ try() {
   flutter pub get
 }
 
-fix() {
+fix_2() {
   sed -i 's/http: ^999.0.0/http: any/' pubspec.yaml
 }

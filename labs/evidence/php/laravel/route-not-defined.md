@@ -1,32 +1,38 @@
 # A named route doesn't exist
 
-Tested on 2026-12-23 with Laravel 13.49.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
 ````sh
+# Only members may open this page. The others go to a route called "login".
 write routes/web.php <<'E'
 <?php
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => 'Log in here: '.route('login'));
+Route::get('/orders', fn () => 'Your orders')->middleware('auth');
 Route::get('/login', fn () => 'Login page');
 E
+echo 'User-Agent: shop-app' > headers.txt
 ````
 
 ## 2. Run the app
 ````sh
-visit /
+# We aren't logged in, so the right answer is the login page, or 401 for an app.
+rm -f storage/logs/laravel.log
+start_laravel
+page /orders -H @headers.txt -L -o page.html -w '%{http_code} %{url_effective}\n' | tee answer.txt
+if ! grep -qE '^200 .*/login$|^401 ' answer.txt; then head -5 storage/logs/laravel.log; return 1; fi
 ````
 
 It fails with the real error:
 ````text
-GET /: HTTP 500
-[2026-12-23 13:50:02] local.ERROR: Route [login] not defined. {"exception":"[object] (Symfony\\Component\\Routing\\Exception\\RouteNotFoundException(code: 0): Route [login] not defined. at /app/vendor/laravel/framework/s
+500 http://127.0.0.1:25602/orders
+[2026-12-30 18:35:32] local.ERROR: Route [login] not defined. {"exception":"[object] (Symfony\\Component\\Routing\\Exception\\RouteNotFoundException(code: 0): Route [login] not defined. at /app/vendor/laravel/framework/s
 [stacktrace]
 #0 /app/vendor/laravel/framework/src/Illuminate/Foundation/helpers.php(870): Illuminate\\Routing\\UrlGenerator->route()
-#1 /app/routes/web.php(4): route()
-#2 /app/vendor/laravel/framework/src/Illuminate/Routing/CallableDispatcher.php(36): Illuminate\\Routing\\RouteFileRegistrar->{closure}()
+#1 /app/vendor/laravel/framework/src/Illuminate/Foundation/Configuration/ApplicationBuilder.php(242): route()
+#2 /app/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(113): Illuminate\\Foundation\\Configuration\\ApplicationBuilder->Illuminate\\Foundation\\Configuration\\{closure}()
 ````
 
 ## 3. What Oopsdex says
@@ -35,13 +41,32 @@ GET /: HTTP 500
    Route [login] not defined. {"exception":"[object] (Symfony\\Component\\Routing\\Exception\\RouteNotFoundException(code: 0): Route [login] not defined. at /app/v…
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Add the name to the route:
+>    `Route::get('/login', ...)->name('login');`
+
 ````sh
 sed -i "s/'Login page');/'Login page')->name('login');/" routes/web.php
 ````
 
-## 5. Run it again
+Ran with Laravel 13.50.0, PHP 8.3.6.
 The error is gone:
 ````text
-GET /: HTTP 200
+200 http://127.0.0.1:25602/login
+````
+
+## 5. Step 3 of the fix
+
+> 3. For an API, send the header `Accept: application/json` with the request.
+>    Laravel then answers 401 instead of redirecting.
+
+````sh
+echo 'Accept: application/json' >> headers.txt
+````
+
+Ran with Laravel 13.50.0, PHP 8.3.6.
+The error is gone:
+````text
+401 http://127.0.0.1:25602/orders
 ````

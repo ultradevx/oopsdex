@@ -1,24 +1,26 @@
 entry=http/502-bad-gateway
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    app.get('/api/posts', (req, res) => res.send('All posts'));
-  }
+  export const app = express();
+  app.get('/api/posts', (req, res) => res.send('All posts'));
+E
+  write request.js <<'E'
+  export const request = { path: '/api/posts' };
 E
   # nginx looks for the app on a port where nothing listens.
-  use_nginx "$((PORT + 2))" ""
-  echo '{"path":"/api/posts"}' > request.json
+  start_nginx $((PORT + 2))
 }
 
 try() {
   ask_through_nginx
 }
 
-fix() {
-  # Compare the port after proxy_pass with the port of the app.
-  use_nginx "$((PORT + 1))" ""
+fix_3() {
+  # The app listens on the next port.
+  sed -i "s#proxy_pass .*#proxy_pass http://127.0.0.1:$((PORT + 1));#" nginx.conf
+  nginx -s reload
+  sleep 1
 }

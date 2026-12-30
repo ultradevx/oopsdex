@@ -20,6 +20,15 @@ try() {
   page /users/2 --fail || { cat server.log; return 1; }
 }
 
-fix() {
+fix_3() {
   sed -i "s/^  res.send/  if (!user) return res.send('User not found');\n&/" server.js
+}
+
+fix_4() {
+  sed -i "s/user.name}/user?.name ?? 'Guest'}/" server.js
+}
+
+works() {
+  serve node server.js
+  page /users/1 | shows 'Hello Ana'
 }

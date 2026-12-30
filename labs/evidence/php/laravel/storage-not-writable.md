@@ -1,6 +1,6 @@
 # Laravel isn't allowed to write its log file
 
-Tested on 2026-12-23 with Laravel 13.49.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -27,12 +27,16 @@ The exception occurred while attempting to log: Order 1 was paid.
    could not be opened in append mode: Failed to open stream: Permission denied
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Make that user the owner of the two folders Laravel writes to:
+>    `sudo chown -R www-data:www-data storage bootstrap/cache`
+
 ````sh
-as_admin chown -R "$(id -un)" storage/logs
+as_admin chown -R "$(id -un):$(id -gn)" storage bootstrap/cache
 ````
 
-## 5. Run it again
+Ran with Laravel 13.50.0, PHP 8.3.6.
 The error is gone:
 ````text
 The log works

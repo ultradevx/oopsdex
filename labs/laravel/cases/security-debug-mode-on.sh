@@ -24,6 +24,6 @@ attack() {
   page /pay | grep -o 'internal-payments.example.com' | head -1 | shows internal-payments
 }
 
-safe() {
+safe_1() {
   sed -i "s/'debug' => .*/'debug' => (bool) env('APP_DEBUG', false),/" config/app.php
 }

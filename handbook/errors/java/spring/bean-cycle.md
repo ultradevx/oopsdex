@@ -17,5 +17,6 @@ cannot decide which bean to create first.
 3. If an event or callback causes the back-reference, use Spring's
    `ApplicationEventPublisher` instead of injecting the other service directly.
 4. As a temporary workaround, add `@Lazy` on one constructor parameter so Spring
-   injects a proxy first. Setting `spring.main.allow-circular-references=true` hides
-   the design problem and is discouraged.
+   injects a proxy first. Setting `spring.main.allow-circular-references=true` doesn't
+   help if the beans need each other in their constructors. Without constructors, it
+   only hides the design problem.

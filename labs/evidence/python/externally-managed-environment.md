@@ -1,6 +1,6 @@
 # pip may not change the system's Python
 
-Tested on 2026-12-23 with Django 6.1.4, Python 3.12.3.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.12.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -44,14 +44,23 @@ hint: See PEP 668 for the detailed specification.
    error: externally-managed-environment
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. For a project, use a virtual environment:
+>    ```sh
+>    python3 -m venv .venv
+>    source .venv/bin/activate
+>    python -m pip install PACKAGE
+>    ```
+>    If `venv` is missing on Ubuntu or Debian: `sudo apt install python3-venv`
+
 ````sh
 "$(system_python)" -m venv .venv
 source .venv/bin/activate
 python -m pip install Django
 ````
 
-## 5. Run it again
+Ran with Django 6.1.4, Python 3.12.3.
 The error is gone:
 ````text
 Requirement already satisfied: Django in ./.venv/lib/python3.12/site-packages (6.1.4)

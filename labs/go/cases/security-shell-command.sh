@@ -37,7 +37,7 @@ attack() {
   page /size --get --data-urlencode 'file=robots.txt; cat .env' | shows my-secret-key
 }
 
-safe() {
+safe_1() {
   # After "--", wc doesn't read a name like "--help" as an option.
   sed -i 's/exec.Command(.*)\.Output/exec.Command("wc", "-c", "--", file).Output/' main.go
 }

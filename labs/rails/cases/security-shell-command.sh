@@ -25,6 +25,10 @@ attack() {
   page '/lookup?host=localhost;echo+hacked-$((40%2B2))' -g | shows hacked-42
 }
 
-safe() {
+safe_2() {
   sed -i 's/Open3.capture2e(.*/Open3.capture2e("getent", "hosts", params[:host])/' app/controllers/lookup_controller.rb
+}
+
+safe_4() {
+  sed -i 's/#{params\[:host\]}/#{Shellwords.escape(params[:host])}/' app/controllers/lookup_controller.rb
 }

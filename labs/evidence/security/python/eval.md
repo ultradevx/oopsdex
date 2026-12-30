@@ -1,6 +1,6 @@
 # Text is run as Python code
 
-Tested on 2026-12-24 with Flask 3.1.3, PyYAML 6.0.5, gunicorn 27.0.1, Python 3.13.18.
+Tested on 2026-12-30 with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.6, simpleeval 1.0.8.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -35,7 +35,10 @@ app.py:7
   total = eval(request.args['formula'])
 ````
 
-## 4. The safe code
+## 4. Step 3 of the fix
+
+> 3. To calculate formulas, use a library that doesn't run code, like `simpleeval`.
+
 ````sh
 # A library that doesn't run code.
 .venv/bin/python -m pip install simpleeval
@@ -43,7 +46,7 @@ sed -i "1i from simpleeval import simple_eval" app.py
 sed -i 's/ eval(/ simple_eval(/' app.py
 ````
 
-## 5. Attack it again
+Ran with Flask 3.1.3, Python 3.14.6, simpleeval 1.0.8.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>

@@ -1,22 +1,22 @@
 entry=http/404-not-found
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    app.get('/api/posts', (req, res) => res.send('All posts'));
-  }
+  export const app = express();
+  app.get('/api/posts', (req, res) => res.send('All posts'));
 E
-  echo '{"path":"/api/post"}' > request.json
+  write request.js <<'E'
+  export const request = { path: '/api/post' };
+E
 }
 
 try() {
   ask
 }
 
-fix() {
-  # Compare the address with the routes, letter by letter.
-  echo '{"path":"/api/posts"}' > request.json
+fix_2() {
+  grep 'app.get' app.js
+  sed -i 's#/api/post#/api/posts#' request.js
 }

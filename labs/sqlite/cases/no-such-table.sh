@@ -14,7 +14,7 @@ try() {
   python3 shop/app.py
 }
 
-fix() {
+fix_3() {
   write shop/app.py <<'E'
   import sqlite3
   from pathlib import Path
