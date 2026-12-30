@@ -55,6 +55,11 @@ labs/run.sh --save laravel           # also update the evidence
 
 To start with a newer version of a framework, delete `/tmp/oopsdex-labs` first.
 
+You can also run every lab on GitHub: open the workflow
+[Labs](https://github.com/ultradevx/oopsdex/actions/workflows/labs.yml), and choose your branch.
+With **save**, it commits the new evidence to this branch, but never to `main`. GitHub starts no
+checks for this commit, so close and open your pull request afterwards.
+
 ## Add a case
 
 Add one file to `labs/<lab>/cases/`. For an error:
