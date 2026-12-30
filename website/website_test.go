@@ -88,6 +88,11 @@ func TestLinks(t *testing.T) {
 // TestEntries checks that every handbook entry has a page and a good title.
 func TestEntries(t *testing.T) {
 	s, files := buildSite(t)
+	for _, name := range []string{"data/oopsdex.json", "data/oopsdex.json.sha256", "data/oopsdex.schema.json"} {
+		if len(files[name]) == 0 {
+			t.Errorf("the website has no %s, the data for other tools", name)
+		}
+	}
 	titles := map[string]string{}
 	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
 		page := string(files[e.Path+"/index.html"])

@@ -233,6 +233,8 @@ Every entry is reviewed before it's merged. Many are also tested: we cause the e
 attack the app before and after the fix. What has no test yet says so.
 **[See the evidence](labs/evidence/README.md).**
 
+**Do you build a tool of your own?** All of it is also in one JSON file: [use our data](docs/data.md).
+
 ## Roadmap
 
 These are planned, and open for you to build:

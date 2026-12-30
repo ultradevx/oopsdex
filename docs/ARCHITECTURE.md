@@ -422,6 +422,20 @@ can't be reached, the old news stay, and the next run continues from there. With
 - **We only say which version to install if it comes from the list of versions,** never from a
   security record. Some records name versions that only paying customers get.
 
+## How the data for other tools is made
+
+[`website/data.go`](../website/data.go) writes `data/oopsdex.json` with each build of the website, from
+the same entries as the pages. [docs/data.md](data.md) explains it to the people who use it.
+
+- **It has no facts of its own.** To change something in it, change the handbook or run a lab.
+- **The same handbook gives the same bytes.** So nothing from GitHub or from the clock is in it. The date
+  is the one of the newest commit in the handbook, or of the newest test. That needs all commits.
+  Without them, a build on your computer only uses the tests.
+- **A new key also goes into the schema,** `website/static/data/oopsdex.schema.json`. A test fails
+  otherwise. Never take a key away or give it another meaning without a new `format`.
+
+`scripts/build-data.sh` puts the same file into each release.
+
 ## How the Discord server stays up to date
 
 A channel with a message for everything is one that nobody reads. So `internal/discord` has two

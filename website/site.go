@@ -40,6 +40,7 @@ type site struct {
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
 	News     *news.News        // if we asked for them
 	Today    string            // the day of the build, like 2026-12-17
+	Changed  string            // the day of the newest change in the handbook, if we asked Git
 	Feed     bool              // whether there is a feed of the newest entries, see handbookFeed
 	pictures map[string][]byte // of these people
 	program  map[string][]byte // what the page check/ runs, see buildProgram
@@ -488,6 +489,11 @@ func (s *site) build() (map[string][]byte, error) {
 	if files["check/data.json"], err = s.checkData(); err != nil {
 		return nil, err
 	}
+	data, err := s.openData()
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(files, data)
 	cards, err := s.shareCards()
 	if err != nil {
 		return nil, err

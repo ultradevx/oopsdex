@@ -2,7 +2,9 @@
 title: A Svelte function is called outside a component
 match: 'Function called outside component initialization|lifecycle_outside_component'
 example: 'Error: Function called outside component initialization'
-links: https://svelte.dev/docs/svelte/context https://svelte.dev/docs/svelte/lifecycle-hooks
+links:
+  - https://svelte.dev/docs/svelte/context
+  - https://svelte.dev/docs/svelte/lifecycle-hooks
 ---
 
 ## Cause

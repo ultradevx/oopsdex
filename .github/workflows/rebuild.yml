@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for the date in oopsdex.json
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -52,6 +54,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for the date in oopsdex.json
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -63,6 +67,7 @@ jobs:
           ./scripts/build-mcpb.sh v0.0.1
           ./scripts/build-vsix.sh v0.0.1
           ./scripts/build-browser.sh v0.0.1
+          ./scripts/build-data.sh
           cat dist/checksums.txt
       - uses: actions/upload-artifact@v7
         with:
@@ -76,6 +81,6 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
       - run: |
-          [ "$(wc -l < checksums-ubuntu-latest/checksums.txt)" = 9 ]
+          [ "$(wc -l < checksums-ubuntu-latest/checksums.txt)" = 10 ]
           diff checksums-ubuntu-latest/checksums.txt checksums-ubuntu-24.04-arm/checksums.txt
           diff checksums-ubuntu-latest/checksums.txt checksums-macos-latest/checksums.txt
