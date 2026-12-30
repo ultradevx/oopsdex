@@ -1,6 +1,6 @@
 # A file uses import, but Node.js doesn't read it as a module
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -20,7 +20,7 @@ It fails with the real error:
 The web server didn't start:
 > app@1.0.0 start
 > node server.js
-(node:620) Warning: Failed to load the ES module: /app/server.js. Make sure to set "type": "module" in the nearest package.json file or use the .mjs extension.
+(node:31655) Warning: Failed to load the ES module: /app/server.js. Make sure to set "type": "module" in the nearest package.json file or use the .mjs extension.
 (Use `node --trace-warnings ...` to show where the warning was created)
 /app/server.js:1
 import express from 'express';
@@ -52,7 +52,7 @@ Node.js v26.15.1
 npm pkg set type=module
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0.
+Ran with Node.js 26.15.1, npm 11.21.3.
 The error is gone:
 ````text
 Welcome
@@ -67,7 +67,7 @@ mv server.js server.mjs
 npm pkg set scripts.start='node server.mjs'
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0.
+Ran with Node.js 26.15.1, npm 11.21.3.
 The error is gone:
 ````text
 Welcome

@@ -22,7 +22,7 @@ safety rules don't prevent this.
 
 ## Fix
 Write a placeholder and pass the value separately:
-- sqlx: `sqlx::query("... WHERE name = $1").bind(name)` (`?` for MySQL and
-  SQLite)
-- rusqlite: `conn.execute("... WHERE id = ?1", [id])`
-- Diesel: use the query builder, like `users.filter(name.eq(value))`
+1. In sqlx: `sqlx::query("... WHERE name = $1").bind(name)` (`?` for MySQL and
+   SQLite)
+2. In rusqlite: `conn.execute("... WHERE id = ?1", [id])`
+3. In Diesel, use the query builder: `users.filter(name.eq(value))`

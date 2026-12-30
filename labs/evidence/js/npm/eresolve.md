@@ -1,6 +1,6 @@
 # npm packages need different versions of the same package
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, react 19.3.1, react-dom 19.3.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -33,8 +33,8 @@ npm error Fix the upstream dependency conflict, or retry this command with --for
 npm error
 npm error
 npm error For a full report see:
-npm error ~/.npm/_logs/2026-12-30T18_31_32_650Z-eresolve-report.txt
-npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-30T18_31_32_650Z-debug-0.log
+npm error ~/.npm/_logs/2026-12-30T19_12_17_945Z-eresolve-report.txt
+npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-30T19_12_17_945Z-debug-0.log
 ````
 
 ## 3. What Oopsdex says
@@ -55,7 +55,7 @@ npm install react@19 react-dom@19
 Ran with Node.js 26.15.1, npm 11.21.3, react 19.3.1, react-dom 19.3.1.
 The error is gone:
 ````text
-up to date, audited 153 packages in 649ms
+up to date, audited 153 packages in 413ms
 42 packages are looking for funding
   run `npm fund` for details
 found 0 vulnerabilities
@@ -79,7 +79,7 @@ npm install react-dom@latest
 Ran with Node.js 26.15.1, npm 11.21.3, react 19.3.1, react-dom 19.3.1.
 The error is gone:
 ````text
-up to date, audited 153 packages in 712ms
+up to date, audited 153 packages in 443ms
 42 packages are looking for funding
   run `npm fund` for details
 found 0 vulnerabilities

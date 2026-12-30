@@ -508,8 +508,7 @@
    "date": "2026-12-30",
    "with": [
     "Node.js 26.15.1",
-    "npm 11.21.3",
-    "express 5.3.0"
+    "npm 11.21.3"
    ],
    "mark": "ac9a012c"
   },
@@ -520,8 +519,7 @@
    "date": "2026-12-30",
    "with": [
     "Node.js 26.15.1",
-    "npm 11.21.3",
-    "express 5.3.0"
+    "npm 11.21.3"
    ],
    "mark": "5d1a5579"
   }
@@ -562,8 +560,7 @@
    "date": "2026-12-30",
    "with": [
     "Node.js 26.15.1",
-    "npm 11.21.3",
-    "express 5.3.0"
+    "npm 11.21.3"
    ],
    "mark": "d0f4c7c4"
   },
@@ -574,8 +571,7 @@
    "date": "2026-12-30",
    "with": [
     "Node.js 26.15.1",
-    "npm 11.21.3",
-    "express 5.3.0"
+    "npm 11.21.3"
    ],
    "mark": "bca0d335"
   },
@@ -913,6 +909,76 @@
     "typescript 7.1.2"
    ],
    "mark": "cb737be7"
+  }
+ ],
+ "mysql/access-denied": [
+  {
+   "steps": [
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "17e27c2b"
+  }
+ ],
+ "mysql/foreign-key-fails": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "44d4c57f"
+  },
+  {
+   "steps": [
+    4
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "0fd25da8"
+  }
+ ],
+ "mysql/lock-wait-timeout": [
+  {
+   "steps": [
+    1,
+    2
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "52073af4"
+  },
+  {
+   "steps": [
+    1,
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "4b394601"
+  }
+ ],
+ "mysql/syntax-error": [
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-30",
+   "with": [
+    "MySQL 8.0.46"
+   ],
+   "mark": "1298b1b2"
   }
  ],
  "nginx/arguments": [
@@ -1311,7 +1377,7 @@
    "date": "2026-12-30",
    "with": [
     "Django 6.1.4",
-    "Python 3.13.18"
+    "Python 3.14.6"
    ],
    "mark": "7a95f39a"
   },
@@ -1322,7 +1388,7 @@
    "date": "2026-12-30",
    "with": [
     "Django 6.1.4",
-    "Python 3.13.18"
+    "Python 3.14.6"
    ],
    "mark": "9ad3ced8"
   }
@@ -1335,7 +1401,7 @@
    "date": "2026-12-30",
    "with": [
     "Django 6.1.4",
-    "Python 3.13.18"
+    "Python 3.14.6"
    ],
    "mark": "163de3cb"
   }
@@ -1349,7 +1415,7 @@
    "date": "2026-12-30",
    "with": [
     "Django 6.1.4",
-    "Python 3.13.18"
+    "Python 3.14.6"
    ],
    "mark": "d47a1a47"
   },
@@ -1360,7 +1426,7 @@
    "date": "2026-12-30",
    "with": [
     "Django 6.1.4",
-    "Python 3.13.18"
+    "Python 3.14.6"
    ],
    "mark": "3aea4ff9"
   }
@@ -2282,13 +2348,17 @@
  ],
  "security/rust/sql-injection": [
   {
+   "steps": [
+    2
+   ],
    "date": "2026-12-30",
    "with": [
     "Rust 1.97.0",
     "axum 0.8.9",
     "rusqlite 0.44.0",
     "tokio 1.55.1"
-   ]
+   ],
+   "mark": "b728cf73"
   }
  ],
  "security/rust/tls-check-off": [

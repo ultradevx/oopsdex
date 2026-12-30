@@ -1,6 +1,6 @@
 # Flask's debug mode is switched on in the code
 
-Tested on 2026-12-30 with Flask 3.1.3, PyYAML 6.0.5, gunicorn 27.0.1, Python 3.14.6.
+Tested on 2026-12-30 with Flask 3.1.3, gunicorn 27.0.1, Python 3.14.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code

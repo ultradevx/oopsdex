@@ -1,6 +1,6 @@
 # What is tested
 
-159 of 571 entries have a test on a real app. Of their 2200 steps in total, 155 ran in a test. Each
+163 of 571 entries have a test on a real app. Of their 2204 steps in total, 163 ran in a test. Each
 page shows the commands, the real output and the versions. The other steps come from
 experience or the official docs. `go run ./labs/index` writes this file.
 
@@ -260,16 +260,16 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | mongodb/buffering-timed-out | Mongoose waited for a connection to MongoDB that never came |
 | Not tested yet | | mongodb/cast-to-objectid-failed | Mongoose got a text that isn't a MongoDB ID |
 | Not tested yet | | mongodb/duplicate-key | MongoDB already has a document with this value |
-| Not tested yet | | mysql/access-denied | MySQL refused the user name or password (1045) |
+| ✓ [Test](mysql/access-denied.md) | 2 of 3 | mysql/access-denied | MySQL refused the user name or password (1045) |
 | Not tested yet | | mysql/cannot-connect-through-socket | MySQL isn't running, or it runs in Docker |
 | Not tested yet | | mysql/column-cannot-be-null | MySQL got an empty value for a column that needs one |
 | Not tested yet | | mysql/communications-link-failure | Java can't reach MySQL |
 | Not tested yet | | mysql/data-too-long | This text is too long for the column |
-| Not tested yet | | mysql/foreign-key-fails | A foreign key stops the change (MySQL) |
-| Not tested yet | | mysql/lock-wait-timeout | Another transaction holds the row too long (MySQL 1205) |
+| ✓ [Test](mysql/foreign-key-fails.md) | 3 and 4 of 4 | mysql/foreign-key-fails | A foreign key stops the change (MySQL) |
+| ✓ [Test](mysql/lock-wait-timeout.md) | 1, 2 and 3 of 5 | mysql/lock-wait-timeout | Another transaction holds the row too long (MySQL 1205) |
 | Not tested yet | | mysql/no-default-value | MySQL needs a value for this column |
 | Not tested yet | | mysql/only-full-group-by | A selected column is not part of GROUP BY (MySQL 1055) |
-| Not tested yet | | mysql/syntax-error | MySQL could not read your SQL (1064) |
+| ✓ [Test](mysql/syntax-error.md) | 3 of 3 | mysql/syntax-error | MySQL could not read your SQL (1064) |
 | Not tested yet | | mysql/table-already-exists | This MySQL table is already there |
 | Not tested yet | | mysql/unknown-column | MySQL doesn't know this column |
 | Not tested yet | | mysql/unknown-database | MySQL has no database with this name |
@@ -566,7 +566,7 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | ✓ [Test](security/rust/cors-allows-every-website.md) | 1 of 2 | security/rust/cors-allows-every-website | Every website may use this Rust API from a browser |
 | Not tested yet | | security/rust/password-with-md5 | Rust saves passwords with md5 or sha1 |
 | ✓ [Test](security/rust/shell-command.md) | 1 of 2 | security/rust/shell-command | Rust runs a command through a shell |
-| ✓ [Test](security/rust/sql-injection.md) |  | security/rust/sql-injection | A Rust variable is put directly into an SQL query |
+| ✓ [Test](security/rust/sql-injection.md) | 2 of 3 | security/rust/sql-injection | A Rust variable is put directly into an SQL query |
 | Not tested yet | | security/rust/tauri/no-content-security-policy | Tauri app doesn't limit which scripts can run |
 | ✓ [Test](security/rust/tls-check-off.md) | 2 of 2 | security/rust/tls-check-off | Rust doesn't check who it is talking to |
 | ✓ [Test](security/rust/unchecked-access.md) | 1 of 2 | security/rust/unchecked-access | Rust code skips a safety check |

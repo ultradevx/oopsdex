@@ -42,7 +42,7 @@ attack() {
   page "/users?name=x'+or+'1'='1" -i | shows secret-boss@example.com
 }
 
-safe() {
+safe_2() {
   sed -i -e "s/prepare(.*/prepare(\"SELECT mail FROM users WHERE name = ?1\")?;/" \
     -e 's/query_map(\[\]/query_map([name]/' src/main.rs
 }
