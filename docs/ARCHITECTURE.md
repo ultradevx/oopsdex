@@ -167,9 +167,10 @@ Two kinds of checks need the whole file, so they run before its first line: thos
 those with `from`, which follow a value. `internal/follow` has no full parser for JavaScript. It
 splits the code into words and signs, and walks through each function once, from top to bottom. For
 each variable it knows one of four states: fixed, safe, unknown, or from a visitor. When two ways
-come together, like after an `if`, the worse one counts. If the code doesn't fit together, it says
-nothing about the file, and the patterns decide alone. Only files with a call that the check knows
-are read like this, so a big project takes about as long as before.
+come together, like after an `if`, the worse one counts. A text can go over several lines, and then
+its worst value counts for all of them, because the patterns mostly see only the first one. If the
+code doesn't fit together, it says nothing about the file, and the patterns decide alone. Only files
+with a call that the check knows are read like this, so a big project takes about as long as before.
 
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.

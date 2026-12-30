@@ -36,12 +36,13 @@ func (w *walker) sum(parts []part, isAnswer bool) value {
 	for _, p := range parts {
 		v = join(v, p.value)
 		if isText && !p.literal {
-			w.put(p.line, p.state)
+			w.putInto(&v, p.line, p.state)
 			if p.state == visitor {
 				v.lines = addLines(v.lines, p.line)
 			}
 		}
 	}
+	w.oneText(v)
 	v.isText = isText
 	return v
 }
@@ -421,6 +422,7 @@ func (w *walker) template(i int, s *scope, puts bool) (value, int) {
 		t := w.at(i)
 		v.about = v.about || w.Text.Match(t.raw)
 		if t.text != "${" {
+			w.oneText(v)
 			v.literal = only
 			return v, i + 1
 		}
@@ -436,10 +438,10 @@ func (w *walker) template(i int, s *scope, puts bool) (value, int) {
 				j++
 			}
 		}
-		if puts {
-			w.put(t.line, inside.state)
-		}
 		v = join(v, inside)
+		if puts {
+			w.putInto(&v, t.line, inside.state)
+		}
 		if inside.state == visitor {
 			v.lines = addLines(v.lines, t.line)
 		}
@@ -719,6 +721,7 @@ func (w *walker) call(object value, path string, word token, open int, start str
 	case "trim", "trimStart", "trimEnd", "toString", "toLowerCase", "toUpperCase", "concat", "slice", "substring", "substr",
 		"padStart", "padEnd", "split", "join", "normalize", "at", "charAt", "flat", "reverse", "toReversed", "repeat", "valueOf":
 		v := join(object, all)
+		w.oneText(v)
 		v.isText = v.isText || word.text == "join" || word.text == "toString"
 		return result(v)
 	case "filter", "find", "pop", "shift", "sort", "toSorted":
@@ -730,6 +733,7 @@ func (w *walker) call(object value, path string, word token, open int, start str
 		return result(first)
 	case "replace", "replaceAll":
 		v := join(object, all)
+		w.oneText(v)
 		if v.state == visitor {
 			v.state = unknown // it probably removes the bad letters
 		}
@@ -737,7 +741,7 @@ func (w *walker) call(object value, path string, word token, open int, start str
 	case "includes", "test", "has", "startsWith", "endsWith", "some", "every", "indexOf", "findIndex", "push", "unshift":
 		if word.text == "push" || word.text == "unshift" {
 			if list := s.find(start); list != nil && object.path == start {
-				all.literal = false
+				all.literal, all.pieces = false, nil
 				w.changeInside(start, list, all.state, s)
 				isText := list.isText
 				list.value = join(list.value, all)

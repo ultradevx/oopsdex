@@ -37,7 +37,8 @@ type Flow struct {
 // Result says what is known about a file.
 type Result struct {
 	Found []Flow
-	// Safe has the lines that put a value into a text, if all of these values are safe.
+	// Safe has the lines that put a value into a text, if all values in this text are safe, also
+	// the ones that are put into it on other lines.
 	Safe map[int]bool
 }
 
@@ -60,12 +61,32 @@ type value struct {
 	about   bool   // Rules.Text is in it
 	lines   []int  // where it was put into a text, if it is from a visitor
 	path    string // how it is written, like req.query
+	pieces  *piece // what is put into the text that is written right here, or nil
 }
 
 func join(a, b value) value {
 	v := value{state: max(a.state, b.state), isText: a.isText || b.isText, about: a.about || b.about, from: cmp.Or(a.from, b.from)}
 	v.lines = addLines(a.lines, b.lines...)
+	v.pieces = together(a.pieces, b.pieces)
 	return v
+}
+
+// piece is a value that is put into a text, or two pieces together. A text can go over several lines,
+// and then one bad value counts for all of them.
+type piece struct {
+	line  int   // or 0, if it is a and b together
+	state state // each of the lines has at least this one
+	a, b  *piece
+}
+
+func together(a, b *piece) *piece {
+	if a == nil {
+		return b
+	}
+	if b == nil {
+		return a
+	}
+	return &piece{state: min(a.state, b.state), a: a, b: b}
 }
 
 func addLines(lines []int, more ...int) []int {
@@ -108,7 +129,7 @@ func (s *scope) declare(name string, v value) {
 	if s.vars == nil {
 		s.vars = map[string]*variable{}
 	}
-	v.literal, v.path = false, ""
+	v.literal, v.path, v.pieces = false, "", nil
 	s.vars[name] = &variable{v, s}
 }
 
@@ -325,7 +346,7 @@ func (w *walker) assign(word string, v value, certain bool, s *scope) {
 	} else if !certain && old.state > v.state {
 		v.state = unknown
 	}
-	v.literal, v.path = false, ""
+	v.literal, v.path, v.pieces = false, "", nil
 	old.value = v
 }
 
@@ -340,6 +361,26 @@ func (w *walker) assignAll(i int, s *scope) {
 
 // put remembers that a value is put into a text on a line.
 func (w *walker) put(line int, s state) { w.worst[line] = max(w.worst[line], s) }
+
+// putInto is like put, for a text that perhaps isn't at its end yet. oneText must follow.
+func (w *walker) putInto(v *value, line int, s state) {
+	w.put(line, s)
+	v.pieces = together(v.pieces, &piece{line: line, state: s})
+}
+
+// oneText says that everything in v is in the same text now, so its state counts for all lines.
+func (w *walker) oneText(v value) { w.raise(v.pieces, v.state) }
+
+// raise stops where the state is known already. So it is fast, however often a text gets longer.
+func (w *walker) raise(p *piece, s state) {
+	for ; p != nil && p.state < s; p = p.a {
+		p.state = s
+		if p.line > 0 {
+			w.put(p.line, s)
+		}
+		w.raise(p.b, s)
+	}
+}
 
 // is reports whether the token at i is this word or sign, and not a text.
 func (w *walker) is(i int, text string) bool { return w.at(i).text == text }

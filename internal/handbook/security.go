@@ -223,7 +223,7 @@ func (c *Check) MayFollowIn(text []byte) bool {
 
 // FollowIn follows the values in a whole file. found are the places where one from a visitor
 // arrives, and that Finds alone doesn't see. fine are lines that Finds reports, although every
-// value in them is safe.
+// value in them is safe, or although found says more about them.
 func (c *Check) FollowIn(text []byte, line func(number int) []byte) (found []Flow, fine []int) {
 	if c.Follow == nil {
 		return nil, nil
@@ -233,13 +233,25 @@ func (c *Check) FollowIn(text []byte, line func(number int) []byte) (found []Flo
 		return nil, nil
 	}
 	reported := func(number int) bool { return !r.Safe[number] && c.Finds(line(number)) }
+	excepted := func(number int) bool {
+		return slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(number)) })
+	}
 	for _, f := range r.Found {
-		if reported(f.Line) || slices.ContainsFunc(f.Through, reported) || // the same problem
-			slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(f.Line)) }) ||
+		// The value is on the line of the call, or on a later one, if the call goes over several lines.
+		// Then the first line isn't about this value, whatever the patterns say about it.
+		at := slices.DeleteFunc(slices.Clone(f.Through), func(number int) bool { return number < f.Line })
+		if len(at) == 0 {
+			at = []int{f.Line} // it was put into the text before the call
+		}
+		if slices.ContainsFunc(f.Through, reported) || slices.ContainsFunc(at, reported) || // the same problem
+			!slices.ContainsFunc(at, func(number int) bool { return !excepted(number) }) ||
 			slices.ContainsFunc(found, func(other Flow) bool { return other.Line == f.Line }) {
 			continue
 		}
 		found = append(found, Flow{f.Line, f.From})
+		if reported(f.Line) {
+			fine = append(fine, f.Line)
+		}
 	}
 	for number := range r.Safe {
 		if c.Finds(line(number)) {

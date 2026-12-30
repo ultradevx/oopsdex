@@ -247,6 +247,65 @@ func TestNotSafe(t *testing.T) {
 	}
 }
 
+// A text can go over several lines, and then one bad value counts for all of them. The patterns
+// mostly see only its first line.
+func TestSafeOverSeveralLines(t *testing.T) {
+	// "=" marks the lines that are safe.
+	for name, code := range map[string]string{
+		"with +": `const T = "a"; function a(id) {
+			db.query("SELECT * FROM " + T +
+				" WHERE id = " + id) }`,
+		"a template": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${T}\n WHERE id = ${id}\n LIMIT ${T}`) }",
+		"the bad one is first": `const T = "a"; function a(id) {
+			db.query("SELECT " + id +
+				" FROM " + T) }`,
+		"a template in a sum": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${T}\n` +\n ' WHERE id = ' + id) }",
+		"a sum in a template": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${'b' + T}\n WHERE id = ${id}`) }",
+		"join": `const T = "a"; function a(id) {
+			db.query(["SELECT * FROM " + T,
+				"WHERE id = " + id].join(" ")) }`,
+		"concat": `const T = "a"; function a(id) {
+			db.query(("SELECT * FROM " + T).concat(
+				" WHERE id = " + id)) }`,
+		"replace": `const T = "a"; function a(id) {
+			db.query(("SELECT * FROM " + T + " WHERE id = ?")
+				.replace("?", id)) }`,
+		"in one of two ways": `const T = "a"; function a(id) {
+			db.query((id ? "SELECT * FROM " + T : "SELECT b FROM " + T) +
+				" WHERE id = " + id) }`,
+
+		"all are safe": `const T = "a"; function a(id) {
+			db.query("SELECT * FROM " + T + // =
+				" WHERE id = " + Number(id)) } // =`,
+		"a template with safe values": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${T // =\n}\n WHERE id = ${Number(id) // =\n}`) }",
+		"the value isn't in the text": `const T = "a"; function a(id) {
+			db.query("SELECT * FROM " + T + " WHERE id = ?", // =
+				[id, "b" + id]) }`,
+		"two texts": `const T = "a"; function a(id) {
+			const b = "SELECT * FROM " + T; // =
+			const c = "SELECT * FROM " + id;
+			db.query(b); db.query(c) }`,
+		"a text for each way": `const T = "a"; function a(id) {
+			db.query(id
+				? "SELECT * FROM " + T // =
+				: "SELECT * FROM a WHERE id = " + id) }`,
+		"a list of two texts": `const T = "a"; function a(id) {
+			for (const b of ["SELECT * FROM " + T, // =
+				"SELECT * FROM a WHERE id = " + id]) db.query(b) }`,
+	} {
+		r, ok := JavaScript([]byte(code), sql)
+		if !ok {
+			t.Errorf("%s: it can't read this", name)
+			continue
+		}
+		for i, line := range strings.Split(code, "\n") {
+			if want := strings.HasSuffix(line, "// ="); r.Safe[i+1] != want {
+				t.Errorf("%s: line %d: safe is %v, want %v:\n%s", name, i+1, r.Safe[i+1], want, code)
+			}
+		}
+	}
+}
+
 // It must never say something about a file that it can't read.
 func TestCantRead(t *testing.T) {
 	for _, code := range []string{
@@ -344,6 +403,7 @@ func TestFast(t *testing.T) {
 		{"let a = `", "${a}", "`"}, {"", "a<b, ", "c"}, {"[", "a,", "]"}, {"({", "a: b,", "})"}, {"", "a.includes(a) || ", "a"}, {"", "a => ", "a"},
 		{"", "while (a) { a += b; }", ""}, {"", "const a = [b, a]; ", ""}, {"", "x.query(a, () => {", ""}, {"let a: ", "b | ", "c"}, {"", "a as b, ", "c"},
 		{"function a(", "{b, c: [d]}, ", ") {}"}, {"", "if (a === 'b') ", "c"}, {"", "/", ""}, {"", "'", ""}, {"", "/*", ""}, {"", "a!", ""},
+		{"let a = `", "${a}\n", "`"}, {"a = ''", " + b\n", ""}, {"a = ''", ".concat(\n'b' + 1 + a)", ""}, {"a = [", "'b' + 1,\n", "a].join()"},
 	} {
 		code := tt.start + strings.Repeat(tt.again, size/len(tt.again)) + tt.end
 		start := time.Now()
