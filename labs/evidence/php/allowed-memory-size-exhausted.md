@@ -1,6 +1,6 @@
 # PHP used all the memory it is allowed
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -74,7 +74,7 @@ It fails with the real error:
 sed -i 's/Order::all()/Order::lazy()/' routes/console.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 50000 orders
@@ -89,7 +89,7 @@ The error is gone:
 echo 'php -d memory_limit=512M artisan orders:count' > count.sh
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 50000 orders
@@ -105,7 +105,7 @@ The error is gone:
 sed -i 's/memory_limit = .*/memory_limit = 512M/' php.ini
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 50000 orders

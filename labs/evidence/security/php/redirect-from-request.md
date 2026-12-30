@@ -1,6 +1,6 @@
 # PHP sends people to an address from the request
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -44,10 +44,10 @@ routes/web.php:5
 sed -i "s#return redirect(.*#return redirect()->intended('/dashboard');#" routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-http://127.0.0.1:25602/dashboard
+http://127.0.0.1:25626/dashboard
 ````
 
 ## 5. Step 2 of the fix
@@ -63,8 +63,8 @@ http://127.0.0.1:25602/dashboard
 sed -i "s#return redirect(.*#\$pages = ['/orders' => '/orders', '/profile' => '/profile'];\n      return redirect(\$pages[request('next')] ?? '/');#" routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-http://127.0.0.1:25602/
+http://127.0.0.1:25626/
 ````

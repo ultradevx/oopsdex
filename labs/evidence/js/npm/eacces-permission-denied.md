@@ -1,6 +1,6 @@
 # npm isn't allowed to write to a folder
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -34,11 +34,11 @@ npm error syscall mkdir
 npm error path /app/system/lib
 npm error errno -13
 npm error Error: EACCES: permission denied, mkdir '/app/system/lib'
-npm error     at async mkdir (node:internal/fs/promises:1728:10)
-npm error     at async Arborist.reify (/labs/node26/lib/node_modules/npm/node_modules/@npmcli/arborist/lib/arborist/reify.js:113:7)
-npm error     at async Install.exec (/labs/node26/lib/node_modules/npm/lib/commands/install.js:158:5)
-npm error     at async Npm.exec (/labs/node26/lib/node_modules/npm/lib/npm.js:193:9)
-npm error     at async module.exports (/labs/node26/lib/node_modules/npm/lib/cli/entry.js:67:5) {
+npm error     at async mkdir (node:internal/fs/promises:1719:10)
+npm error     at async Arborist.reify (/opt/hostedtoolcache/node/26.15.0/x64/lib/node_modules/npm/node_modules/@npmcli/arborist/lib/arborist/reify.js:113:7)
+npm error     at async Install.exec (/opt/hostedtoolcache/node/26.15.0/x64/lib/node_modules/npm/lib/commands/install.js:158:5)
+npm error     at async Npm.exec (/opt/hostedtoolcache/node/26.15.0/x64/lib/node_modules/npm/lib/npm.js:193:9)
+npm error     at async module.exports (/opt/hostedtoolcache/node/26.15.0/x64/lib/node_modules/npm/lib/cli/entry.js:67:5) {
 npm error   errno: -13,
 npm error   code: 'EACCES',
 npm error   syscall: 'mkdir',
@@ -49,7 +49,7 @@ npm error The operation was rejected by your operating system.
 npm error It is likely you do not have the permissions to access this file as the current user
 npm error
 npm error If you believe this might be a permissions issue, please double-check the permissions of the file and its containing directories, or try running the command again as root/Administrator.
-npm error A complete log of this run can be found in: /app/home/.npm/_logs/2026-12-30T18_43_33_843Z-debug-0.log
+npm error A complete log of this run can be found in: /app/home/.npm/_logs/2026-12-30T22_22_15_951Z-debug-0.log
 ````
 
 ## 3. What Oopsdex says
@@ -67,10 +67,10 @@ npm error A complete log of this run can be found in: /app/home/.npm/_logs/2026-
 echo 'npm install --save-dev ./price-tag && npx price-tag' >prices.sh
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
-added 1 package, and audited 155 packages in 492ms
+added 1 package, and audited 155 packages in 420ms
 42 packages are looking for funding
   run `npm fund` for details
 found 0 vulnerabilities
@@ -96,9 +96,9 @@ npm config set prefix ~/.npm-global
 echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >>~/.bashrc
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
-added 1 package in 249ms
+added 1 package in 201ms
 Shoes: 50
 ````

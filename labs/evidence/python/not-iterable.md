@@ -1,6 +1,6 @@
 # Python can't go through this value like a list
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -32,12 +32,19 @@ TypeError: 'NoneType' object is not iterable
    TypeError: 'NoneType' object is not iterable
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. `sort()`, `append()` and `reverse()` change the list and give back `None`:
+>    ```python
+>    for name in names.sort():   # wrong
+>    for name in sorted(names):  # right
+>    ```
+
 ````sh
 sed -i 's/names\.sort()/sorted(names)/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 Ana

@@ -1,6 +1,6 @@
 # C# doesn't check who it is talking to
 
-Tested on 2026-12-29 with .NET SDK 11.0.101, Microsoft.Data.Sqlite 11.0.1.
+Tested on 2026-12-30 with .NET SDK 11.0.101.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -39,7 +39,13 @@ Program.cs:2
   handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;
 ````
 
-## 4. The safe code
+## 4. Steps 1 and 3 of the fix
+
+> 1. Remove the setting. If the certificate is out of date, renew it.
+
+> 3. If the other server uses your company's own certificate, add that certificate to the
+>    trusted ones of the system. Then the normal check works.
+
 ````sh
 # The normal check. The company's own certificate is one that this computer trusts.
 sed -i '/ServerCertificateCustomValidationCallback/d' Program.cs
@@ -48,7 +54,7 @@ cp company-ca.pem trusted
 openssl rehash trusted
 ````
 
-## 5. Attack it again
+Ran with .NET SDK 11.0.101.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 Using launch settings from /app/Properties/launchSettings.json...
@@ -57,20 +63,7 @@ Unhandled exception. System.Net.Http.HttpRequestException: The SSL connection co
  ---> System.Security.Authentication.AuthenticationException: Authentication failed, see inner exception.
  ---> System.Security.Authentication.AuthenticationException: The remote certificate is invalid because of errors in the certificate chain: UntrustedRoot
    at Interop.OpenSsl.CertVerifyCallback(IntPtr storeCtx, IntPtr arg)
-   at Interop.Ssl.SslHandshake(SafeSslHandle ssl, Byte* inputPtr, Int32 inputLen, Int32& consumed, Byte* outputPtr, Int32 outputCap, Int32& outputWritten, Int32& outputPending, SslErrorCode& errorCode)
-   at Interop.OpenSsl.DoSslHandshake(SafeSslHandle context, ReadOnlySpan`1 input, Int32& consumed, ProtocolToken& token)
-   at System.Net.Security.SslStreamPal.HandshakeInternal(SafeDeleteSslContext& context, ReadOnlySpan`1 inputBuffer, Int32& consumed, SslAuthenticationOptions sslAuthenticationOptions)
-   at System.Net.Security.TlsSession.HandshakeStepForSslStream(ReadOnlySpan`1 input, Int32& bytesConsumed)
-   at System.Net.Security.SslStream.TryNextMessageViaTlsSession(ReadOnlySpan`1 incomingBuffer, ProtocolToken& token, Int32& consumed)
-   at System.Net.Security.SslStream.NextMessage(ReadOnlySpan`1 incomingBuffer, Int32& consumed)
-   at System.Net.Security.SslStream.ProcessTlsFrame(Int32 frameSize)
-… (20 more lines) …
-   at System.Net.Http.HttpConnectionPool.InjectNewHttp11ConnectionAsync(QueueItem queueItem)
-   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.WaitWithCancellationAsync(CancellationToken cancellationToken)
-   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)
-   at System.Net.Http.HttpMessageHandlerStage.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-   at System.Net.Http.HttpMessageHandlerStage.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+… (33 more lines) …
    at System.Net.Http.HttpMessageHandlerStage.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
    at System.Net.Http.SocketsHttpHandler.<SendAsync>g__CreateHandlerAndSendAsync|122_0(HttpRequestMessage request, CancellationToken cancellationToken)
    at System.Net.Http.HttpClient.GetStringAsyncCore(HttpRequestMessage request, CancellationToken cancellationToken)

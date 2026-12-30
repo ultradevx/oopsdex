@@ -1,6 +1,6 @@
 # The port is already used by another program
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -25,10 +25,10 @@ It fails with the real error:
 file:///app/server.js:7
   if (error) throw error;
              ^
-Error: listen EADDRINUSE: address already in use 0.0.0.0:17502
-    at Server.setupListenHandle [as _listen2] (node:net:2392:16)
-    at listenInCluster (node:net:2506:12)
-    at Server.listen (node:net:2631:7)
+Error: listen EADDRINUSE: address already in use :::17502
+    at Server.setupListenHandle [as _listen2] (node:net:2391:16)
+    at listenInCluster (node:net:2505:12)
+    at Server.listen (node:net:2630:7)
     at app.listen (/app/node_modules/express/lib/application.js:605:24)
     at file:///app/server.js:6:5
     at #evaluateSync (node:internal/modules/esm/module_job:702:24)
@@ -39,16 +39,16 @@ Error: listen EADDRINUSE: address already in use 0.0.0.0:17502
   code: 'EADDRINUSE',
   errno: -98,
   syscall: 'listen',
-  address: '0.0.0.0',
+  address: '::',
   port: 17502
 }
-Node.js v26.15.1
+Node.js v26.15.0
 ````
 
 ## 3. What Oopsdex says
 ````text
 ❌ The port is already used by another program
-   EADDRINUSE: address already in use 0.0.0.0:17502
+   EADDRINUSE: address already in use :::17502
 ````
 
 ## 4. Steps 1 and 2 of the fix
@@ -67,7 +67,7 @@ kill "$(lsof -t -i ":$PORT")"
 rm "$APP/../earlier.pid"
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
 > app@1.0.0 start
@@ -83,7 +83,7 @@ The shop is open on port 17502
 echo "PORT=$((PORT + 1)) npm start" >start.sh
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
 > app@1.0.0 start

@@ -1,6 +1,6 @@
 # Rust code skips a safety check
 
-Tested on 2026-12-30 with Rust 1.97.0, axum 0.8.9, reqwest 0.13.6, rusqlite 0.44.0, tokio 1.55.1, tower-http 0.7.1.
+Tested on 2026-12-30 with Rust 1.100.1, axum 0.8.9, tokio 1.55.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -36,6 +36,21 @@ page '/note?number=3' | shows 'The safe code is 4711'
 
 The attack works:
 ````text
+warning: unused dependency `reqwest`
+ --> Cargo.toml:8:1
+  |
+8 | reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `reqwest`
+warning: unused dependency `rusqlite`
+ --> Cargo.toml:9:1
+  |
+9 | rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+help: consider removing the dependency on `rusqlite`
 The safe code is 4711
 ````
 
@@ -54,8 +69,20 @@ src/main.rs:10
 sed -i 's/unsafe { .* }/public.get(number).unwrap_or(\&"There is no such note")/' src/main.rs
 ````
 
-Ran with Rust 1.97.0, axum 0.8.9, tokio 1.55.1.
+Ran with Rust 1.100.1, axum 0.8.9, tokio 1.55.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
+warning: unused dependency `reqwest`
+ --> Cargo.toml:8:1
+  |
+8 | reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+… (4 more lines) …
+  |
+9 | rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+help: consider removing the dependency on `rusqlite`
 There is no such note
 ````

@@ -1,6 +1,6 @@
 # Python loads YAML in a way that can run code
 
-Tested on 2026-12-30 with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.6.
+Tested on 2026-12-30 with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -46,7 +46,7 @@ app.py:8
 sed -i 's/yaml.load(.*/yaml.safe_load(request.get_data())/' app.py
 ````
 
-Ran with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.6.
+Ran with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>

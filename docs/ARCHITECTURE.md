@@ -38,11 +38,12 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/texts/` | Looks for many texts in a line at once, so that a log is read fast |
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
-| `internal/follow/` | Finds out where a value in JavaScript comes from, for checks over several lines |
+| `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
 | `internal/plugin/` | Runs security checks that somebody wrote as a program, for `check --plugin` |
 | `internal/wasm/` | A small interpreter for WebAssembly, the sandbox of the plugins |
@@ -92,6 +93,7 @@ scripts/post → discord → news, handbook
 website/browser → cause, check, packages, project, handbook, redact
 
 project → logs
+handbook → texts
 ```
 
 ## Rules
@@ -132,6 +134,29 @@ that share a memory or a table. It doesn't check the types of values before it r
 with wrong types can't leave the sandbox, it only calculates nonsense.
 
 `check` calls a plugin once for each file, with its text in UTF-8. The results aren't in the cache.
+
+## How `oopsdex explain` reads a big log
+
+A log can have some gigabytes, and most lines have no error at all. So the time goes into finding
+that out:
+
+- **One look for all errors.** Each pattern in the handbook has a plain text that must be in the
+  line. `internal/texts` looks for all of these texts in one pass, so more errors in the handbook
+  don't make it slower. Only for the few errors whose text is there, the regular expression runs.
+- **Several cores.** `scan.go` in `internal/explain` cuts the log into blocks of whole lines. Up to
+  four goroutines look at the blocks at the same time, each line alone. Then one goes through the
+  results in the order of the log, and does what depends on earlier lines: counting, hiding a
+  password that an earlier line had, and deciding which lines belong to a known error.
+- **The same memory for every size.** There is a fixed number of blocks, which are used again and
+  again. A log that fits into one block needs no other goroutine.
+
+`explain --follow` and `run --log` get only a few lines at a time, and read them one after the other
+with the same code. The tests compare all of this with the simple way, where every line is compared
+with every error. After a change, this shows how many MB are read per second:
+
+```sh
+go test ./internal/explain -run '^$' -bench Log
+```
 
 ## How `oopsdex explain --follow` works
 
@@ -226,13 +251,27 @@ through the program. Every check proves two things in the tests: it finds its
 projects, because false alarms make people stop reading.
 
 Two kinds of checks need the whole file, so they run before its first line: those with `yaml`, and
-those with `from`, which follow a value. `internal/follow` has no full parser for JavaScript. It
-splits the code into words and signs, and walks through each function once, from top to bottom. For
-each variable it knows one of four states: fixed, safe, unknown, or from a visitor. When two ways
-come together, like after an `if`, the worse one counts. A text can go over several lines, and then
+those with `from`, which follow a value. `internal/follow` walks through each function, from top to
+bottom. For each variable it knows one of four states: fixed, safe, unknown, or from a visitor. When two
+ways come together, like after an `if`, the worse one counts. A text can go over several lines, and then
 its worst value counts for all of them, because the patterns mostly see only the first one. If the
 code doesn't fit together, it says nothing about the file, and the patterns decide alone. Only files
 with a call that the check knows are read like this, so a big project takes about as long as before.
+
+`follow.go` has what all languages share: the states, how two values come together, which lines are safe,
+and what is found. Each language has its own way to read the code:
+
+- **JavaScript and TypeScript** have no full parser. The code is split into words and signs, and the
+  walk goes through these.
+- **Python** has a small parser, because its blocks are made of spaces, and `[a for a in b if c]` is
+  used before it is explained. `python_tokens.go` splits the code, and `python_parse.go` makes a tree
+  (`python_tree.go`) of it. `python.go` walks through the statements, and `python_values.go` knows what
+  `+`, `%`, `join` and the like do. The code of a function can run at any time. So for a variable of
+  another function, everything that it ever gets counts, and the code is read again until nothing new
+  comes up.
+
+For a new language like PHP, write a reader with the same result, `func(code, rules) (Result, bool)`, and
+add the ends of its files to `followed` in `internal/handbook/security.go`.
 
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.

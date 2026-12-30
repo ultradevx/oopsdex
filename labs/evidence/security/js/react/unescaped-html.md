@@ -1,6 +1,6 @@
 # A React component prints HTML without escaping it (XSS)
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -53,13 +53,13 @@ server.jsx:6
 sed -i 's|<div dangerously.*/>|<div>{comment.body}</div>|' server.jsx
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1.
+Ran with Node.js 26.15.0, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 > app@1.0.0 build
 > esbuild server.jsx --bundle --platform=node --packages=external --format=esm --outfile=dist/server.js
   dist/server.js  434b 
-⚡ Done in 8ms
+⚡ Done in 3ms
 <div>&lt;script&gt;steal()&lt;/script&gt;</div>
 ````
 
@@ -77,12 +77,12 @@ sed -i "1i import DOMPurify from 'isomorphic-dompurify';" server.jsx
 sed -i 's/__html: comment.body/__html: DOMPurify.sanitize(comment.body)/' server.jsx
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, isomorphic-dompurify 4.11.0.
+Ran with Node.js 26.15.0, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, isomorphic-dompurify 4.11.0.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 > app@1.0.0 build
 > esbuild server.jsx --bundle --platform=node --packages=external --format=esm --outfile=dist/server.js
   dist/server.js  535b 
-⚡ Done in 89ms
+⚡ Done in 3ms
 <div></div>
 ````

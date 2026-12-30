@@ -1,6 +1,6 @@
 # Two Python files import each other
 
-Tested on 2026-12-30 with Django 6.1.4, Python 3.14.6.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -63,7 +63,7 @@ sed -i '/^DISCOUNT/d' shop/orders.py
 sed -i 's/^from shop.orders/from shop.discounts/' shop/prices.py
 ````
 
-Ran with Django 6.1.4, Python 3.14.6.
+Ran with Django 6.1.4, Python 3.14.4.
 The error is gone:
 ````text
 System check identified no issues (0 silenced).
@@ -88,7 +88,7 @@ def price():
 E
 ````
 
-Ran with Django 6.1.4, Python 3.14.6.
+Ran with Django 6.1.4, Python 3.14.4.
 The error is gone:
 ````text
 System check identified no issues (0 silenced).

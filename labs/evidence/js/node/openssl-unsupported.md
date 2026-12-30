@@ -1,6 +1,6 @@
 # An old build tool doesn't work with this Node.js version
 
-Tested on 2026-12-30 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, webpack 5.114.5.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -18,30 +18,30 @@ It fails with the real error:
 ````text
 > app@1.0.0 build
 > webpack --mode=production
-node:internal/crypto/hash:101
-  this[kHandle] = new _Hash(algorithm, xofLen, algorithmId, getHashCache());
-                  ^
+node:internal/crypto/hash:136
+    this[kHandle] = new _Hash(
+                    ^
 Error: error:0308010C:digital envelope routines::unsupported
-    at new Hash (node:internal/crypto/hash:101:19)
-    at Object.createHash (node:crypto:139:10)
+    at new Hash (node:internal/crypto/hash:136:21)
+    at Object.createHash (node:crypto:151:10)
     at module.exports (/app/node_modules/webpack/lib/util/createHash.js:135:53)
     at NormalModule._initBuildHash (/app/node_modules/webpack/lib/NormalModule.js:417:16)
     at handleParseError (/app/node_modules/webpack/lib/NormalModule.js:471:10)
     at /app/node_modules/webpack/lib/NormalModule.js:503:5
     at /app/node_modules/webpack/lib/NormalModule.js:358:12
-… (4 more lines) …
-    at /app/node_modules/enhanced-resolve/lib/CachedInputFileSystem.js:91:9
-    at /app/node_modules/graceful-fs/graceful-fs.js:123:16
-    at FSReqCallback.readFileAfterClose [as oncomplete] (node:internal/fs/read/context:68:3) {
-  opensslErrorStack: [
-    'error:03000086:digital envelope routines::initialization error',
-    'error:0308010C:digital envelope routines::unsupported'
-  ],
+… (1 more lines) …
+    at iterateNormalLoaders (/app/node_modules/loader-runner/lib/LoaderRunner.js:214:10)
+    at Array.<anonymous> (/app/node_modules/loader-runner/lib/LoaderRunner.js:205:4)
+    at Storage.finished (/app/node_modules/enhanced-resolve/lib/CachedInputFileSystem.js:55:16)
+    at ReadFileContext.<anonymous> (/app/node_modules/enhanced-resolve/lib/CachedInputFileSystem.js:91:9)
+    at ReadFileContext.callback (/app/node_modules/graceful-fs/graceful-fs.js:123:16)
+    at ReadFileJob.readFileAfterOneShot [as ondone] (node:fs:519:11) {
+  opensslErrorStack: [ 'error:03000086:digital envelope routines::initialization error' ],
   library: 'digital envelope routines',
   reason: 'unsupported',
   code: 'ERR_OSSL_EVP_UNSUPPORTED'
 }
-Node.js v22.24.0
+Node.js v26.15.0
 ````
 
 ## 3. What Oopsdex says
@@ -58,7 +58,7 @@ Node.js v22.24.0
 npm install --save-dev webpack@5 webpack-cli@latest
 ````
 
-Ran with Node.js 22.24.0, npm 10.9.9, webpack 5.114.5.
+Ran with Node.js 26.15.0, npm 11.21.3, webpack 5.114.5.
 The error is gone:
 ````text
 > app@1.0.0 build
@@ -67,7 +67,7 @@ asset main.js 212 KiB [emitted] [minimized] (name: main) 1 related asset
 orphan modules 648 KiB [orphan] 8 modules
 runtime modules 390 bytes 1 module
 ./src/index.js + 8 modules 648 KiB [built] [code generated]
-webpack 5.114.5 compiled successfully in 1375 ms
+webpack 5.114.5 compiled successfully in 1835 ms
 ````
 
 ## 5. Step 2 of the fix
@@ -79,15 +79,15 @@ webpack 5.114.5 compiled successfully in 1375 ms
 npm install --save-dev webpack@4.47
 ````
 
-Ran with Node.js 22.24.0, npm 10.9.9, webpack 4.47.0.
+Ran with Node.js 26.15.0, npm 11.21.3, webpack 4.47.0.
 The error is gone:
 ````text
 > app@1.0.0 build
 > webpack --mode=production
 Hash: ca707310d9609c2bf362
 Version: webpack 4.47.0
-Time: 1409ms
-Built at: 12/30/2026 6:18:33 PM
+Time: 1683ms
+Built at: 12/30/2026 10:23:00 PM
 … (10 more lines) …
  [7] ./node_modules/scheduler/index.js 194 bytes {0} [built]
  [8] ./node_modules/scheduler/cjs/scheduler.production.js 9.94 KiB {0} [built]
@@ -112,15 +112,15 @@ echo 'NODE_OPTIONS=--openssl-legacy-provider webpack --mode=production' >build.s
 npm pkg set scripts.build='sh build.sh'
 ````
 
-Ran with Node.js 22.24.0, npm 10.9.9, webpack 4.46.0.
+Ran with Node.js 26.15.0, npm 11.21.3, webpack 4.46.0.
 The error is gone:
 ````text
 > app@1.0.0 build
 > sh build.sh
 Hash: b973e1ef030f6d10fefe
 Version: webpack 4.46.0
-Time: 215ms
-Built at: 12/30/2026 6:18:39 PM
+Time: 271ms
+Built at: 12/30/2026 10:23:08 PM
 … (10 more lines) …
  [7] ./node_modules/scheduler/index.js 194 bytes {0} [built]
  [8] ./node_modules/scheduler/cjs/scheduler.production.js 9.94 KiB {0} [built]

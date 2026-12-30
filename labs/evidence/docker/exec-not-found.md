@@ -1,6 +1,6 @@
 # The container can't find the program it should start
 
-Tested on 2026-12-29 with Docker 29.4.2, Alpine Linux 3.25.1.
+Tested on 2026-12-30 with Docker 29.4.2.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -28,13 +28,18 @@ Run 'docker run --help' for more information
    container process: error during container init: exec: "echo Welcome": executable file not found in $PATH
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If the quotes contain a space, separate the words. In the Dockerfile, write
+>    `CMD ["npm", "start"]`, not `CMD ["npm start"]`. After `docker exec <container>`, write
+>    `ls -l` without quotes.
+
 ````sh
 # Docker looks for one program with the name "echo Welcome".
 sed -i 's/"echo Welcome"/"echo", "Welcome"/' Dockerfile
 ````
 
-## 5. Run it again
+Ran with Docker 29.4.2.
 The error is gone:
 ````text
 Welcome
