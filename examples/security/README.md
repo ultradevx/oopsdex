@@ -195,6 +195,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Rust variable is put directly into an SQL query | [`rust/sql-injection.rs`](rust/sql-injection.rs) |  |
+| A Rust variable is put directly into an SQL query (Diesel) | [`rust/sql-injection.diesel.rs`](rust/sql-injection.diesel.rs) |  |
 | Every website may use this Rust API from a browser | [`rust/cors-allows-every-website.rs`](rust/cors-allows-every-website.rs) |  |
 | Rust code skips a safety check | [`rust/unchecked-access.rs`](rust/unchecked-access.rs) |  |
 | Rust doesn't check who it is talking to | [`rust/tls-check-off.rs`](rust/tls-check-off.rs) |  |
