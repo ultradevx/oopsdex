@@ -146,6 +146,8 @@
       "لا يوجد تطابق تام، لكن هذا يبدو مشابهًا:",
     "No exact match, but these look similar:":
       "لا يوجد تطابق تام، لكن هذه تبدو مشابهة:",
+    "Looking for the first error…":
+      "جارٍ البحث عن أول خطأ…",
     "{1} couldn't be read. You can also paste the error into the box.":
       "تعذرت قراءة {1}. يمكنك أيضًا لصق الخطأ في المربع.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -176,6 +178,24 @@
       "{1} حسب هذه المرشحات",
     ", {1} to {2} here":
       "، المعروض هنا من {1} إلى {2}",
+    "It stopped. Load this page again, or try another browser.":
+      "توقف العمل. أعد تحميل هذه الصفحة، أو جرّب متصفحًا آخر.",
+    "Read {1} lines. No error in them stopped anything.":
+      "عدد الأسطر المقروءة: {1}. لم يوقف أي خطأ فيها شيئًا.",
+    "Also in this log:":
+      "وفي هذا السجل أيضًا:",
+    "The problem began in line {1} of {2}.":
+      "بدأت المشكلة في السطر {1} من {2}.",
+    "The problem probably began in line {1} of {2}.":
+      "بدأت المشكلة على الأرجح في السطر {1} من {2}.",
+    "It failed in the step {1}.":
+      "فشل في الخطوة {1}.",
+    "The log only says that it failed, not why. Look at the lines before it.":
+      "يقول السجل إنه فشل فقط، ولا يقول السبب. انظر إلى الأسطر التي قبله.",
+    "This is what it means:":
+      "وهذا معناه:",
+    "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "لا يعرف Oopsdex هذا الخطأ بعد، لكنه الأول في هذا السجل. إذا حللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
     "Most computers":
       "معظم الحواسيب",
     "Apple chip (M1 or newer)":
@@ -422,8 +442,6 @@
       "كل رسالة خطأ، والعناوين الخاصة والمحلية مثل <code>127.0.0.1</code> أو <code>10.0.0.5</code>. فهي ليست شخصية، وكثيرًا ما تكون هي الدليل على السبب. اقرأ النتيجة قبل أن تشاركها: قد تفوت Oopsdex أسرار لا يعرفها.",
     "It's the same as the program, in your terminal:":
       "هو نفسه البرنامج الذي في الطرفية:",
-    "It stopped. Load this page again, or try another browser.":
-      "توقف العمل. أعد تحميل هذه الصفحة، أو جرّب متصفحًا آخر.",
     "This file is too big for the browser. Use the program: oopsdex redact app.log":
       "هذا الملف أكبر من أن يفتحه المتصفح. استخدم البرنامج: oopsdex redact app.log",
     "Paste a log first, or open a file.":

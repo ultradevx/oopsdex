@@ -26,7 +26,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `labs/` | Test apps that prove the handbook, and the evidence |
 | `bot/` | Oopsie, the bot of our Discord server, the online MCP server, and the GitHub App that explains failed runs |
 | `website/` | Turns the handbook into our website, with one page per entry |
-| `website/browser/` | The part of Oopsdex that the pages `check/` and `share/` run in the browser |
+| `website/browser/` | The part of Oopsdex that the start page and the pages `check/` and `share/` run in the browser |
 | `editors/vscode/` | The extension for VS Code. It starts `oopsdex check` and `oopsdex explain` and shows what they print |
 | `editors/jetbrains/` | The plugin for JetBrains IDEs. It starts `oopsdex explain` and shows the answer in a window |
 | `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
@@ -89,7 +89,7 @@ main → cli ─→ dashboard → explain, check, project, requests
 
 website → news, check, packages, handbook
 scripts/post → discord → news, handbook
-website/browser → check, packages, project, handbook
+website/browser → cause, check, packages, project, handbook, redact
 
 project → logs
 ```
@@ -203,6 +203,16 @@ it takes one of the last lines of the log, if it says that something didn't work
 It asks `explain` only about the error and the lines around it, and `redact` hides the secrets in all
 that comes out. People see only a few lines. `--json` and the tool `find_cause` have more, but never
 more than about 6,000 letters. The limits for each part are in `internal/cause/fit.go`.
+
+A log can have 100,000 lines, and most patterns fit almost none of them. The regexp of Go needs long to
+say so, above all in the browser. `internal/cause/fast.go` answers that first, and reads each letter only
+once. It is made from the same pattern, and its tests compare both on thousands of lines. Only if the
+pattern fits, regexp looks for its groups.
+
+The start page of the website uses the same Go code. When somebody pastes or opens a log with more than
+40 lines, `static/check/log.js` gives it to the program in `website/browser`, which runs in a worker.
+`check.test.js` compares the answers with those of `oopsdex cause` in the terminal. The online MCP server
+can't do it yet: it is JavaScript, and takes at most 100 KB.
 
 The tests have real logs with their answers in `internal/cause/testdata`. `small.txt` has a short one
 for each tool, and each of them is also tried inside the log of a CI system.
@@ -425,7 +435,8 @@ folder of a project: a browser can't see a `.git` or `.gitignore` in a folder ab
 - `static/check/files.js` shows it a folder, a ZIP or a file as a disk. Go asks for each file,
   so JavaScript doesn't need to know which ones are read, and `node_modules` is never opened.
 - `static/check/worker.js` runs it beside the page, so the page doesn't freeze. After a click on
-  "Ask", it sends exactly the list of packages that the page has shown.
+  "Ask", it sends exactly the list of packages that the page has shown. `static/check/program.js`
+  starts it.
 - `static/check/report.js` shows the result. Text from a project is always text there, never
   HTML.
 - `send_js.go` in `internal/packages` asks with the browser's `fetch`. With `net/http`, the
@@ -439,6 +450,9 @@ nine ways, once with the rule and once without it. Three details matter there:
 - `TestCheckPolicy` compares the rule word for word, so nobody weakens it by accident.
 - The rule can't stop a script that opens another page or uses WebRTC. So look closely at every
   change of the scripts in `static/check/`, and of `static/page.js`.
+
+The start page and `share/` start the same program for a log. Their rules, `startPolicy` and
+`sharePolicy`, allow no other website at all.
 
 All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
 anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and

@@ -212,6 +212,8 @@ Before it there are 2 lines that look like errors but didn't stop anything (firs
 - **It knows the logs of** GitHub Actions, GitLab, Azure Pipelines, Jenkins, Docker, Docker Compose,
   Kubernetes and systemd, and what many compilers, test tools and package managers write.
 - **Give it the whole log,** not only the end. It can have any size.
+- **Nothing installed?** Paste the log on [the start page of the website](https://oopsdex.ultradevx.dev/), or
+  open the file there. It stays in your browser.
 - **In the log of an app that runs all the time,** many errors have nothing to do with each other.
   There it names the one that came in and then repeats the most, and shows its first time.
 - **It doesn't only know the errors of the handbook.** If the handbook has this one, you also get its

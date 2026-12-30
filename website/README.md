@@ -50,8 +50,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
-| `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule |
-| `browser/` | The Go program that this page runs in the browser |
+| `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
+| `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
 | `preview.html` | The source of that picture |
@@ -60,7 +60,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
 matches exactly, it shows up to three that look similar. The search runs in
-the browser, so what people paste or open is never sent anywhere. The page `check/` works the
+the browser, so what people paste or open is never sent anywhere. For a log with more than 40 lines, the
+start page shows the first real error, like `oopsdex cause`, with the same Go code. The page `check/` works the
 same way, and only asks two public lists about packages after a click. How it works is in
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-check-on-the-website-works). Please keep it that
 way: no tracking, and no files from other websites. That's why the pictures of the contributors are

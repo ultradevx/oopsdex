@@ -19,6 +19,7 @@ jobs:
           - { package: logs, test: FuzzEachLine }
           - { package: explain, test: FuzzLog }
           - { package: cause, test: FuzzLog }
+          - { package: cause, test: FuzzFast }
           - { package: redact, test: FuzzSecrets }
           - { package: redact, test: FuzzPrivateKey }
           - { package: handbook, test: FuzzPatterns }

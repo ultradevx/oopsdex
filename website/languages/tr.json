@@ -145,6 +145,8 @@
       "Tam eşleşme yok ama buna benziyor:",
     "No exact match, but these look similar:":
       "Tam eşleşme yok ama bunlara benziyor:",
+    "Looking for the first error…":
+      "İlk hata aranıyor…",
     "{1} couldn't be read. You can also paste the error into the box.":
       "{1} okunamadı. Hatayı kutuya da yapıştırabilirsin.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -175,6 +177,24 @@
       "Bu filtrelere uyan: {1}",
     ", {1} to {2} here":
       ", burada {1}–{2} arası",
+    "It stopped. Load this page again, or try another browser.":
+      "İşlem durdu. Sayfayı yeniden yükle ya da başka bir tarayıcı dene.",
+    "Read {1} lines. No error in them stopped anything.":
+      "{1} satır okundu. Hiçbir hata bir şeyi durdurmamış.",
+    "Also in this log:":
+      "Bu log'da ayrıca:",
+    "The problem began in line {1} of {2}.":
+      "Sorun {2} satırın {1}. satırında başladı.",
+    "The problem probably began in line {1} of {2}.":
+      "Sorun büyük ihtimalle {2} satırın {1}. satırında başladı.",
+    "It failed in the step {1}.":
+      "Başarısız olan adım: {1}.",
+    "The log only says that it failed, not why. Look at the lines before it.":
+      "Log yalnızca başarısız olduğunu söylüyor, nedenini söylemiyor. Önceki satırlara bak.",
+    "This is what it means:":
+      "Anlamı şu:",
+    "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "Oopsdex bu hatayı henüz bilmiyor, ama bu log'daki ilk hata bu. Çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
     "Most computers":
       "Çoğu bilgisayar",
     "Apple chip (M1 or newer)":
@@ -421,8 +441,6 @@
       "Tüm hata mesajları ile <code>127.0.0.1</code> veya <code>10.0.0.5</code> gibi özel ve yerel adresler. Bunlar kişisel değildir ve çoğu zaman ipucu onlardadır. Paylaşmadan önce sonucu oku: Oopsdex bilmediği gizli bilgileri gözden kaçırabilir.",
     "It's the same as the program, in your terminal:":
       "Terminalindeki programla aynı işi yapar:",
-    "It stopped. Load this page again, or try another browser.":
-      "İşlem durdu. Sayfayı yeniden yükle ya da başka bir tarayıcı dene.",
     "This file is too big for the browser. Use the program: oopsdex redact app.log":
       "Bu dosya tarayıcı için çok büyük. Programı kullan: oopsdex redact app.log",
     "Paste a log first, or open a file.":

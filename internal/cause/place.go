@@ -66,7 +66,7 @@ func hasLineNumber(text []byte) bool {
 // stack trace is always one of the project, also if it is in the folder of an installed library.
 func (k *Knowledge) isForeign(name []byte) bool {
 	return slices.ContainsFunc(k.foreign, func(f []byte) bool { return bytes.Contains(name, f) }) &&
-		!slices.ContainsFunc(k.own, func(re *regexp.Regexp) bool { return re.Match(name) })
+		!slices.ContainsFunc(k.own, func(own *fast) bool { return own.Match(name) })
 }
 
 // maxTest is how many lines a failed test can have before its error.

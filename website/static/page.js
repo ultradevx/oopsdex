@@ -28,7 +28,7 @@ for (const box of document.querySelectorAll(".code:not(.sample)")) {
 
 // A long command scrolls inside its box. With the Tab key, people can go to such a box, and then
 // scroll with the arrow keys. A box where everything fits is no extra stop.
-const boxes = [...document.querySelectorAll(".code pre, .clean")];
+const boxes = [...document.querySelectorAll(".code pre, .clean, .lines")];
 const watchSize = new ResizeObserver(() => {
   for (const box of boxes) {
     if (box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight) box.tabIndex = 0;
@@ -87,6 +87,7 @@ function loadSearch() {
     const { errors, similar, similarInAll } = prepare(handbook);
     return {
       explain: (text) => explain(text, errors),
+      entry: (id) => errors.find((entry) => entry.id === id),
       // A few words can also be about security. An error message is only about an error.
       similar: (text) => {
         const few = text.trim().split(/\s+/).length <= 4 && explain(text, []).unknown.length === 0;
@@ -261,6 +262,10 @@ if (find) {
 
 // The most of a file that is read. New errors are at the end of a log.
 const MAX_FILE = 5 * 1024 * 1024;
+// A log up to this size is read from its start, to find its first error.
+const MAX_LONG = 50 * 1024 * 1024;
+// With so many lines, a pasted log doesn't go into the box.
+const HUGE = 5000;
 
 // readLog returns the text of a file, and whether it is only the end of a huge one. The text
 // is empty for a picture or another file that nobody can read.
@@ -280,7 +285,7 @@ const form = document.getElementById("search");
 if (form) {
   const text = document.getElementById("text");
   const result = document.getElementById("result");
-  const [headline, list] = result.children;
+  const [headline, lines, then, list] = result.children;
 
   // Oopsie looks at the mouse, at the text while somebody types, and at the result.
   const face = document.querySelector(".face");
@@ -290,16 +295,55 @@ if (form) {
   };
   const eyes = { found: [0, 0.62], similar: [0.6, 0.5], unknown: [0, 0.2] };
 
-  const show = (words, entries = [], mood = "") => {
+  // near are the lines around the first error of a long log, and more is what to say after them.
+  const show = (words, entries = [], mood = "", { near = [], main, more = [] } = {}) => {
     if (mood && mood !== face.dataset.mood) look(...eyes[mood]);
     face.dataset.mood = mood;
     headline.replaceChildren(...words);
+    const numbers = near.map((line) => line.number.toLocaleString("en"));
+    lines.firstElementChild.replaceChildren(...near.map((line, i) => node("span", { className: line.number === main ? "main" : "" },
+      node("b", {}, numbers[i].padStart(numbers.at(-1).length)), line.text)));
+    lines.hidden = near.length === 0;
+    then.replaceChildren(...more);
+    then.hidden = more.length === 0;
     list.replaceChildren(...results(entries));
     result.hidden = words.length === 0;
   };
 
+  // A long log has many errors, and most of them are only the result of the first one. log.js finds it.
+  const long = import("./check/log.js").catch(() => ({ isLong: () => false }));
+
+  // showLong returns false if the log couldn't be read. Then the page searches in it as in a short text.
+  // It returns null if a newer log came.
+  const showLong = async (log, value, still, note = "") => {
+    if (still()) show([t("Looking for the first error…")]);
+    try {
+      const search = await loadSearch();
+      const found = await (await long).readLong(log, value, search, node("a", { href: ADD }));
+      if (!found || !still()) return null;
+      show([note, ...found.words], found.entries, found.mood, found);
+      result.scrollIntoView({ block: "nearest" });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  let shown = ""; // the long log in the box, if the page shows its first error
   const search = async (typing) => {
-    const { words, entries, sure, mood } = await lookUp(text.value, typing);
+    const value = text.value;
+    const still = () => text.value === value; // or somebody went on typing
+    const isLog = (await long).isLong(value);
+    form.classList.toggle("log", isLog);
+    if (isLog) {
+      if (shown === value) return;
+      const done = await showLong(value, value, still);
+      if (done) shown = value;
+      if (done !== false) return;
+    }
+    const { words, entries, sure, mood } = await lookUp(value, typing);
+    if (!still()) return;
+    shown = "";
     show(words, entries, mood);
     return sure;
   };
@@ -322,6 +366,11 @@ if (form) {
     }
     if (!file.size) return say([note + t("{1} is empty, or it is a folder. Open a log file.", name)]);
     if (!log.text) return say([note + t("{1} doesn't look like text. Open a log file, or paste the error into the box.", name)]);
+    shown = "";
+    if (file.size <= MAX_LONG && (await long).isLong(log.text) && await showLong(file, log.text, () => mine === opened, `${note}${name}: `) !== false) {
+      if (mine === opened) list.querySelector("a")?.focus();
+      return;
+    }
     try {
       search = await loadSearch();
     } catch {
@@ -339,6 +388,22 @@ if (form) {
     }
     if (mine === opened) list.querySelector("a")?.focus();
   };
+
+  // A browser needs seconds to put a very long log into the box, and the page would freeze. So such a
+  // log is read like a file, and the box stays empty.
+  let isLong = () => false;
+  long.then((log) => { isLong = log.isLong; });
+  text.addEventListener("paste", async (event) => {
+    const log = event.clipboardData?.getData("text/plain") ?? "";
+    if (text.value.trim() || !isLong(log, HUGE)) return;
+    event.preventDefault();
+    const mine = ++opened;
+    clearTimeout(wait);
+    shown = "";
+    if (await showLong(log, log, () => mine === opened) !== false || mine !== opened) return;
+    text.value = log;
+    search(true);
+  });
 
   // The button is for people without a mouse and on phones.
   const file = document.getElementById("file");
@@ -397,8 +462,8 @@ if (form) {
     look(limit((event.clientX - box.left - box.width / 2) / 420, -1, 1), limit((event.clientY - box.bottom) / 260, -1, 0.25));
   });
   text.addEventListener("input", () => {
-    const line = text.value.slice(0, text.selectionStart).split("\n").pop();
-    look(Math.min(line.length, 70) / 35 - 1, 0.25);
+    const length = text.selectionStart - text.value.lastIndexOf("\n", text.selectionStart - 1) - 1;
+    look(Math.min(length, 70) / 35 - 1, 0.25);
   });
 
   // Enter searches, like in a search box. Shift+Enter makes a new line.

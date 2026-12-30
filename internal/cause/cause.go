@@ -48,6 +48,17 @@ type Error struct {
 	NoReason bool            // the log doesn't say why it failed. The line is only the result.
 }
 
+const (
+	shownBefore = 2 // lines before the error that people see
+	shownAfter  = 6
+)
+
+// Close returns the lines next to the error, for people. An AI gets all of Around.
+func (e *Error) Close() []Line {
+	main := slices.IndexFunc(e.Around, func(l Line) bool { return l.Number == e.Number })
+	return e.Around[max(0, main-shownBefore):min(len(e.Around), main+1+shownAfter)]
+}
+
 // Other is another error.
 type Other struct {
 	Line
@@ -56,6 +67,8 @@ type Other struct {
 
 // Log finds the first real error in a log of any size.
 func Log(r io.Reader, know *Knowledge, entries []handbook.Entry, checks []handbook.Check) (Report, error) {
+	know.reading.Lock()
+	defer know.reading.Unlock()
 	c := newCollector(know)
 	if err := logs.EachLine(r, c.line); err != nil {
 		return Report{}, err

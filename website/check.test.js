@@ -1,8 +1,8 @@
 // Tests the part of the page check/ that works without a page. Run it from the main folder:
 //   go run ./website && node --test website/check.test.js website/browser.test.js
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -13,7 +13,8 @@ import { load, run } from "./public/check/run.js";
 
 const main = fileURLToPath(new URL("..", import.meta.url));
 const loaded = await load(async () => new Uint8Array(readFileSync(join(main, "website/public/check/program.wasm.gz"))).buffer,
-  async () => new Uint8Array(readFileSync(join(main, "website/public/check/data.json"))).buffer);
+  async () => new Uint8Array(readFileSync(join(main, "website/public/check/data.json"))).buffer,
+  async () => new Uint8Array(readFileSync(join(main, "website/public/check/cause.json"))).buffer);
 
 const KEY = "AKIA" + "0123456789ABCDEF"; // in two parts, so no scanner takes it for a real one
 const UPLOAD = `const s3 = new S3Client({ credentials: { accessKeyId: "${KEY}" } });\n`;
@@ -57,6 +58,33 @@ test("the browser finds the same as the program", async () => {
   assert.equal(browser.packages.elsewhere, 1);
   assert.deepEqual(browser.unread, ["old/composer.lock"]);
   assert.deepEqual(browser.unclear, ["chart/pod.yaml: line 2: it is a template with {{, and not YAML yet"]);
+});
+
+// The start page finds the first error of a long log. It must be the one of "oopsdex cause".
+test("the browser finds the same first error in a log as the program", async () => {
+  const folder = join(main, "internal/cause/testdata");
+  const small = readFileSync(join(folder, "small.txt"), "utf8").split(/^=== .*\n/m).slice(1).map((log) => log.replaceAll(/^@@/gm, ""));
+  const logs = [
+    ...readdirSync(folder).filter((name) => name.endsWith(".log")).map((name) => readFileSync(join(folder, name), "utf8")),
+    ...small.filter((_, i) => i % 10 === 0), // there are hundreds, and each one takes a while
+    `DB_PASSWORD=Winter-2024\nError: can't log in with Winter-2024 <img src=x onerror=alert(1)>\n`,
+    "", "all is well\n",
+  ];
+  assert.ok(logs.length > 50);
+  const dir = mkdtempSync(join(tmpdir(), "oopsdex-"));
+  const program = join(dir, process.platform === "win32" ? "oopsdex.exe" : "oopsdex");
+  execFileSync("go", ["build", "-o", program, "."], { cwd: main });
+  for (const log of logs) {
+    const { status, stdout } = spawnSync(program, ["cause", "--json"], { cwd: main, input: log, encoding: "utf8" });
+    assert.ok(status === 0 || status === 1, stdout);
+    const { lines, step, sure, cause } = JSON.parse(stdout);
+    const got = await run("cause", loaded, fromFiles(blobs({ log })));
+    const shown = cause?.around.map(({ line, text }) => ({ number: line, text })).filter(({ number }) => got.near.some((l) => l.number === number)) ?? [];
+    assert.deepEqual(got, { lines, step, line: cause?.line ?? 0, sure: Boolean(cause && sure), noReason: cause?.noReason ?? false, text: cause?.text ?? "",
+      near: shown, known: cause?.known ? `errors/${cause.known.id}` : "" }, log.slice(0, 500));
+    assert.ok(!cause || got.near.some((l) => l.number === got.line && l.text === got.text));
+    assert.ok(!JSON.stringify(got).includes("Winter-2024"), "the password must be hidden");
+  }
 });
 
 test("the example has every kind of problem", async () => {

@@ -1,4 +1,4 @@
-// The worker checks a project beside the page, so the page doesn't freeze. report.js starts it.
+// The worker checks a project or reads a log beside the page, so the page doesn't freeze. program.js starts it.
 import { fromFiles, fromFolder, fromZip, isZip } from "./files.js";
 import { load, run } from "./run.js";
 
@@ -8,8 +8,8 @@ const get = async (name) => {
   return response.arrayBuffer();
 };
 let loading;
-const loaded = () => {
-  loading ??= load(() => get("program.wasm.gz"), () => get("data.json")).catch(() => {
+const loaded = (...more) => {
+  loading ??= load(() => get("program.wasm.gz"), () => get("data.json"), ...more).catch(() => {
     loading = undefined; // so that the next click tries again
     throw new Error("The check couldn't be loaded. Look at your connection and try again.");
   });
@@ -32,6 +32,8 @@ const jobs = {
   },
   // redact is for the page share/. The log is the text that somebody pasted, or a file.
   redact: async ({ text, file }) => run("redact", await loaded(), fromFiles([["log", file ?? new Blob([text])]])),
+  // cause is for the start page, which gives the worker nothing else to do. The log is a file or a text.
+  cause: async ({ log }) => run("cause", await loaded(() => get("cause.json")), fromFiles([["log", new Blob([log])]])),
   // list is what the page has shown. The project isn't read again.
   ask: async ({ list }) => (await run("ask", await loaded(), fromFiles([["packages.json", new Blob([JSON.stringify(list)])]]))).results,
 };

@@ -145,6 +145,8 @@
       "Nenhum resultado exato, mas este é parecido:",
     "No exact match, but these look similar:":
       "Nenhum resultado exato, mas estes são parecidos:",
+    "Looking for the first error…":
+      "Procurando o primeiro erro…",
     "{1} couldn't be read. You can also paste the error into the box.":
       "Não foi possível ler {1}. Você também pode colar o erro na caixa.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -175,6 +177,24 @@
       "{1} correspondem a estes filtros",
     ", {1} to {2} here":
       ", {1} a {2} aqui",
+    "It stopped. Load this page again, or try another browser.":
+      "A página parou. Recarregue-a ou tente outro navegador.",
+    "Read {1} lines. No error in them stopped anything.":
+      "{1} linhas lidas. Nenhum erro nelas interrompeu nada.",
+    "Also in this log:":
+      "Também neste log:",
+    "The problem began in line {1} of {2}.":
+      "O problema começou na linha {1} de {2}.",
+    "The problem probably began in line {1} of {2}.":
+      "O problema provavelmente começou na linha {1} de {2}.",
+    "It failed in the step {1}.":
+      "Falhou na etapa {1}.",
+    "The log only says that it failed, not why. Look at the lines before it.":
+      "O log só diz que falhou, não por quê. Olhe as linhas anteriores.",
+    "This is what it means:":
+      "Isto é o que significa:",
+    "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
+      "O Oopsdex ainda não conhece este erro, mas ele é o primeiro deste log. Se resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
     "Most computers":
       "A maioria dos computadores",
     "Apple chip (M1 or newer)":
@@ -421,8 +441,6 @@
       "Todas as mensagens de erro e os endereços privados e locais, como <code>127.0.0.1</code> ou <code>10.0.0.5</code>. Eles não são pessoais e muitas vezes são a pista. Leia o resultado antes de compartilhar: o Oopsdex pode deixar passar segredos que não conhece.",
     "It's the same as the program, in your terminal:":
       "É igual ao programa, no seu terminal:",
-    "It stopped. Load this page again, or try another browser.":
-      "A página parou. Recarregue-a ou tente outro navegador.",
     "This file is too big for the browser. Use the program: oopsdex redact app.log":
       "Este arquivo é grande demais para o navegador. Use o programa: oopsdex redact app.log",
     "Paste a log first, or open a file.":

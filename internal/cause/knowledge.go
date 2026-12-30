@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"sync"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -20,18 +21,19 @@ const minLiteral = 2
 
 // Knowledge is what handbook/logs.json says about the logs of tools.
 type Knowledge struct {
+	reading     sync.Mutex // because the patterns learn while they read, only one log at a time
 	fronts      []front
-	jobs        []*regexp.Regexp
+	jobs        []*fast
 	steps       []stepLine
 	ends        []end
 	failed      []*regexp.Regexp
 	lines       []kindOf
 	words       words
-	places      []*regexp.Regexp
+	places      []*fast
 	unreachable []*regexp.Regexp
 	vague       []*regexp.Regexp
 	tolerated   []*regexp.Regexp
-	own         []*regexp.Regexp
+	own         []*fast
 	foreign     [][]byte
 	roots       []*regexp.Regexp
 }
@@ -69,7 +71,7 @@ var kinds = map[Kind]bool{Empty: true, Heading: true, Ended: true, Result: true,
 // front is what a tool writes in front of each line of another one, like a time.
 type front struct {
 	log             *form
-	pattern         *regexp.Regexp
+	pattern         *fast
 	lane, job, step int  // the group with it, or 0
 	keep            int  // the group that stays in front of the text, or 0
 	timed           bool // an app writes such lines while it runs
@@ -79,7 +81,7 @@ type front struct {
 // stepLine is how a line looks that begins a step. The first group is its name.
 type stepLine struct {
 	log     *form
-	pattern *regexp.Regexp
+	pattern *fast
 	script  *regexp.Regexp // the line after its commands
 	until   *regexp.Regexp // the last line of its head, which only repeats the settings
 }
@@ -92,7 +94,7 @@ type end struct {
 
 type kindOf struct {
 	kind    Kind
-	pattern *regexp.Regexp
+	pattern *fast
 	name    int // the group with the name of a failed test, or 0
 }
 
@@ -170,20 +172,26 @@ func parse(data []byte) (*Knowledge, *file, error) {
 		}
 		return re
 	}
+	quick := func(text string) *fast {
+		if re := pattern(text); re != nil {
+			return newFast(re)
+		}
+		return nil
+	}
 	for i, log := range f.Logs {
 		log.order = i
 		for _, p := range log.Front {
-			k.fronts = append(k.fronts, front{log, pattern(p.Match), p.Lane, p.Job, p.Step, p.Keep, p.Timed, p.Fails})
+			k.fronts = append(k.fronts, front{log, quick(p.Match), p.Lane, p.Job, p.Step, p.Keep, p.Timed, p.Fails})
 		}
 		for _, p := range log.Steps {
-			s := stepLine{log: log, pattern: pattern(p.Match)}
+			s := stepLine{log: log, pattern: quick(p.Match)}
 			if p.Until != "" {
 				s.until, s.script = pattern(p.Until), pattern(p.Script)
 			}
 			k.steps = append(k.steps, s)
 		}
 		for _, p := range log.Jobs {
-			k.jobs = append(k.jobs, pattern(p.Match))
+			k.jobs = append(k.jobs, quick(p.Match))
 		}
 		for _, p := range log.Ends {
 			k.ends = append(k.ends, end{log, pattern(p.Match)})
@@ -202,11 +210,11 @@ func parse(data []byte) (*Knowledge, *file, error) {
 			} else {
 				k.words.always = append(k.words.always, len(k.lines))
 			}
-			k.lines = append(k.lines, kindOf{group.Is, pattern(p.Match), p.Name})
+			k.lines = append(k.lines, kindOf{group.Is, quick(p.Match), p.Name})
 		}
 	}
 	for _, p := range f.Places {
-		k.places = append(k.places, pattern(p.Match))
+		k.places = append(k.places, quick(p.Match))
 	}
 	for _, p := range f.Unreachable {
 		k.unreachable = append(k.unreachable, pattern(p.Match))
@@ -218,7 +226,7 @@ func parse(data []byte) (*Knowledge, *file, error) {
 		k.tolerated = append(k.tolerated, pattern(p.Match))
 	}
 	for _, p := range f.Own {
-		k.own = append(k.own, pattern(p.Match))
+		k.own = append(k.own, quick(p.Match))
 	}
 	for _, p := range f.Roots {
 		k.roots = append(k.roots, pattern(p.Match))
@@ -286,8 +294,8 @@ func fits(patterns []*regexp.Regexp, text string) bool {
 // words finds out quickly which patterns can fit a line. Most lines have none of the words that
 // the patterns look for, and then no pattern has to run.
 type words struct {
-	starts [1 << 16]bool // whether a word starts with these two bytes
-	list   map[[2]byte][]word
+	starts [1 << 16]uint16 // where in list the words are that start with these two bytes, or 0
+	list   [][]word
 	always []int // patterns without such a word
 }
 
@@ -298,12 +306,15 @@ type word struct {
 
 func (w *words) add(texts [][]byte, of int) {
 	if w.list == nil {
-		w.list = map[[2]byte][]word{}
+		w.list = [][]word{nil}
 	}
 	for _, t := range texts {
-		start := [2]byte{t[0], t[1]}
-		w.starts[int(t[0])<<8|int(t[1])] = true
-		w.list[start] = append(w.list[start], word{t, of})
+		at := &w.starts[int(t[0])<<8|int(t[1])]
+		if *at == 0 {
+			*at = uint16(len(w.list))
+			w.list = append(w.list, nil)
+		}
+		w.list[*at] = append(w.list[*at], word{t, of})
 	}
 }
 
@@ -311,10 +322,11 @@ func (w *words) add(texts [][]byte, of int) {
 func (w *words) in(line []byte, found []int) []int {
 	found = append(found, w.always...)
 	for i := 0; i+1 < len(line); i++ {
-		if !w.starts[int(line[i])<<8|int(line[i+1])] {
+		at := w.starts[int(line[i])<<8|int(line[i+1])]
+		if at == 0 {
 			continue
 		}
-		for _, word := range w.list[[2]byte{line[i], line[i+1]}] {
+		for _, word := range w.list[at] {
 			if bytes.HasPrefix(line[i:], word.text) {
 				if at, ok := slices.BinarySearch(found, word.of); !ok {
 					found = slices.Insert(found, at, word.of)

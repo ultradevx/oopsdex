@@ -4,16 +4,20 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/cause"
 )
 
 // The page check/ runs Oopsdex in the browser. For that, it needs the program in browser/,
-// the security checks of the handbook, and an example.
+// the security checks of the handbook, and an example. The pages share/ and the start page use
+// the same program for a log.
 
 // pagePolicy is a rule for the browser. The search box on every page says "Nothing is sent", and
 // this makes sure of it: a page can only load files from our own website, and reach nothing else.
@@ -31,6 +35,10 @@ const checkPolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; w
 // all: it only hides the secrets of a log, and the log must never leave the device.
 const sharePolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; " +
 	"style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+
+// startPolicy is for the start page. It is the same as for share/, because a long log goes into the same
+// program. The page only has videos too.
+const startPolicy = sharePolicy + "; media-src 'self'"
 
 // buildProgram compiles the program in browser/ to WebAssembly. It needs the go command, which
 // is there because "go run" started us.
@@ -82,18 +90,33 @@ func (s *site) checkData() ([]byte, error) {
 		Handbook map[string]string `json:"handbook"`
 		Example  map[string]string `json:"example"`
 	}{map[string]string{}, s.example()}
-	err := fs.WalkDir(s.files, "handbook/security", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		text, err := fs.ReadFile(s.files, name)
-		data.Handbook[name] = string(text)
-		return err
-	})
+	if err := s.addFiles(data.Handbook, "handbook/security"); err != nil {
+		return nil, err
+	}
+	return json.Marshal(data)
+}
+
+// causeData has what the program needs to find the first error in a log, besides the security
+// checks. It is a file of its own, because the pages check/ and share/ don't need it.
+func (s *site) causeData() ([]byte, error) {
+	data := map[string]map[string]string{"handbook": {}}
+	err := errors.Join(s.addFiles(data["handbook"], "handbook/errors"), s.addFiles(data["handbook"], cause.File))
 	if err != nil {
 		return nil, err
 	}
 	return json.Marshal(data)
+}
+
+// addFiles reads a file, or all files in a folder.
+func (s *site) addFiles(to map[string]string, name string) error {
+	return fs.WalkDir(s.files, name, func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		text, err := fs.ReadFile(s.files, name)
+		to[name] = string(text)
+		return err
+	})
 }
 
 // exampleFiles are the files of the example project, a small shop. {security/…} becomes the

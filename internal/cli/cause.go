@@ -122,7 +122,7 @@ func printCause(w io.Writer, r cause.Report) {
 		return
 	}
 	width := len(fmt.Sprint(r.Lines))
-	printLogLines(w, closeLines(e), width, e.Number)
+	printLogLines(w, e.Close(), width, e.Number)
 	if e.NoReason {
 		printCommands(w, r)
 	}
@@ -144,17 +144,7 @@ func printCause(w io.Writer, r cause.Report) {
 	}
 }
 
-const (
-	shownBefore  = 2 // lines before the error that people see
-	shownAfter   = 6
-	shownResults = 3
-)
-
-// closeLines returns the lines next to the error. An AI gets more of them.
-func closeLines(e *cause.Error) []cause.Line {
-	main := slices.IndexFunc(e.Around, func(l cause.Line) bool { return l.Number == e.Number })
-	return e.Around[max(0, main-shownBefore):min(len(e.Around), main+1+shownAfter)]
-}
+const shownResults = 3
 
 // someResults returns the first lines after the error, and the last one.
 func someResults(lines []cause.Line) []cause.Line {

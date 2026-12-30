@@ -125,6 +125,7 @@ header nav [aria-current] { color: #ffcf33; }
 #search, #clean { background: #1e212c; color: #fff; border: 2px solid #4a4f60; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
 #text, #log { display: block; width: 100%; min-height: 108px; max-height: calc(45vh / var(--zoom)); border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
+#search.log #text { max-height: 108px; } /* so that the result is in sight */
 #text::placeholder, #log::placeholder, #quick::placeholder { color: #a9abb6; opacity: 1; }
 #text:focus, #log:focus, #quick:focus { outline: none; box-shadow: none; }
 #search:focus-within, #search.over, #clean:focus-within, #clean.over, .quick:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
@@ -273,6 +274,16 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .hits strong { font-size: 18px; font-weight: 600; }
 .hits small { margin-inline-start: 6px; font-size: 14.5px; color: #c9cad1; }
 .hits code { display: block; margin-top: 3px; overflow: hidden; color: #c9cad1; font-size: 14.5px; white-space: nowrap; text-overflow: ellipsis; }
+/* The lines around the first error of a long log. A long line scrolls inside the box. */
+.hits .lines { margin: 14px 0 0; padding: 10px 0; border-radius: 12px; background: #0f1118; overflow-x: auto; }
+.hits .lines[hidden] { display: none; }
+.hits .lines code { display: grid; width: max-content; min-width: 100%; margin: 0; overflow: visible; line-height: 1.65; white-space: pre; }
+.lines span { display: block; padding: 0 16px 0 0; }
+.lines b { position: sticky; left: 0; display: inline-block; margin-right: 14px; padding: 0 10px 0 16px; background: #0f1118; color: #9a9ca8; font-weight: 400; user-select: none; }
+.lines .main, .lines .main b { background: #353a49; color: #fff; }
+.lines .main b { box-shadow: inset 4px 0 #ffcf33; color: #ffcf33; font-weight: 700; }
+.hits .then { margin-top: 14px; }
+.hits .then + ul:not(:empty) { margin-top: 8px; }
 .try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 24px 0 0; font-weight: 500; }
 .try a { padding: 9px 17px; border-radius: 99px; background: #262a36; font-size: 16px; font-weight: 600; text-decoration: none; }
 .try a:hover { background: #353a49; }

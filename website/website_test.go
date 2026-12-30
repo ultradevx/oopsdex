@@ -313,11 +313,15 @@ func TestFileVersion(t *testing.T) {
 		case path.Ext(name) == ".html":
 			want = []string{"style.css", "page.js"}
 		case name == "page.js":
-			want = []string{"search.js", "search.json"}
+			want = []string{"search.js", "search.json", "log.js"}
 		case name == "check/report.js":
-			want = []string{"files.js", "worker.js"}
+			want = []string{"files.js", "program.js"}
+		case name == "check/log.js":
+			want = []string{"program.js", "texts.js"}
+		case name == "check/program.js":
+			want = []string{"worker.js"}
 		case name == "check/worker.js":
-			want = []string{"files.js", "run.js", "data.json", "program.wasm.gz"}
+			want = []string{"files.js", "run.js", "data.json", "cause.json", "program.wasm.gz"}
 		case name == "check/run.js":
 			want = []string{"files.js", "wasm_exec.js"}
 		}
@@ -606,10 +610,17 @@ func TestCheckPolicy(t *testing.T) {
 	}
 }
 
-// TestPagePolicy checks that no page can send something to another website. The pages check/ and
-// share/ have their own rule, because they also start a program.
+// TestPagePolicy checks that no page can send something to another website. The start page and the
+// pages check/ and share/ have their own rule, because they also start a program.
 func TestPagePolicy(t *testing.T) {
-	_, files := buildSite(t)
+	s, files := buildSite(t)
+	home := map[string]bool{}
+	for _, l := range s.languages {
+		home[l.Folder()+"index.html"] = true
+	}
+	if strings.Contains(startPolicy, "http") || !strings.Contains(startPolicy, "connect-src 'self';") {
+		t.Errorf("the start page can reach other websites: %s", startPolicy)
+	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`
 	for name, data := range files {
 		if path.Ext(name) != ".html" {
@@ -621,6 +632,8 @@ func TestPagePolicy(t *testing.T) {
 			want = checkPolicy
 		case strings.HasSuffix(name, "share/index.html"):
 			want = sharePolicy
+		case home[name]:
+			want = startPolicy
 		}
 		page := html.UnescapeString(string(data))
 		before, _, ok := strings.Cut(page, start+want+`">`)
@@ -663,7 +676,7 @@ func TestCheckPage(t *testing.T) {
 		}
 	}
 	// The scripts of the page ask for each other by these names.
-	for _, name := range []string{"report.js", "worker.js", "run.js", "files.js", "data.json"} {
+	for _, name := range []string{"report.js", "worker.js", "run.js", "files.js", "program.js", "log.js", "data.json", "cause.json"} {
 		if len(files["check/"+name]) == 0 {
 			t.Errorf("check/%s is missing", name)
 		}

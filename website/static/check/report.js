@@ -1,5 +1,6 @@
 // The page check/: opens a project, and shows what the worker found in it.
 import { HEAVY, withPaths } from "./files.js";
+import { startProgram } from "./program.js";
 import { t } from "../texts.js";
 
 const $ = (id) => document.getElementById(id);
@@ -18,41 +19,7 @@ const number = (count) => count.toLocaleString("en");
 // The report is in English, like the handbook. The messages above it are in the language of the page.
 const plural = (count, one, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
 
-// A worker from a normal file would not get the policy of this page, so it could send code to
-// every website. A worker from a blob: address gets it. browser.test.js checks this.
-const start = `import(${JSON.stringify(new URL("worker.js", import.meta.url).href)}).catch((e) => postMessage({ broken: e.message }));`;
-const worker = new Worker(URL.createObjectURL(new Blob([start], { type: "text/javascript" })), { type: "module" });
-
-// ask gives the worker something to do.
-const waiting = new Map();
-let last = 0;
-async function ask(job, rest = {}, progress = () => {}) {
-  await ready; // fails if the worker couldn't start
-  const id = ++last;
-  const answer = new Promise((resolve, reject) => waiting.set(id, { resolve, reject, progress }));
-  worker.postMessage({ id, job, ...rest });
-  return answer;
-}
-let notReady;
-function stop() {
-  const error = new Error(t("The check stopped. Load this page again, or try another browser."));
-  notReady(error);
-  for (const { reject } of waiting.values()) reject(error);
-  waiting.clear();
-}
-const ready = new Promise((resolve, reject) => {
-  notReady = reject;
-  worker.addEventListener("message", ({ data: { ready, broken, id, read, result, error } }) => {
-    if (ready) return resolve();
-    if (broken) return stop();
-    const job = waiting.get(id);
-    if (read) return job?.progress(read);
-    waiting.delete(id);
-    if (error) job?.reject(new Error(error));
-    else job?.resolve(result);
-  });
-});
-worker.addEventListener("error", stop);
+const { ready, ask } = startProgram(t("The check stopped. Load this page again, or try another browser."));
 
 // From here on, everything but the question about packages works without internet.
 ask("load").then(() => { if (!running) say.textContent = t("Ready. Your code stays on this device."); }, () => {});

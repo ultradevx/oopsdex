@@ -2,11 +2,12 @@
 import "./wasm_exec.js"; // comes with Go, and adds Go to the page
 import { fileSystem, fromFiles } from "./files.js";
 
-// load gets the program and the handbook. Both functions return the bytes of a file.
-export async function load(getProgram, getData) {
-  const [packed, data] = await Promise.all([getProgram(), getData()]);
-  const { handbook, example } = JSON.parse(new TextDecoder().decode(data));
-  return { program: await WebAssembly.compile(await unpack(packed)), handbook: fromTexts(handbook), example: fromTexts(example) };
+// load gets the program, and the handbook from one or more files. All functions return the bytes of a file.
+export async function load(getProgram, ...getData) {
+  const [packed, ...files] = await Promise.all([getProgram, ...getData].map((get) => get()));
+  const parts = files.map((data) => JSON.parse(new TextDecoder().decode(data)));
+  const handbook = Object.assign({}, ...parts.map((part) => part.handbook));
+  return { program: await WebAssembly.compile(await unpack(packed)), handbook: fromTexts(handbook), example: fromTexts(parts[0].example) };
 }
 
 // Some web servers unpack a .gz file by themselves.
@@ -18,7 +19,7 @@ async function unpack(bytes) {
 
 const fromTexts = (texts) => fromFiles(Object.entries(texts).map(([name, text]) => [name, new Blob([text])]));
 
-// run starts the program with "check" or "ask", and returns its answer.
+// run starts the program with a command like "check", and returns its answer.
 export async function run(command, { program, handbook }, project, opened) {
   const printed = ["", ""];
   const decoders = [new TextDecoder(), new TextDecoder()];

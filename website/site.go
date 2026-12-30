@@ -441,7 +441,7 @@ func (s *site) build() (map[string][]byte, error) {
 			return add(name, template, p)
 		}
 		err = errors.Join(err,
-			translated("index.html", "start.html", page{Title: l.text("Oopsdex: paste your error, get the fix"), Groups: groups(s.Errors), Systems: systems,
+			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: paste your error, get the fix"), Groups: groups(s.Errors), Systems: systems,
 				Description: l.text("Paste an error from your app and see what it means and how to fix it. Free and open source.")}),
 			translated("errors/index.html", "list.html", page{Path: "errors/", Title: l.text("All errors"), Groups: groups(s.Errors), Hint: "module, port",
 				Description: l.text("{1} errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
@@ -486,6 +486,9 @@ func (s *site) build() (map[string][]byte, error) {
 		}
 	}
 	if files["check/data.json"], err = s.checkData(); err != nil {
+		return nil, err
+	}
+	if files["check/cause.json"], err = s.causeData(); err != nil {
 		return nil, err
 	}
 	cards, err := s.shareCards()
@@ -537,7 +540,7 @@ func pageTitle(e entry) string {
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
 	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
-		"check/files.js", "check/data.json", "check/program.wasm.gz", "check/wasm_exec.js"}
+		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {
 		hash.Write(files[name])
