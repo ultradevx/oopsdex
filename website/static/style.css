@@ -338,6 +338,10 @@ main > .people { padding-top: 0; }
 .systems section:last-child { border: 0; padding-bottom: 0; }
 .systems p { margin: 14px 0 0; }
 .systems .button { background: var(--code); color: #fff; min-width: min(100%, 330px); }
+#ai h3 { margin: 34px 0 0; }
+#ai h3 + p { margin-top: 8px; }
+#ai .main { background: #ffcf33; color: #0f1118; min-width: 0; }
+#ai .main:hover { background: #ffdc66; }
 .systems .button:hover { background: #353a49; }
 .systems .second { background: none; color: inherit; box-shadow: inset 0 0 0 2px var(--line); }
 .systems .second:hover { background: var(--code); color: #fff; }

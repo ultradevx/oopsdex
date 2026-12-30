@@ -75,11 +75,15 @@ Don't install it on this repository: here, `failed-tests.yml` explains failed te
 
 ## The online MCP server
 
-The same worker answers AI tools at `/mcp`, in [mcp.js](mcp.js): the Claude app, ChatGPT or
-Cursor add its address as a connector. It has four tools, `explain_error`, `search_handbook`,
-`get_entry` and `check_code`, with the same search as the bot. It only reads the handbook, needs
-no login, saves nothing, and never logs what people send. It can't read files, so a whole
-project needs the program: `oopsdex mcp`.
+The same worker answers AI tools at `/mcp`, in [mcp.js](mcp.js): ChatGPT or Cursor add its
+address as a connector, and the Claude app has it in
+[Claude's directory](https://claude.ai/directory/oopsdex). It has four tools, `explain_error`,
+`search_handbook`, `get_entry` and `check_code`, with the same search as the bot. It only reads
+the handbook, needs no login, saves nothing, and never logs what people send. It can't read
+files, so a whole project needs the program: `oopsdex mcp`.
+
+In Claude's directory, the description of a tool may only be about this tool. `bot.test.js`
+checks that.
 
 ## Work on it
 

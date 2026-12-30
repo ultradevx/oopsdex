@@ -79,8 +79,8 @@
       "Paşê vê di peldanka projeya xwe de bixebitîne:",
     "Paste an error, or choose from the menu.":
       "Çewtiyekê pêve bike, an ji menuyê hilbijêre.",
-    "It also works in your AI tool, like Claude Code, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "Ew di amûra te ya AI de jî dixebite, wek Claude Code, Codex, Cursor an VS Code: <1>bi yek gavê lê zêde bike</1>.",
+    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
+      "Ew di amûra te ya AI de jî dixebite, wek Claude, Codex, Cursor an VS Code: <1>bi yek gavê lê zêde bike</1>.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "Oopsdex di termînalekê de vedibe, bi navê xwe û menuyekê. Çewtiyeke databasê ya Laravelê tê pêvekirin, û Oopsdex sedem û çareseriyê nîşan dide.",
     "Know why a command failed":
@@ -263,22 +263,28 @@
       "Open VSX",
     "Use it in your AI tool":
       "Di amûra xwe ya AI de bi kar bîne",
-    "Claude Code, Codex, Gemini CLI, Cursor, VS Code and Claude Desktop can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "Claude Code, Codex, Gemini CLI, Cursor, VS Code û Claude Desktop dikarin rêberê rasterast bi kar bînin. Dema builda te bi ser nakeve, AI li şûna texmînkirinê li çareseriyeke kontrolkirî digere, û dikare koda te ji bo pirsgirêkên ewlehiyê kontrol bike.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
+      "Claude, ChatGPT, Codex, Gemini CLI, Cursor û VS Code dikarin rêberê rasterast bi kar bînin. Dema builda te bi ser nakeve, AI li şûna texmînkirinê li çareseriyeke kontrolkirî digere, û dikare koda te ji bo pirsgirêkên ewlehiyê kontrol bike.",
+    "In the Claude app":
+      "Di sepana Claude de",
+    "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
+      "Oopsdex di lîsteya connectorên Claude de ye. Carekê girê bide, bêyî ku tu tiştekî saz bikî:",
+    "Connect it in Claude":
+      "Di Claude de girê bide",
+    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "Ew çewtiyan rave dike, di rêberê de digere û perçeya koda ku tu didî wê kontrol dike, lê nikare pelên te bixwîne. Tiştê ku tu dişînî diçe servera me ya li Cloudflare, ku tiştekî tomar nake: li <1>nepenî</1> binêre.",
+    "In Claude Code":
+      "Di Claude Code de",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
       "Oopsdex tenê dixwîne, û tenê pelên projeya te. Ji bo vê înternet ne pêwîst e, ji bilî lêgerîna li pirsgirêkên ewlehiyê yên naskirî di pakêtên te de: wê demê nav û guhertoyên wan ji OSV.dev re dişîne. Pêşî wê saz bike, paşê vê di peldanka projeya xwe de bixebitîne:",
-    "That is for Claude Code. The others are under \"Other AI tools\".":
-      "Ev ji bo Claude Code ye. Yên din di \"Amûrên din ên AI\" de ne.",
     "Other AI tools":
       "Amûrên din ên AI",
     "Online, without installing":
       "Online, bêyî sazkirinê",
-    "Add this address as a connector, for example in the Claude app under Settings → Connectors → Add custom connector, or in ChatGPT:":
-      "Vê navnîşanê wek connector lê zêde bike, wek nimûne di sepana Claude de li Settings → Connectors → Add custom connector, an di ChatGPT de:",
+    "In ChatGPT and other AI tools, add this address as a connector:":
+      "Di ChatGPT û amûrên din ên AI de, vê navnîşanê wek connector lê zêde bike:",
     "In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.":
       "Di Codex de: <code>codex mcp add oopsdex --url</code> û navnîşan. Di Gemini CLI de: <code>gemini mcp add --transport http oopsdex</code> û navnîşan.",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "Ew çewtiyan rave dike, di rêberê de digere û perçeya koda ku tu didî wê kontrol dike, lê nikare pelên te bixwîne. Tiştê ku tu dişînî diçe servera me ya li Cloudflare, ku tiştekî tomar nake: li <1>nepenî</1> binêre.",
     "Codex":
       "Codex",
     "Run this once. Codex then uses Oopsdex in every project:":

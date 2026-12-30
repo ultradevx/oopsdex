@@ -80,8 +80,8 @@
       "ثم شغّل هذا في مجلد مشروعك:",
     "Paste an error, or choose from the menu.":
       "الصق خطأ، أو اختر من القائمة.",
-    "It also works in your AI tool, like Claude Code, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "يعمل أيضًا في أداة الذكاء الاصطناعي التي تستخدمها، مثل Claude Code أو Codex أو Cursor أو VS Code: <1>أضفه في خطوة واحدة</1>.",
+    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
+      "يعمل أيضًا في أداة الذكاء الاصطناعي التي تستخدمها، مثل Claude أو Codex أو Cursor أو VS Code: <1>أضفه في خطوة واحدة</1>.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "يبدأ Oopsdex في الطرفية، مع اسمه وقائمة. يُلصق خطأ قاعدة بيانات من Laravel، فيعرض Oopsdex السبب والحل.",
     "Know why a command failed":
@@ -264,22 +264,28 @@
       "Open VSX",
     "Use it in your AI tool":
       "استخدمه في أداة الذكاء الاصطناعي",
-    "Claude Code, Codex, Gemini CLI, Cursor, VS Code and Claude Desktop can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "تستطيع Claude Code وCodex وGemini CLI وCursor وVS Code وClaude Desktop استخدام الدليل مباشرة. عندما يفشل البناء، يبحث الذكاء الاصطناعي عن حل مُراجَع بدل التخمين، ويمكنه أن يفحص شيفرتك بحثًا عن المشكلات الأمنية.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
+      "تستطيع Claude وChatGPT وCodex وGemini CLI وCursor وVS Code استخدام الدليل مباشرة. عندما يفشل البناء، يبحث الذكاء الاصطناعي عن حل مُراجَع بدل التخمين، ويمكنه أن يفحص شيفرتك بحثًا عن المشكلات الأمنية.",
+    "In the Claude app":
+      "في تطبيق Claude",
+    "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
+      "‏Oopsdex موجود في قائمة موصلات Claude. اربطه مرة واحدة، دون تثبيت أي شيء:",
+    "Connect it in Claude":
+      "اربطه في Claude",
+    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "يشرح الأخطاء، ويبحث في الدليل، ويفحص قطعة الشيفرة التي تعطيه إياها، لكنه لا يستطيع قراءة ملفاتك. ما ترسله يذهب إلى خادمنا على Cloudflare، وهو لا يحفظ شيئًا: انظر <1>الخصوصية</1>.",
+    "In Claude Code":
+      "في Claude Code",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
       "‏Oopsdex يقرأ فقط، ويقرأ ملفات مشروعك فقط. لا يحتاج إلى الإنترنت لهذا، إلا للبحث عن مشكلات أمنية معروفة في حزمك: عندها يرسل أسماءها وإصداراتها إلى OSV.dev. ثبّته أولًا، ثم شغّل هذا في مجلد مشروعك:",
-    "That is for Claude Code. The others are under \"Other AI tools\".":
-      "هذا خاص بـ Claude Code. الأدوات الأخرى تحت \"أدوات ذكاء اصطناعي أخرى\".",
     "Other AI tools":
       "أدوات ذكاء اصطناعي أخرى",
     "Online, without installing":
       "عبر الإنترنت، بدون تثبيت",
-    "Add this address as a connector, for example in the Claude app under Settings → Connectors → Add custom connector, or in ChatGPT:":
-      "أضف هذا العنوان كموصل، مثلًا في تطبيق Claude تحت Settings ← Connectors ← Add custom connector، أو في ChatGPT:",
+    "In ChatGPT and other AI tools, add this address as a connector:":
+      "في ChatGPT وأدوات الذكاء الاصطناعي الأخرى، أضف هذا العنوان كموصل:",
     "In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.":
       "في Codex: <code>codex mcp add oopsdex --url</code> ثم العنوان. في Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> ثم العنوان.",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "يشرح الأخطاء، ويبحث في الدليل، ويفحص قطعة الشيفرة التي تعطيه إياها، لكنه لا يستطيع قراءة ملفاتك. ما ترسله يذهب إلى خادمنا على Cloudflare، وهو لا يحفظ شيئًا: انظر <1>الخصوصية</1>.",
     "Codex":
       "Codex",
     "Run this once. Codex then uses Oopsdex in every project:":

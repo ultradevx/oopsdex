@@ -20,13 +20,14 @@ outside addresses that it talks to.
 - **Private:** it runs on your computer, also without internet. Your code and logs stay there.
 - **Always the same answer,** also in your CI and inside your AI tool.
 
-Three ways to start:
+Four ways to start:
 
 - **[Paste your error](https://oopsdex.ultradevx.dev/)** or **[check your project](https://oopsdex.ultradevx.dev/check/)** on the website, without installing anything. Your code stays on your device.
 - **[Get it for VS Code](https://marketplace.visualstudio.com/items?itemName=ultradevx.oopsdex)**: it underlines possible security problems while you work.
+- **[Connect it in Claude](https://claude.ai/directory/oopsdex)**: ask about an error in the Claude app, without installing anything.
 - **[Install it](#install)** for your terminal.
 
-> 🚧 **Oopsdex is young, and your help matters.** It knows about 300 errors and has more than 80
+> 🚧 **Oopsdex is young, and your help matters.** It knows more than 370 errors and has more than 90
 > security checks, and a lot is still missing.
 > **[Pick a task](https://oopsdex.ultradevx.dev/contribute/)**: many are one small text file, and good
 > for a first pull request. Questions are welcome on [Discord](https://discord.gg/KgAMnmDbje).
@@ -194,15 +195,24 @@ offline and without the program, can't read your pages, and sends nothing anywhe
 
 ## In your AI tools (MCP)
 
-With Oopsdex, AI tools like Claude Code, Cursor, Codex and Gemini CLI look up a reviewed fix
-instead of guessing. For example, in Claude Code:
+With Oopsdex, your AI tool looks up a reviewed fix instead of guessing, and checks code for
+possible security problems.
 
-```sh
-claude mcp add oopsdex -- oopsdex mcp
-```
+| AI tool | How to add it |
+| --- | --- |
+| Claude app | [Connect it in Claude's directory](https://claude.ai/directory/oopsdex), without installing anything |
+| Claude Code | `claude mcp add oopsdex -- oopsdex mcp` |
+| Codex | `codex mcp add oopsdex -- oopsdex mcp` |
+| Gemini CLI | `gemini mcp add oopsdex oopsdex mcp` |
+| ChatGPT | Add `https://oopsdex-mcp.ultradevx.dev/mcp` as a connector |
+| Cursor, VS Code, Claude Desktop | [Add a few lines, or open one file](docs/ai-tools.md) |
 
-<a id="skills-for-claude-code"></a>**[Add it to your AI tool](docs/ai-tools.md)**, also online
-without installing anything. There are [eight skills for Claude Code](docs/ai-tools.md#skills-for-claude-code) too.
+The commands use the program on your computer, so [install it](#install) first. It can check your
+whole project. In the Claude app and ChatGPT, Oopsdex runs online: it only sees what the AI tool
+sends to it, and saves nothing.
+
+<a id="skills-for-claude-code"></a>**[All AI tools, step by step](docs/ai-tools.md)**. There are
+also [eight skills for Claude Code](docs/ai-tools.md#skills-for-claude-code).
 
 [![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
 

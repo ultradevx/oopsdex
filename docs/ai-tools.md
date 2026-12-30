@@ -4,6 +4,9 @@
 
 ## In your AI tools (MCP)
 
+**In the Claude app**, connect Oopsdex from [Claude's directory](https://claude.ai/directory/oopsdex),
+without installing anything. ChatGPT can use [the online version](#online-without-installing) too.
+
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
 looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them six tools:
@@ -74,8 +77,10 @@ the browser before you install it:
 
 [![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
 
-**Online, without installing:** add this address as a connector, for example in the Claude app
-under Settings → Connectors → Add custom connector, or in ChatGPT:
+### Online, without installing
+
+In the Claude app, open [Oopsdex in Claude's directory](https://claude.ai/directory/oopsdex) and
+connect it. In ChatGPT and other AI tools, add this address as a connector:
 
 ```
 https://oopsdex-mcp.ultradevx.dev/mcp
