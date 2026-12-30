@@ -37,6 +37,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/texts/` | Looks for many texts in a line at once, so that a log is read fast |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
@@ -89,6 +90,7 @@ scripts/post → discord → news, handbook
 website/browser → check, packages, project, handbook
 
 project → logs
+handbook → texts
 ```
 
 ## Rules
@@ -129,6 +131,29 @@ that share a memory or a table. It doesn't check the types of values before it r
 with wrong types can't leave the sandbox, it only calculates nonsense.
 
 `check` calls a plugin once for each file, with its text in UTF-8. The results aren't in the cache.
+
+## How `oopsdex explain` reads a big log
+
+A log can have some gigabytes, and most lines have no error at all. So the time goes into finding
+that out:
+
+- **One look for all errors.** Each pattern in the handbook has a plain text that must be in the
+  line. `internal/texts` looks for all of these texts in one pass, so more errors in the handbook
+  don't make it slower. Only for the few errors whose text is there, the regular expression runs.
+- **Several cores.** `scan.go` in `internal/explain` cuts the log into blocks of whole lines. Up to
+  four goroutines look at the blocks at the same time, each line alone. Then one goes through the
+  results in the order of the log, and does what depends on earlier lines: counting, hiding a
+  password that an earlier line had, and deciding which lines belong to a known error.
+- **The same memory for every size.** There is a fixed number of blocks, which are used again and
+  again. A log that fits into one block needs no other goroutine.
+
+`explain --follow` and `run --log` get only a few lines at a time, and read them one after the other
+with the same code. The tests compare all of this with the simple way, where every line is compared
+with every error. After a change, this shows how many MB are read per second:
+
+```sh
+go test ./internal/explain -run '^$' -bench Log
+```
 
 ## How `oopsdex explain --follow` works
 
