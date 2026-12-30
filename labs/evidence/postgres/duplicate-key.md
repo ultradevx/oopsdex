@@ -1,6 +1,6 @@
 # This value is already in the PostgreSQL table
 
-Tested on 2026-12-25 with PostgreSQL 19.0.
+Tested on 2026-12-30 with PostgreSQL 19.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -29,12 +29,19 @@ DETAIL:  Key (id)=(1) already exists.
    duplicate key value violates unique constraint "orders_pkey"
 ````
 
-## 4. Apply the fix
+## 4. Step 3 of the fix
+
+> 3. If the name ends with `_pkey` after an import, the counter for new IDs is behind.
+>    Set it to the highest ID (here for the table `orders`):
+>    ```sql
+>    SELECT setval(pg_get_serial_sequence('orders', 'id'), (SELECT max(id) FROM orders));
+>    ```
+
 ````sh
 psql -c "SELECT setval(pg_get_serial_sequence('orders', 'id'), (SELECT max(id) FROM orders))"
 ````
 
-## 5. Run it again
+Ran with PostgreSQL 19.0.
 The error is gone:
 ````text
  id 

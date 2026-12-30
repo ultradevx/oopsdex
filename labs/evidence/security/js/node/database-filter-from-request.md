@@ -1,6 +1,6 @@
 # A visitor may be able to change a MongoDB filter (NoSQL injection)
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2, bcrypt 6.0.0, mingo 7.2.8.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, express 5.3.0, bcrypt 6.0.0, mingo 7.2.8.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -62,7 +62,7 @@ sed -i 's/const user = .*/const user = await User.findOne({ email: String(req.bo
 sed -i 's/res.send(user ?/res.send(right ?/' server.js
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, bcrypt 6.0.0, mingo 7.2.8.
+Ran with Node.js 26.15.0, npm 11.21.3, express 5.3.0, bcrypt 6.0.0, mingo 7.2.8.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 Wrong password
@@ -76,7 +76,7 @@ Wrong password
 sed -i 's/email: req.body.email, password: req.body.password/email: String(req.body.email), password: String(req.body.password)/' server.js
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0, mingo 7.2.8.
+Ran with Node.js 26.15.0, npm 11.21.3, express 5.3.0, mingo 7.2.8.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 Wrong password

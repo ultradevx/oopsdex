@@ -1,6 +1,6 @@
 # PHP is missing the database extension
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -43,10 +43,9 @@ Stack trace:
 echo 'apt-get update; apt-get install -y php-sqlite3' >> server.sh
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
-Processing triggers for man-db (2.12.0-4build2) ...
-Processing triggers for php8.3-cli (8.3.6-0ubuntu0.24.04.15) ...
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
 Connected
 ````

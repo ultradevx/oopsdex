@@ -1,6 +1,6 @@
 # Laravel isn't allowed to write its log file
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -17,7 +17,7 @@ as_normal_user php artisan tinker --execute='Log::info("Order 1 was paid"); echo
 
 It fails with the real error:
 ````text
- UnexpectedValueException The stream or file "storage/logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+   UnexpectedValueException  The stream or file "storage/logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
 The exception occurred while attempting to log: Order 1 was paid.
 ````
 
@@ -36,7 +36,7 @@ The exception occurred while attempting to log: Order 1 was paid.
 as_admin chown -R "$(id -un):$(id -gn)" storage bootstrap/cache
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
 The log works

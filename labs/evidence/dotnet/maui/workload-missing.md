@@ -1,6 +1,6 @@
 # .NET needs an extra part to build this app
 
-Tested on 2026-12-29 with .NET SDK 11.0.101.
+Tested on 2026-12-30 with .NET SDK 11.0.101.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -35,7 +35,7 @@ Build FAILED.
 /usr/share/dotnet/sdk/11.0.101/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.ImportWorkloads.targets(38,5): error NETSDK1147: To install these workloads, run the following command: dotnet workload restore [/app/shop.c
     0 Warning(s)
     1 Error(s)
-Time Elapsed 00:00:00.61
+Time Elapsed 00:00:00.47
 ````
 
 ## 3. What Oopsdex says
@@ -44,16 +44,20 @@ Time Elapsed 00:00:00.61
    NETSDK1147: To build this project, the following workloads must be installed: android [/app/shop.csproj]
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Go to the folder of the project. This installs everything that it needs:
+>    `dotnet workload restore`
+
 ````sh
 dotnet workload restore
 ````
 
-## 5. Run it again
+Ran with .NET SDK 11.0.101.
 The error is gone:
 ````text
   Determining projects to restore...
-  Restored /app/shop.csproj (in 69 ms).
+  Restored /app/shop.csproj (in 80 ms).
   shop -> /app/bin/Debug/net11.0-android/shop.dll
 Build succeeded.
     0 Warning(s)

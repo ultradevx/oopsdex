@@ -1,6 +1,6 @@
 # SQLite may not write to the database file
 
-Tested on 2026-12-30 with Node.js 26.15.1, SQLite 3.54.1.
+Tested on 2026-12-30 with Node.js 26.15.0, SQLite 3.54.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -38,7 +38,7 @@ Error: attempt to write a readonly database
   errcode: 8,
   errstr: 'attempt to write a readonly database'
 }
-Node.js v26.15.1
+Node.js v26.15.0
 ````
 
 ## 3. What Oopsdex says
@@ -61,7 +61,7 @@ chmod u+w shop/shop.db
 chmod u+w shop
 ````
 
-Ran with Node.js 26.15.1, SQLite 3.54.1.
+Ran with Node.js 26.15.0, SQLite 3.54.1.
 The error is gone:
 ````text
 [ 'Shoes', 'Hat' ]

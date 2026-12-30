@@ -1,6 +1,6 @@
 # The server in front waited too long for your app (504)
 
-Tested on 2026-12-30 with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6, nginx 1.24.0.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0, nginx 1.28.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -31,7 +31,7 @@ ask_through_nginx
 It fails with the real error:
 ````text
 AxiosError: Request failed with status code 504
-2026/12/30 18:41:57 [error] 7776#7776: *1 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: , request: "GET /api/weather HTTP/1.1", upstream: "http://1
+2026/12/30 22:22:38 [error] 6047#6047: *1 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: , request: "GET /api/weather HTTP/1.1", upstream: "http://1
 ````
 
 ## 3. What Oopsdex says
@@ -54,7 +54,7 @@ sed -i "s/const answer = .*/let answer;\n\
   }/" app.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, nginx 1.24.0.
+Ran with Node.js 26.15.0, express 5.3.0, nginx 1.28.3.
 The error is gone:
 ````text
 200 We cannot show the weather right now
@@ -71,7 +71,7 @@ nginx -s reload
 sleep 1
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, nginx 1.24.0.
+Ran with Node.js 26.15.0, express 5.3.0, nginx 1.28.3.
 The error is gone:
 ````text
 200 The weather is sunny

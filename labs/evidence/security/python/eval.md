@@ -1,6 +1,6 @@
 # Text is run as Python code
 
-Tested on 2026-12-30 with Flask 3.1.3, PyYAML 6.0.5, Python 3.14.6, simpleeval 1.0.8.
+Tested on 2026-12-30 with Flask 3.1.3, Python 3.14.4, simpleeval 1.0.8.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -46,7 +46,7 @@ sed -i "1i from simpleeval import simple_eval" app.py
 sed -i 's/ eval(/ simple_eval(/' app.py
 ````
 
-Ran with Flask 3.1.3, Python 3.14.6, simpleeval 1.0.8.
+Ran with Flask 3.1.3, Python 3.14.4, simpleeval 1.0.8.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>

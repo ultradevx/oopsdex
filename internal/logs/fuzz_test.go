@@ -19,7 +19,7 @@ func read(r io.Reader) (lines [][]byte, numbers []int, err error) {
 
 // Whatever a file contains: line numbers only go up one at a time, no character that
 // controls a terminal gets through, and the result doesn't depend on how the file
-// arrives, in one piece or byte by byte.
+// arrives, in one piece or byte by byte. Blocks has the same lines.
 func FuzzEachLine(f *testing.F) {
 	f.Add([]byte("Error: one\r\nsecond\x1b[31m red\x1b[0m\n"))
 	f.Add([]byte("\xff\xfeE\x00r\x00\n\x00\x3d\xd8"))
@@ -50,6 +50,9 @@ func FuzzEachLine(f *testing.F) {
 			if !bytes.Equal(lines[i], again[i]) || numbers[i] != againNumbers[i] {
 				t.Fatalf("byte by byte, line %d is %q instead of %q", i, again[i], lines[i])
 			}
+		}
+		if err == nil {
+			sameInBlocks(t, data, MaxPiece)
 		}
 	})
 }

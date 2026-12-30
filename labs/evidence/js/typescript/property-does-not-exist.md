@@ -1,6 +1,6 @@
 # TypeScript doesn't know this field on the type
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, typescript 7.1.2.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -43,7 +43,7 @@ shop/app.ts(4,35): error TS2339: Property 'age' does not exist on type 'User'.
 sed -i 's/{ name: string }/{ name: string; age?: number }/' shop/app.ts
 ````
 
-Ran with Node.js 26.15.1, typescript 7.1.2.
+Ran with Node.js 26.15.0, typescript 7.1.2.
 The error is gone:
 ````text
 Ana is 30

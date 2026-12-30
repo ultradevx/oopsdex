@@ -1,6 +1,6 @@
 # A PHP variable is put into a system command
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -43,7 +43,7 @@ routes/web.php:6
 sed -i 's/return shell_exec(.*/return filesize($file)." $file";/' routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 ````
@@ -57,7 +57,7 @@ The attack fails, the app still works, and Oopsdex no longer reports the code:
 sed -i "s/shell_exec(.*/Process::run(['wc', '-c', \$file])->output();/" routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 ````
@@ -70,7 +70,7 @@ The attack fails, the app still works, and Oopsdex no longer reports the code:
 sed -i 's/shell_exec(.*/shell_exec("wc -c ".escapeshellarg($file));/' routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 ````

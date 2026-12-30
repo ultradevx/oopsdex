@@ -105,19 +105,3 @@ func TestJSONHidesSecrets(t *testing.T) {
 		}
 	}
 }
-
-// BenchmarkJSONLog shows how many MB of an ordinary JSON log are read per second.
-func BenchmarkJSONLog(b *testing.B) {
-	entries, err := handbook.LoadErrors(os.DirFS("../.."))
-	if err != nil {
-		b.Fatal(err)
-	}
-	line := inJSON(b, "level", "info", "time", "2026-12-23T11:54:41Z", "msg", "Request handled in 37 ms", "path", "/orders/42", "user", 1289) + "\n"
-	log := strings.Repeat(line, 20_000)
-	b.SetBytes(int64(len(log)))
-	for b.Loop() {
-		if _, err := Log(strings.NewReader(log), entries); err != nil {
-			b.Fatal(err)
-		}
-	}
-}

@@ -1,6 +1,6 @@
 # Visitors may be able to set every field of a model
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -30,7 +30,7 @@ page '/join?name=Eve&is_admin=1' | shows '"is_admin":"1"'
 
 The attack works:
 ````text
-{"name":"Eve","is_admin":"1","updated_at":"2026-12-30T18:35:48.000000Z","created_at":"2026-12-30T18:35:48.000000Z","id":2}
+{"name":"Eve","is_admin":"1","updated_at":"2026-12-30T22:23:41.000000Z","created_at":"2026-12-30T22:23:41.000000Z","id":2}
 ````
 
 ## 3. What Oopsdex finds
@@ -54,10 +54,10 @@ sed -i 's/Illuminate\\Http\\Request;/App\\Http\\Requests\\JoinRequest;/; s/(Requ
 sed -i "s/\$guarded = \[\]/\$fillable = ['name']/" app/Models/Member.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-{"name":"Eve","updated_at":"2026-12-30T18:35:45.000000Z","created_at":"2026-12-30T18:35:45.000000Z","id":4}
+{"name":"Eve","updated_at":"2026-12-30T22:23:40.000000Z","created_at":"2026-12-30T22:23:40.000000Z","id":4}
 ````
 
 ## 5. Step 2 of the fix
@@ -69,8 +69,8 @@ The attack fails, the app still works, and Oopsdex no longer reports the code:
 sed -i "s/\$guarded = \[\]/\$fillable = ['name']/" app/Models/Member.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-{"name":"Eve","updated_at":"2026-12-30T18:35:50.000000Z","created_at":"2026-12-30T18:35:50.000000Z","id":4}
+{"name":"Eve","updated_at":"2026-12-30T22:23:42.000000Z","created_at":"2026-12-30T22:23:42.000000Z","id":4}
 ````

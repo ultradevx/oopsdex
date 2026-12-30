@@ -29,6 +29,7 @@ type others struct {
 
 type other struct {
 	text []byte
+	same []byte // the text without its numbers. A line that repeats has another time or number
 	line int
 	time string
 	ago  int // lines
@@ -45,22 +46,39 @@ var (
 	belongs = regexp.MustCompile(`^(?:\[previous exception\]|Caused by|During handling of|The above exception)`)
 )
 
-func (o *others) line(number int, line []byte, known bool) {
-	wrong := !known && looksLikeError(line)
-	if !known && !wrong && o.since >= near && len(o.waiting) == 0 {
+// shape says where a line is in its message. Finding that out takes longer than anything else
+// here, so the scanner does it for the lines that look like errors.
+type shape struct {
+	empty, first, trace, belongs bool
+	time                         string
+}
+
+func shapeOf(line []byte) *shape {
+	if len(bytes.TrimSpace(line)) == 0 {
+		return &shape{empty: true}
+	}
+	return &shape{first: newMessage.Match(line), trace: traceLine.Match(line), belongs: belongs.Match(line), time: string(timeOf.Find(line))}
+}
+
+func (o *others) line(number int, s seen, known bool) {
+	wrong := !known && s.wrong
+	if !known && !wrong && o.idle() {
 		return // most lines of a log
 	}
-	empty, trace := len(bytes.TrimSpace(line)) == 0, traceLine.Match(line)
+	at := s.shape
+	if at == nil {
+		at = shapeOf(s.line)
+	}
 	switch {
-	case empty || newMessage.Match(line):
+	case at.empty || at.first:
 		o.pass(near)
-	case !trace:
+	case !at.trace:
 		o.pass(1)
 	}
-	if empty {
+	if at.empty {
 		return
 	}
-	time := string(timeOf.Find(line))
+	time := at.time
 	if known {
 		o.waiting = slices.DeleteFunc(o.waiting, func(w other) bool { return w.ago < near || time != "" && w.time == time })
 		o.since, o.time = 0, time
@@ -70,10 +88,13 @@ func (o *others) line(number int, line []byte, known bool) {
 		o.add(o.waiting[0])
 		o.waiting = o.waiting[1:]
 	}
-	if wrong && !trace && !belongs.Match(line) && o.since >= near && (time == "" || time != o.time) {
-		o.waiting = append(o.waiting, other{text: bytes.Clone(line), line: number, time: time})
+	if wrong && !at.trace && !at.belongs && o.since >= near && (time == "" || time != o.time) {
+		o.waiting = append(o.waiting, other{text: bytes.Clone(s.line), line: number, time: time})
 	}
 }
+
+// idle reports whether a line without an error changes nothing now.
+func (o *others) idle() bool { return o.since >= near && len(o.waiting) == 0 }
 
 // pass moves everything that was read so far some lines away.
 func (o *others) pass(lines int) {
@@ -83,15 +104,11 @@ func (o *others) pass(lines int) {
 	}
 }
 
-var digits = regexp.MustCompile(`\d+`)
-
 // add shows a line that repeats only once, also if its time is another one.
 func (o *others) add(line other) {
 	o.count++
-	same := digits.ReplaceAll(bytes.TrimSpace(line.text), nil)
-	o.newest = slices.DeleteFunc(o.newest, func(old other) bool {
-		return bytes.Equal(digits.ReplaceAll(bytes.TrimSpace(old.text), nil), same)
-	})
+	line.same = slices.DeleteFunc(bytes.Clone(bytes.TrimSpace(line.text)), func(c byte) bool { return c >= '0' && c <= '9' })
+	o.newest = slices.DeleteFunc(o.newest, func(old other) bool { return bytes.Equal(old.same, line.same) })
 	o.newest = append(o.newest, line)
 	if len(o.newest) > maxUnknown {
 		o.newest = o.newest[1:]

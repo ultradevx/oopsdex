@@ -1,6 +1,6 @@
 # A JavaScript variable is put directly into an SQL query
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0, @electric-sql/pglite 0.6.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -53,7 +53,7 @@ server.js:13
 sed -i "s/db.query(.*/db.query('SELECT * FROM users WHERE name = \$1', [name]);/" server.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, @electric-sql/pglite 0.6.4.
+Ran with Node.js 26.15.0, express 5.3.0, @electric-sql/pglite 0.6.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 []

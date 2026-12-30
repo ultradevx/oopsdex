@@ -1,6 +1,6 @@
 # MySQL could not read your SQL (1064)
 
-Tested on 2026-12-30 with MySQL 8.0.46.
+Tested on 2026-12-30 with MySQL 26.10.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -38,7 +38,7 @@ ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the ma
 sed -i 's/SELECT order /SELECT `order` /' query.sql
 ````
 
-Ran with MySQL 8.0.46.
+Ran with MySQL 26.10.0.
 The error is gone:
 ````text
 order

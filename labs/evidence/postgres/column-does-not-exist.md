@@ -1,6 +1,6 @@
 # PostgreSQL can't find a column
 
-Tested on 2026-12-25 with PostgreSQL 19.0.
+Tested on 2026-12-30 with PostgreSQL 19.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -29,13 +29,17 @@ HINT:  Perhaps you meant to reference the column "users.userId".
    column "userid" does not exist
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If the column has a capital letter, write it in double quotes:
+>    `SELECT "userId" FROM users;`
+>    Without them, PostgreSQL reads `userId` as `userid`.
+
 ````sh
-psql -c '\d users'
 sed -i 's/userId/"userId"/' page.sql
 ````
 
-## 5. Run it again
+Ran with PostgreSQL 19.0.
 The error is gone:
 ````text
  userId | name 

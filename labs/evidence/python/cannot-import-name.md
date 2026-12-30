@@ -1,6 +1,6 @@
 # This Python module doesn't have the name that you import
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -31,13 +31,20 @@ ImportError: cannot import name 'Mapping' from 'collections' (/opt/hostedtoolcac
    ImportError: cannot import name 'Mapping' from 'collections' (/opt/hostedtoolcache/Python/3.15.3/x64/lib/python3.15/collections/__init__.py)
 ````
 
-## 4. Apply the fix
+## 4. Step 3 of the fix
+
+> 3. The name may be in another place now. Two common ones:
+>    ```python
+>    from collections.abc import Mapping  # not from collections, since Python 3.10
+>    from markupsafe import Markup        # not from flask, since Flask 3
+>    ```
+
 ````sh
 # Since Python 3.10, Mapping is only in collections.abc.
 sed -i 's/^from collections import/from collections.abc import/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 True

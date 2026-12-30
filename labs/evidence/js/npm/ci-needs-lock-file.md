@@ -1,6 +1,6 @@
 # npm ci needs a package-lock.json
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.5, z3-solver 5.5.0, typescript 7.1.2.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -48,7 +48,7 @@ npm error
 npm error aliases: clean-install, ic, install-clean, isntall-clean
 npm error
 npm error Run "npm help ci" for more info
-npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-30T18_39_43_831Z-debug-0.log
+npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-30T22_22_09_506Z-debug-0.log
 ````
 
 ## 3. What Oopsdex says
@@ -67,7 +67,7 @@ git add package-lock.json
 git commit -m 'Add the lock file'
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
 added 152 packages, and audited 153 packages in 2s

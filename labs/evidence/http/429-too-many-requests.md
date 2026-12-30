@@ -1,6 +1,6 @@
 # The server got too many requests in a short time (429)
 
-Tested on 2026-12-30 with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -71,7 +71,7 @@ AxiosError: Request failed with status code 429
 sed -i 's/^  search(text);/  clearTimeout(t); t = setTimeout(() => search(text), 300);/' search.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
+Ran with Node.js 26.15.0, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
 The error is gone:
 ````text
 shoes: Results
@@ -91,7 +91,7 @@ sed -i "s/} catch (error) {/&\n\
     }/" search.js
 ````
 
-Ran with Node.js 26.15.1, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
+Ran with Node.js 26.15.0, express 5.3.0, axios 1.23.0, express-rate-limit 8.7.6.
 The error is gone:
 ````text
 s: Results

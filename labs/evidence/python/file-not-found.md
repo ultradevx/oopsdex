@@ -1,6 +1,6 @@
 # Python can't find a file or folder
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -41,7 +41,16 @@ FileNotFoundError: [Errno 2] No such file or directory: 'data.csv'
    FileNotFoundError: [Errno 2] No such file or directory: 'data.csv'
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Start the path at the folder of your script. Then it works from everywhere:
+>    ```python
+>    from pathlib import Path
+>
+>    file = Path(__file__).parent / "data.csv"
+>    text = file.read_text(encoding="utf-8")
+>    ```
+
 ````sh
 write shop/app.py <<'E'
 from pathlib import Path
@@ -51,7 +60,7 @@ print(file.read_text(encoding="utf-8"))
 E
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 name,price
