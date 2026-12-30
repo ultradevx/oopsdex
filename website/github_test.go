@@ -157,6 +157,9 @@ func TestTasks(t *testing.T) {
 			t.Errorf("the page has no %q", want)
 		}
 	}
+	if strings.Index(page, "1 more task is taken") > strings.Index(page, `<ul class="board-list"`) {
+		t.Error("the number of taken tasks is below the list, where nobody sees it")
+	}
 	if strings.Contains(page, "Taken &lt;b&gt;") || strings.Contains(page, "Add a feature") {
 		t.Error("a taken task or a pull request is on the page")
 	}

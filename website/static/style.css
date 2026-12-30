@@ -186,7 +186,8 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .steps li { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; counter-increment: step; font-size: 15.5px; line-height: 1.45; }
 .steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #ffcf33; color: #0f1118; font-weight: 700; }
 .steps strong { font-size: 17px; }
-#shown { margin: 0 0 6px; color: var(--quiet); font-size: 15.5px; }
+#shown, #taken { margin: 0 0 6px; color: var(--quiet); font-size: 15.5px; }
+#shown { color: inherit; font-weight: 600; }
 .board-list { margin: 0; padding: 0; list-style: none; }
 .board-list li[hidden] { display: none; }
 .board-list a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; padding: 18px 12px; margin: 0 -12px; border-bottom: 1px solid var(--line); border-radius: 0; text-decoration: none; }

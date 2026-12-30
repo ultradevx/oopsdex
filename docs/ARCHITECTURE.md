@@ -354,11 +354,11 @@ the message and of its pull requests.
 Our server only sends a notification if somebody is mentioned. So the news about versions mention
 the role in the variable `DISCORD_NEWS`, once for each run. Without it, they mention nobody.
 
-The job `post` in `website.yml` runs `scripts/post` after each merge and every hour. GitHub keeps
-its notes in a cache (`discord.json`): which messages to change, and what it already told. If the
-notes are lost, it posts a new list, and somebody has to pin it. An alert waits until no new
-problem of that product came for 45 minutes, there is one a day for each product, and never the
-same twice. Releases and new tasks come from `scripts/discord.sh`.
+The job `post` in `website.yml` runs `scripts/post` after each merge, when a task changes, and every
+hour. GitHub keeps its notes in a cache (`discord.json`): which messages to change, and what it
+already told. If the notes are lost, it posts a new list, and somebody has to pin it. An alert waits
+until no new problem of that product came for 45 minutes, there is one a day for each product, and
+never the same twice. Releases and new tasks come from `scripts/discord.sh`.
 
 ## How the check on the website works
 

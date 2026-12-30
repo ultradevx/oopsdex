@@ -442,6 +442,7 @@ if (board) {
   const shown = document.getElementById("shown");
   const pages = document.querySelector(".board .pages");
   const empty = document.querySelector(".board .empty");
+  const taken = document.getElementById("taken");
   let chosen, page;
 
   // The address has the filters and the page, so links and the back button work.
@@ -506,6 +507,7 @@ if (board) {
     const number = matching.length === 1 ? board.dataset.one : board.dataset.many.replace("{1}", matching.length);
     const fit = matching.length === 1 ? t("{1} fits these filters", number) : t("{1} fit these filters", number);
     shown.textContent = (filtered ? fit : number) + (last > 1 ? t(", {1} to {2} here", from + 1, from + now.size) : "");
+    if (taken) taken.hidden = filtered; // it counts all of them, not only the ones that fit
     empty.hidden = matching.length > 0;
     pages.hidden = last === 1;
     pages.replaceChildren(...pageLinks(last));

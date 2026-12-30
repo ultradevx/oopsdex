@@ -1,10 +1,11 @@
 name: Website
 
 # Publishes the website on GitHub Pages after every merge, because it shows the handbook
-# and everybody who helped, and after a release, because it shows the newest version. Every
-# hour, it looks for new versions and security problems for the page news/, and
-# updates our Discord server. Our bot starts that (bot/website.js), because GitHub's own timer
-# often comes late or not at all. It needs one setting: Settings > Pages > Source: GitHub Actions.
+# and everybody who helped, after a release, because it shows the newest version, and when a
+# task is new, taken or done, because it lists the open tasks. Every hour, it looks for new
+# versions and security problems for the page news/, and updates our Discord server. Our bot
+# starts that (bot/website.js), because GitHub's own timer often comes late or not at all.
+# It needs one setting: Settings > Pages > Source: GitHub Actions.
 # See website/README.md.
 on:
   push:
@@ -12,6 +13,8 @@ on:
   workflow_run:
     workflows: [Release]
     types: [completed]
+  issues:
+    types: [opened, closed, reopened, assigned, unassigned]
   schedule:
     - cron: "17 * * * *" # only a backup for the bot
   workflow_dispatch:
@@ -19,11 +22,15 @@ on:
 permissions:
   contents: read
 
-concurrency: website
+# One after the other. If more than one waits, only the newest runs. An issue that isn't a task
+# gets its own name, because it would push out an update that waits, and then do nothing.
+concurrency: website${{ github.event_name == 'issues' && !contains(github.event.issue.labels.*.name, 'help wanted') && '-not-a-task' || '' }}
 
 jobs:
   build:
-    if: github.repository == 'ultradevx/oopsdex' # not in forks
+    if: >- # not in forks, and not for an issue that isn't a task
+      github.repository == 'ultradevx/oopsdex'
+      && (github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'help wanted'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
