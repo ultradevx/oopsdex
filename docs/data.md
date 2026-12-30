@@ -170,9 +170,9 @@ gone. For a security check, we attack the app before and after. **It is no promi
 It says that the step worked on that day, on that system and with these versions. Yours can differ, and
 your problem can have another cause. [labs/README.md](../labs/README.md) explains how we test.
 
-Today, every `result` is `works`, because the tests only save a fix that worked. Later there can also be
-`fails`, for a version with which a step doesn't work. So look at `result`, and don't only count
-the tests.
+**Look at `result`, and don't only count the tests.** Most are `works`. A step that names a version also
+ran with other versions, and `fails` says that it doesn't work with this one. For example,
+`import.meta.dirname` works with Node.js 20.11.0 and fails with 20.10.0.
 
 If somebody changes the command or the version in a step, its old tests go away, until it was tested again.
 

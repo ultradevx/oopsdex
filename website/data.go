@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -152,7 +153,7 @@ func dataTests(tests []handbook.Test, number int) []dataTest {
 		if !mine {
 			continue
 		}
-		// The labs only run on Linux, and only save a fix that worked.
+		// The labs only run on Linux, and only save a fix that worked with the versions here.
 		test := dataTest{Date: t.Date, Result: "works", System: "Linux", Versions: []dataVersion{}, Together: others}
 		for _, with := range t.With {
 			// Like "Node.js 22.24.0", or "Python 3.15.3 with SQLite 3.53.1".
@@ -162,6 +163,21 @@ func dataTests(tests []handbook.Test, number int) []dataTest {
 			}
 		}
 		out = append(out, test)
+		if t.Row == nil {
+			continue
+		}
+		// The same steps with other versions of one program. The first one is in the test above already.
+		for _, r := range []struct {
+			result   string
+			versions []string
+		}{{"works", t.Row.Works}, {"fails", t.Row.Fails}} {
+			for _, version := range r.versions {
+				with := dataVersion{t.Row.Program, version}
+				if !slices.Contains(test.Versions, with) {
+					out = append(out, dataTest{t.Date, r.result, test.System, []dataVersion{with}, others})
+				}
+			}
+		}
 	}
 	return out
 }

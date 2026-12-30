@@ -55,13 +55,17 @@ func TestOpenData(t *testing.T) {
 		if want := testURL + e.ID + "/"; e.Link != want {
 			t.Errorf("%s links to %s, but its page is %s", e.ID, e.Link, want)
 		}
-		// Each test of the handbook must arrive once for each of its steps.
+		// Each test of the handbook must arrive once for each of its steps and versions.
 		got, want := len(e.TestsWithoutStep), 0
 		for _, step := range e.Steps {
 			got += len(step.Tests)
 		}
 		for _, test := range slices.Concat(s.Errors, s.Checks)[i].Tests {
-			want += max(1, len(test.Steps))
+			runs := 1
+			if test.Row != nil { // one of these versions is the one of the test itself
+				runs = len(test.Row.Works) + len(test.Row.Fails)
+			}
+			want += max(1, len(test.Steps)) * runs
 			if data.Date < test.Date {
 				t.Errorf("%s has a test from %s, but the file is from %s", e.ID, test.Date, data.Date)
 			}
@@ -105,6 +109,18 @@ func TestDataTests(t *testing.T) {
 	want = []dataTest{{"2026-12-29", "works", "Linux", []dataVersion{{".NET SDK", "11.0.101"}}, []int{}}}
 	if got := dataTests(tests, 0); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("without a step: got %v, want %v", got, want)
+	}
+
+	// A version with which the step doesn't work must never look like one that works.
+	tests = []handbook.Test{{Steps: []int{2}, Date: "2026-12-30", With: []string{"Node.js 22.24.0"},
+		Row: &handbook.Row{Program: "Node.js", Works: []string{"20.11.0", "22.24.0"}, Fails: []string{"20.10.0"}}}}
+	want = []dataTest{
+		{"2026-12-30", "works", "Linux", []dataVersion{{"Node.js", "22.24.0"}}, []int{}},
+		{"2026-12-30", "works", "Linux", []dataVersion{{"Node.js", "20.11.0"}}, []int{}},
+		{"2026-12-30", "fails", "Linux", []dataVersion{{"Node.js", "20.10.0"}}, []int{}},
+	}
+	if got := dataTests(tests, 2); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("several versions: got %v, want %v", got, want)
 	}
 }
 

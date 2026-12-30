@@ -63,7 +63,7 @@
       "required": ["date", "result", "system", "versions", "together"],
       "properties": {
         "date": { "$ref": "#/$defs/date" },
-        "result": { "description": "Whether the problem was gone. Today every result is works, because only those are saved.", "enum": ["works", "fails"] },
+        "result": { "description": "Whether the problem was gone. With fails, this step does not work with these versions.", "enum": ["works", "fails"] },
         "system": { "description": "Where it ran, like Linux.", "$ref": "#/$defs/text" },
         "versions": {
           "type": "array",
