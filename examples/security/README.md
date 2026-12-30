@@ -17,6 +17,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A C# variable is put directly into an SQL query | [`csharp/sql-injection.cs`](csharp/sql-injection.cs) |  |
+| A C# variable is put directly into an SQL query (Entity Framework) | [`csharp/sql-injection.efcore.cs`](csharp/sql-injection.efcore.cs) |  |
 | An ASP.NET page prints a variable as HTML without escaping it (XSS) | [`csharp/unescaped-output.cshtml`](csharp/unescaped-output.cshtml) |  |
 | C# doesn't check who it is talking to | [`csharp/tls-check-off.cs`](csharp/tls-check-off.cs) |  |
 
