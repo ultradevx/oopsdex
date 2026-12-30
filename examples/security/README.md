@@ -77,6 +77,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A React component prints HTML without escaping it (XSS) | [`js/react/unescaped-html.jsx`](js/react/unescaped-html.jsx) |  |
 | A Svelte page prints a variable as HTML without escaping it (XSS) | [`js/svelte/unescaped-html.svelte`](js/svelte/unescaped-html.svelte) |  |
 | A Vue page prints a variable as HTML without escaping it (XSS) | [`js/vue/unescaped-html.vue`](js/vue/unescaped-html.vue) |  |
+| A Vue page prints a variable as HTML without escaping it (XSS) (Nuxt) | [`js/vue/unescaped-html.nuxt.vue`](js/vue/unescaped-html.nuxt.vue) |  |
 | A visitor may be able to change a MongoDB filter (NoSQL injection) | [`js/node/database-filter-from-request.js`](js/node/database-filter-from-request.js) |  |
 | A visitor may be able to choose which file Node.js opens | [`js/node/file-path-from-request.js`](js/node/file-path-from-request.js) |  |
 | A visitor may choose which address Node.js opens (SSRF) | [`js/node/address-from-request.js`](js/node/address-from-request.js) |  |
