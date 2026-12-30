@@ -75,6 +75,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A JavaScript variable is put directly into an SQL query | [`js/node/sql-injection.js`](js/node/sql-injection.js) |  |
 | A JavaScript variable is put into a system command | [`js/node/shell-command.js`](js/node/shell-command.js) |  |
 | A React component prints HTML without escaping it (XSS) | [`js/react/unescaped-html.jsx`](js/react/unescaped-html.jsx) |  |
+| A React component prints HTML without escaping it (XSS) (Next.js) | [`js/react/unescaped-html.nextjs.tsx`](js/react/unescaped-html.nextjs.tsx) |  |
 | A Svelte page prints a variable as HTML without escaping it (XSS) | [`js/svelte/unescaped-html.svelte`](js/svelte/unescaped-html.svelte) |  |
 | A Vue page prints a variable as HTML without escaping it (XSS) | [`js/vue/unescaped-html.vue`](js/vue/unescaped-html.vue) |  |
 | A visitor may be able to change a MongoDB filter (NoSQL injection) | [`js/node/database-filter-from-request.js`](js/node/database-filter-from-request.js) |  |
