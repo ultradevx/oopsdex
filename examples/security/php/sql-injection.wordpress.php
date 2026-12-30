@@ -8,7 +8,7 @@
 
 function find_members() {
     global $wpdb;
-    $name = $_GET['name'];
+    $name = wp_unslash($_GET['name']);
     $rows = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}members WHERE name = '$name'");
     wp_send_json($rows);
 }
