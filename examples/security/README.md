@@ -82,6 +82,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A visitor may choose which address Node.js opens (SSRF) | [`js/node/address-from-request.js`](js/node/address-from-request.js) |  |
 | An Angular app switches the protection against foreign HTML off (XSS) | [`js/angular/unescaped-html.component.ts`](js/angular/unescaped-html.component.ts) |  |
 | An Express redirect goes to an address from the request | [`js/node/redirect-from-request.js`](js/node/redirect-from-request.js) |  |
+| An Express redirect goes to an address from the request (Fastify) | [`js/node/redirect-from-request.fastify.js`](js/node/redirect-from-request.fastify.js) |  |
 | Every website may use this API in the visitor's name | [`js/node/cors-allows-every-website.js`](js/node/cors-allows-every-website.js) |  |
 | JavaScript makes a password or token with Math.random | [`js/predictable-token.js`](js/predictable-token.js) |  |
 | JavaScript puts a variable into the page as HTML (XSS) | [`js/unescaped-html.js`](js/unescaped-html.js) |  |
