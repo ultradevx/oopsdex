@@ -20,6 +20,7 @@ type Entry struct {
 	Links    []string
 	Cause    string
 	Fix      string
+	Tests    []Test // the steps of the fix that ran on a real app
 }
 
 var errorFormat = format{
@@ -33,8 +34,13 @@ const templateTitle = "Say in a few words what is wrong"
 
 // LoadErrors reads every entry in handbook/errors/.
 func LoadErrors(files fs.FS) ([]Entry, error) {
+	tests, err := loadTests(files)
+	if err != nil {
+		return nil, err
+	}
 	return load(files, "handbook/errors", func(id, text string) (Entry, error) {
 		e, err := Parse(id, text)
+		e.Tests = tests[id]
 		if err == nil && e.Title == templateTitle {
 			err = errors.New("the title is still the text from _template.md; say in a few words what is wrong")
 		}
