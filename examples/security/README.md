@@ -65,6 +65,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Java variable is put directly into an SQL query | [`java/sql-injection.java`](java/sql-injection.java) |  |
+| A Java variable is put directly into an SQL query (Java servlet) | [`java/sql-injection.servlet.java`](java/sql-injection.servlet.java) |  |
 | A Java variable is put into a system command | [`java/shell-command.java`](java/shell-command.java) |  |
 | Java turns data from a visitor into objects | [`java/unsafe-deserialization.java`](java/unsafe-deserialization.java) |  |
 
