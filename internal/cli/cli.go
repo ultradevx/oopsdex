@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -353,8 +354,59 @@ func (a App) Run(args []string) int {
 		return fail(outage.Serve(title, list, stdout))
 	}
 
-	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
+	fmt.Fprintf(stderr, "Unknown command %q.", cmd)
+	if near := nearCommand(cmd); near != "" {
+		fmt.Fprintf(stderr, " Did you mean %q?", near)
+	}
+	fmt.Fprintf(stderr, "\n\n%s", shortHelp)
 	return exitFailure
+}
+
+// nearCommand returns the one command that differs from cmd by at most two letters, or ""
+// if there is none or more than one. Short words are skipped, because two letters change them too much.
+func nearCommand(cmd string) string {
+	var matches []string
+	best := 3
+	for _, name := range slices.Sorted(maps.Keys(commands)) {
+		d := editDistance(cmd, name)
+		switch {
+		case d > 2:
+		case d < best:
+			matches, best = []string{name}, d
+		case d == best:
+			matches = append(matches, name)
+		}
+	}
+	if len(matches) != 1 || min(len([]rune(cmd)), len(matches[0])) < 4 {
+		return ""
+	}
+	return matches[0]
+}
+
+// editDistance counts the letters that are wrong, missing, extra or swapped with a neighbour.
+func editDistance(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	d := make([][]int, len(ra)+1)
+	for i := range d {
+		d[i] = make([]int, len(rb)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
+		}
+	}
+	return d[len(ra)][len(rb)]
 }
 
 func printDetected(w io.Writer, folder string, found []outage.Detection) {
