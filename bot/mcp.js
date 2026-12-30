@@ -21,8 +21,8 @@ const LANGUAGES = ["php", "js", "python", "go", "rust", "java", "csharp"];
 const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
 - explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes, and tested many of them on a real app.
 - search_handbook finds entries by a few words. get_entry gives the whole entry.
-- check_code looks for possible security problems in a piece of code. Each result is possible, not certain: look at the line before you change it.
-This online version can't read files. For a whole project, the program Oopsdex has the tool check_project: ${SITE}/install/#ai`;
+- check_code looks for possible security problems in a piece of code. Each result is possible, not certain.
+This online version can't read files.`;
 
 // CORS lets AI tools in the browser call it too, like the MCP Inspector or Glama's test.
 const CORS = {
@@ -158,6 +158,8 @@ const entryData = (entry) => ({
 });
 const short = (entry) => ({ id: entry.id, title: entry.title, page: page(entry.id) });
 
+// A description only says what its own tool does and when it helps. Claude's directory doesn't
+// allow texts about other tools, or about how the AI should behave.
 const TOOLS = [
   {
     name: "explain_error",
@@ -192,7 +194,7 @@ const TOOLS = [
     name: "search_handbook",
     title: "Search the handbook",
     description: "Searches the handbook of errors and security checks with a few words, like \"laravel csrf\" or \"python circular import\". " +
-      "Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
+      "Use it to find what the handbook has about a topic. Returns the best matching entries, each with its ID, title and page.",
     inputSchema: schema({ query: string("A few words, like the name of a framework and of the problem.") }, "query"),
     annotations: readOnly("Search the handbook"),
     run(args, { handbook, explain }) {
@@ -210,7 +212,7 @@ const TOOLS = [
     name: "get_entry",
     title: "Get a handbook entry",
     description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix. " +
-      "The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
+      "Use it when the ID of an entry is known. The last part of an ID is enough if only one entry ends with it.",
     inputSchema: schema({ id: string('The ID, like "errors/php/laravel/missing-app-key" or "security/js/predictable-token".') }, "id"),
     annotations: readOnly("Get a handbook entry"),
     run(args, { handbook }) {
@@ -227,8 +229,8 @@ const TOOLS = [
     name: "check_code",
     title: "Check code for security problems",
     description: "Finds possible security problems in a piece of code, like SQL injection, unescaped HTML or system commands built from input. " +
-      "Returns each problem with the line, the risk and the fix. Each result is possible, not certain: look at the line before you change it. " +
-      "Nothing found doesn't prove that the code is secure. It reads only the code you send, not files.",
+      "Use it for new or changed code. Returns each problem with the line, the risk and the fix. Each result is possible, not certain, " +
+      "and nothing found doesn't prove that the code is secure. It reads only the code that it gets, not files.",
     inputSchema: schema({
       code: string("The code to check, or the part of it that handles input."),
       language: { type: "string", enum: LANGUAGES, description: "The language: php (also Laravel and Blade), js (also TypeScript and React), python, go, rust, java or csharp." },

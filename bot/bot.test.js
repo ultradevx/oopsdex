@@ -472,6 +472,18 @@ test("the MCP server answers older clients and those without a handshake", async
   }
 });
 
+// Claude's directory asks for this: https://claude.com/docs/connectors/building/review-criteria
+test("the description of an MCP tool is only about this tool", async () => {
+  const response = await worker.fetch(new Request("https://bot.example/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), {});
+  const { tools } = (await response.json()).result;
+  assert.equal(tools.length, 4);
+  for (const { name, description, inputSchema } of tools) {
+    const text = JSON.stringify([description, inputSchema]);
+    for (const other of tools) if (other.name !== name) assert.ok(!text.includes(other.name), `${name} mentions ${other.name}`);
+    assert.doesNotMatch(text, /https?:|before you|\balways\b|\bnever\b|\bmust\b/i, name);
+  }
+});
+
 test("the MCP tools explain, search, show and check", async () => {
   const explained = await tool("explain_error", { text: "npm error code ERESOLVE\nnpm error ERESOLVE unable to resolve dependency tree" });
   assert.equal(explained.isError, false);
