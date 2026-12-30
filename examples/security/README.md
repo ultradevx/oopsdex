@@ -73,6 +73,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A JavaScript variable is put directly into an SQL query | [`js/node/sql-injection.js`](js/node/sql-injection.js) |  |
+| A JavaScript variable is put directly into an SQL query (NestJS) | [`js/node/sql-injection.nestjs.ts`](js/node/sql-injection.nestjs.ts) |  |
 | A JavaScript variable is put into a system command | [`js/node/shell-command.js`](js/node/shell-command.js) |  |
 | A React component prints HTML without escaping it (XSS) | [`js/react/unescaped-html.jsx`](js/react/unescaped-html.jsx) |  |
 | A Svelte page prints a variable as HTML without escaping it (XSS) | [`js/svelte/unescaped-html.svelte`](js/svelte/unescaped-html.svelte) |  |
