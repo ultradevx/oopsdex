@@ -35,6 +35,7 @@ func aiCause(r cause.Report) string {
 		fmt.Fprintf(&b, "Before it there %s\n\n", lookLikeErrors(r))
 	}
 	aiLines(&b, "The commands of this step:", r.Commands, 0)
+	aiLines(&b, "The last lines until it failed, without the ones above:", r.End, 0)
 	if k := e.Known; k != nil {
 		fmt.Fprintf(&b, "The handbook knows this error: %s (%s)\nCause: %s\nFix: %s\n", k.Title, k.ID, k.Cause, k.Fix)
 	}
@@ -129,6 +130,7 @@ type jsonCause struct {
 	Others jsonOthers `json:"others"`
 	After  []jsonLine `json:"after"`
 	Before jsonBefore `json:"before"`
+	End    []jsonLine `json:"end"` // the last lines until it failed, without the ones above
 }
 
 type jsonError struct {
@@ -183,7 +185,7 @@ func causeJSON(r cause.Report) jsonCause {
 	out := jsonCause{Kind: r.Kind, Lines: r.Lines, Job: r.Job, Step: r.Step, Commands: lines(r.Commands), Sure: r.Sure,
 		Failed: jsonFailed{append([]string{}, r.Tests...), r.MoreTests},
 		Others: jsonOthers{[]jsonOther{}, r.MoreOthers},
-		After:  lines(r.After), Before: jsonBefore{r.Before, r.First}}
+		After:  lines(r.After), Before: jsonBefore{r.Before, r.First}, End: lines(r.End)}
 	for _, o := range r.Others {
 		out.Others.Errors = append(out.Others.Errors, jsonOther{jsonLine{o.Number, o.Text}, o.Count})
 	}

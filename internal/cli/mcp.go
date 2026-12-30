@@ -110,7 +110,7 @@ func (t mcpTools) list() []mcp.Tool {
 			Title: "Find the first real error in a log",
 			Description: "Reads a whole log and returns the first real error: the one that made the rest fail. In a long log, the last lines are often only a result of it, like \"Process completed with exit code 1\". " +
 				"Use it for a whole CI log, build output or server log, before you read the log yourself. Give text or file (a log in the project). Give all of it, not only the end: it can have any size. " +
-				"It returns the line with the whole message around it, the step that failed with its commands, the place in the user's own code, the names of the tests that failed, other errors in the same step, the lines that are only a result, and the entry of the handbook if there is one. " +
+				"It returns the line with the whole message around it, the step that failed with its commands, the place in the user's own code, the names of the tests that failed, other errors in the same step, the lines that are only a result, the last lines until it failed, and the entry of the handbook if there is one. " +
 				"If sure is false, another line can be the cause too, so look at the other errors. If cause is null, nothing in the log failed. Secrets in the result are hidden.",
 			Input: schema(map[string]any{
 				"text": text("The whole log, as text."),

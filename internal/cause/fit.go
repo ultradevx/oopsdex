@@ -12,7 +12,7 @@ import (
 // How many letters each part of a report can have. An AI reads all of it, and it pays for each letter.
 // What the other parts don't need is for the lines around the error.
 const (
-	maxText     = 5200
+	maxText     = 5400
 	minText     = 3500 // the same, if the handbook has a long text about the error
 	maxCommands = 500
 	maxNames    = 700
@@ -91,12 +91,12 @@ func (s safe) ends(lines []Line, most int, left *int) []Line {
 }
 
 // around returns the lines around the main one. The lines after it say more than the ones before it.
-func (s safe) around(lines []Line, main, left int) []Line {
+func (s safe) around(lines []Line, main int, left *int) []Line {
 	out := []Line{s.line(lines[main])}
-	left -= len(out[0].Text)
-	before := s.lines(reversed(lines[:main]), left/3, &left)
+	*left -= len(out[0].Text)
+	before := s.lines(reversed(lines[:main]), *left/3, left)
 	slices.Reverse(before)
-	return slices.Concat(before, out, s.lines(lines[main+1:], left, &left))
+	return slices.Concat(before, out, s.lines(lines[main+1:], *left, left))
 }
 
 func reversed(lines []Line) []Line {

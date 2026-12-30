@@ -14,7 +14,7 @@ looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them seven tool
 | Tool | What it does |
 | --- | --- |
 | `explain_error` | Explains an error message, the output of a command, or a log file of the project |
-| `find_cause` | Reads a whole CI log, build output or server log, and names the first real error: the one that made the rest fail. It also returns the tests that failed, other errors in the same step and its commands, in about one page |
+| `find_cause` | Reads a whole CI log, build output or server log, and names the first real error: the one that made the rest fail. It also returns the tests that failed, other errors in the same step, its commands and the last lines until it failed, in about two pages |
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |

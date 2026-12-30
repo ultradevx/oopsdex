@@ -34,6 +34,7 @@ type Report struct {
 	After      []Line // lines that are only a result of the error
 	Before     int    // how many lines before it look like an error, but stopped nothing
 	First      int    // the first of those lines, or 0
+	End        []Line // the last lines until it failed, without the ones above
 }
 
 // Error is the first real error.
@@ -68,6 +69,9 @@ func Log(r io.Reader, know *Knowledge, entries []handbook.Entry, checks []handbo
 		if a.others == nil {
 			a.keepOthers()
 		}
+		if a.step.end == nil {
+			a.step.end = c.ending.lines
+		}
 		report.fill(a, c.job, entries, newSafe(checks))
 	}
 	return report, nil
@@ -79,7 +83,7 @@ func (r *Report) fill(a answer, job string, entries []handbook.Entry, safe safe)
 	around, main := e.block()
 	after := later(s.results, e.Number)
 	others := notIn(around, a.others)
-	safe.learn(s.script, around, after)
+	safe.learn(s.script, around, after, s.end)
 	for _, o := range others {
 		safe.learn([]Line{o.Line})
 	}
@@ -108,7 +112,8 @@ func (r *Report) fill(a answer, job string, entries []handbook.Entry, safe safe)
 
 	r.Error = &Error{Count: e.count, Known: known, NoReason: e.kind == Result}
 	r.Error.Line = safe.line(e.Line)
-	r.Error.Around = safe.around(around, main, left)
+	r.Error.Around = safe.around(around, main, &left)
+	r.End = safe.last(notShown(s.end, r.Error.Around, r.After, r.Commands), left)
 	at := e.place
 	if at == (place{}) {
 		at = e.near

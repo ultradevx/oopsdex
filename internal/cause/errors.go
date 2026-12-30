@@ -90,6 +90,7 @@ type step struct {
 	tail      []Line   // the ones of them that can be a cause
 	tests     []string // the names of those that failed
 	manyTests int      // how many there are
+	end       []Line   // the last lines until it failed, or nil if the log doesn't say that it did
 }
 
 // addTest remembers the name of a failed test.
@@ -272,6 +273,7 @@ func (c *collector) result(l *lane, line Line) bool {
 	if s.cleans {
 		s = c.main
 	}
+	s.end = c.ending.lines
 	if code > 0 {
 		s.code = code
 	}

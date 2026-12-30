@@ -336,6 +336,8 @@ func TestSecrets(t *testing.T) {
 		"tests":       "--- FAIL: TestLogin/password=" + secret + " (0.00s)\n    login_test.go:12: got 401, want 200\nFAIL\nFAIL\texample.com/shop\t0.1s\n",
 		"others":      "src/a.c:3:1: error: no total\nError: refused with password=" + secret + "\nmake: *** [Makefile:3: all] Error 1\n",
 		"others key":  "src/a.c:3:1: error: no total\nError: " + key + "\n" + secret + "\nmake: *** [Makefile:3: all] Error 1\n",
+		"end":         "DB_PASSWORD=" + secret + "\n" + strings.Repeat("the next line\n", 30) + "Error: no config\nmake: *** [Makefile:3: all] Error 1\n",
+		"end key":     key + "\n" + secret + "\n-----END RSA " + "PRIVATE KEY-----\n" + strings.Repeat("the next line\n", 30) + "Error: no config\nmake: *** [Makefile:3: all] Error 1\n",
 		"far around":  "Error: no config\n" + strings.Repeat("  the next line\n", 20) + "  DB_PASSWORD=" + secret + "\nmake: *** [Makefile:3: all] Error 1\n",
 		"no reason":   "using password=" + secret + "\nall is well\nmake: *** [Makefile:3: all] Error 1\n",
 		"step":        "##[group]Run deploy --password " + secret + "\n##[endgroup]\nError: no config\n##[error]Process completed with exit code 1.\n",
@@ -399,6 +401,45 @@ func TestMoreThanTheError(t *testing.T) {
 }
 
 // TestSure has logs with a line that looks like the error, but the script went on after it.
+// The end of a log often says in other words why it failed. What comes after that only cleans up.
+func TestEnd(t *testing.T) {
+	r := newReader(t)
+	var log strings.Builder
+	log.WriteString("##[group]Run make\nmake\nshell: /usr/bin/bash -e {0}\n##[endgroup]\n")
+	for i := range 500 {
+		fmt.Fprintf(&log, "building part %d\n", i)
+	}
+	log.WriteString("Error: no config\n")
+	for i := range 30 {
+		fmt.Fprintf(&log, "stopping worker %d\n", i)
+	}
+	log.WriteString("##[error]Process completed with exit code 1.\nPost job cleanup.\nremoving the folder\n")
+	report := r.read(t, log.String())
+
+	seen := map[int]int{}
+	for _, l := range slices.Concat(report.End, report.Error.Around, report.After, report.Commands) {
+		seen[l.Number]++
+		if seen[l.Number] > 1 {
+			t.Errorf("line %d is there twice: %q", l.Number, l.Text)
+		}
+		if strings.Contains(l.Text, "removing") {
+			t.Error("it has a line from after the failure")
+		}
+	}
+	first, last := 505, 535 // the error and the last worker
+	for n := first; n <= last; n++ {
+		if seen[n] == 0 {
+			t.Errorf("line %d is missing", n)
+		}
+	}
+	if seen[6] > 0 {
+		t.Error("it has the beginning of the log, so it is too long")
+	}
+	if !slices.IsSortedFunc(report.End, func(a, b Line) int { return a.Number - b.Number }) {
+		t.Error("the lines aren't in the order of the log")
+	}
+}
+
 func TestSure(t *testing.T) {
 	r := newReader(t)
 	const failed = "make: *** [Makefile:3: all] Error 1\n"

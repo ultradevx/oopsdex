@@ -37,6 +37,7 @@ type collector struct {
 	ticked int // the last line with a time
 	errors int // lines that look like an error
 	first  int // the first of them
+	ending ending
 }
 
 // lane is one of several programs that write into the same log at the same time, like the
@@ -254,6 +255,7 @@ func (c *collector) read(l *lane, f stripped) {
 	if kind == Empty {
 		return
 	}
+	c.ending.add(line)
 	if again || kind == GoesOn {
 		c.step.goOn(l, c.lines, again)
 	}
