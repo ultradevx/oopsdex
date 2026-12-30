@@ -27,7 +27,7 @@ Four ways to start:
 - **[Connect it in Claude](https://claude.ai/directory/oopsdex)**: ask about an error in the Claude app, without installing anything.
 - **[Install it](#install)** for your terminal.
 
-> 🚧 **Oopsdex is young, and your help matters.** It knows more than 370 errors and has more than 90
+> 🚧 **Oopsdex is young, and your help matters.** It knows more than 470 errors and has more than 90
 > security checks, and a lot is still missing.
 > **[Pick a task](https://oopsdex.ultradevx.dev/contribute/)**: many are one small text file, and good
 > for a first pull request. Questions are welcome on [Discord](https://discord.gg/KgAMnmDbje).
@@ -140,7 +140,7 @@ oopsdex doctor                               # everything at once, one line for 
 
 | Feature | What it does |
 | --- | --- |
-| <a id="how-oopsdex-helps"></a>**[Explain errors](docs/commands.md#explain-errors)** | From logs, builds, tests and CI, also while your app runs. It knows [errors](https://oopsdex.ultradevx.dev/errors/) of more than 20 languages and tools |
+| <a id="how-oopsdex-helps"></a>**[Explain errors](docs/commands.md#explain-errors)** | From logs, builds, tests and CI, also while your app runs. It knows [errors](https://oopsdex.ultradevx.dev/errors/) of more than 50 languages and tools |
 | <a id="security-checks"></a>**[Find security problems](docs/security-checks.md)** | [In your code](https://oopsdex.ultradevx.dev/security/), like SQL injection, and passwords and keys in every file. Some it can fix by itself |
 | <a id="packages-with-known-problems"></a>**[Check your packages](docs/packages-and-addresses.md#packages-with-known-problems)** | Shows which ones have known security problems, and the command to update them. It also works [without internet](docs/packages-and-addresses.md#packages-with-known-problems). [The news](https://oopsdex.ultradevx.dev/news/) has new ones every hour |
 | <a id="who-does-your-app-talk-to"></a>**[See who your app talks to](docs/packages-and-addresses.md#who-does-your-app-talk-to)** | Every outside address in your code, and the ones it contacts while it runs |
