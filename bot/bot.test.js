@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHmac, generateKeyPairSync, verify } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
@@ -536,6 +536,18 @@ test("AI tools see that the online MCP server needs no sign-in", async () => {
     assert.equal(response.status, 404, path);
   }
   assert.equal((await worker.fetch(new Request("https://bot.example/"), {})).status, 200);
+});
+
+test("the server has the icon of Oopsdex", async (t) => {
+  const page = await worker.fetch(new Request("https://bot.example/"), {});
+  assert.match(page.headers.get("Content-Type"), /^text\/html/);
+  const [, icon] = (await page.text()).match(/<link rel="icon" href="([^"]+)"/);
+  const asked = t.mock.method(globalThis, "fetch", async () => new Response("picture"));
+  for (const path of [icon, "/favicon.ico"]) {
+    assert.equal(await (await worker.fetch(new Request("https://bot.example" + path), {})).text(), "picture", path);
+    const file = asked.mock.calls.at(-1).arguments[0].replace("https://oopsdex.ultradevx.dev/", "../website/static/");
+    assert.ok(existsSync(new URL(file, import.meta.url)), `${file} is missing`);
+  }
 });
 
 test("Glama can see that the online MCP server is ours", async () => {
