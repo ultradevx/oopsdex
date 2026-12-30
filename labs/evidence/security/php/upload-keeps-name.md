@@ -1,6 +1,6 @@
 # PHP saves an uploaded file under the name from the visitor
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -56,7 +56,7 @@ sed -i "s/return .*/return 'Saved: '.Storage::url(\$path);/" routes/api.php
 php artisan storage:link
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 {"message":"The photo field must be an image.","errors":{"photo":["The photo field must be an image."]}}
@@ -75,10 +75,10 @@ The attack fails, the app still works, and Oopsdex no longer reports the code:
 sed -i "s/  \$file->move(.*/  \$path = \$file->store('photos');/; s/return .*/return 'Saved: '.Storage::url(\$path);/" routes/api.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
-Saved: /storage/photos/ijvqZWv5FpRH5NAUoFgsZ8rfWSRCwWIJZS12rMga
+Saved: /storage/photos/RVSq8MZOuU7bitAvXbKnc94fqo9MpyuzX6osszXo
 ````
 
 ## 6. Step 3 of the fix
@@ -103,7 +103,7 @@ Route::post('/photo', function () {
 E
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 Only images

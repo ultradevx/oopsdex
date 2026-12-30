@@ -1,6 +1,6 @@
 # PostgreSQL can't find a table
 
-Tested on 2026-12-25 with PostgreSQL 19.0.
+Tested on 2026-12-30 with PostgreSQL 19.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -30,13 +30,16 @@ LINE 1: SELECT count(*) FROM orders
    :  relation "orders" does not exist
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If the table isn't there, run the migrations of your app on **this** database, for
+>    example `php artisan migrate` or `python manage.py migrate`.
+
 ````sh
-psql shop -c '\conninfo' -c '\dt *.*'
 psql shop -f migration.sql
 ````
 
-## 5. Run it again
+Ran with PostgreSQL 19.0.
 The error is gone:
 ````text
  count 

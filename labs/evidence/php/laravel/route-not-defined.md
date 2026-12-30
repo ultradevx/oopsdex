@@ -1,6 +1,6 @@
 # A named route doesn't exist
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -27,12 +27,12 @@ if ! grep -qE '^200 .*/login$|^401 ' answer.txt; then head -5 storage/logs/larav
 
 It fails with the real error:
 ````text
-500 http://127.0.0.1:25602/orders
-[2026-12-30 18:35:32] local.ERROR: Route [login] not defined. {"exception":"[object] (Symfony\\Component\\Routing\\Exception\\RouteNotFoundException(code: 0): Route [login] not defined. at /app/vendor/laravel/framework/s
+500 http://127.0.0.1:25618/orders
+[2026-12-30 22:23:34] local.ERROR: Route [login] not defined. {"exception":"[object] (Symfony\\Component\\Routing\\Exception\\RouteNotFoundException(code: 0): Route [login] not defined. at /app/vendor/laravel/framework/s
 [stacktrace]
 #0 /app/vendor/laravel/framework/src/Illuminate/Foundation/helpers.php(870): Illuminate\\Routing\\UrlGenerator->route()
 #1 /app/vendor/laravel/framework/src/Illuminate/Foundation/Configuration/ApplicationBuilder.php(242): route()
-#2 /app/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(113): Illuminate\\Foundation\\Configuration\\ApplicationBuilder->Illuminate\\Foundation\\Configuration\\{closure}()
+#2 /app/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(113): Illuminate\\Foundation\\Configuration\\ApplicationBuilder->{closure:{closure:Illuminate\\Foundation\\Configuration\\ApplicationBuilde
 ````
 
 ## 3. What Oopsdex says
@@ -50,10 +50,10 @@ It fails with the real error:
 sed -i "s/'Login page');/'Login page')->name('login');/" routes/web.php
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
-200 http://127.0.0.1:25602/login
+200 http://127.0.0.1:25618/login
 ````
 
 ## 5. Step 3 of the fix
@@ -65,8 +65,8 @@ The error is gone:
 echo 'Accept: application/json' >> headers.txt
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
-401 http://127.0.0.1:25602/orders
+401 http://127.0.0.1:25618/orders
 ````

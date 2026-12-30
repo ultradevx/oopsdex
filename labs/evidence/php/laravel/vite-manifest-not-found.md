@@ -1,6 +1,6 @@
 # Laravel can't find the built CSS and JavaScript
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6, Node.js 22.24.0, Vite 8.4.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4, Node.js 26.15.0, Vite 8.4.6.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -19,7 +19,7 @@ visit /
 It fails with the real error:
 ````text
 GET /: HTTP 500
-[2026-12-30 18:51:54] local.ERROR: Vite manifest not found at: /app/public/build/manifest.json (View: /app/resources/views/welcome.blade.php) {"exception":"[object] (Illuminate\\View\\ViewException(code: 0): Vite manifes
+[2026-12-30 22:25:10] local.ERROR: Vite manifest not found at: /app/public/build/manifest.json (View: /app/resources/views/welcome.blade.php) {"exception":"[object] (Illuminate\\View\\ViewException(code: 0): Vite manifes
 [stacktrace]
 #0 /app/vendor/laravel/framework/src/Illuminate/View/Engines/PhpEngine.php(56): Illuminate\\View\\Engines\\CompilerEngine->handleViewException()
 #1 /app/vendor/laravel/framework/src/Illuminate/View/Engines/CompilerEngine.php(72): Illuminate\\View\\Engines\\PhpEngine->evaluatePath()
@@ -43,7 +43,7 @@ npm install
 npm run build
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6, Node.js 22.24.0, Vite 8.4.6.
+Ran with Laravel 13.50.0, PHP 8.5.4, Node.js 26.15.0, Vite 8.4.6.
 The error is gone:
 ````text
 GET /: HTTP 200
@@ -57,13 +57,18 @@ GET /: HTTP 200
 
 ````sh
 npm install
-npm run dev -- --port $((PORT + 1)) >vite.log 2>&1 &
-for _ in $(seq 100); do [ ! -e public/hot ] || break; sleep 0.2; done
+# Laravel's plugin refuses to start this server if it sees the CI variable of GitHub Actions.
+LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --port $((PORT + 1)) >vite.log 2>&1 &
 # It keeps running until the end of the test.
-lsof -t -iTCP:$((PORT + 1)) -sTCP:LISTEN >"$APP/../vite.pid"
+for _ in $(seq 300); do
+  if [ -e public/hot ] && lsof -t -iTCP:$((PORT + 1)) -sTCP:LISTEN >"$APP/../vite.pid"; then return; fi
+  sleep 0.2
+done
+cat vite.log
+return 1
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6, Node.js 22.24.0, Vite 8.4.6.
+Ran with Laravel 13.50.0, PHP 8.5.4, Node.js 26.15.0, Vite 8.4.6.
 The error is gone:
 ````text
 GET /: HTTP 200

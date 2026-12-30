@@ -1,6 +1,6 @@
 # A Blade page prints a variable without escaping it (XSS)
 
-Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -36,7 +36,7 @@ echo "<h1>You searched for:</h1> {{ request('q') }}" > resources/views/search.bl
 php artisan view:clear
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6.
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <h1>You searched for:</h1> &lt;script&gt;steal()&lt;/script&gt;
@@ -53,7 +53,7 @@ echo "<h1>You searched for:</h1> {!! clean(request('q')) !!}" > resources/views/
 php artisan view:clear
 ````
 
-Ran with Laravel 13.50.0, PHP 8.3.6, mews/purifier 3.4.4.
+Ran with Laravel 13.50.0, PHP 8.5.4, mews/purifier 3.4.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <h1>You searched for:</h1> 

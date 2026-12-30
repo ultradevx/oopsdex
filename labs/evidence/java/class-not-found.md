@@ -1,6 +1,6 @@
 # Java can't find a class while the program runs
 
-Tested on 2026-12-29 with Java 25.0.5.1, Spring Boot 4.2.1.
+Tested on 2026-12-30 with Java 25.0.5.1.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -42,12 +42,17 @@ Exception in thread "main" java.lang.ClassNotFoundException: org.h2.Driver
    ClassNotFoundException: org.h2.Driver
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Without Maven or Gradle, name the file after `-cp`, and your own folder `.` too:
+>    `java -cp .:mysql-connector-j-9.4.0.jar Main`
+>    On Windows, write `;` instead of `:`, and put it all in quotes.
+
 ````sh
 echo 'java -cp .:h2.jar Main' > start.sh
 ````
 
-## 5. Run it again
+Ran with Java 25.0.5.1.
 The error is gone:
 ````text
 H2

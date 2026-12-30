@@ -1,6 +1,6 @@
 # A file uses import, but Node.js doesn't read it as a module
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -20,7 +20,7 @@ It fails with the real error:
 The web server didn't start:
 > app@1.0.0 start
 > node server.js
-(node:31655) Warning: Failed to load the ES module: /app/server.js. Make sure to set "type": "module" in the nearest package.json file or use the .mjs extension.
+(node:6377) Warning: Failed to load the ES module: /app/server.js. Make sure to set "type": "module" in the nearest package.json file or use the .mjs extension.
 (Use `node --trace-warnings ...` to show where the warning was created)
 /app/server.js:1
 import express from 'express';
@@ -34,7 +34,7 @@ SyntaxError: Cannot use import statement outside a module
     at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
     at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:173:5)
     at node:internal/main/run_main_module:33:47
-Node.js v26.15.1
+Node.js v26.15.0
 ````
 
 ## 3. What Oopsdex says
@@ -52,7 +52,7 @@ Node.js v26.15.1
 npm pkg set type=module
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
 Welcome
@@ -67,7 +67,7 @@ mv server.js server.mjs
 npm pkg set scripts.start='node server.mjs'
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3.
+Ran with Node.js 26.15.0, npm 11.21.3.
 The error is gone:
 ````text
 Welcome
@@ -82,7 +82,7 @@ Welcome
 sed -i "s/^import express from 'express'/const express = require('express')/" server.js
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, express 5.3.0.
+Ran with Node.js 26.15.0, npm 11.21.3, express 5.3.0.
 The error is gone:
 ````text
 Welcome

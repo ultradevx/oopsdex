@@ -1,6 +1,6 @@
 # React's first render differs from the HTML of the server
 
-Tested on 2026-12-30 with Node.js 26.15.1, npm 11.21.3, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
+Tested on 2026-12-30 with Node.js 26.15.0, npm 11.21.3, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -50,7 +50,7 @@ It fails with the real error:
 > app@1.0.0 build
 > esbuild open.jsx --bundle --platform=node --packages=external --format=esm --outfile=dist/open.js
   dist/open.js  913b 
-⚡ Done in 5ms
+⚡ Done in 3ms
 Error: Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
 - A server/client branch `if (typeof window !== 'undefined')`.
 - Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
@@ -92,12 +92,12 @@ export function Width() {
 E
 ````
 
-Ran with Node.js 26.15.1, npm 11.21.3, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
+Ran with Node.js 26.15.0, npm 11.21.3, react 19.3.1, react-dom 19.3.1, jsdom 31.3.0.
 The error is gone:
 ````text
 > app@1.0.0 build
 > esbuild open.jsx --bundle --platform=node --packages=external --format=esm --outfile=dist/open.js
   dist/open.js  960b 
-⚡ Done in 6ms
+⚡ Done in 3ms
 <p>Your window: <!-- -->1024</p>
 ````

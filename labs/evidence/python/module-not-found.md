@@ -1,6 +1,6 @@
 # Python can't find a package
 
-Tested on 2026-12-30 with Django 6.1.4, Python 3.13.18, PyYAML 6.0.5.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4, PyYAML 6.0.5.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -56,7 +56,7 @@ ModuleNotFoundError: No module named 'yaml'
 .venv/bin/python -m pip install PyYAML
 ````
 
-Ran with Django 6.1.4, Python 3.13.18, PyYAML 6.0.5.
+Ran with Django 6.1.4, Python 3.14.4, PyYAML 6.0.5.
 The error is gone:
 ````text
 System check identified no issues (0 silenced).

@@ -52,8 +52,8 @@ tells you. It only reads the files as they are now, not the old commits.
 
 ## Following a value
 
-For SQL injection in JavaScript and TypeScript (`.js`, `.ts`, `.mjs`, `.cjs`), Oopsdex knows more than
-one line. Inside one function, it follows where a value comes from:
+For SQL injection in JavaScript, TypeScript and Python (`.js`, `.ts`, `.mjs`, `.cjs`, `.py`), Oopsdex
+knows more than one line. Inside one function, it follows where a value comes from:
 
 ```js
 const id = req.query.id; // a visitor can choose it
@@ -70,7 +70,8 @@ db.query("SELECT * FROM users".concat(where)); // found here
 It also sees when a query is fine, and doesn't report it:
 
 - The value is only text or numbers from the code, like `const TABLE = "users"`.
-- It went through a function that cleans it, like `parseInt`, `Number` or `mysql.escape`.
+- It went through a function that cleans it, like `parseInt`, `Number` or `mysql.escape`. In Python, that
+  is `int`, `float` or `connection.ops.quote_name`, for example.
 
 | It follows a value through | It doesn't follow it |
 | --- | --- |
@@ -80,6 +81,33 @@ It also sees when a query is fine, and doesn't report it:
 | Lists with `push`, and objects | Through a check, like `if (!allowed.includes(sort)) return`. Then the value counts as unknown |
 
 If it isn't sure about a value, the patterns decide, as for all other code.
+
+### In Python
+
+```python
+def user():
+    id = request.args.get("id")  # a visitor can choose it
+    parts = ["SELECT * FROM users"]
+    parts.append("WHERE id = " + id)
+    return db.execute(" ".join(parts))  # found here
+```
+
+It knows how these give your code what a visitor sent:
+
+| | From a visitor | Only a number, so it is fine |
+| --- | --- | --- |
+| **Flask** | `request.args`, `request.form`, `request.get_json()` and the like, and `id` in `@app.route("/users/<id>")` | `<int:id>`, and `request.args.get("id", type=int)` |
+| **Django** | `request.GET`, `request.POST`, `request.body` and the like, also with `self.request` | |
+| **FastAPI** | The arguments of a function with `@app.get("/users")` and the like, if their type is a text: `id: str` | `id: int`, `id: UUID` and the like |
+
+| It follows a value through | It doesn't follow it |
+| --- | --- |
+| Variables, also with `+=`, `a, b = c, d` and `(a := b)` | Into another function or file. The arguments of a function are unknown, if they aren't from the table above |
+| `f"…{id}"`, `+`, `%`, `.format()`, `join`, `strip` and the like. `%d` and `{id:d}` only take a number | Through functions it doesn't know, like `clean(id)` |
+| `if`, `for`, `while`, `try`, `with`, `match`, and `[a for a in b]` | Through a check, like `if sort not in COLUMNS: abort(400)`. Then the value counts as unknown |
+| Lists with `append`, `extend` and `+=`, and functions inside of the function | In objects, like `self.query`, and the fields of a Pydantic model. They are unknown |
+
+It reads Python 3, and most of Python 2. If it can't read a file, the patterns decide alone.
 
 ## What it can't do
 

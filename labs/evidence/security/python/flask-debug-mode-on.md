@@ -1,6 +1,6 @@
 # Flask's debug mode is switched on in the code
 
-Tested on 2026-12-30 with Flask 3.1.3, gunicorn 27.0.1, Python 3.14.6.
+Tested on 2026-12-30 with Flask 3.1.3, gunicorn 27.0.1, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -59,7 +59,7 @@ sed -i 's/, debug=True//' app.py
 echo '.venv/bin/python -m gunicorn --bind "127.0.0.1:$PORT" app:app' > start.sh
 ````
 
-Ran with Flask 3.1.3, gunicorn 27.0.1, Python 3.14.6.
+Ran with Flask 3.1.3, gunicorn 27.0.1, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>
@@ -78,7 +78,7 @@ The attack fails, the app still works, and Oopsdex no longer reports the code:
 sed -i 's/, debug=True//' app.py
 ````
 
-Ran with Flask 3.1.3, Python 3.14.6.
+Ran with Flask 3.1.3, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <!doctype html>

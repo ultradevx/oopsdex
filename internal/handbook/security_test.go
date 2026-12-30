@@ -403,6 +403,7 @@ db.run(b); db.run(b)`
 	}
 	for _, tt := range []struct{ old, new, want string }{
 		{"'*.js'", "'*.go'", "can only follow values in files that end with .js"},
+		{"'*.js'", "\n  - '*.js'\n  - '*.py'", "or only with .py, not in *.js, *.py"},
 		{"text: 'SELECT'\n", "", "text is missing"},
 		{"'^Number$'", "'^(Number$'", "clean '^(Number$' is not a valid"},
 		{"'^Number$'", "'a?'", "matches everything"},
@@ -412,6 +413,43 @@ db.run(b); db.run(b)`
 		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
 		}
+	}
+}
+
+// The files of a check say which language it reads.
+func TestFollowInPython(t *testing.T) {
+	const text = `---
+title: Too much
+files: '*.py'
+match: 'query\(.*\+'
+from: '^request\.args$'
+clean: '^int$'
+into: 'query$'
+text: 'SELECT'
+unsafe: 'query(a + b)'
+safe: 'query(a)'
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("python/a", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const code = `a = request.args["a"]
+b = "SELECT %s" % a
+if a:
+    db.query(b)
+db.query("SELECT " + str(int(a)))`
+	lines := strings.Split(code, "\n")
+	found, fine := c.FollowIn([]byte(code), func(n int) []byte { return []byte(lines[n-1]) })
+	if !slices.Equal(found, []Flow{{4, 1}}) || !slices.Equal(fine, []int{5}) {
+		t.Errorf("found %v and %v is fine, want line 4 from line 1, and line 5", found, fine)
 	}
 }
 

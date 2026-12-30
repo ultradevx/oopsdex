@@ -1,6 +1,6 @@
 # A Python page prints a variable without escaping it (XSS)
 
-Tested on 2026-12-30 with Django 6.1.4, Python 3.13.18.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -41,7 +41,7 @@ shop/templates/search.html:1
 echo '<p>You searched for: {{ q }}</p>' > shop/templates/search.html
 ````
 
-Ran with Django 6.1.4, Python 3.13.18.
+Ran with Django 6.1.4, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <p>You searched for: &lt;script&gt;steal()&lt;/script&gt;</p>
@@ -65,7 +65,7 @@ E
 echo '<p>You searched for: {{ q }}</p>' > shop/templates/search.html
 ````
 
-Ran with Django 6.1.4, Python 3.13.18, nh3 0.3.8.
+Ran with Django 6.1.4, Python 3.14.4, nh3 0.3.8.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 <p>You searched for: </p>

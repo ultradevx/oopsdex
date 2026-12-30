@@ -1,6 +1,6 @@
 # A value has another type than your Dart code expects
 
-Tested on 2026-12-29 with Flutter 3.50.4, Dart 3.14.4.
+Tested on 2026-12-30 with Flutter 3.50.4, Dart 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -68,12 +68,32 @@ Failing tests:
    type 'Null' is not a subtype of type 'String'
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. If the field may be missing, say so: `json['name'] as String?`
+
+````sh
+sed -i -e "s/json\['name'\]/json['name'] as String?/" -e 's/final String name/final String? name/' \
+  -e "s/user.name}/user.name ?? 'Guest'}/" lib/page.dart
+````
+
+Ran with Flutter 3.50.4, Dart 3.14.4.
+The error is gone:
+````text
+00:00 +0: loading /app/test/visit_test.dart
+00:00 +0: open the page
+00:00 +1: All tests passed!
+````
+
+## 5. Step 3 of the fix
+
+> 3. Or give it a default: `json['name'] ?? ''`
+
 ````sh
 sed -i "s/json\['name'\]/json['name'] ?? ''/" lib/page.dart
 ````
 
-## 5. Run it again
+Ran with Flutter 3.50.4, Dart 3.14.4.
 The error is gone:
 ````text
 00:00 +0: loading /app/test/visit_test.dart

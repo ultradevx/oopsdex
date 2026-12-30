@@ -1,6 +1,6 @@
 # Python can't call this value like a function
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -31,13 +31,21 @@ TypeError: 'str' object is not callable
    TypeError: 'str' object is not callable
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Look for a variable with the name of a function, and rename it:
+>    ```python
+>    str = "hello"   # wrong: now str(5) fails
+>    text = "hello"  # right
+>    ```
+>    In a notebook, the wrong one is still there after that. Delete it with `del str`.
+
 ````sh
 # The variable replaced the function str, so rename it.
 sed -i 's/^str = /text = /' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 5
