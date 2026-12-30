@@ -189,6 +189,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | --- | --- | --- |
 | A Ruby variable is put directly into an SQL query | [`ruby/rails/sql-injection.rb`](ruby/rails/sql-injection.rb) |  |
 | A Ruby variable is put into a system command | [`ruby/shell-command.rb`](ruby/shell-command.rb) |  |
+| A Ruby variable is put into a system command (Rails) | [`ruby/shell-command.rails.rb`](ruby/shell-command.rails.rb) |  |
 
 ## Rust and Tauri
 
