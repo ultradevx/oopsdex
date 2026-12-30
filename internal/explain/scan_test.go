@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -269,6 +270,7 @@ func (r *repeated) Read(p []byte) (int, error) {
 }
 
 func TestLogMemory(t *testing.T) {
+	defer debug.SetGCPercent(debug.SetGCPercent(10)) // memory that is only not cleaned up yet doesn't count
 	entries := realEntries(t)
 	lines := inJSON(t, "log", "Error: "+entries[0].Examples[0]+"\n", "stream", "stderr") + "\n" + "Error: something new\n"
 	text := []byte(strings.Repeat(lines, logs.MaxPiece/len(lines)))
