@@ -23,6 +23,12 @@
   }
 }
 
+/* On a very large screen, like a 4K monitor, the whole page grows. Lengths in vh divide by --zoom, because they grow too. */
+:root { --zoom: 1; zoom: var(--zoom); }
+@media (min-width: 2200px) and (min-height: 1050px) { :root { --zoom: 1.25; } }
+@media (min-width: 2900px) and (min-height: 1400px) { :root { --zoom: 1.5; } }
+@media (min-width: 3500px) and (min-height: 1700px) { :root { --zoom: 1.75; } }
+
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 Rubik, system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; text-underline-offset: 3px; }
@@ -66,7 +72,7 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .languages summary::-webkit-details-marker { display: none; }
 .languages summary:hover, .languages[open] summary { background: #1e212c; }
 .languages svg { width: 24px; fill: none; stroke: #c9cad1; stroke-width: 2; stroke-linecap: round; }
-.languages ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; min-width: 170px; max-height: min(70vh, 520px); overflow-y: auto; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 2px #4a4f60, 0 18px 50px #000; background: #1e212c; list-style: none; }
+.languages ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; min-width: 170px; max-height: min(70vh / var(--zoom), 520px); overflow-y: auto; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 2px #4a4f60, 0 18px 50px #000; background: #1e212c; list-style: none; }
 .languages a { display: flex; align-items: center; gap: 12px; padding: 9px 13px; border-radius: 9px; font-weight: 600; text-decoration: none; text-align: start; }
 .languages img { flex: none; width: 24px; height: 18px; border-radius: 3px; }
 .languages a:hover { background: #353a49; }
@@ -98,6 +104,12 @@ header nav [aria-current] { color: #ffcf33; }
 @media (min-width: 1240px) { .hero .wide { padding-top: 30px; } }
 .hero h1 { font-size: clamp(46px, 7.4vw, 112px); line-height: 1; letter-spacing: -.03em; }
 .face { display: block; width: min(80%, 476px); margin: clamp(18px, 2.4vw, 34px) auto -2px; }
+/* On a low screen, like a TV or a small laptop, the box and its button have to fit too. */
+@media (min-width: 700px) and (max-height: 940px) {
+  .hero .wide { padding-top: clamp(8px, 9vh - 40px, 30px); }
+  .hero h1 { font-size: clamp(46px, min(7.4vw, 12vh), 112px); }
+  .hero .face { width: clamp(170px, 100vh - 420px, 476px); margin-top: clamp(12px, 4vh - 6px, 34px); }
+}
 .eye { transform: translate(calc(var(--x, 0) * 26px), calc(var(--y, 0) * 26px)); transition: transform .18s ease-out; }
 .eye.small { transform: translate(calc(var(--x, 0) * 19px), calc(var(--y, 0) * 17px)); }
 /* Oopsie's mood: wide eyes for a known error, one raised eyelid for a similar one, a worried look for an unknown one */
@@ -112,7 +124,7 @@ header nav [aria-current] { color: #ffcf33; }
 #search, #clean, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: start; }
 #search, #clean { background: #1e212c; color: #fff; border: 2px solid #4a4f60; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
-#text, #log { display: block; width: 100%; min-height: 108px; max-height: 45vh; border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
+#text, #log { display: block; width: 100%; min-height: 108px; max-height: calc(45vh / var(--zoom)); border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
 #text::placeholder, #log::placeholder, #quick::placeholder { color: #a9abb6; opacity: 1; }
 #text:focus, #log:focus, #quick:focus { outline: none; box-shadow: none; }
 #search:focus-within, #search.over, #clean:focus-within, #clean.over, .quick:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
@@ -122,6 +134,7 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 #log { min-height: 150px; font-size: 15px; white-space: pre; overflow-x: auto; }
 .share h1 { max-width: 15ch; margin-inline: auto; font-size: clamp(40px, 6vw, 76px); text-wrap: balance; }
+@media (min-width: 700px) and (max-height: 760px) { .share h1 { max-width: none; font-size: clamp(36px, min(4.4vw, 9vh), 76px); } }
 .share .lead { max-width: 52ch; margin-bottom: 28px; }
 #clean .buttons[hidden], .share .try[hidden] { display: none; }
 #clean[aria-busy] button { opacity: .6; pointer-events: none; }
@@ -133,7 +146,7 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 #more:not(:empty) { margin: 12px 0 0; color: var(--quiet); font-size: 15.5px; }
 .safe #copy:hover { background: #ffdc66; }
 .safe #save { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
-.clean { margin: 20px 0 0; max-height: 70vh; overflow: auto; padding: 18px 20px; border: 2px solid var(--line); border-radius: 18px; background: #0f1118; color: #e8e8ec; font-size: 14.5px; line-height: 1.6; }
+.clean { margin: 20px 0 0; max-height: calc(70vh / var(--zoom)); overflow: auto; padding: 18px 20px; border: 2px solid var(--line); border-radius: 18px; background: #0f1118; color: #e8e8ec; font-size: 14.5px; line-height: 1.6; }
 /* contribute/ */
 .board-top .lead { max-width: 56ch; }
 .board-top { border-bottom: 2px solid #262a36; }
