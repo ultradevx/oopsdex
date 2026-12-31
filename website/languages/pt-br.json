@@ -548,7 +548,9 @@
     "Teapot":
       "Bule de chá",
     "Or your own amount":
-      "Ou o valor que você quiser",
+      "Ou outro valor",
+    "From ${1}":
+      "Mínimo ${1}",
     "Your name on the list":
       "Seu nome na lista",
     "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -569,22 +571,28 @@
       "Abrir na sua carteira",
     "Only the address":
       "Só o endereço",
-    "This code has only the address, so copy the amount too.":
-      "Este código só tem o endereço, então copie o valor também.",
-    "Copy amount":
-      "Copiar valor",
-    "low fee":
-      "taxa baixa",
     "Change":
       "Trocar",
     "Choose the network":
       "Escolha a rede",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "Escolha a mesma rede na sua carteira. Em outra rede, o seu chá pode se perder.",
+    "low fee":
+      "taxa baixa",
+    "Copy amount":
+      "Copiar valor",
+    "To":
+      "Para",
+    "Show all":
+      "Ver tudo",
+    "With another coin or network, your tea can be lost.":
+      "Com outra moeda ou rede, o seu chá pode se perder.",
     "Copy address":
       "Copiar endereço",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Somente {1}, e somente na rede {2}. Qualquer outra coisa pode se perder.",
-    "I sent another amount":
-      "Enviei outro valor",
+    "Only {1} on {2}.":
+      "Somente {1} na rede {2}.",
+    "Other amount?":
+      "Outro valor?",
     "What did you send?":
       "Quanto você enviou?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -597,10 +605,18 @@
       "Fechar",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
       "A taxa de {1} pode ser maior que o seu chá. USDT na Solana custa menos.",
+    "Your tea":
+      "Seu chá",
+    "The smallest amount of {1} that works":
+      "O menor valor em {1} que funciona",
+    "${1} in {2}, on {3}":
+      "${1} em {2}, na rede {3}",
     "With the amount":
       "Com o valor",
-    "Some apps don't fill in the amount, so compare it.":
-      "Alguns aplicativos não preenchem o valor, então compare.",
+    "If your app doesn't fill it in, copy it.":
+      "Se o aplicativo não preencher, copie.",
+    "It isn't in the code, so copy it too.":
+      "Não está no código, então copie também.",
     "Send {1} {2}":
       "Envie {1} {2}",
     "Send ${1} in {2}":
@@ -615,12 +631,12 @@
       "Você enviou {1} {2}",
     "You don't have to send anything again.":
       "Você não precisa enviar nada de novo.",
-    "Send exactly this amount, {1}. The last digits tell me that it is you.":
-      "Envie exatamente este valor, {1}. Os últimos dígitos me dizem que é você.",
+    "The last digits are yours, {1}.":
+      "Os últimos dígitos são seus, {1}.",
     "Looking for {1}…":
       "Procurando {1}…",
-    "Waiting for your tea…":
-      "Esperando o seu chá…",
+    "Waiting for your tea":
+      "Esperando o seu chá",
     "It isn't here yet. You can close this page, because we look for it for 3 days.":
       "Ainda não chegou. Você pode fechar esta página, porque procuramos por 3 dias.",
     "Look again":
@@ -651,6 +667,8 @@
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
     "The amount is copied.":
       "O valor foi copiado.",
+    "Show less":
+      "Ver menos",
     "If no wallet opened, copy the address and the amount.":
       "Se nenhuma carteira abriu, copie o endereço e o valor.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":

@@ -53,7 +53,8 @@ const seconds = (time) => Math.floor(new Date(time).getTime() / 1000);
 // receive answers the page.
 //
 // /tea gets { name, coin, network, dollars } and answers 200 with { amount, ticket }. With Solana, there is
-// also a code for the QR code, see codeOf in internal/gifts/solana.go.
+// also a code for the QR code, see codeOf in internal/gifts/solana.go. If the amount is worth more than
+// these dollars, because less can't be sent, it also has { least: true }.
 //
 // /tea/look gets { ticket }, and if somebody sent another amount also { sent }, like "5". It answers:
 //
@@ -84,13 +85,14 @@ export async function receive(request, env) {
   if (new URL(request.url).pathname === "/tea") {
     const wish = wanted(body);
     if (!wish) return answer(400);
-    const amount = await amountFor(wish, env);
-    if (!amount) return answer(503);
+    const found = await amountFor(wish, env);
+    if (!found) return answer(503);
+    const { amount, least } = found;
     const time = seconds(Date.now());
     const ticket = await sign({ ...wish, amount, time }, secret);
     const code = await codeFor(ticket, wish, secret);
     await keep(env, "wish", { ...wish, amount, time, code, id: idOf(ticket) });
-    return answer(200, { amount, ticket, code });
+    return answer(200, { amount, least, ticket, code });
   }
 
   const ticket = await open(body.ticket, secret);

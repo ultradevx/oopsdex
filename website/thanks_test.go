@@ -115,7 +115,7 @@ func TestThanksPage(t *testing.T) {
 // TestNames finds a name that can never show up, because its key isn't a transaction ID.
 func TestCups(t *testing.T) {
 	for _, test := range [][4]string{
-		{"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "0.9931", "1", "tray"}, {"usdt", "0.2401", "0.25", "cup"}, {"usdt", "0.29", "0.29", "cup"}, {"usdt", "0.98", "0.98", "cup"}, {"usdc", "3", "3", "mug"},
+		{"usdt", "0.0931", "0.1", "cup"}, {"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "0.9931", "1", "tray"}, {"usdt", "0.2401", "0.25", "cup"}, {"usdt", "0.29", "0.29", "cup"}, {"usdt", "0.98", "0.98", "cup"}, {"usdc", "3", "3", "mug"},
 		{"usdc", "4.9901", "5", "teapot"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.4941", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
 	} {
 		if got := (tea{payments.Gift{Coin: test[0], Amount: test[1]}}); got.Much() != test[2] || got.Cup() != test[3] {
@@ -218,6 +218,23 @@ func TestCoinsOfBot(t *testing.T) {
 	}
 	if got := len(regexp.MustCompile(`(?m)^  \w+: \["`).FindAllString(bot, -1)); got != n {
 		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
+	}
+
+	// The page and the bot have the same smallest amount, and the same last digits for one person.
+	amounts, err := os.ReadFile("../bot/amount.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := os.ReadFile("static/donate.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "const LEAST = " + strings.TrimPrefix(giftPage{}.Least(), "0.") + ", "; !strings.Contains(string(amounts), want) {
+		t.Errorf("bot/amount.js needs %q", want)
+	}
+	digits := regexp.MustCompile(`const DIGITS = \{[^}]+\};`)
+	if in, out := digits.FindString(string(amounts)), digits.FindString(string(page)); in == "" || in != out {
+		t.Errorf("bot/amount.js has %q, and donate.js has %q", in, out)
 	}
 
 	if data, err = os.ReadFile("../bot/payments.js"); err != nil {
