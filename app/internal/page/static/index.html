@@ -12,6 +12,7 @@
 <script src="settings.js" defer></script>
 <script src="guide.js" defer></script>
 <script src="scan.js" defer></script>
+<script src="code.js" defer></script>
 <script src="history.js" defer></script>
 <script src="first.js" defer></script>
 <script src="bar.js" type="module"></script>
@@ -124,7 +125,33 @@
       <section id="scan-weak" hidden><h2>Nobody signed these downloads</h2><p class="q">So nobody knows who made them. Many small tools are like this.</p><ul></ul></section>
       <section id="scan-extensions" hidden><h2>Extensions that came from a file</h2><p class="q">They didn't come from the store of the editor. Do you know them?</p><ul></ul></section>
       <section id="scan-left" class="missed"></section>
-      <p class="drop">You can also drop a file or a folder here.</p>
+      <section id="scan-code"><h2>Check your code</h2><span class="tag">For developers</span><p class="q">Oopsdex reads a project, and looks for passwords in the code, SQL injection, open databases and more. This needs no internet.</p><div class="acts"><button id="code-choose">Choose a project</button><button id="code-last"></button></div></section>
+      <p class="drop">You can also drop a file, a folder or a project here.</p>
+    </div>
+  </div>
+</main>
+
+<!-- The page Scan opens it, see code.js. -->
+<main id="code" data-file-drop-target hidden>
+  <div class="scroll">
+    <section class="hero">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="code-title" aria-live="polite" tabindex="-1">Check your code</h1>
+        <div class="progress" id="code-bar" role="progressbar" aria-labelledby="code-title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
+        <div id="code-hero"></div>
+      </div>
+    </section>
+    <div class="lists">
+      <section id="code-found" hidden>
+        <h2 class="only-heard">Possible problems</h2>
+        <ul class="problems"></ul>
+        <div class="acts"><button id="code-more"></button></div>
+        <p class="q">Is one of these lines fine? Write this comment on it, with your reason, and Oopsdex leaves it out: <code>oopsdex:ignore</code></p>
+      </section>
+      <section id="code-missed" class="missed" hidden><h2>What Oopsdex couldn't read</h2><ul></ul></section>
+      <section id="code-left" class="missed"></section>
+      <p class="drop" id="code-drop">You can also drop another project here.</p>
     </div>
   </div>
 </main>
@@ -260,6 +287,13 @@
   <h2 id="closing-title">Oopsdex stays on</h2>
   <p><span id="closing-text"></span> <span id="closing-tray">Its icon is near the clock, where you can open it again or quit.</span><span id="closing-none" hidden>Your desktop has no place for its icon. To open the window again, start Oopsdex again.</span></p>
   <div class="acts"><button class="main" id="closing-close">Close the window</button><button id="closing-quit">Quit Oopsdex</button><button id="closing-stay">Cancel</button></div>
+</dialog>
+
+<!-- Somebody dropped a project. See code.js. -->
+<dialog id="which" aria-labelledby="which-title" aria-describedby="which-text">
+  <h2 id="which-title"></h2>
+  <p id="which-text">Oopsdex can look for malware in it. Or, if you are a developer, it can check the code for security problems.</p>
+  <div class="acts"><button class="main" id="which-malware">Look for malware</button><button id="which-code">Check the code</button><button id="which-no">Cancel</button></div>
 </dialog>
 
 <!-- For what nobody can take back. See sure in page.js. -->

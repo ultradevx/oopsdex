@@ -3,6 +3,7 @@ package guard
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -64,5 +65,34 @@ func TestNetworkIsNeverAsked(t *testing.T) {
 	}
 	if _, err := stat(program); err != errNetwork {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestFolderOnThisComputer(t *testing.T) {
+	folder, err := filepath.EvalSymlinks(t.TempDir()) // macOS has its temporary files behind a link
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := FolderOnThisComputer(folder); err != nil || got != folder {
+		t.Errorf("got %q, %v", got, err)
+	}
+	file := filepath.Join(folder, "a.txt")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, wrong := range []string{file, filepath.Join(folder, "gone"), ""} {
+		if got, err := FolderOnThisComputer(wrong); err == nil {
+			t.Errorf("%q: got %q", wrong, got)
+		}
+	}
+	if _, err := FolderOnThisComputer(`\\203.0.113.24\share\shop`); err == nil || runtime.GOOS == "windows" && err != errFolderAway {
+		t.Errorf("a folder of another computer: %v", err)
+	}
+	link := filepath.Join(folder, "link")
+	if err := os.Symlink(folder, link); err != nil {
+		t.Skip(err)
+	}
+	if got, err := FolderOnThisComputer(link); err != nil || got != folder {
+		t.Errorf("a link: got %q, %v", got, err)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
@@ -67,6 +68,7 @@ type Parts struct {
 	Watch   *watch.Watch
 	Help    *help.Help
 	Scan    *scan.Scan
+	Code    *code.Code
 	Malware *malware.List
 	Version string
 	Window  Window
@@ -91,7 +93,8 @@ func Handler(p Parts) http.Handler {
 			Version    string          `json:"version"`
 			Protection help.Protection `json:"protection"`
 			Scan       scan.Summary    `json:"scan"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary()})
+			Code       code.Summary    `json:"code"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -109,6 +112,8 @@ func Handler(p Parts) http.Handler {
 		return p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
 	})
 	get("scan", func(*http.Request) (any, error) { return p.Scan.View(), nil })
+	get("code", func(r *http.Request) (any, error) { return p.Code.View(number(r, "most")), nil })
+	get("code/places", func(r *http.Request) (any, error) { return p.Code.Places(id(r), number(r, "from")) })
 	get("history", func(r *http.Request) (any, error) { return p.Scan.History(max(1, number(r, "most"))), nil })
 	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
 	// do adds something that the page can ask for.
@@ -134,16 +139,7 @@ func Handler(p Parts) http.Handler {
 	do("hide", func(r *http.Request) error { return w.Hide(id(r)) })
 	do("back", func(r *http.Request) error { return w.TakeBack(id(r)) })
 	do("extensions", func(*http.Request) error { return w.KnowExtensions() })
-	do("folder", func(r *http.Request) error {
-		program, err := w.Program(id(r))
-		if err != nil {
-			return err
-		}
-		if err := window.OpenFolder(program); err != nil {
-			return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
-		}
-		return nil
-	})
+	do("folder", func(r *http.Request) error { return p.openFolder(w.Program(id(r))) })
 	do("zoom", func(r *http.Request) error {
 		window.Zoom(number(r, "by"))
 		return nil
@@ -160,7 +156,7 @@ func Handler(p Parts) http.Handler {
 	do("scan/all", func(*http.Request) error { return p.Scan.Everything() })
 	do("scan/stop", func(*http.Request) error { p.Scan.Stop(); return nil })
 	do("scan/choose", func(r *http.Request) error {
-		return window.Choose(r.FormValue("what") == "folder", func(places []string) { Dropped(p, places) })
+		return window.Choose(r.FormValue("what") == "folder", func(places []string) { p.look(places) })
 	})
 	do("found/move", func(r *http.Request) error { return p.Scan.Move(id(r)) })
 	do("found/undo", func(r *http.Request) error { return p.Scan.Undo(id(r)) })
@@ -168,13 +164,39 @@ func Handler(p Parts) http.Handler {
 	do("found/know", func(r *http.Request) error { return p.Scan.Know(id(r)) })
 	do("found/hide", func(r *http.Request) error { return p.Scan.Hide(id(r)) })
 	do("found/again", func(r *http.Request) error { return p.Scan.Again(id(r)) })
-	do("found/folder", func(r *http.Request) error {
-		file, err := p.Scan.File(id(r))
+	do("found/folder", func(r *http.Request) error { return p.openFolder(p.Scan.File(id(r))) })
+	do("code/choose", func(*http.Request) error {
+		return window.Choose(true, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Code.Check(places[0]); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't check this.", err))
+				return
+			}
+			window.Go("code")
+		})
+	})
+	do("code/again", func(*http.Request) error { return p.Code.Again() })
+	do("code/stop", func(*http.Request) error { p.Code.Stop(); return nil })
+	do("code/folder", func(r *http.Request) error { return p.openFolder(p.Code.File(id(r))) })
+	do("code/link", func(r *http.Request) error {
+		link, err := p.Code.Link(id(r), number(r, "n"))
 		if err != nil {
 			return err
 		}
-		if err := window.OpenFolder(file); err != nil {
-			return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
+		return open(link)
+	})
+	do("code/answer", func(r *http.Request) error { // to the question about a project that somebody dropped
+		folder, err := p.Code.Answer()
+		if err != nil {
+			return err
+		}
+		switch r.FormValue("is") {
+		case "malware":
+			return p.Scan.Look(folder)
+		case "code":
+			return p.Code.Check(folder)
 		}
 		return nil
 	})
@@ -275,8 +297,28 @@ func number(r *http.Request, name string) int {
 	return n
 }
 
-// Dropped looks at files and folders that somebody dropped on the window or chose. The paths come from the system.
+// openFolder shows a file that Go knows, or gives the reason why it doesn't.
+func (p Parts) openFolder(file string, err error) error {
+	if err != nil {
+		return err
+	}
+	if err := p.Window.OpenFolder(file); err != nil {
+		return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
+	}
+	return nil
+}
+
+// Dropped looks at files and folders that somebody dropped on the window. The paths come from the system. For a project,
+// the page asks first whether somebody wants to look for malware, or for problems in the code.
 func Dropped(p Parts, places []string) {
+	if len(places) == 1 && p.Code.Asks(places[0]) {
+		return
+	}
+	p.look(places)
+}
+
+// look begins a scan of files and folders that somebody chose.
+func (p Parts) look(places []string) {
 	if len(places) == 0 {
 		return
 	}

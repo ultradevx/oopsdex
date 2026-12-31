@@ -36,7 +36,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
 | `editors/zed/` | The extension for Zed. It gets the program and starts `oopsdex lsp` |
 | `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
-| `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` finds in a window. It has its own `go.mod`, see its [README](../app/README.md) |
+| `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` and `internal/check/` find in a window. It has its own `go.mod`, see its [README](../app/README.md) |
 | `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/` and `handbook/malware/` |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |

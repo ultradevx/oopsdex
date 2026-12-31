@@ -86,3 +86,17 @@ func ends(text string) string {
 	}
 	return strings.ToValidUTF8(start+" … "+end, "")
 }
+
+// Sentence makes a sentence of a text that begins small, like the one of an error.
+func Sentence(text string) string {
+	letters := []rune(strings.TrimSpace(text))
+	if len(letters) == 0 {
+		return ""
+	}
+	letters[0] = unicode.ToUpper(letters[0])
+	out := string(letters)
+	if !strings.HasSuffix(out, ".") {
+		out += "."
+	}
+	return out
+}

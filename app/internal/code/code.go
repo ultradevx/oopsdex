@@ -1,0 +1,238 @@
+// Package code is "Check your code" on the page Scan. It runs the same security checks as "oopsdex check" on a project
+// that somebody chose, and keeps what they found for the page. It only reads, and needs no internet.
+package code
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"path/filepath"
+	"slices"
+	"sync"
+
+	"github.com/ultradevx/oopsdex/app/internal/clean"
+	"github.com/ultradevx/oopsdex/app/internal/notice"
+	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/guard"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
+)
+
+// Options is what a Code needs.
+type Options struct {
+	Checks  []handbook.Check
+	Clean   *clean.Cleaner
+	Notify  func(...notice.Notice)
+	Changed func()      // the pages show something old now
+	Visible func() bool // somebody has the window open
+}
+
+// Code does one check after the other. Its methods can be called at the same time.
+type Code struct {
+	o Options
+
+	mu      sync.Mutex
+	asks    string // a folder: the page asks whether to look for malware, or to check the code
+	folder  string // the last one that somebody wanted to check
+	running *run
+	latest  *run // the same, also after its end
+	last    *result
+	nextID  int
+}
+
+// run is a check while it works.
+type run struct {
+	stop     context.CancelFunc
+	stopping bool
+	done     chan struct{}
+	progress check.Progress
+}
+
+// result is what is left of a check.
+type result struct {
+	folder string
+	name   string // for the page
+	report check.Report
+	groups []group
+	err    error // nobody could read the folder
+}
+
+// group is one kind of problem with all its places. Their numbers are never used again, so an old page can't open the
+// file of a newer check.
+type group struct {
+	id     int
+	check  *handbook.Check
+	places []check.Place
+	first  int // the number of the first place. The others follow
+}
+
+// New makes a Code. It reads nothing before somebody wants it.
+func New(o Options) *Code { return &Code{o: o, nextID: 1} }
+
+// Asks looks whether somebody dropped a project. Then the page asks what to do with it, and Answer has the answer.
+func (c *Code) Asks(folder string) bool {
+	folder, err := guard.FolderOnThisComputer(folder)
+	if err != nil || !project.Is(folder) {
+		return false
+	}
+	c.mu.Lock()
+	c.asks = folder
+	c.mu.Unlock()
+	c.o.Changed()
+	return true
+}
+
+// Answer gives the folder of the question, and ends the question.
+func (c *Code) Answer() (string, error) {
+	defer c.o.Changed()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	folder := c.asks
+	c.asks = ""
+	if folder == "" {
+		return "", errGone
+	}
+	return folder, nil
+}
+
+var (
+	errGone   = &watch.Problem{Says: "This isn't in the list any more."}
+	errBefore = &watch.Problem{Says: "Oopsdex doesn't know which project you mean. Choose it again."}
+)
+
+// Check begins with a folder. It comes from the window of the system, and never from the page.
+func (c *Code) Check(folder string) error {
+	defer c.o.Changed()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.running != nil {
+		return &watch.Problem{Says: "Oopsdex is reading a project already. Wait until it is finished, or stop it."}
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	r := &run{stop: stop, done: make(chan struct{})}
+	c.running, c.latest, c.folder, c.asks = r, r, folder, ""
+	go c.work(ctx, r, folder)
+	return nil
+}
+
+// Again checks the last project once more.
+func (c *Code) Again() error {
+	c.mu.Lock()
+	folder := c.folder
+	c.mu.Unlock()
+	if folder == "" {
+		return errBefore
+	}
+	return c.Check(folder)
+}
+
+// Stop ends the check. What it has found until then stays.
+func (c *Code) Stop() {
+	c.mu.Lock()
+	if c.running != nil {
+		c.running.stopping = true
+		c.running.stop()
+	}
+	c.mu.Unlock()
+	c.o.Changed()
+}
+
+func (c *Code) work(ctx context.Context, r *run, folder string) {
+	defer close(r.done)
+	defer r.stop()
+	name := c.name(folder)
+	real, err := guard.FolderOnThisComputer(folder)
+	var report check.Report
+	if err == nil {
+		folder = real
+		report, err = check.ProjectWatched(ctx, folder, c.o.Checks, func(p check.Progress) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			if p.Done >= r.progress.Done {
+				r.progress = p
+			}
+		})
+	}
+	c.mu.Lock()
+	c.running, c.last = nil, &result{folder: folder, name: name, report: report, groups: c.group(report), err: err}
+	c.mu.Unlock()
+	c.o.Changed()
+	if !c.o.Visible() && !report.Stopped {
+		c.o.Notify(notice.Notice{Title: "The check of your code is finished", Text: "Open Oopsdex to see the result."})
+	}
+}
+
+// group gives each problem its number. Passwords and keys come first, because somebody could use them right now. The
+// caller holds mu.
+func (c *Code) group(r check.Report) []group {
+	found := slices.Clone(r.Findings)
+	rank := func(f check.Finding) int {
+		if f.Check.IsSecret() {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(found, func(a, b check.Finding) int { return rank(a) - rank(b) })
+	var groups []group
+	for _, f := range found {
+		groups = append(groups, group{id: c.nextID, check: f.Check, places: f.Places, first: c.nextID + 1})
+		c.nextID += 1 + len(f.Places)
+	}
+	return groups
+}
+
+// File gives the file of a place, to show its folder.
+func (c *Code) File(id int) (string, error) {
+	c.mu.Lock()
+	file := ""
+	if c.last != nil {
+		for _, g := range c.last.groups {
+			if n := id - g.first; n >= 0 && n < len(g.places) {
+				file = filepath.Join(c.last.folder, filepath.FromSlash(g.places[n].File))
+			}
+		}
+	}
+	c.mu.Unlock()
+	switch {
+	case file == "":
+		return "", errGone
+	case !guard.OnThisComputer(file):
+		return "", &watch.Problem{Says: "This file isn't there any more."}
+	}
+	return file, nil
+}
+
+// Link gives the address of a page about a problem. n counts from 0.
+func (c *Code) Link(id, n int) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	g, err := c.find(id)
+	if err != nil || n < 0 || n >= len(g.check.Links) {
+		return "", errGone
+	}
+	return g.check.Links[n], nil
+}
+
+// find gives a problem by its number. The caller holds mu.
+func (c *Code) find(id int) (*group, error) {
+	if c.last != nil {
+		for i := range c.last.groups {
+			if c.last.groups[i].id == id {
+				return &c.last.groups[i], nil
+			}
+		}
+	}
+	return nil, errGone
+}
+
+// why says in a sentence why nobody could read a folder.
+func why(err error) string {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "This folder isn't there any more."
+	case errors.Is(err, fs.ErrPermission):
+		return "Your computer doesn't let Oopsdex read this folder."
+	}
+	return clean.Sentence(err.Error())
+}

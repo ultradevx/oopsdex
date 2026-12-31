@@ -5,6 +5,9 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
   (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs.
+- **Check your code** on the page **Scan** is for developers. It runs the same security checks as
+  [`oopsdex check`](../docs/commands.md) on a project that you choose or drop, without the internet. For each
+  possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - It **watches** what is new: a program that starts by itself now, a program in an unusual place that talks
   to the internet, and extensions that came from a file. These are the signs of
@@ -87,6 +90,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `../internal/guard/` | Looks at the computer. The program for the terminal uses it too, with the same file for **I know this program** |
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
+| `internal/code/` | **Check your code**: starts `../internal/check/`, and keeps what it found for the page |
 | `internal/help/` | The guides, and the protection of the computer |
 | `internal/clean/` | Makes names and texts from outside ready for a page: no control characters, no letters that turn the direction, and not too long |
 | `internal/malware/` | Searches in the list of malware for the page **Malware** |
@@ -134,7 +138,9 @@ the hidden app.
 ## What it doesn't do
 
 - It shows addresses, not names like `github.com`. To find the name, it would have to ask the internet.
-- It doesn't look for bugs in your code. `oopsdex check` does that.
+- **Check your code** can't know that a project has no problem. It says what it couldn't read, and what it left
+  out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
+  the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
 - It doesn't look at the install scripts of npm packages. `oopsdex guard` does that.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of your browser, and not at programs that run without the internet

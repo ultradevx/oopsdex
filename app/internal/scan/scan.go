@@ -588,17 +588,7 @@ func (f *finding) hasFolder() bool {
 }
 
 // sentence makes a sentence of an error: the ones of the engine are written for the user, but begin small.
-func sentence(err error) string {
-	text := []rune(strings.TrimSpace(err.Error()))
-	if len(text) == 0 {
-		return ""
-	}
-	out := strings.ToUpper(string(text[:1])) + string(text[1:])
-	if !strings.HasSuffix(out, ".") {
-		out += "."
-	}
-	return out
-}
+func sentence(err error) string { return clean.Sentence(err.Error()) }
 
 func problemOf(says string, err error) *watch.Problem {
 	return watch.ProblemOf(says, errors.New(sentence(err)))

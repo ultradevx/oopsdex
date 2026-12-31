@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/app/internal/clean"
+	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
@@ -38,6 +39,7 @@ type window struct {
 	broken error
 
 	chooses []string // the files that somebody chooses
+	parts   Parts    // what the pages show
 }
 
 func (w *window) OpenFolder(program string) error {
@@ -124,7 +126,13 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 	t.Cleanup(scanner.End)
 	win := &window{}
 	extra := http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.Write([]byte("wails")) })
-	h := Handler(Parts{Watch: w, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
+	checks, err := handbook.LoadChecks(files.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra}
+	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
@@ -329,6 +337,101 @@ func TestScan(t *testing.T) {
 		if code, _, _ := get("GET", "/api/found/"+what+"?id="+id); code == 200 {
 			t.Errorf("a link can do %s", what)
 		}
+	}
+}
+
+func TestCode(t *testing.T) {
+	_, win, get := start(t)
+	folder, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"go.mod": "module shop\n", "main.go": "package main\n\nvar q = fmt.Sprintf(\"SELECT * FROM users WHERE id = %s\", id)\n"} {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	summary := func() code.Summary {
+		t.Helper()
+		var v struct{ Code code.Summary }
+		_, body, _ := get("GET", "/api/view")
+		decode(t, body, &v)
+		return v.Code
+	}
+	done := func() (v code.View, body string) {
+		t.Helper()
+		for range 1000 {
+			_, body, _ = get("GET", "/api/code?most=20")
+			v = code.View{}
+			if decode(t, body, &v); v.State == code.StateDone {
+				return v, body
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("the check doesn't end")
+		return
+	}
+	get("POST", "/api/code/choose") // somebody closed the window for the folder
+	win.chooses = []string{folder}
+	get("POST", "/api/code/choose")
+	v, body := done()
+	if len(v.Findings) != 1 || v.Findings[0].Places[0].File != "main.go" || strings.Contains(body, filepath.ToSlash(folder)) || strings.Contains(body, "https://") {
+		t.Fatalf("got %s", body)
+	}
+	id := v.Findings[0].Places[0].ID
+	get("POST", fmt.Sprint("/api/code/folder?id=", id))
+	get("POST", fmt.Sprint("/api/code/link?n=0&id=", v.Findings[0].ID))
+	if len(win.did) != 5 || !slices.Equal(win.did[:4], []string{"choose true", "choose true", "go code", "folder main.go"}) || !strings.HasPrefix(win.did[4], "link https://") {
+		t.Errorf("the window did %q", win.did)
+	}
+	// The page can't name a file or an address. It only has numbers, and these ones are wrong.
+	win.did = nil
+	for _, wrong := range []string{"folder", "folder?id=/etc/passwd", "folder?id=99", "folder?file=/etc/passwd", "link", "link?id=99&n=0", "link?to=https://example.com", "answer?is=code"} {
+		if status, _, _ := get("POST", "/api/code/"+wrong); status != http.StatusConflict || len(win.did) > 0 {
+			t.Errorf("%s: %d %q", wrong, status, win.did)
+		}
+	}
+	if status, _, _ := get("GET", "/api/code/places?id=99"); status != http.StatusConflict {
+		t.Errorf("places of nothing: %d", status)
+	}
+
+	// Somebody drops a project: nothing begins before there is an answer.
+	Dropped(win.parts, []string{folder})
+	if s := summary(); s.Asks != filepath.Base(folder) || s.Running || len(win.did) > 0 {
+		t.Errorf("got %+v, %q", s, win.did)
+	}
+	get("POST", "/api/code/answer?is=no")
+	if s := summary(); s.Asks != "" || s.Running || len(win.parts.Scan.History(9).Days) > 0 {
+		t.Errorf("after Cancel: %+v", s)
+	}
+	Dropped(win.parts, []string{folder})
+	get("POST", "/api/code/answer?is=code")
+	if v, _ := done(); len(v.Findings) != 1 || v.Findings[0].Places[0].ID == id {
+		t.Errorf("after Check the code: %+v", v)
+	}
+	scanned := func(want int) {
+		t.Helper()
+		for range 500 {
+			if len(win.parts.Scan.History(9).Days) > 0 && len(win.parts.Scan.History(9).Days[0].Rows) == want {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Errorf("there aren't %d scans", want)
+	}
+	Dropped(win.parts, []string{folder})
+	get("POST", "/api/code/answer?is=malware")
+	scanned(1)
+	// Everything else is a normal scan: a file, two folders, and a folder without a project.
+	win.did = nil
+	Dropped(win.parts, []string{filepath.Join(folder, "main.go")})
+	scanned(2)
+	Dropped(win.parts, []string{folder, folder})
+	scanned(4)
+	Dropped(win.parts, []string{t.TempDir()})
+	scanned(5)
+	if s := summary(); s.Asks != "" || !slices.Equal(win.did, []string{"go scan", "go scan", "go scan"}) {
+		t.Errorf("got %+v, %q", s, win.did)
 	}
 }
 
