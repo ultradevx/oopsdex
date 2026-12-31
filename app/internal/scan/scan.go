@@ -26,6 +26,8 @@ import (
 type Engine struct {
 	Quick func(context.Context, guard.ScanOptions) guard.Report
 	Place func(ctx context.Context, place string, o guard.ScanOptions) (guard.Report, error)
+
+	Arrivals func() Arrivals // of the folder for downloads, or nil if nobody knows it
 }
 
 // Options is what a Scan needs.
@@ -46,12 +48,18 @@ type Options struct {
 	Notify  func(...notice.Notice)
 	Changed func()      // the pages show something old now
 	Visible func() bool // somebody has the window open
+
+	Downloads func() bool             // somebody wants a look at new downloads
+	Paused    func() bool             // somebody stopped the looks for a while
+	Antivirus func() (on, known bool) // whether there is an antivirus program that works
 }
 
 // Scan does one scan after the other. Its methods can be called at the same time.
 type Scan struct {
 	o   Options
 	now func() time.Time
+
+	pause time.Duration // between two looks at the downloads
 
 	// files is for what changes files, like a move into the quarantine. That can take long, so nobody waits for it
 	// who holds mu.
@@ -66,6 +74,8 @@ type Scan struct {
 	nextID  int
 	said    string        // see say
 	quick   *guard.Record // the last scan of this computer, also before the app started
+
+	downloads downloadWatch
 }
 
 // kind says what somebody wants to look at.
@@ -100,7 +110,7 @@ const mostPlaces = 20
 
 // New makes a Scan. It looks at nothing before somebody wants it.
 func New(o Options) *Scan {
-	s := &Scan{o: o, now: time.Now, nextID: 1}
+	s := &Scan{o: o, now: time.Now, pause: lookPause, nextID: 1}
 	s.readLast()
 	return s
 }
@@ -154,15 +164,27 @@ func (s *Scan) Stop() {
 func (s *Scan) End() {
 	s.mu.Lock()
 	s.ended = true
-	r := s.running
+	r, d := s.running, s.downloads
 	s.mu.Unlock()
-	if r == nil {
-		return
+	if r != nil {
+		r.stop()
 	}
-	r.stop()
-	select {
-	case <-r.done:
-	case <-time.After(3 * time.Second):
+	if d.stop != nil {
+		d.stop()
+	}
+	late := time.After(3 * time.Second)
+	if r != nil {
+		select {
+		case <-r.done:
+		case <-late:
+			return
+		}
+	}
+	if d.done != nil {
+		select {
+		case <-d.done:
+		case <-late:
+		}
 	}
 }
 
@@ -228,9 +250,14 @@ func (s *Scan) work(ctx context.Context, r *run) {
 func (s *Scan) place(ctx context.Context, place string, o guard.ScanOptions) guard.Report {
 	began := s.now()
 	report, err := s.o.Engine.Place(ctx, place, o)
-	if err == nil {
-		return report
+	if err != nil {
+		return s.failed(ctx, place, began, err)
 	}
+	return report
+}
+
+// failed is the report about a place that nobody could look at.
+func (s *Scan) failed(ctx context.Context, place string, began time.Time, err error) guard.Report {
 	reason := guard.ReasonUnreadable
 	switch {
 	case ctx.Err() != nil:
@@ -263,17 +290,10 @@ func (s *Scan) leaveOut(r *guard.Report) {
 	})
 }
 
-// tell gives one notice at the end of a scan: if nobody sees the window, or if it found something. The names are only in
-// the title, see notice.Notice.
+// tell gives one notice at the end of a scan: if nobody sees the window, or if it found something.
 func (s *Scan) tell(r guard.Report) {
-	open := slices.DeleteFunc(slices.Clone(r.Findings), func(f guard.Found) bool { return f.Weak || f.Result() == guard.TestFile })
-	const see = "Open Oopsdex to see what to do."
 	switch {
-	case len(open) == 1:
-		s.o.Notify(notice.Notice{Title: s.title(open[0]), Text: see, Look: true})
-	case len(open) > 1:
-		s.o.Notify(notice.Notice{Title: s.title(open[0]), Text: fmt.Sprintf("The scan found %d things to look at. %s", len(open), see), Look: true})
-	case s.o.Visible() || r.Stopped:
+	case s.tellFound(r), s.o.Visible(), r.Stopped:
 	case r.Result() == guard.NothingFound:
 		s.o.Notify(notice.Notice{Title: "The scan is finished", Text: "It found nothing. New malware is often unknown for some days."})
 	case r.Result() == guard.NotScanned:
@@ -281,6 +301,21 @@ func (s *Scan) tell(r guard.Report) {
 	default:
 		s.o.Notify(notice.Notice{Title: "The scan is finished", Text: "Open Oopsdex to see the result."})
 	}
+}
+
+// tellFound gives one notice if there is something to look at. The names are only in the title, see notice.Notice.
+func (s *Scan) tellFound(r guard.Report) bool {
+	open := slices.DeleteFunc(slices.Clone(r.Findings), func(f guard.Found) bool { return f.Weak || f.Result() == guard.TestFile })
+	const see = "Open Oopsdex to see what to do."
+	switch len(open) {
+	case 0:
+		return false
+	case 1:
+		s.o.Notify(notice.Notice{Title: s.title(open[0]), Text: see, Look: true})
+	default:
+		s.o.Notify(notice.Notice{Title: s.title(open[0]), Text: fmt.Sprintf("Oopsdex found %d things to look at. %s", len(open), see), Look: true})
+	}
+	return true
 }
 
 // remember writes a line into the history. The scan or the move was right, also if this fails.
@@ -349,7 +384,7 @@ func (s *Scan) keep(r *run, report guard.Report) {
 		if report.Stopped {
 			return false
 		}
-		return r.kind == quick && old.from == quick || slices.ContainsFunc(r.places, func(place string) bool { return within(place, old.file()) })
+		return r.kind == quick && (old.from == quick || old.from == download) || slices.ContainsFunc(r.places, func(place string) bool { return within(place, old.file()) })
 	}
 	for _, old := range s.found {
 		old.current = false

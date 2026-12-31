@@ -341,11 +341,12 @@ function online(v) {
 // protection is what this computer does to protect itself. A question mark means that nobody knows it: that isn't the
 // same as off.
 function protection(v) {
-  part("protection", [v.protection, v.starting], () => {
+  part("protection", [v.protection, v.starting, v.scan.downloads], () => {
     const p = v.protection;
     $("protection-about").textContent = p.looked ? p.about : "Oopsdex is asking your computer.";
     const row = (sign, name, text, ...more) => make("li", "", mark(sign), make("b", sign === "bad" ? "red" : "", name), make("span", "q", text), ...more);
     const rows = p.checks.map((c) => row(marks[c.state], c.name, c.text + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
+    rows.push(row(v.scan.downloads.mark, "Downloads", v.scan.downloads.text, v.downloads ? null : button("Turn it on", "", () => ask("downloads?on=true"))));
     rows.push(row(v.starting.mark, "Start of the computer", v.starting.text));
     fill($("protection").querySelector("ul"), rows);
   });

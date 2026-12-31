@@ -147,7 +147,7 @@ b.long span:last-child { flex: none; }
 .lists .days li li { display: block; padding: 3px 0; border: 0; color: var(--quiet); }
 .lists > .acts { margin-top: 0; }
 
-@media (max-width: 860px) {
+@media (min-width: 641px) and (max-width: 860px) {
   .lists .keeps ul { grid-template-columns: fit-content(36%) minmax(0, 1fr); }
   .lists .keeps li > :nth-child(3) { grid-column: 2; justify-self: start; margin-top: 6px; }
 }

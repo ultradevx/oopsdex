@@ -119,6 +119,7 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		},
 		Guides: guides, Clean: clean.New(nil), Home: folder, Data: filepath.Join(folder, "data"), Known: filepath.Join(folder, "guard.json"), System: "linux",
 		Skips: w.Knows, Learn: w.Learn, Say: w.Say, Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true },
+		Downloads: w.Downloads, Paused: w.Stopped, Antivirus: func() (bool, bool) { return true, true },
 	})
 	t.Cleanup(scanner.End)
 	win := &window{}
@@ -393,6 +394,7 @@ func TestSettings(t *testing.T) {
 	_, win, get := start(t)
 	var v struct {
 		OnlyWarnings          bool
+		Downloads             bool
 		Look, Colors, Version string
 	}
 	view := func() {
@@ -419,6 +421,14 @@ func TestSettings(t *testing.T) {
 		t.Errorf("green: %d", code)
 	}
 	get("POST", "/api/notices?only=true")
+	if view(); !v.Downloads {
+		t.Error("nobody looks at new downloads")
+	}
+	get("POST", "/api/downloads?on=false")
+	if view(); v.Downloads {
+		t.Error("new downloads are still checked")
+	}
+	get("POST", "/api/downloads?on=true")
 	if view(); !v.OnlyWarnings {
 		t.Error("it doesn't remember that somebody only wants warnings")
 	}

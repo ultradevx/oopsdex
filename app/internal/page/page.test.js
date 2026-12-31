@@ -98,7 +98,7 @@ function page(view, search = () => null) {
 
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", ask: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null }, ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, downloads: true, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" } }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -669,7 +669,7 @@ test("a new scan and a chosen file", async () => {
 
 // ---- The page Home, with the scan ----
 
-const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, ...more });
+const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" }, ...more });
 
 test("Home has the last scan and one yellow button, also when somebody stopped the looks", async () => {
   for (const [more, buttons] of [[{}, ["Scan now", "Check a file"]], [{ stopped: true, title: "Paused until 15:00" }, ["Scan now", "Check a file", "Watch again"]]]) {
@@ -716,8 +716,8 @@ test("a protection that nobody could see isn't off", async () => {
   const checks = [check("Defender", "on"), check("Firewall", "off", { guide: "guides/windows/firewall" }), check("Disk", "unknown", { guide: "guides/windows/disk", reason: "Only an administrator can see it." })];
   const p = page(views({ protection: { looked: true, looking: false, about: "1 thing needs you.", checks } }));
   await p.settle();
-  assert.deepEqual(p.$("protection").querySelectorAll("svg").map((m) => m.className), ["mark ok", "mark bad", "mark ask", "mark ok"]);
-  assert.deepEqual(p.$("protection").querySelectorAll("b").map((b) => b.className), ["", "red", "", ""]);
+  assert.deepEqual(p.$("protection").querySelectorAll("svg").map((m) => m.className), ["mark ok", "mark bad", "mark ask", "mark ok", "mark ok"]);
+  assert.deepEqual(p.$("protection").querySelectorAll("b").map((b) => b.className), ["", "red", "", "", ""]);
   p.gives.guide = ({ id }) => guideOf(id, { check: null });
   p.button("Show me how").onclick();
   await p.settle();
@@ -773,4 +773,18 @@ test("a long history comes in parts", async () => {
   p.$("days-more").onclick();
   await p.settle();
   assert.deepEqual(asked, ["60", "120"]);
+});
+
+test("new downloads have a switch, and Home says when it is off", async () => {
+  const p = page(views({ downloads: false, scan: summary({ downloads: { mark: "wait", text: "Off. Oopsdex doesn't look at new ones" } }) }));
+  await p.settle();
+  assert.match(p.$("protection").textContent, /DownloadsOff\. Oopsdex doesn't look at new onesTurn it on/);
+  p.button("Turn it on").onclick();
+  await p.settle();
+  p.$("to-settings").onclick();
+  await p.settle();
+  assert.equal(p.$("downloads").checked, false);
+  p.$("downloads").onchange({ target: { checked: true } });
+  await p.settle();
+  assert.deepEqual(p.asked, ["downloads?on=true", "downloads?on=true"]);
 });

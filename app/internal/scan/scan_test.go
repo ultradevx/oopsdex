@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,6 +31,9 @@ type computer struct {
 	learned  []string // names of files
 	knows    []string // hashes
 	visible  bool
+
+	off, paused atomic.Bool // the look at new downloads
+	unprotected bool        // there is no antivirus program
 }
 
 func newComputer(t *testing.T, engine Engine) *computer {
@@ -58,6 +62,7 @@ func newComputer(t *testing.T, engine Engine) *computer {
 			}
 		},
 		Changed: func() {}, Visible: func() bool { return c.visible },
+		Downloads: func() bool { return !c.off.Load() }, Paused: c.paused.Load, Antivirus: func() (bool, bool) { return !c.unprotected, true },
 	})
 	return c
 }

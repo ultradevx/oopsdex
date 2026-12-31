@@ -19,6 +19,7 @@ type Settings struct {
 	Zoom       float64  `json:"zoom,omitempty"`       // how large the text is, or 0 if nobody changed it
 
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
+	NoDownloads  bool   `json:"noDownloads,omitempty"`  // no look at new downloads
 	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
 
 	file string

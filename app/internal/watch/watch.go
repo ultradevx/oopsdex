@@ -772,6 +772,18 @@ func (w *Watch) SetOnlyWarnings(only bool) error {
 	return w.set(func(s *settings.Settings) { s.OnlyWarnings = only })
 }
 
+// SetDownloads turns the look at new downloads off or on.
+func (w *Watch) SetDownloads(on bool) error {
+	return w.set(func(s *settings.Settings) { s.NoDownloads = !on })
+}
+
+// Downloads says whether somebody wants a look at new downloads.
+func (w *Watch) Downloads() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return !w.o.Settings.NoDownloads
+}
+
 // SetLook changes the colors of the pages. "" is the same as the computer.
 func (w *Watch) SetLook(look string) error {
 	if !slices.Contains([]string{"", settings.Light, settings.Dark}, look) {

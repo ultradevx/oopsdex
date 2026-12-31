@@ -107,9 +107,10 @@ func run(hidden bool) error {
 	helper := help.New(help.Options{Guides: guides, Look: guard.Protection, System: runtime.GOOS, Changed: d.somethingChanged})
 
 	scanner = scan.New(scan.Options{
-		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace},
+		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace, Arrivals: arrivals},
 		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(config, "oopsdex", "guard.json"), System: runtime.GOOS,
 		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,
+		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, Antivirus: helper.Antivirus,
 	})
 	defer scanner.End()
 	d.parts = page.Parts{
@@ -173,7 +174,16 @@ func run(hidden bool) error {
 	defer end()
 	go d.keepUpToDate(ctx)
 	go d.watch.Run(ctx)
+	go scanner.WatchDownloads()
 	return d.app.Run()
+}
+
+func arrivals() scan.Arrivals {
+	folder := guard.DownloadsFolder()
+	if folder == "" {
+		return nil
+	}
+	return guard.NewDownloads(folder)
 }
 
 // windowsOptions keeps the data of the window next to the app, where the uninstaller removes it. The

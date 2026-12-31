@@ -29,6 +29,7 @@ type View struct {
 	Problem *Problem `json:"problem,omitempty"`
 
 	OnlyWarnings bool   `json:"onlyWarnings"` // no notices about new things that are normal
+	Downloads    bool   `json:"downloads"`    // a look at new downloads
 	Look         string `json:"look"`         // the colors of the pages, see settings.Settings
 
 	Items      []Item      `json:"items"`
@@ -131,7 +132,7 @@ func (w *Watch) View() View {
 	defer w.mu.Unlock()
 	v := View{
 		Ask: !w.o.Settings.Asked && !startup, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
-		OnlyWarnings: w.o.Settings.OnlyWarnings, Look: w.o.Settings.Look,
+		OnlyWarnings: w.o.Settings.OnlyWarnings, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
 		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, All: []Looked{}, Known: []Known{},
 		Programs: w.programs(),
 	}

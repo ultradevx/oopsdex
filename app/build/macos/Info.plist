@@ -24,6 +24,11 @@
 	<!-- It is only near the clock, and not in the Dock -->
 	<key>LSUIElement</key>
 	<true/>
+	<!-- macOS shows these when it asks whether Oopsdex may read the folders -->
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Oopsdex looks for malware in your new downloads. It only reads them, and sends nothing.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Oopsdex looks for malware on your desktop when you start a scan. It only reads the files, and sends nothing.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

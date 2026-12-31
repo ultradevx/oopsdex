@@ -215,6 +215,7 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	})
+	do("downloads", func(r *http.Request) error { return w.SetDownloads(r.FormValue("on") == "true") })
 	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })
 	do("look", func(r *http.Request) error { return w.SetLook(r.FormValue("is")) })
 	do("startup", func(r *http.Request) error { return w.SetStartup(r.FormValue("on") == "true") })
