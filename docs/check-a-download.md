@@ -18,7 +18,7 @@ gh attestation verify oopsdex_linux_amd64 --repo ultradevx/oopsdex \
   [releases page](https://github.com/ultradevx/oopsdex/releases/latest), and
   [tell us](../SECURITY.md) if it still fails.
 
-It works for every file of a release, also for `oopsdex.mcpb`, `oopsdex.vsix`,
+It works for every file of a release, also for the desktop app (like `Oopsdex-setup.exe`), `oopsdex.mcpb`, `oopsdex.vsix`,
 `oopsdex-browser.zip` and `oopsdex.json`.
 
 ## Without an account
@@ -65,7 +65,8 @@ cd oopsdex
 scripts/rebuild.sh v0.24.0
 ```
 
-It says for each file whether it is the same, except for the `.deb` and `.rpm` packages. After each release,
+It says for each file whether it is the same, except for the `.deb` and `.rpm` packages and
+the desktop app. After each release,
 [a workflow](https://github.com/ultradevx/oopsdex/actions/workflows/rebuild.yml) does this on a
 computer with Linux and one with macOS, and fails if a file differs.
 

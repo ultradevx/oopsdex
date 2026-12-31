@@ -3,7 +3,6 @@ package guard
 import (
 	"encoding/json"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -93,11 +92,14 @@ var editors = []struct{ folder, name string }{
 	{".cursor", "Cursor"}, {".windsurf", "Windsurf"}, {".vscode-server", "VS Code (remote)"},
 }
 
+// maxExtensions is the largest list of extensions that is read.
+const maxExtensions = 20 << 20
+
 // Extensions reads which extensions the editors have.
 func Extensions(home string) []Extension {
 	var out []Extension
 	for _, e := range editors {
-		data, err := os.ReadFile(filepath.Join(home, e.folder, "extensions", "extensions.json"))
+		data, err := project.ReadFile(filepath.Join(home, e.folder, "extensions", "extensions.json"), maxExtensions)
 		if err != nil {
 			continue
 		}

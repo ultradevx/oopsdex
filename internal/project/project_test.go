@@ -35,6 +35,22 @@ func TestFrameworks(t *testing.T) {
 	}
 }
 
+func TestIs(t *testing.T) {
+	for name, want := range map[string]bool{
+		"package.json": true, "Shop.csproj": true, ".git/HEAD": true, ".git": true, "go.mod": true,
+		"photo.jpg": false, "sub/package.json": false, "package.json/x": false, "setup.exe": false,
+	} {
+		root := t.TempDir()
+		put(t, root, name, "x")
+		if Is(root) != want {
+			t.Errorf("a folder with %s: got %v", name, !want)
+		}
+	}
+	if Is(filepath.Join(t.TempDir(), "gone")) {
+		t.Error("a missing folder is a project")
+	}
+}
+
 func TestFrameworksOfApps(t *testing.T) {
 	for _, test := range []struct{ file, text, want string }{
 		{"package.json", `{"dependencies": {"react": "19.0.0", "react-native": "0.86.0"}}`, "React, React Native, Node.js"},

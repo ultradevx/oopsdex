@@ -1,0 +1,473 @@
+// The menu, the bar at the bottom, and the page Home. Go gives them everything as text, see View in
+// internal/watch. Text from outside, like the name of a program, only goes into the page with
+// textContent. So it never becomes HTML.
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+
+// make creates an element. children are elements or text.
+function make(tag, look, ...children) {
+  const e = document.createElement(tag);
+  if (look) e.className = look;
+  e.append(...children.filter((c) => c !== null));
+  return e;
+}
+
+function button(text, look, does) {
+  const b = make("button", look, text);
+  b.onclick = () => {
+    if (performance.now() >= calmUntil) does();
+  };
+  return b;
+}
+
+// copier is a button that says for a moment that it copied something, but only if it did.
+function copier(name, copies, b = make("button", "", name)) {
+  b.onclick = async () => {
+    await copies();
+    if (failed) return;
+    b.textContent = $("heard-all").textContent = "Copied";
+    setTimeout(() => {
+      b.textContent = name;
+      $("heard-all").textContent = "";
+    }, 3000);
+  };
+  return b;
+}
+
+// mark is a small picture in front of a line. The words next to it say the same, so nobody has to see it.
+// "ask" means that nobody knows it, which is never the same as "ok".
+const shapes = { info: ["M10 2.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4", "M10 9.2v4.4", "M10 6.4v.1"], ok: ["M4 10.5l4 4 8-9"], bad: ["M10 3L18 16.6H2z", "M10 8v4", "M10 14.2v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
+function mark(name) {
+  const svg = shape("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, "mark " + name);
+  svg.append(...shapes[name].map((d) => shape("path", { d })));
+  return svg;
+}
+const marked = (sign, name, says, ...more) => make("li", "", mark(sign), make("b", sign === "bad" ? "red" : "", name), make("span", "q", says), ...more);
+const marks = { on: "ok", off: "bad", old: "bad", unknown: "ask" }; // of a protection of the computer
+
+// For a moment after another program comes to the top, the buttons do nothing. The second half of a
+// double click would otherwise be an answer about a program that nobody has read about.
+const calm = 1000;
+let calmUntil = 0;
+
+let view = null;
+
+// refresh gets the newest view. Go calls it when something is new.
+let asked = 0, got = 0;
+async function refresh() {
+  const mine = ++asked;
+  let v;
+  try {
+    v = await (await fetch("/api/view")).json();
+  } catch {
+    return; // the program is ending
+  }
+  if (mine < got) return; // a newer one was faster
+  got = mine;
+  view = v;
+  draw();
+  firstStart();
+}
+
+// ask tells the program what somebody wants. The view comes again after that.
+const running = new Set();
+async function ask(what) {
+  const kind = what.split("?")[0];
+  if (running.has(kind)) return; // the second half of a double click
+  running.add(kind);
+  let error = null;
+  try {
+    const answer = await fetch("/api/" + what, { method: "POST" });
+    if (!answer.ok) error = await answer.json();
+  } catch {
+    // The program is ending.
+  }
+  running.delete(kind);
+  failed = error;
+  await refresh();
+  problem();
+}
+
+// ---- What doesn't work ----
+
+let failed = null; // the last thing that somebody asked for
+let read = ""; // what somebody has read already
+
+function problem() {
+  const p = failed || (JSON.stringify(view.problem) === read ? null : view.problem) || null;
+  part("problem", p, () => {
+    $("problem").hidden = !p;
+    $("problem").querySelector("p").replaceChildren(...(p ? [p.says, p.detail ? make("small", "", p.detail) : null].filter(Boolean) : []));
+  });
+}
+
+$("problem-ok").onclick = () => {
+  if (!failed) read = JSON.stringify(view.problem);
+  failed = null;
+  problem();
+};
+
+// sure asks before something that nobody can take back. The keyboard starts at "Cancel".
+function sure(title, text, yes, does) {
+  $("sure-title").textContent = title;
+  $("sure-text").textContent = text;
+  $("sure-yes").textContent = yes;
+  $("sure-yes").onclick = () => { $("sure").close(); does(); };
+  $("sure").showModal();
+  $("sure-no").focus();
+}
+$("sure-no").onclick = () => $("sure").close();
+
+// ---- Drawing ----
+
+// Each part is only drawn again when it changes. Otherwise a button would lose the keyboard, and
+// somebody couldn't mark a text.
+const drawn = {};
+function part(name, data, draws) {
+  const now = JSON.stringify(data) || "";
+  if (drawn[name] === now) return;
+  drawn[name] = now;
+  draws();
+}
+
+// fill puts other children into an element. If the keyboard was in there, it stays.
+function fill(e, children) {
+  const before = document.activeElement;
+  const inside = before && before !== e && e.contains(before);
+  e.replaceChildren(...children);
+  if (!inside) return;
+  const now = controls(e), next = now.find((c) => c.textContent === before.textContent) || now[0];
+  if (next) next.focus({ preventScroll: true });
+  else heading().focus({ preventScroll: true }); // the place on the page stays
+}
+
+// ---- The pages ----
+
+// What a page draws itself, as long as somebody sees it. A new page needs its <main> in index.html, a
+// button in the menu, and a line like "pages.scan = ..." if it draws something.
+const pages = {};
+let page = "home"; // the id of its <main>
+
+const alone = (name) => ["first", "tea", "remove"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
+
+function show(name) {
+  page = name;
+  $("menu").hidden = $("status").hidden = alone(name);
+  for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
+  for (const b of $("menu").querySelectorAll("button")) {
+    if (b.id === "to-" + name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  for (const part of $(name).querySelectorAll(".scroll")) part.scrollTop = 0;
+  scrollTo(0, 0); // in a very low window, everything scrolls
+  drawPage();
+}
+
+function drawPage() {
+  if (view && pages[page]) pages[page]();
+}
+
+const heading = () => document.querySelector("#" + page + " h1");
+
+// go is for somebody who chose the page. The keyboard and a screen reader go on at its start. Go also calls it, with the
+// name of a page or of a tab of the page Scan.
+function go(name) {
+  if (name === "files" || name === "computer" || name === "downloads") {
+    setTab("scan", name);
+    name = "scan";
+  }
+  show(name);
+  heading().focus({ preventScroll: true });
+}
+
+for (const b of $("menu").querySelectorAll("button")) b.onclick = () => go(b.id.slice(3));
+
+let homeTimer = 0;
+function draw() {
+  const v = view;
+  problem();
+  count("scan", v.scan.count);
+  count("starts", v.items.filter(isStart).length);
+  count("net", v.items.filter((i) => !isStart(i)).length);
+  clearTimeout(homeTimer);
+  if (v.scan.running && page !== "scan" && !document.hidden) homeTimer = setTimeout(refresh, 2000); // the bar at the bottom says where the scan is
+  part("colors", v.colors, () => (document.documentElement.dataset.colors = v.colors));
+  statusBar(v);
+  $("closing-text").textContent = v.stopped ? "It is paused until " + v.until + ". After that, it watches again, also when this window is closed." : "It keeps watching when this window is closed.";
+  if (v.scan.running) $("closing-text").textContent += " The scan goes on too.";
+  $("closing-tray").hidden = !v.tray;
+  $("closing-none").hidden = v.tray;
+  if (v.closing && !$("closing").open) $("closing").showModal();
+  if (!v.closing && $("closing").open) $("closing").close();
+  askWhich(v.code);
+  drawPage();
+}
+
+// statusBar is always at the bottom: does Oopsdex watch, when was the last scan, and is the antivirus program on?
+function statusBar(v) {
+  const c = v.protection.checks.find((c) => c.id === "antivirus");
+  part("status", [v.stopped, v.until, v.scan, c], () => {
+    $("status-watch").className = v.stopped ? "off" : "on";
+    $("status-watch").textContent = v.stopped ? "Paused until " + v.until : "Watching";
+    $("status-scan").textContent = v.scan.running ? v.scan.now : v.scan.when ? "Last scan: " + v.scan.when + ", " + many(v.scan.files, "file") : "No scan yet";
+    $("status-antivirus").hidden = !c;
+    if (c) $("status-antivirus").textContent = c.name + ": " + ({ on: "on", off: "off", old: "needs an update" }[c.state] || "nobody knows");
+  });
+  $("stop").textContent = v.stopped ? "Watch again" : "Pause for 1 hour";
+  $("quit").hidden = v.tray;
+  updateBar(v.update);
+}
+
+// ---- Home ----
+
+const isStart = (i) => i.from !== ""; // otherwise it is a program that was online
+
+pages.home = () => {
+  const v = view;
+  const item = v.top === "item" ? v.items[0] : null;
+  // What the scan found comes after what the watcher found: that one is on the computer already.
+  const found = item || v.top === "answer" ? null : v.scan.first;
+  const title = found ? found.title : v.title;
+  part("title", title, () => ($("title").textContent = title));
+  part("note", v.note, () => {
+    $("note").textContent = v.note;
+    $("note").hidden = !v.note;
+  });
+  part("top", [v.top, item && item.id, found && found.id], () => {
+    const calms = drawn.greeted; // not at the first look
+    drawn.greeted = "yes";
+    if (calms) calmUntil = performance.now() + calm;
+  });
+  part("hero", [v.top, v.stopped, v.text, item, v.items.length, found, v.scan], () => {
+    fill($("hero"), hero(v, item, found));
+    fill($("hero-acts"), heroActs(v, item, found));
+  });
+  const also = v.items.filter((i) => i !== item).map((i) => [i.name, i.short, () => lookAtItem(i)]);
+  if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
+  part("more", also, () => {
+    $("more").hidden = !also.length;
+    fill($("more").querySelector("ul"), also.map(([name, says, does]) => make("li", "", named(name), make("span", "q", says), button("Look", "", does))));
+  });
+  protection(v);
+  updateHome(v.update);
+  drawToday();
+  pages.history(); // for the table of today
+};
+
+function hero(v, item, found) {
+  if (v.scan.running) return [make("p", "", "A scan is running. " + v.scan.now + ".")];
+  if (found) {
+    const says = [found.about || (found.reasons[0] ? found.reasons[0].why : ""), found.calls].filter(Boolean).join(" ");
+    return [make("p", "", says), v.scan.count > 1 ? make("p", "", "The scan found " + v.scan.count + " things to look at.") : ""];
+  }
+  if (item) return [make("p", "", make("code", "", item.name), " " + item.says + ". ", ...text(item.why))];
+  return [make("p", "", v.text)];
+}
+
+// heroActs are the buttons of the box. The first one is yellow, because nothing on the page is more important.
+function heroActs(v, item, found) {
+  if (v.top === "answer") return answered(v);
+  if (item) return [button("See what to do", "main", () => lookAtItem(item))];
+  if (found) return [button("See what to do", "main", () => lookAt(found))];
+  if (v.scan.running) return [button("Show the scan", "main", () => go(v.scan.tab || "computer"))];
+  return [button("Scan now", "main", startQuick), v.stopped ? button("Watch again", "", () => ask("start")) : button("Check a file", "", () => choosePlace("file"))];
+}
+
+// lookAtItem opens the page where a program is that the watcher found.
+function lookAtItem(i) {
+  const on = isStart(i) ? "starts" : "net";
+  setTab(on, on === "starts" ? "programs" : "list");
+  picks[on] = "item " + i.id;
+  calmUntil = performance.now() + calm;
+  go(on);
+}
+
+// answered is for the moment after "I know this program". Until somebody goes on, the next program
+// doesn't take its place.
+function answered(v) {
+  return [button("Undo", "main", () => ask("undo")), button(v.items.length ? "Show the next one" : "OK", "", () => ask("next"))];
+}
+
+// answer is the same on the other pages, in a line above the table.
+function answer(id) {
+  const v = view;
+  part(id + "-answer", v.top === "answer" ? [v.title, v.text, v.items.length] : null, () => {
+    $(id + "-answer").hidden = v.top !== "answer";
+    if (v.top !== "answer") return;
+    calmUntil = performance.now() + calm;
+    fill($(id + "-answer"), [make("p", "", make("b", "", v.title + ". "), v.text), ...answered(v)]);
+  });
+}
+
+// itemDetails are the details of a program that the watcher found: why, what to do, and the buttons.
+function itemDetails(i) {
+  const says = make("p", "", make("code", "", i.name), " " + i.says + ". ", ...text(i.why));
+  if (i.also.length) says.append(" " + i.also.join(" "));
+  return [
+    detailTitle("bad", i.name), says, make("div", "acts",
+      i.folder ? button("Open its folder", "main", () => ask("folder?id=" + i.id)) : null,
+      button("I know this program", "", () => ask("know?id=" + i.id)),
+      i.gone ? button("OK, hide it", "", () => ask("hide?id=" + i.id)) : null,
+    ),
+    make("h3", "", "What to do"), ...paragraphs(i.do), command(i),
+  ];
+}
+
+// command is the command of a program, for somebody who wants to see it.
+function command(item) {
+  const notes = [item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
+  return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), notes ? make("p", "", notes) : null);
+}
+
+// paragraphs reads the small part of Markdown that the handbook uses: `code` and lists with numbers.
+function paragraphs(markdown) {
+  const out = [];
+  for (const block of markdown.split(/\n\n+/)) {
+    const steps = block.split(/^\d+\. +/m);
+    if (steps.length > 1) {
+      if (steps[0].trim()) out.push(make("p", "", ...text(steps[0])));
+      out.push(make("ol", "", ...steps.slice(1).map((s) => make("li", "", ...text(s)))));
+    } else {
+      out.push(make("p", "", ...text(block)));
+    }
+  }
+  return out;
+}
+
+function text(markdown) {
+  return markdown.replace(/\s+/g, " ").trim().split("`").map((part, n) => (n % 2 ? make("code", "", part) : part));
+}
+
+// today is the part of the history that is from today, and what is new since Oopsdex started.
+function drawToday() {
+  if (!past) return;
+  const day = past.days[0] && past.days[0].name === "Today" ? past.days[0].rows : [];
+  const news = view.news.map((n) => ({ time: n.at, mark: "info", name: n.name, where: "Starts by itself", result: "New", text: n.name + " " + n.says + "." }));
+  const rows = [...news, ...day].slice(0, 12);
+  table("today", rows.map((r, n) => ({ key: "today " + n, sign: r.mark, name: r.name, cells: [r.where, r.result, r.time] })), { empty: "Nothing happened yet." });
+}
+
+function list(id, rows, row) {
+  part(id, rows, () => {
+    $(id).hidden = rows.length === 0;
+    fill($(id).querySelector("ul"), rows.map((r) => make("li", "", ...row(r))));
+  });
+}
+
+// named is a name in a list. If it is too long, the middle is missing and not the end, because the end
+// can be the important part, like in "invoice.pdf.exe".
+function named(name, title) {
+  const letters = [...name];
+  const b = make("b", "");
+  b.title = title || name;
+  if (letters.length < 18 || /[\u0590-\u08ff\ufb1d-\ufefc]/.test(name)) { // or from right to left
+    b.append(name);
+  } else {
+    b.className = "long";
+    b.append(make("span", "", letters.slice(0, -10).join("")), make("span", "", letters.slice(-10).join("")));
+  }
+  return b;
+}
+
+// protection is what this computer does to protect itself. A question mark means that nobody knows it: that isn't the
+// same as off.
+function protection(v) {
+  part("protection", [v.protection, v.starting, v.scan.downloads, v.extensions.length], () => {
+    const p = v.protection, n = v.extensions.length;
+    $("protection-about").textContent = p.looked ? p.about : "Oopsdex is asking your computer.";
+    const rows = protectionRows(p);
+    rows.push(marked(v.scan.downloads.mark, "Downloads", v.scan.downloads.text, v.downloads ? null : button("Turn it on", "", () => ask("downloads?on=true"))));
+    rows.push(marked(v.starting.mark, "Start of the computer", v.starting.text));
+    if (n) rows.push(marked("ask", "Editor extensions", n === 1 ? "1 came from a file. Do you know it?" : n + " came from a file. Do you know them?", button("Look", "", () => { openTab("starts", "editors"); go("starts"); })));
+    fill($("protection").querySelector("ul"), rows);
+  });
+}
+
+function protectionRows(p) {
+  return p.checks.map((c) => marked(marks[c.state], c.name, upper(c.text) + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
+}
+
+function many(n, what) {
+  return n + " " + what + (n === 1 ? "" : "s");
+}
+
+// more is a list that somebody can open.
+function more(title, rows) {
+  return make("details", "", make("summary", "", title), make("ul", "", ...rows));
+}
+
+function codes(rows) {
+  return rows.map((r) => make("li", "", make("code", "", r)));
+}
+
+// again is fill for such a list. It stays open.
+function again(e, children) {
+  const old = e.querySelector("details");
+  if (old && old.open && children.length) children[0].open = true;
+  fill(e, children);
+}
+
+// ---- The keyboard ----
+
+function controls(e) {
+  return [...e.querySelectorAll("button, input, summary, li, tr")].filter((c) => c.tabIndex >= 0 && c.checkVisibility());
+}
+
+// After the last button, WebKit on Linux would give the keyboard to nobody, and it wouldn't come back.
+function tab(e) {
+  const all = controls([$("closing"), $("sure"), $("which")].find((d) => d.open) || document.body);
+  const now = document.activeElement;
+  const at = all.indexOf(now);
+  if (!all.length || (at >= 0 && all[at + (e.shiftKey ? -1 : 1)])) return; // the system does it
+  let next = e.shiftKey ? all[all.length - 1] : all[0];
+  if (at < 0 && now && now !== document.body) { // for example the title
+    const before = (c) => now.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING;
+    next = (e.shiftKey ? all.filter(before).pop() : all.find((c) => !before(c))) || next;
+  }
+  e.preventDefault();
+  next.focus();
+}
+
+// zoom changes the size of the text. The window does it, so that everything gets larger.
+const zoom = (by) => fetch("/api/zoom?by=" + by, { method: "POST" }).catch(() => {});
+
+addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) return tab(e);
+  if ((!e.ctrlKey && !e.metaKey) || e.altKey) return;
+  if (e.key === "f") {
+    const field = $(page === "malware" ? "search" : page + "-find");
+    if (field) {
+      e.preventDefault();
+      field.focus();
+    }
+    return;
+  }
+  const by = { "+": 1, "=": 1, "-": -1, "_": -1, 0: 0 }[e.key];
+  if (by === undefined) return;
+  e.preventDefault();
+  zoom(by);
+});
+
+let lastWheel = 0;
+addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  if (!e.deltaY || e.timeStamp - lastWheel < 150) return; // a touchpad sends many of them
+  lastWheel = e.timeStamp;
+  zoom(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+
+$("protection-again").onclick = () => ask("protection");
+$("stop").onclick = () => ask(view.stopped ? "start" : "stop");
+$("quit").onclick = $("closing-quit").onclick = () => ask("quit");
+$("closing-close").onclick = () => ask("close");
+$("closing-stay").onclick = () => { $("closing").close(); ask("stay"); };
+$("closing").oncancel = () => ask("stay"); // the Esc key
+addEventListener("resize", drawPage);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+// Go only calls refresh when something is new. The time of the last look is always new.
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+// Without this, the window would open a file that somebody drops on it.
+for (const drag of ["dragover", "drop"]) addEventListener(drag, (e) => e.preventDefault());
+addEventListener("DOMContentLoaded", refresh); // when the other files are there too

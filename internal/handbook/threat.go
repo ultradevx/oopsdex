@@ -32,12 +32,40 @@ func FamilyFor(families []Family, threat string) *Family {
 	return found
 }
 
+// FamiliesFor is for somebody who can look at each of them. If FamilyFor isn't sure, it gives every
+// family that has a word of the name in its own names, like the two LockBit.
+func FamiliesFor(families []Family, threat string) []*Family {
+	if f := FamilyFor(families, threat); f != nil {
+		return []*Family{f}
+	}
+	t := readThreat(strings.TrimSpace(threat))
+	var found []*Family
+	for i := range families {
+		f := &families[i]
+		if slices.ContainsFunc(t.words, func(word string) bool { return t.hasWord(f, word) }) {
+			found = append(found, f)
+		}
+	}
+	return found
+}
+
+func (t threat) hasWord(f *Family, word string) bool {
+	word = strings.ToLower(word)
+	if isGeneral(letters(word)) || kindAtStart.MatchString(word+".") || kindInName.MatchString(" "+word) || !t.fits(f, letters(word)) {
+		return false
+	}
+	return slices.ContainsFunc(f.names(), func(name string) bool {
+		return slices.Contains(notInWord.Split(strings.ToLower(name), -1), word)
+	})
+}
+
 func (f *Family) names() []string { return append([]string{f.Title}, f.Names...) }
 
 // threat is what the name of an antivirus program says.
 type threat struct {
 	systems []string // where it runs, in the words of Family.Systems. nil = it doesn't say
 	ransom  bool
+	about   []string // the words that say where it runs and what kind it is
 	words   []string // what can be the name of the family
 }
 
@@ -76,6 +104,7 @@ func readThreat(text string) threat {
 		if systems, ok := threatSystems[part]; ok && t.systems == nil {
 			t.systems = systems
 		}
+		t.about = append(t.about, part)
 		if part == "ransom" || part == "ransomware" || part == "trojan-ransom" {
 			t.ransom = true
 		}
@@ -129,6 +158,7 @@ var (
 	kindInName  = regexp.MustCompile(`(?i)[ _-](stealer|rat|ransomware|backdoor|botnet)$`)
 	kindAtEnd   = regexp.MustCompile(`(?i)[ _-]?(stealer|rat|ransomware|ransom|crypt)$`) // here nothing has to be between the words, like in LummaStealer
 	notLetters  = regexp.MustCompile(`[^a-z0-9]`)
+	notInWord   = regexp.MustCompile(`[^\pL\pN]+`)
 	digits      = regexp.MustCompile(`[0-9]`)
 )
 
