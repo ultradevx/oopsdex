@@ -7,6 +7,9 @@ match:
   - '\.verify\s*=\s*False\b'
   - 'ssl\._create_unverified_context\b'
   - '\.verify_mode\s*=\s*(ssl\.)?CERT_NONE\b'
+  - '\b(get|post|put|patch|delete|head|options|request|stream|Client|AsyncClient|client|send)\(.*\bverify\s*=\s*False\b'
+  - '\bverify_ssl\s*=\s*False\b'
+  - '\.check_hostname\s*=\s*False\b'
 except: '^\s*(async\s+)?def\s'
 unsafe:
   - 'requests.get(url, verify=False)'
@@ -15,6 +18,11 @@ unsafe:
   - 'session.verify = False'
   - 'context = ssl._create_unverified_context()'
   - 'context.verify_mode = ssl.CERT_NONE'
+  - 'requests.get(url, verify = False)'
+  - 'session.send(prepared, verify=False)'
+  - 'boto3.client("s3", verify=False)'
+  - 'aiohttp.TCPConnector(verify_ssl=False)'
+  - 'ctx.check_hostname = False'
 safe:
   - 'requests.get(url)'
   - 'requests.get(url, verify="company-ca.pem")'
