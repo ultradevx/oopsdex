@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/ultradevx/oopsdex/internal/gifts"
@@ -57,6 +58,17 @@ func (n network) Token(coin string) string {
 		return ""
 	}
 	return gifts.Contract(n.ID, coin)
+}
+
+// OKX is the name of the network in the OKX exchange, if people could think that it's another one:
+// https://www.okx.com/en-us/fees/withdrawal-info. For BNB Chain:
+// https://www.okx.com/en-us/help/how-do-i-select-the-correct-network-for-my-crypto-withdrawals-and-deposits
+func (n network) OKX(coin string) string {
+	name := map[string]string{"bnb": "BNB Smart Chain", "arbitrum": "Arbitrum One"}[n.ID]
+	if coin == "usdt" && (n.ID == "arbitrum" || n.ID == "polygon") {
+		return cmp.Or(name, n.Name) + " (USDT0)"
+	}
+	return name
 }
 
 // ChainOf is only for ETH itself. With it, a link says "this many ETH", so it must never be there for a

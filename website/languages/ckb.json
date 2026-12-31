@@ -650,6 +650,8 @@
       "بەبێ ناو",
     "Change amount or name":
       "بڕەکە یان ناوەکە بگۆڕە",
+    "OKX exchange":
+      "ئاڵوگۆڕی OKX",
     "QR code with the address":
       "کۆدی QR ی ناونیشانەکە",
     "QR code with the address and the amount":
@@ -660,10 +662,12 @@
       "هەر جزدانێک",
     "Only the address":
       "تەنها ناونیشانەکە",
-    "OKX Wallet":
-      "OKX Wallet",
-    "Pay in OKX Wallet":
-      "لە OKX Wallet پارە بدە",
+    "OKX":
+      "OKX",
+    "Pay with OKX":
+      "بە OKX پارە بدە",
+    "OKX Wallet (Web3)":
+      "OKX Wallet (Web3)",
     "Open in your wallet":
       "لە جزدان بیکەرەوە",
     "Change":
@@ -674,6 +678,8 @@
       "هەمان تۆڕ لە جزدانەکەتدا هەڵبژێرە. لەسەر تۆڕێکی تر، لەوانەیە چایەکەت ون بێت.",
     "low fee":
       "کرێی کەم",
+    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
+      "OKX کرێ و کەمترین بڕی هەیە. پێش ناردن سەیری هەردووکیان بکە. ئەگەر چایەکەت زۆر بچووک بوو، یەکێکی گەورەتر هەڵبژێرە.",
     "Copy amount":
       "بڕەکە کۆپی بکە",
     "To":
@@ -688,6 +694,10 @@
       "تەنها {1} لەسەر {2}.",
     "Other amount?":
       "بڕێکی تر؟",
+    "It opens with the amount filled in.":
+      "دەکرێتەوە و بڕەکەی تێدا نووسراوە.",
+    "Your account to buy and sell. We show you 3 short steps.":
+      "هەژمارەکەت بۆ کڕین و فرۆشتن. 3 هەنگاوی کورتت پیشان دەدەین.",
     "What did you send?":
       "چەندت نارد؟",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -706,6 +716,22 @@
       "کەمترین بڕی {1} کە دەکرێت",
     "${1} in {2}, on {3}":
       "⁦${1}⁩ بە {2}، لەسەر {3}",
+    "In OKX: {1}":
+      "لە OKX: {1}",
+    "Choose the network {1} and paste this address:":
+      "تۆڕی {1} هەڵبژێرە و ئەم ناونیشانە دابنێ:",
+    "Choose the network {1}. Scan the code above, or paste this address:":
+      "تۆڕی {1} هەڵبژێرە. کۆدەکەی سەرەوە سکان بکە، یان ئەم ناونیشانە دابنێ:",
+    "OKX can call it “{1}”.":
+      "لەوانەیە لە OKX ناوی “{1}” بێت.",
+    "“USDC.e” is another coin.":
+      "“USDC.e” دراوێکی ترە.",
+    "If OKX doesn't have this network, change it here first.":
+      "ئەگەر OKX ئەم تۆڕەی نەبوو، سەرەتا لێرە بیگۆڕە.",
+    "If OKX doesn't have this network, don't send it.":
+      "ئەگەر OKX ئەم تۆڕەی نەبوو، مەینێرە.",
+    "After the fee, exactly this has to arrive:":
+      "دوای کرێ، دەبێت ڕێک ئەم بڕە بگات:",
     "QR code that opens OKX":
       "کۆدی QR کە OKX دەکاتەوە",
     "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
@@ -714,6 +740,10 @@
       "ئەگەر خۆی پڕ نەبوو، کۆپی بکە.",
     "It isn't in the code, so copy it too.":
       "لە کۆدەکەدا نییە، بۆیە ئەویش کۆپی بکە.",
+    "Where is your {1}?":
+      "{1} ی تۆ لە کوێیە؟",
+    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
+      "بۆ ئەم پارەدانە ناتوانین OKX Wallet (Web3) بکەینەوە. بگەڕێوە و ناونیشانەکە کۆپی بکە.",
     "Send {1} {2}":
       "⁦{1} {2}⁩ بنێرە",
     "Send ${1} in {2}":
