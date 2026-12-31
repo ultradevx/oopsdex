@@ -109,7 +109,7 @@ Usage:
   oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
                                    versions, services. --offline leaves out what needs internet
                                    --markdown prints a table for a GitHub job summary
-  oopsdex dashboard [folder]       errors and security problems in one terminal screen
+  oopsdex dashboard [folder]       security problems and errors in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex changes [folder]         what works differently after an update of your framework,
                                    without an error. For the versions in your project, with

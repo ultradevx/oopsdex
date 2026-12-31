@@ -19,7 +19,8 @@ var startMenu = []dashboard.MenuItem{
 	{Title: "Check my code", Args: []string{"check"}, About: "Finds possible security problems and passwords in this folder, offline"},
 	{Title: "Look at the whole project", Args: []string{"doctor"}, About: "Code, logs, packages, versions and services in a few lines. Uses the internet"},
 	{Title: "Check my packages", Args: []string{"packages"}, About: "Asks OSV.dev about known problems. Sends only names and versions of packages"},
-	{Title: "Open the dashboard", Args: []string{"dashboard"}, About: "Errors and security problems of this folder in one screen"},
+	{Title: "Look for signs of malware", Args: []string{"guard"}, About: "Looks at programs that start by themselves and at npm packages. Sends nothing"},
+	{Title: "Open the dashboard", Args: []string{"dashboard"}, About: "Security problems and errors of this folder in one screen"},
 	{Title: "See all commands", Args: []string{"help"}, About: "Everything that Oopsdex can do, with examples"},
 }
 
@@ -88,7 +89,7 @@ func typedCommand(text string) []string {
 }
 
 // startCommands work without anything behind them.
-var startCommands = []string{"check", "doctor", "watch", "packages", "dashboard", "list", "status", "scan", "update", "version", "help"}
+var startCommands = []string{"check", "doctor", "watch", "packages", "guard", "changes", "dashboard", "list", "status", "scan", "update", "version", "help"}
 
 func (a App) explainText(text string) error {
 	entries, err := handbook.LoadErrors(a.Handbook)

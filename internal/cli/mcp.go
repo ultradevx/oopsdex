@@ -138,7 +138,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "search_handbook",
 			Title: "Search the handbook",
-			Description: "Searches the handbook of errors, security checks, services and updates (what works differently after an update, like Laravel 13, without an error) with a few words, like \"laravel csrf\" or \"python circular import\". " +
+			Description: "Searches the handbook of security checks, errors, services and updates (what works differently after an update, like Laravel 13, without an error) with a few words, like \"laravel csrf\" or \"python circular import\". " +
 				"Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
 			Input:    schema(map[string]any{"query": text("A few words, like the name of a framework and of the problem.")}, "query"),
 			ReadOnly: true,

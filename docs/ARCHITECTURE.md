@@ -1,6 +1,6 @@
 # How Oopsdex is built
 
-> **Finds security problems in your code and signs of malware on your computer. Explains errors, and how to fix them.**
+> **Oopsdex finds security problems in your code and signs of malware on your computer. It explains errors, and how to fix them.**
 
 Every feature works the same way:
 
@@ -10,7 +10,7 @@ read something  →  check it against the handbook  →  report what was found
 
 `oopsdex check` and `oopsdex watch` read code. `oopsdex explain` reads logs. `oopsdex
 packages` is the exception: it reads lists of packages, and checks them against public lists.
-`oopsdex dashboard` does the first two for a whole project.
+`oopsdex dashboard` does what `check` and `explain` do, for a whole project.
 
 ## Folders
 
@@ -57,7 +57,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
 | `internal/hide/` | Hides secrets in text, by their name or their shape. `requests` and `redact` use it |
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
-| `internal/dashboard/` | Shows errors, security problems and requests in one terminal screen |
+| `internal/dashboard/` | Shows security problems, errors and requests in one terminal screen |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
 | `internal/lsp/` | A small language server, so that editors can show the security checks with `oopsdex lsp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |

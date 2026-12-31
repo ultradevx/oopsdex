@@ -34,8 +34,8 @@
       "GitHub",
     "More":
       "زیاتر",
-    "Search errors and security, or paste an error":
-      "بەدوای هەڵە و ئاسایشدا بگەڕێ، یان هەڵەیەک دابنێ",
+    "Search security and errors, or paste an error":
+      "بەدوای ئاسایش و هەڵەدا بگەڕێ، یان هەڵەیەک دابنێ",
     "Search":
       "گەڕان",
     "Language":
@@ -66,10 +66,10 @@
       "پڕۆژەکەت بپشکنە",
     "Look up malware":
       "لیستی مالوێرەکان",
+    "Or <1>paste an error</1>.":
+      "یان <1>هەڵەیەک دابنێ</1>.",
     "Your code stays in your browser.":
       "کۆدەکەت لە وێبگەڕەکەتدا دەمێنێتەوە.",
-    "Did you get an error? <1>Paste it here</1>.":
-      "هەڵەیەکت بۆ هات؟ <1>لێرە دایبنێ</1>.",
     "Or did you get an error?":
       "یان هەڵەیەکت بۆ هات؟",
     "Paste it, and see what it means and how to fix it.":
@@ -186,6 +186,8 @@
       "ڕێک هەمان شت نییە، بەڵام ئەمانە لێکچوون:",
     "Looking for the first error…":
       "گەڕان بەدوای یەکەم هەڵەدا…",
+    "This box only explains errors. To look for security problems, <1>check your project</1>.":
+      "ئەم بۆکسە تەنها هەڵەکان ڕوون دەکاتەوە. بۆ گەڕان بەدوای کێشەی ئاسایشدا، <1>پڕۆژەکەت بپشکنە</1>.",
     "{1} couldn't be read. You can also paste the error into the box.":
       "نەتوانرا {1} بخوێنرێتەوە. دەشتوانیت هەڵەکە لە بۆکسەکەدا دابنێیت.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -280,10 +282,16 @@
       "لە {1} دایبنێ. Oopsdex دادەگرێت و دایدەمەزرێنێت.",
     "Try it":
       "تاقی بکەرەوە",
-    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
-      "تێرمیناڵێکی نوێ لە فۆڵدەری پڕۆژەکەتدا بکەرەوە، و هەڵەیەک دابنێ یان لە لیستەکە هەڵبژێرە:",
-    "See the errors and security problems of your project in one screen:":
-      "هەڵەکان و کێشە ئاسایشییەکانی پڕۆژەکەت لە یەک شاشەدا ببینە:",
+    "Open a new terminal in the folder of your project, and check your code:":
+      "تێرمیناڵێکی نوێ لە فۆڵدەری پڕۆژەکەتدا بکەرەوە، و کۆدەکەت بپشکنە:",
+    "Look for packages with known security problems. This sends their names and versions to OSV.dev and Packagist, never your code:":
+      "بەدوای ئەو پاکێجانەدا بگەڕێ کە کێشەی ئاسایشی ناسراویان هەیە. ئەمە ناو و وەشانەکانیان بۆ OSV.dev و Packagist دەنێرێت، بەڵام هەرگیز کۆدەکەت نانێرێت:",
+    "Look for signs of malware on your computer. Keep your antivirus program on, because this doesn't replace it:":
+      "لە کۆمپیوتەرەکەتدا بەدوای نیشانەکانی مالوێردا بگەڕێ. با پڕۆگرامی ئەنتیڤایرۆسەکەت کراوە بمێنێتەوە، چونکە ئەمە جێگەی ئەو ناگرێتەوە:",
+    "Paste an error, or choose from the menu:":
+      "هەڵەیەک دابنێ، یان لە لیستەکە هەڵبژێرە:",
+    "See the security problems and errors of your project in one screen:":
+      "کێشە ئاسایشییەکان و هەڵەکانی پڕۆژەکەت لە یەک شاشەدا ببینە:",
     "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
       "داشبۆردەکە لە تێرمیناڵدا. شەش هەڵەی پڕۆژەی my-shop پیشان دەدات، لەگەڵ فایلی هەر یەکێکیان.",
     "Or let Oopsdex look at everything at once, with one line for each part of your project:":
@@ -324,16 +332,16 @@
       "Open VSX",
     "Use it in your AI tool":
       "لە ئامرازی AI ـەکەتدا بەکاری بهێنە",
-    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "Claude، ChatGPT، Codex، Gemini CLI، Cursor و VS Code دەتوانن ڕاستەوخۆ ڕێبەرەکە بەکار بهێنن. کاتێک build ـەکەت سەرکەوتوو نابێت، AI ـەکە لەبری مەزەندەکردن بەدوای چارەسەرێکی پێداچوونەوە بۆ کراودا دەگەڕێت، و دەتوانێت کۆدەکەت بۆ کێشەی ئاسایش بپشکنێت.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.":
+      "Claude، ChatGPT، Codex، Gemini CLI، Cursor و VS Code دەتوانن ڕاستەوخۆ ڕێبەرەکە بەکار بهێنن. ئەو کاتە AI ـەکە دەتوانێت کۆدەکەت بۆ کێشەی ئاسایشی ئەگەری بپشکنێت، و کاتێک build ـەکەت سەرکەوتوو نابێت، لەبری مەزەندەکردن بەدوای چارەسەرێکی پێداچوونەوە بۆ کراودا دەگەڕێت.",
     "In the Claude app":
       "لە ئەپی Claude",
     "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
       "Oopsdex لە لیستی connector ـەکانی Claude ـدایە. یەک جار پەیوەستی بکە، بەبێ دامەزراندنی هیچ شتێک:",
     "Connect it in Claude":
       "لە Claude پەیوەستی بکە",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "هەڵەکان ڕوون دەکاتەوە، لە ڕێبەرەکەدا دەگەڕێت و ئەو پارچە کۆدە دەپشکنێت کە پێی دەدەیت، بەڵام ناتوانێت فایلەکانت بخوێنێتەوە. ئەوەی دەینێریت دەچێت بۆ سێرڤەرەکەمان لە Cloudflare، کە هیچ پاشەکەوت ناکات: بڕوانە <1>تایبەتمەندی</1>.",
+    "It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "ئەو پارچە کۆدە دەپشکنێت کە پێی دەدەیت، هەڵەکان ڕوون دەکاتەوە و لە ڕێبەرەکەدا دەگەڕێت، بەڵام ناتوانێت فایلەکانت بخوێنێتەوە. ئەوەی دەینێریت دەچێت بۆ سێرڤەرەکەمان لە Cloudflare، کە هیچ پاشەکەوت ناکات: بڕوانە <1>تایبەتمەندی</1>.",
     "In Claude Code":
       "لە Claude Code",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":

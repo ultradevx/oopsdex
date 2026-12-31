@@ -2,13 +2,13 @@
 
 # Dashboard
 
-`oopsdex dashboard` finds the logs of your project, and shows the known errors and the
-possible security problems in one terminal screen:
+`oopsdex dashboard` shows the possible security problems in your code and the known errors in
+your logs, in one terminal screen:
 
 ![The dashboard shows six errors of the project my-shop, with the file of each one](dashboard.png)
 
-Press Enter to see the cause or risk, the fix and every place. It reads `*.log` in the
-project folder and in folders called `log` or `logs` (like Laravel's `storage/logs`),
+Press Enter to see the risk or cause, the fix and every place. For the errors, it reads `*.log`
+in the project folder and in folders called `log` or `logs` (like Laravel's `storage/logs`),
 plus `npm-debug.log` and `yarn-error.log`. It never changes your files and works offline.
 Of a very large log, it reads the last 20 MB; `oopsdex explain` reads all of it.
 

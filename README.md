@@ -170,7 +170,8 @@ it also follows a value inside one function, from the request of a visitor to th
 [can't follow a value](docs/security-checks.md#following-a-value) into another function or file.
 
 `oopsdex guard` isn't an antivirus program: it only knows a few typical signs of malware. For one file, it
-also asks Microsoft Defender or ClamAV. So keep your antivirus program on.
+also asks Microsoft Defender on Windows, or ClamAV on macOS and Linux if you have it. So keep your
+antivirus program on.
 
 ## In VS Code
 

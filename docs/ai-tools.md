@@ -8,17 +8,17 @@
 without installing anything. ChatGPT can use [the online version](#online-without-installing) too.
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
-[Model Context Protocol](https://modelcontextprotocol.io). When your build fails, the AI then
-looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them seven tools:
+[Model Context Protocol](https://modelcontextprotocol.io). Your AI tool then checks code for possible
+security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them seven tools:
 
 | Tool | What it does |
 | --- | --- |
+| `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
+| `check_packages` | Finds known security problems in the installed packages, with the fixed version and how to update, like `oopsdex packages` |
 | `explain_error` | Explains an error message, the output of a command, or a log file of the project |
 | `find_cause` | Reads a whole CI log, build output or server log, and names the first real error: the one that made the rest fail. It also returns the tests that failed, other errors in the same step, its commands and the last lines until it failed, in about two pages |
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
-| `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
-| `check_packages` | Finds known security problems in the installed packages, with the fixed version and how to update, like `oopsdex packages` |
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
 
 All seven only read, and only read files in the folder of the project. Six use no internet.
@@ -90,17 +90,17 @@ https://oopsdex-mcp.ultradevx.dev/mcp
 In Claude Code: `claude mcp add --transport http oopsdex https://oopsdex-mcp.ultradevx.dev/mcp`.
 In Codex: `codex mcp add oopsdex --url https://oopsdex-mcp.ultradevx.dev/mcp`. In Gemini CLI:
 `gemini mcp add --transport http oopsdex https://oopsdex-mcp.ultradevx.dev/mcp`. The online version has
-`explain_error`, `search_handbook`, `get_entry` and `check_code`, which checks a piece of code that
-you give it. It can't read your files, so it has no `check_project`. What you send goes to our
-server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.ultradevx.dev/privacy/).
+`check_code`, `explain_error`, `search_handbook` and `get_entry`. `check_code` checks a piece of code
+that you give it. This version can't read your files, so it has no `check_project`. What you send goes
+to our server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.ultradevx.dev/privacy/).
 
 You can ask, for example:
 
+- "Check this Python code with Oopsdex: `app.run(debug=True)`" says that Flask's debug mode is on,
+  what somebody could do with it, and the fix.
 - "Explain this error with Oopsdex: `SQLSTATE[HY000] [2002] Connection refused`" gives the cause,
   and how to check the database and `DB_HOST`.
 - "Search Oopsdex for laravel csrf" lists the entries about it, and your AI can open each one.
-- "Check this Python code with Oopsdex: `app.run(debug=True)`" says that Flask's debug mode is on,
-  what somebody could do with it, and the fix.
 
 If the connector gives no answer, remove it and add it again. Something else is wrong? Ask on
 [Discord](https://discord.gg/KgAMnmDbje), or [open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose).
@@ -122,18 +122,18 @@ If you use [Claude Code](https://code.claude.com), it can use Oopsdex for you:
 
 | Skill | Its one job |
 | --- | --- |
-| [`explain-error`](../skills/explain-error/SKILL.md) | Finds the cause of an error and fixes it |
 | [`security-check`](../skills/security-check/SKILL.md) | Runs the security checks, decides which results are real, and fixes those |
-| [`add-error`](../skills/add-error/SKILL.md) | Turns an error you solved into a handbook entry |
-| [`add-security-check`](../skills/add-security-check/SKILL.md) | Writes a new security check and tests it |
-| [`fix-build`](../skills/fix-build/SKILL.md) | Runs a failing build, test or install, fixes each error, and runs it again until it passes |
 | [`check-changes`](../skills/check-changes/SKILL.md) | Checks only what you changed for security problems and passwords, before a commit or pull request |
+| [`explain-error`](../skills/explain-error/SKILL.md) | Finds the cause of an error and fixes it |
+| [`fix-build`](../skills/fix-build/SKILL.md) | Runs a failing build, test or install, fixes each error, and runs it again until it passes |
 | [`explain-ci`](../skills/explain-ci/SKILL.md) | Finds out why a GitHub Actions run failed, from its log |
 | [`share-log`](../skills/share-log/SKILL.md) | Hides the secrets of a log before it goes into an issue, a pull request or a chat |
+| [`add-error`](../skills/add-error/SKILL.md) | Turns an error you solved into a handbook entry |
+| [`add-security-check`](../skills/add-security-check/SKILL.md) | Writes a new security check and tests it |
 
-Claude picks the right one when you ask, for example "why does this fail?". You can
-also start one yourself: `/oopsdex:security-check`. The skills include the handbook, so
-they work without installing Oopsdex. With [the MCP tools](#in-your-ai-tools-mcp) connected,
+Claude picks the right one when you ask, for example "is this code safe?" or "why does this
+fail?". You can also start one yourself: `/oopsdex:security-check`. The skills include the
+handbook, so they work without installing Oopsdex. With [the MCP tools](#in-your-ai-tools-mcp) connected,
 they use those first. Unlike the `oopsdex` command, which reads
 your code on your computer, Claude Code sends the code and logs it reads to its AI model.
 
@@ -155,11 +155,11 @@ paste or attach:
 
 | Skill | In a chat |
 | --- | --- |
+| `security-check` | Checks the code that you paste or attach. It can't check your packages |
+| `check-changes` | Checks the lines that you added in a `git diff` |
 | `explain-error` | Explains the error that you paste, and shows the fix |
 | `fix-build` | You run the command and paste the error. It gives one fix at a time |
 | `explain-ci` | Reads the log of the failed job that you paste |
-| `security-check` | Checks the code that you paste or attach. It can't check your packages |
-| `check-changes` | Checks the lines that you added in a `git diff` |
 | `share-log` | Sends you to [our page](https://oopsdex.ultradevx.dev/share/) that hides the secrets in your browser, before you paste a log |
 | `add-error`, `add-security-check` | Write the finished file, with a link to create it on GitHub. They can't test it first |
 

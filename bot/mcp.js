@@ -197,7 +197,7 @@ const TOOLS = [
   {
     name: "search_handbook",
     title: "Search the handbook",
-    description: "Searches the handbook of errors and security checks with a few words, like \"laravel csrf\" or \"python circular import\". " +
+    description: "Searches the handbook of security checks and errors with a few words, like \"laravel csrf\" or \"python circular import\". " +
       "Use it to find what the handbook has about a topic. Returns the best matching entries, each with its ID, title and page.",
     inputSchema: schema({ query: string("A few words, like the name of a framework and of the problem.") }, "query"),
     annotations: readOnly("Search the handbook"),

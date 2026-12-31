@@ -34,8 +34,8 @@
       "GitHub",
     "More":
       "المزيد",
-    "Search errors and security, or paste an error":
-      "ابحث في الأخطاء والأمان، أو الصق خطأ",
+    "Search security and errors, or paste an error":
+      "ابحث في الأمان والأخطاء، أو الصق خطأ",
     "Search":
       "بحث",
     "Language":
@@ -66,10 +66,10 @@
       "افحص مشروعك",
     "Look up malware":
       "قائمة البرمجيات الخبيثة",
+    "Or <1>paste an error</1>.":
+      "أو <1>الصق خطأ</1>.",
     "Your code stays in your browser.":
       "تبقى شيفرتك في متصفحك.",
-    "Did you get an error? <1>Paste it here</1>.":
-      "هل ظهر لك خطأ؟ <1>الصقه هنا</1>.",
     "Or did you get an error?":
       "أم ظهر لك خطأ؟",
     "Paste it, and see what it means and how to fix it.":
@@ -186,6 +186,8 @@
       "لا يوجد تطابق تام، لكن هذه تبدو مشابهة:",
     "Looking for the first error…":
       "جارٍ البحث عن أول خطأ…",
+    "This box only explains errors. To look for security problems, <1>check your project</1>.":
+      "هذا المربع يشرح الأخطاء فقط. للبحث عن المشكلات الأمنية، <1>افحص مشروعك</1>.",
     "{1} couldn't be read. You can also paste the error into the box.":
       "تعذرت قراءة {1}. يمكنك أيضًا لصق الخطأ في المربع.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -280,10 +282,16 @@
       "الصقه في {1}. ينزّل Oopsdex ويثبّته.",
     "Try it":
       "جرّبه",
-    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
-      "افتح طرفية جديدة في مجلد مشروعك، والصق خطأ أو اختر من القائمة:",
-    "See the errors and security problems of your project in one screen:":
-      "شاهد أخطاء مشروعك ومشكلاته الأمنية في شاشة واحدة:",
+    "Open a new terminal in the folder of your project, and check your code:":
+      "افتح طرفية جديدة في مجلد مشروعك، وافحص شيفرتك:",
+    "Look for packages with known security problems. This sends their names and versions to OSV.dev and Packagist, never your code:":
+      "ابحث عن الحزم ذات المشكلات الأمنية المعروفة. يرسل هذا الأمر أسماءها وإصداراتها إلى OSV.dev وPackagist، ولا يرسل شيفرتك أبدًا:",
+    "Look for signs of malware on your computer. Keep your antivirus program on, because this doesn't replace it:":
+      "ابحث عن علامات البرمجيات الخبيثة على حاسوبك. أبقِ برنامج مكافحة الفيروسات مفعّلًا، لأن هذا الأمر لا يحل محله:",
+    "Paste an error, or choose from the menu:":
+      "الصق خطأ، أو اختر من القائمة:",
+    "See the security problems and errors of your project in one screen:":
+      "شاهد مشكلات مشروعك الأمنية وأخطاءه في شاشة واحدة:",
     "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
       "لوحة المعلومات في الطرفية. تعرض ستة أخطاء من المشروع my-shop، مع ملف كل خطأ.",
     "Or let Oopsdex look at everything at once, with one line for each part of your project:":
@@ -324,16 +332,16 @@
       "Open VSX",
     "Use it in your AI tool":
       "استخدمه في أداة الذكاء الاصطناعي",
-    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "تستطيع Claude وChatGPT وCodex وGemini CLI وCursor وVS Code استخدام الدليل مباشرة. عندما يفشل البناء، يبحث الذكاء الاصطناعي عن حل مُراجَع بدل التخمين، ويمكنه أن يفحص شيفرتك بحثًا عن المشكلات الأمنية.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.":
+      "تستطيع Claude وChatGPT وCodex وGemini CLI وCursor وVS Code استخدام الدليل مباشرة. عندها يستطيع الذكاء الاصطناعي أن يفحص شيفرتك بحثًا عن مشكلات أمنية محتملة، وعندما يفشل البناء، يبحث عن حل مُراجَع بدل التخمين.",
     "In the Claude app":
       "في تطبيق Claude",
     "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
       "‏Oopsdex موجود في قائمة موصلات Claude. اربطه مرة واحدة، دون تثبيت أي شيء:",
     "Connect it in Claude":
       "اربطه في Claude",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "يشرح الأخطاء، ويبحث في الدليل، ويفحص قطعة الشيفرة التي تعطيه إياها، لكنه لا يستطيع قراءة ملفاتك. ما ترسله يذهب إلى خادمنا على Cloudflare، وهو لا يحفظ شيئًا: انظر <1>الخصوصية</1>.",
+    "It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "يفحص قطعة الشيفرة التي تعطيه إياها، ويشرح الأخطاء، ويبحث في الدليل، لكنه لا يستطيع قراءة ملفاتك. ما ترسله يذهب إلى خادمنا على Cloudflare، وهو لا يحفظ شيئًا: انظر <1>الخصوصية</1>.",
     "In Claude Code":
       "في Claude Code",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":

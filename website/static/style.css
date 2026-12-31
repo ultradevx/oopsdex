@@ -314,6 +314,15 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .doors .button { min-height: 54px; font-size: 20px; font-weight: 700; }
 .ask .quiet { color: #c9cad1; font-size: 16px; }
 .ask .quiet span { display: inline-block; }
+.ask .quiet .low { display: none; }
+@media (max-width: 699px) and (max-height: 800px), (min-width: 700px) and (max-height: 940px) { .ask .quiet .low { display: inline-block; } }
+/* On a low phone, that line has to fit too. svh is the height without the bars of the browser. */
+@media (max-width: 699px) and (max-height: 700px) {
+  .hero h1:has(+ .face + .ask) { font-size: min(46px, 13vw); }
+  .hero .face:has(+ .ask) { width: clamp(90px, 100svh - 460px, min(62%, 260px)); margin-top: 14px; }
+  .ask { padding-block: 18px; font-size: 18px; }
+  .ask .doors { margin: 14px 0 12px; }
+}
 .error { text-align: center; text-wrap: balance; }
 .error #search { margin-top: 24px; }
 .try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 24px 0 0; font-weight: 500; }
