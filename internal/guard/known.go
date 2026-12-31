@@ -53,8 +53,11 @@ func (k *Known) Add(findings ...Finding) error {
 
 // Name is what somebody types to say that they know it.
 func (f Finding) Name() string {
-	if f.Script != nil {
+	switch {
+	case f.Script != nil:
 		return f.Script.Package
+	case f.Connection != nil:
+		return f.Connection.Program // the name alone could be any file
 	}
 	return f.Start.Name
 }
@@ -67,9 +70,16 @@ func (f Finding) key() string {
 		fmt.Fprintf(h, "script\x00%s\x00%s\x00%s", s.Package, s.When, s.Command)
 		return hex.EncodeToString(h.Sum(nil))
 	}
-	fmt.Fprintf(h, "start\x00%s\x00%s\x00%s\x00", f.Start.Name, f.Start.From, f.Start.Command)
-	if info, err := os.Stat(f.Start.Program); err == nil && info.Mode().IsRegular() {
-		if file, err := os.Open(f.Start.Program); err == nil {
+	program := ""
+	if c := f.Connection; c != nil {
+		program = c.Program
+		fmt.Fprintf(h, "connection\x00%s\x00", c.id())
+	} else {
+		program = f.Start.Program
+		fmt.Fprintf(h, "start\x00%s\x00%s\x00%s\x00", f.Start.Name, f.Start.From, f.Start.Command)
+	}
+	if info, err := os.Stat(program); err == nil && info.Mode().IsRegular() {
+		if file, err := os.Open(program); err == nil {
 			defer file.Close()
 			io.Copy(h, file)
 		}

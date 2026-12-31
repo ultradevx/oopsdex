@@ -38,8 +38,8 @@
       "القائمة",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "مجاني و<1>مفتوح المصدر على GitHub</1>، كتبه مطورون مثلك. <2>ساعد في بنائه</2>، أو <3>تحدث معنا على Discord</3>.",
-    "No cookies, no ads, no tracking. <1>Privacy</1>":
-      "بلا ملفات تعريف ارتباط، وبلا إعلانات، وبلا تتبع. <1>الخصوصية</1>",
+    "No cookies, no ads, no tracking. <1>Privacy policy</1>":
+      "بلا ملفات تعريف ارتباط، وبلا إعلانات، وبلا تتبع. <1>سياسة الخصوصية</1>",
     "1 comment":
       "تعليق واحد",
     "{1} comments":
@@ -58,6 +58,8 @@
       "SQLSTATE[HY000] [2002] Connection refused",
     "Stays in your browser. Nothing is sent.":
       "يبقى في متصفحك. لا يُرسل أي شيء.",
+    "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
+      "يبقى في متصفحك. لا يُرسل أي شيء. <1>سياسة الخصوصية</1>",
     "Open a file":
       "افتح ملفًا",
     "Find the fix":

@@ -21,7 +21,7 @@ const quietLooks = 10
 func runAgain(once func() (code int, stopped bool, err error), log string, wait func() bool, stderr io.Writer) (int, error) {
 	if wait == nil {
 		var done func()
-		wait, done = untilStopped()
+		wait, done = untilStopped(logPause)
 		defer done()
 	}
 	now := lookAt(".")

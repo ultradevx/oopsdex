@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Proves that Oopsdex sends nothing: it runs each command, and Linux writes down every connection that
+# the program tries to open. Only the commands in "online" may have one. A new command must be added to
+# one of the two lists, so nobody can forget it.
+#
+#   go build -o /tmp/oopsdex . && bash scripts/private.test.sh /tmp/oopsdex
+#
+# It needs strace: sudo apt-get install strace
+set -euo pipefail
+
+program=$(realpath "$1")
+folder=$(mktemp -d)
+trap 'rm -rf "$folder"' EXIT
+export HOME="$folder/home" XDG_CACHE_HOME="$folder/home/.cache" XDG_CONFIG_HOME="$folder/home/.config"
+mkdir -p "$HOME" "$folder/shop" && cd "$folder/shop"
+
+# A small project with everything that nobody should ever get: code, a password and a log.
+echo 'db.query("SELECT * FROM users WHERE id=" + req.query.id); fetch("https://api.stripe.com/v1/charges")' >app.js
+echo '{"name": "shop", "dependencies": {"next": "15.0.0"}}' >package.json
+echo 'DB_PASSWORD=not-a-real-one' >.env
+echo 'SQLSTATE[HY000] [2002] Connection refused' >app.log
+cat >questions.txt <<'JSON'
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}}
+{"jsonrpc": "2.0", "method": "notifications/initialized"}
+{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "explain_error", "arguments": {"error": "SQLSTATE[HY000] [2002] Connection refused"}}}
+{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "check_code", "arguments": {"path": "app.js"}}}
+JSON
+hello='{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": null, "capabilities": {}}}'
+printf 'Content-Length: %d\r\n\r\n%s' "${#hello}" "$hello" >editor.txt
+
+# connections <command...> says how many times the program asked for the internet.
+connections() {
+  if [ "$1" = dashboard ]; then # it needs a terminal, and stays open until somebody ends it
+    timeout 20 script -qec "stty cols 120 rows 40; timeout 5 strace -f -qq -e trace=network -o '$folder/trace' '$program' dashboard" /dev/null </dev/null >"$folder/output" 2>&1 || true
+    grep -c 'AF_INET' "$folder/trace" || true
+    return
+  fi
+  timeout 20 strace -f -qq -e trace=network -o "$folder/trace" "$program" "$@" <"${input:-/dev/null}" >"$folder/output" 2>&1 || true
+  grep -c 'AF_INET' "$folder/trace" || true
+}
+
+online="packages scan serve status update"
+failed=0
+for command in $("$program" __complete ""); do
+  input=/dev/null
+  case "$command" in
+  cause | explain) arguments=(app.log) works="database" ;;
+  changes) arguments=() works="Next.js" ;;
+  check) arguments=() works="SQL" ;;
+  completion | hook) arguments=(bash) works="oopsdex" ;;
+  dashboard) arguments=() works="database server" ;;
+  doctor) arguments=(--offline) works="SQL" ;;
+  guard) arguments=() works="look" ;;
+  help) arguments=() works="explain" ;;
+  list) arguments=() works="laravel" ;;
+  lsp) arguments=() input=editor.txt works="capabilities" ;;
+  mcp) arguments=() input=questions.txt works="SQL" ;;
+  redact) arguments=(app.log) works="SQLSTATE" ;;
+  run) arguments=(-- node -e "console.error('SQLSTATE[HY000] [2002] Connection refused'); process.exit(1)") works="database" ;;
+  show) arguments=(php/laravel/missing-app-key) works="APP_KEY" ;;
+  version) arguments=() works="oopsdex" ;;
+  watch) arguments=() works="Stripe" ;;
+  *)
+    if [[ " $online " != *" $command "* ]]; then
+      echo "✗ $command is new. Does it go online? Add it to scripts/private.test.sh, and to the page privacy/."
+      failed=1
+    fi
+    continue
+    ;;
+  esac
+  n=$(connections "$command" "${arguments[@]}")
+  # A command that stops at once with a mistake opens no connection either. That would prove nothing.
+  if ! grep -qi -- "$works" "$folder/output"; then
+    echo "✗ oopsdex $command didn't do its work, so this proves nothing. It printed:"
+    head -5 "$folder/output"
+    failed=1
+  elif [ "$n" = 0 ]; then
+    echo "✓ oopsdex $command: no connection"
+  else
+    echo "✗ oopsdex $command opened a connection:"
+    grep 'AF_INET' "$folder/trace" | head -5
+    failed=1
+  fi
+done
+
+# Without this, a mistake in this script could look like a proof.
+if [ "$(connections update)" = 0 ]; then
+  echo "✗ update has to go online, but this test didn't see it. So it proves nothing."
+  failed=1
+fi
+exit $failed

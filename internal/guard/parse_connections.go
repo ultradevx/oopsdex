@@ -1,0 +1,147 @@
+package guard
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/hex"
+	"net/netip"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// socket is an open connection in the list of Linux.
+type socket struct {
+	inode  string // the number that connects it with a program
+	remote netip.AddrPort
+}
+
+// readProcNet reads /proc/net/tcp or /proc/net/tcp6.
+func readProcNet(data []byte) (sockets []socket) {
+	for line := range strings.Lines(string(data)) {
+		f := strings.Fields(line)
+		const established = "01"
+		if len(f) < 10 || f[3] != established || f[9] == "0" { // 0: no program has accepted it yet
+			continue
+		}
+		if remote, ok := procAddress(f[2]); ok && outside(remote) {
+			sockets = append(sockets, socket{f[9], remote})
+		}
+	}
+	return sockets
+}
+
+// procAddress reads an address like 0100007F:1F90. Linux writes each four bytes as one number, so
+// their order depends on the processor.
+func procAddress(text string) (netip.AddrPort, bool) {
+	address, port, _ := strings.Cut(text, ":")
+	b, err := hex.DecodeString(address)
+	if err != nil || len(b) != 4 && len(b) != 16 {
+		return netip.AddrPort{}, false
+	}
+	for four := range slices.Chunk(b, 4) {
+		binary.NativeEndian.PutUint32(four, binary.BigEndian.Uint32(four))
+	}
+	number, err := strconv.ParseUint(port, 16, 16)
+	if err != nil {
+		return netip.AddrPort{}, false
+	}
+	addr, _ := netip.AddrFromSlice(b)
+	return netip.AddrPortFrom(addr.Unmap(), uint16(number)), true
+}
+
+// inAppImage says whether a program is in an AppImage that is running: Linux shows the content of
+// this one file as a folder like /tmp/.mount_EditorAbCdEf. A normal folder with such a name doesn't
+// count. mounts is /proc/self/mounts.
+func inAppImage(program string, mounts []byte) bool {
+	if !strings.HasPrefix(program, "/tmp/.mount_") {
+		return false
+	}
+	for line := range strings.Lines(string(mounts)) {
+		f := strings.Fields(line)
+		if len(f) > 2 && strings.HasPrefix(f[2], "fuse") && strings.HasPrefix(f[1], "/tmp/.mount_") && strings.HasPrefix(program, f[1]+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// readLsof reads what "lsof -F pcn" prints: a line with p and the number of a program, one with c and
+// its name, and then one with n for each connection.
+func readLsof(data []byte) (list []Connection) {
+	var c Connection
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimRight(line, "\r\n")
+		if line == "" {
+			continue
+		}
+		switch text := line[1:]; line[0] {
+		case 'p':
+			c = Connection{}
+			c.PID, _ = strconv.Atoi(text)
+		case 'c':
+			c.Name = text
+		case 'n':
+			_, to, _ := strings.Cut(text, "->")
+			remote, err := netip.ParseAddrPort(to)
+			if err != nil {
+				continue
+			}
+			c.Remote = netip.AddrPortFrom(remote.Addr().Unmap(), remote.Port())
+			if outside(c.Remote) {
+				list = append(list, c)
+			}
+		}
+	}
+	return list
+}
+
+// readLsofPrograms reads what "lsof -d txt -F pfn" prints: the files with the code of each program.
+// The first one is the program itself, the others are its libraries.
+func readLsofPrograms(data []byte) map[int]string {
+	programs := map[int]string{}
+	pid := 0
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimRight(line, "\r\n")
+		switch {
+		case strings.HasPrefix(line, "p"):
+			pid, _ = strconv.Atoi(line[1:])
+		case strings.HasPrefix(line, "n/") && programs[pid] == "":
+			programs[pid] = line[1:]
+		}
+	}
+	return programs
+}
+
+// readTCPTable reads the table that Windows gives for the open connections of all programs: the
+// number of rows, and then the rows. ipv6 says which of the two kinds of rows it has.
+func readTCPTable(table []byte, ipv6 bool) (list []Connection) {
+	const established = 5
+	// Where the parts of a row are. Each of them has four bytes, except an IPv6 address.
+	size, state, address, port, pid := 24, 0, 12, 16, 20
+	if ipv6 {
+		size, state, address, port, pid = 56, 48, 24, 44, 52
+	}
+	if len(table) < 4 {
+		return nil
+	}
+	count := int(binary.LittleEndian.Uint32(table))
+	for row := range slices.Chunk(table[4:], size) {
+		if count--; count < 0 || len(row) < size {
+			break
+		}
+		if binary.LittleEndian.Uint32(row[state:]) != established {
+			continue
+		}
+		end := address + 4
+		if ipv6 {
+			end = address + 16
+		}
+		addr, _ := netip.AddrFromSlice(bytes.Clone(row[address:end]))
+		remote := netip.AddrPortFrom(addr.Unmap(), binary.BigEndian.Uint16(row[port:]))
+		if outside(remote) {
+			list = append(list, Connection{PID: int(binary.LittleEndian.Uint32(row[pid:])), Remote: remote})
+		}
+	}
+	return list
+}

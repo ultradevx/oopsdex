@@ -81,7 +81,7 @@ func Starts() (starts []Start, unread []string) {
 	for i := range starts {
 		// Only here it matters, and to ask for all of them takes long.
 		if placeOf(starts[i].Program) == placeUser && !strings.EqualFold(filepath.Ext(starts[i].Program), ".lnk") {
-			starts[i].Signed = signed(starts[i].Program)
+			starts[i].Signed = signedOnce(starts[i].Program, signed)
 		}
 	}
 	return starts, unread
