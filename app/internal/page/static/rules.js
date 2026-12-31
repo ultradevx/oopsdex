@@ -59,7 +59,7 @@ function drawRules() {
     input.checked = levelNow() === level;
     input.disabled = busy || !!v.locked || (v.level === "locked" && level !== "locked") || !!v.lines.find((l) => l.id === "asks").fixed;
   }
-  part("level-back", v.level, () => ($("level-back").hidden = v.level !== "locked"));
+  part("level-back", [v.level, v.locked], () => ($("level-back").hidden = v.level !== "locked" || !!v.locked));
 
   part("rules-lines", [v.lines, draft, busy], () => {
     const focus = document.activeElement?.id;
