@@ -18,6 +18,9 @@
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="history.js" defer></script>
+<script src="rules.js" defer></script>
+<script src="users.js" defer></script>
+<script src="firewall.js" defer></script>
 <script src="first.js" defer></script>
 <script src="remove.js" defer></script>
 <script src="bar.js" type="module"></script>
@@ -46,6 +49,10 @@
     <button id="to-starts" title="Starts by itself"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7M6 5.5a6 6 0 1 0 8 0"/></svg><span class="name">Starts by itself</span><span class="count" id="count-starts" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <button id="to-net" title="Connections"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 14h12M8 3L4 6l4 3M12 11l4 3-4 3"/></svg><span class="name">Connections</span><span class="count" id="count-net" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <button id="to-history" title="History"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v5l3 2M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14"/></svg><span class="name">History</span></button>
+    <h2 id="control" hidden>Control</h2>
+    <button id="to-firewall" title="Firewall" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 2v5c0 4-2.600 6-6 7.500-3.400-1.500-6-3.500-6-7.500V5zM7.500 10l2 2 3.500-4"/></svg><span class="name">Firewall</span><span class="count" id="count-firewall" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+    <button id="to-users" title="Users" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 9.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2.500 16.500c0-3 2.500-4.500 5.500-4.500s5.500 1.500 5.500 4.500M13.500 3.800a3 3 0 0 1 0 5.500M15.500 12.500c1.500.700 2.300 2 2.300 4"/></svg><span class="name">Users</span></button>
+    <button id="to-rules" title="Rules" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6.500a3 3 0 0 1 6 0V9"/></svg><span class="name">Rules</span><span class="count" id="count-rules" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <h2>Tools</h2>
     <button id="to-code" title="Your code"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"/></svg><span class="name">Your code</span></button>
     <button id="to-malware" title="Malware"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h9a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z M8 7h5M8 10h5"/></svg><span class="name">Malware</span></button>
@@ -181,6 +188,48 @@
     <div class="frame"><table id="history-table" role="grid" class="wide4" aria-labelledby="history-title"><thead><tr><th>Name</th><th>What</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="history-empty" hidden></div></div>
     <section class="details" id="history-details" aria-label="Details" hidden></section>
     <div class="acts under" id="history-acts"><button id="days-more">Show more</button><button id="history-delete">Delete the history</button></div>
+  </div>
+</main>
+
+<!-- Only for Windows. See "Control" in page.js, and internal/control. -->
+<main id="firewall" hidden>
+  <h1 id="firewall-title" tabindex="-1">Firewall</h1>
+  <div class="tabs" id="firewall-tabs" role="tablist" aria-labelledby="firewall-title"><button role="tab" id="tab-allowed" aria-selected="true">Programs</button><button role="tab" id="tab-made" aria-selected="false">Rules</button><button role="tab" id="tab-kinds" aria-selected="false">Networks</button></div>
+  <div class="panel">
+    <div class="answer" id="firewall-said" role="status" hidden></div>
+    <div class="result" id="firewall-state"></div>
+    <div class="tools"><button id="firewall-choose">Block a program</button><input class="find" id="firewall-find" type="search" maxlength="200" placeholder="Search a program" aria-label="Search a program" autocomplete="off" spellcheck="false"></div>
+    <div class="frame"><table id="firewall-table" role="grid" aria-labelledby="firewall-title"><thead><tr><th>Program</th><th>Out to the internet</th><th>In from outside</th><th>Seen</th></tr></thead><tbody></tbody></table><div class="empty" id="firewall-empty" hidden></div></div>
+    <section class="details" id="firewall-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="users" hidden>
+  <h1 id="users-title" tabindex="-1">Users</h1>
+  <div class="panel">
+    <div class="answer" id="users-said" role="status" hidden></div>
+    <p class="note" id="users-locked" hidden></p>
+    <div class="tools"><p class="lead">Who can do what on this computer.</p><button id="users-add">Add a user</button><input class="find" id="users-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="frame"><table id="users-table" role="grid" aria-labelledby="users-title"><thead><tr><th>Name</th><th>Can do</th><th>Password</th><th>Last sign-in</th></tr></thead><tbody></tbody></table><div class="empty" id="users-empty" hidden></div></div>
+    <section class="details" id="users-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="rules" hidden>
+  <h1 id="rules-title" tabindex="-1">Rules</h1>
+  <div class="panel">
+    <div class="answer" id="rules-said" role="status" hidden></div>
+    <p class="note" id="rules-locked" hidden></p>
+    <div class="levels" role="radiogroup" aria-label="How strict Windows is">
+      <label><input type="radio" name="level" id="level-normal"><b>Normal</b><span class="q">Windows asks yes or no</span></label>
+      <label><input type="radio" name="level" id="level-strict"><b>Strict</b><span class="q">It asks for the password</span></label>
+      <label><input type="radio" name="level" id="level-locked"><b>Locked</b><span class="q">You work as a normal user</span></label>
+    </div>
+    <p class="lead" id="level-back" hidden>You are a normal user, so Windows asks for the password of an administrator. You change that on the page <button class="link" id="level-back-users">Users</button>.</p>
+    <ul class="rows" id="rules-lines" aria-labelledby="rules-title"></ul>
+    <div class="save" id="rules-acts" hidden><div class="acts"><button class="main" id="rules-save"></button><button id="rules-cancel">Cancel</button></div><p class="q" id="rules-note"></p></div>
+    <section class="details" id="rules-details" aria-label="About this rule"></section>
+    <p class="q under">Windows also warns about unknown programs from the internet. You find that in <button class="link" id="unknown">Windows Security</button>.</p>
   </div>
 </main>
 
@@ -349,6 +398,16 @@
   <h2 id="which-title"></h2>
   <p id="which-text">Oopsdex can look for malware in it. Or, if you are a developer, it can check the code for security problems.</p>
   <div class="acts"><button class="main" id="which-malware">Look for malware</button><button id="which-code">Check the code</button><button id="which-no">Cancel</button></div>
+</dialog>
+
+<!-- The level "Locked". See rules.js. -->
+<dialog id="lock" aria-labelledby="lock-title" aria-describedby="lock-text">
+  <h2 id="lock-title">Work as a normal user</h2>
+  <p id="lock-text"></p>
+  <p id="lock-who"><label for="lock-other">The other administrator</label> <select id="lock-other"></select></p>
+  <ol id="lock-steps"></ol>
+  <p id="lock-back"></p>
+  <div class="acts"><button class="main" id="lock-yes">Do this</button><button class="main" id="lock-users">Open the page Users</button><button id="lock-no">Cancel</button></div>
 </dialog>
 
 <!-- For what nobody can take back. See sure in page.js. -->

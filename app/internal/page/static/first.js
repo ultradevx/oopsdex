@@ -12,7 +12,7 @@ const steps = [
     rows: [
       marked("ok", "I scan", "your downloads, the programs that run, and what starts by itself"),
       marked("ok", "I explain", "which malware it is, what it does, and what to do step by step"),
-      marked("ok", "I ask first", "I never move or delete a file without your click"),
+      marked("ok", "I ask first", "I never move a file or change a setting without your click"),
       marked("ok", "I send nothing about you", "no account and no tracking. I only ask GitHub once a day if there is a new version, and you can turn that off"),
     ],
     note: "You can't break anything here.",

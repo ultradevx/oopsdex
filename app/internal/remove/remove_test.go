@@ -176,6 +176,26 @@ func TestSomethingStays(t *testing.T) {
 	}
 }
 
+// TestRulesStay: an Oopsdex that comes back can still undo what it changed in Windows.
+func TestRulesStay(t *testing.T) {
+	c := newComputer(t)
+	file := filepath.Join(c.config, Control)
+	c.write(file, "{}")
+	if err := Clear(c.config, c.data, Choice{Files: Keep, Settings: true, Known: true, Rules: 2}, 0); err != nil {
+		t.Fatal(err)
+	}
+	text, err := os.ReadFile(filepath.Join(c.data, ReadMe))
+	if err != nil || !strings.Contains(string(text), "2 rules of Oopsdex are still in Windows") || strings.Contains(string(text), "quarantine") {
+		t.Errorf("got %q and %v", text, err)
+	}
+	if !exists(file) || exists(filepath.Join(c.config, "app.json")) {
+		t.Error("it forgot what was there before the rules")
+	}
+	if err := Clear(c.config, c.data, Choice{Files: Keep, Settings: true, Known: true}, 0); err != nil || exists(file) || exists(filepath.Join(c.data, ReadMe)) {
+		t.Errorf("the files are still there: %v", err)
+	}
+}
+
 // If a file can't go where somebody wants, nothing else happens, and nothing gets lost.
 func TestStuck(t *testing.T) {
 	c := newComputer(t)
