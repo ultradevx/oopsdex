@@ -29,6 +29,9 @@ type View struct {
 	Tray    bool     `json:"tray"`    // the desktop shows an icon near the clock
 	Problem *Problem `json:"problem,omitempty"`
 
+	OnlyWarnings bool   `json:"onlyWarnings"` // no notices about new things that are normal
+	Look         string `json:"look"`         // the colors of the pages, see settings.Settings
+
 	Items      []Item      `json:"items"`
 	News       []News      `json:"news"`
 	Extensions []Extension `json:"extensions"` // the ones that came from a file, and that nobody knows
@@ -44,7 +47,7 @@ type View struct {
 	Known    []Known  `json:"known"`    // what somebody knows
 }
 
-// What can be at the top of the first page.
+// What can be at the top of the page Home.
 const (
 	TopText   = "text"   // only the title and the text
 	TopAsk    = "ask"    // whether Oopsdex may start with the computer
@@ -122,6 +125,7 @@ func (w *Watch) View() View {
 	defer w.mu.Unlock()
 	v := View{
 		Ask: !w.o.Settings.Asked && !startup, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
+		OnlyWarnings: w.o.Settings.OnlyWarnings, Look: w.o.Settings.Look,
 		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, All: []Looked{}, Known: []Known{},
 		Programs: w.programs(),
 	}
@@ -184,7 +188,7 @@ func (w *Watch) headline(v View) (top, title, text string) {
 	case len(v.Items) == 0 && w.late:
 		return TopText, "Oopsdex can't look at your computer right now", w.lastLook() + " Something on this computer doesn't answer, for example a disk or another program. Quit Oopsdex, and start it again. If this stays, restart the computer."
 	case w.answer != nil:
-		return TopAnswer, "Oopsdex won't show " + w.answer.name + " again", "It only comes back if its command or its file changes. You find it on the first page, under “Programs that you know”."
+		return TopAnswer, "Oopsdex won't show " + w.answer.name + " again", "It only comes back if its command or its file changes. You find it on the page Home, under “Programs that you know”."
 	case !w.looked:
 		return TopText, "Oopsdex is looking at your computer", "This takes a few seconds."
 	case len(v.Items) > 1:
@@ -201,9 +205,9 @@ func (w *Watch) headline(v View) (top, title, text string) {
 	case v.Stopped:
 		return TopText, "Paused until " + v.Until, "After that, Oopsdex shows new programs that start by themselves. It doesn't see who was online in the meantime."
 	case v.Ask && v.Tray:
-		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then waits near the clock, and tells you when something is new. You can turn this off again at any time."
+		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then waits near the clock, and tells you when something is new. You can turn this off again in the settings."
 	case v.Ask:
-		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then runs in the background, and tells you when something is new. You can turn this off again at any time."
+		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then runs in the background, and tells you when something is new. You can turn this off again in the settings."
 	}
 	found := "no sign of malware"
 	if w.signs || slices.ContainsFunc(w.connections, func(c guard.Connection) bool { return len(c.Judge()) > 0 }) {

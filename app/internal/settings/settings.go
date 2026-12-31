@@ -17,8 +17,17 @@ type Settings struct {
 	Extensions []string `json:"extensions,omitempty"` // extensions from a file that somebody knows
 	Zoom       float64  `json:"zoom,omitempty"`       // how large the text is, or 0 if nobody changed it
 
+	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
+	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
+
 	file string
 }
+
+// What somebody can choose for the look.
+const (
+	Light = "light"
+	Dark  = "dark"
+)
 
 // Open reads the file. If it isn't there or is broken, it is the first start again. That only asks
 // two questions a second time.
@@ -26,6 +35,9 @@ func Open(file string) *Settings {
 	s := &Settings{}
 	if data, err := os.ReadFile(file); err == nil && json.Unmarshal(data, s) != nil {
 		s = &Settings{}
+	}
+	if s.Look != Light && s.Look != Dark {
+		s.Look = ""
 	}
 	s.file = file
 	return s

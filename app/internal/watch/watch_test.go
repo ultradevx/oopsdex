@@ -804,3 +804,51 @@ func TestZoom(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestOnlyWarnings(t *testing.T) {
+	c := newComputer(t)
+	c.first()
+	if err := c.watch.SetOnlyWarnings(true); err != nil || !c.watch.View().OnlyWarnings {
+		t.Fatalf("got %v", err)
+	}
+	c.starts = []guard.Start{start("Chat", "/opt/chat"), start("Loader", bad)}
+	c.extensions = append(c.extensions, guard.Extension{ID: "maker.new", Version: "1", Editor: "Cursor", FromFile: true})
+	c.later()
+	c.connections = []guard.Connection{talks("/home/ada/Downloads/updater", "203.0.113.24:4444")}
+	c.later()
+	c.wantNotices(t, "Look at Loader", "updater is online")
+	if v := c.watch.View(); len(v.News) != 2 {
+		t.Errorf("the page has %d news, want also the ones without a notice", len(v.News))
+	}
+	for range maxBeats { // nobody warns about anything while it can't look, so this isn't left out
+		c.watch.beat()
+	}
+	c.wantNotices(t, "Oopsdex can't look at your computer")
+
+	c.watch.SetOnlyWarnings(false)
+	c.starts = append(c.starts, start("Music", "/opt/music"))
+	c.later()
+	c.wantNotices(t, "Music starts by itself now")
+}
+
+func TestLook(t *testing.T) {
+	c := newComputer(t)
+	for _, look := range []string{settings.Dark, settings.Light, ""} {
+		if err := c.watch.SetLook(look); err != nil || c.watch.Look() != look || c.watch.View().Look != look {
+			t.Errorf("%q: got %q, %v", look, c.watch.Look(), err)
+		}
+	}
+	if err := c.watch.SetLook("green"); err == nil || c.watch.Look() != "" {
+		t.Errorf("got %q, %v", c.watch.Look(), err)
+	}
+	// What it can't save, it doesn't show either. Otherwise, it would be another one after a restart.
+	folder := filepath.Dir(c.known)
+	if err := os.Mkdir(filepath.Join(folder, "taken.json"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c.watch.o.Settings = settings.Open(filepath.Join(folder, "taken.json"))
+	var problem *Problem
+	if err := c.watch.SetLook(settings.Dark); !errors.As(err, &problem) || problem.Detail == "" || c.watch.Look() != "" {
+		t.Errorf("got %q, %v", c.watch.Look(), err)
+	}
+}

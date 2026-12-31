@@ -223,6 +223,7 @@ func (w *Watch) beat() {
 	late := w.late
 	w.mu.Unlock()
 	if late && !was {
+		// Not with notify: without its looks, Oopsdex doesn't see what it should warn about.
 		w.o.Notify(notice.Notice{Title: "Oopsdex can't look at your computer", Text: "Something on it doesn't answer. Open Oopsdex to see more."})
 	}
 	if late != was {
@@ -252,9 +253,20 @@ func (w *Watch) lookAtStarts() {
 
 	// At the first look, the window shows it if it is open.
 	if !first || !w.o.Visible() {
-		w.o.Notify(notices...)
+		w.notify(notices)
 	}
 	w.o.Changed()
+}
+
+// notify shows notices, except for the ones that somebody turned off.
+func (w *Watch) notify(notices []notice.Notice) {
+	w.mu.Lock()
+	only := w.o.Settings.OnlyWarnings
+	w.mu.Unlock()
+	if only {
+		notices = slices.DeleteFunc(notices, func(n notice.Notice) bool { return !n.Look })
+	}
+	w.o.Notify(notices...)
 }
 
 func (w *Watch) lookAtConnections() {
@@ -274,7 +286,7 @@ func (w *Watch) lookAtConnections() {
 	w.mu.Unlock()
 	w.work.Unlock()
 
-	w.o.Notify(notices...)
+	w.notify(notices)
 	if changed {
 		w.o.Changed()
 	}
@@ -700,6 +712,40 @@ func (w *Watch) SetStartup(on bool) error {
 		return ProblemOf("Oopsdex couldn't save your answer, so it can ask you again.", err)
 	}
 	return nil
+}
+
+// SetOnlyWarnings turns the notices about new things that are normal off or on.
+func (w *Watch) SetOnlyWarnings(only bool) error {
+	return w.set(func(s *settings.Settings) { s.OnlyWarnings = only })
+}
+
+// SetLook changes the colors of the pages. "" is the same as the computer.
+func (w *Watch) SetLook(look string) error {
+	if !slices.Contains([]string{"", settings.Light, settings.Dark}, look) {
+		return &Problem{Says: "Oopsdex doesn't have this look."}
+	}
+	return w.set(func(s *settings.Settings) { s.Look = look })
+}
+
+// set changes the settings, or nothing at all if it can't save them.
+func (w *Watch) set(change func(*settings.Settings)) error {
+	defer w.o.Changed()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	before := *w.o.Settings
+	change(w.o.Settings)
+	if err := w.o.Settings.Save(); err != nil {
+		*w.o.Settings = before
+		return ProblemOf("Oopsdex couldn't save this. It is the same as before.", err)
+	}
+	return nil
+}
+
+// Look is what somebody chose for the colors of the pages.
+func (w *Watch) Look() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.o.Settings.Look
 }
 
 // Say shows a problem on the page.
