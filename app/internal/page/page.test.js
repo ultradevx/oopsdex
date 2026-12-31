@@ -29,6 +29,7 @@ class Element {
     const found = what.split(", ").flatMap((w) => w.split(" ").reduce((from, one) => from.flatMap((e) => e.all.filter((c) => is(c, one))), [this]));
     return this.all.filter((e) => found.includes(e)); // in the order of the page
   }
+  get firstElementChild() { return this.children.find((c) => c instanceof Element) || null; }
   querySelector(what) { return this.querySelectorAll(what)[0] || null; }
   contains(e) { return e === this || this.all.includes(e); }
   checkVisibility() { for (let e = this; e; e = e.parent) if (e.hidden || (e.tag === "dialog" && !e.open)) return false; return true; }
@@ -57,7 +58,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], gives: {}, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], gives: { scan: () => scanned({ state: "ready", mark: "", when: "" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -97,7 +98,7 @@ function page(view, search = () => null) {
 
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", ask: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -525,4 +526,141 @@ test("a guide without settings has no button for them, and a wrong one opens not
   await p.open("x");
   assert.deepEqual(visible(p), ["home"]);
   assert.equal(p.$("problem").hidden, false);
+});
+
+// ---- A scan ----
+
+const scanned = (more) => ({ state: "done", title: "Nothing found", text: "It looked at 2 files.", mark: "nothing found", percent: -1, file: "", stopping: false, when: "today at 14:10", parts: [], findings: [], extensions: [], missed: [], left: [], known: "", guide: "", ...more });
+const finding = (id, more) => ({ id, result: "look", current: true, weak: false, title: "a.pdf.exe: two endings", name: "a.pdf.exe", short: "two endings", about: "", calls: "", note: "", reasons: [{ title: "Two endings", why: "The real one is the last one.", code: "", from: "" }], steps: [{ title: "Did you expect this file?", text: "If not, delete it.", done: false, does: "", guide: "" }], facts: [{ name: "SHA-256", text: "abab" }], moved: false, move: true, know: true, hide: true, again: false, folder: true, busy: false, ...more });
+const malware = (id, more) => finding(id, {
+  result: "malware", title: "Lumma Stealer is in your downloads", name: "invoice.pdf.exe", short: "malware", about: "It steals passwords.", calls: "Microsoft Defender calls it Trojan:Win32/LummaStealer.", reasons: [], move: false, know: false, hide: false, again: true,
+  steps: [{ title: "Don't open it.", text: "Move it.", done: false, does: "move", guide: "" }, { title: "Did you open it already?", text: "There is more to do.", done: false, does: "opened", guide: "guides/opened/stealer" }, { title: "Let Windows look at the whole computer.", text: "Open it.", done: false, does: "panel", guide: "guides/windows/antivirus" }],
+  ...more,
+});
+
+// scanPage opens the page Scan with this answer of Go. p.scan can change it.
+async function scanPage(answer) {
+  const p = page(views());
+  p.scan = answer;
+  p.gives.scan = () => p.scan;
+  p.gives.guide = ({ id }) => guideOf(id, { check: null });
+  await p.settle();
+  p.$("to-scan").onclick();
+  await p.settle();
+  p.now += 2000;
+  p.next = async (answer) => { p.scan = answer; await p.show(p.view); await p.settle(); p.now += 2000; };
+  p.click = async (text) => { p.button(text).onclick(); await p.settle(); p.now += 2000; };
+  p.sign = () => { const m = p.$("scan-hero").querySelector("svg"); return m && m.className; };
+  p.buttons = () => p.$("scan").querySelectorAll("button").filter((b) => b.checkVisibility()).map((b) => b.textContent);
+  return p;
+}
+
+test("each result of a scan looks different, and nobody looked is never a tick", async () => {
+  const p = await scanPage(scanned({ state: "ready", title: "Scan this computer", mark: "", when: "" }));
+  assert.equal(p.sign(), null);
+  assert.match(p.$("scan-hero").textContent, /The last scan was today at 14:10/);
+  assert.deepEqual(p.buttons(), ["Scan this computer", "Check a file", "Check a folder"]);
+  await p.next(scanned());
+  assert.equal(p.$("scan-title").textContent, "Nothing found");
+  assert.equal(p.sign(), "mark ok");
+  assert.equal(p.$("scan-missed").hidden, true);
+
+  await p.next(scanned({ title: "Nobody looked at your files", mark: "not scanned", guide: "guides/debian/antivirus", parts: [{ title: "Downloads", text: "3 files, 3 not scanned", mark: "ask" }], missed: [{ where: "Downloads", count: "3 files", why: "No antivirus program is installed.", files: ["/a", "/b"], more: 1 }] }));
+  assert.equal(p.$("scan-title").textContent, "Nobody looked at your files");
+  assert.equal(p.sign(), "mark ask");
+  assert.equal(p.$("scan-parts").querySelector("svg").className, "mark ask");
+  assert.equal(p.$("scan-missed").textContent, "Nobody knows whether there is malware hereDownloads: 3 filesNo antivirus program is installed.Show them/a/band 1 more");
+  await p.click("Show me how to get an antivirus");
+  assert.deepEqual(visible(p), ["guide"]);
+
+  p.$("to-scan").onclick();
+  await p.next(scanned({ title: "There was nothing to scan", mark: "nothing to scan" }));
+  assert.equal(p.sign(), "mark wait");
+  await p.next(scanned({ title: "The scan was stopped", mark: "not scanned" }));
+  assert.equal(p.sign(), "mark ask");
+  await p.next(scanned({ title: "x", mark: "malware", findings: [malware(1)] }));
+  assert.equal(p.$("scan-title").textContent, "Lumma Stealer is in your downloads");
+  await p.next(scanned({ title: "x", mark: "unwanted", findings: [malware(1, { result: "unwanted", title: "An unwanted program is in your downloads" })] }));
+  assert.equal(p.$("scan-title").textContent, "An unwanted program is in your downloads");
+  assert.equal(p.$("scan-steps").querySelector("h2").textContent, "What to do");
+});
+
+test("while a scan runs, the page asks again and shows where it is", async () => {
+  const running = (percent, more) => scanned({ state: "running", title: "Looking at your downloads", text: "", mark: "", when: "", percent, file: "setup.exe", parts: [{ title: "Starts by itself", text: "14 programs, nothing found", mark: "ok" }, { title: "Downloads", text: "2 of 4 files", mark: "now" }], ...more });
+  const p = await scanPage(running(-1));
+  assert.equal(p.$("scan-bar").hidden, false);
+  assert.equal(p.$("scan-bar").className, "progress unknown");
+  assert.equal(p.$("scan-bar").values["aria-valuenow"], undefined);
+  p.scan = running(50);
+  p.later();
+  await p.settle();
+  assert.equal(p.$("scan-bar").values["aria-valuenow"], 50);
+  assert.equal(p.$("scan-bar").firstElementChild.style.width, "50%");
+  assert.deepEqual(p.$("scan-parts").querySelectorAll("svg").map((m) => m.className), ["mark ok", "mark now"]);
+  assert.deepEqual(p.buttons(), ["Stop"]);
+  await p.click("Stop");
+  assert.deepEqual(p.asked, ["scan/stop"]);
+  p.later = null;
+  p.scan = scanned();
+  await p.show(p.view); // Go says that it is over
+  await p.settle();
+  assert.equal(p.$("scan-bar").hidden, true);
+  assert.equal(p.later, null); // nobody asks again
+});
+
+test("malware: move it away, undo, and what to do if somebody opened it", async () => {
+  const p = await scanPage(scanned({ title: "x", mark: "malware", findings: [malware(7)] }));
+  assert.equal(p.$("scan-hero").querySelector("p").textContent, "It steals passwords. It's in invoice.pdf.exe. Microsoft Defender calls it Trojan:Win32/LummaStealer.");
+  assert.deepEqual(p.buttons(), ["Look at it again", "Move it away", "Yes, I did", "No", "Open the settings"]);
+  assert.ok(!p.buttons().some((b) => /run|start|open it|folder/i.test(b)), "a button could start it");
+  const move = p.button("Move it away");
+  move.focus();
+  p.scan = scanned({ title: "x", mark: "malware", findings: [malware(7, { moved: true, hide: true, again: false, title: "invoice.pdf.exe is in the quarantine", steps: [{ title: "Move the file away.", text: "It's in the quarantine now.", done: true, does: "undo", guide: "" }, malware(7).steps[1]] })] });
+  await p.click("Move it away");
+  assert.deepEqual(p.asked, ["found/move?id=7"]);
+  assert.equal(p.document.activeElement.textContent, "Undo"); // the keyboard goes on where it was
+  assert.equal(p.$("scan-do").querySelector("svg").className, "mark ok");
+  await p.click("Undo");
+  await p.click("No");
+  await p.click("Yes, I did");
+  assert.deepEqual(p.asked, ["found/move?id=7", "found/undo?id=7", "found/opened?yes=false&id=7", "found/opened?yes=true&id=7"]);
+  assert.deepEqual(visible(p), ["guide"]);
+  await p.click("Back");
+  assert.deepEqual(visible(p), ["scan"]);
+  await p.click("I'm finished");
+  assert.equal(p.asked.pop(), "found/hide?id=7");
+});
+
+test("a warning sign says why, and has no button that starts the file", async () => {
+  const p = await scanPage(scanned({ title: "x", mark: "look", findings: [finding(3)] }));
+  assert.equal(p.$("scan-hero").querySelector("p").textContent, "The real one is the last one.");
+  assert.deepEqual(p.buttons(), ["Show the folder", "I know it", "Move it away"]);
+  for (const b of ["Show the folder", "I know it", "Move it away"]) await p.click(b);
+  assert.deepEqual(p.asked, ["found/folder?id=3", "found/know?id=3", "found/move?id=3"]);
+});
+
+test("a double click on I know it is an answer about one file only", async () => {
+  const p = await scanPage(scanned({ title: "x", mark: "look", findings: [finding(3), finding(4, { name: "b.exe", title: "b.exe: two endings" })] }));
+  assert.match(p.$("scan-hero").textContent, /^1 of 2The/);
+  p.scan = scanned({ title: "x", mark: "look", findings: [finding(4, { name: "b.exe", title: "b.exe: two endings" })] });
+  p.button("I know it").onclick();
+  await p.settle();
+  p.button("I know it").onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, ["found/know?id=3"]);
+  assert.equal(p.$("scan-title").textContent, "b.exe: two endings");
+});
+
+test("files that nobody signed don't come to the top, but somebody can look at them", async () => {
+  const p = await scanPage(scanned({ title: "Nobody signed 1 file", mark: "look", findings: [finding(5, { weak: true, name: "tool.exe", title: "tool.exe: nobody signed it" })] }));
+  assert.equal(p.$("scan-title").textContent, "Nobody signed 1 file");
+  assert.equal(p.$("scan-weak").hidden, false);
+  await p.click("Look");
+  assert.equal(p.$("scan-title").textContent, "tool.exe: nobody signed it");
+});
+
+test("a new scan and a chosen file", async () => {
+  const p = await scanPage(scanned());
+  for (const b of ["Scan this computer", "Check a file", "Check a folder"]) await p.click(b);
+  assert.deepEqual(p.asked, ["scan/start", "scan/choose?what=file", "scan/choose?what=folder"]);
 });

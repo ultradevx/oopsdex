@@ -344,6 +344,27 @@ func sortFindings(list []Found) {
 	})
 }
 
+// Join makes one report of several, for somebody who chose more than one place.
+func Join(reports ...Report) Report {
+	var out Report
+	for i, r := range reports {
+		if i == 0 {
+			out.Place, out.Started = r.Place, r.Started
+		}
+		out.Ended = r.Ended
+		out.Stopped = out.Stopped || r.Stopped
+		out.NoAntivirus = out.NoAntivirus || r.NoAntivirus
+		out.Antivirus = cmp.Or(out.Antivirus, r.Antivirus)
+		out.Parts = append(out.Parts, r.Parts...)
+		out.Findings = append(out.Findings, r.Findings...)
+		out.Extensions = append(out.Extensions, r.Extensions...)
+		out.Known += r.Known
+	}
+	out.NoAntivirus = out.NoAntivirus && out.Antivirus == ""
+	sortFindings(out.Findings)
+	return out
+}
+
 // Count gives how many programs and files there were, and how many of them nobody knows enough about.
 func (r Report) Count() (total, open int) {
 	for _, p := range r.Parts {

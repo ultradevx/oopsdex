@@ -11,6 +11,7 @@
 <script src="malware.js" defer></script>
 <script src="settings.js" defer></script>
 <script src="guide.js" defer></script>
+<script src="scan.js" defer></script>
 <script src="bar.js" type="module"></script>
 </head>
 <body>
@@ -27,6 +28,7 @@
 <!-- Each button is "to-" and the id of its page. See "The pages" in page.js. -->
 <nav id="menu" aria-label="Pages">
   <button id="to-home" aria-current="page">Home <span class="count" id="count" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+  <button id="to-scan">Scan</button>
   <button id="to-net">Connections</button>
   <button id="to-malware">Malware</button>
   <button id="to-settings">Settings</button>
@@ -61,6 +63,32 @@
     <button class="link" id="quit" hidden>Quit Oopsdex</button>
     <span class="q">Oopsdex sends nothing</span>
   </footer>
+</main>
+
+<!-- data-file-drop-target is a word of Wails: somebody can drop a file or a folder there. -->
+<main id="scan" data-file-drop-target hidden>
+  <div class="scroll">
+    <section class="hero">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="scan-title" aria-live="polite" tabindex="-1">Scan this computer</h1>
+        <div class="progress" id="scan-bar" role="progressbar" aria-labelledby="scan-title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
+        <div id="scan-hero"></div>
+      </div>
+    </section>
+    <div class="lists">
+      <section id="scan-steps" hidden><h2></h2><ol class="do" id="scan-do"></ol></section>
+      <section id="scan-why" hidden><h2>Warning signs</h2><ul></ul></section>
+      <section id="scan-facts" hidden></section>
+      <section id="scan-also" hidden><h2>Also found</h2><ul></ul></section>
+      <section id="scan-missed" class="missed" hidden><h2>Nobody knows whether there is malware here</h2><ul></ul></section>
+      <section id="scan-parts" class="marked" hidden><h2></h2><p class="q" id="scan-known"></p><ul></ul></section>
+      <section id="scan-weak" hidden><h2>Nobody signed these downloads</h2><p class="q">So nobody knows who made them. Many small tools are like this.</p><ul></ul></section>
+      <section id="scan-extensions" hidden><h2>Extensions that came from a file</h2><p class="q">They didn't come from the store of the editor. Do you know them?</p><ul></ul></section>
+      <section id="scan-left" class="missed"></section>
+      <p class="drop">You can also drop a file or a folder here.</p>
+    </div>
+  </div>
 </main>
 
 <main id="net" class="dark" hidden>

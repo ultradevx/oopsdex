@@ -223,7 +223,7 @@ func (w *Watch) beat() {
 	late := w.late
 	w.mu.Unlock()
 	if late && !was {
-		// Not with notify: without its looks, Oopsdex doesn't see what it should warn about.
+		// Not with Notify: without its looks, Oopsdex doesn't see what it should warn about.
 		w.o.Notify(notice.Notice{Title: "Oopsdex can't look at your computer", Text: "Something on it doesn't answer. Open Oopsdex to see more."})
 	}
 	if late != was {
@@ -253,18 +253,18 @@ func (w *Watch) lookAtStarts() {
 
 	// At the first look, the window shows it if it is open.
 	if !first || !w.o.Visible() {
-		w.notify(notices)
+		w.Notify(notices...)
 	}
 	w.o.Changed()
 }
 
-// notify shows notices, except for the ones that somebody turned off.
-func (w *Watch) notify(notices []notice.Notice) {
+// Notify shows notices, except for the ones that somebody turned off.
+func (w *Watch) Notify(notices ...notice.Notice) {
 	w.mu.Lock()
 	only := w.o.Settings.OnlyWarnings
 	w.mu.Unlock()
 	if only {
-		notices = slices.DeleteFunc(notices, func(n notice.Notice) bool { return !n.Look })
+		notices = slices.DeleteFunc(slices.Clone(notices), func(n notice.Notice) bool { return !n.Look })
 	}
 	w.o.Notify(notices...)
 }
@@ -286,7 +286,7 @@ func (w *Watch) lookAtConnections() {
 	w.mu.Unlock()
 	w.work.Unlock()
 
-	w.notify(notices)
+	w.Notify(notices...)
 	if changed {
 		w.o.Changed()
 	}
@@ -486,6 +486,38 @@ func (w *Watch) Know(id int) error {
 	return nil
 }
 
+// Learn remembers that somebody knows what a scan found: these findings, and this file. The hash can be "".
+func (w *Watch) Learn(name, sha256 string, findings []guard.Finding) error {
+	if len(findings) > 0 {
+		w.work.Lock()
+		err := w.known.Add(findings...)
+		if err == nil {
+			w.mu.Lock()
+			w.names = w.known.Names() // the next look sees that the file has changed, and takes out what is on the page
+			w.mu.Unlock()
+		}
+		w.work.Unlock()
+		if err != nil {
+			return ProblemOf(notSaved, err)
+		}
+		w.lookNow()
+	}
+	if sha256 == "" || w.Knows(sha256) {
+		w.o.Changed()
+		return nil
+	}
+	return w.set(func(s *settings.Settings) {
+		s.Files = append(slices.Clone(s.Files), settings.File{SHA256: sha256, Name: name})
+	})
+}
+
+// Knows says whether somebody knows a file.
+func (w *Watch) Knows(sha256 string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return slices.ContainsFunc(w.o.Settings.Files, func(f settings.File) bool { return f.SHA256 == sha256 })
+}
+
 // Undo takes the last answer of Know back.
 func (w *Watch) Undo() error {
 	defer w.o.Changed()
@@ -563,6 +595,18 @@ func (w *Watch) TakeBack(id int) error {
 		s.Extensions = slices.DeleteFunc(slices.Clone(before), func(e string) bool { return e == extension })
 		if err := s.Save(); err != nil {
 			s.Extensions = before
+			return ProblemOf(failed, err)
+		}
+		return nil
+	}
+	if sha256, ok := strings.CutPrefix(key, fileID); ok {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		s := w.o.Settings
+		before := s.Files
+		s.Files = slices.DeleteFunc(slices.Clone(before), func(f settings.File) bool { return f.SHA256 == sha256 })
+		if err := s.Save(); err != nil {
+			s.Files = before
 			return ProblemOf(failed, err)
 		}
 		return nil

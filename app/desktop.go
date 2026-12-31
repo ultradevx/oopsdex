@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -27,10 +28,12 @@ var icon []byte
 type desktop struct {
 	app      *application.App
 	watch    *watch.Watch
+	parts    page.Parts // of the pages
 	counter  *notice.Counter
 	notifier notifier
 	changed  chan struct{} // the window and the menu show something old
 	dark     atomic.Bool   // see readColors
+	choosing atomic.Bool   // the window to choose a file is open
 
 	noWindow   func() string             // why the system can't show the window, or "" if it can
 	makeWindow func(closed func()) frame // only for tests. Otherwise it is newWindow
@@ -108,6 +111,7 @@ func (d *desktop) newWindow(closed func()) frame {
 		Width: 1020, Height: 660, MinWidth: 720, MinHeight: 480,
 		BackgroundColour: application.NewRGB(15, 17, 24),
 		Zoom:             d.watch.Zoom(),
+		EnableFileDrop:   true,
 		Windows: application.WindowsWindow{
 			Theme:       application.Dark,
 			CustomTheme: application.ThemeSettings{DarkModeActive: bar, DarkModeInactive: bar, LightModeActive: bar, LightModeInactive: bar},
@@ -129,6 +133,10 @@ func (d *desktop) newWindow(closed func()) frame {
 			return
 		}
 		closed()
+	})
+	window.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
+		places := e.Context().DroppedFiles()
+		go page.Dropped(d.parts, places)
 	})
 	return window
 }
@@ -212,6 +220,49 @@ func (d *desktop) Copy(text string) error {
 		return errors.New("the system didn't take the text")
 	}
 	return nil
+}
+
+// Choose shows the window of the system for files or a folder. The answer can take as long as somebody needs.
+func (d *desktop) Choose(folder bool, chosen func(places []string)) error {
+	if !d.choosing.CompareAndSwap(false, true) {
+		return nil // it is open already
+	}
+	dialog := d.app.Dialog.OpenFile().CanChooseFiles(!folder).CanChooseDirectories(folder)
+	if window := d.shown(); window != nil {
+		if w, ok := window.(application.Window); ok {
+			dialog.AttachToWindow(w)
+		}
+	}
+	go func() {
+		defer d.choosing.Store(false)
+		var places []string
+		var err error
+		if folder {
+			var place string
+			place, err = dialog.SetTitle("Check a folder").PromptForSingleSelection()
+			if place != "" {
+				places = append(places, place)
+			}
+		} else {
+			places, err = dialog.SetTitle("Check a file").PromptForMultipleSelection()
+		}
+		if err != nil && len(places) == 0 && !cancelled(err) {
+			d.watch.Say(watch.ProblemOf("The window to choose a file didn't open. You can also drop the file on the page Scan.", err))
+			return
+		}
+		chosen(places)
+	}()
+	return nil
+}
+
+// cancelled says whether somebody only closed the window. On Windows, that is an error.
+func cancelled(err error) bool { return strings.Contains(strings.ToLower(err.Error()), "cancel") }
+
+// Go shows a page in the window.
+func (d *desktop) Go(page string) {
+	if window := d.shown(); window != nil {
+		window.ExecJS("go('" + page + "')")
+	}
 }
 
 // Dark says whether the desktop is dark, if the window doesn't know that itself.

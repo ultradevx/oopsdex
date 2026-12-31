@@ -95,6 +95,7 @@ summary { width: fit-content; max-width: 100%; text-decoration: underline; text-
 .lists { padding: 24px var(--side); display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 h2, h3 { font-size: 19px; line-height: 1.45; font-weight: 700; }
 section { position: relative; }
+section:empty { display: none; }
 section > .link { position: absolute; top: 3px; right: 0; }
 section ul { margin-top: 8px; }
 section .acts { margin-top: 11px; }
@@ -119,6 +120,31 @@ b.long span:last-child { flex: none; }
 .lists #all li, .lists #unread li { padding: 6px 0; }
 .lists #unread li { display: block; }
 
+/* Lines with a small picture in front */
+.lists .marked ul { grid-template-columns: 20px fit-content(48%) minmax(0, 1fr) auto; column-gap: 13px; }
+.lists .marked li > :nth-child(3) { text-align: left; }
+.marked .mark { align-self: center; }
+.lists b.whole { white-space: normal; overflow: visible; }
+.lists .path, .lists .missed li { overflow-wrap: anywhere; }
+.lists .missed ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
+.lists .missed li ul { display: block; margin-top: 4px; }
+.lists .missed li li { display: block; padding: 3px 0; border: 0; }
+.lists #scan-why ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
+.lists #scan-facts ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
+
+/* A scan */
+.progress { height: 9px; max-width: 440px; margin: 6px 0 12px; border-radius: 5px; background: #3a3d4a; overflow: hidden; }
+.progress div { height: 100%; min-width: 9px; border-radius: 5px; background: var(--yellow); transition: width .3s; }
+.progress.unknown div { width: 30%; animation: wander 1.6s ease-in-out infinite alternate; }
+@keyframes wander { from { margin-left: 0; } to { margin-left: 70%; } }
+.mark.now { animation: turn 1s linear infinite; }
+@keyframes turn { to { rotate: 1turn; } }
+.hero .file { overflow-wrap: anywhere; min-height: 1.45em; }
+.hero strong { color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+.drop { padding: 18px; border: 2px dashed var(--line); border-radius: 12px; color: var(--quiet); text-align: center; }
+.file-drop-target-active .drop { border-color: var(--text); color: var(--text); }
+.file-drop-target-active .hero { box-shadow: inset 0 0 0 4px var(--yellow); }
+
 /* Numbered steps */
 .do { list-style: none; padding: 0; margin-top: 8px; }
 .do li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px 13px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: start; }
@@ -131,6 +157,8 @@ b.long span:last-child { flex: none; }
 .do .link { display: block; margin-top: 5px; text-align: left; white-space: normal; }
 .does { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 260px; }
 .does button { padding: 4px 11px; }
+
+button.first { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
 
 footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 14px var(--side); border-top: 1px solid var(--line); }
 footer .q { margin-left: auto; }
@@ -242,6 +270,11 @@ dialog p { margin-top: 8px; color: var(--quiet); }
   .card .acts { margin: 0; flex-wrap: wrap; }
   .choice b { width: 100%; }
   .lists #kinds ul { grid-template-columns: minmax(0, 1fr); }
+  .lists .marked ul { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .lists .marked li > .q { grid-column: 2 / -1; }
+  .lists .marked li > .q:empty { display: none; }
+  .lists .marked li > button { grid-column: 3; grid-row: 1; }
+  .lists .missed ul, .lists #scan-why ul, .lists #scan-facts ul { grid-template-columns: minmax(0, 1fr); }
   .do li { grid-template-columns: 28px minmax(0, 1fr); }
   .does { grid-column: 2; justify-content: flex-start; }
 }
@@ -260,4 +293,10 @@ dialog p { margin-top: 8px; color: var(--quiet); }
   main { flex: none; min-height: auto; }
   .scroll { flex: none; overflow: visible; }
   .bar { position: sticky; top: 0; z-index: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress div { transition: none; }
+  .progress.unknown div { animation: none; width: 100%; opacity: .5; }
+  .mark.now { animation: none; }
 }

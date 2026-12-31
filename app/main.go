@@ -23,6 +23,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
+	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/startup"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
@@ -72,6 +73,14 @@ func run(hidden bool) error {
 	if err != nil {
 		return err
 	}
+	families, err := handbook.LoadFamilies(files.Files)
+	if err != nil {
+		return err
+	}
+	data, err := guard.DataFolder()
+	if err != nil {
+		return err
+	}
 	texts := clean.New(checks)
 	program, err := startup.Program()
 	if err != nil {
@@ -96,6 +105,17 @@ func run(hidden bool) error {
 
 	helper := help.New(help.Options{Guides: guides, Look: guard.Protection, System: runtime.GOOS, Changed: d.somethingChanged})
 
+	scanner := scan.New(scan.Options{
+		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace},
+		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(config, "oopsdex", "guard.json"), System: runtime.GOOS,
+		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,
+	})
+	defer scanner.End()
+	d.parts = page.Parts{
+		Watch: d.watch, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Version: version, Window: d,
+		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
+	}
+
 	if runtime.GOOS == "linux" && os.Getenv("GSK_RENDERER") == "" {
 		// Draw without the graphics card. For these pages, that is fast enough, and it needs less than
 		// half of the memory.
@@ -108,12 +128,10 @@ func run(hidden bool) error {
 		Services:    []application.Service{application.NewService(&d.notifier)},
 		Logger:      slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})),
 		Assets: application.AssetOptions{
-			Handler: page.Handler(page.Parts{
-				Watch: d.watch, Help: helper, Malware: malware.New(files.Files), Version: version, Window: d,
-				Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
-			}),
+			Handler:        page.Handler(d.parts),
 			DisableLogging: true,
 		},
+		OnShutdown: scanner.End,
 		// Closing the window doesn't end the app.
 		Mac:     application.MacOptions{ActivationPolicy: application.ActivationPolicyAccessory},
 		Windows: windowsOptions(),

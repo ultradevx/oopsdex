@@ -285,10 +285,11 @@ func (w *Watch) lookedView(v View) string {
 	return strings.Join(list[:len(list)-1], ", ") + " and " + list[len(list)-1]
 }
 
-// The two kinds of things in the list of what somebody knows. See Watch.ids.
+// The kinds of things in the list of what somebody knows. See Watch.ids.
 const (
 	programID   = "program "
 	extensionID = "extension "
+	fileID      = "file "
 )
 
 func (w *Watch) knownView() (list []Known) {
@@ -309,6 +310,9 @@ func (w *Watch) knownView() (list []Known) {
 	for _, e := range w.o.Settings.Extensions {
 		editor, name, _ := strings.Cut(e, ": ")
 		list = append(list, Known{ID: id(extensionID + e), Name: w.clean(name, maxName), Note: "Extension of " + w.clean(editor, maxName)})
+	}
+	for _, f := range w.o.Settings.Files {
+		list = append(list, Known{ID: id(fileID + f.SHA256), Name: w.clean(f.Name, maxName), Note: "A file that a scan found. Its content is the same"})
 	}
 	slices.SortStableFunc(list, func(a, b Known) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	return list

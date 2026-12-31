@@ -52,6 +52,8 @@ const (
 	WhatMoved    What = "moved"    // into the quarantine
 	WhatRestored What = "restored" // back to its place
 	WhatDeleted  What = "deleted"  // for good
+	WhatDownload What = "download" // the app looked at a new file in the downloads. It has the same fields as a scan
+	WhatKnown    What = "known"    // somebody knows a program now, so nobody has to look at it again. File is its name
 )
 
 // RecordPart is what a part of a scan said, like "14 programs, nothing found".

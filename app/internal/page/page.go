@@ -16,6 +16,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 )
@@ -29,8 +30,10 @@ type Window interface {
 	OpenLink(address string) error  // in the browser of the computer
 	OpenPanel(address string) error // a page of the settings of the computer
 	Copy(text string) error
-	Dark() bool  // the desktop is dark, but the pages can't know it by themselves
-	Zoom(by int) // 1 makes the text larger, -1 smaller, and 0 normal again
+	Choose(folder bool, chosen func(places []string)) error // asks for files, or for a folder. It doesn't wait
+	Go(page string)                                         // shows a page
+	Dark() bool                                             // the desktop is dark, but the pages can't know it by themselves
+	Zoom(by int)                                            // 1 makes the text larger, -1 smaller, and 0 normal again
 	Close()
 	Quit()
 }
@@ -62,6 +65,7 @@ var links = map[string]string{
 type Parts struct {
 	Watch   *watch.Watch
 	Help    *help.Help
+	Scan    *scan.Scan
 	Malware *malware.List
 	Version string
 	Window  Window
@@ -85,7 +89,8 @@ func Handler(p Parts) http.Handler {
 			Colors     string          `json:"colors"`
 			Version    string          `json:"version"`
 			Protection help.Protection `json:"protection"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection()})
+			Scan       scan.Summary    `json:"scan"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -102,6 +107,7 @@ func Handler(p Parts) http.Handler {
 	get("malware", func(r *http.Request) (any, error) {
 		return p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
 	})
+	get("scan", func(*http.Request) (any, error) { return p.Scan.View(), nil })
 	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
 	// do adds something that the page can ask for.
 	do := func(what string, f func(r *http.Request) error) {
@@ -147,6 +153,28 @@ func Handler(p Parts) http.Handler {
 			return err
 		}
 		return open(link)
+	})
+	do("scan/start", func(*http.Request) error { return p.Scan.Quick() })
+	do("scan/all", func(*http.Request) error { return p.Scan.Everything() })
+	do("scan/stop", func(*http.Request) error { p.Scan.Stop(); return nil })
+	do("scan/choose", func(r *http.Request) error {
+		return window.Choose(r.FormValue("what") == "folder", func(places []string) { Dropped(p, places) })
+	})
+	do("found/move", func(r *http.Request) error { return p.Scan.Move(id(r)) })
+	do("found/undo", func(r *http.Request) error { return p.Scan.Undo(id(r)) })
+	do("found/opened", func(r *http.Request) error { return p.Scan.Answer(id(r), r.FormValue("yes") == "true") })
+	do("found/know", func(r *http.Request) error { return p.Scan.Know(id(r)) })
+	do("found/hide", func(r *http.Request) error { return p.Scan.Hide(id(r)) })
+	do("found/again", func(r *http.Request) error { return p.Scan.Again(id(r)) })
+	do("found/folder", func(r *http.Request) error {
+		file, err := p.Scan.File(id(r))
+		if err != nil {
+			return err
+		}
+		if err := window.OpenFolder(file); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
+		}
+		return nil
 	})
 	do("step", func(r *http.Request) error { // of a guide
 		link, err := p.Help.Link(r.FormValue("id"), number(r, "n"))
@@ -236,4 +264,16 @@ func id(r *http.Request) int { return number(r, "id") }
 func number(r *http.Request, name string) int {
 	n, _ := strconv.Atoi(r.FormValue(name))
 	return n
+}
+
+// Dropped looks at files and folders that somebody dropped on the window or chose. The paths come from the system.
+func Dropped(p Parts, places []string) {
+	if len(places) == 0 {
+		return
+	}
+	if err := p.Scan.Look(places...); err != nil {
+		p.Watch.Say(watch.ProblemOf("Oopsdex couldn't look at this.", err))
+		return
+	}
+	p.Window.Go("scan")
 }

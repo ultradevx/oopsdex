@@ -15,12 +15,19 @@ type Settings struct {
 	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
 
 	Extensions []string `json:"extensions,omitempty"` // extensions from a file that somebody knows
+	Files      []File   `json:"files,omitempty"`      // files with a warning that somebody knows
 	Zoom       float64  `json:"zoom,omitempty"`       // how large the text is, or 0 if nobody changed it
 
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
 	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
 
 	file string
+}
+
+// File is a file by its content. With another content, it is another file, so a new version of it is new.
+type File struct {
+	SHA256 string `json:"sha256"`
+	Name   string `json:"name"`
 }
 
 // What somebody can choose for the look.

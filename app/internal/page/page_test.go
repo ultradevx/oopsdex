@@ -18,11 +18,13 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
+	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	files "github.com/ultradevx/oopsdex/handbook"
@@ -34,6 +36,8 @@ type window struct {
 	did    []string
 	dark   bool
 	broken error
+
+	chooses []string // the files that somebody chooses
 }
 
 func (w *window) OpenFolder(program string) error {
@@ -52,10 +56,16 @@ func (w *window) Copy(text string) error {
 	w.did = append(w.did, "copy "+text)
 	return w.broken
 }
-func (w *window) Dark() bool  { return w.dark }
-func (w *window) Zoom(by int) { w.did = append(w.did, fmt.Sprint("zoom ", by)) }
-func (w *window) Close()      { w.did = append(w.did, "close") }
-func (w *window) Quit()       { w.did = append(w.did, "quit") }
+func (w *window) Choose(folder bool, chosen func([]string)) error {
+	w.did = append(w.did, fmt.Sprint("choose ", folder))
+	chosen(w.chooses)
+	return w.broken
+}
+func (w *window) Go(page string) { w.did = append(w.did, "go "+page) }
+func (w *window) Dark() bool     { return w.dark }
+func (w *window) Zoom(by int)    { w.did = append(w.did, fmt.Sprint("zoom ", by)) }
+func (w *window) Close()         { w.did = append(w.did, "close") }
+func (w *window) Quit()          { w.did = append(w.did, "quit") }
 
 type startup struct{ on bool }
 
@@ -93,9 +103,27 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		return []guard.Check{{ID: "updates", Name: "Windows Update", State: guard.StateOld, Text: "47 days old", Guide: handbook.FindGuide(guides, "guides/windows/updates")}}
 	}})
 	helper.Look()
+	if err := os.WriteFile(filepath.Join(folder, "a.pdf.exe"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	scanner := scan.New(scan.Options{
+		Engine: scan.Engine{
+			Quick: func(context.Context, guard.ScanOptions) guard.Report {
+				return guard.Report{Antivirus: "ClamAV", Started: time.Now(), Ended: time.Now(), Parts: []guard.Part{{ID: guard.PartDownloads, Title: "Downloads", Total: 1, Done: 1, Scanned: 1, Look: 1, Ready: true}}, Findings: []guard.Found{{
+					Parts: []guard.PartID{guard.PartDownloads}, Program: &guard.Program{File: filepath.Join(folder, "a.pdf.exe"), Name: "a.pdf.exe", SHA256: "ab", Scan: guard.Scan{Looked: true}, Warnings: []guard.Warning{{Title: "Two endings", Why: "Why."}}},
+				}}}
+			},
+			Place: func(_ context.Context, place string, _ guard.ScanOptions) (guard.Report, error) {
+				return guard.Report{Place: place, Antivirus: "ClamAV", Ended: time.Now(), Parts: []guard.Part{{ID: guard.PartChosen, Title: "What you chose", Total: 1, Done: 1, Scanned: 1, Ready: true}}}, nil
+			},
+		},
+		Guides: guides, Clean: clean.New(nil), Home: folder, Data: filepath.Join(folder, "data"), Known: filepath.Join(folder, "guard.json"), System: "linux",
+		Skips: w.Knows, Learn: w.Learn, Say: w.Say, Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true },
+	})
+	t.Cleanup(scanner.End)
 	win := &window{}
 	extra := http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.Write([]byte("wails")) })
-	h := Handler(Parts{Watch: w, Help: helper, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
+	h := Handler(Parts{Watch: w, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
@@ -228,6 +256,60 @@ func TestMalware(t *testing.T) {
 	decode(t, body, &found)
 	if len(found.Families) != 60 || found.Count < 300 {
 		t.Errorf("got %d of %d", len(found.Families), found.Count)
+	}
+}
+
+func TestScan(t *testing.T) {
+	_, win, get := start(t)
+	// done waits for the end of a scan.
+	done := func() (v scan.View) {
+		t.Helper()
+		for range 500 {
+			_, body, _ := get("GET", "/api/scan")
+			v = scan.View{}
+			decode(t, body, &v)
+			if v.State == scan.StateDone {
+				return v
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("the scan doesn't end")
+		return v
+	}
+	if code, _, _ := get("POST", "/api/scan/start"); code != http.StatusNoContent && code != 200 {
+		t.Fatalf("got %d", code)
+	}
+	v := done()
+	if len(v.Findings) != 1 || v.Findings[0].Name != "a.pdf.exe" {
+		t.Fatalf("got %+v", v)
+	}
+	id := fmt.Sprint(v.Findings[0].ID)
+	get("POST", "/api/found/folder?id="+id)
+	get("POST", "/api/found/know?id="+id)
+	if v := done(); len(v.Findings) > 0 {
+		t.Errorf("after I know it: %+v", v.Findings)
+	}
+	win.chooses = []string{"/a/b.exe"}
+	get("POST", "/api/scan/choose?what=file")
+	if v := done(); v.Parts[0].Title != "What you chose" || v.Title != "Nothing found" {
+		t.Errorf("a chosen file: %+v", v)
+	}
+	win.chooses = nil // somebody closed the window for the folder
+	get("POST", "/api/scan/choose?what=folder")
+	if want := []string{"folder a.pdf.exe", "choose false", "go scan", "choose true"}; !slices.Equal(win.did, want) {
+		t.Errorf("the window did %q, want %q", win.did, want)
+	}
+	// The page can't name a file. It only has numbers, and these ones are wrong.
+	win.did = nil
+	for _, what := range []string{"move", "undo", "opened", "know", "hide", "again", "folder"} {
+		for _, wrong := range []string{"", "?id=99", "?id=/etc/passwd", "?file=/etc/passwd"} {
+			if code, _, _ := get("POST", "/api/found/"+what+wrong); code != http.StatusConflict || len(win.did) > 0 {
+				t.Errorf("%s%s: %d %q", what, wrong, code, win.did)
+			}
+		}
+		if code, _, _ := get("GET", "/api/found/"+what+"?id="+id); code == 200 {
+			t.Errorf("a link can do %s", what)
+		}
 	}
 }
 

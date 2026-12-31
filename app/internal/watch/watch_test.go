@@ -853,3 +853,33 @@ func TestLook(t *testing.T) {
 		t.Errorf("got %q, %v", c.watch.Look(), err)
 	}
 }
+
+// A scan has its own list of what somebody knows: files by their content.
+func TestLearn(t *testing.T) {
+	c := newComputer(t)
+	c.starts = []guard.Start{start("Loader", bad)}
+	c.first()
+	if err := c.watch.Learn("tool.exe", "ab12", nil); err != nil {
+		t.Fatal(err)
+	}
+	c.watch.Learn("tool.exe", "ab12", nil) // not twice
+	v := c.watch.View()
+	if !c.watch.Knows("ab12") || c.watch.Knows("ab13") || c.watch.Knows("") || len(v.Known) != 1 || v.Known[0].Name != "tool.exe" || len(v.Items) != 1 {
+		t.Errorf("got %+v", v.Known)
+	}
+	if err := c.watch.TakeBack(v.Known[0].ID); err != nil || c.watch.Knows("ab12") || len(c.watch.View().Known) != 0 {
+		t.Errorf("it still knows it: %v", err)
+	}
+	// What starts by itself is in the list of "oopsdex guard", so the page Home doesn't show it any more either.
+	i := c.watch.items[0]
+	if err := c.watch.Learn("Loader", "", i.Findings); err != nil {
+		t.Fatal(err)
+	}
+	if known, err := guard.OpenKnown(c.watch.o.Known); err != nil || !known.Has(i.Findings[0]) {
+		t.Errorf("it isn't in the file: %v", err)
+	}
+	c.later()
+	if v := c.watch.View(); len(v.Items) != 0 || len(v.Known) != 1 {
+		t.Errorf("Home still shows it: %+v", v.Items)
+	}
+}
