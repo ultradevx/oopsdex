@@ -6,17 +6,30 @@ import (
 	"time"
 )
 
-// busy are public addresses of big exchanges, which get payments all the time. Our own ones can't
-// show whether the sources still answer in the same way, because they are often quiet.
-var busy = []Wallet{
-	{"bitcoin", "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h", []string{"btc"}},
-	{"ethereum", "0x28c6c06298d514db089934071355e5743bf21d60", []string{"eth", "usdt", "usdc"}},
-	{"base", "0x3304e22ddaa22bcdc5fca2269b418046ae7b566a", []string{"eth", "usdc"}},
-	{"arbitrum", "0xb38e8c17e38363af6ebdcb3dae12e0243582891d", []string{"eth", "usdt", "usdc"}},
-	{"polygon", "0xe7804c37c13166ff0b37f5ae0bb07a3aebb6e245", []string{"usdt", "usdc"}},
-	{"bnb", "0x8894e0a0c962cb723c1976a4421c95949be2d4e3", []string{"usdt", "usdc"}},
-	{"solana", "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9", []string{"sol", "usdt", "usdc"}},
-	{"tron", "TMuA6YqfCeX8EhbfYEg5y2S4DqzSJireY9", []string{"usdt"}},
+// busy are public addresses that get payments all the time: exchanges, a mining pool, and contracts
+// where people change coins. Our own ones can't show whether the sources still answer in the same
+// way, because they are often quiet. enough is how far the test looks back.
+var busy = []struct {
+	name   string
+	enough time.Duration
+	Wallet
+}{
+	{"a mining pool", 7 * 24 * time.Hour, Wallet{"bitcoin", "1KFHE7w8BhaENAswwryaoccDb6qcT6DbYY", []string{"btc"}}},
+	{"an exchange", 7 * 24 * time.Hour, Wallet{"bitcoin", "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo", []string{"btc"}}},
+	{"wrapped ETH", 25 * time.Minute, Wallet{"ethereum", "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", []string{"eth"}}},
+	{"wrapped ETH", 30 * time.Minute, Wallet{"base", "0x4200000000000000000000000000000000000006", []string{"eth"}}},
+	{"wrapped ETH", 30 * time.Minute, Wallet{"arbitrum", "0x82af49447d8a07e3bd95bd0d56f35241523fbab1", []string{"eth"}}},
+	{"Uniswap, USDC", 2 * time.Hour, Wallet{"ethereum", "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640", []string{"eth", "usdt", "usdc"}}},
+	{"Uniswap, USDT", 2 * time.Hour, Wallet{"ethereum", "0x11b815efb8f581194ae79006d24e0d814b7697f6", []string{"eth", "usdt", "usdc"}}},
+	{"Uniswap, USDC", 2 * time.Hour, Wallet{"base", "0xd0b53d9277642d899df5c87a3966a349a798f224", []string{"eth", "usdc"}}},
+	{"Uniswap, USDC", 2 * time.Hour, Wallet{"arbitrum", "0xc6962004f452be9203591991d15f6b388e09e8d0", []string{"eth", "usdt", "usdc"}}},
+	{"Uniswap, USDT", 2 * time.Hour, Wallet{"arbitrum", "0x641c00a822e8b671738d32a431a4fb6074e5c79d", []string{"eth", "usdt", "usdc"}}},
+	{"Uniswap, USDC", 2 * time.Hour, Wallet{"polygon", "0xa4d8c89f0c20efbe54cba9e7e7a7e509056228d9", []string{"usdt", "usdc"}}},
+	{"PancakeSwap, USDT", 30 * time.Minute, Wallet{"bnb", "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae", []string{"usdt", "usdc"}}},
+	{"Raydium", 2 * time.Minute, Wallet{"solana", "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1", []string{"sol", "usdt", "usdc"}}},
+	{"Jito", 2 * time.Minute, Wallet{"solana", "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5", []string{"sol", "usdt", "usdc"}}},
+	{"an exchange", time.Hour, Wallet{"tron", "TV6MuMXfmLbBqPZvBHdwFsDnQeVfnmiuSi", []string{"usdt"}}},
+	{"an exchange", time.Hour, Wallet{"tron", "TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G", []string{"usdt"}}},
 }
 
 // TestOnline asks the real sources. Only .github/workflows/gifts.yml does that.
@@ -24,14 +37,10 @@ func TestOnline(t *testing.T) {
 	if os.Getenv("OOPSDEX_ONLINE") == "" {
 		t.Skip("only with OOPSDEX_ONLINE=1")
 	}
-	for _, w := range busy {
-		t.Run(w.Network, func(t *testing.T) {
-			t.Parallel()
-			now := time.Now()
-			since := now.Add(-20 * time.Minute)
-			if w.Network == "bitcoin" {
-				since = now.Add(-24 * time.Hour)
-			}
+	for _, b := range busy {
+		t.Run(b.Network+" "+b.name, func(t *testing.T) { // one after the other, because the sources count our questions
+			w, now := b.Wallet, time.Now()
+			since := now.Add(-b.enough)
 			// The first address isn't there, like before our first build.
 			g, warnings := Find("https://oopsdex.ultradevx.dev/no-gifts.json", []Wallet{w}, since, now)
 			for _, err := range warnings {
@@ -46,7 +55,7 @@ func TestOnline(t *testing.T) {
 			}
 			t.Logf("%s: %v, next %d", w.Network, seen, g.Next[w.Network])
 			if len(g.List) == 0 {
-				t.Log("no payment at all: maybe the address isn't busy any more")
+				t.Error("no payment at all: maybe this address isn't busy any more")
 			}
 		})
 	}
