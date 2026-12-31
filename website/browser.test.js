@@ -561,7 +561,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
   assert.equal(seen.length, 17, JSON.stringify(seen));
   for (const { coin, title, network, only, lines, codes, pictures, copied, happy } of seen) {
     const short = coin.toUpperCase();
-    assert.equal(title, coin.startsWith("usd") ? `Send 0.75 ${short}` : `Send $0.75 in ${short}`);
+    assert.equal(title, coin.startsWith("usd") ? `Send 1 ${short}` : `Send $1 in ${short}`);
     assert.deepEqual([only, lines, codes.length, pictures, happy], [[`Only ${short}, and only on ${network}. Something else can be lost.`], 1, 1, 1, true]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[network], `${short} on ${network}`);
@@ -575,10 +575,10 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
     const now = () => [dialog.open, send.hidden ? odd.textContent : sum.textContent, document.activeElement.id || document.activeElement.value];
     form.querySelector("button").click();
     seen.first = [...now(), dollars.value];
-    amount.querySelector('[value="1.25"]').click();
+    amount.querySelector('[value="5"]').click();
     seen.five = dollars.value;
     for (const text of ["", "ten", "-5", "1e3", "0.2", "1.234"]) { write(text); seen[text] = now(); }
-    write("0.75");
+    write("3");
     seen.three = [sum.textContent, chosen("teas").value];
     for (const text of ["12,5", "\u0661\u0662", "\u06f1\u06f2", "$ 20"]) { step(amount); write(text); seen[text] = [sum.textContent, chosen("teas")?.value]; }
     dialog.querySelector(".close").click();
@@ -593,9 +593,9 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
     await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
   const number = [true, "Please write only a number, like 10.", "dollars"];
   assert.deepEqual(seen, {
-    first: [true, "", "0.75", "0.75"], five: "1.25",
+    first: [true, "", "1", "1"], five: "5",
     "": number, ten: number, "-5": number, "1e3": number, 0.2: [true, "Please write at least 0.25.", "dollars"], 1.234: number,
-    three: ["Send 0.75 USDT", "0.75"], "12,5": ["Send 12.5 USDT", null], "\u0661\u0662": ["Send 12 USDT", null], "\u06f1\u06f2": ["Send 12 USDT", null], "$ 20": ["Send 20 USDT", null],
+    three: ["Send 3 USDT", "3"], "12,5": ["Send 12.5 USDT", null], "\u0661\u0662": ["Send 12 USDT", null], "\u06f1\u06f2": ["Send 12 USDT", null], "$ 20": ["Send 20 USDT", null],
     closed: false, again: [true, "Send 20 USDT", "sum"], back: [true, false, "how", "$ 20"], name: [false, true, "nick"],
   });
 });

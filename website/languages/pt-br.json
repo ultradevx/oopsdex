@@ -541,8 +541,16 @@
       "Um presente é um presente: você não recebe nada extra por ele, e não podemos devolvê-lo. Pagamentos com criptomoedas são públicos. <strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Não tem criptomoedas? <1>Uma estrela ou um amigo também ajuda</1>.",
-    "How many teas?":
-      "Quantos chás?",
+    "Which tea?":
+      "Qual chá?",
+    "Small tea":
+      "Chá pequeno",
+    "4 teas":
+      "4 chás",
+    "Mug":
+      "Caneca",
+    "Teapot":
+      "Bule de chá",
     "Or your own amount":
       "Ou o valor que você quiser",
     "low fee":

@@ -541,8 +541,16 @@
       "Diyarî diyarî ye: tu ji bo wê tiştekî zêde nastînî, û em nikarin wê vegerînin. Dayînên bi krîptoyê ji her kesî re xuya ne. <strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Krîptoya te tune? <1>Stêrkek an hevalek jî alîkariya me dike</1>.",
-    "How many teas?":
-      "Çend çay?",
+    "Which tea?":
+      "Kîjan çay?",
+    "Small tea":
+      "Çaya biçûk",
+    "4 teas":
+      "4 çay",
+    "Mug":
+      "Kûpa",
+    "Teapot":
+      "Çaydank",
     "Or your own amount":
       "An jî mîqdara xwe binivîse",
     "low fee":

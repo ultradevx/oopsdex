@@ -541,8 +541,16 @@
       "Hediye hediyedir: karşılığında fazladan bir şey almazsın ve onu geri gönderemeyiz. Kripto ödemeleri herkese açıktır. <strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Kripton yok mu? <1>Bir yıldız ya da bir arkadaş da bize yardımcı olur</1>.",
-    "How many teas?":
-      "Kaç çay?",
+    "Which tea?":
+      "Hangi çay?",
+    "Small tea":
+      "Küçük çay",
+    "4 teas":
+      "4 çay",
+    "Mug":
+      "Kupa",
+    "Teapot":
+      "Çaydanlık",
     "Or your own amount":
       "Ya da kendi tutarın",
     "low fee":

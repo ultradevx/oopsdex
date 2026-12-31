@@ -1,9 +1,6 @@
 package main
 
-import (
-	"fmt"
-	"slices"
-)
+import "slices"
 
 // A wallet is a public address for gifts. Whoever changes one gets all the money, so compare each
 // letter with the owner of Oopsdex first. donate_test.go has the same addresses once more: a change
@@ -101,16 +98,17 @@ func newGifts(wallets []wallet) gifts {
 // Stable says that one coin is always worth about one dollar.
 func (c coin) Stable() bool { return c.ID == "usdt" || c.ID == "usdc" }
 
-// A set is a number of teas that people can choose. They can also type another amount.
-type set struct{ Teas int }
+// A drink is one of the teas to choose. People can also type another amount.
+type drink struct {
+	Price string // in dollars
+	Cup   string // the names are in donate.html, for the translations
+}
 
-const teaPrice = 25 // cents, and nobody can give less
-
-// Price is in dollars, like "0.75".
-func (s set) Price() string { return fmt.Sprintf("%.2f", float64(s.Teas*teaPrice)/100) }
-
-// Sets are the choices, and the second one is chosen at first.
-func (gifts) Sets() []set { return []set{{1}, {3}, {5}} }
+// Drinks are the choices. Nobody can give less than the first one, and the second one is chosen
+// at first.
+func (gifts) Drinks() []drink {
+	return []drink{{"0.25", "cup"}, {"1", "tray"}, {"3", "mug"}, {"5", "teapot"}}
+}
 
 // Gifts is for the pages.
 func (*site) Gifts() gifts { return newGifts(wallets) }

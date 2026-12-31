@@ -666,18 +666,15 @@ main > .near { padding-block: 4px 56px; }
 .bar i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--ink) 17%, var(--page)); }
 #amount .bar i:first-child, #send .bar i:not(:last-child), .third .bar i { background: var(--ink); }
 .name:not(.pay, .third) .bar { display: none; }
-.sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 16px; }
-.sets label { position: relative; padding: 12px 3px 10px; border: 2.5px solid transparent; border-radius: 18px; background: color-mix(in srgb, var(--ink) 8%, var(--page)); text-align: center; line-height: 1.35; cursor: pointer; }
+.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.sets label { position: relative; display: flex; flex-direction: column; padding: 11px 3px 10px; border: 2.5px solid transparent; border-radius: 18px; background: color-mix(in srgb, var(--ink) 8%, var(--page)); text-align: center; line-height: 1.35; cursor: pointer; }
 .sets label:hover { border-color: #8b8d98; }
 .sets label:has(:checked) { border-color: var(--ink); background: var(--page); }
 .sets label:has(:focus-visible), .networks label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.sets b { display: block; font-size: 17px; }
-.sets small { font-size: 15.5px; color: var(--quiet); }
-.cups { display: flex; justify-content: center; align-items: end; height: 52px; margin-bottom: 7px; }
-.cups svg { flex: none; width: 46px; height: 48px; }
-.cups svg + svg { margin-inline-start: -14px; }
-.cups:has(:nth-child(2)) svg { width: 39px; height: 41px; }
-.cups:has(:nth-child(4)) svg { width: 31px; height: 33px; }
+.sets b { display: block; font-size: 15px; font-weight: 500; line-height: 1.2; }
+.sets small { margin-top: auto; padding-top: 3px; font-size: 18px; font-weight: 700; }
+.sets svg { display: block; width: 62px; height: 65px; margin: 0 auto 7px; }
+.sets label:first-child svg { width: 42px; height: 44px; margin: 21px auto 7px; }
 .dollars { position: relative; width: 100%; }
 .dollars span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 24px; color: var(--quiet); }
 .field .dollars input { padding-left: 40px; font-size: 24px; font-weight: 700; }

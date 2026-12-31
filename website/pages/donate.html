@@ -73,14 +73,29 @@
 <g stroke="#0f1118" stroke-width="4"><ellipse cx="60" cy="112" rx="54" ry="12" fill="#c3c5cf"/><ellipse cx="60" cy="108" rx="54" ry="12" fill="#fff"/></g><ellipse cx="60" cy="107" rx="41" ry="7.5" fill="none" stroke="#ffcf33" stroke-width="3"/>
 <g clip-path="url(#glass)"><path fill="#fff" d="M0 0h120v120H0z"/><path fill="#d9341f" d="M0 27h120v90H0z"/><path fill="#ad1f12" d="M76 27h44v90H60C84 100 88 84 80 70 70 60 70 46 76 27Z"/><ellipse fill="#ff7a5e" cx="60" cy="27" rx="33" ry="4.5"/><path d="M36 82c0-8 7-12 10-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g>
 <path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="none" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><path d="M31 15.5h58" stroke="#ffcf33" stroke-width="4" stroke-linecap="round"/>
+</symbol><symbol id="mug" viewBox="2 4 116 122">
+<path d="M80 46h12c12 0 18 9 18 22s-7 24-19 24H80" fill="none" stroke="#0f1118" stroke-width="17"/><path d="M80 46h12c12 0 18 9 18 22s-7 24-19 24H80" fill="none" stroke="#ff4b33" stroke-width="8.5"/>
+<path d="M14 28h70v78c0 9-6 15-15 15H29c-9 0-15-6-15-15Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><path d="M70 40v66c0 5-2 9-6 11h5c7 0 11-4 11-11V38Z" fill="#c9301b"/>
+<ellipse cx="49" cy="28" rx="35" ry="9" fill="#ff7a5e" stroke="#0f1118" stroke-width="4.5"/><ellipse cx="49" cy="30" rx="26" ry="4.5" fill="#ad1f12"/>
+<path d="M22 62c8-3 17-1 24 4 1 12-4 20-12 20S21 77 22 62ZM52 68c6-2 11-3 16-1 1 9-2 16-8 16s-9-6-8-15Z" fill="#fff"/><g fill="#0f1118"><circle cx="36" cy="74" r="5.5"/><circle cx="61" cy="75" r="4.2"/></g>
+</symbol><symbol id="tray" viewBox="2 4 116 122">
+<ellipse cx="60" cy="96" rx="56" ry="26" fill="#a87a0c" stroke="#0f1118" stroke-width="4.5"/><ellipse cx="60" cy="91" rx="56" ry="26" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/><ellipse cx="60" cy="91" rx="46" ry="19" fill="none" stroke="#dba511" stroke-width="3"/>
+<use href="#cup" x="36" y="22" width="48" height="50"/><use href="#cup" x="7" y="42" width="48" height="50"/><use href="#cup" x="65" y="42" width="48" height="50"/><use href="#cup" x="36" y="61" width="48" height="50"/>
+</symbol><symbol id="teapot" viewBox="2 4 116 122">
+<path d="M88 58c14-9 26 0 24 14-2 13-14 20-27 22" fill="none" stroke="#0f1118" stroke-width="15" stroke-linecap="round"/><path d="M88 58c14-9 26 0 24 14-2 13-14 20-27 22" fill="none" stroke="#ffcf33" stroke-width="6.5" stroke-linecap="round"/>
+<path d="M34 98C18 94 18 72 6 57l14-7c5 11 9 16 17 19Z" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M38 112h44l4 9H34Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M60 44c24 0 36 16 36 36s-12 34-36 34-36-14-36-34 12-36 36-36Z" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/><path d="M80 53c8 7 11 16 11 27 0 14-7 24-20 28 14-1 22-13 22-28 0-13-5-22-13-27Z" fill="#dba511"/>
+<path d="m31 80 10-9 10 9-10 9ZM51 80l10-9 10 9-10 9ZM71 80l8-7 8 7-8 7Z" fill="#ff4b33"/><path d="M34 62c4-6 9-9 15-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M38 46c2-11 11-16 22-16s20 5 22 16Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><circle cx="60" cy="23" r="7" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/>
 </symbol></svg>
 <!-- donate.js shows one step after the other. The last one is the window for the name. -->
 <dialog class="name pay" id="pay" aria-labelledby="how">
 <form id="amount" novalidate>
 <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<h2 id="how" tabindex="-1">How many teas?</h2>
+<h2 id="how" tabindex="-1">Which tea?</h2>
 <div class="sets" role="radiogroup" aria-labelledby="how">
-{{range $i, $set := $gifts.Sets}}<label><input type="radio" name="teas" value="{{.Price}}"{{if eq $i 1}} checked{{end}}><span class="cups" aria-hidden="true">{{range .Teas}}<svg><use href="#cup"/></svg>{{end}}</span><b>{{count .Teas "tea" "teas"}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
+{{range $i, $tea := $gifts.Drinks}}<label><input type="radio" name="teas" value="{{.Price}}"{{if eq $i 1}} checked{{end}}><svg aria-hidden="true"><use href="#{{.Cup}}"/></svg><b>{{if eq .Cup "cup"}}Small tea{{else if eq .Cup "tray"}}4 teas{{else if eq .Cup "mug"}}Mug{{else}}Teapot{{end}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
 {{end}}</div>
 <div class="field">
 <label for="dollars">Or your own amount</label>
