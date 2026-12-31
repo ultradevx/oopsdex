@@ -462,17 +462,23 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
   the next one reads the same part again.
 - **We never show a text from the sender,** like a memo.
 - **The amount says whose payment it is.** Everybody can see all payments, so nobody can prove later who sent
-  one. That's why the name comes first: `/tea` of our bot (`bot/tea.js`) gives it an amount with two random
-  digits at the end, like 0.9931 USDT, and only a payment with exactly this amount after that moment is sure.
-  It isn't a perfect proof: the two digits have 99 values, so two people can get the same amount by chance,
-  and somebody could collect many amounts. So the owner of our Discord server still says yes or no.
-- **Nothing is saved for that.** The page keeps a ticket with the name, the amount and the time of the server,
-  signed by the bot. The message to the owner holds the name and the payment. After a yes, the bot starts
-  `website.yml` with the ID of the payment and the name, and the build writes it into `gifts.json`.
+  one. That's why the name comes first: `/tea` of our bot (`bot/tea.js`) gives it an amount with its own
+  last digits, like 0.993172 USDT, and only a payment with exactly this amount after that moment is sure.
+- **The last digits are counted, not random,** so 1000 people can ask at the same moment. Cloudflare runs one
+  counter for each coin (`bot/counter.js`), and the same amount only comes again after all the others.
+- **It isn't a perfect proof.** A satoshi is the smallest part of a Bitcoin, so there are only 90 amounts for
+  each price, and two people can have the same one. That does no harm: each payment gets one name, and both
+  sent the same. Somebody could also collect many amounts and wait for a payment. So the owner of our Discord
+  server still says yes or no.
+- **Nothing about people is saved for that.** The page keeps a ticket with the name, the amount and the time of
+  the server, signed by the bot. The counter holds only numbers. The message to the owner holds the name and
+  the payment. After a yes, the bot starts `website.yml` with the ID of the payment and the name, and the build
+  writes it into `gifts.json`.
 - **Nothing reaches the owner without a real payment.** The bot looks for it first, in the same sources
   (`bot/payments.js`), and reads its last messages before it writes one, so each payment gets only one.
 - **An amount that is only close is a guess,** and the message says so. An exchange can take its fee from the
-  amount, and some people don't type the last digits.
+  amount, some people don't type the last digits, and some change the amount and tell the page. An amount
+  with the last digits of somebody else doesn't count, if the bot can see that.
 - **The bot follows the same rules as the build.** `go run ./bot` gives it the contracts and the smallest
   amounts of `coins.go`. The Go tests write what the sources said and what they found into
   `testdata/answers.json`, and the tests of the bot must find the same. After a change of a rule, run

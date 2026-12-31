@@ -110,6 +110,7 @@ function hexNumber(text) {
 
 const rule = (s, coin) => RULES.coins[s.network][coin];
 export const decimalsOf = (network, coin) => RULES.coins[network][coin].decimals;
+export const smallestOf = (network, coin) => RULES.coins[network][coin].smallest;
 const contracts = (s) => s.coins.map((coin) => rule(s, coin).contract).filter(Boolean);
 const coinOf = (s, contract) => s.coins.find((coin) => contract && rule(s, coin).contract === contract);
 
