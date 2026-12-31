@@ -821,9 +821,9 @@ test("somebody can say that they sent another amount", async (t) => {
   world.wait(60);
   world.pay("2", "5");
   assert.deepEqual(await world.look(sara), WAITING);
-  for (const wrong of ["4", "50", "5.000001", "0.5"]) assert.deepEqual(await world.said(sara, wrong), WAITING, wrong);
+  for (const wrong of ["4", "50", "5.000001", "5.000000001", "0.5"]) assert.deepEqual(await world.said(sara, wrong), WAITING, wrong);
   assert.deepEqual(world.messages, []);
-  assert.deepEqual(await world.said(sara, "5.00"), came("5", false));
+  assert.deepEqual(await world.said(sara, "05.000000000"), came("5", false));
   assert.equal(world.messages[0].content, `🤔 **\u2068Sara\u2069** says that they sent 5 USDT. We asked for 0.993172 USDT, and 5 USDT came.\n-# 5 USDT on Solana, <t:${now()}:f>\n-# Payment \`${"2".repeat(87)}\`\n-# We asked for 0.993172 USDT <t:${now() - 60}:f>`);
   assert.deepEqual(world.buttons().map((one) => one.custom_id), ["tea-show:Sara", "tea-no:Sara"]);
 
@@ -860,7 +860,7 @@ test("somebody can say that they sent another amount", async (t) => {
   assert.deepEqual(await world.said(ana, "0.012345678"), came("0.012345678", false, "eth"));
 
   const before = world.asked.length;
-  for (const sent of ["", "0", "0.000000", "-5", "+5", "5,0", "5.", ".5", " 5", "1e3", "0x5", "٥", "5 USDT", "1234567890", "1.1234567891", "0.1234567", "5\n", 5, null, ["5"], {}, true]) {
+  for (const sent of ["", "0", "0.000000", "-5", "+5", "5,0", "5.", ".5", " 5", "1e3", "0x5", "٥", "5 USDT", "1234567890", "1.1234567891", "5\n", 5, null, ["5"], {}, true]) {
     assert.deepEqual(await world.said(eve, sent), { status: 400 }, JSON.stringify(sent));
   }
   assert.equal(world.asked.length, before);

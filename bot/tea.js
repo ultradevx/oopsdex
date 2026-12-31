@@ -83,7 +83,7 @@ export async function receive(request, env) {
 
   const ticket = await open(body.ticket, secret);
   if (!ticket) return answer(400);
-  const sent = body.sent === undefined ? null : amountOf(body.sent, ticket);
+  const sent = body.sent === undefined ? null : amountOf(body.sent);
   if (sent === undefined) return answer(400);
   if (seconds(Date.now()) - ticket.time > VALID) return answer(410);
   const { list, done } = await payments(ticket.coin, ticket.network, earliest(ticket), env);
@@ -118,12 +118,10 @@ function wanted({ coin, network, dollars, ...rest }) {
 }
 
 // amountOf reads what somebody says that they sent, in the same form as exactly(), or returns undefined.
-function amountOf(sent, { coin, network }) {
-  if (typeof sent !== "string" || !/^\d{1,9}(\.\d{1,9})?$/.test(sent)) return undefined;
-  const decimals = decimalsOf(network, coin);
+function amountOf(sent) {
+  if (typeof sent !== "string" || !/^\d{1,9}(\.\d{1,9})?$/.test(sent) || !/[1-9]/.test(sent)) return undefined;
   const [before, part = ""] = sent.split(".");
-  const units = part.replace(/0+$/, "").length <= decimals ? BigInt(before + part.slice(0, decimals).padEnd(decimals, "0")) : 0n;
-  return units > 0n ? coins(units, decimals) : undefined;
+  return coins(BigInt(before + part.padEnd(9, "0")), 9);
 }
 
 // The token of the bot is the only secret that we need. The first word keeps the two uses apart.
