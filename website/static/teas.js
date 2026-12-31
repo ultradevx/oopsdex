@@ -18,19 +18,14 @@ const MONTHS = [
   (day) => t("{1} September", day), (day) => t("{1} October", day), (day) => t("{1} November", day), (day) => t("{1} December", day),
 ];
 
+const TEAS = { "#cup": () => t("bought a small tea"), "#tray": () => t("bought 4 teas"), "#mug": () => t("bought a mug"), "#teapot": () => t("bought a teapot") };
+
 const list = document.getElementById("teas"), pages = document.getElementById("pages");
 
-// good says whether this is a tea like { id, coin, network, amount, from, time, name }. from is the short
-// address, or empty.
-const good = (tea) => tea !== null && typeof tea === "object" && [tea.id, tea.coin, tea.network, tea.amount, tea.from].every((text) => typeof text === "string")
-  && ID.test(tea.id) && /^\d{1,30}(\.\d{1,18})?$/.test(tea.amount) && /^[0-9A-Za-z]{0,12}(…[0-9A-Za-z]{4})?$/.test(tea.from)
+// good says whether this is a tea like { id, coin, network, amount, time, name }.
+const good = (tea) => tea !== null && typeof tea === "object" && [tea.id, tea.coin, tea.network, tea.amount].every((text) => typeof text === "string")
+  && ID.test(tea.id) && /^\d{1,30}(\.\d{1,18})?$/.test(tea.amount)
   && Number.isSafeInteger(tea.time) && tea.time > 0 && tea.time < 1e11 && (tea.name === undefined || (typeof tea.name === "string" && fits(tea.name)));
-
-const element = (tag, props, ...inside) => {
-  const one = Object.assign(document.createElement(tag), props);
-  one.append(...inside);
-  return one;
-};
 
 const key = (tea) => `${tea.coin} ${tea.id}`;
 const coinOf = ({ coin }) => [...document.querySelectorAll('[name="coin"]')].find((one) => one.value === coin);
@@ -40,53 +35,61 @@ const networkOf = (tea) => networksOf(tea).find((one) => one.dataset.pay === `${
 
 // row makes the same as donate.html for one tea.
 function row(tea) {
-  const { coin, network, amount, id, from, name } = tea;
+  const { coin, amount } = tea, label = coinOf(tea).parentElement;
+  const drinks = [...document.querySelectorAll('[name="teas"]')].map((choice) => ({ price: choice.value, cup: choice.parentElement.querySelector("use").getAttribute("href") }));
+  const cup = cupOf(stable(coin) ? Number(amount) : 0, drinks);
   const at = new Date(tea.time * 1000), year = at.getUTCFullYear();
   const day = MONTHS[at.getUTCMonth()](at.getUTCDate()) + (year === new Date().getUTCFullYear() ? "" : ` ${year}`);
   const one = document.getElementById("tea").content.firstElementChild.cloneNode(true);
-  const [who, when, sum] = ["who", "when", "much"].map((part) => one.querySelector(`.${part}`));
+  const [name, what, when, sum] = one.querySelectorAll("b, span"), link = one.querySelector("a"), logo = one.querySelector("img");
   one.dataset.tea = key(tea);
-  one.querySelector("img").setAttribute("src", coinOf(tea).parentElement.querySelector("img").getAttribute("src"));
-  who.textContent = name || from || t("Somebody");
-  if (name) who.dir = "auto";
-  else if (from) Object.assign(who, { translate: false, dir: "ltr" });
-  when.append(networksOf(tea).length > 1 ? `${day}, ${networkOf(tea).dataset.name}` : day, " ",
-    element("a", { href: networkOf({ coin, network }).dataset.explorer + id, rel: "noopener" }, t("See the payment")));
-  sum.append(`${much(coin, amount)} `, element("small", {}, coinOf(tea).parentElement.textContent.trim()));
-  const drinks = [...document.querySelectorAll('[name="teas"]')].map((choice) => ({ price: choice.value, cup: choice.parentElement.querySelector("use").getAttribute("href") }));
-  one.querySelector("use").setAttribute("href", cupOf(stable(coin) ? Number(amount) : 0, drinks));
+  one.querySelector("use").setAttribute("href", cup);
+  name.textContent = tea.name || t("Somebody");
+  what.textContent = TEAS[cup]();
+  when.textContent = networksOf(tea).length > 1 ? `${day}, ${networkOf(tea).dataset.name}` : day;
+  logo.setAttribute("src", label.querySelector("img").getAttribute("src"));
+  logo.after(`${much(coin, amount)} `);
+  sum.querySelector("small").textContent = label.textContent.trim();
+  link.href = networkOf(tea).dataset.explorer + tea.id;
+  link.textContent = t("See the payment");
   return one;
 }
 
-// newest returns the rows of the newest list, or nothing if the answer of the bot is strange. Both say when a
-// build looked for payments the last time. If the page is newer, only the names count that no build has yet:
-// for everything else, the build is right.
-function newest({ checked, teas }) {
+// newest returns the teas of an answer, or nothing if it is strange.
+function newest({ teas, checked }) {
   if (!Number.isSafeInteger(checked) || !Array.isArray(teas) || teas.length > MOST || !teas.every(good)) return null;
-  const known = teas.filter((tea) => coinOf(tea) && networkOf(tea)); // we could stop taking a coin one day
-  if (checked >= Number(list.dataset.checked)) return known.map(row);
+  return teas.filter((tea) => coinOf(tea) && networkOf(tea)); // we could stop taking a coin one day
+}
+
+// rowsOf makes the new list. The page and the bot both say when a build looked for payments the last time. If the
+// page is newer, only the names count that no build has yet: for everything else, the build is right.
+function rowsOf(teas, checked) {
+  if (checked >= Number(list.dataset.checked)) return teas.map(row);
   return [...list.children].map((old) => {
-    const tea = known.find((one) => one.fresh === true && key(one) === old.dataset.tea);
+    const tea = teas.find((one) => one.fresh === true && key(one) === old.dataset.tea);
     return tea ? row(tea) : old;
   });
 }
 
 const plain = (one) => one.outerHTML.replace(/ hidden=""/, "").replace(/\s+/g, " ").replaceAll("> <", "><");
 
-async function live() {
-  let rows;
+// live shows the newest list, and returns its teas, or nothing.
+export async function live() {
+  let teas, rows;
   try {
     const response = await fetch(BOT, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10_000) });
-    if (response.ok) rows = newest(await response.json());
+    const answer = response.ok ? await response.json() : {};
+    teas = newest(answer);
+    rows = teas && rowsOf(teas, answer.checked);
   } catch {} // no internet, or no JSON
-  if (!rows || rows.map(plain).join() === [...list.children].map(plain).join()) return;
+  if (!rows || rows.map(plain).join() === [...list.children].map(plain).join()) return teas;
   const link = list.contains(document.activeElement) && document.activeElement.href;
   list.replaceChildren(...rows);
-  document.getElementById("far").textContent = t("{1} so far. The newest is at the top.", rows.length === 1 ? t("1 tea") : t("{1} teas", rows.length));
   document.getElementById("nobody").hidden = rows.length > 0;
   for (const part of document.querySelectorAll("#far, #teas, #unnamed")) part.hidden = rows.length === 0;
   turn();
   if (link) [...list.querySelectorAll("a")].find((one) => one.href === link)?.focus({ preventScroll: true });
+  return teas;
 }
 
 // turn shows five at a time. Without this script, all of them are shown.

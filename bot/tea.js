@@ -18,7 +18,7 @@ import { clean, fits } from "./names.js";
 import { coins, decimalsOf, payments } from "./payments.js";
 import { DONE, ENOUGH, OPEN, SHOWN, VALID, likely, matches, queue, slack } from "./queue.js";
 import { say } from "./reply.js";
-import { NETWORKS, bold, cors, exactly, gifts, OURS, seconds, short, thank, unit } from "./thanks.js";
+import { NETWORKS, bold, cors, exactly, gifts, OURS, seconds, thank, unit } from "./thanks.js";
 import { updateWebsite } from "./website.js";
 
 const NAMES = "1588328508806139986"; // the private channel "donation-names"
@@ -231,7 +231,7 @@ function questionFor(payment, all) {
   const came = `${exactly(payment)} ${unit(payment.coin)}`;
   const wanted = (wish) => `${wish.amount} ${unit(wish.coin)}`;
   if (all.length === 0) {
-    return message(`${NAMELESS} ${came} came without a name, and nobody who asked for an amount fits. The list thanks for it with the short address.\n${facts(payment)}`,
+    return message(`${NAMELESS} ${came} came without a name, and nobody who asked for an amount fits. The list says “Somebody”.\n${facts(payment)}`,
       button("Keep it without a name", "keep", 3), ...OTHERS);
   }
   const [{ wish, sure, why }] = all;
@@ -334,7 +334,7 @@ async function write(payment, all, box, env, { nonce = payment.id.slice(0, 25), 
     // If two people ask at the same moment, Discord writes only one message for this payment, and gives
     // both of them that one.
     : await post(box, { ...body, nonce, enforce_nonce: true }, token);
-  await keep(env, "tea", { ...payment, sender: payment.sender ?? short(payment.from), from: undefined, message: placeOf(sent) });
+  await keep(env, "tea", { ...payment, from: undefined, message: placeOf(sent) });
   if (all.length === 1 && all[0].sure) await keep(env, "paid", { id: all[0].wish.id, payment: payment.id });
   return sent;
 }
@@ -401,7 +401,7 @@ const THANKS = 3; // thank-yous, for the same reason
 export async function sweep(env) {
   const { checked, list: all } = await gifts();
   const list = all.filter(({ coin, network }) => Object.hasOwn(COINS, coin) && COINS[coin].includes(network))
-    .map(({ id, coin, network, amount, units, code, time, from, name, named, fixed, ours }) => ({ id, coin, network, code, name, named, fixed, ours, sender: short(from), time: seconds(time), units: units ?? String(whole(amount, decimalsOf(network, coin))) }));
+    .map(({ id, coin, network, amount, units, code, time, name, named, fixed, ours }) => ({ id, coin, network, code, name, named, fixed, ours, time: seconds(time), units: units ?? String(whole(amount, decimalsOf(network, coin))) }));
   const fresh = (await queue(env, "fresh", { checked, list })).sort((a, b) => a.time - b.time).slice(0, AT_ONCE);
   const teas = await queue(env, "open");
   try {
@@ -526,7 +526,7 @@ export async function decide(interaction, env, later) {
   // The first answer to a question can be that there is no name. Then the website is right already.
   if (!name && stateOf(old) === OPEN && !starts(old, FAILED)) {
     answered(DONE);
-    if (action !== "no") return reply(`${KEPT} the list thanks for this tea with the short address.\n${tea.facts}`, change());
+    if (action !== "no") return reply(`${KEPT} the list says “Somebody”.\n${tea.facts}`, change());
     const text = old.content.startsWith(MAYBE) ? `${NOT_THEIRS} ${bold(tea.name)}. The list shows it without a name.` : `❌ ${bold(tea.name)} doesn't get on the list.`;
     return reply(`${text}\n${tea.facts}`, change());
   }

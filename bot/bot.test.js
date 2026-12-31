@@ -24,7 +24,7 @@ import { clean, fits } from "./names.js";
 import { readEthereum, readRpc, readSolana, search } from "./payments.js";
 import { matches } from "./queue.js";
 import { much, cupOf } from "./cups.js";
-import { DONATIONS, short } from "./thanks.js";
+import { DONATIONS } from "./thanks.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -1031,8 +1031,8 @@ test("a tea without a name gets thanks too, and the owner can write a name", asy
   const ids = [world.pay("1", "3"), world.pay("2", "5", { network: "bnb" })];
   await world.sweep();
   assert.equal(world.messages.length, 2);
-  assert.match(world.messages[0].content, /^🫖 .* The list thanks for it with the short address\./);
-  assert.match(await world.click("Keep it without a name"), /^🫖 No name: the list thanks for this tea/);
+  assert.match(world.messages[0].content, /^🫖 .* The list says “Somebody”\./);
+  assert.match(await world.click("Keep it without a name"), /^🫖 No name: the list says “Somebody”/);
   assert.equal((await world.click("Another name", { i: 1 })).custom_id, "tea-other");
   for (const bad of ["evil.com", " ", "\u200b", "@everyone"]) assert.match(await world.type(bad, { i: 1 }), /can't show this name/);
   assert.deepEqual(world.started, []);
@@ -1429,6 +1429,26 @@ test("an old question in the direct messages still works, and isn't asked again"
 });
 const thanksOf = (world) => world.thanks.map((one) => one.content.split("\n")[0]);
 
+test("a tea from before the channels keeps its name, and gets its thank-you", async (t) => {
+  for (const state of [1, 2]) {
+    const world = teaWorld(t);
+    const id = world.pay("1", "2.493594");
+    world.names[id] = "ultradevx";
+    world.checked = 0; // the old build doesn't say when it looked
+    await world.live(); // makes the tables
+    // The old bot asked in a direct message, and its answer has no button.
+    world.direct.push({ id: "90", channel_id: DM, author: { id: APP }, timestamp: new Date(now() * 1000).toISOString(), edited_timestamp: null, components: [],
+      content: `✅ The list shows **\u2068ultradevx\u2069** now.\n-# 2.493594 USDT on Solana, <t:${now()}:f>\n-# Payment \`${id}\`` });
+    world.counter.all.get("queue").base.prepare("INSERT INTO teas VALUES (?, 'usdt', 'solana', '2493594', NULL, ?, '90', ?, ?)").run(id, now(), now(), state);
+    for (let i = 0; i < 3; i++) await world.sweep();
+    await world.hour();
+    assert.deepEqual(thanksOf(world), ["🍵 **\u2068ultradevx\u2069** bought Oopsie a small tea. Thank you! 💛"]);
+    assert.deepEqual([world.messages, world.direct.length, world.saved("names")[0].name, world.saved("teas")[0].state], [[], 1, "ultradevx", 2]);
+    assert.equal((await world.live())[0].name, "ultradevx");
+    t.mock.restoreAll();
+  }
+});
+
 test("the owner can change a name again and again, also after days", async (t) => {
   const world = teaWorld(t);
   const tea = await world.tea("Sara", "5");
@@ -1633,13 +1653,13 @@ test("the live list has what the page has, with the newest names", async (t) => 
   const id = world.pay("3", tea.amount);
   await world.look(tea);
   const all = () => world.send("/teas", null, { method: "GET" });
-  const zoe = { id: old, coin: "usdt", network: "solana", amount: "1", from: "7xKXt…gAsU", time: now() - 60 - 7200, name: "Zoe" };
-  const row = { id, coin: "usdt", network: "solana", amount: tea.amount, from: "7xKXt…gAsU", time: now() };
-  assert.deepEqual(await all(), { status: 200, checked: checked / 1000, teas: [{ ...row, fresh: true }, zoe], names: [{ id: old, name: "Zoe", time: 0 }] }, "without an answer, it has the short address");
+  const zoe = { id: old, coin: "usdt", network: "solana", amount: "1", time: now() - 60 - 7200, name: "Zoe" };
+  const row = { id, coin: "usdt", network: "solana", amount: tea.amount, time: now() };
+  assert.deepEqual(await all(), { status: 200, checked: checked / 1000, teas: [{ ...row, fresh: true }, zoe], names: [{ id: old, name: "Zoe", time: 0 }] }, "without an answer, it has no name");
   await world.click("Show");
   assert.deepEqual((await all()).teas, [{ ...row, name: "Sara", fresh: true }, zoe]);
   const everything = JSON.stringify([await all(), world.saved("thanks"), world.saved("teas")]);
-  assert.ok(!everything.includes("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"), "nobody gets the whole address from here");
+  assert.ok(!everything.includes("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"), "nobody gets an address from here");
 
   // The build has it now.
   [world.names[id], world.named[id], world.checked] = ["Sara", now(), undefined];
@@ -1697,7 +1717,6 @@ test("an amount looks like on the page, and buys the same tea", () => {
     assert.equal(much(coin, amount), wanted, amount);
     assert.equal(cupOf(coin.startsWith("usd") ? Number(amount) : 0, drinks), cup, amount);
   }
-  for (const [address, wanted] of Object.entries(cups.short)) assert.equal(short(address), wanted);
   assert.deepEqual(Object.keys(explorers).sort(), Object.keys(coins).sort(), "each network has a page for its payments");
 });
 

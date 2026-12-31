@@ -56,7 +56,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes with only the address. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
-| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
+| `static/donate.js`, `static/tea.js` | The window on that page with its steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `static/teas.js` | The thank-you list: its pages, and the newest teas from our bot |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
@@ -84,7 +84,7 @@ stay, the build says so in a warning, and the next one tries it again. Only real
 only payments of about 8 cents or more. How it works is in
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-thank-you-list-works).
 
-**Names:** the list shows the short address of the sender, or a name:
+**Names:** the list says who bought the tea, or "Somebody":
 
 1. Somebody types a name on the page, and [our bot](../bot/tea.js) gives this name its own exact amount,
    like 0.993172 USDT.

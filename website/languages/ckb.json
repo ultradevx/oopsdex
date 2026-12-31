@@ -584,36 +584,40 @@
       "<strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong> ئەگەر کەسێک بە ناوی ئێمەوە وای کرد، تکایە <1>لە Discord</1> پێمان بڵێ.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex بێبەرامبەرە. ئەگەر یارمەتی دایت، بە Bitcoin، Ethereum، Solana، USDT یان USDC پشتگیریمان بکە.",
-    "1 tea":
-      "1 چای",
-    "{1} teas":
-      "{1} چای",
     "Buy Oopsie a tea":
       "چایەک بۆ Oopsie بکڕە",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex بێبەرامبەرە و لە کاتی بەتاڵماندا دروستی دەکەین. ئەگەر یارمەتی دایت، با چایی داهاتوو لەسەر تۆ بێت.",
     "Pay with":
       "پارەدان بە",
-    "Continue to pay":
-      "بەردەوامبە بۆ پارەدان",
+    "Buy a tea":
+      "چایەک بکڕە",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "هەڵبژاردنی دراو پێویستی بە JavaScript هەیە. ئەمانە هەموو ناونیشانەکانمانن:",
-    "Thank you":
-      "سوپاس",
-    "{1} so far. The newest is at the top.":
-      "تا ئێستا {1}. نوێترینیان لە سەرەوەیە.",
+    "They bought a tea":
+      "ئەوانەی چایان کڕی",
+    "Thank you! The newest is at the top.":
+      "سوپاس! نوێترینیان لە سەرەوەیە.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "هێشتا کەس چایەکی نەکڕیوە. یەکەم کەس شوێنی یەکەم لەم لیستەیەدا وەردەگرێت.",
     "Show it again":
       "دووبارە پیشانی بدە",
     "Somebody":
       "کەسێک",
+    "bought a small tea":
+      "چایەکی بچووکی کڕی",
+    "bought 4 teas":
+      "4 چای کڕی",
+    "bought a mug":
+      "مەگێک چای کڕی",
+    "bought a teapot":
+      "قۆرییەک چای کڕی",
     "See the payment":
       "پارەدانەکە ببینە",
     "More teas":
       "چایی زیاتر",
-    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
-      "ئەگەر ناو نەبێت، ناونیشانە کورتەکە پیشان دەدەین. ناوێک هەڵەیە، یان دەبێت لاببرێت؟ <1>لە Discord پێمان بڵێ</1>.",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "ناوێک هەڵەیە، یان دەبێت لاببرێت؟ <1>لە Discord پێمان بڵێ</1>.",
     "What your tea helps with":
       "چایەکەت یارمەتی چی دەدات",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -642,8 +646,8 @@
       "لانیکەم ⁦${1}⁩",
     "Your name on the list":
       "ناوت لە لیستەکەدا",
-    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
-      "کاتێک چایەکەت دەگات، بەم ناوە سوپاست دەکەین. تا 4 ڕۆژ هەڵیدەگرین، بۆ ئەوەی ئەگەر بڕێکی تریشت نارد چایەکەت بدۆزینەوە.",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "کاتێک چایەکەت دەگات، بەم ناوە سوپاست دەکەین. تا ئەو کاتە، زۆرترین 4 ڕۆژ هەڵیدەگرین، بۆ ئەوەی ئەگەر بڕێکی تریشت نارد چایەکەت بدۆزینەوە.",
     "Name":
       "ناو",
     "Your name or nickname":
@@ -670,6 +674,14 @@
       "ناونیشانەکە کۆپی بکە",
     "Only {1} on {2}.":
       "تەنها {1} لەسەر {2}.",
+    "Try again":
+      "دووبارە هەوڵ بدەرەوە",
+    "I sent it":
+      "ناردم",
+    "You sent it":
+      "ناردت",
+    "Look again":
+      "دووبارە بگەڕێ",
     "Other amount?":
       "بڕێکی تر؟",
     "What did you send?":
@@ -698,32 +710,56 @@
       "چاوەڕێ بە…",
     "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
       "ئێستا ناتوانین بڕێکی تایبەت بدەین بە {1}. دووبارە هەوڵ بدەرەوە، یان بەبێ ناو بینێرە.",
-    "Try again":
-      "دووبارە هەوڵ بدەرەوە",
-    "You sent {1} {2}":
-      "{1} {2}ت نارد",
-    "You don't have to send anything again.":
-      "پێویست ناکات هیچ شتێک دووبارە بنێریت.",
     "The last digits are yours, {1}.":
       "ژمارەکانی کۆتایی هی تۆن، {1}.",
-    "Looking for {1}…":
-      "بەدوای {1}دا دەگەڕێین…",
-    "Waiting for your tea":
-      "چاوەڕێی چایەکەتین",
-    "It isn't here yet. You can close this page, because we look for it for 3 days.":
-      "هێشتا نەگەیشتووە. دەتوانیت ئەم پەڕەیە دابخەیت، چونکە 3 ڕۆژ بەدوایدا دەگەڕێین.",
-    "Look again":
-      "دووبارە بگەڕێ",
+    "Show me the list":
+      "لیستەکەم پیشان بدە",
+    "Done":
+      "تەواو",
+    "See it on Discord":
+      "لە Discord بیبینە",
+    "Open our Discord":
+      "Discordەکەمان بکەرەوە",
+    "It's on the list, and on our Discord":
+      "لە لیستەکە و لە Discordەکەمانە",
+    "Your tea is here!":
+      "چایەکەت گەیشت!",
+    "Thank you! Your name is on the list now.":
+      "سوپاس! ئێستا ناوەکەت لە لیستەکەدایە.",
+    "Thank you! It's on the list in a moment.":
+      "سوپاس! کەمێکی تر دەچێتە لیستەکە.",
+    "We found your payment":
+      "پارەدانەکەتمان دۆزییەوە",
+    "It's on its way to the list":
+      "بەرەو لیستەکە دەچێت",
+    "We look at the name before it's there and on our Discord.":
+      "پێش ئەوەی ناوەکە لەوێ و لە Discordەکەمان دەربکەوێت، سەیری دەکەین.",
     "Thank you, {1}!":
       "سوپاس، {1}!",
-    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
-      "{1} گەیشت. دوای ئەوەی سەیرمان کرد، ناوەکەت لە لیستەکەدا لە تەنیشتی دادەنرێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
-    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
-      "{1} گەیشت. بڕەکە ڕێک وەک خۆی نییە، بۆیە پێش ئەوەی ناوەکەت بچێتە لیستەکە خۆمان سەیری دەکەین.",
-    "Your tea, {1}":
-      "چایەکەت، {1}",
+    "Thank you!":
+      "سوپاس!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "هێشتا نازانین ئەم چایە هی {1}یە. لە Discord پێمان بڵێ، ناوەکە زیاد دەکەین.",
+    "You don't need this page any more.":
+      "چیتر پێویستت بەم پەڕەیە نییە.",
+    "We look for your payment":
+      "بەدوای پارەدانەکەتدا دەگەڕێین",
+    "Without an exact amount, this page can't see it.":
+      "بەبێ بڕێکی تایبەت، ئەم پەڕەیە ناتوانێت بیبینێت.",
+    "Usually within some hours":
+      "زۆرجار لە ماوەی چەند کاتژمێرێکدا",
     "We look for {1}.":
       "بەدوای {1}دا دەگەڕێین.",
+    "Oopsie is waiting for your tea now.":
+      "Oopsie ئێستا چاوەڕێی چایەکەتە.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "هێشتا نەگەیشتووە. دەتوانیت ئەم پەڕەیە دابخەیت، چونکە 3 ڕۆژ بەدوایدا دەگەڕێین.",
+    "An exchange can take some minutes":
+      "لە ئاڵوگۆڕێکدا لەوانەیە چەند خولەکێک بخایەنێت",
+    "Usually within 20 minutes":
+      "زۆرجار لە ماوەی 20 خولەکدا",
+    "Your tea, {1}":
+      "چایەکەت، {1}",
     "Please write only a number, like 10.":
       "تکایە تەنها ژمارە بنووسە، وەک 10.",
     "Please write at least {1}.":

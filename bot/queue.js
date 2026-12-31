@@ -8,7 +8,7 @@
 //   - teas: the payments, with what everybody can see on their network, and which message of Oopsie asks
 //     about them.
 //   - thanks: what the thank-you list and the channel "donations" need for the same payments (thanks.js): the
-//     short address, and which message says thanks.
+//     name in the code of the website, if there is one, and which message says thanks.
 //   - names: each name that the owner said yes to, and when. It stays as long as its tea is on the list, so it
 //     isn't lost if gifts.json is. A name that was taken away is empty here, so that it doesn't come back.
 import { isShort, tail, whole } from "./amount.js";
@@ -52,7 +52,7 @@ export class Queue {
     this.rows("CREATE TABLE IF NOT EXISTS wishes (id TEXT PRIMARY KEY, name TEXT NOT NULL, coin TEXT NOT NULL, network TEXT NOT NULL, dollars TEXT NOT NULL, amount TEXT NOT NULL, code TEXT, sent TEXT, paid TEXT, time INTEGER NOT NULL) WITHOUT ROWID");
     this.rows("CREATE TABLE IF NOT EXISTS teas (id TEXT PRIMARY KEY, coin TEXT NOT NULL, network TEXT NOT NULL, units TEXT NOT NULL, code TEXT, time INTEGER NOT NULL, message TEXT NOT NULL, asked INTEGER NOT NULL, state INTEGER NOT NULL) WITHOUT ROWID");
     // A table of its own, so that an older version of this worker still understands the other one.
-    this.rows("CREATE TABLE IF NOT EXISTS thanks (id TEXT PRIMARY KEY, sender TEXT, fixed TEXT, said TEXT, message TEXT, cup TEXT, claimed INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID");
+    this.rows("CREATE TABLE IF NOT EXISTS thanks (id TEXT PRIMARY KEY, fixed TEXT, said TEXT, message TEXT, cup TEXT, claimed INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID");
     this.rows("CREATE TABLE IF NOT EXISTS names (id TEXT PRIMARY KEY, name TEXT NOT NULL, time INTEGER NOT NULL, paid INTEGER NOT NULL) WITHOUT ROWID");
     this.rows("CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, message TEXT NOT NULL, text TEXT NOT NULL, time INTEGER NOT NULL) WITHOUT ROWID");
   }
@@ -117,10 +117,9 @@ export class Queue {
     this.rows("INSERT INTO names VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, time = excluded.time WHERE excluded.time >= names.time", id, name, at, time);
   }
 
-  tea({ id, coin, network, units, code = null, time, message, sender = null }) {
+  tea({ id, coin, network, units, code = null, time, message }) {
     this.rows("INSERT INTO teas VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET message = excluded.message, state = excluded.state",
       id, coin, network, units, code, time, message, now(), OPEN);
-    if (sender) this.rows("INSERT INTO thanks (id, sender) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET sender = excluded.sender", id, sender);
   }
 
   // state changes only what is still like before, if somebody says how it was.
@@ -138,7 +137,7 @@ export class Queue {
   // live is everything for the thank-you list. names also has those whose payment we don't know any more.
   live() {
     return {
-      teas: this.rows("SELECT teas.id, coin, network, units, teas.time, state, sender, fixed, name, names.time AS named FROM teas LEFT JOIN thanks USING (id) LEFT JOIN names USING (id)"),
+      teas: this.rows("SELECT teas.id, coin, network, units, teas.time, state, fixed, name, names.time AS named FROM teas LEFT JOIN thanks USING (id) LEFT JOIN names USING (id)"),
       names: this.rows("SELECT id, name, time FROM names ORDER BY paid DESC, id"),
     };
   }

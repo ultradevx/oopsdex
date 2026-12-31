@@ -80,14 +80,14 @@ func TestThanksPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for folder, want := range map[string][]string{
-		"": {`<p id="far">5 teas so far.`, `<p id="nobody" hidden>`, `<ul class="teas" id="teas" data-checked="0">`,
-			`<b class="who" dir="auto">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
-			`<b class="who" translate="no" dir="ltr">0x3f0…a91c</b>`, `25 December 2025, Base <a href="https://basescan.org/tx/0x` + strings.Repeat("a1", 32) + `" rel="noopener">See the payment</a><`, "0.002 <small>ETH</small>",
-			`<b class="who">Somebody</b>`, "25 December 2025<", "0.0001 <small>BTC</small>",
-			"&lt;scri…ipt&gt;</b>", "25 December 2025, Tron<", "25 <small>USDT</small>",
-			`<b class="who" dir="auto">سارا</b>`, "0.5 <small>SOL</small>",
+		"": {"<h2>They bought a tea</h2>", `<p id="far">Thank you! The newest is at the top.</p>`, `<p id="nobody" hidden>`, `<ul class="teas" id="teas" data-checked="0">`,
+			`<use href="#teapot"/>`, `<b dir="auto">Sara &lt;3</b>`, "<span>bought a teapot</span>", "<span>25 December 2025, Solana</span>", "10 <small>USDC</small>",
+			`<b dir="auto">Somebody</b>`, "<span>bought a small tea</span>", "<span>25 December 2025, Base</span>", "0.002 <small>ETH</small>", `<a href="https://basescan.org/tx/0x` + strings.Repeat("a1", 32) + `" rel="noopener">See the payment</a>`,
+			`<b dir="auto">Somebody</b>`, "<span>25 December 2025</span>", "0.0001 <small>BTC</small>",
+			`<b dir="auto">Somebody</b>`, "25 December 2025, Tron<", "25 <small>USDT</small>",
+			`<b dir="auto">سارا</b>`, "0.5 <small>SOL</small>",
 			`<nav class="pages" id="pages" aria-label="More teas" hidden>`},
-		"tr/": {"Şu ana kadar 5 çay.", "Sara &lt;3", ">Biri</b>"},
+		"tr/": {"Çay ısmarlayanlar", "Sara &lt;3", "bir çaydanlık çay ısmarladı", ">Biri</b>"},
 	} {
 		page := string(files[folder+"donate/index.html"])
 		_, rest, _ := strings.Cut(page, `id="thanks"`)
@@ -98,12 +98,12 @@ func TestThanksPage(t *testing.T) {
 			}
 			rest = after
 		}
-		for _, not := range []string{"7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "alert(1)", "any more", "77 <", "Not this one"} {
+		for _, not := range []string{"7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "7xKXt", "0x3f0", "&lt;scri", "alert(1)", "take any more", "77 <", "Not this one"} {
 			if strings.Contains(page, not) {
 				t.Errorf("%sdonate/ has %q", folder, not)
 			}
 		}
-		if n := strings.Count(page, "<svg class=\"cup\""); n != 6 {
+		if n := strings.Count(page, `<svg class="cup"`); n != 6 {
 			t.Errorf("%sdonate/ shows %d gifts, want 5 and the one that teas.js copies", folder, n)
 		}
 	}
@@ -143,20 +143,14 @@ func TestCups(t *testing.T) {
 		t.Fatal(err)
 	}
 	var want struct {
-		Teas  []struct{ Coin, Amount, Much, Cup string }
-		Short map[string]string
+		Teas []struct{ Coin, Amount, Much, Cup string }
 	}
-	if err := json.Unmarshal(data, &want); err != nil || len(want.Teas) < 10 || len(want.Short) < 3 {
+	if err := json.Unmarshal(data, &want); err != nil || len(want.Teas) < 10 {
 		t.Fatal("the examples aren't complete:", err)
 	}
 	for _, one := range want.Teas {
 		if got := (tea{payments.Gift{Coin: one.Coin, Amount: one.Amount}}); got.Much() != one.Much || got.Cup() != one.Cup {
 			t.Errorf("%s %s is %s with the drawing %q, want %s with %q", one.Amount, one.Coin, got.Much(), got.Cup(), one.Much, one.Cup)
-		}
-	}
-	for from, short := range want.Short {
-		if got := (tea{payments.Gift{From: from}}).Short(); got != short {
-			t.Errorf("%s is %s, want %s", from, got, short)
 		}
 	}
 	bot, err := os.ReadFile("../bot/thanks.js")

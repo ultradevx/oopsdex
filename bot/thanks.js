@@ -42,8 +42,6 @@ export const seconds = (time) => Math.floor(new Date(time).getTime() / 1000);
 export const unit = (coin) => coin.toUpperCase();
 // exactly cuts what comes after 9 decimals. Only an exchange sends such an amount.
 export const exactly = (payment, most = 9) => coins(BigInt(payment.units), decimalsOf(payment.network, payment.coin), most);
-// short is like Short in website/thanks.go.
-export const short = (address = "") => (address.length < 12 ? address : `${address.slice(0, 5)}…${address.slice(-4)}`);
 
 // bold writes a name so that nothing in it means something to Discord. The invisible signs keep a name from
 // right to left in its place.
@@ -59,7 +57,7 @@ export async function gifts() {
 }
 
 // serve answers GET /teas with { checked, teas, names }. teas has the newest one first, like
-// { id, coin: "usdt", network: "solana", amount: "2.493172", from: "7xKXt…gAsU", time: 1798718400, name: "Sara" }.
+// { id, coin: "usdt", network: "solana", amount: "2.493172", time: 1798718400, name: "Sara" }.
 // "fresh" says that no build has this tea or its name yet, or that it lost its name since the last one.
 //
 // names is for the build, see internal/gifts/names.go: { id, name, time }. An empty name was taken away.
@@ -89,15 +87,15 @@ async function newest(env) {
     return { names };
   }
   const { checked, list } = build, answers = new Map(names.map((one) => [one.id, one]));
-  const teas = list.filter((gift) => !gift.ours).map(({ id, coin, network, amount, from, time, name, named, fixed }) => {
+  const teas = list.filter((gift) => !gift.ours).map(({ id, coin, network, amount, time, name, named, fixed }) => {
     const answer = answers.get(id);
     const fresh = !fixed && answer?.time > named && answer.name !== (name ?? "");
-    return { id, coin, network, amount, from: short(from), time: seconds(time), name: fixed || (fresh ? answer.name : name) || undefined, fresh: fresh || undefined };
+    return { id, coin, network, amount, time: seconds(time), name: fixed || (fresh ? answer.name : name) || undefined, fresh: fresh || undefined };
   });
   const built = new Set(list.map((gift) => gift.id));
   for (const tea of known.filter((one) => !built.has(one.id))) { // the next build finds them
-    const { id, coin, network, time, sender, fixed, name } = tea;
-    teas.push({ id, coin, network, amount: exactly(tea, 6), from: sender ?? "", time, name: fixed || name || undefined, fresh: true });
+    const { id, coin, network, time, fixed, name } = tea;
+    teas.push({ id, coin, network, amount: exactly(tea, 6), time, name: fixed || name || undefined, fresh: true });
   }
   return { checked, teas: teas.sort((a, b) => b.time - a.time).slice(0, LISTED), names };
 }

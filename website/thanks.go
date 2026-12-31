@@ -19,7 +19,7 @@ type tea struct{ payments.Gift }
 
 // names are the names of people who asked us to show them, by the ID of their payment: the
 // transaction ID, exactly like in gifts.json on the website.
-// Without a name, the page shows the short address. Never add one that nobody asked for. Most names
+// Without a name, the page says "Somebody". Never add one that nobody asked for. Most names
 // come from the page itself and are in gifts.json, see addTeas. These ones here win.
 var names = map[string]string{}
 
@@ -113,14 +113,6 @@ func (t tea) Link() string {
 		return ""
 	}
 	return payments.Explorers[t.Network] + t.ID
-}
-
-// Short is the start and the end of the address, like wallet apps show it.
-func (t tea) Short() string {
-	if len(t.From) < 12 {
-		return t.From
-	}
-	return t.From[:5] + "\u2026" + t.From[len(t.From)-4:]
 }
 
 // dollars is the amount of a coin that is always worth one dollar, or 0 for the others.

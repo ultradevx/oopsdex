@@ -1,14 +1,15 @@
 // The page donate/: somebody chooses a coin, and the window asks for the amount and the name, and
 // shows what to send. Every address is already in the page. tea.js gets the exact amount, and looks
-// for the payment. Oopsie looks at the coin, and the glass of tea gets full when it arrives.
+// for the payment. After "I sent it", the last step shows how far the tea is. Oopsie looks at the coin, and
+// the glass of tea gets full when it arrives.
 import { clean, fits } from "./names.js";
-import { also, forget, order, tea, watch } from "./tea.js";
-import "./teas.js"; // the thank-you list
+import { also, forget, order, paid, tea, watch } from "./tea.js";
+import { live } from "./teas.js"; // the thank-you list
 import { t } from "./texts.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, token, whole, roll, differs, real, unit, off, done, thanked, arrived, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "token", "whole", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
-const steps = [amount, ask, send, differs, done];
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, copied, much, again, other, token, whole, roll, differs, real, unit, off, after, thanked, arrived, way, ready, discord, retry, yours] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "copied", "much", "again", "other", "token", "whole", "roll", "differs", "real", "unit", "off", "after", "thanked", "arrived", "way", "ready", "discord", "retry", "yours"].map((id) => document.getElementById(id));
+const steps = [amount, ask, send, after, differs];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
 const { least } = dollars.dataset; // nobody can give less
 const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many at the end are for one person, like in bot/amount.js
@@ -18,6 +19,7 @@ let address, timer, toCopy;
 let name = ""; // for the list, or nothing
 // The dollars somebody wants to give. Not from the field: Safari empties it when somebody comes back from another page.
 let price = NaN;
+let here = false, found = null; // the payment is there, and which one it was
 
 // show puts the coin, its network and its address into the last step, and returns what somebody
 // wants to send.
@@ -84,10 +86,9 @@ async function prepare() {
     else title(t("Send ${1} in {2}", price, short));
     say(exact, text);
   };
-  again.hidden = other.hidden = true;
+  again.hidden = true;
   unit.textContent = short;
-  send.classList.remove("sent");
-  for (const line of [exact, waits]) say(line, "");
+  say(exact, "");
   if (!name) {
     forget();
     showBox();
@@ -103,44 +104,78 @@ async function prepare() {
   showBox();
   if (!works) {
     round(t("We can't give {1} an exact amount right now. Try it again, or send it without a name.", apart(name)));
-    again.textContent = t("Try again");
     again.hidden = false;
     return;
   }
-  if (tea.sent) {
-    send.classList.add("sent");
-    title(t("You sent {1} {2}", tea.sent, short));
-    say(exact, t("You don't have to send anything again."));
-  } else {
-    drink(short, price, pay.dataset.name, tea.least);
-    title(t("Send {1} {2}", tea.amount, short), tea.amount, short, true);
-    say(exact, t("The last digits are yours, {1}.", apart(name)));
-  }
-  other.hidden = false;
+  drink(short, price, pay.dataset.name, tea.least);
+  title(t("Send {1} {2}", tea.amount, short), tea.amount, short, true);
+  say(exact, t("The last digits are yours, {1}.", apart(name)));
   watch(tell);
 }
 
-// tell shows how the search for the payment goes, in the window and in the box on the page.
+// tell hears from tea.js how the search for the payment goes.
 function tell(state, gift) {
-  again.hidden = state !== "later";
-  if (state === "waiting") say(waits, tea.sent ? t("Looking for {1}…", apart(`${tea.sent} ${tea.coin.toUpperCase()}`)) : t("Waiting for your tea"));
-  if (state === "later") {
-    say(waits, t("It isn't here yet. You can close this page, because we look for it for 3 days."));
-    again.textContent = t("Look again");
-  }
-  waits.classList.toggle("now", state === "waiting");
   if (state === "old") step(amount);
+  else progress(state);
   if (state === "here") {
-    thanked.textContent = t("Thank you, {1}!", apart(gift.name));
-    const what = apart(`${gift.amount} ${gift.coin.toUpperCase()}`);
-    arrived.textContent = gift.sure
-      ? t("Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.", what)
-      : t("{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.", what);
     scene.classList.add("happy");
     dialog.classList.add("happy");
-    step(done);
+    if (after.hidden) step(after);
+    found = gift;
+    listed(gift);
   }
   showBox(state === "here" && !dialog.open);
+}
+
+// progress fills the last step: "waiting" and "later" while our bot looks for the payment, "alone" if it can't,
+// "here" when it found it, and "listed" when the name is on the list. It never says more than we know.
+function progress(state) {
+  here = state === "here" || state === "listed";
+  const [, second, third] = way.children;
+  const line = (one, kind, text, more) => {
+    one.className = kind;
+    if (kind === "now") one.ariaCurrent = "step";
+    else one.removeAttribute("aria-current");
+    const small = document.createElement("small");
+    small.textContent = more ?? "";
+    one.lastElementChild.replaceChildren(text, ...(more ? [small] : []));
+  };
+  retry.hidden = state !== "later";
+  other.hidden = here || !tea;
+  document.getElementById("address").hidden = here;
+  ready.textContent = here ? t("Show me the list") : t("Done");
+  discord.textContent = here ? t("See it on Discord") : t("Open our Discord");
+  const list = t("It's on the list, and on our Discord");
+  if (here) {
+    thanked.textContent = t("Your tea is here!");
+    arrived.textContent = state === "listed" ? t("Thank you! Your name is on the list now.") : t("Thank you! It's on the list in a moment.");
+    line(second, "ok", t("We found your payment"));
+    if (state === "listed") line(third, "ok", list);
+    else line(third, "ok", t("It's on its way to the list"), t("We look at the name before it's there and on our Discord."));
+    return;
+  }
+  thanked.textContent = name ? t("Thank you, {1}!", apart(name)) : t("Thank you!");
+  if (state === "alone") {
+    arrived.textContent = name ? t("We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.", apart(name)) : t("You don't need this page any more.");
+    line(second, "", t("We look for your payment"), t("Without an exact amount, this page can't see it."));
+    line(third, "", list, t("Usually within some hours"));
+    return;
+  }
+  arrived.textContent = tea.sent ? t("We look for {1}.", apart(`${tea.sent} ${tea.coin.toUpperCase()}`)) : t("Oopsie is waiting for your tea now.");
+  if (state === "later") line(second, "", t("We look for your payment"), t("It isn't here yet. You can close this page, because we look for it for 3 days."));
+  else line(second, "now", t("We look for your payment"), t("An exchange can take some minutes"));
+  line(third, "", list, t("Usually within 20 minutes"));
+}
+
+// listed looks for the tea on the list, until it is there with its name. Then we have said yes to it.
+async function listed(gift, left = 30) {
+  const same = (one) => one.name === gift.name && one.coin === gift.coin && one.network === gift.network
+    && Math.abs(gift.amount - one.amount) < 1e-6 && one.time > gift.since - 60 * 60;
+  if (!document.hidden && (await live())?.some(same)) {
+    if (!here || found !== gift) return; // it was the last one, and now there is another
+    progress("listed");
+    if (!yours.hidden && !tea) showBox(true);
+  } else if (left > 0) setTimeout(() => listed(gift, left - 1), 30_000);
 }
 
 // showBox is for a tea that isn't there yet, when the window is closed. Or it says thanks.
@@ -178,17 +213,19 @@ form.addEventListener("submit", (event) => {
   open();
 });
 
-// open shows the step from the last time. The coin can be another one now.
+// open shows the step from the last time. The coin can be another one now. If we don't wait for a tea any
+// more, the next one starts.
 function open() {
-  if (!done.hidden) step(amount);
+  if (!after.hidden && !tea) step(amount);
   dialog.showModal();
   if (!send.hidden) prepare();
+  if (!after.hidden) watch(tell);
   start();
 }
 
 function step(next) {
   for (const one of steps) one.hidden = one !== next;
-  if (next !== done) dialog.classList.remove("happy");
+  if (next !== after || !here) dialog.classList.remove("happy");
   dialog.setAttribute("aria-labelledby", next.querySelector("h2").id);
   roll.scrollTop = 0;
   if (dialog.open) start();
@@ -299,8 +336,9 @@ differs.addEventListener("submit", (event) => {
   const sent = plain(real.value).replace(/\.$/, "");
   if (!/^\d{1,9}(\.\d{1,9})?$/.test(sent) || !Number(sent)) return missed(t("Please write only a number, like 10."));
   also(sent);
-  step(send);
-  prepare();
+  paid(true);
+  step(after);
+  watch(tell);
 });
 real.addEventListener("input", () => missed(""));
 
@@ -309,10 +347,31 @@ function missed(text) {
   real.ariaInvalid = text ? "true" : null;
   if (text) real.focus();
 }
-document.getElementById("return").addEventListener("click", () => step(send));
-document.getElementById("back").addEventListener("click", () => {
-  if (tea?.sent) also(); // maybe it was a mistake, and the exact amount is needed again
-  step(amount);
+document.getElementById("return").addEventListener("click", () => step(after));
+document.getElementById("back").addEventListener("click", () => step(amount));
+document.getElementById("paid").addEventListener("click", () => {
+  paid(true);
+  if (!tea) progress("alone"); // or tell filled it already
+  step(after);
+});
+// Maybe the click was a mistake, and the address or the exact amount is needed again.
+document.getElementById("address").addEventListener("click", () => {
+  paid(false);
+  if (tea?.sent) also();
+  step(send);
+  prepare();
+});
+retry.addEventListener("click", () => {
+  watch(tell);
+  ready.focus(); // this button is gone now
+});
+ready.addEventListener("click", () => {
+  const list = here;
+  dialog.close();
+  if (!list) return;
+  const thanks = document.getElementById("thanks");
+  thanks.scrollIntoView();
+  thanks.focus({ preventScroll: true });
 });
 dialog.querySelector(".close").addEventListener("click", () => dialog.close());
 yours.querySelector("button").addEventListener("click", open);
@@ -329,8 +388,13 @@ if (tea) {
   }
   price = Number(tea.dollars);
   for (const choice of amount.elements.teas) choice.checked = Number(choice.value) === price;
-  step(send);
-  prepare();
+  if (tea.paid || tea.sent) {
+    step(after);
+    watch(tell);
+  } else {
+    step(send);
+    prepare();
+  }
 }
 const fill = () => { dollars.value ||= Number.isNaN(price) ? (chosen("teas") ?? amount.elements.teas[0]).value : String(price); };
 fill();

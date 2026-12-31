@@ -19,11 +19,5 @@
   {"coin": "usdc", "amount": "99999.991234", "much": "100000", "cup": "teapot"},
   {"coin": "btc", "amount": "0.000012", "much": "0.000012", "cup": "cup"},
   {"coin": "sol", "amount": "7", "much": "7", "cup": "cup"}
- ],
- "short": {
-  "": "",
-  "0x3f000a91c": "0x3f000a91c",
-  "0x3f0000a91c": "0x3f0…a91c",
-  "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU": "7xKXt…gAsU"
- }
+ ]
 }

@@ -106,7 +106,7 @@ page asks the same worker ([tea.js](tea.js)):
 | **Show** | The name gets on the list in about a minute. It also starts the update of the website, which keeps it |
 | **No** | The name doesn't get on the list |
 | **Another name** | You type a name, if the person told you who it was. An empty one means without a name |
-| **Keep it without a name** | The list thanks with the short address |
+| **Keep it without a name** | The list says "Somebody" |
 | **All open teas** | Shows what still waits for your answer. Only you see it |
 | **Change the name** | Stays below every answer, also after a long time. Leave the name empty to take it away |
 
