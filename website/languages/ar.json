@@ -608,6 +608,8 @@
       "اعرضه مجددًا",
     "Somebody":
       "شخص ما",
+    "See the payment":
+      "شاهد الدفعة",
     "More teas":
       "المزيد من كؤوس الشاي",
     "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
@@ -650,26 +652,8 @@
       "بدون اسم",
     "Change amount or name":
       "غيّر المبلغ أو الاسم",
-    "OKX exchange":
-      "منصة OKX",
     "QR code with the address":
       "رمز QR يحتوي على العنوان",
-    "QR code with the address and the amount":
-      "رمز QR يحتوي على العنوان والمبلغ",
-    "QR code":
-      "رمز QR",
-    "Any wallet":
-      "أي محفظة",
-    "Only the address":
-      "العنوان فقط",
-    "OKX":
-      "OKX",
-    "Pay with OKX":
-      "ادفع عبر OKX",
-    "OKX Wallet (Web3)":
-      "OKX Wallet (Web3)",
-    "Open in your wallet":
-      "افتح في محفظتك",
     "Change":
       "تغيير",
     "Choose the network":
@@ -678,14 +662,8 @@
       "اختر الشبكة نفسها في محفظتك. على شبكة أخرى قد يضيع شايك.",
     "low fee":
       "رسوم منخفضة",
-    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
-      "لدى OKX رسوم وحد أدنى. انظر إليهما قبل أن ترسل. إذا كان شايك أصغر من ذلك، فاختر شايًا أكبر.",
     "Copy amount":
       "انسخ المبلغ",
-    "To":
-      "إلى",
-    "Show all":
-      "اعرض الكل",
     "With another coin or network, your tea can be lost.":
       "مع عملة أو شبكة أخرى قد يضيع شايك.",
     "Copy address":
@@ -694,10 +672,6 @@
       "‏{1} فقط على {2}.",
     "Other amount?":
       "مبلغ آخر؟",
-    "It opens with the amount filled in.":
-      "تفتح والمبلغ مكتوب فيها.",
-    "Your account to buy and sell. We show you 3 short steps.":
-      "حسابك للشراء والبيع. نعرض لك 3 خطوات قصيرة.",
     "What did you send?":
       "كم أرسلت؟",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -708,42 +682,14 @@
       "ابحث عنه",
     "Close":
       "إغلاق",
-    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
-      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Polygon أرخص.",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Solana أرخص.",
     "Your tea":
       "شايك",
     "The smallest amount of {1} that works":
       "أصغر مبلغ ممكن من {1}",
     "${1} in {2}, on {3}":
       "⁦${1}⁩ من {2}، على {3}",
-    "In OKX: {1}":
-      "في OKX: {1}",
-    "Choose the network {1} and paste this address:":
-      "اختر الشبكة {1} والصق هذا العنوان:",
-    "Choose the network {1}. Scan the code above, or paste this address:":
-      "اختر الشبكة {1}. امسح الرمز في الأعلى، أو الصق هذا العنوان:",
-    "OKX can call it “{1}”.":
-      "قد يكون اسمها في OKX: “{1}”.",
-    "“USDC.e” is another coin.":
-      "“USDC.e” عملة أخرى.",
-    "If OKX doesn't have this network, change it here first.":
-      "إذا لم تكن هذه الشبكة في OKX، فغيّرها هنا أولًا.",
-    "If OKX doesn't have this network, don't send it.":
-      "إذا لم تكن هذه الشبكة في OKX، فلا ترسل.",
-    "After the fee, exactly this has to arrive:":
-      "بعد الرسوم يجب أن يصل هذا المبلغ بالضبط:",
-    "QR code that opens OKX":
-      "رمز QR يفتح OKX",
-    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
-      "المبلغ موجود. الدفع يكون من OKX Wallet، وليس من حسابك في المنصة.",
-    "If your app doesn't fill it in, copy it.":
-      "إذا لم يملأه تطبيقك، فانسخه.",
-    "It isn't in the code, so copy it too.":
-      "ليس في الرمز، لذلك انسخه أيضًا.",
-    "Where is your {1}?":
-      "أين {1} الذي لديك؟",
-    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
-      "لا يمكننا فتح OKX Wallet (Web3) لهذه الدفعة. ارجع وانسخ العنوان لها.",
     "Send {1} {2}":
       "أرسل ⁦{1} {2}⁩",
     "Send ${1} in {2}":
@@ -794,50 +740,6 @@
       "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
     "The amount is copied.":
       "نُسخ المبلغ.",
-    "Show less":
-      "اعرض أقل",
-    "If no wallet opened, copy the address and the amount.":
-      "إذا لم تُفتح أي محفظة، فانسخ العنوان والمبلغ.",
-    "{1} on {2}":
-      "{1} على {2}",
-    "It pays from your wallet, not from your account on an exchange.":
-      "الدفع يكون من محفظتك، وليس من حسابك في منصة تداول.",
-    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
-      "لا ترى هذه الصفحة عنوان محفظتك إلا بعد أن تضغط الزر، ولا تحفظ شيئًا ولا ترسل شيئًا.",
-    "Open in OKX":
-      "افتح في OKX",
-    "Go back to the page where you started, or <1>open the thank-you list</1>.":
-      "ارجع إلى الصفحة التي بدأت منها، أو <1>افتح قائمة الشكر</1>.",
-    "Choose a tea":
-      "اختر شايًا",
-    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
-      "تحتاج هذه الصفحة إلى JavaScript لتسأل محفظتك. <1>هنا كل عناويننا</1>.",
-    "This link isn't complete, so there is nothing to pay.":
-      "هذا الرابط غير مكتمل، فلا يوجد ما يُدفع.",
-    "We don't take this coin on this network.":
-      "لا نقبل هذه العملة على هذه الشبكة.",
-    "The amount must be a number from {1} to {2}.":
-      "يجب أن يكون المبلغ رقمًا من {1} إلى {2}.",
-    "Look in your wallet first. Only try again if the payment isn't there.":
-      "انظر في محفظتك أولًا. لا تحاول مجددًا إلا إذا لم تكن الدفعة هناك.",
-    "Pay {1}":
-      "ادفع {1}",
-    "Sent. Oopsie looks for your tea.":
-      "تم الإرسال. Oopsie يبحث عن شايك.",
-    "This browser has no wallet. Open the page in the OKX app.":
-      "لا توجد محفظة في هذا المتصفح. افتح الصفحة في تطبيق OKX.",
-    "Look in your wallet, and say yes or no there.":
-      "انظر في محفظتك، ووافق أو ارفض هناك.",
-    "You said no, so nothing was sent.":
-      "لقد رفضت، لذلك لم يُرسل شيء.",
-    "Your wallet has another question open. Answer that one first.":
-      "في محفظتك سؤال آخر مفتوح. أجب عنه أولًا.",
-    "Your wallet isn't on {1}. Choose it there, and try again.":
-      "محفظتك ليست على {1}. اختر هذه الشبكة هناك، ثم حاول مجددًا.",
-    "Your wallet doesn't have enough for the tea and the fee.":
-      "لا يوجد في محفظتك ما يكفي للشاي والرسوم.",
-    "That didn't work, and nothing was sent. Try it again.":
-      "لم ينجح ذلك، ولم يُرسل شيء. حاول مجددًا.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

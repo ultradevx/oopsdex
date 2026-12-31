@@ -43,3 +43,17 @@ func TestStartWithoutTerminal(t *testing.T) {
 		t.Errorf("got %d and %q", code, out.String())
 	}
 }
+
+func TestTypedCommandWithQuotes(t *testing.T) {
+	for text, want := range map[string][]string{
+		`oopsdex explain "SQLSTATE[HY000] [2002] Connection refused"`: {"explain", "SQLSTATE[HY000] [2002] Connection refused"},
+		`oopsdex explain 'two words'  --json`:                         {"explain", "two words", "--json"},
+		`oopsdex explain "can't connect"`:                             {"explain", "can't connect"},
+		`oopsdex explain can't`:                                       {"explain", "can't"},
+		`oopsdex check --exclude="my folder/**"`:                      {"check", "--exclude=my folder/**"},
+	} {
+		if got := typedCommand(text); !slices.Equal(got, want) {
+			t.Errorf("%s: got %q, want %q", text, got, want)
+		}
+	}
+}

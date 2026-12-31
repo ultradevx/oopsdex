@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -225,8 +226,7 @@ func checkTags(t *testing.T, name, html string) {
 	}
 }
 
-// TestSitemap checks that search engines find every page, and only pages that exist. The page pay/ is only for
-// people with a link from donate/.
+// TestSitemap checks that search engines find every page, and only pages that exist.
 func TestSitemap(t *testing.T) {
 	_, files := buildSite(t)
 	var list struct {
@@ -237,7 +237,7 @@ func TestSitemap(t *testing.T) {
 	}
 	pages := map[string]bool{}
 	for name := range files {
-		if path.Base(name) == "index.html" && !strings.HasSuffix(name, "pay/index.html") {
+		if path.Base(name) == "index.html" {
 			pages[testURL+strings.TrimSuffix(name, "index.html")] = true
 		}
 	}
@@ -320,8 +320,6 @@ func TestFileVersion(t *testing.T) {
 			want = []string{"style.css", "page.js"}
 		case name == "page.js":
 			want = []string{"search.js", "search.json", "log.js"}
-		case name == "pay.js":
-			want = []string{"texts.js", "wallet.js"}
 		case name == "check/report.js":
 			want = []string{"files.js", "program.js"}
 		case name == "check/log.js":
@@ -643,7 +641,7 @@ func TestPagePolicy(t *testing.T) {
 	if strings.Contains(startPolicy, "http") || !strings.Contains(startPolicy, "connect-src 'self';") {
 		t.Errorf("the start page can reach other websites: %s", startPolicy)
 	}
-	const bot = "https://oopsdex-mcp.ultradevx.dev/tea"
+	const bot = "https://mcp.oopsdex.com/tea"
 	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}
@@ -708,5 +706,17 @@ func TestCheckPage(t *testing.T) {
 		if len(files["check/"+name]) == 0 {
 			t.Errorf("check/%s is missing", name)
 		}
+	}
+}
+
+func TestSitemapLastChange(t *testing.T) {
+	day := time.Date(2026, 3, 4, 23, 0, 0, 0, time.UTC)
+	got := string(sitemap([]string{"https://example.com/", "https://example.com/a/"},
+		map[string]time.Time{"https://example.com/a/": day}))
+	if !strings.Contains(got, "<url><loc>https://example.com/a/</loc><lastmod>2026-03-04</lastmod></url>") {
+		t.Error("a page with a known day has no lastmod:", got)
+	}
+	if strings.Count(got, "<lastmod>") != 1 {
+		t.Error("a page without a known day must have no lastmod:", got)
 	}
 }

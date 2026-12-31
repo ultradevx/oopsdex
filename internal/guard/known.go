@@ -109,6 +109,8 @@ func (k *Known) change(f func(list map[string]string)) error {
 // Name is what somebody types to say that they know it.
 func (f Finding) Name() string {
 	switch {
+	case f.Setting != nil:
+		return f.Setting.Name
 	case f.Script != nil:
 		return f.Script.Package
 	case f.Connection != nil:
@@ -120,10 +122,14 @@ func (f Finding) Name() string {
 // maxHash is how much of a program is read. Somebody can make a file that seems to have a million GB.
 const maxHash = 1 << 30
 
-// key changes when the command changes, or the content of the program. So malware that takes the place
-// of a known program is found again.
+// key changes when the command changes, or the content of the program or of its script. So malware that
+// takes the place of a known one is found again.
 func (f Finding) key() string {
 	h := sha256.New()
+	if s := f.Setting; s != nil {
+		fmt.Fprintf(h, "setting\x00%s\x00%s", s.File, s.Text)
+		return hex.EncodeToString(h.Sum(nil))
+	}
 	if s := f.Script; s != nil {
 		fmt.Fprintf(h, "script\x00%s\x00%s\x00%s", s.Package, s.When, s.Command)
 		return hex.EncodeToString(h.Sum(nil))
@@ -136,8 +142,17 @@ func (f Finding) key() string {
 		program = f.Start.Program
 		fmt.Fprintf(h, "start\x00%s\x00%s\x00%s\x00", f.Start.Name, f.Start.From, f.Start.Command)
 	}
-	if info, err := stat(program); err == nil && info.Mode().IsRegular() {
-		if file, err := os.Open(program); err == nil {
+	addContent(h, program)
+	if f.Start != nil && filepath.IsAbs(f.Start.Script) { // without its folder, it could be another file
+		fmt.Fprint(h, "\x00script\x00")
+		addContent(h, f.Start.Script)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func addContent(h io.Writer, name string) {
+	if info, err := stat(name); err == nil && info.Mode().IsRegular() {
+		if file, err := os.Open(name); err == nil {
 			defer file.Close()
 			io.Copy(h, io.LimitReader(file, maxHash))
 			if info.Size() > maxHash {
@@ -145,5 +160,4 @@ func (f Finding) key() string {
 			}
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil))
 }

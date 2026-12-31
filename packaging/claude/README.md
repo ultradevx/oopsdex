@@ -37,7 +37,7 @@ Oopsdex doesn't find everything. "Nothing found" doesn't mean that your code is 
 ## What it sends
 
 - **The connector** sends the error, the code or the search words to our server at
-  `oopsdex-mcp.ultradevx.dev`, which runs on Cloudflare. It only reads our handbook, saves nothing
+  `mcp.oopsdex.com`, which runs on Cloudflare. It only reads our handbook, saves nothing
   and keeps no logs of what you send. Please leave out passwords and keys.
 - **In Claude Code,** `security-check` can also send the names and versions of your packages to
   OSV.dev and Packagist, to find known problems. It tells you first.

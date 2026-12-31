@@ -137,6 +137,31 @@ func TestTrustedFolder(t *testing.T) {
 	}
 }
 
+// A program in a trusted folder can run a script from somewhere else, like Node.js. That is still shown.
+func TestTrustedFolderShowsScripts(t *testing.T) {
+	home, slash := "/users/sara/", "/"
+	if runtime.GOOS == "windows" {
+		home, slash = `C:\Users\Sara\`, `\`
+	}
+	code := home + "code"
+	node := code + slash + "tools" + slash + "node.exe"
+	f := &Folders{list: []string{code}, resolve: func(p string) (string, error) { return p, nil }, origin: func(string) Origin { return Origin{} }}
+	if _, ok := f.Trusts(node); !ok {
+		t.Fatal("Node.js isn't trusted, so this proves nothing")
+	}
+	w := NewWatcher(nil, &Known{list: map[string]string{}})
+	w.Trust(f)
+	for _, script := range []string{"/tmp/agent.js", home + "Downloads" + slash + "agent.js"} {
+		s := Start{Name: script, Command: node + " " + script, Program: node, Script: script, From: "HKCU", Signed: Unsigned}
+		if events := w.LookAtStarts([]Start{s}, nil); len(events) != 1 || len(events[0].Findings) != 1 || events[0].Findings[0].Do != doUnknownScript {
+			t.Errorf("%s: got %+v", script, events)
+		}
+	}
+	if len(w.LeftOut()) != 0 {
+		t.Errorf("left out %v", w.LeftOut())
+	}
+}
+
 // Windows would connect to the other computer to find out where a path really leads.
 func TestRealPathOfAnotherComputer(t *testing.T) {
 	if real, err := realPath(`\\203.0.113.24\share\shop.exe`); err != errNetwork {

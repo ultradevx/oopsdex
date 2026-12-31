@@ -22,6 +22,8 @@ type reader struct {
 	pause   time.Duration // between two questions
 	again   time.Duration // before it tries once more
 	most    time.Duration // for one answer
+	tries   int           // how often it asks a busy source, or 4 times
+	leave   bool          // when it asks too often, it stops at once, because another source can help
 
 	lock sync.Mutex // one question after the other
 	free time.Time  // when the next one can start
@@ -34,8 +36,8 @@ var (
 
 func (r *reader) get(ctx context.Context, path string) ([]byte, error) { return r.ask(ctx, path, nil) }
 
-// ask sends a question. Without a body, it is a GET. A source that is busy gets three more
-// tries, and until then nobody else asks it: more questions would only keep it busy.
+// ask sends a question. Without a body, it is a GET. A source that is busy gets some more tries,
+// and until then nobody else asks it: more questions would only keep it busy.
 func (r *reader) ask(ctx context.Context, path string, body []byte) ([]byte, error) {
 	r.lock.Lock()
 	defer r.lock.Unlock()
@@ -45,7 +47,7 @@ func (r *reader) ask(ctx context.Context, path string, body []byte) ([]byte, err
 		}
 		data, busy, err := r.once(ctx, path, body)
 		r.free = time.Now().Add(r.pause)
-		if !busy || try == 4 {
+		if !busy || try == cmp.Or(r.tries, 4) {
 			return data, err
 		}
 		if wait(ctx, time.Duration(try)*r.again) != nil {
@@ -81,7 +83,7 @@ func (r *reader) once(ctx context.Context, path string, body []byte) (data []byt
 	case res.StatusCode == http.StatusNoContent:
 		return nil, false, errNothing
 	case res.StatusCode != http.StatusOK:
-		busy = res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500
+		busy = res.StatusCode == http.StatusTooManyRequests && !r.leave || res.StatusCode >= 500
 		return nil, busy, fmt.Errorf("%s: %s %s", req.URL.Host, res.Status, short(data))
 	case err != nil:
 		return nil, true, err

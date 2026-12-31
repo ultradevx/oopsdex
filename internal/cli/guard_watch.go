@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -84,6 +85,8 @@ type jsonRemote struct {
 	PID     int    `json:"pid"`
 	Address string `json:"address"`
 	Port    int    `json:"port"`
+	// Names are the names that the computer knows for the address. Another program can have asked for them.
+	Names []string `json:"names,omitempty"`
 }
 
 // talkers puts the connections of each program together.
@@ -107,7 +110,7 @@ func talkers(list []guard.Connection) []talker {
 			out = append(out, talker{Name: c.Name, Program: c.Program})
 		}
 		t := &out[len(out)-1]
-		t.Connections = append(t.Connections, jsonRemote{c.PID, c.Remote.Addr().String(), int(c.Remote.Port())})
+		t.Connections = append(t.Connections, jsonRemote{PID: c.PID, Address: c.Remote.Addr().String(), Port: int(c.Remote.Port())})
 	}
 	return out
 }
@@ -115,20 +118,13 @@ func talkers(list []guard.Connection) []talker {
 // printConnections shows which program talks to which addresses right now.
 func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Folders) error {
 	list, unread := c.Connections()
+	leftOut := trustedPrograms(list, folders)
 	programs := talkers(list)
-	for _, one := range list {
-		if len(one.Judge()) == 0 {
-			continue
-		}
-		if folder, ok := folders.Trusts(one.Program); ok {
-			for i := range programs {
-				if programs[i].Name == one.Name && programs[i].Program == one.Program {
-					programs[i].TrustedFolder = folder
-				}
-			}
-		}
-	}
+	why := addNames(programs, c)
 	if asJSON {
+		for i := range programs {
+			programs[i].TrustedFolder = leftOut[programs[i].Program]
+		}
 		// Other tools depend on it: add fields freely, but don't rename or remove any.
 		enc := json.NewEncoder(w)
 		enc.SetEscapeHTML(false)
@@ -136,7 +132,8 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 		return enc.Encode(struct {
 			Programs []talker `json:"programs"`
 			Unread   []string `json:"unread"`
-		}{programs, append([]string{}, unread...)})
+			Names    string   `json:"names_missing,omitempty"`
+		}{programs, append([]string{}, unread...), why})
 	}
 	if len(programs) == 0 {
 		fmt.Fprintln(w, "Oopsdex sees no program with an open connection right now.")
@@ -147,11 +144,13 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 		var pids []int
 		var addresses []string
 		times := map[string]int{}
+		names := map[string][]string{}
 		for _, r := range t.Connections {
 			pids = append(pids, r.PID)
 			address := net.JoinHostPort(r.Address, strconv.Itoa(r.Port))
 			if times[address]++; times[address] == 1 {
 				addresses = append(addresses, address)
+				names[address] = r.Names
 			}
 		}
 		slices.Sort(pids)
@@ -159,14 +158,18 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 		if t.Program != "" {
 			dashboard.Quote(w, "   ", printable(t.Program))
 		}
-		if t.TrustedFolder != "" {
-			fmt.Fprintf(w, "   No warning, because it is in %s, a folder that you trust.\n", printable(t.TrustedFolder))
+		if folder := leftOut[t.Program]; folder != "" {
+			fmt.Fprintf(w, "   No warning, because it is in %s, a folder that you trust.\n", printable(folder))
 		}
 		for _, a := range addresses {
+			line := a
 			if times[a] > 1 {
-				a = fmt.Sprintf("%s  (%d connections)", a, times[a])
+				line = fmt.Sprintf("%s  (%d connections)", a, times[a])
 			}
-			fmt.Fprintf(w, "   → %s\n", a)
+			if n := names[a]; len(n) > 0 {
+				line += "  probably " + fewNames(n)
+			}
+			fmt.Fprintf(w, "   → %s\n", line)
 		}
 	}
 	if len(unread) > 0 {
@@ -175,5 +178,41 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 			fmt.Fprintf(w, "   %s\n", printable(u))
 		}
 	}
+	if why != "" && len(programs) > 0 {
+		fmt.Fprintf(w, "\n%s\n", why)
+	}
 	return nil
+}
+
+// addNames puts the names into the connections that the computer knows for their addresses. why says
+// what is missing, or is "".
+func addNames(programs []talker, c *Computer) (why string) {
+	if c.Names == nil || len(programs) == 0 {
+		return ""
+	}
+	var ask []netip.Addr
+	for _, t := range programs {
+		for _, r := range t.Connections {
+			if a, err := netip.ParseAddr(r.Address); err == nil && !slices.Contains(ask, a) {
+				ask = append(ask, a)
+			}
+		}
+	}
+	names, why := c.Names(ask)
+	for _, t := range programs {
+		for i := range t.Connections {
+			a, _ := netip.ParseAddr(t.Connections[i].Address)
+			t.Connections[i].Names = names[a]
+		}
+	}
+	return why
+}
+
+// fewNames shows the first names of an address. Thousands of websites can be behind one address.
+func fewNames(names []string) string {
+	const most = 3
+	if len(names) <= most {
+		return strings.Join(names, ", ")
+	}
+	return fmt.Sprintf("%s and %d more", strings.Join(names[:most], ", "), len(names)-most)
 }

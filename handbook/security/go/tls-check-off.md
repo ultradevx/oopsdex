@@ -1,13 +1,25 @@
 ---
 title: Go doesn't check who it is talking to
 files: '*.go'
-match: 'InsecureSkipVerify\s*[:=]+\s*true'
+match: 'InsecureSkipVerify\s*[:=]\s*true'
+except: '\bVerify(Connection|PeerCertificate)\s*:\s*\w'
 unsafe:
   - 'TLSClientConfig: &tls.Config{InsecureSkipVerify: true},'
   - 'config.InsecureSkipVerify = true'
 safe:
   - 'TLSClientConfig: &tls.Config{RootCAs: pool},'
   - 'InsecureSkipVerify: false,'
+  - 'if config.InsecureSkipVerify == true {'
+  - 'config := &tls.Config{InsecureSkipVerify: true, VerifyConnection: checkCompanyCertificate}'
+fix:
+  title: Check the certificate again
+  replace: '(InsecureSkipVerify\s*[:=]\s*)true\b'
+  with: '${1}false'
+  fixed:
+    - unsafe: 'TLSClientConfig: &tls.Config{InsecureSkipVerify: true},'
+      fixed: 'TLSClientConfig: &tls.Config{InsecureSkipVerify: false},'
+    - unsafe: 'config.InsecureSkipVerify = true'
+      fixed: 'config.InsecureSkipVerify = false'
 links: https://pkg.go.dev/crypto/tls#Config
 ---
 

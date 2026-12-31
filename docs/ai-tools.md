@@ -84,12 +84,12 @@ In the Claude app, open [Oopsdex in Claude's directory](https://claude.ai/direct
 connect it. In ChatGPT and other AI tools, add this address as a connector:
 
 ```
-https://oopsdex-mcp.ultradevx.dev/mcp
+https://mcp.oopsdex.com/mcp
 ```
 
-In Claude Code: `claude mcp add --transport http oopsdex https://oopsdex-mcp.ultradevx.dev/mcp`.
-In Codex: `codex mcp add oopsdex --url https://oopsdex-mcp.ultradevx.dev/mcp`. In Gemini CLI:
-`gemini mcp add --transport http oopsdex https://oopsdex-mcp.ultradevx.dev/mcp`. The online version has
+In Claude Code: `claude mcp add --transport http oopsdex https://mcp.oopsdex.com/mcp`.
+In Codex: `codex mcp add oopsdex --url https://mcp.oopsdex.com/mcp`. In Gemini CLI:
+`gemini mcp add --transport http oopsdex https://mcp.oopsdex.com/mcp`. The online version has
 `check_code`, `explain_error`, `search_handbook` and `get_entry`. `check_code` checks a piece of code
 that you give it. This version can't read your files, so it has no `check_project`. What you send goes
 to our server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.com/privacy/).

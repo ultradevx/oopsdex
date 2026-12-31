@@ -67,6 +67,20 @@ func (c *folderChange) run(w io.Writer, folders *guard.Folders) error {
 	return nil
 }
 
+// trustedPrograms gives the programs that get no warning because of a trusted folder: their file → the folder.
+func trustedPrograms(list []guard.Connection, folders *guard.Folders) map[string]string {
+	out := map[string]string{}
+	for _, c := range list {
+		if len(c.Judge()) == 0 {
+			continue
+		}
+		if folder, ok := folders.Trusts(c.Program); ok {
+			out[c.Program] = folder
+		}
+	}
+	return out
+}
+
 // printLeftOut says what guard --watch didn't show because of a trusted folder.
 func printLeftOut(w io.Writer, left map[string]int) {
 	for _, folder := range slices.Sorted(maps.Keys(left)) {
