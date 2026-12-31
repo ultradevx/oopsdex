@@ -1,0 +1,23 @@
+name: Try Defender
+on:
+  push:
+    branches: [real-defender]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - shell: pwsh
+        run: |
+          Get-Service WinDefend, wscsvc -ErrorAction Continue | Format-Table
+          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AMRunningMode, AMProductVersion, AntivirusSignatureLastUpdated
+          (Get-MpPreference).ExclusionPath
+        continue-on-error: true
+      - run: go test -v -run "TestScanWithDefender|TestSigne|TestExamineHere" ./internal/guard
+        env:
+          OOPSDEX_TEST_DEFENDER: 1
