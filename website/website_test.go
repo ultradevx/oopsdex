@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -705,5 +706,17 @@ func TestCheckPage(t *testing.T) {
 		if len(files["check/"+name]) == 0 {
 			t.Errorf("check/%s is missing", name)
 		}
+	}
+}
+
+func TestSitemapLastChange(t *testing.T) {
+	day := time.Date(2026, 3, 4, 23, 0, 0, 0, time.UTC)
+	got := string(sitemap([]string{"https://example.com/", "https://example.com/a/"},
+		map[string]time.Time{"https://example.com/a/": day}))
+	if !strings.Contains(got, "<url><loc>https://example.com/a/</loc><lastmod>2026-03-04</lastmod></url>") {
+		t.Error("a page with a known day has no lastmod:", got)
+	}
+	if strings.Count(got, "<lastmod>") != 1 {
+		t.Error("a page without a known day must have no lastmod:", got)
 	}
 }
