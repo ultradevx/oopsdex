@@ -92,7 +92,8 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
 - **Programs that start by themselves:** from the Windows registry, the startup folders and the task
   scheduler, from `LaunchAgents` on macOS, and from the desktop, systemd and cron on Linux. It shows a
   program that hides its command, loads something from the internet at each start, or starts from a
-  folder for temporary files. On Windows, it also shows one that nobody signed in a folder of the user.
+  folder for temporary files or from your downloads. It also shows one like Node.js or Python that runs a
+  script from there. On Windows, it also shows one that nobody signed in a folder of the user.
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
 - **Extensions of your editor** that came from a file and not from the store.
@@ -144,6 +145,7 @@ After that, it says what to do, with the commands for it.
 - **Who made it:** the name in the signature, on Windows and macOS. Linux has no signatures for programs.
   Oopsdex uses no internet, so it can't see whether somebody took a signature back. Criminals sometimes
   sign malware with a certificate that they stole.
+  Many files of Windows have their signature in a catalog of Windows and not inside, and count too.
 - **Where it came from:** the browser saves the address with the file on Windows and macOS. On Linux, only
   a few programs do, like `curl --xattr`.
 - **Which malware it is:** Oopsdex knows no viruses itself. It asks Microsoft Defender on Windows, and
@@ -387,8 +389,9 @@ its file changes.
 It doesn't see everything:
 
 - A connection that is open for less than 5 seconds can be missing.
-- It sees which file runs. If a script runs in Python, Node.js or PowerShell, it only sees Python,
-  Node.js or PowerShell.
+- In the open connections, it sees which file runs. If a script runs in Python, Node.js or PowerShell, it
+  only sees Python, Node.js or PowerShell. For the programs that start by themselves, it shows the script
+  too, but not one inside of another command, like in `sh -c "node agent.js"` or `cmd /c`.
 - Without an administrator, it can't see the programs of other users. On Linux, the programs in containers
   are missing too.
 - It looks at the npm packages, the extensions and the hosts file only once, at the start.

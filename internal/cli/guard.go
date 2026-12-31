@@ -172,7 +172,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Finding, others ...guard.Finding) {
 	fmt.Fprintln(w)
 	dashboard.Rule(w)
-	command, where, program := "", "", ""
+	command, where, program, script := "", "", "", ""
 	switch {
 	case f.Setting != nil:
 		s := f.Setting
@@ -181,7 +181,7 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	case f.Start != nil:
 		s := f.Start
 		title += printable(s.Name) + " starts by itself"
-		command, where, program = s.Command, "Started by "+printable(s.From), s.Program
+		command, where, program, script = s.Command, "Started by "+printable(s.From), s.Program, s.Script
 	case f.Script != nil:
 		s := f.Script
 		title += printable(s.Package+" "+s.Version) + " runs something when it is installed"
@@ -196,6 +196,12 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	}
 	fmt.Fprintln(w, title)
 	dashboard.Quote(w, "   ", printable(hide.Line(command)))
+	if script != "" {
+		fmt.Fprintf(w, "   Runs %s\n", printable(hide.Line(script)))
+		if filepath.IsAbs(script) {
+			program = script // the antivirus program knows Node.js, but maybe not this script
+		}
+	}
 	fmt.Fprintf(w, "   %s\n", where)
 	for _, o := range others {
 		fmt.Fprintf(w, "   It also has this sign: %s\n", titleInside(o.Sign.Title))
@@ -290,6 +296,7 @@ type jsonSign struct {
 	Name    string `json:"name"`
 	Command string `json:"command"`
 	Program string `json:"program,omitempty"`
+	Script  string `json:"script,omitempty"` // what Program runs, if it is something like Node.js
 	From    string `json:"from"`
 	Why     string `json:"why"`
 	Do      string `json:"what_to_do"`
@@ -322,7 +329,7 @@ func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
 	if s := f.Setting; s != nil {
 		j.About, j.Command, j.From, j.Line = "setting", hide.Line(s.Text), s.File, s.Line
 	} else if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
-		j.About, j.Command, j.Program, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, s.From
+		j.About, j.Command, j.Program, j.Script, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, hide.Line(s.Script), s.From
 	} else {
 		j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
 	}

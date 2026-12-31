@@ -61,6 +61,22 @@ like a private registry, or if your settings say it: `.npmrc`, `.yarnrc.yml`,
 `pnpm-workspace.yaml`, `--index-url` in requirements files, and `GOPRIVATE`. With
 `--extra-index-url`, nobody can tell which packages come from there, so all names are sent.
 
+### Does your Go code use it?
+
+In a Go project, each problem also says whether your code imports the package that has it, itself or
+through other packages:
+
+- **Your code imports it,** with the line that leads to it. These come first. It doesn't say yet whether
+  your code calls the function with the problem.
+- **Your code doesn't import the package with this problem.** All imported code was read.
+- **Not known,** if the list doesn't name a package, if some of the code isn't on this computer, if there is
+  a `go.work`, or if `go.mod` is for Go 1.16 or older. That doesn't mean that you are safe.
+
+Malicious packages always stay at the top, and packages of other languages keep their place.
+
+It reads your project and the modules that Go has downloaded already, and downloads and runs nothing.
+To have all of them, run `go mod download` yourself. `--json` has the same in `use` and `used_at`.
+
 ## Who does your app talk to?
 
 `oopsdex watch` lists every outside address in your code and settings, with the file

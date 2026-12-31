@@ -26,7 +26,7 @@ const pagePolicy = "default-src 'none'; script-src 'self'; connect-src 'self'; "
 
 // donatePolicy is for the page donate/. It is the same, but the page can also send the name of
 // somebody who bought a tea to our bot (bot/tea.js), and only there.
-const donatePolicy = "default-src 'none'; script-src 'self'; connect-src 'self' https://oopsdex-mcp.ultradevx.dev/tea https://oopsdex-mcp.ultradevx.dev/tea/look; " +
+const donatePolicy = "default-src 'none'; script-src 'self'; connect-src 'self' https://mcp.oopsdex.com/tea https://mcp.oopsdex.com/tea/look; " +
 	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
 // checkPolicy is the rule of the page check/: it blocks requests to other websites, except to the two

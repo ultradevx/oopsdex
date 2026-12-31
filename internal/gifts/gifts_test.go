@@ -539,7 +539,7 @@ func TestFind(t *testing.T) {
 	wallets := []Wallet{{"bitcoin", ourBitcoin, []string{"btc"}}, {"ethereum", ourEthereum, []string{"eth", "usdc"}}, {"base", ourEthereum, []string{"eth"}},
 		{"solana", ourSolana, []string{"sol", "usdt"}}, {"tron", ourTron, []string{"usdt"}}}
 	run := func() (*Gifts, []error) {
-		return find(context.Background(), wallets, since, now, sources{saved, source("/gifts.json"), source("/portal/"), source("/tron/"), source("/mempool/"), source("/blockstream/")})
+		return find(context.Background(), wallets, since, now, sources{saved, source("/gifts.json"), source("/rpc"), source("/portal/"), source("/tron/"), source("/mempool/"), source("/blockstream/")})
 	}
 
 	g, warnings := run()

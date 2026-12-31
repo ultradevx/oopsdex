@@ -7,8 +7,8 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// Settings looks at the settings that decide where the internet leads: for now, the hosts file.
-func Settings() (found []Finding, unread []string) {
+// hostsFile says where the hosts file is.
+func hostsFile() (string, error) {
 	var folder string
 	// The registry can move the folder of the file.
 	if key, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`, registry.QUERY_VALUE); err == nil {
@@ -20,9 +20,9 @@ func Settings() (found []Finding, unread []string) {
 	if folder == "" {
 		system, err := windows.GetSystemDirectory()
 		if err != nil {
-			return nil, []string{"the hosts file"}
+			return "", err
 		}
 		folder = filepath.Join(system, `drivers\etc`)
 	}
-	return hostsFindings(filepath.Join(folder, "hosts"))
+	return filepath.Join(folder, "hosts"), nil
 }

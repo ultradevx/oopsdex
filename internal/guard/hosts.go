@@ -88,18 +88,32 @@ func notInAName(r rune) bool {
 	return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '.' || r == '_')
 }
 
-// hostsFindings reads one hosts file. The registry of Windows can say that it is on another computer. Then
-// it isn't opened, because Windows would connect to that computer.
-func hostsFindings(file string) (found []Finding, unread []string) {
-	if _, err := stat(file); errors.Is(err, errNetwork) {
-		return nil, []string{file}
+// Settings looks at the settings that decide where the internet leads: for now, the hosts file.
+func Settings() (found []Finding, unread []string) {
+	file, err := hostsFile()
+	if err != nil {
+		return nil, []string{"the hosts file"}
 	}
-	data, err := project.ReadFile(file, 20<<20)
+	return hostsFindings(file)
+}
+
+func hostsFindings(file string) (found []Finding, unread []string) {
+	text, err := readHosts(file)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
 	case err != nil:
 		return nil, []string{file}
 	}
-	return judgeHosts(file, string(data)), nil
+	return judgeHosts(file, text), nil
+}
+
+// readHosts reads one hosts file. The registry of Windows can say that it is on another computer. Then
+// it isn't opened, because Windows would connect to that computer.
+func readHosts(file string) (string, error) {
+	if _, err := stat(file); errors.Is(err, errNetwork) {
+		return "", err
+	}
+	data, err := project.ReadFile(file, 20<<20)
+	return string(data), err
 }

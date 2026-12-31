@@ -1,0 +1,25 @@
+name: A fix or a check is wrong
+description: A fix doesn't work, or a security check warns about code that is safe
+title: "Wrong: "
+labels: ["bug"]
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Which entry or check?
+      description: The address of its page, or its title.
+      placeholder: https://oopsdex.com/errors/git/...
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what you saw. For a check, add the line of code. Remove passwords, keys, names and private paths first.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `oopsdex version`, or "website".

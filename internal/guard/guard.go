@@ -18,6 +18,7 @@ type Start struct {
 	Name    string // like "OneDrive"
 	Command string // the whole command
 	Program string // the file that is started, if the command says it
+	Script  string // the script that Program runs, if it is something like Node.js or Python
 	From    string // what starts it, like a file or a place in the Windows registry
 	Signed  Signed
 }
@@ -70,6 +71,12 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 	case place == placeDownloads:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "It starts from your downloads. Installed programs are normally not in this folder."})
+	case placeOf(s.Script) == placeTemporary:
+		out = append(out, Finding{Start: &s, Do: doUnknownScript,
+			Why: "It runs a script from a folder for temporary files. Installed programs normally have no scripts in this folder, but malware often does."})
+	case placeOf(s.Script) == placeDownloads:
+		out = append(out, Finding{Start: &s, Do: doUnknownScript,
+			Why: "It runs a script from your downloads. Installed programs normally have no scripts in this folder."})
 	case place == placeUser && s.Signed == Unsigned:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "Nobody signed it, so its maker isn't confirmed, and it is in a folder where every program can put files. Small tools and your own programs can be like this too."})
@@ -80,6 +87,8 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 // To know that they started it themselves is not enough: most people start such malware themselves,
 // because it looks like a game or a tool.
 const doUnknown = "Did you get it from the website of its maker? Then it is probably normal. " + scanFirst
+
+const doUnknownScript = "Did you write this script yourself, or get it from the website of its maker? Then it is probably normal. " + scanFirst
 
 type place int
 

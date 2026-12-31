@@ -19,7 +19,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A C# variable is put directly into an SQL query | [`csharp/sql-injection.cs`](csharp/sql-injection.cs) |  |
 | A C# variable is put directly into an SQL query (Entity Framework) | [`csharp/sql-injection.efcore.cs`](csharp/sql-injection.efcore.cs) |  |
 | An ASP.NET page prints a variable as HTML without escaping it (XSS) | [`csharp/unescaped-output.cshtml`](csharp/unescaped-output.cshtml) |  |
-| C# doesn't check who it is talking to | [`csharp/tls-check-off.cs`](csharp/tls-check-off.cs) |  |
+| C# doesn't check who it is talking to | [`csharp/tls-check-off.cs`](csharp/tls-check-off.cs) | Fix it |
 
 ## Dart and Flutter
 
@@ -60,7 +60,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Go variable is put into a shell command | [`go/shell-command.go`](go/shell-command.go) |  |
 | A Go variable is put into a shell command (Echo) | [`go/shell-command.echo.go`](go/shell-command.echo.go) |  |
 | A visitor may be able to choose which file Go opens | [`go/file-path-from-request.go`](go/file-path-from-request.go) |  |
-| Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) |  |
+| Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) | Fix it |
 | Go prints a variable as HTML without escaping it (XSS) | [`go/unescaped-output.go`](go/unescaped-output.go) |  |
 
 ## Java
@@ -135,6 +135,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A PHP variable is put into a system command | [`php/shell-command.php`](php/shell-command.php) |  |
 | A PHP variable is put into a system command (Symfony) | [`php/shell-command.symfony.php`](php/shell-command.symfony.php) |  |
 | A variable is put directly into an SQL query | [`php/sql-injection.php`](php/sql-injection.php) |  |
+| A variable is put directly into an SQL query (Laravel) | [`php/sql-injection.laravel.php`](php/sql-injection.laravel.php) |  |
 | A variable is put directly into an SQL query (WordPress) | [`php/sql-injection.wordpress.php`](php/sql-injection.wordpress.php) |  |
 | Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production) | Fix it |
 | Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php) | Fix it |
