@@ -1,0 +1,118 @@
+package guard
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+// runKeys are the places in the registry for programs that start when somebody logs in.
+var runKeys = []struct {
+	root registry.Key
+	name string
+	path string
+}{
+	{registry.CURRENT_USER, "HKCU", `Software\Microsoft\Windows\CurrentVersion\Run`},
+	{registry.CURRENT_USER, "HKCU", `Software\Microsoft\Windows\CurrentVersion\RunOnce`},
+	{registry.LOCAL_MACHINE, "HKLM", `Software\Microsoft\Windows\CurrentVersion\Run`},
+	{registry.LOCAL_MACHINE, "HKLM", `Software\Microsoft\Windows\CurrentVersion\RunOnce`},
+	{registry.LOCAL_MACHINE, "HKLM", `Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run`},
+}
+
+// Starts gives the programs that Windows starts by itself: from the registry, from the startup
+// folders and from the task scheduler. unread has the places that need an administrator.
+func Starts() (starts []Start, unread []string) {
+	for _, k := range runKeys {
+		from := k.name + `\` + k.path
+		key, err := registry.OpenKey(k.root, k.path, registry.QUERY_VALUE)
+		if err != nil {
+			if err != registry.ErrNotExist {
+				unread = append(unread, from)
+			}
+			continue
+		}
+		names, _ := key.ReadValueNames(-1)
+		for _, name := range names {
+			command, _, err := key.GetStringValue(name)
+			if err != nil || command == "" {
+				continue
+			}
+			if full, err := registry.ExpandString(command); err == nil {
+				command = full
+			}
+			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), From: from})
+		}
+		key.Close()
+	}
+	for _, root := range []string{os.Getenv("APPDATA"), os.Getenv("PROGRAMDATA")} {
+		folder := filepath.Join(root, `Microsoft\Windows\Start Menu\Programs\Startup`)
+		files, err := os.ReadDir(folder)
+		if err != nil && !os.IsNotExist(err) {
+			unread = append(unread, folder)
+		}
+		for _, f := range files {
+			if name := f.Name(); !f.IsDir() && !strings.EqualFold(name, "desktop.ini") {
+				file := filepath.Join(folder, name)
+				starts = append(starts, Start{Name: name, Command: file, Program: file, From: folder})
+			}
+		}
+	}
+	ask := exec.Command("schtasks", "/query", "/xml", "ONE")
+	ask.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	if out, err := ask.Output(); err == nil {
+		for _, s := range readTasks(out) {
+			if full, err := registry.ExpandString(s.Command); err == nil {
+				s.Command = full
+			}
+			if full, err := registry.ExpandString(s.Program); err == nil {
+				s.Program = full
+			}
+			starts = append(starts, s)
+		}
+	} else {
+		unread = append(unread, "Task Scheduler")
+	}
+	for i := range starts {
+		// Only here it matters, and to ask for all of them takes long.
+		if placeOf(starts[i].Program) == placeUser && !strings.EqualFold(filepath.Ext(starts[i].Program), ".lnk") {
+			starts[i].Signed = signed(starts[i].Program)
+		}
+	}
+	return starts, unread
+}
+
+// signed asks Windows whether the signature in a program is right. It doesn't use the network.
+func signed(program string) Signed {
+	if info, err := os.Stat(program); err != nil || info.IsDir() {
+		return Unknown
+	}
+	name, err := windows.UTF16PtrFromString(program)
+	if err != nil {
+		return Unknown
+	}
+	data := &windows.WinTrustData{
+		Size:             uint32(unsafe.Sizeof(windows.WinTrustData{})),
+		UIChoice:         windows.WTD_UI_NONE,
+		RevocationChecks: windows.WTD_REVOKE_NONE,
+		UnionChoice:      windows.WTD_CHOICE_FILE,
+		StateAction:      windows.WTD_STATEACTION_VERIFY,
+		ProvFlags:        windows.WTD_CACHE_ONLY_URL_RETRIEVAL,
+		FileOrCatalogOrBlobOrSgnrOrCert: unsafe.Pointer(&windows.WinTrustFileInfo{
+			Size:     uint32(unsafe.Sizeof(windows.WinTrustFileInfo{})),
+			FilePath: name,
+		}),
+	}
+	err = windows.WinVerifyTrustEx(windows.InvalidHWND, &windows.WINTRUST_ACTION_GENERIC_VERIFY_V2, data)
+	data.StateAction = windows.WTD_STATEACTION_CLOSE
+	windows.WinVerifyTrustEx(windows.InvalidHWND, &windows.WINTRUST_ACTION_GENERIC_VERIFY_V2, data)
+	if err != nil {
+		return Unsigned
+	}
+	return Valid
+}
