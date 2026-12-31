@@ -56,6 +56,10 @@ button .ic { width: 15px; height: 15px; }
 .note { font-weight: 600; }
 summary { width: fit-content; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
+/* A hand for what somebody can click. The buttons of the window itself keep the arrow, like in every program. */
+button, summary, select, label[for], label:has(input), input[type=checkbox], input[type=radio], tbody tr:not(.group), #kinds li, .rows li { cursor: pointer; }
+button:disabled, select:disabled, input:disabled, label:has(:disabled), .controls button { cursor: default; }
+
 /* The bar with the name. Windows draws its own one, and macOS only its three buttons. */
 .bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); box-shadow: var(--frame-mark); color: #fff; }
 .bar img { width: 17px; }
