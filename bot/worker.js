@@ -35,7 +35,7 @@ export default {
     // The online MCP server for AI tools. See mcp.js.
     const { pathname } = new URL(request.url);
     if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
-    if (pathname === "/tea") return receiveTea(request, env);
+    if (["/tea", "/tea/look"].includes(pathname)) return receiveTea(request, env);
     if (Object.hasOwn(ICONS, pathname)) return fetch(WEBSITE + ICONS[pathname]);
     // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and
     // /register. We have none, and only a 404 tells them so.

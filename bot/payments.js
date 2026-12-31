@@ -15,6 +15,7 @@ const PAUSE = 10; // seconds until the next search for the same coin and network
 const HOUR = 60 * 60, KEEP = 3 * 24 * HOUR; // seconds, like all times here
 const PAGES = 12; // answers in one search
 const SPAN = 500_000; // blocks in one question
+const CACHE = "https://oopsdex-mcp.ultradevx.dev/tea/"; // nobody gets an answer at these addresses
 const TRON_PAGE = 200; // the most that TronGrid gives at once
 
 // Our addresses, the same as in website/donate.go. A test there compares them.
@@ -35,16 +36,13 @@ const fail = (text) => { throw new Error(text); };
 // Cloudflare keeps what we found for some days, at each of its locations. So the next search goes on
 // from there, and somebody who asks again and again gets the same answer for ten seconds.
 export async function payments(coin, network, since, env) {
-  const cache = await globalThis.caches?.open("tea");
   const address = WALLETS[kind(network)];
-  const key = `https://oopsdex-mcp.ultradevx.dev/tea/${coin}/${network}/${address}`; // nobody gets an answer there
-  let known = await (await cache?.match(key))?.json();
+  const key = `${coin}/${network}/${address}`;
+  let known = await remembered(key);
   if (known && known.since > since) known = null; // it starts too late
   if (known && known.time > now() - PAUSE) return known;
 
-  // Only the settings of Cloudflare have this limit, so it is missing in the tests.
-  const source = ["bitcoin", "tron"].includes(network) ? network : "portal";
-  if (env.SOURCE_LIMIT && !(await env.SOURCE_LIMIT.limit({ key: source })).success) return { list: known?.list ?? [], done: false };
+  if (!(await free(["bitcoin", "tron"].includes(network) ? network : "portal", env))) return { list: known?.list ?? [], done: false };
 
   const s = { network, address, coins: [coin], since: known?.since ?? since, now: now(), own: Object.values(WALLETS), next: known?.next ?? 0, list: [] };
   let done = true;
@@ -58,9 +56,24 @@ export async function payments(coin, network, since, env) {
   const list = (known?.list ?? []).filter((old) => !s.list.some(({ id }) => id === old.id)).concat(s.list)
     .filter((one) => one.time > s.now - KEEP - HOUR).sort((a, b) => a.time - b.time);
   const found = { list, done, next: s.next, since: s.since, time: s.now };
-  await cache?.put(key, Response.json(found, { headers: { "Cache-Control": `max-age=${KEEP}` } }));
+  await remember(key, found, KEEP);
   return found;
 }
+
+// remember keeps something in the cache of Cloudflare. It is no storage: it can go away at any time.
+export async function remember(key, value, time) {
+  const cache = await globalThis.caches?.open("tea");
+  await cache?.put(CACHE + key, Response.json(value, { headers: { "Cache-Control": `max-age=${time}` } }));
+}
+
+export async function remembered(key) {
+  const cache = await globalThis.caches?.open("tea");
+  return (await cache?.match(CACHE + key))?.json();
+}
+
+// free says whether Oopsie may ask this source now. Only the settings of Cloudflare have this limit,
+// so it is missing in the tests.
+export const free = async (source, env) => !env.SOURCE_LIMIT || (await env.SOURCE_LIMIT.limit({ key: source })).success;
 
 // search puts the payments into s.list, and into s.next where the next search goes on.
 export async function search(s) {
@@ -73,7 +86,7 @@ export async function search(s) {
   }
 }
 
-async function ask(address, question) {
+export async function ask(address, question) {
   const response = await fetch(address, {
     method: question ? "POST" : "GET",
     headers: { "User-Agent": "oopsdex-discord-bot", ...(question && { "Content-Type": "application/json" }) },
@@ -96,6 +109,7 @@ function hexNumber(text) {
 }
 
 const rule = (s, coin) => RULES.coins[s.network][coin];
+export const decimalsOf = (network, coin) => RULES.coins[network][coin].decimals;
 const contracts = (s) => s.coins.map((coin) => rule(s, coin).contract).filter(Boolean);
 const coinOf = (s, contract) => s.coins.find((coin) => contract && rule(s, coin).contract === contract);
 
@@ -117,14 +131,14 @@ function gifts(s, paid, time) {
     if (!id.test(one.id)) fail("a transaction has a wrong id");
     const { decimals, smallest } = rule(s, one.coin);
     if (one.amount < BigInt(smallest)) return [];
-    return [{ id: one.id, coin: one.coin, network: s.network, amount: coins(one.amount, decimals), from: address.test(one.from) && one.from !== RULES.nobody ? one.from : "", time }];
+    return [{ id: one.id, coin: one.coin, network: s.network, amount: coins(one.amount, decimals, 6), units: String(one.amount), from: address.test(one.from) && one.from !== RULES.nobody ? one.from : "", time }];
   });
 }
 
-// coins writes a number of the smallest units as coins, with at most 6 decimals, and cuts the others.
-function coins(amount, decimals) {
+// coins writes a number of the smallest units as coins, with at most so many decimals, and cuts the others.
+export function coins(amount, decimals, most = decimals) {
   const digits = String(amount).padStart(decimals + 1, "0");
-  const part = digits.slice(-decimals).slice(0, 6).replace(/0+$/, "");
+  const part = digits.slice(-decimals).slice(0, most).replace(/0+$/, "");
   return digits.slice(0, -decimals) + (part && `.${part}`);
 }
 

@@ -1,23 +1,25 @@
-// The names on the thank-you list of our website. Somebody who bought a tea types a name on the
-// page donate/, which sends it to /tea. First, Oopsie looks for the payment itself (payments.js), so
-// nobody can write to the owner of our Discord server without one. When it is there, Oopsie asks the
-// owner in a direct message, and a click there starts the update of the website with this name.
+// The names on the thank-you list of our website. On the page donate/, somebody writes a name first, and
+// gets an amount like 1.0031 USDT from here. Its last digits belong to this person only. So when a
+// payment with exactly this amount arrives (payments.js), Oopsie knows whose it is, and asks the owner
+// of our Discord server in a direct message. A click there starts the update of the website.
 //
-// Nothing is saved here: the message itself holds the name and the payment. So Oopsie never asks
-// twice for the same payment, and can see later whether the website really took the name.
+// Nothing is saved here. The page keeps a ticket with the name and the amount, which nobody can change,
+// because it is signed. And the message to the owner holds the name and the payment, so Oopsie never
+// asks twice for the same payment, and can see later whether the website really took the name.
+import { amountFor, cents, round, tail, whole } from "./amount.js";
 import { APP, SERVER, discord } from "./discord.js";
 import { fits } from "./names.js";
-import { payments } from "./payments.js";
+import { coins, decimalsOf, payments } from "./payments.js";
 import { say } from "./reply.js";
 import { updateWebsite } from "./website.js";
 
 const SITE = "https://oopsdex.ultradevx.dev";
-const LARGEST = 1000; // bytes of a request
+const LARGEST = 2000; // bytes of a request
 const HOUR = 60 * 60, DAY = 24 * HOUR; // seconds, like all times here
-const OLDEST = 31 * DAY; // the page forgets after 30 days
-const NEWEST = 3 * DAY; // an older payment gets no name any more
-const CLOCK = 5 * 60; // so wrong can the clock of somebody be
-const BLOCK = 2 * HOUR; // and so wrong the time of a payment with Bitcoin
+const VALID = 3 * DAY; // so long, a ticket finds its payment
+const PATIENCE = 10 * 60; // so long, we only look for the exact amount
+const CLOCK = 30; // so far can the time of a payment be wrong
+const BLOCK = 30 * 60; // and with Bitcoin
 const QUICK = 1200; // milliseconds, because Discord waits three seconds for an answer
 
 // The same as in website/donate.go. A test there compares them.
@@ -43,53 +45,56 @@ const CORS = {
 
 const seconds = (time) => Math.floor(new Date(time).getTime() / 1000);
 
-// receive answers a request to /tea:
+// receive answers the page.
 //
-//	200  the payment is there, like { "amount": "9", "coin": "usdt" }, and the owner got the name
+// /tea gets { name, coin, network, dollars } and answers 200 with { amount, ticket }.
+//
+// /tea/look gets { ticket } and answers:
+//
+//	200  the payment is there, like { "amount": "1.0031", "coin": "usdt", "sure": true }, and the owner
+//	     got the name. If the amount isn't exactly the one of the ticket, "sure" is false.
 //	202  it isn't there yet
-//	429  this person asks too often
-//	502  Discord or our website doesn't answer
-//	503  the source of the payments is busy
+//	410  the ticket is too old
 //
-// The page asks again after a while. The others mean that it doesn't have to: 400, 403 and 405.
+// Both can answer 400 for a wrong request, 403 for another website, 405, 429 if this person asks too
+// often, and 503 if a source is busy. 502 means that Discord or our website doesn't answer.
 export async function receive(request, env) {
   const answer = (status, body) => new Response(body && JSON.stringify(body), { status, headers: { ...CORS, ...(body && { "Content-Type": "application/json" }) } });
   if (request.method === "OPTIONS") return answer(204);
   if (request.method !== "POST") return answer(405);
   if (request.headers.get("Origin") !== SITE) return answer(403);
-  if (!env.DISCORD_BOT_TOKEN) return answer(503);
+  const secret = env.DISCORD_BOT_TOKEN;
+  if (!secret) return answer(503);
   // Only the settings of Cloudflare have this limit, so it is missing in the tests.
-  if (env.TEA_LIMIT && !(await env.TEA_LIMIT.limit({ key: await sender(request, env.DISCORD_BOT_TOKEN) })).success) return answer(429);
-  const text = await start(request);
-  const now = seconds(Date.now());
-  const tea = text && read(text, now);
-  if (!tea) return answer(400);
-
-  const { list, done } = await payments(tea.coin, tea.network, earliest(tea, now), env);
-  const fitting = list.filter((payment) => matches(payment, tea, now));
+  if (env.TEA_LIMIT && !(await env.TEA_LIMIT.limit({ key: await sender(request, secret) })).success) return answer(429);
+  let body;
   try {
-    const payment = fitting.length > 0 && await tell(tea, fitting, env.DISCORD_BOT_TOKEN);
-    if (payment) return answer(200, { amount: payment.amount, coin: payment.coin });
+    body = JSON.parse(await start(request));
+  } catch {} // no JSON
+  if (!body) return answer(400);
+
+  if (new URL(request.url).pathname === "/tea") {
+    const wish = wanted(body);
+    if (!wish) return answer(400);
+    const amount = await amountFor(wish.coin, wish.dollars, env);
+    if (!amount) return answer(503);
+    return answer(200, { amount, ticket: await sign({ ...wish, amount, time: seconds(Date.now()) }, secret) });
+  }
+
+  const ticket = await open(body.ticket, secret);
+  if (!ticket) return answer(400);
+  if (seconds(Date.now()) - ticket.time > VALID) return answer(410);
+  const { list, done } = await payments(ticket.coin, ticket.network, earliest(ticket), env);
+  const after = list.filter((payment) => payment.time >= earliest(ticket));
+  try {
+    const found = after.length > 0 && await tell(ticket, after, secret);
+    if (found) return answer(200, { amount: exactly(found.payment), coin: ticket.coin, sure: found.sure });
     return answer(done ? 202 : 503);
   } catch (error) {
     // 403 means that the owner doesn't take messages from Oopsie. The name isn't in this error.
     console.error("A name didn't reach the owner:", error.message);
     return answer(502);
   }
-}
-
-// earliest is the time of the oldest payment that this request can mean.
-const earliest = (tea, now) => Math.max(tea.since - (tea.coin === "btc" ? BLOCK : CLOCK), now - NEWEST);
-
-// matches says whether a payment can be the one of this request. Only this function decides that.
-const matches = (payment, tea, now) => payment.coin === tea.coin && payment.network === tea.network && payment.time >= earliest(tea, now);
-
-// sender is a code for the IP address, so that not even the limit has the address itself.
-async function sender(request, secret) {
-  const data = (text) => new TextEncoder().encode(text);
-  const key = await crypto.subtle.importKey("raw", data(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const code = await crypto.subtle.sign("HMAC", key, data(`tea ${request.headers.get("CF-Connecting-IP")}`));
-  return Array.from(new Uint8Array(code), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 // start reads a small request, and stops when it gets too large.
@@ -104,34 +109,66 @@ async function start(request) {
   return text;
 }
 
-function read(text, now) {
-  let tea;
-  try {
-    tea = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  const { coin, network, since } = tea ?? {};
-  const name = typeof tea?.name === "string" ? tea.name.trim() : "";
+function wanted({ coin, network, dollars, ...rest }) {
+  const name = typeof rest.name === "string" ? rest.name.trim() : "";
   const known = typeof coin === "string" && Object.hasOwn(COINS, coin) && COINS[coin].includes(network);
-  const sensible = Number.isInteger(since) && since > now - OLDEST && since < now + CLOCK;
-  return known && sensible && fits(name) ? { coin, network, since, name } : null;
+  return known && cents(dollars) && fits(name) ? { name, coin, network, dollars } : null;
 }
+
+// The token of the bot is the only secret that we need. The first word keeps the two uses apart.
+const secretKey = (secret) => crypto.subtle.importKey("raw", encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+const encode = (text) => new TextEncoder().encode(text);
+const base64 = (data) => btoa(String.fromCharCode(...new Uint8Array(data))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const bytes = (text) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (letter) => letter.charCodeAt(0));
+
+// sender is a code for the IP address, so that not even the limit has the address itself.
+const sender = async (request, secret) => base64(await crypto.subtle.sign("HMAC", await secretKey(secret), encode(`tea ${request.headers.get("CF-Connecting-IP")}`)));
+
+// A ticket is what the page needs to ask for its payment. Everybody can read it, and nobody can change it.
+async function sign(ticket, secret) {
+  const text = base64(encode(JSON.stringify(ticket)));
+  return `${text}.${base64(await crypto.subtle.sign("HMAC", await secretKey(secret), encode(`ticket ${text}`)))}`;
+}
+
+async function open(ticket, secret) {
+  const [, text, code] = /^([\w-]+)\.([\w-]{43})$/.exec(typeof ticket === "string" ? ticket : "") ?? [];
+  if (!text || !(await crypto.subtle.verify("HMAC", await secretKey(secret), bytes(code), encode(`ticket ${text}`)))) return null;
+  return JSON.parse(new TextDecoder().decode(bytes(text)));
+}
+
+const earliest = (ticket) => ticket.time - (ticket.coin === "btc" ? BLOCK : CLOCK);
+
+// compare says how a payment fits to a ticket: "exact", "maybe", or not at all. An exchange can take its
+// fee from the amount, and some people don't type the last digits.
+function compare(payment, ticket, now) {
+  const decimals = decimalsOf(ticket.network, ticket.coin);
+  const [sent, asked] = [BigInt(payment.units), whole(ticket.amount, decimals)];
+  if (sent === asked) return "exact";
+  if (exactly(payment) === round(ticket.amount, ticket.coin)) return "maybe";
+  if (now - ticket.time < PATIENCE || sent * 2n < asked || sent > asked * 2n) return "";
+  // With USDT and USDC, most amounts end with 00 there. Another end is the ticket of somebody else.
+  const [theirs, ours] = [sent, asked].map((units) => tail(units, decimals, ticket.coin));
+  return ["usdt", "usdc"].includes(ticket.coin) && theirs && theirs !== ours ? "" : "maybe";
+}
+
+const exactly = (payment) => coins(BigInt(payment.units), decimalsOf(payment.network, payment.coin), 8);
 
 // The rules for a name leave only one sign that means something to Discord. The invisible ones keep a
 // name from right to left in its place.
 const bold = (name) => `**\u2068${name.replaceAll("_", "\\_")}\u2069**`;
-const much = ({ amount, coin, network }) => `${amount} ${coin.toUpperCase()} on ${NETWORKS[network]}`;
+const unit = (coin) => coin.toUpperCase();
 
-// Every message is one line about the name, and then these facts, which stay the same. They also say
-// what the page asked for, so that Oopsie knows the same request when it comes once more.
-const facts = (payment, { since }, more) => `${much(payment)}, <t:${payment.time}:f>\n` +
-  `-# Payment \`${payment.id}\`\n-# The page looked for one after <t:${since}:f>.${more > 0 ? ` ${more} more would fit, and this is the first one.` : ""}`;
+// Every message starts with something about the name. Then come these facts, which stay the same.
+const facts = (payment, ticket) => `-# ${exactly(payment)} ${unit(payment.coin)} on ${NETWORKS[payment.network]}, <t:${payment.time}:f>\n` +
+  `-# Payment \`${payment.id}\`\n-# ${asked(ticket)}`;
+
+// This and the name say which ticket it was, when the page asks once more.
+const asked = (ticket) => `We asked for ${ticket.amount} ${unit(ticket.coin)} <t:${ticket.time}:f>`;
 
 // marked reads a message again. The name is in its buttons, after "tea-show:", "tea-no:" or "tea-wait:".
 function marked({ content, components }) {
   const [, action, name] = /^tea-(\w+):(.*)$/.exec(buttons(components)[0]?.custom_id) ?? [];
-  const [, rest, payment] = /\n([^\n]+\n-# Payment `(\w+)`\n[^\n]+)/.exec(content) ?? [];
+  const [, rest, payment] = /\n(-# [^\n]+\n-# Payment `(\w+)`\n-# [^\n]+)$/.exec(content) ?? [];
   return name && payment ? { action, name, facts: rest, payment } : null;
 }
 
@@ -143,12 +180,20 @@ const message = (content, ...row) => ({
   allowed_mentions: { parse: [] },
 });
 
-const question = (name, about, before = "") => message(
-  `${before}🍵 ${bold(name)} wants to be on the thank-you list.\n${about}\n` +
-    "-# The payment is real. But nobody can check that this is the person who sent it.",
+const question = (text, name) => message(text,
   { type: 2, style: 3, label: "Show", custom_id: `tea-show:${name}` },
   { type: 2, style: 2, label: "No", custom_id: `tea-no:${name}` },
 );
+
+const MAYBE = "🤔", NOT_THEIRS = "❌ This isn't the tea of";
+
+function questionFor(payment, ticket, sure) {
+  const [came, wish] = [exactly(payment), ticket.amount].map((amount) => `${amount} ${unit(ticket.coin)}`);
+  const text = sure
+    ? `🍵 ${bold(ticket.name)} sent ${came} on ${NETWORKS[ticket.network]}, exactly the amount we gave this name.`
+    : `${MAYBE} This is maybe the tea of ${bold(ticket.name)}. We asked for ${wish}, and ${came} came.`;
+  return question(`${text}\n${facts(payment, ticket)}`, ticket.name);
+}
 
 const ownerId = async (token, options) => (await discord(token, "GET", `/guilds/${SERVER}`, null, options)).owner_id;
 
@@ -159,25 +204,42 @@ async function inbox(token) {
   return { path, messages: (await discord(token, "GET", `${path}?limit=100`)).filter((m) => m.author.id === APP) };
 }
 
-// tell asks the owner about the first payment that has no name yet, and returns it. Without one, it
-// returns nothing.
-async function tell(tea, fitting, token) {
-  const [list, { path, messages }] = await Promise.all([gifts(), inbox(token)]);
-  const about = (payment) => messages.find((m) => m.content.includes(`\`${payment.id}\``));
-  const same = (m) => m.content.includes(bold(tea.name)) && m.content.includes(`<t:${tea.since}:f>`);
-  // The page didn't get our answer, and asks again.
-  const before = fitting.find((payment) => about(payment) && same(about(payment)));
-  if (before) return before;
+// tell asks the owner about the payment of this ticket, and returns it. Without one, it returns nothing.
+async function tell(ticket, list, token) {
+  const now = seconds(Date.now());
+  const fitting = list.map((payment) => ({ payment, fit: compare(payment, ticket, now) })).filter(({ fit }) => fit);
+  if (fitting.length === 0) return null;
+  const [named, { path, messages }] = await Promise.all([gifts(), inbox(token)]);
+  const about = ({ payment }) => messages.find((m) => m.content.includes(`\`${payment.id}\``)); // the newest one
+  const ours = (m) => m.content.includes(bold(ticket.name)) && m.content.endsWith(asked(ticket));
 
-  const free = fitting.filter((payment) => !about(payment) && !list.some((gift) => gift.id === payment.id && gift.name));
-  const [payment] = free;
-  if (!payment) return null;
-  // If two people ask at the same moment, Discord writes only one message for this payment, and
-  // gives both of them that one.
-  const sent = await discord(token, "POST", path, {
-    ...question(tea.name, facts(payment, tea, free.length - 1)), nonce: payment.id.slice(0, 25), enforce_nonce: true,
-  });
-  return same(sent) ? payment : null;
+  // The page didn't get our answer, and asks again.
+  const before = fitting.find((one) => about(one) && ours(about(one)));
+  if (before) return { payment: before.payment, sure: before.fit === "exact" };
+
+  const left = fitting.filter(({ payment }) => !named.some((gift) => gift.id === payment.id && gift.name));
+  const ask = async ({ payment, fit }, nonce = payment.id.slice(0, 25)) => {
+    // If two people ask at the same moment, Discord writes only one message for this payment, and gives
+    // both of them that one.
+    const sent = await discord(token, "POST", path, { ...questionFor(payment, ticket, fit === "exact"), nonce, enforce_nonce: true });
+    return ours(sent) ? { payment, sure: fit === "exact" } : null;
+  };
+
+  for (const one of left.filter(({ fit }) => fit === "exact")) {
+    const old = about(one);
+    if (!old) return ask(one);
+    // Only a guess stands in the way: it was somebody else.
+    if (old.content.startsWith(MAYBE) && marked(old)?.action === "show") {
+      await discord(token, "PATCH", `${path}/${old.id}`, questionFor(one.payment, ticket, true));
+      return { payment: one.payment, sure: true };
+    }
+    if (old.content.startsWith(NOT_THEIRS)) return ask(one, `${one.payment.id.slice(0, 24)}!`); // a new message, because nobody sees a change
+  }
+  // The closest one is the most likely.
+  const wish = whole(ticket.amount, decimalsOf(ticket.network, ticket.coin));
+  const far = ({ payment }) => { const n = BigInt(payment.units) - wish; return n < 0n ? -n : n; };
+  const [maybe] = left.filter((one) => one.fit === "maybe" && !about(one)).sort((a, b) => (far(a) < far(b) ? -1 : 1));
+  return maybe ? ask(maybe) : null;
 }
 
 // gifts reads the payments that are on the website, with their names.
@@ -202,7 +264,9 @@ export async function decide({ data, user, member, message: old }, token, key) {
   const tea = marked(old);
   if (!tea) return say("I can't read this message any more.");
   const change = (...parts) => ({ type: 7, data: message(...parts) });
-  if (data.custom_id.startsWith("tea-no:")) return change(`❌ ${bold(tea.name)} doesn't get on the list.\n${tea.facts}`);
+  if (data.custom_id.startsWith("tea-no:")) {
+    return change(`${old.content.startsWith(MAYBE) ? `${NOT_THEIRS} ${bold(tea.name)}.` : `❌ ${bold(tea.name)} doesn't get on the list.`}\n${tea.facts}`);
+  }
   try {
     await updateWebsite(key, { payment: tea.payment, name: tea.name }, QUICK);
   } catch (error) {
@@ -226,7 +290,7 @@ export async function lost(token) {
     if (list.some((gift) => gift.id === payment && gift.name === name)) {
       await edit(message(`✅ The list shows ${bold(name)} now.\n${about}`));
     } else if (seconds(Date.now()) - seconds(old.edited_timestamp ?? old.timestamp) > DAY) {
-      await edit(question(name, about, "⚠️ The website didn't take this name for a day. Look at its newest run on GitHub, and try it again.\n"));
+      await edit(question(`⚠️ The website didn't take the name ${bold(name)} for a day. Look at its newest run on GitHub, and try it again.\n${about}`, name));
     } else {
       again.push({ payment, name });
     }

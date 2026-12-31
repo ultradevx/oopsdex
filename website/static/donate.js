@@ -111,7 +111,7 @@ function showBox(thanks = false) {
 // read gives the number that somebody wrote, also with a comma or with Arabic numbers, or NaN.
 function read(text) {
   const plain = text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => digit.charCodeAt(0) & 15).replace(/[,\u066b]/, ".").replace(/[\s$]/g, "");
-  return /^\d{1,6}(\.\d{0,2})?$/.test(plain) ? Number(plain) : NaN;
+  return /^\d{1,5}(\.\d{0,2})?$/.test(plain) ? Number(plain) : NaN;
 }
 
 function look(input) {

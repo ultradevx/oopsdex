@@ -461,13 +461,18 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
 - **If something in an answer is unexpected, nothing of it gets into the list.** The build warns, and
   the next one reads the same part again.
 - **We never show a text from the sender,** like a memo.
-- **A name comes from the page itself.** Somebody types it, `/tea` of our bot (`bot/tea.js`) gets it, and the
-  owner of our Discord server says yes or no in a direct message. Nothing is saved for that: the message
-  holds the name and the payment. After a yes, the bot starts `website.yml` with the ID of the payment and
-  the name, and the build writes it into `gifts.json`.
+- **The amount says whose payment it is.** Everybody can see all payments, so nobody can prove later who sent
+  one. That's why the name comes first: `/tea` of our bot (`bot/tea.js`) gives it an amount with two random
+  digits at the end, like 1.0031 USDT, and only a payment with exactly this amount after that moment is sure.
+  It isn't a perfect proof: the two digits have 99 values, so two people can get the same amount by chance,
+  and somebody could collect many amounts. So the owner of our Discord server still says yes or no.
+- **Nothing is saved for that.** The page keeps a ticket with the name, the amount and the time of the server,
+  signed by the bot. The message to the owner holds the name and the payment. After a yes, the bot starts
+  `website.yml` with the ID of the payment and the name, and the build writes it into `gifts.json`.
 - **Nothing reaches the owner without a real payment.** The bot looks for it first, in the same sources
-  (`bot/payments.js`), and takes the first one after the page was used that nobody asked for yet. It is at
-  most three days old. The bot reads its last messages before it writes one, so each payment gets only one.
+  (`bot/payments.js`), and reads its last messages before it writes one, so each payment gets only one.
+- **An amount that is only close is a guess,** and the message says so. An exchange can take its fee from the
+  amount, and some people don't type the last digits.
 - **The bot follows the same rules as the build.** `go run ./bot` gives it the contracts and the smallest
   amounts of `coins.go`. The Go tests write what the sources said and what they found into
   `testdata/answers.json`, and the tests of the bot must find the same. After a change of a rule, run

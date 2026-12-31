@@ -94,7 +94,7 @@ only payments of about 20 cents or more. How it works is in
 5. That build writes the name into `gifts.json`, and every later one keeps it.
 
 The exact amount makes it very likely that the name is right, but it's no proof. So look at the name before
-you click.
+you click. How it works is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
 
 **Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
 ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and

@@ -88,21 +88,34 @@ checks that.
 
 ## Names for the thank-you list
 
-On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who bought a tea can add a name. The page
-sends it to `/tea` of the same worker, in [tea.js](tea.js), with the coin, the network and the time. Oopsie
-looks for the payment in public lists of the networks ([payments.js](payments.js)). Only when it is there,
-Oopsie writes a direct message to the owner of our Discord server, with the name and the real amount:
+On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who buys a tea can write a name first. The
+page asks the same worker ([tea.js](tea.js)):
+
+1. `/tea` gets the name, the coin, the network and the dollars. It answers with an amount like
+   1.0031 USDT, and a ticket. The last two digits are random, so hardly anybody else sends the same amount.
+2. `/tea/look` gets the ticket, and looks for a payment with exactly this amount in public lists of the
+   networks ([payments.js](payments.js)). The page asks again until it is there.
+3. Only then, Oopsie writes a direct message to the owner of our Discord server:
 
 | Button | What it does |
 | --- | --- |
 | **Show** | Starts the update of the website with the name and the ID of the payment |
 | **No** | The name doesn't get on the list |
 
+- **🍵 is sure, 🤔 is a guess.** Some exchanges take their fee from the amount, and some people don't type the
+  last digits. So a payment without them counts as "maybe" at once, and after ten minutes also one between
+  half and double of the amount. If the exact ticket for it comes before the owner answers, Oopsie changes the
+  message to the right name. After a **No**, it writes a new one.
+- **The ticket is signed,** so nobody can change its name, amount or time. It works for three days. The key
+  comes from `DISCORD_BOT_TOKEN`: with a new token, the old tickets stop working.
+- **For BTC, ETH and SOL, the amount follows the price of now** ([amount.js](amount.js)), from Coinbase or
+  Kraken. Without a sensible price, there is no amount. If a coin gets close to the limits in `SENSIBLE`,
+  change them. With Bitcoin, an amount is never below 600 satoshis, because nobody can send less than about 330
+  to our address, and many wallets want 546.
 - Nothing is saved: the message holds everything. Every hour, Oopsie looks whether the website really has
   the name, and starts the update again if not.
-- Each payment gets one message. If several fit, Oopsie takes the first one that nobody asked for yet, and
-  says how many more there are. Payments that are older than three days get no name this way.
-- Only our own website may use `/tea`. One person can ask ten times in a minute. For that limit, Cloudflare
+- Each payment gets one message. Oopsie reads the last ones before it writes.
+- Only our own website may use both. One person can ask ten times in a minute. For that limit, Cloudflare
   gets a code and not the IP address (`TEA_LIMIT` in [wrangler.toml](wrangler.toml)).
 - Nobody can use Oopsie to keep the public lists busy: it looks for the same coin and network at most every
   ten seconds, keeps what it found in the cache of Cloudflare, and goes on from there. All searches together
@@ -128,6 +141,7 @@ node --test bot/bot.test.js
 | `welcome.js` | Welcomes new people |
 | `website.js` | Starts the update of the website every hour |
 | `tea.js` | The names for the thank-you list |
+| `amount.js` | The amount that somebody has to send, and the prices for it |
 | `payments.js` | Finds the payments for it, with the same rules as [internal/gifts](../internal/gifts) |
 | `names.js` | The rules for such a name. The website uses them too |
 | `roles.js` | The roles that people choose for themselves, and the window for it |
