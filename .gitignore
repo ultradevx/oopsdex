@@ -3,6 +3,12 @@
 /oopsdex.exe
 dist/
 
+# Made by "go build" in app, and the icon that app/build/windows.sh puts into the program
+/app/app
+/app/oopsdex-app
+/app/*.exe
+/app/*.syso
+
 # Editors and OS
 .vscode/
 .idea/

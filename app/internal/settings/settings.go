@@ -1,0 +1,41 @@
+// Package settings remembers what somebody answered to the app. It is a small file next to the one
+// of "oopsdex guard".
+package settings
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+// Settings is the content of the file.
+type Settings struct {
+	Asked   bool   `json:"asked"`             // somebody answered whether Oopsdex starts with the computer
+	Startup string `json:"startup,omitempty"` // the file that starts with the computer, if it is on
+	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
+
+	file string
+}
+
+// Open reads the file. If it isn't there or is broken, it is the first start again. That only asks
+// two questions a second time.
+func Open(file string) *Settings {
+	s := &Settings{}
+	if data, err := os.ReadFile(file); err == nil && json.Unmarshal(data, s) != nil {
+		s = &Settings{}
+	}
+	s.file = file
+	return s
+}
+
+// Save writes the file.
+func (s *Settings) Save() error {
+	data, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(s.file), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(s.file, append(data, '\n'), 0o600)
+}

@@ -35,6 +35,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
 | `editors/zed/` | The extension for Zed. It gets the program and starts `oopsdex lsp` |
 | `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
+| `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` finds in a window. It has its own `go.mod`, see its [README](../app/README.md) |
+| `handbook/handbook.go` | Gives the files of `handbook/guard/` and `handbook/security/` to the desktop app |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
@@ -121,7 +123,8 @@ handbook → texts
 5. **No empty folders.** A folder is added together with the first thing in it.
 6. **Few dependencies.** Today there are two, both from the Go team: `golang.org/x/term` reads
    single keys on every system, and `golang.org/x/sys` asks Windows about programs. A new one
-   needs a good reason in its pull request.
+   needs a good reason in its pull request. The desktop app needs Wails for its window. So it has
+   its own `go.mod`, and nobody needs Wails to build or test the rest.
 
 ## How plugins run
 
@@ -557,7 +560,8 @@ It only reads what the system says, without an administrator:
   the tests check the answers of Windows and macOS on Linux too.
 - `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
   come from `handbook/guard/`.
-- `known.go` remembers what somebody knows, with a hash of the program.
+- `known.go` remembers what somebody knows, with a hash of the program. The desktop app in `app/`
+  uses the same file at the same time, so it reads the file again before it writes.
 - `watcher.go` is for `--watch`. It gets each result, and gives back what is new. It looks at
   nothing itself and doesn't print, so another program can use it too.
 

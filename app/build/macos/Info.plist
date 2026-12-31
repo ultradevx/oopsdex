@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Oopsdex</string>
+	<key>CFBundleIdentifier</key>
+	<string>dev.ultradevx.oopsdex</string>
+	<key>CFBundleExecutable</key>
+	<string>Oopsdex</string>
+	<key>CFBundleIconFile</key>
+	<string>Oopsdex</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<!-- build/macos.sh writes the version here -->
+	<key>CFBundleShortVersionString</key>
+	<string>VERSION</string>
+	<key>CFBundleVersion</key>
+	<string>VERSION</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<!-- It is only near the clock, and not in the Dock -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

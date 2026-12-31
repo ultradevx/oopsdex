@@ -1,0 +1,170 @@
+name: App
+
+# Builds and tries the desktop app in the folder app. The files are at the bottom of the page of each
+# run, for 14 days. This publishes nothing.
+on:
+  pull_request:
+    paths: ["app/**", "internal/guard/**", ".github/workflows/app.yml"]
+  workflow_dispatch: # "Run workflow" on the page of this workflow
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: v0.0.${{ github.run_number }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: app
+
+jobs:
+  linux:
+    # Not ubuntu-latest: a program from a newer system doesn't start on an older one.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y libgtk-4-dev libwebkitgtk-6.0-dev rpm xvfb > /dev/null
+      - run: test -z "$(gofmt -l .)"
+      - run: node --check internal/page/static/page.js # Go doesn't read it, so the tests wouldn't see a mistake
+      - run: go vet ./...
+      - run: go test ./...
+      - run: build/linux.sh "$VERSION"
+      # Before trying it, so that somebody can look at it if that fails.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: app/dist/*
+          retention-days: 14
+      - name: Try the package and the AppImage
+        run: |
+          sudo apt-get install -qq -y ./dist/*.deb > /dev/null
+          [ "$(oopsdex-app --version)" = "${VERSION#v}" ]
+          # "try <program>" starts it like the system does, and with a window. It must still run after 10 seconds.
+          cat > /tmp/try.sh <<'END'
+          for how in "$1 --hidden" "$1"; do
+            $how & pid=$!
+            sleep 10
+            kill -0 $pid
+            [ "$how" != "$1" ] || pgrep -f WebKitWebProcess > /dev/null # otherwise it has no window
+            $1 --quit
+            for _ in $(seq 20); do kill -0 $pid 2> /dev/null || break; sleep 0.5; done
+            if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
+          done
+          END
+          try() { xvfb-run --auto-servernum dbus-run-session -- bash -ex /tmp/try.sh "$1"; }
+          # Like on the computer of somebody with Ubuntu: this needs build/linux/apparmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          try /usr/bin/oopsdex-app
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          APPIMAGE_EXTRACT_AND_RUN=1 try "$PWD/$(ls dist/*.AppImage)"
+          mkdir -p ~/.config/autostart
+          printf '[Desktop Entry]\nExec=/usr/bin/oopsdex-app --hidden\n' > ~/.config/autostart/oopsdex-app.desktop
+          sudo apt-get remove -qq -y oopsdex-app > /dev/null
+          [ ! -e ~/.config/autostart/oopsdex-app.desktop ]
+
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y nsis > /dev/null
+      - run: build/windows.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: app/dist/*
+          retention-days: 14
+
+  try-windows:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: app/dist
+      - name: Install it, start it and remove it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $folder = "$env:LOCALAPPDATA\Programs\Oopsdex"
+          $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          function check($what, $ok) { if (-not $ok) { throw "It fails: $what" }; "ok: $what" }
+          Start-Process (Get-Item dist\*-setup.exe).FullName -ArgumentList "/S" -Wait
+          check "it is installed for this user" (Test-Path "$folder\Oopsdex.exe")
+          check "it is in the list of apps" (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex")
+          foreach ($how in "--hidden", "--window") {
+            $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList $how -PassThru
+            Start-Sleep 15
+            check "it still runs after $how" (-not $app.HasExited)
+            Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait
+            check "it ends after --quit" ($app.WaitForExit(10000))
+          }
+          if (-not (Test-Path $run)) { New-Item $run | Out-Null }
+          Set-ItemProperty $run Oopsdex "`"$folder\Oopsdex.exe`" --hidden"
+          $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--hidden" -PassThru
+          Start-Sleep 5
+          # The uninstaller copies itself and goes on. With _?= it stays, and only its own file is left.
+          Start-Process "$folder\Uninstall.exe" -ArgumentList "/S", "_?=$folder" -Wait
+          check "the open one ended by itself" ($app.WaitForExit(1000))
+          check "the program is gone" (-not (Test-Path "$folder\Oopsdex.exe"))
+          check "it doesn't start with Windows any more" (-not (Get-ItemProperty $run).PSObject.Properties["Oopsdex"])
+          check "the registry has nothing of it" (-not (Test-Path "HKCU:\Software\Classes\AppUserModelId\Oopsdex"))
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - run: build/macos.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: app/dist/*
+          retention-days: 14
+      - name: Try the app in the .dmg
+        run: |
+          mkdir /tmp/oopsdex
+          hdiutil attach -nobrowse -mountpoint /tmp/oopsdex dist/*.dmg
+          cp -R /tmp/oopsdex/Oopsdex.app ~/Applications-Oopsdex.app
+          hdiutil detach /tmp/oopsdex
+          program=~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex
+          [ "$(lipo -archs "$program" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ]
+          codesign --verify --deep --strict ~/Applications-Oopsdex.app
+          [ "$("$program" --version)" = "${VERSION#v}" ]
+          for how in --hidden --window; do
+            "$program" $how & pid=$!
+            sleep 10
+            kill -0 $pid
+            "$program" --quit
+            for _ in $(seq 20); do kill -0 $pid 2> /dev/null || break; sleep 0.5; done
+            if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
+          done

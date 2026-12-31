@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Oopsdex
+Comment=Shows what is new on your computer
+Exec=oopsdex-app
+Icon=oopsdex-app
+Terminal=false
+Categories=System;Monitor;
+Keywords=security;malware;autostart;connections;
+StartupWMClass=Oopsdex
