@@ -18,12 +18,12 @@
 <meta property="og:image" content="{{if $.Entry.Path}}{{$.URL}}share.png{{else}}{{$.Site.URL}}preview.png{{end}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: {{if $.Entry.Path}}{{$.Entry.Title}}{{else}}Paste your error{{end}}">
+<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: {{if $.Entry.Path}}{{$.Entry.Title}}{{else}}Is your code safe?{{end}}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f1118">
 {{else}}<meta name="robots" content="noindex">
 {{end}}<meta name="color-scheme" content="light dark">
-{{if .Site.Feed}}<link rel="alternate" type="application/atom+xml" title="Oopsdex: new errors and security checks" href="{{.Root}}feed.xml">
+{{if .Site.Feed}}<link rel="alternate" type="application/atom+xml" title="Oopsdex: new security checks and errors" href="{{.Root}}feed.xml">
 {{end}}{{with .News}}<link rel="alternate" type="application/atom+xml" title="Oopsdex news" href="{{$.Root}}news/feed.xml">
 {{end}}<link rel="icon" href="{{.Root}}favicon.ico" sizes="48x48">
 <link rel="icon" href="{{.Root}}icon.png" type="image/png" sizes="512x512">
@@ -46,9 +46,9 @@
      On a phone, the button at the end opens one list with everything. -->
 <nav id="menu" aria-label="Main" popover>
 <a href="{{.Home}}check/"{{if .In "check/"}} aria-current="page"{{end}}>Check</a>
-<a href="{{.Home}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
 <a href="{{.Home}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
 <a href="{{.Root}}malware/"{{if .In "malware/"}} aria-current="page"{{end}}>Malware</a>
+<a href="{{.Home}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
 <a href="{{.Root}}privacy/"{{if .In "privacy/"}} aria-current="page"{{end}}>Privacy</a>
 <a class="near" href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
 <a class="near" href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>

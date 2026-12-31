@@ -106,6 +106,8 @@ app.get('/orders', async (req, res) => {
 scenes["check"] = dict(caption="Check your code for security problems before you ship it.", cmd="oopsdex check shop/",
                        out=record(oopsdex, "check", "shop"), hold=6.5, prompt=True)
 
+# The GIF of the README shows them in this order: security first, then the errors.
+scenes = {name: scenes[name] for name in ["check", "start", "run", "follow"]}
 for s in scenes.values():
     s["columns"] = COLUMNS
     s.setdefault("rows", ROWS)

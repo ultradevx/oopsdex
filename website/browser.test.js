@@ -368,19 +368,19 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
   }
 });
 
-test("the box and its button are in sight on a low screen, and the page grows on a very large one", { skip }, async () => {
+test("the box and its buttons are in sight on a low screen, and the page grows on a very large one", { skip }, async () => {
   // A browser on a TV that shows everything at 150%, a small laptop, a normal screen, a large monitor and a 4K one
   const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
     if (self === top) {
       const seen = {};
-      for (const [page, box] of [["/", "#search"], ["/share/", "#clean"], ["/ckb/", "#search"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000]]) {
+      for (const [page, box] of [["/", ".ask"], ["/share/", "#clean"], ["/ckb/", ".ask"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000]]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:" + height + "px;border:0";
         frame.src = page;
         await new Promise((resolve) => { frame.onload = resolve; document.body.append(frame); });
         await frame.contentWindow.document.fonts.ready;
         const inside = frame.contentDocument;
-        const end = Math.max(...[...inside.querySelectorAll(box + " .buttons button")].map((b) => b.getBoundingClientRect().bottom));
+        const end = Math.max(...[...inside.querySelectorAll(box + " .doors a, " + box + " .buttons button")].map((b) => b.getBoundingClientRect().bottom));
         seen[page + " " + width] = { left: Math.round(height - end), part: inside.querySelector(box).getBoundingClientRect().width / width, wide: inside.documentElement.scrollWidth > width };
         frame.remove();
       }

@@ -1,4 +1,4 @@
-// The box on the start page, and the copy buttons.
+// The box for errors on the start page, and the copy buttons.
 import { explain, prepare } from "./search.js";
 import { around, t } from "./texts.js";
 
@@ -238,7 +238,7 @@ if (find) {
     else if (sum) found.replaceChildren(t("{1} found", sum));
     else {
       if (lists.dataset.nothing) return found.replaceChildren(lists.dataset.nothing); // a list without errors
-      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: document.querySelector(".brand").href })), " ",
+      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: `${document.querySelector(".brand").href}#error` })), " ",
         ...around(t("You can also <1>tell us about it</1>."), node("a", { href: ADD })));
       showSimilar(find.value);
     }
@@ -361,7 +361,9 @@ if (form) {
   const openFile = async (file, note = "") => {
     const mine = ++opened;
     const say = (words, entries, mood) => {
-      if (mine === opened) show(words, entries, mood); // or somebody went on with something else
+      if (mine !== opened) return; // somebody went on with something else
+      show(words, entries, mood);
+      result.scrollIntoView({ block: "nearest" }); // a file can be dropped anywhere on the page
     };
     clearTimeout(wait);
     const name = file.name;

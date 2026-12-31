@@ -453,8 +453,8 @@ func (s *site) build() (map[string][]byte, error) {
 			return add(name, template, p)
 		}
 		err = errors.Join(err,
-			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: paste your error, get the fix"), Groups: groups(s.Errors), Systems: systems,
-				Description: l.text("Paste an error from your app and see what it means and how to fix it. Free and open source.")}),
+			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: check your code for security problems"), Groups: groups(s.Errors), Systems: systems,
+				Description: l.text("Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.")}),
 			translated("errors/index.html", "list.html", page{Path: "errors/", Title: l.text("All errors"), Groups: groups(s.Errors), Hint: "module, port",
 				Description: l.text("{1} errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 			translated("security/index.html", "list.html", page{Path: "security/", Title: l.text("All security checks"), Groups: groups(s.Checks), Hint: "SQL, HTML",

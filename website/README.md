@@ -2,9 +2,10 @@
 
 **https://oopsdex.ultradevx.dev/**
 
-It has one page for each error and each security check in the [handbook](../handbook), and a
-box to paste an error or open a log file. Nobody has to write a page: add an entry to the
-handbook, and its page goes online a few minutes after the merge.
+It checks a project for security problems in the browser, and has a box to paste an error or open
+a log file. There is one page for each security check and each error in the [handbook](../handbook).
+Nobody has to write a page: add an entry to the handbook, and its page goes online a few minutes
+after the merge.
 
 ## Work on it
 

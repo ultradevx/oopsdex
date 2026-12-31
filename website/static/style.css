@@ -307,6 +307,15 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .lines .main b { box-shadow: inset 4px 0 #ffcf33; color: #ffcf33; font-weight: 700; }
 .hits .then { margin-top: 14px; }
 .hits .then + ul:not(:empty) { margin-top: 8px; }
+.ask { position: relative; max-width: 940px; margin-inline: auto; padding: 26px 24px; border: 2px solid #4a4f60; border-radius: 28px; background: #1e212c; font-size: 20px; text-wrap: balance; }
+.ask p { margin: 0; }
+.ask .doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 20px 0 16px; }
+.doors a:not(.button) { display: flex; align-items: center; min-height: 54px; padding: 0 24px; border-radius: 16px; background: #353a49; font-weight: 700; text-decoration: none; }
+.doors .button { min-height: 54px; font-size: 20px; font-weight: 700; }
+.ask .quiet { color: #c9cad1; font-size: 16px; }
+.ask .quiet span { display: inline-block; }
+.error { text-align: center; text-wrap: balance; }
+.error #search { margin-top: 24px; }
 .try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 24px 0 0; font-weight: 500; }
 .try a { padding: 9px 17px; border-radius: 99px; background: #262a36; font-size: 16px; font-weight: 600; text-decoration: none; }
 .try a:hover { background: #353a49; }

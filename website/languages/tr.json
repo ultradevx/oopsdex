@@ -1,10 +1,10 @@
 {
   "name": "Türkçe",
   "texts": {
-    "Oopsdex: paste your error, get the fix":
-      "Oopsdex: hatanı yapıştır, çözümü gör",
-    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
-      "Uygulamandaki bir hatayı yapıştır; ne anlama geldiğini ve nasıl düzeltileceğini gör. Ücretsiz ve açık kaynak.",
+    "Oopsdex: check your code for security problems":
+      "Oopsdex: kodunda güvenlik sorunu ara",
+    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
+      "Parolaları, riskli kodu, bilinen sorunları olan paketleri ve zararlı yazılım belirtilerini bul. Ya da bir hata yapıştır ve nasıl düzeltileceğini gör. Ücretsiz ve açık kaynak.",
     "Skip to the content":
       "İçeriğe geç",
     "Oopsdex":
@@ -13,26 +13,26 @@
       "Ana menü",
     "Check":
       "Kontrol et",
-    "Errors":
-      "Hatalar",
     "Security":
       "Güvenlik",
+    "Malware":
+      "Zararlı yazılım",
+    "Errors":
+      "Hatalar",
+    "Privacy":
+      "Gizlilik",
     "Install":
       "Kur",
     "Contribute":
       "Katkı yap",
     "News":
       "Haberler",
-    "Privacy":
-      "Gizlilik",
     "Discord":
       "Discord",
     "GitHub":
       "GitHub",
     "More":
       "Daha fazla",
-    "Download":
-      "İndir",
     "Search errors and security, or paste an error":
       "Hata ve güvenlik konularında ara veya bir hata yapıştır",
     "Search":
@@ -41,6 +41,8 @@
       "Dil",
     "Menu":
       "Menü",
+    "Download":
+      "İndir",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "Ücretsiz ve <1>GitHub'da açık kaynak</1>; senin gibi geliştiriciler yazıyor. <2>Geliştirmeye yardım et</2> veya <3>Discord'da bizimle konuş</3>.",
     "No cookies, no ads, no tracking. <1>Privacy policy</1>":
@@ -55,14 +57,26 @@
       "(açan: {1})",
     "New":
       "Yeni",
-    "Paste your error":
-      "Hatanı yapıştır",
+    "Is your code safe?":
+      "Kodun güvenli mi?",
+    "Find passwords, risky code and packages with known problems.":
+      "Parolaları, riskli kodu ve bilinen sorunları olan paketleri bul.",
+    "Check your project":
+      "Projeni kontrol et",
+    "Look up malware":
+      "Zararlı yazılımlara bak",
+    "Your code stays in your browser.":
+      "Kodun tarayıcında kalır.",
+    "Did you get an error? <1>Paste it here</1>.":
+      "Hata mı aldın? <1>Buraya yapıştır</1>.",
+    "Or did you get an error?":
+      "Yoksa bir hata mı aldın?",
+    "Paste it, and see what it means and how to fix it.":
+      "Yapıştır; ne anlama geldiğini ve nasıl düzeltileceğini gör.",
     "Your error or log":
       "Hata mesajın veya log'un",
     "SQLSTATE[HY000] [2002] Connection refused":
       "SQLSTATE[HY000] [2002] Connection refused",
-    "Stays in your browser. Nothing is sent.":
-      "Tarayıcında kalır. Hiçbir şey gönderilmez.",
     "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
       "Tarayıcında kalır. Hiçbir şey gönderilmez. <1>Gizlilik politikası</1>",
     "Open a file":
@@ -75,20 +89,38 @@
       "Bu kutu için JavaScript gerekiyor. Hatanı <1>listeden</1> de seçebilirsin.",
     "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
       "Veya birine göz at: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
-    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
-      "<1>Tüm projende güvenlik sorunu ara</1> veya <2>log'unu gizli bilgiler olmadan paylaş</2>",
+    "Share a log without its secrets":
+      "Log'unu gizli bilgiler olmadan paylaş",
     "Use it in your terminal":
       "Terminalinde kullan",
-    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
-      "Oopsdex aynı zamanda küçük ve ücretsiz bir program. Projendeki hataları ve güvenlik sorunlarını internet olmadan bile tek ekranda gösterir.",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex aynı zamanda küçük ve ücretsiz bir program. İnternet olmadan bile kodundaki güvenlik sorunlarını bulur ve hataları açıklar.",
     "After the download, <1>install it with one command</1>.":
       "İndirdikten sonra <1>tek komutla kur</1>.",
     "Then run this in the folder of your project:":
       "Sonra projenin klasöründe şunu çalıştır:",
-    "Paste an error, or choose from the menu.":
-      "Bir hata yapıştır veya menüden seç.",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "Riskli kodu ve bunun güvenli hâlini gösteren <1>{1} güvenlik kontrolü</1> var.",
     "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
       "Claude, Codex, Cursor veya VS Code gibi yapay zekâ araçlarında da çalışır: <1>tek adımda ekle</1>.",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex küçük bir projeyi kontrol ediyor ve src/orders.js dosyasında bir SQL injection buluyor; riskini ve çözümünü gösteriyor.",
+    "Look for signs of malware":
+      "Zararlı yazılım belirtilerini ara",
+    "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
+      "Bu komut, bilgisayarında kendiliğinden başlayan programlara, npm paketlerine ve editörünün eklentilerine bakar.",
+    "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
+      "Lumma gibi bir isim mi duydun? <1>Ne yaptığına</1> {1} ailelik listemizden bak.",
+    "Look at a program before you start it":
+      "Bir programı açmadan önce incele",
+    "What is it, who made it, and where did it come from? Oopsdex also asks Microsoft Defender about it, or ClamAV on macOS and Linux if you have it. It never starts the file.":
+      "Nedir, kim yapmış, nereden gelmiş? Oopsdex bunu Microsoft Defender'a da sorar, macOS ve Linux'ta ise varsa ClamAV'e. Dosyayı asla çalıştırmaz.",
+    "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
+      "Oopsdex bir antivirüs programı değildir. Hiçbir şey bulmaması her şeyin yolunda olduğunu kanıtlamaz.",
+    "Paste an error into the terminal":
+      "Terminale bir hata yapıştır",
+    "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
+      "Oopsdex'i aç ve bir hata yapıştır ya da menüden seç. Nedenini ve çözümünü görürsün.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "Oopsdex terminalde adı ve bir menüyle açılıyor. Laravel'den bir veritabanı hatası yapıştırılıyor; Oopsdex nedenini ve çözümünü gösteriyor.",
     "Know why a command failed":
@@ -107,8 +139,6 @@
       "Tüm hatalara göz at ({1})",
     "All errors":
       "Tüm hatalar",
-    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "Ayrıca riskli kodu ve bunun güvenli hâlini gösteren <1>{1} güvenlik kontrolü</1> var.",
     "Help build Oopsdex":
       "Oopsdex'i geliştirmeye yardım et",
     "{1}, from one Markdown file to a plugin for your editor. These are easy:":
@@ -417,8 +447,6 @@
       "Açık görevler <1>GitHub'da</1>.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "Burada henüz olmayan bir hata mı biliyorsun? <1>Onu el kitabına ekle</1>. Soruların mı var? Görevin altında ya da <2>Discord'umuzda</2> sor.",
-    "Share a log without its secrets":
-      "Log'unu gizli bilgiler olmadan paylaş",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -427,6 +455,8 @@
       "Log'un",
     "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
       "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Stays in your browser. Nothing is sent.":
+      "Tarayıcında kalır. Hiçbir şey gönderilmez.",
     "Hide secrets":
       "Hassas bilgileri gizle",
     "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
@@ -473,8 +503,6 @@
       "Projende güvenlik sorunu ara",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "Bir klasör, ZIP ya da kilit (lock) dosyası aç; parolaları, riskli kodu ve bilinen sorunları olan paketleri gör. Kodun cihazında kalır.",
-    "Check your project":
-      "Projeni kontrol et",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "Kodundaki parolaları, riskli satırları ve bilinen güvenlik sorunları olan paketleri bulur.",
     "Your code stays on this device.":
@@ -517,8 +545,6 @@
       "Bunu her değişiklikten sonra yapabilir mi?",
     "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
       "Evet. <1>Oopsdex'i kur</1>: aynı kontrolleri yapan küçük ve ücretsiz bir program. Sonra şunları projende ya da CI'da çalıştır:",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex küçük bir projeyi kontrol ediyor ve src/orders.js dosyasında bir SQL injection buluyor; riskini ve çözümünü gösteriyor.",
     "The check stopped. Load this page again, or try another browser.":
       "Kontrol durdu. Sayfayı yeniden yükle ya da başka bir tarayıcı dene.",
     "Ready. Your code stays on this device.":

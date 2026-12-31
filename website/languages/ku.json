@@ -1,10 +1,10 @@
 {
   "name": "Kurdî (Kurmancî)",
   "texts": {
-    "Oopsdex: paste your error, get the fix":
-      "Oopsdex: çewtiya xwe pêve bike, çareseriyê bibîne",
-    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
-      "Çewtiyekê ji sepana xwe pêve bike û bibîne ku wateya wê çi ye û çawa tê çareserkirin. Belaş û çavkaniya vekirî ye.",
+    "Oopsdex: check your code for security problems":
+      "Oopsdex: koda xwe ji bo pirsgirêkên ewlehiyê kontrol bike",
+    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
+      "Şîfreyan, koda bi rîsk, pakêtên bi pirsgirêkên naskirî û nîşanên malwareyê bibîne. An çewtiyekê pêve bike û bibîne ku çawa tê çareserkirin. Belaş û çavkaniya vekirî ye.",
     "Skip to the content":
       "Here naverokê",
     "Oopsdex":
@@ -13,26 +13,26 @@
       "Menuya sereke",
     "Check":
       "Kontrol",
-    "Errors":
-      "Çewtî",
     "Security":
       "Ewlehî",
+    "Malware":
+      "Malware",
+    "Errors":
+      "Çewtî",
+    "Privacy":
+      "Nepenî",
     "Install":
       "Sazkirin",
     "Contribute":
       "Beşdarî",
     "News":
       "Nûçe",
-    "Privacy":
-      "Nepenî",
     "Discord":
       "Discord",
     "GitHub":
       "GitHub",
     "More":
       "Zêdetir",
-    "Download":
-      "Daxîne",
     "Search errors and security, or paste an error":
       "Li çewtî û ewlehiyê bigere, an çewtiyekê pêve bike",
     "Search":
@@ -41,6 +41,8 @@
       "Ziman",
     "Menu":
       "Menu",
+    "Download":
+      "Daxîne",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "Belaş e û <1>çavkaniya wê li GitHubê vekirî ye</1>, ji aliyê pêşdebirên wek te ve hatiye nivîsandin. <2>Di çêkirina wê de alîkar be</2>, an <3>li Discordê bi me re biaxive</3>.",
     "No cookies, no ads, no tracking. <1>Privacy policy</1>":
@@ -55,14 +57,26 @@
       "ji aliyê {1}",
     "New":
       "Nû",
-    "Paste your error":
-      "Çewtiya xwe pêve bike",
+    "Is your code safe?":
+      "Koda te ewle ye?",
+    "Find passwords, risky code and packages with known problems.":
+      "Şîfreyan, koda bi rîsk û pakêtên bi pirsgirêkên naskirî bibîne.",
+    "Check your project":
+      "Projeya xwe kontrol bike",
+    "Look up malware":
+      "Lîsteya malwareyan",
+    "Your code stays in your browser.":
+      "Koda te di geroka te de dimîne.",
+    "Did you get an error? <1>Paste it here</1>.":
+      "Çewtiyek derket? <1>Li vir pêve bike</1>.",
+    "Or did you get an error?":
+      "An çewtiyek derket?",
+    "Paste it, and see what it means and how to fix it.":
+      "Wê pêve bike û bibîne ku wateya wê çi ye û çawa tê çareserkirin.",
     "Your error or log":
       "Çewtî an loga te",
     "SQLSTATE[HY000] [2002] Connection refused":
       "SQLSTATE[HY000] [2002] Connection refused",
-    "Stays in your browser. Nothing is sent.":
-      "Di geroka te de dimîne. Tiştek nayê şandin.",
     "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
       "Di geroka te de dimîne. Tiştek nayê şandin. <1>Polîtîkaya nepenîtiyê</1>",
     "Open a file":
@@ -75,20 +89,38 @@
       "Ji bo vê qutiyê JavaScript pêwîst e. Tu dikarî çewtiya xwe ji <1>lîsteyê</1> jî hilbijêrî.",
     "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
       "An li yekê binêre: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
-    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
-      "<1>Hemû projeya xwe ji bo pirsgirêkên ewlehiyê kontrol bike</1> an <2>logekê bêyî razên wê parve bike</2>",
+    "Share a log without its secrets":
+      "Logekê bêyî razên wê parve bike",
     "Use it in your terminal":
       "Di termînala xwe de bi kar bîne",
-    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
-      "Oopsdex bernameyeke biçûk a belaş e jî. Çewtî û pirsgirêkên ewlehiyê yên projeya te di yek ekranê de nîşan dide, bêyî înternetê jî.",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex bernameyeke biçûk a belaş e jî. Pirsgirêkên ewlehiyê di koda te de dibîne û çewtiyan rave dike, bêyî înternetê jî.",
     "After the download, <1>install it with one command</1>.":
       "Piştî daxistinê, <1>bi yek fermanê saz bike</1>.",
     "Then run this in the folder of your project:":
       "Paşê vê di peldanka projeya xwe de bixebitîne:",
-    "Paste an error, or choose from the menu.":
-      "Çewtiyekê pêve bike, an ji menuyê hilbijêre.",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "<1>{1} kontrolên ewlehiyê</1> tê de hene ku koda bi rîsk nîşan didin û çawa bi ewlehî tê nivîsandin.",
     "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
       "Ew di amûra te ya AI de jî dixebite, wek Claude, Codex, Cursor an VS Code: <1>bi yek gavê lê zêde bike</1>.",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex projeyeke biçûk kontrol dike û SQL injectionekê di src/orders.js de dibîne, bi rîsk û çareseriyê re.",
+    "Look for signs of malware":
+      "Li nîşanên malwareyê bigere",
+    "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
+      "Ev li bernameyên ku li komputera te bi xwe dest pê dikin, li pakêtên te yên npm û li pêvekên edîtora te dinêre.",
+    "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
+      "Tu navekî dizanî, wek Lumma? <1>Bibîne ku ew çi dike</1>, di lîsteya me ya {1} malbatan de.",
+    "Look at a program before you start it":
+      "Berî ku tu bernameyekê vekî, lê binêre",
+    "What is it, who made it, and where did it come from? Oopsdex also asks Microsoft Defender about it, or ClamAV on macOS and Linux if you have it. It never starts the file.":
+      "Ew çi ye, kê çêkiriye û ji ku hatiye? Oopsdex li ser wê ji Microsoft Defender jî dipirse, an li macOS û Linuxê ji ClamAV, heke hebe. Ew pelê qet naxebitîne.",
+    "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
+      "Oopsdex ne bernameyeke antîvîrusê ye. Heke tiştekî nebîne, ev îspat nake ku her tişt baş e.",
+    "Paste an error into the terminal":
+      "Çewtiyekê di termînalê de pêve bike",
+    "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
+      "Oopsdexê veke, û çewtiyekê pêve bike an ji menuyê hilbijêre. Tu sedem û çareseriyê dibînî.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "Oopsdex di termînalekê de vedibe, bi navê xwe û menuyekê. Çewtiyeke databasê ya Laravelê tê pêvekirin, û Oopsdex sedem û çareseriyê nîşan dide.",
     "Know why a command failed":
@@ -107,8 +139,6 @@
       "Li hemû {1} çewtiyan binêre",
     "All errors":
       "Hemû çewtî",
-    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "Herwiha <1>{1} kontrolên ewlehiyê</1> hene ku koda bi rîsk nîşan didin û çawa bi ewlehî tê nivîsandin.",
     "Help build Oopsdex":
       "Di çêkirina Oopsdexê de alîkar be",
     "{1}, from one Markdown file to a plugin for your editor. These are easy:":
@@ -417,8 +447,6 @@
       "Karên vekirî <1>li GitHubê</1> ne.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "Tu çewtiyekê dizanî ku hîn ne li vir e? <1>Wê li rêberê zêde bike</1>. Pirsên te hene? Li ser karî bipirse, an <2>li Discorda me</2>.",
-    "Share a log without its secrets":
-      "Logekê bêyî razên wê parve bike",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -427,6 +455,8 @@
       "Loga te",
     "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
       "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Stays in your browser. Nothing is sent.":
+      "Di geroka te de dimîne. Tiştek nayê şandin.",
     "Hide secrets":
       "Razan veşêre",
     "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
@@ -473,8 +503,6 @@
       "Projeya xwe ji bo pirsgirêkên ewlehiyê kontrol bike",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "Peldankekê, ZIPekê an peleke lock veke û şîfre, koda bi rîsk û pakêtên bi pirsgirêkên naskirî bibîne. Koda te li ser cîhaza te dimîne.",
-    "Check your project":
-      "Projeya xwe kontrol bike",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "Şîfreyên di koda te de, rêzên bi rîsk, û pakêtên bi pirsgirêkên ewlehiyê yên naskirî dibîne.",
     "Your code stays on this device.":
@@ -517,8 +545,6 @@
       "Ew dikare vê piştî her guhertinê bike?",
     "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
       "Erê. <1>Oopsdexê saz bike</1>, bernameyeke biçûk a belaş bi heman kontrolan, û van di projeya xwe an di CIya xwe de bixebitîne:",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex projeyeke biçûk kontrol dike û SQL injectionekê di src/orders.js de dibîne, bi rîsk û çareseriyê re.",
     "The check stopped. Load this page again, or try another browser.":
       "Kontrol sekinî. Vê rûpelê dîsa bar bike, an gerokeke din biceribîne.",
     "Ready. Your code stays on this device.":

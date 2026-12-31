@@ -1,6 +1,6 @@
 # How Oopsdex is built
 
-> **Oopsdex tells you what is wrong with your app, why, and how to fix it.**
+> **Finds security problems in your code and signs of malware on your computer. Explains errors, and how to fix them.**
 
 Every feature works the same way:
 
@@ -8,7 +8,7 @@ Every feature works the same way:
 read something  →  check it against the handbook  →  report what was found
 ```
 
-`oopsdex explain` reads logs. `oopsdex check` and `oopsdex watch` read code. `oopsdex
+`oopsdex check` and `oopsdex watch` read code. `oopsdex explain` reads logs. `oopsdex
 packages` is the exception: it reads lists of packages, and checks them against public lists.
 `oopsdex dashboard` does the first two for a whole project.
 

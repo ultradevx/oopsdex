@@ -1,22 +1,25 @@
 # Oopsdex
 
-**Find out what is wrong with your app, why, and how to fix it.**
+**Finds security problems in your code and signs of malware on your computer. Explains errors, and how to fix them.**
+
+Check the code in this folder:
 
 ```sh
-npx oopsdex
+npx oopsdex check
 ```
 
-Paste an error, and get the cause and the fix. Or choose from the menu:
+Or start it with `npx oopsdex`. Then paste an error, or choose from the menu:
 
-![Oopsdex in a terminal explains an error, with the cause and the fix](https://raw.githubusercontent.com/ultradevx/oopsdex/main/docs/demos/oopsdex.gif)
+![Oopsdex in a terminal finds an SQL injection in a small project, and then explains errors with the cause and the fix](https://raw.githubusercontent.com/ultradevx/oopsdex/main/docs/demos/oopsdex.gif)
 
 Everything also works as a command:
 
 ```sh
-npx oopsdex explain "npm error code ERESOLVE"    # an error you paste
-npx oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 npx oopsdex check                                # possible security problems in this folder
 npx oopsdex packages                             # known security problems in installed packages
+npx oopsdex guard                                # signs of malware on this computer
+npx oopsdex explain "npm error code ERESOLVE"    # an error you paste
+npx oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
 ```
 
 To have it in every folder as `oopsdex`, run `npm install -g oopsdex`.
