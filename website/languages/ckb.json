@@ -572,14 +572,14 @@
       "کۆدی QR",
     "Any wallet":
       "هەر جزدانێک",
-    "OKX app":
-      "ئەپی OKX",
-    "Pay in OKX":
-      "لە OKX پارە بدە",
-    "Open in your wallet":
-      "لە جزدان بیکەرەوە",
     "Only the address":
       "تەنها ناونیشانەکە",
+    "OKX Wallet":
+      "OKX Wallet",
+    "Pay in OKX Wallet":
+      "لە OKX Wallet پارە بدە",
+    "Open in your wallet":
+      "لە جزدان بیکەرەوە",
     "Change":
       "گۆڕین",
     "Choose the network":
@@ -622,10 +622,8 @@
       "⁦${1}⁩ بە {2}، لەسەر {3}",
     "QR code that opens OKX":
       "کۆدی QR کە OKX دەکاتەوە",
-    "With the amount":
-      "لەگەڵ بڕەکە",
-    "OKX has the amount already. You only say yes.":
-      "بڕەکە لە OKX ئامادەیە. تەنها ڕازی بە.",
+    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
+      "بڕەکە ئامادەیە. پارەکە لە OKX Wallet دەڕوات، نەک لە هەژماری ئاڵوگۆڕەکەت.",
     "If your app doesn't fill it in, copy it.":
       "ئەگەر خۆی پڕ نەبوو، کۆپی بکە.",
     "It isn't in the code, so copy it too.":
@@ -686,6 +684,8 @@
       "ئەگەر هیچ جزدانێک نەکرایەوە، ناونیشانەکە و بڕەکە کۆپی بکە.",
     "{1} on {2}":
       "{1} لەسەر {2}",
+    "It pays from your wallet, not from your account on an exchange.":
+      "پارەکە لە جزدانەکەتەوە دەڕوات، نەک لە هەژمارەکەت لە ئاڵوگۆڕێک.",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "ئەم لاپەڕەیە تەنها دوای ئەوەی دوگمەکە دادەگریت ناونیشانی جزدانەکەت دەبینێت، و هیچ هەڵناگرێت و هیچ نانێرێت.",
     "Open in OKX":

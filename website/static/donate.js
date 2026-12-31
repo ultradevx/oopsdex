@@ -8,8 +8,8 @@ import { also, forget, order, tea, watch } from "./tea.js";
 import { t } from "./texts.js";
 import { allowed, okxLink } from "./wallet.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, hint, token, all, whole, tabs, okx, roll, differs, real, unit, off, done, thanked, arrived, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "hint", "token", "all", "whole", "tabs", "okx", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, app, hint, token, all, whole, tabs, okx, roll, differs, real, unit, off, done, thanked, arrived, yours] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "app", "hint", "token", "all", "whole", "tabs", "okx", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
 const steps = [amount, ask, send, differs, done];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
 const { least } = dollars.dataset; // nobody can give less
@@ -26,8 +26,9 @@ if (matchMedia("(pointer: coarse)").matches) { // on a phone, the button for OKX
 }
 let address, timer, toCopy;
 let name = ""; // for the list, or nothing
-let onlyAddress = false; // whether somebody wants the QR code without the amount
-let forOkx = false; // whether somebody wants the QR code that opens our page pay/ in the OKX app
+// Which QR code somebody wants: "any" has the amount if that is possible, "address" never has it, and "okx" opens
+// our page pay/ in the OKX app.
+let way = "any";
 
 // show puts the coin, its network and its address into the last step, and returns what somebody
 // wants to send.
@@ -88,24 +89,24 @@ function picture({ dataset: { pay, wallet: kind, chain, token, decimals } }, amo
   const asks = amount && decimals && allowed(coin, amount, Number(decimals)) !== null;
   const page = asks ? okxLink(`${okx.dataset.page}/#${network}-${coin}-${amount}`) : null;
   const phone = matchMedia("(pointer: coarse)").matches; // nobody can scan their own phone
-  if (!page) forOkx = false;
-  const app = Boolean(page) && !phone && forOkx;
   const other = !page && amount && network !== "polygon" && forWallet(coin) && allowed(coin, amount, 6) !== null;
-  tabs.hidden = phone || !(page || other);
-  [...tabs.children].forEach((tab, i) => { tab.ariaPressed = String(app === (i === 1)); });
-  const whole = app ? page : onlyAddress ? null : link;
+  simple.hidden = !link;
+  app.hidden = phone || !(page || other);
+  tabs.hidden = simple.hidden && app.hidden;
+  if ((way === "okx" && (phone || !page)) || (way === "address" && !link)) way = "any";
+  [...tabs.children].forEach((tab) => { tab.ariaPressed = String((tab.id === "app" ? "okx" : tab.id === "simple" ? "address" : "any") === way); });
+  const opens = way === "okx";
+  const whole = opens ? page : way === "address" ? null : link;
   for (const box of send.querySelectorAll("[data-qr]")) box.hidden = Boolean(whole) || box.dataset.qr !== kind;
   filled.hidden = !whole;
   if (whole) {
     const { size, path } = qr(whole);
-    filled.ariaLabel = app ? t("QR code that opens OKX") : t("QR code with the address and the amount");
+    filled.ariaLabel = opens ? t("QR code that opens OKX") : t("QR code with the address and the amount");
     filled.firstElementChild.setAttribute("viewBox", `0 0 ${size} ${size}`);
     filled.querySelector("path").setAttribute("d", path);
   }
-  simple.hidden = !link || app;
-  simple.textContent = onlyAddress ? t("With the amount") : t("Only the address");
   // Somebody has to copy the amount if the code doesn't have it, or if an app doesn't read it.
-  say(hint, !amount ? "" : app ? t("OKX has the amount already. You only say yes.") : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
+  say(hint, !amount ? "" : opens ? t("The amount is there already. This pays from your OKX Wallet, not from the exchange.") : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
   // Without a wallet, a tap on the first link does nothing, and the other one shows where to get OKX.
   for (const [button, to] of [[wallet, TAPS.includes(kind) && !apple() && link], [okx, page]]) {
     button.hidden = !to || !phone;
@@ -346,13 +347,9 @@ all.addEventListener("click", () => {
 });
 tabs.addEventListener("click", ({ target }) => {
   if (target === tabs) return;
-  forOkx = target === tabs.lastElementChild;
+  way = target === app ? "okx" : target === simple ? "address" : "any";
   const [coin, network] = send.querySelector("[data-pay]:not([hidden])").dataset.pay.split(" ");
-  if (forOkx && ["solana", "tron"].includes(network)) forWallet(coin).checked = true;
-  prepare();
-});
-simple.addEventListener("click", () => {
-  onlyAddress = !onlyAddress;
+  if (target === app && ["solana", "tron"].includes(network)) forWallet(coin).checked = true;
   prepare();
 });
 wallet.addEventListener("click", () => {

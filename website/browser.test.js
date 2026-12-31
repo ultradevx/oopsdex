@@ -583,7 +583,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     const [start, end] = part.split("…");
     assert.ok(copied.startsWith(start) && copied.endsWith(end) && start.replace(/^(0x|bc1p|T)/, "").length >= 6 && end.length >= 6, part);
     const okx = coin.startsWith("usd"); // the two tabs, only with an exact amount
-    assert.deepEqual(buttons, ["back", ...(okx ? ["", ""] : []), ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
+    assert.deepEqual(buttons, ["back", ...(okx ? [""] : []), ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(okx ? ["app"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[name], `${short} on ${name}`);
     assert.equal(fee, ["Bitcoin", "Ethereum", "Tron"].includes(name), `the fee of ${short} on ${name}`);
@@ -648,7 +648,7 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             for (let i = 0; who && i < 100 && (send.classList.contains("busy") || tea?.ticket !== coin.value + (network?.value ?? { btc: "bitcoin", sol: "solana" }[coin.value])); i++) await wait(10);
             await wait();
             const one = seen[[who, coin.value, network?.value].filter(Boolean).join(" ")] = { path: path(), label: send.querySelector(".qr:not([hidden])").ariaLabel, plain: send.querySelector('[data-qr="' + pay().dataset.wallet + '"] path').getAttribute("d"),
-              address, link: wallet.getAttribute("href"), note: hint.textContent, only: simple.hidden ? "" : simple.textContent, okx: okx.getAttribute("href"), tabs: !tabs.hidden };
+              address, link: wallet.getAttribute("href"), note: hint.textContent, only: simple.hidden ? "" : simple.textContent, okx: okx.getAttribute("href"), tabs: !document.getElementById("app").hidden };
             // Safari on an iPhone shows an error for a link that no app knows. An iPad says that it is a Mac.
             one.apple = [];
             for (const [name, value] of [["userAgent", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)"], ["platform", "MacIntel"]]) {
@@ -662,11 +662,11 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             // On a computer, the second tab has the code for the same link.
             phone.matches = false;
             await prepare();
-            const [any, app] = tabs.children, state = () => [any.ariaPressed, app.ariaPressed].join();
-            const now = () => ({ tabs: !tabs.hidden, state: state(), path: path(), note: hint.textContent, label: send.querySelector(".qr:not([hidden])").ariaLabel, only: !simple.hidden, links: [okx, wallet].filter((link) => !link.hidden || link.hasAttribute("href")).length });
+            const [any, , app] = tabs.children, state = () => [any.ariaPressed, app.ariaPressed].join();
+            const now = () => ({ tabs: !app.hidden, state: state(), path: path(), note: hint.textContent, label: send.querySelector(".qr:not([hidden])").ariaLabel, only: !simple.hidden, links: [okx, wallet].filter((link) => !link.hidden || link.hasAttribute("href")).length });
             one.computer = now();
             const ready = async (network) => { for (let i = 0; who && i < 100 && (send.classList.contains("busy") || tea?.ticket !== coin.value + network); i++) await wait(10); await wait(); };
-            if (!tabs.hidden && !one.okx) { // the tab for OKX goes to a network that it knows
+            if (!app.hidden && !one.okx) { // the tab for OKX goes to a network that it knows
               app.click();
               await ready("polygon");
               one.moved = [document.querySelector('[name="' + coin.value + '"]:checked').value, state(), note()];
@@ -674,7 +674,7 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
               network.click();
               await ready(network.value);
               one.returned = JSON.stringify(now()) === JSON.stringify(one.computer);
-            } else if (!tabs.hidden) {
+            } else if (!app.hidden) {
               app.click();
               await wait();
               one.app = now();
@@ -687,8 +687,8 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             if (simple.hidden) continue;
             simple.click();
             await wait();
-            one.without = [path() === one.plain, simple.textContent, wallet.getAttribute("href") === one.link, hint.textContent];
-            simple.click();
+            one.without = [path() === one.plain, simple.ariaPressed, wallet.getAttribute("href") === one.link, hint.textContent];
+            tabs.firstElementChild.click();
             await wait();
             one.back = path() === one.path;
           }
@@ -720,13 +720,13 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     assert.equal(link, /eth/.test(what) ? null : want ?? null, what);
     assert.equal(note, want ? "If your app doesn't fill it in, copy it." : /Sara|usd/.test(what) ? "It isn't in the code, so copy it too." : "", what);
     assert.equal(only, want ? "Only the address" : "", what);
-    if (want) assert.deepEqual([without, back], [[true, "With the amount", true, "It isn't in the code, so copy it too."], true], what);
+    if (want) assert.deepEqual([without, back], [[true, "true", true, "It isn't in the code, so copy it too."], true], what);
 
     // OKX gets the link of our page, and that only says which coin, which network and how much.
     const [, who, coin, network] = /^(Sara )?(\w+) ?(\w+)?$/.exec(what);
     const asks = ["ethereum", "bnb", "base", "arbitrum", "polygon"].includes(network) && (Boolean(who) || coin !== "eth");
     const always = /usd/.test(what); // also on Solana and Tron
-    assert.deepEqual([moved, returned], always && !asks ? [["polygon", "false,true", "OKX has the amount already. You only say yes."], true] : [undefined, undefined], what);
+    assert.deepEqual([moved, returned], always && !asks ? [["polygon", "false,true", "The amount is there already. This pays from your OKX Wallet, not from the exchange."], true] : [undefined, undefined], what);
     assert.deepEqual([tabs, computer.tabs, computer.state, computer.path === path, computer.links], [false, asks || always, "true,false", true, 0], what);
     if (!asks) {
       assert.deepEqual([okx, app], [null, undefined], what);
@@ -735,7 +735,7 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     const page = `https://oopsdex.com/pay/#${network}-${coin}-${!who ? "1" : coin === "eth" ? "0.000331172" : "0.993172"}`;
     assert.equal(okx, okxLink(page), what);
     assert.equal(new URL(new URL(okx).searchParams.get("deeplink")).searchParams.get("dappUrl"), page);
-    assert.deepEqual(app, { tabs: true, state: "false,true", path: qr(okx).path, note: "OKX has the amount already. You only say yes.", label: "QR code that opens OKX", only: false, links: 0 }, what);
+    assert.deepEqual(app, { tabs: true, state: "false,true", path: qr(okx).path, note: "The amount is there already. This pays from your OKX Wallet, not from the exchange.", label: "QR code that opens OKX", only: Boolean(want), links: 0 }, what);
     assert.deepEqual(any, computer, what);
     pages.push([page, `${page.split("-").at(-1)} ${coin.toUpperCase()}`]);
   }

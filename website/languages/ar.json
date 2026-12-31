@@ -572,14 +572,14 @@
       "رمز QR",
     "Any wallet":
       "أي محفظة",
-    "OKX app":
-      "تطبيق OKX",
-    "Pay in OKX":
-      "ادفع في OKX",
-    "Open in your wallet":
-      "افتح في محفظتك",
     "Only the address":
       "العنوان فقط",
+    "OKX Wallet":
+      "OKX Wallet",
+    "Pay in OKX Wallet":
+      "ادفع في OKX Wallet",
+    "Open in your wallet":
+      "افتح في محفظتك",
     "Change":
       "تغيير",
     "Choose the network":
@@ -622,10 +622,8 @@
       "⁦${1}⁩ من {2}، على {3}",
     "QR code that opens OKX":
       "رمز QR يفتح OKX",
-    "With the amount":
-      "مع المبلغ",
-    "OKX has the amount already. You only say yes.":
-      "المبلغ موجود في OKX. عليك فقط أن توافق.",
+    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
+      "المبلغ موجود. الدفع يكون من OKX Wallet، وليس من حسابك في المنصة.",
     "If your app doesn't fill it in, copy it.":
       "إذا لم يملأه تطبيقك، فانسخه.",
     "It isn't in the code, so copy it too.":
@@ -686,6 +684,8 @@
       "إذا لم تُفتح أي محفظة، فانسخ العنوان والمبلغ.",
     "{1} on {2}":
       "{1} على {2}",
+    "It pays from your wallet, not from your account on an exchange.":
+      "الدفع يكون من محفظتك، وليس من حسابك في منصة تداول.",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "لا ترى هذه الصفحة عنوان محفظتك إلا بعد أن تضغط الزر، ولا تحفظ شيئًا ولا ترسل شيئًا.",
     "Open in OKX":
