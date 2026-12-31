@@ -109,7 +109,7 @@ func TestLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages := []string{"", "errors/", "security/", "install/", "contribute/", "share/", "check/"}
+	pages := []string{"", "errors/", "security/", "install/", "contribute/", "support/", "share/", "check/"}
 	for _, p := range pages {
 		english := string(files[p+"index.html"])
 		got := string(files["xx/"+p+"index.html"])

@@ -607,6 +607,19 @@ main > .near { padding-block: 4px 56px; }
 .near a:hover { background: #353a49; }
 .near code { display: block; margin-top: 7px; overflow: hidden; color: #c9cad1; font-size: 14.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 
+/* support/ */
+.ways { list-style: none; margin: -26px 0 0; padding: 0; }
+.ways li { display: grid; gap: 10px 44px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.ways h2 { margin: 0; font-size: 26px; }
+.ways p { margin: 0; max-width: 56ch; text-wrap: pretty; }
+.ways .button { justify-self: start; }
+.ways li + li .button { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.ways .code { margin: 0; min-width: 0; }
+@media (min-width: 900px) {
+  .ways li { grid-template-columns: 300px 1fr minmax(260px, auto); align-items: center; }
+  .ways .button { justify-self: end; }
+}
+.asked { margin: 34px 0 52px; max-width: 70ch; }
 footer { border-top: 2px solid var(--line); font-size: 16px; }
 footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 40px; padding-block: 26px; }
 footer p { margin: 6px 0; }

@@ -28,6 +28,8 @@
       "المساهمة",
     "News":
       "الأخبار",
+    "Support us":
+      "ادعمنا",
     "Discord":
       "Discord",
     "GitHub":
@@ -46,6 +48,8 @@
       "تنزيل",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "مجاني و<1>مفتوح المصدر على GitHub</1>، كتبه مطورون مثلك. <2>ساعد في بنائه</2>، أو <3>تحدث معنا على Discord</3>.",
+    "Support Oopsdex":
+      "ادعم Oopsdex",
     "No cookies, no ads, no tracking. <1>Privacy policy</1>":
       "بلا ملفات تعريف ارتباط، وبلا إعلانات، وبلا تتبع. <1>سياسة الخصوصية</1>",
     "1 comment":
@@ -152,8 +156,8 @@
       "أنت؟",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "هل حللت خطأ اليوم؟ أضفه، وستظهر هنا بعد دقائق من الدمج.",
-    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
-      "هل ساعدك Oopsdex؟ نجمة على <1>GitHub</1> تساعد مطورين آخرين في العثور عليه.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>, without money.":
+      "هل ساعدك Oopsdex؟ <1>إليك كيف يمكنك مساعدته</1> من دون مال.",
     "Copy":
       "نسخ",
     "Copied":
@@ -456,6 +460,36 @@
       "المهام المفتوحة موجودة <1>على GitHub</1>.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "هل تعرف خطأ غير موجود هنا بعد؟ <1>أضفه إلى الدليل</1>. لديك أسئلة؟ اسأل في المهمة، أو <2>على Discord</2>.",
+    "How to help Oopsdex without money: a star, a friend, a report, a translation or a task.":
+      "كيف تساعد Oopsdex من دون مال: نجمة، أو صديق، أو بلاغ، أو ترجمة، أو مهمة.",
+    "Oopsdex is free, and we don't ask for money. This is what helps us, and most of it takes a minute.":
+      "Oopsdex مجاني، ولا نطلب المال. هذا ما يساعدنا، ومعظمه لا يستغرق سوى دقيقة.",
+    "Give it a star":
+      "امنحه نجمة",
+    "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
+      "النجمة على GitHub تساعد الآخرين في العثور على Oopsdex. تحتاج إلى حساب مجاني على GitHub.",
+    "Open GitHub":
+      "افتح GitHub",
+    "Tell a friend":
+      "أخبر صديقًا",
+    "Do you know somebody who writes code, or who downloads a lot of programs? Send them this link.":
+      "هل تعرف شخصًا يكتب الشيفرة أو يُنزّل برامج كثيرة؟ أرسل إليه هذا الرابط.",
+    "Tell us what's wrong":
+      "أخبرنا بما هو خطأ",
+    "Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.":
+      "هل هناك خطأ برمجي غير موجود، أو جملة صعبة الفهم، أو تحذير غير صحيح؟ كل بلاغ يجعل Oopsdex أفضل.",
+    "Report a problem":
+      "أبلغ عن مشكلة",
+    "It exists in {1} languages. Correct a sentence in yours, or add a new language. You don't have to write code.":
+      "الموقع متوفر بعدد من اللغات: {1}. صحّح جملة في لغتك، أو أضف لغة جديدة. لا تحتاج إلى كتابة شيفرة.",
+    "See how it works":
+      "اعرف كيف يتم ذلك",
+    "Take a task":
+      "خذ مهمة",
+    "Some take ten minutes, and some are for experts. We help you with your first pull request.":
+      "بعضها يستغرق عشر دقائق، وبعضها للخبراء. نساعدك في أول طلب سحب لك.",
+    "<strong>Nobody from Oopsdex asks you for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>لا أحد من Oopsdex يطلب منك مالًا أو عملات رقمية أو كلمة مرور.</strong> إذا فعل شخص ذلك باسمنا، فأخبرنا من فضلك <1>على Discord</1>.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

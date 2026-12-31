@@ -28,6 +28,8 @@
       "بەشداری",
     "News":
       "هەواڵ",
+    "Support us":
+      "پشتگیریمان بکە",
     "Discord":
       "Discord",
     "GitHub":
@@ -46,6 +48,8 @@
       "داگرتن",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "بەخۆڕاییە و <1>سەرچاوەی کراوەیە لە GitHub</1>، گەشەپێدەرانی وەک خۆت نووسیویانە. <2>یارمەتی دروستکردنی بدە</2>، یان <3>لە Discord قسەمان لەگەڵ بکە</3>.",
+    "Support Oopsdex":
+      "پشتگیری Oopsdex بکە",
     "No cookies, no ads, no tracking. <1>Privacy policy</1>":
       "نە کووکی، نە ڕیکلام، نە چاودێری. <1>سیاسەتی تایبەتمەندی</1>",
     "1 comment":
@@ -152,8 +156,8 @@
       "تۆ؟",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "ئەمڕۆ هەڵەیەکت چارەسەر کرد؟ زیادی بکە، و چەند خولەکێک دوای پەسەندکردنی لێرە دەبیت.",
-    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
-      "Oopsdex یارمەتی دایت؟ ئەستێرەیەک لە <1>GitHub</1> یارمەتی گەشەپێدەرانی تر دەدات بیدۆزنەوە.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>, without money.":
+      "Oopsdex یارمەتی دایت؟ <1>بەم شێوەیە دەتوانیت یارمەتی بدەیت</1>، بەبێ پارە.",
     "Copy":
       "کۆپی",
     "Copied":
@@ -456,6 +460,36 @@
       "ئەرکە کراوەکان <1>لەسەر GitHub</1> هەن.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "هەڵەیەک دەزانیت کە هێشتا لێرە نییە؟ <1>بۆ ڕێبەرەکە زیادی بکە</1>. پرسیارت هەیە؟ لەسەر ئەرکەکە بپرسە، یان <2>لە Discord ـەکەمان</2>.",
+    "How to help Oopsdex without money: a star, a friend, a report, a translation or a task.":
+      "چۆن بەبێ پارە یارمەتی Oopsdex بدەیت: ئەستێرەیەک، هاوڕێیەک، ڕاپۆرتێک، وەرگێڕانێک یان ئەرکێک.",
+    "Oopsdex is free, and we don't ask for money. This is what helps us, and most of it takes a minute.":
+      "Oopsdex بەخۆڕاییە، و داوای پارە ناکەین. ئەمانە یارمەتیمان دەدەن، و زۆربەیان تەنها خولەکێکیان دەوێت.",
+    "Give it a star":
+      "ئەستێرەیەکی پێ بدە",
+    "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
+      "ئەستێرەیەک لە GitHub یارمەتی خەڵکی تر دەدات Oopsdex بدۆزنەوە. بۆ ئەوە هەژمارێکی بەخۆڕاییت لە GitHub پێویستە.",
+    "Open GitHub":
+      "GitHub بکەرەوە",
+    "Tell a friend":
+      "بە هاوڕێیەک بڵێ",
+    "Do you know somebody who writes code, or who downloads a lot of programs? Send them this link.":
+      "کەسێک دەناسیت کۆد دەنووسێت، یان بەرنامەی زۆر دادەگرێت؟ ئەم لینکەی بۆ بنێرە.",
+    "Tell us what's wrong":
+      "پێمان بڵێ چی هەڵەیە",
+    "Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.":
+      "هەڵەیەک لێرە نییە، ڕستەیەک سەختە بۆ تێگەیشتن، یان ئاگادارییەک هەڵەیە؟ هەر ڕاپۆرتێک Oopsdex باشتر دەکات.",
+    "Report a problem":
+      "کێشەیەک ڕاپۆرت بکە",
+    "It exists in {1} languages. Correct a sentence in yours, or add a new language. You don't have to write code.":
+      "ماڵپەڕەکە بە {1} زمان هەیە. ڕستەیەک لە زمانی خۆت ڕاست بکەرەوە، یان زمانێکی نوێ زیاد بکە. پێویست ناکات کۆد بنووسیت.",
+    "See how it works":
+      "ببینە چۆنە",
+    "Take a task":
+      "ئەرکێک وەربگرە",
+    "Some take ten minutes, and some are for experts. We help you with your first pull request.":
+      "هەندێکیان دە خولەکیان دەوێت، و هەندێکیان بۆ شارەزایانن. بۆ یەکەم pull request یارمەتیت دەدەین.",
+    "<strong>Nobody from Oopsdex asks you for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>هیچ کەسێک لە Oopsdex داوای پارە، کریپتۆ یان وشەی نهێنیت لێ ناکات.</strong> ئەگەر کەسێک بە ناوی ئێمەوە وای کرد، تکایە <1>لە Discord</1> پێمان بڵێ.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
