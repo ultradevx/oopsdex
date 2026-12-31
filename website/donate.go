@@ -12,10 +12,10 @@ type wallet struct {
 }
 
 var wallets = []wallet{
-	{"bitcoin", "Bitcoin", ""},
-	{"ethereum", "Ethereum, BNB Chain", ""}, // BNB Chain has the same addresses
-	{"solana", "Solana", ""},
-	{"tron", "Tron", ""},
+	{"bitcoin", "Bitcoin", "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf"},
+	{"ethereum", "Ethereum, BNB Chain", "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5"}, // BNB Chain has the same addresses
+	{"solana", "Solana", "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE"},
+	{"tron", "Tron", "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS"},
 }
 
 // Parts is the address in groups of four, because people compare that more easily.

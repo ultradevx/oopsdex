@@ -13,10 +13,10 @@ import (
 // The addresses that people send money to, once more. If this test fails and you didn't want to
 // change an address, somebody else did: don't merge it, and ask the owner of Oopsdex.
 var trusted = map[string]string{
-	"bitcoin":  "",
-	"ethereum": "",
-	"solana":   "",
-	"tron":     "",
+	"bitcoin":  "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf",
+	"ethereum": "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5",
+	"solana":   "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE",
+	"tron":     "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS",
 }
 
 // Public examples from the documentation of these networks. Never send anything there.
