@@ -414,6 +414,8 @@ warning away. Names are missing:
 - on Linux and macOS, except those in the `hosts` file
 - when the cache has forgotten them, or a browser uses its own DNS, like DNS over HTTPS
 
+### What it can't do
+
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
 runs. Only `--file`, `--scan` and `--quarantine` ask the antivirus program that you have. It blocks nothing and ends
 no program. So keep your antivirus program on.
