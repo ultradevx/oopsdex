@@ -436,7 +436,7 @@ func (s *site) build() (map[string][]byte, error) {
 		up := func(folders string) string { return cmp.Or(strings.Repeat("../", strings.Count(folders, "/")), "./") }
 		p.Home = cmp.Or(p.Root, up(p.Path))
 		p.Root = cmp.Or(p.Root, up(p.Language.Folder()+p.Path))
-		if name != "404.html" {
+		if p.Description != "" { // without one, layout.html tells search engines to skip the page
 			addresses = append(addresses, p.URL)
 		}
 		data, err := render(template, p)
@@ -489,6 +489,7 @@ func (s *site) build() (map[string][]byte, error) {
 			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
 				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
 			donate(translated, l),
+			pay(translated, l),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",
@@ -587,7 +588,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "qr.js", "names.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "qr.js", "names.js", "pay.js", "wallet.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {

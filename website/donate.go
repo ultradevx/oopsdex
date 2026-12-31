@@ -48,7 +48,7 @@ type network struct {
 	Icon     string // in static/coins/
 	Wallet   string
 	LowFee   bool // sending costs only some cents
-	Chain    int  // the number of a network like Ethereum, from https://chainid.network, if it has ETH
+	Chain    int  // the number of a network like Ethereum, from https://chainid.network
 }
 
 // Token is the address of a coin on Solana that isn't SOL. Only there, a link to pay needs it (qr.js).
@@ -71,12 +71,12 @@ func (n network) ChainOf(coin string) int {
 var (
 	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false, 0}
 	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum", false, 1}
-	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true, 0}
+	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true, 56}
 	solana   = network{"solana", "Solana", "", "sol", "solana", true, 0}
 	// These three have the same addresses as Ethereum too.
 	base     = network{"base", "Base", "", "base", "ethereum", true, 8453}
 	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum", true, 42161}
-	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true, 0}
+	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true, 137}
 	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron", false, 0}
 )
 
