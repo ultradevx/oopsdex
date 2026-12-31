@@ -26,11 +26,15 @@ func desktopEntry(program string) (string, error) {
 	if strings.ContainsFunc(program, unicode.IsControl) {
 		return "", fmt.Errorf("the name of the folder has a sign that %s can't have: %q", DesktopFile, program)
 	}
+	// There are rules for these two, but GLib and systemd don't follow them, so nothing would start.
+	if strings.ContainsAny(program, `%\`) {
+		return "", Advice(`Linux can't start a program with % or \ in its path. Move Oopsdex to a folder without these signs, or rename it.`)
+	}
 	return `[Desktop Entry]
 Type=Application
 Name=` + name + `
 Comment=Shows what is new on your computer
-TryExec=` + strings.ReplaceAll(program, `\`, `\\`) + `
+TryExec=` + program + `
 Exec=` + desktopCommand(program) + `
 Icon=oopsdex-app
 Terminal=false
@@ -42,7 +46,7 @@ X-GNOME-Autostart-enabled=true
 // the rules for a command, then the rules for a text in such a file, where \ is \\.
 // https://specifications.freedesktop.org/desktop-entry-spec/latest/exec-variables.html
 func desktopCommand(program string) string {
-	quoted := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "`", "\\`", `$`, `\$`, `%`, `%%`).Replace(program)
+	quoted := strings.NewReplacer(`"`, `\"`, "`", "\\`", `$`, `\$`).Replace(program)
 	if quoted != program || strings.ContainsAny(program, " \t'><~|&;*?#()") {
 		quoted = `"` + strings.ReplaceAll(quoted, `\`, `\\`) + `"`
 	}

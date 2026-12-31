@@ -2,6 +2,7 @@ package watch
 
 import (
 	"fmt"
+	"net/netip"
 	"path"
 	"slices"
 	"strings"
@@ -15,24 +16,53 @@ import (
 
 // View is what the pages show, as JSON. Everything in it is plain text.
 type View struct {
+	Top   string `json:"top"`   // what is at the top: one of the words below
 	Title string `json:"title"` // one sentence that says what is going on
 	Text  string `json:"text"`
+	Note  string `json:"note"` // with an item at the top: why Oopsdex doesn't look right now
 
-	Ask     bool   `json:"ask"`     // the first start: may Oopsdex start with the computer?
-	Closing bool   `json:"closing"` // the window is about to be closed for the first time
-	Startup bool   `json:"startup"` // it starts with the computer
-	Stopped bool   `json:"stopped"` // somebody stopped the looks
-	Until   string `json:"until"`   // until this time
-	Tray    bool   `json:"tray"`    // the desktop shows an icon near the clock
-	Problem string `json:"problem,omitempty"`
+	Ask     bool     `json:"ask"`     // the first start: may Oopsdex start with the computer?
+	Closing bool     `json:"closing"` // the window is about to be closed for the first time
+	Startup bool     `json:"startup"` // it starts with the computer
+	Stopped bool     `json:"stopped"` // somebody stopped the looks
+	Until   string   `json:"until"`   // until this time
+	Tray    bool     `json:"tray"`    // the desktop shows an icon near the clock
+	Problem *Problem `json:"problem,omitempty"`
 
 	Items      []Item      `json:"items"`
 	News       []News      `json:"news"`
-	Extensions []Extension `json:"extensions"` // the ones that came from a file
+	Extensions []Extension `json:"extensions"` // the ones that came from a file, and that nobody knows
 	Programs   []Program   `json:"programs"`   // who talks to whom
-	Unseen     []string    `json:"unseen"`     // connections without a visible program
-	Looked     string      `json:"looked"`     // what Oopsdex looked at
-	Unread     []string    `json:"unread"`     // what it couldn't read
+	NoProgram  string      `json:"noProgram"`  // says it if Programs is empty
+	Hidden     string      `json:"hidden"`     // what Oopsdex can't see of the connections, in one sentence
+	Unseen     []string    `json:"unseen"`     // and in detail
+
+	Looked   string   `json:"looked"`   // what Oopsdex looked at
+	LookedAt string   `json:"lookedAt"` // the time of the last look
+	All      []Looked `json:"all"`      // the same, one by one
+	Unread   []string `json:"unread"`   // what it couldn't read
+	Known    []Known  `json:"known"`    // what somebody knows
+}
+
+// What can be at the top of the first page.
+const (
+	TopText   = "text"   // only the title and the text
+	TopAsk    = "ask"    // whether Oopsdex may start with the computer
+	TopItem   = "item"   // something that somebody should look at
+	TopAnswer = "answer" // somebody just said that they know a program
+)
+
+// Looked is one thing that Oopsdex looked at.
+type Looked struct {
+	Name string `json:"name"`
+	From string `json:"from"`
+}
+
+// Known is a program or an extension that somebody knows.
+type Known struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+	Note string `json:"note"`
 }
 
 // Item is something that somebody should look at.
@@ -48,9 +78,10 @@ type Item struct {
 	From    string   `json:"from"`
 	When    string   `json:"when,omitempty"`
 	Folder  bool     `json:"folder"` // its folder can be opened
+	Gone    bool     `json:"gone"`   // it doesn't start by itself any more
 }
 
-// News is a new program that starts by itself, without a sign of malware.
+// News is a new program that starts by itself, or a new extension, without a sign of malware.
 type News struct {
 	Name    string `json:"name"`
 	Says    string `json:"says"`
@@ -86,12 +117,16 @@ type Address struct {
 // View gives what the pages show now.
 func (w *Watch) View() View {
 	startup := w.o.Startup.On()
+	tray := w.o.Tray()
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	v := View{
-		Ask: !w.o.Settings.Asked && !startup, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: w.o.Tray(), Problem: w.clean(w.problem, maxText),
-		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{},
+		Ask: !w.o.Settings.Asked && !startup, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
+		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, All: []Looked{}, Known: []Known{},
 		Programs: w.programs(),
+	}
+	if p := w.problem; p != nil {
+		v.Problem = &Problem{Says: p.Says, Detail: w.clean(p.Detail, maxText)}
 	}
 	if v.Stopped {
 		v.Until = w.clock(w.until)
@@ -100,12 +135,24 @@ func (w *Watch) View() View {
 		v.Items = append(v.Items, w.itemView(group))
 	}
 	for _, n := range w.news {
+		if e := n.extension; e != nil {
+			v.News = append(v.News, News{Name: w.clean(e.ID, maxName), Says: "is an extension of " + e.Editor + " that came from a file", At: w.clock(n.at)})
+			continue
+		}
 		v.News = append(v.News, News{Name: w.name(n.Event), Says: says(n.Event), Command: w.clean(n.Start.Command, maxText), From: w.clean(n.Start.From, maxText), At: w.clock(n.at)})
 	}
+	for _, e := range w.unknownExtensions() {
+		v.Extensions = append(v.Extensions, Extension{w.clean(e.ID+" "+e.Version, maxName), e.Editor})
+	}
+	for _, s := range w.starts {
+		v.All = append(v.All, Looked{w.clean(s.Name, maxName), w.clean(s.From, maxText)})
+	}
 	for _, e := range w.extensions {
+		from := "Extension of " + e.Editor
 		if e.FromFile {
-			v.Extensions = append(v.Extensions, Extension{w.clean(e.ID+" "+e.Version, maxName), e.Editor})
+			from += ", came from a file"
 		}
+		v.All = append(v.All, Looked{w.clean(e.ID+" "+e.Version, maxName), from})
 	}
 	for _, u := range w.unseen {
 		v.Unseen = append(v.Unseen, w.clean(u, maxText))
@@ -113,39 +160,163 @@ func (w *Watch) View() View {
 	for _, u := range w.unread {
 		v.Unread = append(v.Unread, w.clean(u, maxText))
 	}
-	v.Looked = counted(w.counted, "program that starts by itself", "programs that start by themselves") + " and " +
-		counted(len(w.extensions), "editor extension", "editor extensions")
-	v.Title, v.Text = w.headline(v)
+	v.Known = append(v.Known, w.knownView()...)
+	v.NoProgram, v.Hidden = w.onlineView()
+	v.Looked = w.lookedView(v)
+	if !w.lookedAt.IsZero() {
+		v.LookedAt = w.clock(w.lookedAt)
+	}
+	v.Top, v.Title, v.Text = w.headline(v)
+	switch {
+	case v.Top != TopItem:
+	case w.late:
+		v.Note = "Oopsdex can't look at your computer right now. " + w.lastLook()
+	case v.Stopped:
+		v.Note = "Paused until " + v.Until
+	}
 	return v
 }
 
 // headline says in one sentence what is going on. It never says that everything is fine: Oopsdex only
 // knows a few signs.
-func (w *Watch) headline(v View) (title, text string) {
+func (w *Watch) headline(v View) (top, title, text string) {
 	switch {
+	case len(v.Items) == 0 && w.late:
+		return TopText, "Oopsdex can't look at your computer right now", w.lastLook() + " Something on this computer doesn't answer, for example a disk or another program. Quit Oopsdex, and start it again. If this stays, restart the computer."
+	case w.answer != nil:
+		return TopAnswer, "Oopsdex won't show " + w.answer.name + " again", "It only comes back if its command or its file changes. You find it on the first page, under “Programs that you know”."
 	case !w.looked:
-		return "Oopsdex is looking at your computer", "This takes a few seconds."
+		return TopText, "Oopsdex is looking at your computer", "This takes a few seconds."
 	case len(v.Items) > 1:
-		return fmt.Sprintf("Look at these %d programs", len(v.Items)), ""
+		return TopItem, fmt.Sprintf("Look at these %d programs", len(v.Items)), ""
 	case len(v.Items) == 1 && v.Items[0].From == "":
-		return "One program in an unusual place is online", ""
+		if w.online(v.Items[0].ID) {
+			return TopItem, "One program in an unusual place is online", ""
+		}
+		return TopItem, "One program in an unusual place was online", ""
+	case len(v.Items) == 1 && v.Items[0].Gone:
+		return TopItem, "One program wanted to stay on your computer", ""
 	case len(v.Items) == 1:
-		return "One program wants to stay on your computer", ""
+		return TopItem, "One program wants to stay on your computer", ""
 	case v.Stopped:
-		return "Oopsdex doesn't look until " + v.Until, "What is new until then, you see when it looks again."
+		return TopText, "Paused until " + v.Until, "After that, Oopsdex shows new programs that start by themselves. It doesn't see who was online in the meantime."
+	case v.Ask && v.Tray:
+		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then waits near the clock, and tells you when something is new. You can turn this off again at any time."
+	case v.Ask:
+		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then runs in the background, and tells you when something is new. You can turn this off again at any time."
 	}
 	found := "no sign of malware"
 	if w.signs || slices.ContainsFunc(w.connections, func(c guard.Connection) bool { return len(c.Judge()) > 0 }) {
 		found += ", except for programs that you know" // otherwise, there would be an item
 	}
-	return "Oopsdex is watching", "It looked at the programs that start by themselves and at the open connections, and found " + found + ". That doesn't mean that there is none: keep your antivirus program on."
+	text = "It looked at the programs that start by themselves and at the open connections, and found " + found + ". That doesn't mean that there is none."
+	if n := w.behind(); n > 0 && n == len(w.unseen) {
+		text += " " + v.Hidden
+	}
+	return TopText, "Oopsdex is watching", text
 }
 
-// groups puts the items about the same file together, the newest first.
+const askTitle = "Keep watching after a restart?"
+
+// lastLook is for the case that the looks don't end any more.
+func (w *Watch) lastLook() string {
+	if w.lookedAt.IsZero() {
+		return "Its first look doesn't end."
+	}
+	return "Its last look was at " + w.clock(w.lookedAt) + "."
+}
+
+// online says whether the program of an item has an open connection right now.
+func (w *Watch) online(id int) bool {
+	i := w.find(id)
+	return i != nil && slices.ContainsFunc(w.connections, func(c guard.Connection) bool { return c.Program == i.program() })
+}
+
+// behind counts the addresses that a program talks to that Oopsdex can't see.
+func (w *Watch) behind() (n int) {
+	for _, u := range w.unseen {
+		if strings.HasPrefix(u, guard.Behind) {
+			n++
+		}
+	}
+	return n
+}
+
+// onlineView says what isn't in the list of the programs with a connection.
+func (w *Watch) onlineView() (noProgram, hidden string) {
+	n, also := w.behind(), ""
+	if len(w.connections) > 0 {
+		also = "also "
+	}
+	switch {
+	case !w.looked:
+		return "Oopsdex is looking.", ""
+	case !w.until.IsZero():
+		return "Paused until " + w.clock(w.until) + ".", ""
+	case len(w.unseen) == 0:
+		noProgram = "No program has an open connection."
+	case n == 1 && len(w.unseen) == 1: // the two sentences about addresses also say that there is no program
+		hidden = "Your computer " + also + "talks to 1 address, but Oopsdex can't see which program does that."
+	case n == len(w.unseen):
+		hidden = fmt.Sprintf("Your computer %stalks to %d addresses, but Oopsdex can't see which programs do that.", also, n)
+	case len(w.connections) > 0:
+		hidden = "Oopsdex can't see all connections."
+	default:
+		noProgram = "Oopsdex sees no program with an open connection. But it can't see all of them."
+	}
+	if len(w.connections) > 0 {
+		noProgram = ""
+	}
+	return noProgram, hidden
+}
+
+// lookedView says what Oopsdex looked at.
+func (w *Watch) lookedView(v View) string {
+	list := []string{
+		counted(len(w.starts), "program that starts by itself", "programs that start by themselves"),
+		counted(len(w.extensions), "editor extension", "editor extensions"),
+	}
+	if !v.Stopped {
+		list = append(list, counted(len(w.connections)+w.behind(), "open connection", "open connections"))
+	}
+	return strings.Join(list[:len(list)-1], ", ") + " and " + list[len(list)-1]
+}
+
+// The two kinds of things in the list of what somebody knows. See Watch.ids.
+const (
+	programID   = "program "
+	extensionID = "extension "
+)
+
+func (w *Watch) knownView() (list []Known) {
+	id := func(key string) int {
+		if w.ids[key] == 0 {
+			w.ids[key] = len(w.ids) + 1
+		}
+		return w.ids[key]
+	}
+	for _, name := range w.names {
+		k := Known{ID: id(programID + name), Name: w.clean(name, maxName)}
+		if strings.HasPrefix(name, "/") || len(name) > 2 && name[1] == ':' { // a program with a connection has its path as name
+			folder := folderOf(name)
+			k.Name, k.Note = w.clean(strings.TrimLeft(name[len(folder):], `/\`), maxName), w.clean(name, maxText)
+		}
+		list = append(list, k)
+	}
+	for _, e := range w.o.Settings.Extensions {
+		editor, name, _ := strings.Cut(e, ": ")
+		list = append(list, Known{ID: id(extensionID + e), Name: w.clean(name, maxName), Note: "Extension of " + w.clean(editor, maxName)})
+	}
+	slices.SortStableFunc(list, func(a, b Known) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return list
+}
+
+// groups puts the items about the same file together. The ones with a sign from the handbook come
+// first, and then the newest.
 func (w *Watch) groups() [][]*item {
 	var groups [][]*item
 	for _, i := range slices.Backward(w.items) {
-		if i.gone {
+		if i.hidden {
 			continue
 		}
 		n := slices.IndexFunc(groups, func(g []*item) bool { return g[0].sameFile(i) })
@@ -158,16 +329,25 @@ func (w *Watch) groups() [][]*item {
 			groups[n] = append(groups[n], i)
 		}
 	}
+	slices.SortStableFunc(groups, func(a, b []*item) int {
+		switch {
+		case hasSign(a[0]) == hasSign(b[0]):
+			return 0
+		case hasSign(a[0]):
+			return -1
+		}
+		return 1
+	})
 	return groups
 }
 
 func (w *Watch) itemView(group []*item) Item {
 	i := group[0]
 	f := i.Findings[0]
-	out := Item{ID: i.id, Name: w.name(i.Event), Says: w.saysWhen(i), Why: f.Why, Do: f.Do, Short: short(f), Also: []string{}, Folder: onThisComputer(i.program())}
+	out := Item{ID: i.id, Name: w.name(i.Event), Says: w.saysWhen(i), Why: f.Why, Do: f.Do, Short: short(f), Also: []string{}, Folder: i.folder, Gone: !i.gone.IsZero()}
 	if i.Start != nil {
 		out.Command, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.From, maxText)
-		if !i.fresh {
+		if !i.fresh && !i.back {
 			out.When = "It was already there when Oopsdex started."
 		}
 	} else {
@@ -186,6 +366,10 @@ func (w *Watch) saysWhen(i *item) string {
 	switch {
 	case i.Connection != nil:
 		return says(i.Event) + " at " + w.clock(i.at)
+	case !i.gone.IsZero() && i.fresh:
+		return "started by itself with the computer. It was there from " + w.clock(i.at) + " to " + w.clock(i.gone) + ", and isn't there any more"
+	case !i.gone.IsZero():
+		return "started by itself with the computer. It was there until " + w.clock(i.gone) + ", and isn't there any more"
 	case !i.fresh:
 		return says(i.Event)
 	case i.Changed:
@@ -205,7 +389,11 @@ func (w *Watch) name(e guard.Event) string {
 func says(e guard.Event) string {
 	switch {
 	case e.Connection != nil:
-		return "talked to " + e.Connection.Remote.String()
+		to := e.Connection.Remote
+		if to.Port() == 443 { // the normal one
+			return "talked to " + to.Addr().String()
+		}
+		return fmt.Sprintf("talked to %s (port %d)", to.Addr(), to.Port())
 	case e.Changed:
 		return "starts by itself with the computer, and has another command"
 	}
@@ -277,7 +465,7 @@ func (w *Watch) programs() []Program {
 	})
 	for i := range out {
 		slices.SortFunc(out[i].Addresses, func(a, b Address) int {
-			if n := strings.Compare(a.Address, b.Address); n != 0 {
+			if n := netip.MustParseAddr(a.Address).Compare(netip.MustParseAddr(b.Address)); n != 0 {
 				return n
 			}
 			return a.Port - b.Port
@@ -300,23 +488,53 @@ func folderOf(program string) string {
 const (
 	maxName = 60
 	maxText = 2000
+	// maxRead is how much of the start and of the end of a text clean reads. For a text of 1 MB, it
+	// takes a second to hide the secrets.
+	maxRead = 4000
 )
 
-// clean makes text from outside ready for the page: without secrets, without signs that change the
-// order of the letters, and not too long.
+// clean makes text from outside ready for the page: without secrets, without signs that nobody sees or
+// that change the order of the letters, and not too long. The end stays, because it can be the
+// important part, like in "invoice.pdf.exe".
 func (w *Watch) clean(text string, most int) string {
-	hide := redact.New(w.o.Checks)
+	text = ends(text)
+	key := fmt.Sprint(most, " ", text)
+	if ready, ok := w.cleaned[key]; ok {
+		return ready
+	}
+	hide := redact.New(w.o.Checks)                                // a new one: it remembers that a private key began
 	hide.Keep = redact.Keep{IPs: true, Emails: true, Users: true} // it's their own computer
 	letters := []rune(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+		if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Bidi_Control, unicode.Other_Default_Ignorable_Code_Point) {
 			return '?'
 		}
 		return r
 	}, hide.Line(text)))
 	if len(letters) > most {
-		return string(letters[:most-1]) + "…"
+		end := most / 3
+		letters = slices.Concat(letters[:most-1-end], []rune("…"), letters[len(letters)-end:])
 	}
+	if len(w.cleaned) > 5000 {
+		clear(w.cleaned)
+	}
+	w.cleaned[key] = string(letters)
 	return string(letters)
+}
+
+// ends leaves the middle of a very long text out. A word at the cut goes too: half of a secret would
+// not be found.
+func ends(text string) string {
+	if len(text) <= 2*maxRead {
+		return text
+	}
+	start, end := text[:maxRead], text[len(text)-maxRead:]
+	if i := strings.LastIndexByte(start, ' '); i > 0 {
+		start = start[:i]
+	}
+	if i := strings.IndexByte(end, ' '); i >= 0 {
+		end = end[i:]
+	}
+	return strings.ToValidUTF8(start+" … "+end, "")
 }
 
 // clock is a time for the page, with the day if it isn't today.

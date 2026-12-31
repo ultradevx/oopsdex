@@ -26,6 +26,11 @@ const (
 	looksPerStart = 6
 	// maxNews is how many new programs without a sign of malware the page shows.
 	maxNews = 20
+
+	// beatPause and maxBeats say when a look takes too long: after 2 minutes. This counts beats and
+	// not the time, because the computer can sleep in between.
+	beatPause = 10 * time.Second
+	maxBeats  = 12
 )
 
 // Computer is what Oopsdex looks at. Tests have their own one.
@@ -64,63 +69,106 @@ type Watch struct {
 	now   func() time.Time
 	again chan struct{} // look now
 
+	// work is for what reads files of other programs. That can take long, so the page never waits for
+	// it. Who needs both locks takes this one first.
+	work    sync.Mutex
+	watcher *guard.Watcher
+	known   *guard.Known
+
 	mu          sync.Mutex
-	watcher     *guard.Watcher
-	known       *guard.Known
-	knownTime   time.Time // when the file with what somebody knows was changed
-	problem     string    // what doesn't work
-	since       time.Time // the first look
-	looked      bool      // the first look is over
+	cleaned     map[string]string // texts that are ready for the page, see clean
+	names       []string          // what somebody knows
+	knownTime   time.Time         // when the file with that was changed
+	problem     *Problem          // what doesn't work
+	looked      bool              // the first look is over
+	lookedAt    time.Time         // the end of the last look
+	beats       int               // since then
+	late        bool              // it takes too long
+	pausedAt    time.Time
+	pause       time.Duration
 	until       time.Time // no looks until then
-	counted     int       // programs that start by themselves
-	signs       bool      // one of them has a sign of malware
+	starts      []guard.Start
+	signs       bool // one of them has a sign of malware
 	unread      []string
 	extensions  []guard.Extension
 	connections []guard.Connection
 	unseen      []string // connections without a visible program
 	items       []*item
+	answer      *answer
 	news        []news
 	nextID      int
-	closing     bool // the page says that Oopsdex stays when the window is closed
-	trusted     bool // see trustMyself
+	ids         map[string]int  // for the list of what somebody knows
+	back        map[string]bool // names that somebody doesn't want to leave out any more
+	seen        map[string]bool // extensions
+	closing     bool            // the page says that Oopsdex stays when the window is closed
+	trusted     bool            // see trustMyself
 }
 
 // item is something that somebody should look at.
 type item struct {
-	id    int
-	at    time.Time
-	fresh bool // it is new, and wasn't there at the first look
-	gone  bool // it doesn't start by itself any more
+	id     int
+	at     time.Time
+	fresh  bool      // it is new, and wasn't there at the first look
+	back   bool      // somebody knew it, and doesn't want to leave it out any more
+	gone   time.Time // since then, it doesn't start by itself any more. Zero if it does
+	hidden bool      // somebody has read that it is gone
+	folder bool      // its file is on this computer
 	guard.Event
 }
 
-// news is a new program that starts by itself, without a sign of malware.
+// answer is the last program that somebody knows, so that they can take it back.
+type answer struct {
+	name     string
+	findings []guard.Finding
+	items    []*item
+}
+
+// news is something new without a sign of malware: a program that starts by itself, or an extension.
 type news struct {
 	at time.Time
 	guard.Event
+	extension *guard.Extension
 }
+
+// Problem is something that doesn't work: a sentence for everybody, and what the system says.
+type Problem struct {
+	Says   string `json:"says"`
+	Detail string `json:"detail,omitempty"`
+}
+
+func (p *Problem) Error() string { return strings.TrimSpace(p.Says + " " + p.Detail) }
+
+// ProblemOf makes a Problem of any error. says is what doesn't work now, if the error doesn't have a
+// sentence for the user itself.
+func ProblemOf(says string, err error) *Problem {
+	var problem *Problem
+	var advice interface{ Advice() string }
+	switch {
+	case errors.As(err, &problem):
+		return problem
+	case errors.As(err, &advice):
+		return &Problem{Says: advice.Advice()}
+	}
+	return &Problem{Says: says, Detail: err.Error()}
+}
+
+const notRead = "Oopsdex couldn't read the list of programs that you know, so it can show some of them again."
 
 // New makes a Watch. Run starts it.
 func New(o Options) *Watch {
-	w := &Watch{o: o, now: time.Now, again: make(chan struct{}, 1), nextID: 1}
+	w := &Watch{o: o, now: time.Now, again: make(chan struct{}, 1), nextID: 1, cleaned: map[string]string{}, ids: map[string]int{}, back: map[string]bool{}, seen: map[string]bool{}}
 	known, err := guard.OpenKnown(o.Known)
 	if err != nil {
-		w.problem = err.Error()
+		w.problem = ProblemOf(notRead, err)
 	}
-	w.known, w.knownTime = known, changedAt(o.Known)
+	w.known, w.names, w.knownTime = known, known.Names(), changedAt(o.Known)
 	w.watcher = guard.NewWatcher(o.Signs, known)
 	return w
 }
 
 // Run looks at the computer until ctx ends.
 func (w *Watch) Run(ctx context.Context) {
-	w.mu.Lock()
-	w.since = w.now()
-	w.mu.Unlock()
-	extensions := w.o.Computer.Extensions()
-	w.mu.Lock()
-	w.extensions = extensions
-	w.mu.Unlock()
+	go w.mind(ctx)
 	w.lookAtStarts()
 	w.lookAtConnections()
 
@@ -149,19 +197,58 @@ func (w *Watch) tick(look int) {
 	w.lookAtConnections()
 }
 
+// mind notices when the looks don't end any more, for example because a disk doesn't answer. The page
+// would otherwise say that Oopsdex is watching.
+func (w *Watch) mind(ctx context.Context) {
+	tick := time.NewTicker(beatPause)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			w.beat()
+		}
+	}
+}
+
+func (w *Watch) beat() {
+	w.mu.Lock()
+	w.beats++
+	if !w.until.IsZero() {
+		w.beats = 0
+	}
+	was := w.late
+	w.late = w.beats >= maxBeats
+	late := w.late
+	w.mu.Unlock()
+	if late && !was {
+		w.o.Notify(notice.Notice{Title: "Oopsdex can't look at your computer", Text: "Something on it doesn't answer. Open Oopsdex to see more."})
+	}
+	if late != was {
+		w.o.Changed()
+	}
+}
+
 func (w *Watch) lookAtStarts() {
 	starts, unread := w.o.Computer.Starts()
-	w.mu.Lock()
+	extensions := w.o.Computer.Extensions()
+
+	w.work.Lock()
 	w.readKnown()
 	w.trustMyself(starts)
 	starts = slices.DeleteFunc(slices.Clone(starts), w.o.Startup.Mine)
+	signs := slices.ContainsFunc(starts, func(s guard.Start) bool { return len(s.Judge(w.o.Signs)) > 0 })
+	items, others := itemsOf(w.watcher.LookAtStarts(starts, unread))
+
+	w.mu.Lock()
 	first := !w.looked
-	w.counted, w.unread, w.looked = len(starts), unread, true
-	w.signs = slices.ContainsFunc(starts, func(s guard.Start) bool { return len(s.Judge(w.o.Signs)) > 0 })
-	events := w.watcher.LookAtStarts(starts, unread)
-	w.forgetGone(starts, unread)
-	notices := w.remember(events, !first)
+	w.starts, w.unread, w.looked, w.signs = starts, unread, true, signs
+	notices := w.remember(items, others, !first)
+	notices = append(notices, w.lookForGone(starts, unread)...)
+	notices = append(notices, w.lookAtExtensions(extensions, first)...)
 	w.mu.Unlock()
+	w.work.Unlock()
 
 	// At the first look, the window shows it if it is open.
 	if !first || !w.o.Visible() {
@@ -172,82 +259,178 @@ func (w *Watch) lookAtStarts() {
 
 func (w *Watch) lookAtConnections() {
 	connections, unseen := w.o.Computer.Connections()
+
+	w.work.Lock()
+	items, _ := itemsOf(w.watcher.LookAtConnections(connections))
 	w.mu.Lock()
-	if !w.until.IsZero() { // somebody stopped it in the meantime
-		w.mu.Unlock()
-		return
+	notices := w.remember(items, nil, true)
+	changed := len(items) > 0 || w.late
+	if w.until.IsZero() { // otherwise, somebody stopped it in the meantime
+		changed = changed || !reflect.DeepEqual(connections, w.connections) || !slices.Equal(unseen, w.unseen)
+		w.connections, w.unseen = connections, unseen
+		w.lookedAt, w.beats, w.late = w.now(), 0, false
+		clear(w.back) // it isn't there now. Later, it would be new
 	}
-	changed := !reflect.DeepEqual(connections, w.connections) || !slices.Equal(unseen, w.unseen)
-	w.connections, w.unseen = connections, unseen
-	notices := w.remember(w.watcher.LookAtConnections(connections), true)
 	w.mu.Unlock()
+	w.work.Unlock()
 
 	w.o.Notify(notices...)
-	if changed || len(notices) > 0 {
+	if changed {
 		w.o.Changed()
 	}
 }
 
-// remember keeps new events for the page, and gives their notifications.
-func (w *Watch) remember(events []guard.Event, fresh bool) (notices []notice.Notice) {
+// itemsOf makes items of the events that have a finding. others are the rest.
+func itemsOf(events []guard.Event) (items []*item, others []guard.Event) {
 	for _, e := range events {
 		if len(e.Findings) == 0 {
-			w.news = append([]news{{w.now(), e}}, w.news[:min(len(w.news), maxNews-1)]...)
-		} else {
-			w.items = slices.DeleteFunc(w.items, func(i *item) bool { return i.Start != nil && e.Start != nil && sameStart(*i.Start, *e.Start) })
-			w.items = append(w.items, &item{id: w.nextID, at: w.now(), fresh: fresh, Event: e})
-			w.nextID++
+			others = append(others, e)
+			continue
 		}
+		i := &item{Event: e}
+		i.folder = guard.OnThisComputer(i.program())
+		items = append(items, i)
+	}
+	return items, others
+}
+
+// remember keeps new events for the page, and gives their notifications.
+func (w *Watch) remember(items []*item, others []guard.Event, fresh bool) (notices []notice.Notice) {
+	for _, e := range others {
+		w.addNews(news{at: w.now(), Event: e})
 		notices = append(notices, w.noticeOf(e))
+	}
+	for _, i := range items {
+		name := i.Findings[0].Name()
+		i.id, i.at, i.fresh, i.back = w.nextID, w.now(), fresh && !w.back[name], w.back[name]
+		w.nextID++
+		w.items = append(slices.DeleteFunc(w.items, func(o *item) bool { return o.sameAs(i) }), i)
+		w.answer = nil // this is more important now
+		if i.back {
+			delete(w.back, name) // they are looking at it right now
+		} else {
+			notices = append(notices, w.noticeOf(i.Event))
+		}
 	}
 	return notices
 }
 
-// forgetGone hides what doesn't start by itself any more, for example because somebody removed it. It
-// comes back if the system only couldn't answer.
-func (w *Watch) forgetGone(starts []guard.Start, unread []string) {
-	for _, i := range w.items {
-		if i.Start == nil {
-			continue
-		}
-		i.gone = !slices.ContainsFunc(starts, func(s guard.Start) bool { return sameStart(s, *i.Start) }) && !slices.ContainsFunc(unread, func(place string) bool { return strings.HasPrefix(i.Start.From, place) })
+func (w *Watch) addNews(n news) {
+	w.news = append([]news{n}, w.news[:min(len(w.news), maxNews-1)]...)
+}
+
+// sameAs says whether two items are about the same entry or the same connection.
+func (i *item) sameAs(o *item) bool {
+	if i.Start != nil && o.Start != nil {
+		return sameStart(*i.Start, *o.Start)
 	}
+	return i.Connection != nil && o.Connection != nil && i.Connection.Program == o.Connection.Program
 }
 
 func sameStart(a, b guard.Start) bool {
 	return a.Name == b.Name && a.From == b.From && a.Command == b.Command
 }
 
+// lookForGone finds the items that don't start by themselves any more. They stay in the list until
+// somebody answers: malware can be there for a short time only, and some entries of Windows disappear
+// by themselves after they ran once.
+func (w *Watch) lookForGone(starts []guard.Start, unread []string) (notices []notice.Notice) {
+	there := func(i *item) bool {
+		return slices.ContainsFunc(starts, func(s guard.Start) bool { return sameStart(s, *i.Start) })
+	}
+	all := slices.Clone(w.items)
+	w.items = slices.DeleteFunc(w.items, func(i *item) bool {
+		if i.Start == nil {
+			return false
+		}
+		switch {
+		case there(i):
+			if i.hidden { // it is back
+				i.at, i.fresh, i.hidden = w.now(), true, false
+				notices = append(notices, w.noticeOf(i.Event))
+			}
+			i.gone = time.Time{}
+		case slices.ContainsFunc(unread, func(place string) bool { return strings.HasPrefix(i.Start.From, place) }):
+			// Nobody removed it, only the system can't answer.
+		case i.gone.IsZero():
+			i.gone = w.now()
+		}
+		// The same entry with another command took its place.
+		return !i.gone.IsZero() && slices.ContainsFunc(all, func(o *item) bool {
+			return o.Start != nil && o.id > i.id && o.Start.Name == i.Start.Name && o.Start.From == i.Start.From && there(o)
+		})
+	})
+	return notices
+}
+
+// lookAtExtensions finds new extensions that came from a file.
+func (w *Watch) lookAtExtensions(list []guard.Extension, first bool) (notices []notice.Notice) {
+	w.extensions = list
+	for _, e := range list {
+		key := extensionKey(e)
+		if !e.FromFile || w.seen[key] {
+			continue
+		}
+		w.seen[key] = true
+		if first || slices.Contains(w.o.Settings.Extensions, key) {
+			continue
+		}
+		w.addNews(news{at: w.now(), extension: &e})
+		notices = append(notices, notice.Notice{Title: w.clean(e.ID, maxName) + " is new in " + e.Editor, Text: "This extension came from a file, and not from the store of the editor. If you just installed it, this is normal."})
+	}
+	return notices
+}
+
+// extensionKey is how the settings remember an extension, like "Cursor: maker.name 1.2".
+func extensionKey(e guard.Extension) string { return e.Editor + ": " + e.ID + " " + e.Version }
+
 // trustMyself says to "oopsdex guard" that somebody knows this app, once they let it start with the
 // computer. On Windows, that would show it otherwise: it is in a folder of the user, and isn't signed.
 func (w *Watch) trustMyself(starts []guard.Start) {
 	for _, s := range starts {
-		if w.trusted || !w.o.Startup.Mine(s) {
+		if !w.o.Startup.Mine(s) {
 			continue
 		}
+		w.mu.Lock()
+		before := w.trusted
 		w.trusted = true
+		w.mu.Unlock()
+		if before {
+			return
+		}
 		for _, f := range s.Judge(w.o.Signs) {
 			if !w.known.Has(f) {
 				w.known.Add(f) // if this fails, only the other program shows it
 			}
 		}
+		w.mu.Lock()
+		w.names = w.known.Names()
+		w.mu.Unlock()
 	}
 }
 
 // readKnown looks whether "oopsdex guard --trust" added something in the meantime.
 func (w *Watch) readKnown() {
 	changed := changedAt(w.o.Known)
-	if changed.Equal(w.knownTime) {
+	w.mu.Lock()
+	same := changed.Equal(w.knownTime)
+	items := slices.Clone(w.items)
+	w.mu.Unlock()
+	if same {
 		return
 	}
-	w.knownTime, w.problem = changed, ""
+	var problem *Problem
 	if err := w.known.Reload(); err != nil {
-		w.problem = err.Error()
-		return
+		problem = ProblemOf(notRead, err)
 	}
-	w.items = slices.DeleteFunc(w.items, func(i *item) bool {
-		return !slices.ContainsFunc(i.Findings, func(f guard.Finding) bool { return !w.known.Has(f) })
-	})
+	known := map[*item]bool{}
+	for _, i := range items {
+		known[i] = problem == nil && !slices.ContainsFunc(i.Findings, func(f guard.Finding) bool { return !w.known.Has(f) })
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.knownTime, w.problem, w.names = changed, problem, w.known.Names()
+	w.items = slices.DeleteFunc(w.items, func(i *item) bool { return known[i] })
 }
 
 func changedAt(file string) time.Time {
@@ -258,48 +441,168 @@ func changedAt(file string) time.Time {
 	return info.ModTime()
 }
 
+const notSaved = "Oopsdex couldn't save this, so it will show the program again."
+
 // Know remembers that somebody knows the program of an item, with everything that is there about the
 // same file.
 func (w *Watch) Know(id int) error {
 	defer w.o.Changed()
+	w.work.Lock()
+	defer w.work.Unlock()
 	w.mu.Lock()
-	defer w.mu.Unlock()
 	one := w.find(id)
 	if one == nil {
+		w.mu.Unlock()
 		return errGone
 	}
-	var findings []guard.Finding
-	same := func(i *item) bool { return i == one || i.sameFile(one) }
+	a := &answer{name: w.name(one.Event)}
 	for _, i := range w.items {
-		if same(i) {
-			findings = append(findings, i.Findings...)
+		if i == one || i.sameFile(one) {
+			a.items = append(a.items, i)
+			a.findings = append(a.findings, i.Findings...)
 		}
 	}
-	if err := w.known.Add(findings...); err != nil {
-		return err
+	w.mu.Unlock()
+	if err := w.known.Add(a.findings...); err != nil {
+		return ProblemOf(notSaved, err)
 	}
-	w.knownTime, w.problem = changedAt(w.o.Known), ""
-	w.items = slices.DeleteFunc(w.items, same)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.names, w.knownTime, w.problem = w.known.Names(), changedAt(w.o.Known), nil
+	w.items = slices.DeleteFunc(w.items, func(i *item) bool { return slices.Contains(a.items, i) })
+	w.answer = a
 	return nil
 }
 
-var errGone = errors.New("this isn't in the list any more")
+// Undo takes the last answer of Know back.
+func (w *Watch) Undo() error {
+	defer w.o.Changed()
+	w.work.Lock()
+	defer w.work.Unlock()
+	w.mu.Lock()
+	a := w.answer
+	w.mu.Unlock()
+	if a == nil {
+		return errGone
+	}
+	if err := w.known.Remove(a.findings...); err != nil {
+		return ProblemOf("Oopsdex couldn't save this, so you still know the program.", err)
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.names, w.knownTime, w.answer = w.known.Names(), changedAt(w.o.Known), nil
+	w.items = append(w.items, a.items...)
+	slices.SortStableFunc(w.items, func(a, b *item) int { return a.id - b.id })
+	return nil
+}
+
+// Next is for somebody who has read that Oopsdex leaves out what they know.
+func (w *Watch) Next() {
+	w.mu.Lock()
+	w.answer = nil
+	w.mu.Unlock()
+	w.o.Changed()
+}
+
+// KnowExtensions remembers that somebody knows the extensions that came from a file.
+func (w *Watch) KnowExtensions() error {
+	defer w.o.Changed()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	s := w.o.Settings
+	before := s.Extensions
+	list := slices.Clone(before)
+	for _, e := range w.unknownExtensions() {
+		list = append(list, extensionKey(e))
+	}
+	s.Extensions = list
+	if err := s.Save(); err != nil {
+		s.Extensions = before
+		return ProblemOf("Oopsdex couldn't save this, so it will ask you again.", err)
+	}
+	return nil
+}
+
+func (w *Watch) unknownExtensions() []guard.Extension {
+	return slices.DeleteFunc(slices.Clone(w.extensions), func(e guard.Extension) bool {
+		return !e.FromFile || slices.Contains(w.o.Settings.Extensions, extensionKey(e))
+	})
+}
+
+// TakeBack is for something in the list of what somebody knows. After that, Oopsdex shows it again.
+func (w *Watch) TakeBack(id int) error {
+	defer w.o.Changed()
+	w.work.Lock()
+	defer w.work.Unlock()
+	w.mu.Lock()
+	key := ""
+	for k, i := range w.ids {
+		if i == id {
+			key = k
+		}
+	}
+	w.mu.Unlock()
+	const failed = "Oopsdex couldn't save this, so you still know it."
+	if extension, ok := strings.CutPrefix(key, extensionID); ok {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		s := w.o.Settings
+		before := s.Extensions
+		s.Extensions = slices.DeleteFunc(slices.Clone(before), func(e string) bool { return e == extension })
+		if err := s.Save(); err != nil {
+			s.Extensions = before
+			return ProblemOf(failed, err)
+		}
+		return nil
+	}
+	name, ok := strings.CutPrefix(key, programID)
+	if !ok {
+		return errGone
+	}
+	if err := w.known.RemoveName(name); err != nil {
+		return ProblemOf(failed, err)
+	}
+	w.watcher.Forget(name)
+	w.mu.Lock()
+	w.names, w.knownTime, w.back[name] = w.known.Names(), changedAt(w.o.Known), true
+	w.mu.Unlock()
+	w.lookNow()
+	return nil
+}
+
+// Hide is for an item that doesn't start by itself any more. If it comes back, Oopsdex shows it again.
+func (w *Watch) Hide(id int) error {
+	defer w.o.Changed()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	i := w.find(id)
+	if i == nil || i.gone.IsZero() {
+		return errGone
+	}
+	i.hidden = true
+	return nil
+}
+
+var errGone = &Problem{Says: "This isn't in the list any more."}
 
 func (w *Watch) find(id int) *item {
 	for _, i := range w.items {
-		if i.id == id {
+		if i.id == id && !i.hidden {
 			return i
 		}
 	}
 	return nil
 }
 
+func hasSign(i *item) bool {
+	return slices.ContainsFunc(i.Findings, func(f guard.Finding) bool { return f.Sign != nil })
+}
+
 // sameFile says whether two items are about the same file, like one that starts by itself and is
 // online. An item with a sign is about its command: another command of the same program, like of
 // powershell, is something else.
 func (i *item) sameFile(other *item) bool {
-	hasSign := func(f guard.Finding) bool { return f.Sign != nil }
-	return i.program() != "" && i.program() == other.program() && !slices.ContainsFunc(i.Findings, hasSign) && !slices.ContainsFunc(other.Findings, hasSign)
+	return i.program() != "" && i.program() == other.program() && !hasSign(i) && !hasSign(other)
 }
 
 func (i *item) program() string {
@@ -312,37 +615,26 @@ func (i *item) program() string {
 // Program gives the file of an item, to show its folder.
 func (w *Watch) Program(id int) (string, error) {
 	w.mu.Lock()
-	defer w.mu.Unlock()
 	i := w.find(id)
+	w.mu.Unlock()
 	if i == nil {
 		return "", errGone
 	}
 	program := i.program()
-	if !onThisComputer(program) {
-		return "", errors.New("there is no file for this")
+	if !guard.OnThisComputer(program) {
+		return "", &Problem{Says: "Its file isn't there any more."}
 	}
 	return program, nil
-}
-
-// onThisComputer says whether a program is a file with a full path on this computer. Windows would
-// send the name of the user to the other side of a path like \\203.0.113.24\share.
-func onThisComputer(program string) bool {
-	if strings.HasPrefix(program, `\\`) || strings.HasPrefix(program, "//") {
-		return false
-	}
-	if !strings.HasPrefix(program, "/") && (len(program) < 3 || program[1] != ':' || program[2] != '\\' && program[2] != '/') {
-		return false
-	}
-	info, err := os.Stat(program)
-	return err == nil && info.Mode().IsRegular()
 }
 
 // Stop ends the looks for some time.
 func (w *Watch) Stop(d time.Duration) {
 	w.mu.Lock()
+	w.pausedAt, w.pause = w.now(), d
 	// Without the part of the time that stands still while the computer sleeps.
-	w.until = w.now().Round(0).Add(d)
+	w.until = w.pausedAt.Round(0).Add(d)
 	w.connections, w.unseen = nil, nil
+	w.beats, w.late = 0, false
 	w.mu.Unlock()
 	w.o.Changed()
 }
@@ -352,11 +644,15 @@ func (w *Watch) Start() {
 	w.mu.Lock()
 	w.until = time.Time{}
 	w.mu.Unlock()
+	w.lookNow()
+	w.o.Changed()
+}
+
+func (w *Watch) lookNow() {
 	select {
 	case w.again <- struct{}{}:
 	default: // it already will
 	}
-	w.o.Changed()
 }
 
 // Stopped says whether somebody stopped the looks.
@@ -369,12 +665,16 @@ func (w *Watch) Stopped() bool {
 // watching says whether to look now. It starts again when the time is over.
 func (w *Watch) watching() bool {
 	w.mu.Lock()
-	until := w.until
+	until, from, pause := w.until, w.pausedAt, w.pause
 	w.mu.Unlock()
 	if until.IsZero() {
 		return true
 	}
-	if w.now().Round(0).Before(until) {
+	now := w.now()
+	// Somebody can set the clock back. Then the pause ends too, at the latest after the same time of a
+	// clock that nobody can change: Sub uses that one.
+	clock := now.Round(0)
+	if clock.Before(until) && !clock.Before(from.Round(0)) && now.Sub(from) < pause {
 		return false
 	}
 	w.Start() // it looks right after this
@@ -388,21 +688,24 @@ func (w *Watch) SetStartup(on bool) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if err := w.o.Startup.Set(on); err != nil {
-		return err
+		return ProblemOf("Oopsdex couldn't change this. It is the same as before.", err)
 	}
-	w.trusted, w.problem = false, ""
+	w.trusted, w.problem = false, nil
 	s := w.o.Settings
 	s.Asked, s.Startup = true, ""
 	if on {
 		s.Startup = w.o.Program
 	}
-	return s.Save()
+	if err := s.Save(); err != nil {
+		return ProblemOf("Oopsdex couldn't save your answer, so it can ask you again.", err)
+	}
+	return nil
 }
 
 // Say shows a problem on the page.
-func (w *Watch) Say(problem error) {
+func (w *Watch) Say(problem *Problem) {
 	w.mu.Lock()
-	w.problem = problem.Error()
+	w.problem = problem
 	w.mu.Unlock()
 	w.o.Changed()
 }
@@ -415,6 +718,9 @@ func (w *Watch) MayClose() bool {
 	w.mu.Lock()
 	may := w.o.Settings.Told || w.closing
 	w.closing = !may
+	if may {
+		w.answer = nil
+	}
 	w.mu.Unlock()
 	if !may {
 		w.o.Changed()
@@ -439,5 +745,22 @@ func (w *Watch) Told() {
 	if !w.o.Settings.Told {
 		w.o.Settings.Told = true
 		w.o.Settings.Save() // if this fails, it says so again next time
+	}
+}
+
+// Zoom is how large somebody wants the text. 1 is the normal size.
+func (w *Watch) Zoom() float64 {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return max(1, w.o.Settings.Zoom)
+}
+
+// SetZoom remembers how large somebody wants the text.
+func (w *Watch) SetZoom(zoom float64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if zoom = max(1, zoom); zoom != max(1, w.o.Settings.Zoom) {
+		w.o.Settings.Zoom = zoom
+		w.o.Settings.Save() // if this fails, the text is only large until the window is closed
 	}
 }

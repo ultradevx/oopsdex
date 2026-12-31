@@ -4,7 +4,8 @@ name: App
 # run, for 14 days. This publishes nothing.
 on:
   pull_request:
-    paths: ["app/**", "internal/guard/**", ".github/workflows/app.yml"]
+    # The app has more from this repository than only its own folder.
+    paths: ["app/**", "internal/**", "handbook/**", "go.mod", "go.sum", "docs/logo.svg", "LICENSE", ".github/workflows/app.yml"]
   workflow_dispatch: # "Run workflow" on the page of this workflow
 
 permissions:
@@ -35,7 +36,7 @@ jobs:
           cache-dependency-path: app/go.sum
       - run: sudo apt-get update -qq && sudo apt-get install -qq -y libgtk-4-dev libwebkitgtk-6.0-dev rpm xvfb > /dev/null
       - run: test -z "$(gofmt -l .)"
-      - run: node --check internal/page/static/page.js # Go doesn't read it, so the tests wouldn't see a mistake
+      - run: node --test internal/page/page.test.js # Go doesn't read page.js, so its tests wouldn't see a mistake
       - run: go vet ./...
       - run: go test ./...
       - run: build/linux.sh "$VERSION"
@@ -117,6 +118,9 @@ jobs:
           check "it is in the list of apps" (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex")
           foreach ($how in "--hidden", "--window") {
             $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList $how -PassThru
+            if ($how -eq "--window") { # somebody clicks again while the window comes. If that stops the app, --quit does nothing
+              foreach ($again in 1..4) { Start-Sleep -Milliseconds 400; Start-Process "$folder\Oopsdex.exe" }
+            }
             Start-Sleep 15
             check "it still runs after $how" (-not $app.HasExited)
             Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait

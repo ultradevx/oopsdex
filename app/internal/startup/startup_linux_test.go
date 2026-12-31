@@ -11,7 +11,7 @@ func TestGuardSeesIt(t *testing.T) {
 	config := t.TempDir()
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", config)
-	for _, program := range []string{"/usr/bin/oopsdex-app", "/home/sara/My Apps/100% $new/Oopsdex.AppImage"} {
+	for _, program := range []string{"/usr/bin/oopsdex-app", "/home/sara/My Apps/R&D $new/Oopsdex.AppImage"} {
 		s, err := onThisSystem(program)
 		if err != nil {
 			t.Fatal(err)

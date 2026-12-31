@@ -14,6 +14,9 @@ type Settings struct {
 	Startup string `json:"startup,omitempty"` // the file that starts with the computer, if it is on
 	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
 
+	Extensions []string `json:"extensions,omitempty"` // extensions from a file that somebody knows
+	Zoom       float64  `json:"zoom,omitempty"`       // how large the text is, or 0 if nobody changed it
+
 	file string
 }
 

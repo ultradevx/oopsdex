@@ -22,6 +22,7 @@ var static embed.FS
 // Window is what only the window itself can do.
 type Window interface {
 	OpenFolder(program string) error
+	Zoom(by int) // 1 makes the text larger, -1 smaller, and 0 normal again
 	Close()
 	Quit()
 }
@@ -44,21 +45,36 @@ func Handler(w *watch.Watch, window Window, extra http.Handler) http.Handler {
 		rw.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(rw).Encode(w.View())
 	})
-	// do adds something that the page can ask for. The page shows the error.
+	// do adds something that the page can ask for. The page shows the error, see watch.Problem.
 	do := func(what string, f func(r *http.Request) error) {
 		mux.HandleFunc("POST /api/"+what, func(rw http.ResponseWriter, r *http.Request) {
 			if err := f(r); err != nil {
-				http.Error(rw, err.Error(), http.StatusConflict)
+				rw.Header().Set("Content-Type", "application/json")
+				rw.WriteHeader(http.StatusConflict)
+				json.NewEncoder(rw).Encode(watch.ProblemOf("This didn't work.", err))
 			}
 		})
 	}
 	do("know", func(r *http.Request) error { return w.Know(id(r)) })
+	do("undo", func(*http.Request) error { return w.Undo() })
+	do("next", func(*http.Request) error { w.Next(); return nil })
+	do("hide", func(r *http.Request) error { return w.Hide(id(r)) })
+	do("back", func(r *http.Request) error { return w.TakeBack(id(r)) })
+	do("extensions", func(*http.Request) error { return w.KnowExtensions() })
 	do("folder", func(r *http.Request) error {
 		program, err := w.Program(id(r))
 		if err != nil {
 			return err
 		}
-		return window.OpenFolder(program)
+		if err := window.OpenFolder(program); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
+		}
+		return nil
+	})
+	do("zoom", func(r *http.Request) error {
+		by, _ := strconv.Atoi(r.FormValue("by"))
+		window.Zoom(by)
+		return nil
 	})
 	do("startup", func(r *http.Request) error { return w.SetStartup(r.FormValue("on") == "true") })
 	do("stop", func(*http.Request) error { w.Stop(StopFor); return nil })

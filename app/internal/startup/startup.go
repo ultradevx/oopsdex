@@ -20,6 +20,14 @@ const (
 	label = "dev.ultradevx.oopsdex" // and on macOS, the same as in Info.plist
 )
 
+// Advice is an error with a sentence for the user, who can do something about it.
+type Advice string
+
+func (a Advice) Error() string { return string(a) }
+
+// Advice tells it to a package that doesn't know this type.
+func (a Advice) Advice() string { return string(a) }
+
 // place is where the entry is. Each system has another one.
 type place interface {
 	read() (string, error) // "" if there is no entry
@@ -113,7 +121,7 @@ func (s *Startup) Mine(start guard.Start) bool {
 // stays says whether a program will still be in its folder after a restart.
 func stays(program string) error {
 	if strings.HasPrefix(program, "/Volumes/") || strings.Contains(program, "/AppTranslocation/") {
-		return errors.New("first move Oopsdex to your Applications folder, and open it from there")
+		return Advice("First move Oopsdex to your Applications folder, and open it from there.")
 	}
 	return nil
 }

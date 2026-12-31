@@ -21,7 +21,11 @@ button.main { background: var(--ink); color: #fff; border-color: var(--ink); }
 button:hover { text-decoration: underline; text-underline-offset: 3px; }
 button.link { padding: 0; border: 0; font-weight: 400; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 button.link:hover { text-decoration-thickness: 2px; }
+.box { display: block; margin-top: 6px; line-height: 20px; max-height: 120px; overflow-y: auto; } /* 6 whole lines */
+[tabindex="-1"] { outline: 0; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+button.main:focus-visible { outline-color: var(--ink); } /* its own color is the one of the page */
+.hero .main:focus-visible { outline-color: #fff; }
 
 /* The bar with the name. Windows draws its own one, and macOS only its three buttons. */
 .bar { --wails-draggable: drag; height: 36px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--ink); color: #fff; }
@@ -34,6 +38,12 @@ button.link:hover { text-decoration-thickness: 2px; }
 .controls button:focus-visible { outline-offset: -4px; }
 .controls svg { width: 11px; height: 11px; stroke: currentColor; fill: none; }
 
+/* What doesn't work */
+.problem { flex: none; display: flex; align-items: center; gap: 26px; padding: 10px var(--side); background: var(--red); color: #fff; font-weight: 600; }
+.problem p { max-height: 7.3em; overflow-y: auto; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.problem small { display: block; font-size: 14px; font-weight: 400; }
+.problem button { margin-left: auto; padding: 4px 11px; }
+
 /* The first page */
 .hero { display: flex; gap: 34px; align-items: center; padding: 22px var(--side) 34px; background: var(--ink); color: #fff; }
 .hero > img { width: 172px; flex: none; }
@@ -42,10 +52,9 @@ h1 { font-size: clamp(27px, 3.05vw, 33px); line-height: 1.12; font-weight: 750; 
 .hero p, .hero ol { color: #c9cad0; max-width: 64ch; }
 .hero p + p, .hero ol { margin-top: 8px; }
 .hero ol { padding-left: 1.3em; }
-.hero b { color: #fff; font-weight: 600; }
+.hero .note { color: #fff; font-weight: 600; margin-bottom: 6px; }
 .hero details { margin-top: 10px; color: #c9cad0; max-width: 64ch; }
-summary { width: fit-content; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.hero details code { display: block; margin-top: 6px; max-height: 7.5em; overflow-y: auto; }
+summary { width: fit-content; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .hero details p { margin-top: 4px; }
 .acts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 17px; }
 .hero .main { background: #fff; color: var(--ink); border-color: #fff; }
@@ -55,21 +64,32 @@ h2 { font-size: 19px; line-height: 1.45; font-weight: 700; }
 section { position: relative; }
 section > .link { position: absolute; top: 3px; right: 0; }
 section ul { margin-top: 8px; }
-.lists li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 0 14px; padding: 11px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
-.lists b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+section .acts { margin-top: 11px; }
+/* The names are as wide as the longest one of the list needs. */
+.lists ul { display: grid; grid-template-columns: fit-content(48%) minmax(0, 1fr) auto; column-gap: 14px; }
+.lists li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 11px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.lists b { min-width: 190px; font-weight: 600; }
+b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+b.long { display: flex; white-space: pre; }
+b.long span:first-child { overflow: hidden; text-overflow: ellipsis; }
+b.long span:last-child { flex: none; }
 .lists li > .q { overflow-wrap: anywhere; }
 .lists li button { padding: 4px 11px; }
+.lists li > :nth-child(3) { text-align: right; }
+.lists details .box, .lists details p { max-width: 64ch; }
+.lists li details { margin-top: 2px; }
 .red { color: var(--red); font-weight: 600; }
-.problem { color: var(--red); font-weight: 600; }
 .lists li.rest { display: block; color: var(--quiet); }
-#looked details { margin-top: 6px; }
-#looked li { display: block; padding: 6px 0; }
+.lists section > details, .lists section > div details { margin-top: 6px; }
+.lists #all ul { grid-template-columns: fit-content(48%) minmax(0, 1fr); }
+.lists #all li, .lists #unread li { padding: 6px 0; }
+.lists #unread li { display: block; }
 
-footer { flex: none; display: flex; align-items: center; gap: 26px; padding: 14px var(--side); border-top: 1.5px solid var(--ink); }
+footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 14px var(--side); border-top: 1.5px solid var(--ink); }
 footer .q { margin-left: auto; }
 footer .link { line-height: inherit; }
-footer label { display: flex; align-items: center; gap: 9px; }
-input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--ink); border-radius: 4px; display: grid; place-items: center; }
+footer label { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--ink); border-radius: 4px; display: grid; place-items: center; }
 input[type=checkbox]:checked { background: var(--ink); }
 input[type=checkbox]:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
@@ -89,18 +109,21 @@ input[type=checkbox]:checked::after { content: ""; width: 5px; height: 10px; mar
 .map .look path { stroke: #ff5f4a; stroke-width: 3; }
 .map .look .dot { fill: #ff5f4a; }
 .map .look .ring { stroke: #ff5f4a; }
+/* The padding is for the frame around a button that has the keyboard. */
 .map .program, .map .address { position: absolute; transform: translateY(-50%); white-space: nowrap; }
 .map .program { text-align: right; line-height: 1.2; }
-.map .program b, .map .program span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.map .program > b, .map .program > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.map .program > b.long { display: flex; justify-content: flex-end; }
 .map .program b { font-size: 16px; font-weight: 600; }
-.map .program span, .map .address span { font-size: 13px; color: #9a9ca6; }
-.map .address { overflow: hidden; text-overflow: ellipsis; user-select: text; -webkit-user-select: text; }
+.map .program > span, .map .address span { font-size: 14px; color: #a6a8b2; }
+.map .address { margin-left: -6px; padding: 6px; overflow: hidden; text-overflow: ellipsis; user-select: text; -webkit-user-select: text; }
 .map .program.look b, .map .address.look { color: #ff5f4a; }
-.map .program.look span, .map .address.look span { color: #ff9a8c; }
-.unseen { padding: 0 40px 18px; color: #9a9ca6; font-size: 13px; }
-.unseen ul { margin-top: 6px; }
+.map .program.look > span, .map .address.look span { color: #ff9a8c; }
+.unseen { padding: 0 40px 18px; color: #c9cad0; }
+.unseen ul, .unseen details { margin-top: 6px; }
 .card { flex: none; margin: 0 28px 26px; background: #fff; color: var(--ink); border-radius: 12px; padding: 17px 22px; display: flex; align-items: center; gap: 26px; }
-.card b { font-size: 17px; }
+.card b { display: block; font-size: 17px; }
+.card > div:first-child { min-width: 0; }
 .card .acts { flex: none; flex-wrap: nowrap; margin: 0 0 0 auto; }
 
 dialog { margin: auto; max-width: 460px; padding: 26px 28px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); }
@@ -111,7 +134,38 @@ dialog p { margin-top: 8px; color: var(--quiet); }
   :root { --side: 26px; }
   .hero { gap: 24px; }
   .hero > img { width: 116px; }
-  .lists li { grid-template-columns: 150px minmax(0, 1fr) auto; }
-  .card { flex-wrap: wrap; gap: 12px; }
-  .card .acts { margin-left: 0; }
+  .lists b { min-width: 150px; }
+  footer { gap: 6px 14px; }
+  .card { gap: 18px; }
+}
+
+/* A low window: the texts are more important than Oopsie. */
+@media (max-height: 540px) {
+  .hero { padding: 16px var(--side) 22px; }
+  footer { padding: 9px var(--side); }
+  .head { padding-top: 6px; }
+  .head img { width: 36px; }
+  .card { margin: 0 20px 14px; padding: 12px 18px; }
+}
+
+/* A narrow window. With large text, every window is narrow. */
+@media (max-width: 640px) {
+  :root { --side: 18px; }
+  .hero > img { width: 72px; }
+  .hero { align-items: flex-start; }
+  h1 { font-size: 24px; }
+  section > .link { position: static; }
+  .lists ul { grid-template-columns: minmax(0, 1fr) auto; }
+  .lists #all ul { grid-template-columns: minmax(0, 1fr); }
+  .lists li > .q { grid-column: 1 / -1; grid-row: 2; }
+  .head { padding: 6px 18px 4px; gap: 10px; }
+  .head h1 { font-size: 20px; }
+  .card { flex-wrap: wrap; gap: 10px; }
+  .card .acts { margin: 0; flex-wrap: wrap; }
+}
+
+/* Large text in a small window: the bars at the edges would leave no place, so they scroll too. */
+@media (max-height: 400px) {
+  main { overflow-y: auto; }
+  .scroll { flex: none; overflow: visible; }
 }

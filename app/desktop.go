@@ -4,7 +4,6 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
-	"path/filepath"
 	"runtime"
 	"sync"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
+	"github.com/ultradevx/oopsdex/app/internal/folder"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
@@ -28,10 +28,29 @@ type desktop struct {
 	notifier notifier
 	changed  chan struct{} // the window and the menu show something old
 
-	mu     sync.Mutex
-	window *application.WebviewWindow // nil while it is closed
+	noWindow   func() string             // why the system can't show the window, or "" if it can
+	makeWindow func(closed func()) frame // only for tests. Otherwise it is newWindow
 
-	stop, start *application.MenuItem
+	// mu is never held while something of Wails runs. Wails can wait for the main thread, and on
+	// Windows it can handle the next click before it has answered the first one.
+	mu      sync.Mutex
+	window  frame // nil while it is closed
+	opening bool  // somebody makes the window right now
+	running bool  // the app can show a message
+	saying  bool  // it shows one, or will do so
+	stop    *application.MenuItem
+	start   *application.MenuItem
+}
+
+// frame is what the app needs of the window of Wails.
+type frame interface {
+	UnMinimise()
+	Show() application.Window
+	Focus()
+	Close()
+	ExecJS(js string)
+	GetZoom() float64
+	SetZoom(zoom float64) application.Window
 }
 
 // ---- The window ----
@@ -41,18 +60,50 @@ type desktop struct {
 func (d *desktop) open() {
 	d.counter.Forget()
 	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.window != nil {
-		d.window.UnMinimise()
-		d.window.Show().Focus()
+	window, first := d.window, d.window == nil && !d.opening
+	d.opening = d.opening || first
+	d.mu.Unlock()
+	switch {
+	case window != nil:
+		window.UnMinimise()
+		window.Show().Focus()
+		return
+	case !first:
+		return // it comes up already
+	}
+
+	closed := false
+	defer func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		d.opening = false
+		if !closed {
+			d.window = window
+		}
+	}()
+	if why := d.noWindow(); why != "" {
+		d.sayNoWindow(why)
 		return
 	}
+	makes := d.makeWindow
+	if makes == nil {
+		makes = d.newWindow
+	}
+	window = makes(func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		closed, d.window = true, nil
+	})
+}
+
+func (d *desktop) newWindow(closed func()) frame {
 	ink := application.NewRGBPtr(15, 17, 24)
 	bar := &application.WindowTheme{TitleBarColour: ink, BorderColour: ink, TitleTextColour: application.NewRGBPtr(255, 255, 255)}
 	o := application.WebviewWindowOptions{
 		Name: "main", Title: "Oopsdex", URL: "/",
 		Width: 1020, Height: 660, MinWidth: 720, MinHeight: 480,
 		BackgroundColour: application.NewRGB(15, 17, 24),
+		Zoom:             d.watch.Zoom(),
 		Windows: application.WindowsWindow{
 			Theme:       application.Dark,
 			CustomTheme: application.ThemeSettings{DarkModeActive: bar, DarkModeInactive: bar, LightModeActive: bar, LightModeInactive: bar},
@@ -60,10 +111,10 @@ func (d *desktop) open() {
 		Mac:   application.MacWindow{TitleBar: application.MacTitleBarHidden, Appearance: application.NSAppearanceNameDarkAqua, InvisibleTitleBarHeight: 36},
 		Linux: application.LinuxWindow{Icon: icon, WebviewGpuPolicy: application.WebviewGpuPolicyNever},
 	}
-	switch runtime.GOOS { // see bar.js
-	case "darwin":
+	switch { // see bar.js
+	case runtime.GOOS == "darwin":
 		o.URL += "?bar=mac"
-	case "linux":
+	case ownBar():
 		o.URL, o.Frameless = o.URL+"?bar=own", true
 	}
 	window := d.app.Window.NewWithOptions(o)
@@ -72,35 +123,62 @@ func (d *desktop) open() {
 			e.Cancel()
 			return
 		}
-		d.mu.Lock()
-		d.window = nil
-		d.mu.Unlock()
+		closed()
 	})
-	d.window = window
+	return window
 }
 
-// sayNoWindow is for a Linux that doesn't let Oopsdex show its pages, see noWindow.
-func (d *desktop) sayNoWindow() {
-	d.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		say := d.app.Dialog.Error().SetTitle("Oopsdex can't show its window").
-			SetMessage("This system doesn't allow the sandbox that protects its pages. Ubuntu only allows it for installed programs. Please install the .deb file of Oopsdex, or the .rpm file on Fedora.")
-		say.AddButton("Close").OnClick(d.Quit)
-		say.Show()
-	})
+// sayNoWindow shows a message in place of the window. Without the window, Oopsdex still watches.
+func (d *desktop) sayNoWindow(why string) {
+	d.mu.Lock()
+	now := d.running && !d.saying
+	d.saying = true
+	d.mu.Unlock()
+	if !now {
+		return // it is there already, or comes when the app has started
+	}
+	text := why + "\n\nOopsdex still watches, and tells you when something is new."
+	for _, i := range d.watch.View().Items {
+		text += "\n\nLook at " + i.Name + ": " + i.Short + "."
+	}
+	said := func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		d.saying = false
+	}
+	say := d.app.Dialog.Error().SetTitle("Oopsdex can't show its window").SetMessage(text)
+	say.AddButton("Close").SetAsCancel().OnClick(said)
+	say.AddButton("Quit Oopsdex").OnClick(d.Quit)
+	say.Show()
+}
+
+// started comes when the app can show messages.
+func (d *desktop) started() {
+	d.mu.Lock()
+	waits := d.saying
+	d.running, d.saying = true, false
+	d.mu.Unlock()
+	if waits {
+		d.open()
+	}
+}
+
+// shown is the window, or nil while it is closed.
+func (d *desktop) shown() frame {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.window
 }
 
 func (d *desktop) visible() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return d.window != nil
+	return d.window != nil || d.opening
 }
 
 // Close is for the page. It answers the page first.
 func (d *desktop) Close() {
-	d.mu.Lock()
-	window := d.window
-	d.mu.Unlock()
-	if window != nil {
+	if window := d.shown(); window != nil {
 		go window.Close()
 	}
 }
@@ -109,12 +187,33 @@ func (d *desktop) Close() {
 func (d *desktop) Quit() { go d.app.Quit() }
 
 // OpenFolder shows a file in its folder.
-func (d *desktop) OpenFolder(program string) error {
-	if runtime.GOOS == "linux" {
-		// Only the folder: some file managers on Linux would start the file.
-		return d.app.Env.OpenFileManager(filepath.Dir(program), false)
+func (d *desktop) OpenFolder(program string) error { return folder.Show(program) }
+
+// zooms are the sizes of the text. The normal one is already the smallest that is easy to read.
+var zooms = []float64{1, 1.1, 1.25, 1.5, 1.75, 2}
+
+// Zoom changes the size of the text, and remembers it.
+func (d *desktop) Zoom(by int) {
+	window := d.shown()
+	if window == nil {
+		return
 	}
-	return d.app.Env.OpenFileManager(program, true)
+	zoom := nextZoom(window.GetZoom(), by)
+	window.SetZoom(zoom)
+	d.watch.SetZoom(zoom)
+}
+
+func nextZoom(zoom float64, by int) float64 {
+	if by == 0 {
+		return 1
+	}
+	at := 0
+	for i, z := range zooms {
+		if z <= zoom+0.01 {
+			at = i
+		}
+	}
+	return zooms[max(0, min(at+by, len(zooms)-1))]
 }
 
 // somethingChanged can be called at any time, also by the window itself. So it never waits for it.
@@ -133,10 +232,7 @@ func (d *desktop) keepUpToDate(ctx context.Context) {
 		case <-d.changed:
 		}
 		d.updateTray()
-		d.mu.Lock()
-		window := d.window
-		d.mu.Unlock()
-		if window != nil {
+		if window := d.shown(); window != nil {
 			window.ExecJS("refresh()")
 		}
 	}
@@ -157,7 +253,7 @@ func (d *desktop) addTray() {
 	})
 	d.start = menu.AddCheckbox("Start with the computer", d.watch.StartsWithComputer()).OnClick(func(*application.Context) {
 		if err := d.watch.SetStartup(!d.watch.StartsWithComputer()); err != nil {
-			d.watch.Say(err)
+			d.watch.Say(watch.ProblemOf("This didn't work.", err))
 			d.open()
 		}
 	})
@@ -170,7 +266,9 @@ func (d *desktop) addTray() {
 	case "linux":
 		tray.SetLabel("Oopsdex") // the name for the desktop. On macOS, it would be next to the icon
 	case "windows":
-		tray.OnClick(d.open) // the menu comes with the right button, as for other programs
+		// Not d.open itself: this is the main thread, and it must go on. The menu comes with the right
+		// button, as for other programs.
+		tray.OnClick(func() { go d.open() })
 	}
 }
 
@@ -187,8 +285,11 @@ func (d *desktop) updateTray() {
 
 // notifier is the notifications of the system. The app also works without them.
 type notifier struct {
+	ready func() // they work now
+	open  func()
+
+	mu      sync.Mutex
 	service *notifications.NotificationService
-	open    func()
 	count   int
 }
 
@@ -197,23 +298,33 @@ func (n *notifier) ServiceStartup(ctx context.Context, o application.ServiceOpti
 	if err := service.ServiceStartup(ctx, o); err != nil {
 		return nil // for example on a Mac, when the program isn't in an app
 	}
-	service.OnNotificationResponse(func(notifications.NotificationResult) { n.open() })
-	go service.RequestNotificationAuthorization() // macOS asks the user
+	service.OnNotificationResponse(func(notifications.NotificationResult) { go n.open() })
+	n.mu.Lock()
 	n.service = service
+	n.mu.Unlock()
+	go func() {
+		// macOS asks the user. What comes before the answer would be lost.
+		if may, err := service.RequestNotificationAuthorization(); may && err == nil {
+			n.ready()
+		}
+	}()
 	return nil
 }
 
 func (n *notifier) ServiceShutdown() error {
-	if n.service == nil {
+	n.mu.Lock()
+	service := n.service
+	n.mu.Unlock()
+	if service == nil {
 		return nil
 	}
-	return n.service.ServiceShutdown()
+	return service.ServiceShutdown()
 }
 
-func (d *desktop) notify(n notice.Notice) {
-	if d.notifier.service == nil {
-		return
-	}
-	d.notifier.count++
-	d.notifier.service.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("oopsdex-%d", d.notifier.count), Title: n.Title, Body: n.Text})
+func (n *notifier) show(one notice.Notice) error {
+	n.mu.Lock()
+	n.count++
+	id, service := fmt.Sprintf("oopsdex-%d", n.count), n.service
+	n.mu.Unlock()
+	return service.SendNotification(notifications.NotificationOptions{ID: id, Title: one.Title, Body: one.Text})
 }

@@ -5,22 +5,28 @@ This app watches what is new on your computer, and tells you when you should loo
 - a program that starts by itself now, with the signs of malware from [`handbook/guard/`](../handbook/guard)
 - a program in an unusual place, like your downloads, that talks to the internet
 - which program talks to which address right now
-- extensions of your code editor that came from a file, and not from its store
+- extensions of your code editor that came from a file, and not from its store, also new ones
 
 It is the same as [`oopsdex guard --watch`](../docs/commands.md#signs-of-malware), with a window, an
 icon near the clock and notifications. It only reads. It never blocks or deletes anything, and it
 sends nothing. It knows a few signs of malware, so it doesn't replace an antivirus program.
+
+- **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
+  command or its file changes. You can undo it, and all of them are in the list **Programs that you
+  know**.
+- What starts by itself for a short time only stays in the window until you have read it.
+- `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 
 There is no release of the app yet. Each run of the workflow **App** on GitHub builds the files for
 Windows, macOS and Linux. They are at the bottom of the page of the run.
 
 | System | File | Good to know |
 | --- | --- | --- |
-| Windows 10 and 11 | `-setup.exe` | Only for your user, without an administrator. Nobody signed it, so Windows warns you first |
+| Windows 10 and 11 | `-setup.exe` | Only for your user, without an administrator. Nobody signed it, so Windows warns you first. The window needs [WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703) from Microsoft. Windows 11 has it, and Windows 10 mostly. Without it, Oopsdex only shows notifications |
 | macOS 13 and newer | `.dmg` | Move the app to your Applications folder. Apple doesn't know the maker, so the first start needs a click in the settings: **Privacy & Security > Open Anyway** |
 | Ubuntu 24.04, Debian 13 and newer | `.deb` | |
 | Fedora 40 and newer | `.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
-| Other Linux systems | `.AppImage` | Ubuntu doesn't let an AppImage show this window. Take the `.deb` there |
+| Other Linux systems | `.AppImage` | Ubuntu doesn't let an AppImage show this window. It still watches and shows notifications, but take the `.deb` there |
 
 **Start with the computer** is on the first page and in the menu of the icon. If you remove Oopsdex,
 this entry goes too. Two files have no uninstaller, the `.dmg` and the `.AppImage`: turn it off
@@ -42,6 +48,7 @@ enough. Then:
 cd app
 go run .                    # start it, with the developer tools of the browser in the window
 go test ./...               # the tests
+node --test internal/page/page.test.js    # the tests of the pages, if you have Node
 build/linux.sh v0.1.0       # .deb, .rpm and AppImage in app/dist
 build/windows.sh v0.1.0     # the installer for Windows. This works on every system with makensis
 build/macos.sh v0.1.0       # the .dmg, only on a Mac
@@ -69,14 +76,19 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `../internal/guard/` | Looks at the computer. The program for the terminal uses it too, with the same file for **I know this program** |
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
 | `internal/page/` | The two pages in plain HTML, CSS and JavaScript, and the answers to what they ask |
-| `internal/notice/` | Shows at most one notification per minute, and counts the others |
+| `internal/notice/` | Shows at most one notification per minute, and counts the others. If the system can't show one, it tries again later |
+| `internal/folder/` | Shows a file in the file manager of the system |
 | `internal/startup/` | The entry that starts Oopsdex with the computer, for each system |
-| `internal/settings/` | Remembers what somebody answered |
+| `internal/settings/` | Remembers what somebody answered, and the size of the text |
 | `main.go`, `desktop.go`, `system_*.go` | The window, the icon near the clock and the notifications. Only these need Wails |
 | `build/` | The installers |
 
-- It looks at the open connections every 5 seconds, and at the programs that start by themselves
-  every 30 seconds.
+- It looks at the open connections every 5 seconds, and at the programs that start by themselves and
+  the extensions every 30 seconds. If a look takes more than 2 minutes, the window says so.
+- **The window never waits for a look.** A disk that doesn't answer can stop a look for a long time.
+  In `internal/watch/`, one lock is for reading files, and another one for what the page shows.
+- **Oopsdex never opens a file on another computer.** Windows would send your user name there. And it
+  doesn't read what isn't a normal file, because it could wait there forever.
 - **A closed window doesn't exist.** The part that shows web pages needs more memory than the rest,
   so the app makes a new window each time. It asks for what it shows with `GET /api/view`, and Go
   calls `refresh()` in the page when something is new.
@@ -100,7 +112,10 @@ the hidden app.
 
 - It shows addresses, not names like `github.com`. To find the name, it would have to ask the internet.
 - It doesn't look at the install scripts of npm packages. `oopsdex guard` does that.
-- It can't see what a program sends.
+- It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
+- It doesn't look at the extensions of your browser, and not at programs that run without the internet
+  and don't start by themselves.
+- On Linux and macOS, it can't see which program of another user is online. Then it says so.
 
 ## Good first changes
 

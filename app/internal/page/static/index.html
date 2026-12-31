@@ -21,42 +21,48 @@
   </span>
 </header>
 
+<!-- Above both pages, so that nobody misses it. -->
+<div class="problem" id="problem" role="alert" hidden><p></p><button id="problem-ok">OK</button></div>
+
 <main id="home">
   <div class="scroll">
     <section class="hero">
       <img src="oopsie.svg" alt="">
       <div class="says">
-        <h1 id="title" aria-live="polite">Oopsdex is looking at your computer</h1>
+        <p class="note" id="note" hidden></p>
+        <h1 id="title" aria-live="polite" tabindex="-1">Oopsdex is looking at your computer</h1>
         <div id="hero"></div>
       </div>
     </section>
     <div class="lists">
-      <p class="problem" id="problem" role="alert" hidden></p>
       <section id="more" hidden><h2>Also look at</h2><ul></ul></section>
+      <section id="ask" hidden><h2>Keep watching after a restart?</h2><p class="q">Oopsdex can start together with your computer. You can turn this off again at any time.</p><div class="acts"></div></section>
       <section id="news" hidden><h2>New since Oopsdex started</h2><ul></ul></section>
       <section id="online"><h2>Online right now</h2><button class="link" id="to-net">Show who your computer talks to</button><ul></ul></section>
-      <section id="extensions" hidden><h2>Extensions that came from a file</h2><p class="q">They didn't come from the store of the editor. Do you know them?</p><ul></ul></section>
-      <section id="looked"><h2>What Oopsdex looked at</h2><p class="q"></p><div></div></section>
+      <section id="extensions" hidden><h2>Extensions that came from a file</h2><button class="link" id="know-extensions">I know them</button><p class="q">They didn't come from the store of the editor. Do you know them?</p><ul></ul></section>
+      <section id="known" hidden><h2>Programs that you know</h2><p class="q">Oopsdex doesn't show them, except if their command or their file changes.</p><details><summary></summary><ul></ul></details></section>
+      <section id="looked"><h2>What Oopsdex looked at</h2><p class="q"></p><div id="all"></div><div id="unread"></div></section>
+      <section><h2>What Oopsdex doesn't see</h2><p class="q">What a program sends, very short connections, the extensions of your browser, and other programs that run without the internet. It only knows a few signs of malware, so keep your antivirus program on.</p></section>
     </div>
   </div>
   <footer>
     <label><input type="checkbox" id="startup"><span>Start with the computer</span></label>
     <button class="link" id="stop"></button>
     <button class="link" id="quit" hidden>Quit Oopsdex</button>
-    <span class="q">Nothing leaves this computer</span>
+    <span class="q">Oopsdex sends nothing</span>
   </footer>
 </main>
 
 <main id="net" class="dark" hidden>
-  <div class="head"><img src="oopsie.svg" alt=""><h1>Who your computer talks to</h1><button id="to-home">Back</button></div>
+  <div class="head"><img src="oopsie.svg" alt=""><h1 id="net-title" tabindex="-1">Who your computer talks to</h1><button id="to-home">Back</button></div>
   <div class="scroll"><div class="map" id="map"></div><div class="unseen" id="unseen"></div></div>
   <div class="card" id="card" hidden></div>
 </main>
 
 <dialog id="closing" aria-labelledby="closing-title">
   <h2 id="closing-title">Oopsdex stays on</h2>
-  <p>It keeps watching when this window is closed. <span id="closing-tray">Its icon is near the clock, where you can open it again or quit.</span><span id="closing-none" hidden>Your desktop has no place for its icon. To open the window again, start Oopsdex again.</span></p>
-  <div class="acts"><button class="main" id="closing-close">Close the window</button><button id="closing-quit">Quit Oopsdex</button></div>
+  <p><span id="closing-text"></span> <span id="closing-tray">Its icon is near the clock, where you can open it again or quit.</span><span id="closing-none" hidden>Your desktop has no place for its icon. To open the window again, start Oopsdex again.</span></p>
+  <div class="acts"><button class="main" id="closing-close">Close the window</button><button id="closing-quit">Quit Oopsdex</button><button id="closing-stay">Cancel</button></div>
 </dialog>
 
 </body>

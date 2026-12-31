@@ -2,6 +2,7 @@ package startup
 
 import (
 	"encoding/xml"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,14 +50,14 @@ func TestOnAndOff(t *testing.T) {
 }
 
 func TestDesktopEntry(t *testing.T) {
-	s := onLinux("/home/sara/My Apps/100% $new/Oopsdex.AppImage", "/home/sara/.config")
+	s := onLinux("/home/sara/My Apps/R&D $new/Oopsdex.AppImage", "/home/sara/.config")
 	got, err := s.content(s.program)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, line := range []string{
-		`TryExec=/home/sara/My Apps/100% $new/Oopsdex.AppImage`,
-		`Exec="/home/sara/My Apps/100%% \\$new/Oopsdex.AppImage" --hidden`,
+		`TryExec=/home/sara/My Apps/R&D $new/Oopsdex.AppImage`,
+		`Exec="/home/sara/My Apps/R&D \\$new/Oopsdex.AppImage" --hidden`,
 	} {
 		if !strings.Contains(got, "\n"+line+"\n") {
 			t.Errorf("%s is missing in:\n%s", line, got)
@@ -68,6 +69,14 @@ func TestDesktopEntry(t *testing.T) {
 	// Otherwise a folder could add its own command to the file.
 	if _, err := s.content("/home/sara/a\nExec=evil/oopsdex-app"); err == nil {
 		t.Error("a new line in the path gives no error")
+	}
+	// Tried with "gio launch" and with the generator of systemd: they start another file, or nothing.
+	for _, folder := range []string{"100% new", `a\b`} {
+		s := onLinux("/home/sara/"+folder+"/Oopsdex.AppImage", t.TempDir())
+		var advice Advice
+		if err := s.Set(true); !errors.As(err, &advice) || s.On() {
+			t.Errorf("%s: got %v, and it is on: %v", folder, err, s.On())
+		}
 	}
 }
 

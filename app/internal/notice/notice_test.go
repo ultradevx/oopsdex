@@ -1,6 +1,7 @@
 package notice
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +34,9 @@ func (c *clock) pass(d time.Duration) {
 func newCounter() (c *Counter, time_ *clock, shown func() string) {
 	var titles []string
 	time_ = &clock{now: time.Date(2026, 1, 2, 14, 2, 0, 0, time.UTC)}
-	c = NewCounter(func(n Notice) { titles = append(titles, n.Title) })
+	c = NewCounter(func(n Notice) error { titles = append(titles, n.Title); return nil })
+	c.apart = func(f func()) { f() }
+	c.Ready()
 	c.now = func() time.Time { return time_.now }
 	c.after = func(d time.Duration, f func()) { time_.later = append(time_.later, timer{time_.now.Add(d), f}) }
 	return c, time_, func() string {
@@ -101,6 +104,78 @@ func TestForget(t *testing.T) {
 	}
 }
 
+// The first look can be over before the system is ready for notifications. What it found must not get
+// lost.
+func TestBeforeReady(t *testing.T) {
+	c, _, shown := newCounter()
+	c.ready = false
+	c.Add(Notice{Title: "Look at Loader", Look: true})
+	c.Add(Notice{Title: "Chat starts by itself now"})
+	if got := shown(); got != "" {
+		t.Errorf("got %q too early", got)
+	}
+	c.Ready()
+	if got := shown(); got != "Look at Loader" {
+		t.Errorf("got %q", got)
+	}
+}
+
+// The service for notifications can start later than the app.
+func TestFails(t *testing.T) {
+	c, clock, shown := newCounter()
+	show, tries := c.show, 0
+	broken := errors.New("no service")
+	c.show = func(n Notice) error {
+		if tries++; broken != nil {
+			return broken
+		}
+		return show(n)
+	}
+	c.Add(Notice{Title: "a"})
+	clock.pass(time.Minute)
+	clock.pass(time.Minute)
+	clock.pass(time.Minute)
+	if tries != 3 { // after 0, 1 and 3 minutes
+		t.Errorf("it tried %d times in 3 minutes", tries)
+	}
+	broken = nil
+	c.Add(Notice{Title: "b"})
+	clock.pass(4 * time.Minute)
+	if got := shown(); got != "2 new things on your computer" {
+		t.Errorf("got %q", got)
+	}
+	clock.pass(24 * time.Hour)
+	if got := shown(); got != "" {
+		t.Errorf("got %q twice", got)
+	}
+
+	broken = errors.New("no service again")
+	c.Add(Notice{Title: "c"})
+	c.Forget() // somebody has opened the window
+	broken = nil
+	clock.pass(24 * time.Hour)
+	if got := shown(); got != "" {
+		t.Errorf("got %q after somebody has opened the window", got)
+	}
+}
+
+// A service that never answers must not stop the one who tells the news.
+func TestHangs(t *testing.T) {
+	c, end := NewCounter(nil), make(chan bool)
+	tried := make(chan bool, 10)
+	c.show = func(Notice) error { tried <- true; <-end; return nil }
+	c.Ready()
+	c.Add(Notice{Title: "a"})
+	<-tried
+	for range most + 5 {
+		c.Add(Notice{Title: "b"})
+	}
+	if len(c.waiting) != most || len(tried) > 0 {
+		t.Errorf("%d wait, and it tried it %d more times", len(c.waiting), len(tried))
+	}
+	close(end)
+}
+
 func TestClockSetBack(t *testing.T) {
 	c, clock, shown := newCounter()
 	c.Add(Notice{Title: "a"})
@@ -114,7 +189,8 @@ func TestClockSetBack(t *testing.T) {
 // TestManyAtOnce needs "go test -race" to find a mistake.
 func TestManyAtOnce(t *testing.T) {
 	all := make(chan Notice, 100)
-	c := NewCounter(func(n Notice) { all <- n })
+	c := NewCounter(func(n Notice) error { all <- n; return nil })
+	c.Ready()
 	done := make(chan bool)
 	for range 10 {
 		go func() {
@@ -128,8 +204,9 @@ func TestManyAtOnce(t *testing.T) {
 		<-done
 	}
 	c.Forget()
-	close(all)
-	if len(all) != 1 {
-		t.Errorf("got %d notifications in the same minute", len(all))
+	<-all
+	time.Sleep(50 * time.Millisecond)
+	if len(all) > 0 {
+		t.Errorf("got %d more notifications in the same minute", len(all))
 	}
 }

@@ -32,11 +32,13 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define APPROVED "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
-; Asks an open Oopsdex to end by itself, and waits until its file is free. 10 seconds are enough.
+; Asks an open Oopsdex to end by itself, and waits until its file is free. 10 seconds are enough for
+; both. Without a limit, an Oopsdex that hangs would also stop the installer.
 !macro CloseOopsdex un
 Function ${un}CloseOopsdex
   ${If} ${FileExists} "$INSTDIR\Oopsdex.exe"
-    ExecWait '"$INSTDIR\Oopsdex.exe" --quit'
+    nsExec::Exec /TIMEOUT=10000 '"$INSTDIR\Oopsdex.exe" --quit'
+    Pop $0
     ${ForEach} $0 1 20 + 1
       ClearErrors
       FileOpen $1 "$INSTDIR\Oopsdex.exe" a

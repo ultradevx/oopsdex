@@ -14,102 +14,174 @@ function make(tag, look, ...children) {
 
 function button(text, look, does) {
   const b = make("button", look, text);
-  b.onclick = does;
+  b.onclick = () => {
+    if (performance.now() >= calmUntil) does();
+  };
   return b;
 }
+
+// For a moment after another program comes to the top, the buttons do nothing. The second half of a
+// double click would otherwise be an answer about a program that nobody has read about.
+const calm = 1000;
+let calmUntil = 0;
 
 let view = null;
 let chosen = 0; // the id of the item at the top
 let open = new Set(); // the programs that show all their addresses
 
 // refresh gets the newest view. Go calls it when something is new.
+let asked = 0, got = 0;
 async function refresh() {
+  const mine = ++asked;
+  let v;
   try {
-    const answer = await fetch("/api/view");
-    view = await answer.json();
+    v = await (await fetch("/api/view")).json();
   } catch {
     return; // the program is ending
   }
+  if (mine < got) return; // a newer one was faster
+  got = mine;
+  view = v;
   draw();
 }
 
 // ask tells the program what somebody wants. The view comes again after that.
+const running = new Set();
 async function ask(what) {
-  say(view.problem || ""); // the old error is over
-  const answer = await fetch("/api/" + what, { method: "POST" });
-  const error = answer.ok ? "" : await answer.text();
+  const kind = what.split("?")[0];
+  if (running.has(kind)) return; // the second half of a double click
+  running.add(kind);
+  let error = null;
+  try {
+    const answer = await fetch("/api/" + what, { method: "POST" });
+    if (!answer.ok) error = await answer.json();
+  } catch {
+    // The program is ending.
+  }
+  running.delete(kind);
+  failed = error;
   await refresh();
-  if (error) say(error);
+  problem();
 }
 
-function say(problem) {
-  $("problem").textContent = problem;
-  $("problem").hidden = !problem;
+// ---- What doesn't work ----
+
+let failed = null; // the last thing that somebody asked for
+let read = ""; // what somebody has read already
+
+function problem() {
+  const p = failed || (JSON.stringify(view.problem) === read ? null : view.problem) || null;
+  part("problem", p, () => {
+    $("problem").hidden = !p;
+    $("problem").querySelector("p").replaceChildren(...(p ? [p.says, p.detail ? make("small", "", p.detail) : null].filter(Boolean) : []));
+  });
 }
+
+$("problem-ok").onclick = () => {
+  if (!failed) read = JSON.stringify(view.problem);
+  failed = null;
+  problem();
+};
+
+// ---- Drawing ----
 
 // Each part is only drawn again when it changes. Otherwise a button would lose the keyboard, and
 // somebody couldn't mark a text.
 const drawn = {};
 function part(name, data, draws) {
-  const now = JSON.stringify(data);
+  const now = JSON.stringify(data) || "";
   if (drawn[name] === now) return;
   drawn[name] = now;
   draws();
 }
 
+// fill puts other children into an element. If the keyboard was in there, it stays.
+function fill(e, children) {
+  const before = document.activeElement;
+  const inside = before && before !== e && e.contains(before);
+  e.replaceChildren(...children);
+  if (!inside) return;
+  const now = controls(e), next = now.find((c) => c.textContent === before.textContent) || now[0];
+  if (next) next.focus();
+  else $($("net").hidden ? "title" : "net-title").focus({ preventScroll: true }); // the place on the page stays
+}
+
 function draw() {
   const v = view;
   if (!v.items.some((i) => i.id === chosen)) chosen = 0;
-  const item = v.ask ? null : v.items.find((i) => i.id === chosen) || v.items[0] || null;
+  const item = v.top === "item" ? v.items.find((i) => i.id === chosen) || v.items[0] : null;
   const others = v.items.filter((i) => i !== item);
+  const last = drawn.top;
+  part("top", [v.top, item ? item.id : v.top === "answer" ? v.title : ""], () => {
+    if (last !== undefined) calmUntil = performance.now() + calm;
+  });
 
-  part("title", [v.ask, v.title], () => ($("title").textContent = v.ask ? "Keep watching after a restart?" : v.title));
-  part("hero", [v.ask, v.stopped, v.text, item], () => $("hero").replaceChildren(...hero(v, item)));
-  part("problem", v.problem, () => say(v.problem || ""));
-  list("more", others, (i) => [make("b", "", i.name), make("span", "q", i.short), button("Look", "", () => choose(i.id))]);
-  list("news", v.news, (n) => {
-    const row = [make("b", "", n.name), make("span", "q", n.says), make("span", "", n.at)];
-    row[0].title = n.name;
-    row[1].title = n.command + "\n" + n.from; // also shown when the mouse stays there
-    return row;
+  part("title", v.title, () => ($("title").textContent = v.title));
+  part("note", v.note, () => {
+    $("note").textContent = v.note;
+    $("note").hidden = !v.note;
   });
+  part("hero", [v.top, v.stopped, v.text, item, item && v.items.indexOf(item), v.items.length], () => fill($("hero"), hero(v, item)));
+  part("ask", v.ask && v.top !== "ask", () => {
+    $("ask").hidden = !v.ask || v.top === "ask";
+    fill($("ask").querySelector("div"), yesNo());
+  });
+  problem();
+  list("more", others, (i) => [named(i.name), make("span", "q", i.short), button("Look", "", () => choose(i.id))]);
+  list("news", v.news, (n) => [named(n.name), make("div", "q", n.says, n.command ? command(n) : null), make("span", "", n.at)]);
   online(v);
-  list("extensions", v.extensions, (e) => [make("b", "", e.name), make("span", "q", e.editor)]);
-  part("looked", [v.looked, v.unread], () => {
-    $("looked").querySelector("p").textContent = v.looked + ".";
-    $("looked").querySelector("div").replaceChildren(...more(v.unread, "It couldn't read this place, because it needs an administrator", "It couldn't read these places, because they need an administrator"));
-  });
+  list("extensions", v.extensions, (e) => [named(e.name), make("span", "q", e.editor)]);
+  part("known-count", v.known.length, () => ($("known").querySelector("summary").textContent = "Show the list (" + v.known.length + ")"));
+  list("known", v.known, (k) => [named(k.name, k.note), make("span", "q", k.note), button("Show it again", "", () => ask("back?id=" + k.id))]);
+  part("looked", [v.looked, v.lookedAt], () => ($("looked").querySelector("p").textContent = v.looked + "." + (v.lookedAt ? " The last look was at " + v.lookedAt + "." : "")));
+  part("all", v.all, () => again($("all"), v.all.length ? [more("Show all of them (" + v.all.length + ")", v.all.map((l) => make("li", "", named(l.name), make("span", "q", l.from))))] : []));
+  part("unread", v.unread, () => again($("unread"), v.unread.length ? [more("What it couldn't read (" + v.unread.length + "). Mostly, this needs an administrator", codes(v.unread))] : []));
 
   $("startup").checked = v.startup;
   $("stop").textContent = v.stopped ? "Watch again" : "Stop watching for 1 hour";
   $("quit").hidden = v.tray;
+  $("closing-text").textContent = v.stopped ? "It is paused until " + v.until + ". After that, it watches again, also when this window is closed." : "It keeps watching when this window is closed.";
   $("closing-tray").hidden = !v.tray;
   $("closing-none").hidden = v.tray;
   if (v.closing && !$("closing").open) $("closing").showModal();
+  if (!v.closing && $("closing").open) $("closing").close();
   if (!$("net").hidden) net();
+}
+
+function yesNo() {
+  return [button("Yes, start with the computer", "main", () => ask("startup?on=true")), button("No", "", () => ask("startup?on=false"))];
+}
+
+// answered is for the moment after "I know this program". Until somebody goes on, the next program
+// doesn't take its place.
+function answered(v) {
+  return [button("Undo", "main", () => ask("undo")), button(v.items.length ? "Show the next one" : "OK", "", () => ask("next"))];
 }
 
 // hero is what the first page says next to Oopsie.
 function hero(v, item) {
-  if (v.ask) {
-    return [
-      make("p", "", "Oopsdex can start together with your computer. It then waits near the clock, and tells you when something is new. You can turn this off again at any time."),
-      make("div", "acts", button("Yes, start with the computer", "main", () => ask("startup?on=true")), button("No", "", () => ask("startup?on=false"))),
-    ];
-  }
   if (!item) {
-    const out = [make("p", "", v.text)];
-    if (v.stopped) out.push(make("div", "acts", button("Watch again", "main", () => ask("start"))));
-    return out;
+    const acts = make("div", "acts");
+    if (v.top === "ask") acts.append(...yesNo());
+    else if (v.top === "answer") acts.append(...answered(v));
+    else if (v.stopped) acts.append(button("Watch again", "main", () => ask("start")));
+    return [make("p", "", v.text), acts];
   }
-  const out = [make("p", "", make("code", "", item.name), " " + item.says + ". ", ...text(item.why)), ...paragraphs(item.do)];
+  const count = v.items.length > 1 ? v.items.indexOf(item) + 1 + " of " + v.items.length + ": " : null;
+  const out = [make("p", "", count, make("code", "", item.name), " " + item.says + ". ", ...text(item.why)), ...paragraphs(item.do)];
   if (item.also.length) out[0].append(" " + item.also.join(" "));
-  const command = make("details", "", make("summary", "", "Show the command"), make("code", "", item.command), make("p", "", [item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ")));
   const acts = make("div", "acts");
   if (item.folder) acts.append(button("Open its folder", "main", () => ask("folder?id=" + item.id)));
   acts.append(button("I know this program", "", () => ask("know?id=" + item.id)));
-  out.push(command, acts);
+  if (item.gone) acts.append(button("OK, hide it", "", () => ask("hide?id=" + item.id)));
+  out.push(command(item), acts);
   return out;
+}
+
+// command is the command of a program, for somebody who wants to see it.
+function command(item) {
+  const notes = [item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
+  return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), notes ? make("p", "", notes) : null);
 }
 
 // paragraphs reads the small part of Markdown that the handbook uses: `code` and lists with numbers.
@@ -134,32 +206,42 @@ function text(markdown) {
 function list(id, rows, row) {
   part(id, rows, () => {
     $(id).hidden = rows.length === 0;
-    $(id).querySelector("ul").replaceChildren(...rows.map((r) => make("li", "", ...row(r))));
+    fill($(id).querySelector("ul"), rows.map((r) => make("li", "", ...row(r))));
   });
+}
+
+// named is a name in a list. If it is too long, the middle is missing and not the end, because the end
+// can be the important part, like in "invoice.pdf.exe".
+function named(name, title) {
+  const letters = [...name];
+  const b = make("b", "");
+  b.title = title || name;
+  if (letters.length < 18 || /[\u0590-\u08ff\ufb1d-\ufefc]/.test(name)) { // or from right to left
+    b.append(name);
+  } else {
+    b.className = "long";
+    b.append(make("span", "", letters.slice(0, -10).join("")), make("span", "", letters.slice(-10).join("")));
+  }
+  return b;
 }
 
 const mostOnline = 6;
 
 function online(v) {
-  part("online", [v.programs, v.stopped], () => {
+  part("online", [v.programs, v.noProgram, v.hidden], () => {
     const rows = v.programs.slice(0, mostOnline).map((p) => {
-      const name = make("b", "", p.name);
-      name.title = p.file || p.name;
       const some = [...new Set(p.addresses.map((a) => a.address))];
       const rest = some.length > 3 ? some.length - 2 : 0;
-      const addresses = rest ? some.slice(0, 2).join(", ") + " and " + rest + " more" : some.join(", ");
+      const addresses = make("span", "q", rest ? some.slice(0, 2).join(", ") + " and " + rest + " more" : some.join(", "));
+      addresses.title = some.slice(0, 30).join("\n");
       const times = p.addresses.reduce((n, a) => n + a.times, 0);
-      return make("li", "", name, make("span", "q", addresses), p.item ? make("span", "red", p.short) : make("span", "", many(times, "connection")));
+      return make("li", "", named(p.name, p.file), addresses, p.item ? make("span", "red", p.short) : make("span", "", many(times, "connection")));
     });
     const rest = v.programs.length - rows.length;
     if (rest > 0) rows.push(make("li", "rest", "and " + many(rest, "more program")));
-    if (!v.programs.length) rows.push(make("li", "rest", v.stopped ? notNow(v) : "No program has an open connection."));
-    $("online").querySelector("ul").replaceChildren(...rows);
+    for (const says of [v.noProgram, v.hidden]) if (says) rows.push(make("li", "rest", says));
+    fill($("online").querySelector("ul"), rows);
   });
-}
-
-function notNow(v) {
-  return "Oopsdex doesn't look until " + v.until + ".";
 }
 
 function many(n, what) {
@@ -167,91 +249,122 @@ function many(n, what) {
 }
 
 // more is a list that somebody can open.
-function more(rows, one, several) {
-  if (!rows.length) return [];
-  return [make("details", "", make("summary", "", rows.length === 1 ? one : several + " (" + rows.length + ")"), make("ul", "", ...rows.map((r) => make("li", "", make("code", "", r)))))];
+function more(title, rows) {
+  return make("details", "", make("summary", "", title), make("ul", "", ...rows));
+}
+
+function codes(rows) {
+  return rows.map((r) => make("li", "", make("code", "", r)));
+}
+
+// again is fill for such a list. It stays open.
+function again(e, children) {
+  const old = e.querySelector("details");
+  if (old && old.open && children.length) children[0].open = true;
+  fill(e, children);
 }
 
 function choose(id) {
   chosen = id;
   show("home");
   draw();
-  document.querySelector("#home .scroll").scrollTop = 0;
+  $("title").focus({ preventScroll: true });
 }
 
 function show(page) {
   $("home").hidden = page !== "home";
   $("net").hidden = page !== "net";
+  document.querySelector("#" + page + " .scroll").scrollTop = 0;
 }
 
 // ---- The page with the connections ----
 
 const mostAddresses = 5;
+const rowHeight = 38; // of one address
+const least = 74; // for a program with its folder
 
 function net() {
   const v = view;
-  part("map", [v.programs, v.stopped, [...open], $("map").clientWidth], () => {
-    if (!v.programs.length) {
-      const empty = make("div", "net-empty", v.stopped ? notNow(v) : "No program has an open connection right now.");
-      if (v.stopped) empty.append(button("Watch again", "", () => ask("start")));
-      $("map").style.height = "";
-      $("map").replaceChildren(empty);
+  part("map", [v.programs, v.noProgram, v.hidden, v.stopped, [...open], $("map").clientWidth], () => {
+    if (v.programs.length) {
+      fill($("map"), map(v.programs, $("map").clientWidth));
       return;
     }
-    $("map").replaceChildren(...map(v.programs, $("map").clientWidth));
+    const empty = make("div", "net-empty", v.noProgram || v.hidden);
+    if (v.stopped) empty.append(button("Watch again", "", () => ask("start")));
+    $("map").style.height = "";
+    fill($("map"), [empty]);
   });
-  part("unseen", v.unseen, () => $("unseen").replaceChildren(...more(v.unseen, "Oopsdex can't see the program behind one connection", "Oopsdex can't see the program behind some connections")));
+  // Without a program, the sentence is above already.
+  part("unseen", [v.unseen, v.hidden, !v.programs.length && !v.noProgram], () => {
+    const says = v.hidden && (v.programs.length || v.noProgram) ? make("p", "", v.hidden) : null;
+    again($("unseen"), v.unseen.length ? [more("Show the details (" + v.unseen.length + ")", codes(v.unseen))] : []);
+    if (says) $("unseen").prepend(says);
+  });
   const item = v.items.find((i) => v.programs.some((p) => p.item === i.id)) || v.items[0];
-  part("card", item, () => {
-    $("card").hidden = !item;
-    if (!item) return;
-    const says = make("div", "", make("b", "", "Look at " + item.name), make("br"), make("span", "q", ...text(item.why)));
-    $("card").replaceChildren(says, make("div", "acts", button("See what to do", "main", () => choose(item.id)), button("I know it", "", () => ask("know?id=" + item.id))));
+  part("card", v.top === "answer" ? [v.title, v.text, v.items.length] : item, () => {
+    $("card").hidden = !item && v.top !== "answer";
+    if (v.top === "answer") {
+      fill($("card"), [says(v.title, [v.text]), make("div", "acts", ...answered(v))]);
+    } else if (item) {
+      fill($("card"), [says("Look at " + item.name, text(item.why)), make("div", "acts", button("See what to do", "main", () => choose(item.id)), button("I know it", "", () => ask("know?id=" + item.id)))]);
+    }
   });
 }
 
-// map draws a line from each program to each of its addresses.
-function map(programs, width) {
-  const rows = [];
-  for (const p of programs) {
-    const all = open.has(p.name + p.file) || p.addresses.length <= mostAddresses;
-    const shown = all ? p.addresses : p.addresses.slice(0, mostAddresses - 1);
-    for (const a of shown) rows.push({ p, a });
-    if (!all) rows.push({ p, rest: p.addresses.length - shown.length });
-  }
-  const height = Math.max(programs.length * 74, rows.length * 46);
-  $("map").style.height = height + "px";
-  const from = Math.round(width * 0.257), to = Math.round(width * 0.608);
+function says(title, sentences) {
+  return make("div", "", make("b", "", title), make("p", "q", ...sentences));
+}
 
+// map draws a line from each program to each of its addresses. Each program is next to its own ones.
+function map(programs, width) {
+  const narrow = width < 640; // then the names need the place more than the lines
+  const from = Math.round(width * (narrow ? 0.37 : 0.257)), to = Math.round(width * (narrow ? 0.5 : 0.608));
   const svg = shape("svg", { "aria-hidden": "true" });
   const labels = [];
-  programs.forEach((p, n) => {
-    const y = ((n + 0.5) * height) / programs.length;
+  let top = 0;
+  for (const p of programs) {
+    const key = p.name + p.file;
+    const long = p.addresses.length > mostAddresses;
+    const rows = !long || open.has(key) ? [...p.addresses] : p.addresses.slice(0, mostAddresses - 1);
+    const rest = p.addresses.length - rows.length;
+    if (long) rows.push(null); // the button
+    const height = Math.max(least, rows.length * rowHeight + 20);
+    const at = (n) => top + height / 2 + (n - (rows.length - 1) / 2) * rowHeight;
+    // In the middle of its addresses. In a very long list, nobody would see it there.
+    const y = rows.length <= mostAddresses ? top + height / 2 : at(2);
+
     const group = shape("g", {}, p.item ? "look" : "");
-    const label = make("div", "program" + (p.item ? " look" : ""), make("b", "", p.name), make("span", "", p.item ? p.short : end(p.folder)));
+    const label = make("div", "program" + (p.item ? " look" : ""), named(p.name, p.file), make("span", "", p.item ? p.short : end(p.folder)));
     label.title = p.file || p.name;
     put(label, y, 14, from - 18 - 14);
     labels.push(label);
-    rows.forEach((row, m) => {
-      if (row.p !== p) return;
-      const at = ((m + 0.5) * height) / rows.length;
+    rows.forEach((a, n) => {
       const half = (to - from) / 2;
-      group.append(shape("path", { d: `M${from + 5} ${y} C${from + half * 0.9} ${y}, ${from + half * 1.15} ${at}, ${to - 5} ${at}` }));
-      group.append(shape("circle", { cx: to, cy: at, r: 5 }, "ring"));
+      group.append(shape("path", { d: `M${from + 5} ${y} C${from + half * 0.9} ${y}, ${from + half * 1.15} ${at(n)}, ${to - 5} ${at(n)}` }));
+      group.append(shape("circle", { cx: to, cy: at(n), r: 5 }, "ring"));
       const address = make("div", "address" + (p.item ? " look" : ""));
-      if (row.rest) {
-        address.append(button(row.rest + " more addresses", "link", () => { open.add(p.name + p.file); net(); }));
+      if (a) {
+        const notes = [a.port === 443 ? "" : "port " + a.port, a.near ? "in your network" : "", a.times > 1 ? a.times + " times" : ""].filter(Boolean).join(", ");
+        address.append(a.address, ...(notes ? [make("span", "", "  " + notes)] : []));
+        address.title = a.address + (notes ? ", " + notes : "");
       } else {
-        address.append(row.a.address);
-        const notes = [row.a.port === 443 ? "" : "port " + row.a.port, row.a.near ? "in your network" : "", row.a.times > 1 ? row.a.times + " times" : ""].filter(Boolean);
-        if (notes.length) address.append(make("span", "", "  " + notes.join(", ")));
+        address.append(button(!rest ? "Show less" : rest === 1 ? "1 more address" : rest + " more addresses", "link", () => {
+          const scroll = document.querySelector("#net .scroll"), at = scroll.scrollTop;
+          const less = open.delete(key);
+          if (!less) open.add(key);
+          net();
+          if (!less) scroll.scrollTop = at; // not to the button at the end of the list
+        }));
       }
-      put(address, at, to + 18, width - to - 18 - 14);
+      put(address, at(n), to + 18, width - to - 18 - 14);
       labels.push(address);
     });
     group.append(shape("circle", { cx: from, cy: y, r: 5 }, "dot"));
     svg.append(group);
-  });
+    top += height;
+  }
+  $("map").style.height = top + "px";
   return [svg, ...labels];
 }
 
@@ -273,15 +386,61 @@ function end(folder) {
   return folder.length > 28 ? "…" + folder.slice(-27) : folder;
 }
 
-$("to-net").onclick = () => { show("net"); net(); };
-$("to-home").onclick = () => show("home");
+// ---- The keyboard ----
+
+function controls(e) {
+  return [...e.querySelectorAll("button, input, summary")].filter((c) => c.checkVisibility());
+}
+
+// After the last button, WebKit on Linux would give the keyboard to nobody, and it wouldn't come back.
+function tab(e) {
+  const all = controls($("closing").open ? $("closing") : document.body);
+  const now = document.activeElement;
+  const at = all.indexOf(now);
+  if (!all.length || (at >= 0 && all[at + (e.shiftKey ? -1 : 1)])) return; // the system does it
+  let next = e.shiftKey ? all[all.length - 1] : all[0];
+  if (at < 0 && now && now !== document.body) { // for example the title
+    const before = (c) => now.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING;
+    next = (e.shiftKey ? all.filter(before).pop() : all.find((c) => !before(c))) || next;
+  }
+  e.preventDefault();
+  next.focus();
+}
+
+// zoom changes the size of the text. The window does it, so that everything gets larger.
+const zoom = (by) => fetch("/api/zoom?by=" + by, { method: "POST" }).catch(() => {});
+
+addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) return tab(e);
+  if ((!e.ctrlKey && !e.metaKey) || e.altKey) return;
+  const by = { "+": 1, "=": 1, "-": -1, "_": -1, 0: 0 }[e.key];
+  if (by === undefined) return;
+  e.preventDefault();
+  zoom(by);
+});
+
+let lastWheel = 0;
+addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  if (!e.deltaY || e.timeStamp - lastWheel < 150) return; // a touchpad sends many of them
+  lastWheel = e.timeStamp;
+  zoom(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+
+$("to-net").onclick = () => { show("net"); net(); $("net-title").focus(); };
+$("to-home").onclick = () => { show("home"); $("to-net").focus({ preventScroll: true }); };
+$("know-extensions").onclick = () => ask("extensions");
 $("startup").onchange = (e) => ask("startup?on=" + e.target.checked);
 $("stop").onclick = () => ask(view.stopped ? "start" : "stop");
 $("quit").onclick = $("closing-quit").onclick = () => ask("quit");
 $("closing-close").onclick = () => ask("close");
+$("closing-stay").onclick = () => { $("closing").close(); ask("stay"); };
 $("closing").oncancel = () => ask("stay"); // the Esc key
 addEventListener("resize", () => { if (view && !$("net").hidden) net(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+// Go only calls refresh when something is new. The time of the last look is always new.
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 // Without this, the window would open a file that somebody drops on it.
 for (const drag of ["dragover", "drop"]) addEventListener(drag, (e) => e.preventDefault());
 refresh();

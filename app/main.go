@@ -75,9 +75,9 @@ func run(hidden bool) error {
 	}
 	saved := settings.Open(filepath.Join(config, "oopsdex", "app.json"))
 
-	d := &desktop{changed: make(chan struct{}, 1)}
-	d.notifier.open = d.open
-	d.counter = notice.NewCounter(d.notify)
+	d := &desktop{changed: make(chan struct{}, 1), noWindow: noWindow}
+	d.counter = notice.NewCounter(d.notifier.show)
+	d.notifier.ready, d.notifier.open = d.counter.Ready, d.open
 	d.watch = watch.New(watch.Options{
 		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
 		Signs:    signs, Checks: checks, Known: filepath.Join(config, "oopsdex", "guard.json"),
@@ -112,7 +112,7 @@ func run(hidden bool) error {
 				case slices.Contains(second.Args, quit):
 					d.Quit()
 				case !slices.Contains(second.Args, startup.Hidden):
-					d.open()
+					go d.open()
 				}
 			},
 		},
@@ -120,20 +120,19 @@ func run(hidden bool) error {
 	if slices.Contains(os.Args[1:], quit) {
 		return nil // nothing was running
 	}
-	if noWindow() {
-		d.sayNoWindow()
-		return d.app.Run()
-	}
 	if err := start.Follow(saved.Startup); err == nil && start.On() && saved.Startup != program {
 		saved.Startup = program
 		saved.Save()
 	}
 	d.addTray()
 	if runtime.GOOS == "darwin" {
-		d.app.Menu.Set(application.DefaultApplicationMenu()) // otherwise there is no Cmd+C and Cmd+W
+		// Otherwise there is no Cmd+C and Cmd+W. The menu for the size of the text is missing, because
+		// the page does that, see page.js.
+		d.app.Menu.Set(application.NewMenu().AddRole(application.AppMenu).AddRole(application.FileMenu).AddRole(application.EditMenu).AddRole(application.WindowMenu))
 		// macOS doesn't start a second one, it tells the first one.
-		d.app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) { d.open() })
+		d.app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) { go d.open() })
 	}
+	d.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { d.started() })
 	if !hidden {
 		d.open()
 	}
