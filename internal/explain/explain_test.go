@@ -143,3 +143,20 @@ func TestLogHealthyErrorMentions(t *testing.T) {
 		}
 	}
 }
+
+// "git fetch origin main:main" prints almost the same as "git push", but with two spaces before
+// the "(". Nobody pushed anything there.
+func TestRejectedFetchIsNoPush(t *testing.T) {
+	entries := realEntries(t)
+	for line, want := range map[string]bool{
+		" ! [rejected]        main -> main (fetch first)":             true,
+		" ! [rejected]        main -> main (non-fast-forward)":        true,
+		" ! [rejected]        HEAD -> main (non-fast-forward)":        true,
+		" ! [rejected]        main       -> main  (non-fast-forward)": false,
+	} {
+		e := First([]string{line}, entries)
+		if got := e != nil && e.ID == "git/push-rejected-fetch-first"; got != want {
+			t.Errorf("%s: explained as a push: got %v, want %v", line, got, want)
+		}
+	}
+}
