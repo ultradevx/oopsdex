@@ -25,6 +25,7 @@ class Element {
   set textContent(text) { this.replaceChildren(String(text)); }
   get all() { return this.children.flatMap((c) => (c instanceof Element ? [c, ...c.all] : [])); }
   get parentElement() { return this.parent; }
+  get classList() { return { toggle: (name, on) => (this.className = [...this.className.split(" ").filter((c) => c && c !== name), ...(on ? [name] : [])].join(" ")) }; }
   // Only what the scripts use: "ul", "#id .class", "tr.on" and "button, input".
   querySelectorAll(what) {
     const is = (e, one) => one.match(/[#.]?[\w-]+/g).every((s) => (s[0] === "#" ? e.id === s.slice(1) : s[0] === "." ? e.className.split(" ").includes(s.slice(1)) : e.tag === s));
@@ -360,6 +361,10 @@ test("a rule only changes with Save, and only the changes go out", async () => {
   assert.equal(p.$("rules-save").textContent, "Save 1 change");
   assert.match(p.$("rules-note").textContent, /^Windows asks if Oopsdex may do this\. Nobody knows Oopsdex\.$/);
   assert.match(p.$("rules-details").textContent, /^Line lockAbout lock/);
+  const open = rule(p, "path");
+  open.onfocus();
+  assert.match(p.$("rules-details").textContent, /^Line pathAbout path/);
+  assert.equal(rule(p, "path"), open, "a list of answers that is open would close");
   change(p, "lock", "0"); // like it was
   assert.equal(p.$("rules-acts").hidden, true);
   change(p, "path", "on");

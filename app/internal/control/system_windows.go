@@ -20,9 +20,12 @@ import (
 )
 
 // New gives this computer. program is the file of Oopsdex itself.
-func New(program string) System { return computer{program} }
+func New(program string) System { return computer{program: program} }
 
-type computer struct{ program string }
+type computer struct {
+	program string
+	second  bool // this is the process with the rights of an administrator
+}
 
 var (
 	kernel32 = windows.NewLazySystemDLL("kernel32.dll")
@@ -169,7 +172,9 @@ func desk() (string, error) {
 	}
 	sid, _, _, err := windows.LookupSID("", domain+`\`+name)
 	if err != nil {
-		return "", err
+		if sid, _, _, err = windows.LookupSID("", name); err != nil {
+			return "", err
+		}
 	}
 	return sid.String(), nil
 }
@@ -599,8 +604,8 @@ func withRules(policy *ole.IDispatch, method string, arg any) error {
 
 // ---- Programs ----
 
-func (computer) File(program string) (place string, ok bool) {
-	if !guard.OnThisComputer(program) {
+func (c computer) File(program string) (place string, ok bool) {
+	if !guard.OnThisComputer(program) || c.second && hasLink(program) {
 		return "", false
 	}
 	name, err := windows.UTF16PtrFromString(program)
@@ -624,6 +629,44 @@ func (computer) File(program string) (place string, ok bool) {
 	}
 	place = strings.TrimPrefix(windows.UTF16ToString(text[:n]), `\\?\`)
 	return place, len(place) > 3 && place[1] == ':'
+}
+
+// hasLink says whether a part of the path is a link. The first process gives the second one only places without a link.
+// Otherwise, a link that leads to another computer would send the name of the administrator there.
+func hasLink(program string) bool {
+	for i := 3; i <= len(program); i++ {
+		if i < len(program) && program[i] != '\\' {
+			continue
+		}
+		name, err := windows.UTF16PtrFromString(program[:i])
+		if err != nil {
+			return true
+		}
+		// Windows looks at this part itself, and doesn't follow it. The parts before it are no links.
+		file, err := windows.CreateFile(name, windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+		if err != nil {
+			return true
+		}
+		var info windows.ByHandleFileInformation
+		err = windows.GetFileInformationByHandle(file, &info)
+		windows.CloseHandle(file)
+		if err != nil || info.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 && !harmless(name) {
+			return true
+		}
+	}
+	return false
+}
+
+// harmless says whether a file with a mark of Windows is still a normal one, like a file that OneDrive keeps.
+func harmless(name *uint16) bool {
+	var found windows.Win32finddata
+	search, err := windows.FindFirstFile(name, &found)
+	if err != nil {
+		return false
+	}
+	windows.FindClose(search)
+	const leadsAway = 0x20000000 // https://learn.microsoft.com/windows/win32/fileio/reparse-point-tags
+	return found.Reserved0&leadsAway == 0
 }
 
 // Hold keeps the file of Oopsdex open, so that no other program can put something else there while Oopsdex runs. Windows

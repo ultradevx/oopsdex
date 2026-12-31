@@ -61,11 +61,14 @@ function drawRules() {
   }
   part("level-back", v.level, () => ($("level-back").hidden = v.level !== "locked"));
 
-  part("rules-lines", [v.lines, draft, ruleNow, busy], () => {
+  part("rules-lines", [v.lines, draft, busy], () => {
     const focus = document.activeElement?.id;
     $("rules-lines").replaceChildren(...v.lines.map((l) => ruleRow(l, busy)));
     if (focus?.startsWith("rule-")) $(focus)?.focus();
   });
+
+  // Without making them again: an open list of answers would close.
+  for (const row of $("rules-lines").children) row.classList.toggle("on", row.querySelector("select").id === "rule-" + ruleNow);
 
   const n = ruleChanges().length, asksPassword = draft.asks === "1", rights = ruleChanges().some((l) => l.id !== "path");
   $("rules-save").textContent = n === 1 ? "Save 1 change" : "Save " + n + " changes";
@@ -101,7 +104,7 @@ function ruleRow(l, busy) {
   };
   const name = make("label", "", l.name);
   name.setAttribute("for", select.id);
-  const row = make("li", (l.id === ruleNow ? "on" : "") + (chosenFor(l) !== l.value ? " new" : ""), mark(l.mark), name, select);
+  const row = make("li", chosenFor(l) !== l.value ? "new" : "", mark(l.mark), name, select);
   row.onclick = (e) => {
     if (e.target === select || ruleNow === l.id) return;
     ruleNow = l.id;

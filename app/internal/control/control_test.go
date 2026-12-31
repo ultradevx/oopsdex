@@ -675,6 +675,7 @@ func TestPath(t *testing.T) {
 		if len(r.notices) > 0 || r.Summary().Rules > 0 {
 			t.Error("that was Oopsdex itself")
 		}
+		old = r.path // the old one that comes back has it too
 		r.path.Text = `C:\Evil;` + old.Text
 		r.Look()
 		r.Look()

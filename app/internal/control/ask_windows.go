@@ -106,7 +106,7 @@ func Second(program, arg string) (code int, ok bool) {
 	if isAnswer {
 		return int(answer(try)), true
 	}
-	return int(Apply(New(program), request, waitForAnswer)), true
+	return int(Apply(computer{program: program, second: true}, request, waitForAnswer)), true
 }
 
 func cut(arg, start string) (string, bool) {

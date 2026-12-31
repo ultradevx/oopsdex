@@ -552,10 +552,14 @@ func (p *Panel) Look() {
 			added, gone := pathChange(m.Kept, now, p.o.Paths.Own)
 			switch {
 			case len(added)+len(gone) == 0 && !reordered(m.Kept, now, p.o.Paths.Own):
+				if m.Kept != now { // only Oopsdex's own folder came or went
+					m.Kept = now
+					p.memory.save()
+				}
 			case m.Told != now.Text:
 				m.Told = now.Text
 				p.memory.save()
-				notices = append(notices, notice.Notice{Title: "Your PATH changed", Text: "Open Oopsdex to see what is new there, and to bring back the old one."})
+				notices = append(notices, notice.Notice{Title: "Your PATH changed", Text: "Open Oopsdex to see what is new there, and to bring back the old one.", Look: true})
 			}
 		}
 		p.mu.Unlock()
@@ -571,7 +575,7 @@ func (p *Panel) Look() {
 		key := strings.ToLower(program)
 		if !p.moved[key] && p.newPlace(program) != "" {
 			p.moved[key], changed = true, true
-			notices = append(notices, notice.Notice{Title: baseName(program) + " isn't blocked any more", Text: "It is in another folder now, so your rule doesn't hit it. Open Oopsdex to block it there too."})
+			notices = append(notices, notice.Notice{Title: baseName(program) + " isn't blocked any more", Text: "It is in another folder now, so your rule doesn't hit it. Open Oopsdex to block it there too.", Look: true})
 		}
 	}
 	p.mu.Unlock()
