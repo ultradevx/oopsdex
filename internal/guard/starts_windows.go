@@ -46,7 +46,7 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(command); err == nil {
 				command = full
 			}
-			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), From: from})
+			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), Script: scriptOf(windowsCommand(command)), From: from})
 		}
 		key.Close()
 	}
@@ -71,6 +71,9 @@ func Starts() (starts []Start, unread []string) {
 			}
 			if full, err := registry.ExpandString(s.Program); err == nil {
 				s.Program = full
+			}
+			if full, err := registry.ExpandString(s.Script); err == nil { // like %TEMP%
+				s.Script = full
 			}
 			starts = append(starts, s)
 		}

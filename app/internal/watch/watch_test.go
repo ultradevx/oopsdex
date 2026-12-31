@@ -502,6 +502,24 @@ func TestKnowOneCommand(t *testing.T) {
 	c.wantTitle(t, "One program wants to stay on your computer")
 }
 
+// Two scripts of the same program are two things, too.
+func TestKnowOneScript(t *testing.T) {
+	c := newComputer(t)
+	for _, name := range []string{"a", "b"} {
+		script := "/tmp/" + name + ".js"
+		c.starts = append(c.starts, guard.Start{Name: name, Command: "/usr/bin/node " + script, Program: "/usr/bin/node", Script: script, From: "cron"})
+	}
+	c.first()
+	v := c.wantTitle(t, "Look at these 2 programs")
+	if err := c.watch.Know(v.Items[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	c.watch.Next()
+	if v := c.wantTitle(t, "One program wants to stay on your computer"); len(v.Items) != 1 {
+		t.Errorf("who knows one script knows the other: %+v", v.Items)
+	}
+}
+
 // One wrong click must not be final.
 func TestTakeBack(t *testing.T) {
 	c := newComputer(t)

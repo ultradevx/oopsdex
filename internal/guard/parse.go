@@ -15,9 +15,15 @@ func programOf(command string) string {
 		program, _, _ := strings.Cut(rest, `"`)
 		return program
 	}
-	lower := strings.ToLower(command)
+	// strings.ToLower would move the positions: some letters, like İ, get longer.
+	lower := []byte(command)
+	for i, c := range lower {
+		if 'A' <= c && c <= 'Z' {
+			lower[i] = c + 'a' - 'A'
+		}
+	}
 	for _, end := range []string{".exe", ".com", ".bat", ".cmd", ".scr", ".vbs", ".js", ".lnk"} {
-		if i := strings.Index(lower, end); i >= 0 && (i+len(end) == len(command) || command[i+len(end)] == ' ') {
+		if i := bytes.Index(lower, []byte(end)); i >= 0 && (i+len(end) == len(command) || command[i+len(end)] == ' ') {
 			return command[:i+len(end)]
 		}
 	}
@@ -229,8 +235,9 @@ func readTasks(data []byte) []Start {
 				if strings.Contains(program, " ") {
 					command = `"` + program + `"`
 				}
+				command = strings.TrimSpace(command + " " + e.Arguments)
 				out = append(out, Start{Name: id[strings.LastIndex(id, `\`)+1:], From: "Task Scheduler: " + id,
-					Command: strings.TrimSpace(command + " " + e.Arguments), Program: program})
+					Command: command, Program: program, Script: scriptOf(append([]string{program}, windowsArguments(e.Arguments)...))})
 			}
 		}
 	}
