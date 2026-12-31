@@ -24,6 +24,7 @@ bot/.wrangler/
 # Made by "go run ./website"
 website/public/
 discord.json
+/gifts.json
 
 node_modules/
 

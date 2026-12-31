@@ -1,11 +1,11 @@
 name: Bot
 
-# Publishes Oopsie, our Discord bot, when it or the handbook changes. It runs on
+# Publishes Oopsie, our Discord bot, when it, the handbook or the rules for payments change. It runs on
 # Cloudflare Workers. See bot/README.md.
 on:
   push:
     branches: [main]
-    paths: ["bot/**", "handbook/**", "internal/handbook/**", .github/workflows/bot.yml]
+    paths: ["bot/**", "handbook/**", "internal/handbook/**", "internal/gifts/**", .github/workflows/bot.yml]
   workflow_dispatch:
 
 permissions:

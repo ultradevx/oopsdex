@@ -8,6 +8,8 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -92,7 +94,7 @@ func TestTokens(t *testing.T) {
 			}
 		}
 	}
-	for coin, want := range map[string]string{"btc": "0.00001", "eth": "0.0003", "sol": "0.005", "usdc": "1", "usdt": "1"} {
+	for coin, want := range map[string]string{"btc": "0.000001", "eth": "0.00003", "sol": "0.0005", "usdc": "0.2", "usdt": "0.2"} {
 		for _, coins := range tokens {
 			if token, ok := coins[coin]; ok {
 				if got := amount(smallest(coin, token.decimals), token.decimals); got != want {
@@ -146,7 +148,7 @@ func TestEthereum(t *testing.T) {
 		{"a fake token with the same name", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, router, friend, us, units(10_000, 6)) + `]`, "", "another token"},
 		{"the coin of another network", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, tokens["bnb"]["usdt"].contract, friend, us, units(10, 18)) + `]`, "", "another token"},
 		{"a token to somebody else", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, router, units(10, 6)) + `]`, "", "somebody else"},
-		{"too small", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x"+strings.Repeat("0", 59)+"f423f") + `]`, "", ""},
+		{"too small", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x"+strings.Repeat("0", 59)+"30d3f") + `]`, "", ""},
 		{"zero", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, units(0, 6)) + `]`, "", ""},
 		{"a strange amount", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x") + `]`, "", "wrong amount"},
 		{"from us", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, us, us, units(10, 6)) + `]`, "", ""},
@@ -168,7 +170,9 @@ func TestEthereum(t *testing.T) {
 		{"a call that moves nothing", `,"transactions":[` + ethereumTx(1, friend, router, "0x0", 1) + `],"traces":[` + call(1, "[0]", "delegatecall", router, us, eth, "") + `]`, "", ""},
 		{"an empty block", "", "", ""},
 	} {
-		list, err := readEthereum([]byte(block(100, noon, test.block)), searchFor("ethereum", ourEthereum, "eth", "usdt", "usdc"))
+		s, line := searchFor("ethereum", ourEthereum, "eth", "usdt", "usdc"), block(100, noon, test.block)
+		list, err := readEthereum([]byte(line), s)
+		keep(test.name, "ethereum", s, []string{line}, list, 0, err)
 		check(t, test.name, list, err, test.want, test.problem)
 	}
 
@@ -176,13 +180,17 @@ func TestEthereum(t *testing.T) {
 	usdt = tokens["bnb"]["usdt"].contract
 	paid = ethereumTx(1, friend, usdt, "0x0", 1)
 	s := searchFor("bnb", ourEthereum, "usdt", "usdc")
-	list, err := readEthereum([]byte(block(100, noon, `,"transactions":[`+paid+`],"logs":[`+ethereumLog(1, usdt, friend, us, units(25, 18))+`]`)), s)
+	line := block(100, noon, `,"transactions":[`+paid+`],"logs":[`+ethereumLog(1, usdt, friend, us, units(25, 18))+`]`)
+	list, err := readEthereum([]byte(line), s)
+	keep("BNB Chain", "ethereum", s, []string{line}, list, 0, err)
 	check(t, "BNB Chain", list, err, "25 usdt from "+friend, "")
 	list, err = readEthereum([]byte(block(100, noon, `,"transactions":[`+paid+`],"logs":[`+ethereumLog(1, usdt, friend, us, units(25, 6))+`]`)), s)
 	check(t, "BNB Chain with 6 decimals", list, err, "", "")
 
 	for name, unix := range map[string]int64{"in milliseconds": noon * 1000, "none": 0, "in the future": now.Add(24 * time.Hour).Unix()} {
-		list, err = readEthereum([]byte(block(100, unix, `,"transactions":[`+ethereumTx(1, friend, us, eth, 1)+`]`)), searchFor("ethereum", ourEthereum, "eth"))
+		s, line := searchFor("ethereum", ourEthereum, "eth"), block(100, unix, `,"transactions":[`+ethereumTx(1, friend, us, eth, 1)+`]`)
+		list, err = readEthereum([]byte(line), s)
+		keep("a time "+name, "ethereum", s, []string{line}, list, 0, err)
 		check(t, "a time "+name, list, err, "", "wrong time")
 	}
 	list, err = readEthereum([]byte(block(100, since.Unix()-1, `,"transactions":[`+ethereumTx(1, friend, us, eth, 1)+`]`)), searchFor("ethereum", ourEthereum, "eth"))
@@ -219,7 +227,7 @@ func TestSolana(t *testing.T) {
 	for _, test := range []struct{ name, block, want, problem string }{
 		{"SOL", good + "," + sol(`"1000"`, `"50001000"`), "0.05 sol from " + solanaFriend, ""},
 		{"SOL with plain numbers", good + "," + sol(`1000`, `50001000`), "0.05 sol from " + solanaFriend, ""},
-		{"too little SOL", good + "," + sol(`"0"`, `"4999999"`), "", ""},
+		{"too little SOL", good + "," + sol(`"0"`, `"499999"`), "", ""},
 		{"less SOL than before", good + "," + sol(`"50001000"`, `"1000"`), "", ""},
 		{"SOL that failed", tx("1", `{"InstructionError":[0,"Custom"]}`) + "," + sol(`"0"`, `"50000000"`), "", ""},
 		{"no word about whether it failed", strings.Replace(good, `,"err":null`, "", 1) + "," + sol(`"0"`, `"50000000"`), "", "isn't complete"},
@@ -234,7 +242,9 @@ func TestSolana(t *testing.T) {
 		{"no transaction", token(usdc, ourSolana, `,"postAmount":"10000000"`), "", "without its transaction"},
 		{"not a number", good + "," + sol(`"0"`, `"5e9"`), "", "wrong amount"},
 	} {
-		list, err := readSolana([]byte(block(100, noon, ","+test.block)), searchFor("solana", ourSolana, "sol", "usdt", "usdc"))
+		s, line := searchFor("solana", ourSolana, "sol", "usdt", "usdc"), block(100, noon, ","+test.block)
+		list, err := readSolana([]byte(line), s)
+		keep(test.name, "solana", s, []string{line}, list, 0, err)
 		check(t, test.name, list, err, test.want, test.problem)
 	}
 }
@@ -274,12 +284,13 @@ func TestBitcoin(t *testing.T) {
 		bitcoinTx(9, 999, sender, ourBitcoin, 20_000), // only two blocks have it
 		bitcoinTx(8, 998, sender, ourBitcoin, 12_345), // 0.00012345
 		bitcoinTx(7, 990, ourBitcoin, ourBitcoin, 50_000),
-		bitcoinTx(6, 980, sender, ourBitcoin, 999),
-		bitcoinTx(5, 970, "<b>", ourBitcoin, 1000),
+		bitcoinTx(6, 980, sender, ourBitcoin, 99),
+		bitcoinTx(5, 970, "<b>", ourBitcoin, 100),
 	}, ",") + "]"
 	r, asked := ask(t, "1000\n", page, "[]")
 	list, next, err := readBitcoin(context.Background(), r, s)
-	check(t, "Bitcoin", list, err, "0.000123 btc from "+sender+", 0.00001 btc from ", "")
+	keep("Bitcoin", "bitcoin", s, []string{"1000\n", page, "[]"}, list, next, err)
+	check(t, "Bitcoin", list, err, "0.000123 btc from "+sender+", 0.000001 btc from ", "")
 	if next != 999 {
 		t.Errorf("the next search starts with block %d", next)
 	}
@@ -289,7 +300,8 @@ func TestBitcoin(t *testing.T) {
 
 	s.next = 990 // from here on, everything is known
 	r, _ = ask(t, "1000", page)
-	list, _, err = readBitcoin(context.Background(), r, s)
+	list, next, err = readBitcoin(context.Background(), r, s)
+	keep("only new payments", "bitcoin", s, []string{"1000", page}, list, next, err)
 	check(t, "only new payments", list, err, "0.000123 btc from "+sender, "")
 
 	s.next = 0
@@ -302,7 +314,8 @@ func TestBitcoin(t *testing.T) {
 		"no sender":     {"1000", `[{"txid":"1","vin":[],"vout":[],"status":{"confirmed":true,"block_height":900,"block_time":` + fmt.Sprint(noon) + `}}]`, "without a sender"},
 	} {
 		r, _ := ask(t, test[0], test[1])
-		list, _, err := readBitcoin(context.Background(), r, s)
+		list, next, err := readBitcoin(context.Background(), r, s)
+		keep(name, "bitcoin", s, test[:2], list, next, err)
 		check(t, name, list, err, "", test[2])
 	}
 }
@@ -319,13 +332,15 @@ func tronPageOf(list ...string) string {
 func TestTron(t *testing.T) {
 	usdt := tokens["tron"]["usdt"].contract
 	s := searchFor("tron", ourTron, "usdt")
-	r, asked := ask(t, tronPageOf(
+	page := tronPageOf(
 		tronTx(1, noon, usdt, tronFriend, ourTron, "Transfer", "25000000"),
 		tronTx(2, noon+1, usdt, tronFriend, ourTron, "Approval", "25000000"),
 		tronTx(3, noon+2, usdt, tronFriend, ourTron, "Transfer", "1"),
 		tronTx(4, noon+3, usdt, ourTron, ourTron, "Transfer", "25000000"),
-	))
+	)
+	r, asked := ask(t, page)
 	list, next, err := readTron(context.Background(), r, s)
+	keep("Tron", "tron", s, []string{page}, list, next, err)
 	check(t, "Tron", list, err, "25 usdt from "+tronFriend, "")
 	if next != (noon+3)*1000 {
 		t.Errorf("the next search starts at %d", next)
@@ -349,7 +364,8 @@ func TestTron(t *testing.T) {
 		"the source refuses": {"status 403", "403"},
 	} {
 		r, _ := ask(t, test[0])
-		list, _, err := readTron(context.Background(), r, s)
+		list, next, err := readTron(context.Background(), r, s)
+		keep(name, "tron", s, test[:1], list, next, err)
 		check(t, name, list, err, "", test[1])
 	}
 
@@ -383,6 +399,7 @@ func TestPortal(t *testing.T) {
 	read := func(answers ...string) ([]Gift, int64, error, []string) {
 		r, asked := ask(t, answers...)
 		list, next, err := readPortal(context.Background(), r, "ethereum-mainnet", s, ethereumQuery(s), readEthereum)
+		keep("the Portal", "portal", s, answers, list, next, err)
 		return list, next, err, *asked
 	}
 
@@ -465,6 +482,7 @@ func TestPortal(t *testing.T) {
 func TestFind(t *testing.T) {
 	var lock sync.Mutex
 	published, broken := "", false
+	saved := filepath.Join(t.TempDir(), "gifts.json")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		lock.Lock()
 		defer lock.Unlock()
@@ -507,7 +525,7 @@ func TestFind(t *testing.T) {
 	wallets := []Wallet{{"bitcoin", ourBitcoin, []string{"btc"}}, {"ethereum", ourEthereum, []string{"eth", "usdc"}}, {"base", ourEthereum, []string{"eth"}},
 		{"solana", ourSolana, []string{"sol", "usdt"}}, {"tron", ourTron, []string{"usdt"}}}
 	run := func() (*Gifts, []error) {
-		return find(context.Background(), wallets, since, now, sources{source("/gifts.json"), source("/portal/"), source("/tron/"), source("/mempool/"), source("/blockstream/")})
+		return find(context.Background(), wallets, since, now, sources{saved, source("/gifts.json"), source("/portal/"), source("/tron/"), source("/mempool/"), source("/blockstream/")})
 	}
 
 	g, warnings := run()
@@ -559,9 +577,68 @@ func TestFind(t *testing.T) {
 		t.Errorf("without the last gifts, the search starts again: %s, %v", line(g), warnings)
 	}
 
+	// The networks don't know the names, so the file of the last build has to help.
+	if err := g.SetName(g.List[0].ID, "Sara"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(saved, []byte(save(g)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, published = range []string{"<html>", ""} {
+		if g, warnings = run(); line(g) != want || g.List[0].Name != "Sara" || len(warnings) != strings.Count(published, "html") {
+			t.Errorf("the name is lost when the website answers %q: %s, %v", published, save(g), warnings)
+		}
+	}
+	if err := os.Remove(saved); err != nil {
+		t.Fatal(err)
+	}
+	// And the next builds keep it, also when they read the same payment again.
+	g.Next = map[string]int64{}
+	published = save(g)
+	if g, warnings = run(); line(g) != want || g.List[0].Name != "Sara" || len(warnings) > 0 {
+		t.Errorf("the next build doesn't keep the name: %s, %v", save(g), warnings)
+	}
+	published = strings.Replace(save(g), "Sara", "evil.com", 1)
+	if g, _ = run(); g.List[0].Name != "" {
+		t.Errorf("the list can't have the name %q", g.List[0].Name)
+	}
+	published = "<html>"
+
 	wallets = []Wallet{{"moon", ourTron, []string{"usdt"}}}
 	if g, warnings = run(); len(g.List) != 0 || len(warnings) != 2 {
 		t.Errorf("an unknown network gives %v, %v", g.List, warnings)
+	}
+}
+
+// TestNames has the same examples as the test of bot/names.js.
+func TestNames(t *testing.T) {
+	data, err := os.ReadFile("testdata/names.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names struct{ Good, Bad []string }
+	if err := json.Unmarshal(data, &names); err != nil || len(names.Good) < 10 || len(names.Bad) < 10 {
+		t.Fatal("the examples aren't complete:", err)
+	}
+	for _, name := range names.Good {
+		if !fits(name) {
+			t.Errorf("%q must be allowed", name)
+		}
+	}
+	for _, name := range names.Bad {
+		if fits(name) {
+			t.Errorf("%q must not be allowed", name)
+		}
+	}
+
+	g := &Gifts{List: []Gift{{ID: "a"}, {ID: "b"}}}
+	for _, step := range []struct{ id, name, want string }{
+		{"b", "Sara", "Sara"}, {"b", "evil.com", "Sara"}, {"c", "Ana", "Sara"}, {"b", "سارا", "سارا"}, {"b", "", ""},
+	} {
+		err := g.SetName(step.id, step.name)
+		if g.List[1].Name != step.want || g.List[0].Name != "" || (err == nil) != (step.name == step.want) {
+			t.Errorf("after %+v, the list has %+v, %v", step, g.List, err)
+		}
 	}
 }
 

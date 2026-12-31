@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -21,8 +22,8 @@ import (
 )
 
 const (
-	most    = 200              // gifts in the list. Older ones leave it
-	allTime = 60 * time.Second // for all sources together
+	most    = 200             // gifts in the list. Older ones leave it
+	allTime = 4 * time.Minute // for all sources together. Mostly, it is over in 20 seconds
 )
 
 // Gift is one payment.
@@ -33,6 +34,7 @@ type Gift struct {
 	Amount  string    `json:"amount"`  // like "10" or "0.05"
 	From    string    `json:"from"`    // the address of the sender, or empty if it isn't clear
 	Time    time.Time `json:"time"`
+	Name    string    `json:"name,omitempty"` // only if the person asked for it, see SetName
 }
 
 // Gifts is everything that we know.
@@ -50,15 +52,19 @@ type Wallet struct {
 // Find reads the gifts that were published last, and adds what is new since then. If a source
 // can't be reached or says something unexpected, its old gifts stay, the next search tries the
 // same part again, and warnings say so. Payments before the day since aren't gifts.
-func Find(published string, wallets []Wallet, since, now time.Time) (*Gifts, []error) {
+//
+// saved is a file with the gifts of the last build, for a moment when the website doesn't answer:
+// the networks still have all payments, but nobody else has the names.
+func Find(published, saved string, wallets []Wallet, since, now time.Time) (*Gifts, []error) {
 	ctx, stop := context.WithTimeout(context.Background(), allTime)
 	defer stop()
 	source := func(address string, pause, most time.Duration) *reader {
-		return &reader{address: address, pause: pause, again: 3 * time.Second, most: most}
+		return &reader{address: address, pause: pause, again: 8 * time.Second, most: most}
 	}
 	return find(ctx, wallets, since.UTC(), now.UTC(), sources{
+		saved:   saved,
 		last:    source(published, 0, 10*time.Second),
-		portal:  source("https://portal.sqd.dev/datasets/", 600*time.Millisecond, 25*time.Second), // it allows 20 questions in 10 seconds
+		portal:  source("https://portal.sqd.dev/datasets/", time.Second, 25*time.Second), // it allows 20 questions in 10 seconds
 		tron:    source("https://api.trongrid.io/", time.Second, 10*time.Second),
 		bitcoin: source("https://mempool.space/api/", time.Second, 10*time.Second),
 		more:    source("https://blockstream.info/api/", time.Second, 10*time.Second),
@@ -72,7 +78,10 @@ func Find(published string, wallets []Wallet, since, now time.Time) (*Gifts, []e
 //   - tron: https://developers.tron.network/reference/get-trc20-transaction-info-by-account-address
 //   - bitcoin: https://mempool.space/docs/api/rest, and more is the same by Blockstream:
 //     https://github.com/Blockstream/esplora/blob/master/API.md
-type sources struct{ last, portal, tron, bitcoin, more *reader }
+type sources struct {
+	saved                             string
+	last, portal, tron, bitcoin, more *reader
+}
 
 // A search is what a source needs to know.
 type search struct {
@@ -84,9 +93,9 @@ type search struct {
 
 func find(ctx context.Context, wallets []Wallet, since, now time.Time, from sources) (*Gifts, []error) {
 	var warnings []error
-	g, err := load(ctx, from.last)
+	g, err := load(ctx, from.last, from.saved)
 	if err != nil {
-		// All payments are public, so the search can start from the first day again.
+		// All payments are public, so without the file, the search can start from the first day again.
 		warnings = append(warnings, fmt.Errorf("the last gifts: %w", err))
 	}
 
@@ -118,24 +127,41 @@ func find(ctx context.Context, wallets []Wallet, since, now time.Time, from sour
 	return g, warnings
 }
 
-// load reads the gifts that are on the website now. The first time, there is nothing yet.
-func load(ctx context.Context, r *reader) (*Gifts, error) {
-	empty := func() *Gifts { return &Gifts{List: []Gift{}, Next: map[string]int64{}} }
+// load reads the gifts that are on the website now, or those in the file saved. The first time,
+// there is nothing yet.
+func load(ctx context.Context, r *reader, saved string) (*Gifts, error) {
 	data, err := r.get(ctx, "")
-	if err == errNotThere {
-		return empty(), nil
-	}
-	g := empty()
 	if err == nil {
-		err = json.Unmarshal(data, g)
+		var g *Gifts
+		if g, err = parse(data); err == nil {
+			return g, nil
+		}
 	}
-	if err == nil && (g.List == nil || g.Next == nil) {
-		err = errors.New("the file isn't complete")
+	if err == errNotThere {
+		err = nil
 	}
-	if err != nil {
-		return empty(), err
+	if data, missing := os.ReadFile(saved); missing == nil {
+		if g, broken := parse(data); broken == nil {
+			return g, err
+		}
 	}
-	return g, nil
+	return &Gifts{List: []Gift{}, Next: map[string]int64{}}, err
+}
+
+func parse(data []byte) (*Gifts, error) {
+	var g Gifts
+	if err := json.Unmarshal(data, &g); err != nil {
+		return nil, err
+	}
+	if g.List == nil || g.Next == nil {
+		return nil, errors.New("the file isn't complete")
+	}
+	for i := range g.List {
+		if !fits(g.List[i].Name) {
+			g.List[i].Name = ""
+		}
+	}
+	return &g, nil
 }
 
 func (from sources) search(ctx context.Context, s search) ([]Gift, int64, error) {

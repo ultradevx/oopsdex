@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/explain"
+	"github.com/ultradevx/oopsdex/internal/gifts"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
@@ -57,7 +58,11 @@ func export() error {
 
 		// What the program finds for the searches in internal/explain/testdata, for the tests.
 		Similar map[string][]string `json:"similar"`
+
+		// How to read the payments for the thank-you list, see payments.js.
+		Payments gifts.Rules `json:"payments"`
 	}
+	out.Payments = gifts.TheRules()
 	for _, e := range errs {
 		out.Errors = append(out.Errors, entry{ID: "errors/" + e.ID, Title: e.Title, Match: texts(e.Patterns),
 			Links: e.Links, Why: e.Cause, Fix: e.Fix, Labeled: labeled(e.Fix, e.Tests), Tests: e.Tests, Found: e.Examples})

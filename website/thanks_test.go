@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"slices"
@@ -62,12 +64,13 @@ func TestThanksPage(t *testing.T) {
 
 	day := time.Date(2025, 12, 25, 23, 30, 0, 0, time.UTC)
 	found := &payments.Gifts{Next: map[string]int64{"tron": 6}, List: []payments.Gift{
-		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day},
+		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "Not this one"},
 		{ID: "b", Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day},
 		{ID: "c", Coin: "btc", Network: "bitcoin", Amount: "0.0001", Time: day},
 		{ID: "d", Coin: "doge", Network: "dogecoin", Amount: "5", From: "a coin that we don't take any more", Time: day},
 		{ID: "our-own", Coin: "sol", Network: "solana", Amount: "77", Time: day},
 		{ID: "e", Coin: "usdt", Network: "tron", Amount: "25", From: "<script>alert(1)</script>", Time: day},
+		{ID: "f", Coin: "sol", Network: "solana", Amount: "0.5", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "سارا"},
 	}}
 	s.setTeas(found)
 	files, err = s.build()
@@ -75,13 +78,14 @@ func TestThanksPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for folder, want := range map[string][]string{
-		"": {"4 teas so far.",
-			`<b class="who">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
+		"": {"5 teas so far.",
+			`<b class="who" dir="auto">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
 			`<b class="who" translate="no" dir="ltr">0x3f0…a91c</b>`, "25 December 2025, Base<", "0.002 <small>ETH</small>",
 			`<b class="who">Somebody</b>`, "25 December 2025<", "0.0001 <small>BTC</small>",
 			"&lt;scri…ipt&gt;</b>", "25 December 2025, Tron<", "25 <small>USDT</small>",
+			`<b class="who" dir="auto">سارا</b>`, "0.5 <small>SOL</small>",
 			`<nav class="pages" id="pages" aria-label="More teas" hidden>`},
-		"tr/": {"Şu ana kadar 4 çay.", "Sara &lt;3", ">Biri</b>"},
+		"tr/": {"Şu ana kadar 5 çay.", "Sara &lt;3", ">Biri</b>"},
 	} {
 		page := string(files[folder+"donate/index.html"])
 		_, rest, _ := strings.Cut(page, `id="thanks"`)
@@ -92,23 +96,34 @@ func TestThanksPage(t *testing.T) {
 			}
 			rest = after
 		}
-		for _, not := range []string{"Nobody bought", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "alert(1)", "any more", "77 <"} {
+		for _, not := range []string{"Nobody bought", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "alert(1)", "any more", "77 <", "Not this one"} {
 			if strings.Contains(page, not) {
 				t.Errorf("%sdonate/ has %q", folder, not)
 			}
 		}
-		if n := strings.Count(page, "<svg class=\"cup\""); n != 4 {
-			t.Errorf("%sdonate/ shows %d gifts, want 4", folder, n)
+		if n := strings.Count(page, "<svg class=\"cup\""); n != 5 {
+			t.Errorf("%sdonate/ shows %d gifts, want 5", folder, n)
 		}
 	}
 	// The next build needs everything, also what the page doesn't show.
 	var saved payments.Gifts
-	if err := json.Unmarshal(files["gifts.json"], &saved); err != nil || len(saved.List) != 6 || saved.Next["tron"] != 6 || saved.List[0] != found.List[0] {
+	if err := json.Unmarshal(files["gifts.json"], &saved); err != nil || len(saved.List) != 7 || saved.Next["tron"] != 6 || saved.List[0] != found.List[0] {
 		t.Errorf("gifts.json isn't complete: %v %s", err, files["gifts.json"])
 	}
 }
 
 // TestNames finds a name that can never show up, because its key isn't a transaction ID.
+func TestCups(t *testing.T) {
+	for _, test := range [][4]string{
+		{"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "0.9931", "1", "tray"}, {"usdt", "0.2401", "0.25", "cup"}, {"usdt", "0.29", "0.29", "cup"}, {"usdt", "0.98", "0.98", "cup"}, {"usdc", "3", "3", "mug"},
+		{"usdc", "4.9901", "5", "teapot"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.4941", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
+	} {
+		if got := (tea{payments.Gift{Coin: test[0], Amount: test[1]}}); got.Much() != test[2] || got.Cup() != test[3] {
+			t.Errorf("%s %s is %s with the drawing %q, want %s with %q", test[1], test[0], got.Much(), got.Cup(), test[2], test[3])
+		}
+	}
+}
+
 func TestNames(t *testing.T) {
 	id := regexp.MustCompile(`^(0x[0-9a-f]{64}|[0-9a-f]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$`)
 	for key, name := range names {
@@ -139,6 +154,78 @@ func TestPageLinks(t *testing.T) {
 			if !strings.Contains(string(files[page]), fmt.Sprintf(`"%s":`, m[1])) {
 				t.Errorf("%s has no translation of %q", page, m[1])
 			}
+		}
+	}
+}
+
+// roundTrip answers requests without the internet.
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestNameOfBuild starts a build like our bot does, with a payment and its name.
+func TestNameOfBuild(t *testing.T) {
+	before := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = before })
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		if r.URL.String() == lastGifts {
+			fmt.Fprint(w, `{"gifts":[{"id":"a","coin":"sol","network":"solana","amount":"1","name":"Ana"},{"id":"b","coin":"sol","network":"solana","amount":"2"}],"next":{}}`)
+		} else {
+			w.WriteHeader(http.StatusForbidden) // the networks don't matter here
+		}
+		return w.Result(), nil
+	})
+	for _, test := range []struct{ id, name, want string }{
+		{"", "", "Ana, "},
+		{"", "Sara", "Ana, "},
+		{"b", " Sara ", "Ana, Sara"},
+		{"a", "", ", "}, // the owner took it away
+		{"b", "evil.com", "Ana, "},
+		{"b", "$(id)", "Ana, "},
+		{"c", "Sara", "Ana, "},
+	} {
+		t.Setenv("TEA_PAYMENT", test.id)
+		t.Setenv("TEA_NAME", test.name)
+		var s site
+		s.addTeas()
+		if len(s.Teas) != 2 || s.Teas[0].Name()+", "+s.Teas[1].Name() != test.want {
+			t.Errorf("%q for %q gives %+v", test.name, test.id, s.Teas)
+		}
+	}
+}
+
+// TestCoinsOfBot compares the coins of the page with those that our bot takes a name for.
+func TestCoinsOfBot(t *testing.T) {
+	data, err := os.ReadFile("../bot/tea.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bot := string(data)
+	n := 0
+	for _, c := range coins {
+		var ids []string
+		for _, one := range c.Networks {
+			ids = append(ids, one.ID)
+			if !strings.Contains(bot, fmt.Sprintf(" %s: %q,", one.ID, one.Name)) {
+				t.Errorf("bot/tea.js has no network %s with the name %q", one.ID, one.Name)
+			}
+		}
+		if line := fmt.Sprintf("  %s: [\"%s\"],\n", c.ID, strings.Join(ids, `", "`)); !strings.Contains(strings.ReplaceAll(bot, "\r\n", "\n"), line) {
+			t.Errorf("bot/tea.js needs this line:\n%s", line)
+		}
+		n++
+	}
+	if got := strings.Count(bot, `: ["`); got != n {
+		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
+	}
+
+	if data, err = os.ReadFile("../bot/payments.js"); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range wallets {
+		if !strings.Contains(string(data), fmt.Sprintf("\n  %s: %q,", w.ID, w.Address)) {
+			t.Errorf("bot/payments.js has another address for %s", w.Name)
 		}
 	}
 }

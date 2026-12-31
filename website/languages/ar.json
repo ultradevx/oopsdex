@@ -506,32 +506,26 @@
       "اشترِ لـ Oopsie كأس شاي",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex مجاني، ونبنيه في وقت فراغنا. إذا ساعدك، فليكن الشاي القادم منك.",
-    "Choose your coin":
-      "اختر العملة",
-    "Choose the network":
-      "اختر الشبكة",
-    "Send {1} on {2}":
-      "أرسل {1} على شبكة {2}",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
-    "QR code with the address":
-      "رمز QR يحتوي على العنوان",
-    "Copy address":
-      "انسخ العنوان",
+    "Pay with":
+      "ادفع بـ",
+    "Continue to pay":
+      "تابع إلى الدفع",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
     "Thank you":
       "شكرًا لكم",
     "{1} so far. The newest is at the top.":
       "{1} حتى الآن. الأحدث في الأعلى.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "لم يشترِ أحد شايًا بعد. أول شخص يحصل على المكان الأول في هذه القائمة.",
+    "Show it again":
+      "اعرضه مجددًا",
     "Somebody":
       "شخص ما",
     "More teas":
       "المزيد من كؤوس الشاي",
-    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
-      "هل تريد أن يظهر اسمك هنا؟ <1>أخبرنا على Discord</1>. بدون اسم، نعرض العنوان المختصر.",
-    "Nobody bought a tea yet. The first one gets the first place in this list.":
-      "لم يشترِ أحد شايًا بعد. أول شخص يحصل على المكان الأول في هذه القائمة.",
+    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "بدون اسم، نعرض العنوان المختصر. هل هناك اسم خاطئ أو يجب حذفه؟ <1>أخبرنا على Discord</1>.",
     "What your tea helps with":
       "بماذا يساعد شايك",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -544,10 +538,104 @@
       "الهدية هدية: لا تحصل على شيء إضافي مقابلها، ولا يمكننا إعادتها. المدفوعات بالعملات الرقمية علنية. <strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "لا تملك عملات رقمية؟ <1>نجمة أو صديق يساعدنا أيضًا</1>.",
-    "Your browser didn't allow it. Select the address and copy it.":
-      "لم يسمح متصفحك بذلك. حدّد العنوان وانسخه.",
-    "Copied. Thank you!":
-      "تم النسخ. شكرًا لك!",
+    "Which tea?":
+      "أي شاي؟",
+    "Small tea":
+      "شاي صغير",
+    "4 teas":
+      "4 شاي",
+    "Mug":
+      "كوب كبير",
+    "Teapot":
+      "إبريق شاي",
+    "Or your own amount":
+      "أو مبلغ من اختيارك",
+    "Your name on the list":
+      "اسمك في القائمة",
+    "We thank you with this name when your tea arrives.":
+      "نشكرك بهذا الاسم عندما يصل الشاي.",
+    "Name":
+      "الاسم",
+    "Your name or nickname":
+      "اسمك أو لقبك",
+    "Without a name":
+      "بدون اسم",
+    "low fee":
+      "رسوم منخفضة",
+    "Change":
+      "تغيير",
+    "Choose the network":
+      "اختر الشبكة",
+    "QR code with the address":
+      "رمز QR يحتوي على العنوان",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
+    "I sent another amount":
+      "أرسلتُ مبلغًا آخر",
+    "Copy address":
+      "انسخ العنوان",
+    "Copy amount":
+      "انسخ المبلغ",
+    "Change amount or name":
+      "غيّر المبلغ أو الاسم",
+    "What did you send?":
+      "كم أرسلت؟",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "اكتب المبلغ الذي تعرضه محفظتك أو منصتك. سنبحث عنه.",
+    "Amount":
+      "المبلغ",
+    "Look for it":
+      "ابحث عنه",
+    "Close":
+      "إغلاق",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Solana أرخص.",
+    "Send {1} {2}":
+      "أرسل ⁦{1} {2}⁩",
+    "Send ${1} in {2}":
+      "أرسل ما قيمته ⁦${1}⁩ من {2}",
+    "One moment…":
+      "لحظة…",
+    "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
+      "لا يمكننا الآن تخصيص مبلغ محدد لـ {1}. حاول مجددًا، أو أرسل بدون اسم.",
+    "Try again":
+      "حاول مجددًا",
+    "You sent {1} {2}":
+      "أرسلتَ {1} {2}",
+    "You don't have to send anything again.":
+      "لا تحتاج إلى إرسال أي شيء مرة أخرى.",
+    "Send exactly this amount. Its last digits are only for {1}.":
+      "أرسل هذا المبلغ بالضبط. أرقامه الأخيرة مخصصة لـ {1} فقط.",
+    "Looking for {1}…":
+      "نبحث عن {1}…",
+    "Waiting for your tea…":
+      "ننتظر الشاي…",
+    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
+      "لم يصل بعد. نحتفظ بمبلغك 3 أيام، فيمكنك العودة لاحقًا.",
+    "Look again":
+      "ابحث مجددًا",
+    "Thank you, {1}!":
+      "شكرًا لك، {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "وصل {1}. سيظهر اسمك بجانبه في القائمة بعد أن نراجعه. قد يستغرق ذلك بضع ساعات.",
+    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
+      "وصل {1}. هذا ليس المبلغ المطلوب بالضبط، لذلك نراجعه بأنفسنا قبل أن يظهر اسمك في القائمة.",
+    "Your tea, {1}":
+      "الشاي الخاص بك، {1}",
+    "We look for {1}.":
+      "نبحث عن {1}.",
+    "Please write only a number, like 10.":
+      "اكتب رقمًا فقط من فضلك، مثل 10.",
+    "Please write at least {1}.":
+      "اكتب {1} على الأقل من فضلك.",
+    "Please write a name, or choose “Without a name”.":
+      "اكتب اسمًا من فضلك، أو اختر «بدون اسم».",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "استخدم الحروف والأرقام والعلامات البسيطة فقط من فضلك، وبدون روابط.",
+    "{1} of 30":
+      "{1} من 30",
+    "Your browser didn't allow it. Select it and copy it.":
+      "لم يسمح متصفحك بذلك. حدّده وانسخه.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
