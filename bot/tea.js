@@ -20,10 +20,10 @@ const QUICK = 1200; // milliseconds, because Discord waits three seconds for an 
 // The same as in website/donate.go. A test there compares them.
 const COINS = {
   btc: ["bitcoin"],
-  eth: ["ethereum", "base", "arbitrum"],
+  eth: ["base", "arbitrum", "ethereum"],
   sol: ["solana"],
-  usdt: ["tron", "ethereum", "bnb", "solana", "arbitrum", "polygon"],
-  usdc: ["solana", "ethereum", "base", "arbitrum", "polygon", "bnb"],
+  usdt: ["solana", "tron", "bnb", "ethereum", "arbitrum", "polygon"],
+  usdc: ["solana", "base", "bnb", "ethereum", "arbitrum", "polygon"],
 };
 const NETWORKS = {
   bitcoin: "Bitcoin", ethereum: "Ethereum", bnb: "BNB Chain", solana: "Solana",
