@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -87,6 +88,35 @@ func (t tea) Short() string {
 		return t.From
 	}
 	return t.From[:5] + "\u2026" + t.From[len(t.From)-4:]
+}
+
+// dollars is the amount of a coin that is always worth one dollar, or 0 for the others.
+func (t tea) dollars() float64 {
+	if !(coin{ID: t.Coin}).Stable() {
+		return 0
+	}
+	n, _ := strconv.ParseFloat(t.Amount, 64)
+	return n
+}
+
+// Much is the amount. Our bot adds some small digits to know whose payment it is, and nobody needs
+// to see them here.
+func (t tea) Much() string {
+	if whole, digits, ok := strings.Cut(t.Amount, "."); ok && t.dollars() > 0 {
+		return strings.TrimSuffix(strings.TrimRight(whole+"."+digits[:min(len(digits), 2)], "0"), ".")
+	}
+	return t.Amount
+}
+
+// Cup is the drawing of the largest tea that this gift can buy.
+func (t tea) Cup() string {
+	cup := "cup"
+	for _, d := range (gifts{}).Drinks() {
+		if price, _ := strconv.ParseFloat(d.Price, 64); t.dollars() >= price {
+			cup = d.Cup
+		}
+	}
+	return cup
 }
 
 // Unit is like "USDC".

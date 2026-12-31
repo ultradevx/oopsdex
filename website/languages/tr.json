@@ -517,12 +517,8 @@
       "Şu ana kadar {1}. En yenisi en üstte.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "Henüz kimse çay ısmarlamadı. İlk çay bu listede ilk sırayı alır.",
-    "You sent a tea? Add your name":
-      "Çay mı gönderdin? Adını ekle",
-    "We kept what you wrote. You can do it today or later.":
-      "Yazdığını sakladık. Bugün ya da daha sonra yapabilirsin.",
-    "Add my name":
-      "Adımı ekle",
+    "Show it again":
+      "Tekrar göster",
     "Somebody":
       "Biri",
     "More teas":
@@ -553,6 +549,16 @@
       "Çaydanlık",
     "Or your own amount":
       "Ya da kendi tutarın",
+    "Your name on the list":
+      "Listede adın",
+    "We thank you with this name when your tea arrives.":
+      "Çayın ulaştığında sana bu isimle teşekkür ederiz.",
+    "Name":
+      "Ad",
+    "Your name or nickname":
+      "Adın ya da takma adın",
+    "Without a name":
+      "İsimsiz",
     "low fee":
       "düşük ücret",
     "Change":
@@ -565,52 +571,56 @@
       "Yalnızca {1} ve yalnızca {2} ağında. Başka bir şey kaybolabilir.",
     "Copy address":
       "Adresi kopyala",
-    "I sent it":
-      "Gönderdim",
-    "Another amount":
-      "Başka bir tutar",
+    "Copy amount":
+      "Tutarı kopyala",
+    "Change amount or name":
+      "Tutarı veya ismi değiştir",
     "Close":
       "Kapat",
-    "Your name on the list":
-      "Listede adın",
-    "Thank you for the tea! We find your payment ourselves.":
-      "Çay için teşekkürler! Ödemeni kendimiz buluruz.",
-    "Name":
-      "Ad",
-    "Your name or nickname":
-      "Adın ya da takma adın",
-    "Without a name":
-      "İsimsiz",
-    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
-      "Ödeme ulaşınca ve biz ona bakınca adın çayının yanında görünür. Bu birkaç saat sürebilir.",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
     "Send {1} {2}":
       "{1} {2} gönder",
     "Send ${1} in {2}":
       "${1} değerinde {2} gönder",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
+    "One moment…":
+      "Bir saniye…",
+    "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
+      "Şu anda {1} için özel bir tutar veremiyoruz. Tekrar dene ya da isimsiz gönder.",
+    "Try again":
+      "Tekrar dene",
+    "Send exactly this amount. Its last digits are only for {1}.":
+      "Tam olarak bu tutarı gönder. Son rakamları yalnızca {1} için.",
+    "Waiting for your tea…":
+      "Çayını bekliyoruz…",
+    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
+      "Henüz gelmedi. Tutarını 3 gün saklıyoruz, yani daha sonra geri gelebilirsin.",
+    "Look again":
+      "Tekrar bak",
+    "Thank you, {1}!":
+      "Teşekkürler, {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "{1} ulaştı. Biz baktıktan sonra adın listede onun yanında görünür. Bu birkaç saat sürebilir.",
+    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
+      "{1} ulaştı. Tam tutar bu değil, bu yüzden adın listeye girmeden önce kendimiz bakıyoruz.",
+    "Your tea, {1}":
+      "Çayın, {1}",
+    "We look for {1}.":
+      "{1} arıyoruz.",
     "Please write only a number, like 10.":
       "Lütfen yalnızca bir sayı yaz, örneğin 10.",
     "Please write at least {1}.":
       "Lütfen en az {1} yaz.",
-    "Your browser didn't allow it. Select the address and copy it.":
-      "Tarayıcın izin vermedi. Adresi seçip kopyala.",
-    "Compare it after you paste it, because some malware changes a copied address.":
-      "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
-    "You can do it today or later.":
-      "Bugün ya da daha sonra yapabilirsin.",
-    "{1} of 30":
-      "{1} / 30",
-    "Please write a name, or close this.":
-      "Lütfen bir ad yaz ya da bunu kapat.",
+    "Please write a name, or choose “Without a name”.":
+      "Lütfen bir isim yaz ya da “İsimsiz” seç.",
     "Please use only letters, numbers and simple signs, and no link.":
       "Lütfen yalnızca harf, rakam ve basit işaretler kullan, bağlantı ekleme.",
-    "Sending…":
-      "Gönderiliyor…",
-    "Thank you, {1}!":
-      "Teşekkürler, {1}!",
-    "That didn't work. Your name is still here, so try it again in a minute.":
-      "Olmadı. Adın hâlâ burada, bir dakika sonra yeniden dene.",
+    "{1} of 30":
+      "{1} / 30",
+    "Your browser didn't allow it. Select it and copy it.":
+      "Tarayıcın izin vermedi. Seçip kopyala.",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"slices"
@@ -111,6 +113,17 @@ func TestThanksPage(t *testing.T) {
 }
 
 // TestNames finds a name that can never show up, because its key isn't a transaction ID.
+func TestCups(t *testing.T) {
+	for _, test := range [][4]string{
+		{"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "1.0031", "1", "tray"}, {"usdc", "3", "3", "mug"},
+		{"usdc", "5.0099", "5", "teapot"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.5041", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
+	} {
+		if got := (tea{payments.Gift{Coin: test[0], Amount: test[1]}}); got.Much() != test[2] || got.Cup() != test[3] {
+			t.Errorf("%s %s is %s with the drawing %q, want %s with %q", test[1], test[0], got.Much(), got.Cup(), test[2], test[3])
+		}
+	}
+}
+
 func TestNames(t *testing.T) {
 	id := regexp.MustCompile(`^(0x[0-9a-f]{64}|[0-9a-f]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$`)
 	for key, name := range names {
@@ -145,6 +158,43 @@ func TestPageLinks(t *testing.T) {
 	}
 }
 
+// roundTrip answers requests without the internet.
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestNameOfBuild starts a build like our bot does, with a payment and its name.
+func TestNameOfBuild(t *testing.T) {
+	before := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = before })
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		if r.URL.String() == lastGifts {
+			fmt.Fprint(w, `{"gifts":[{"id":"a","coin":"sol","network":"solana","amount":"1","name":"Ana"},{"id":"b","coin":"sol","network":"solana","amount":"2"}],"next":{}}`)
+		} else {
+			w.WriteHeader(http.StatusForbidden) // the networks don't matter here
+		}
+		return w.Result(), nil
+	})
+	for _, test := range []struct{ id, name, want string }{
+		{"", "", "Ana, "},
+		{"", "Sara", "Ana, "},
+		{"b", " Sara ", "Ana, Sara"},
+		{"a", "", ", "}, // the owner took it away
+		{"b", "evil.com", "Ana, "},
+		{"b", "$(id)", "Ana, "},
+		{"c", "Sara", "Ana, "},
+	} {
+		t.Setenv("TEA_PAYMENT", test.id)
+		t.Setenv("TEA_NAME", test.name)
+		var s site
+		s.addTeas()
+		if len(s.Teas) != 2 || s.Teas[0].Name()+", "+s.Teas[1].Name() != test.want {
+			t.Errorf("%q for %q gives %+v", test.name, test.id, s.Teas)
+		}
+	}
+}
+
 // TestCoinsOfBot compares the coins of the page with those that our bot takes a name for.
 func TestCoinsOfBot(t *testing.T) {
 	data, err := os.ReadFile("../bot/tea.js")
@@ -168,5 +218,14 @@ func TestCoinsOfBot(t *testing.T) {
 	}
 	if got := strings.Count(bot, `: ["`); got != n {
 		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
+	}
+
+	if data, err = os.ReadFile("../bot/payments.js"); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range wallets {
+		if !strings.Contains(string(data), fmt.Sprintf("\n  %s: %q,", w.ID, w.Address)) {
+			t.Errorf("bot/payments.js has another address for %s", w.Name)
+		}
 	}
 }

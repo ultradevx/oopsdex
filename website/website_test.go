@@ -631,7 +631,7 @@ func TestPagePolicy(t *testing.T) {
 		t.Errorf("the start page can reach other websites: %s", startPolicy)
 	}
 	const bot = "https://oopsdex-mcp.ultradevx.dev/tea"
-	if strings.Replace(donatePolicy, " "+bot, "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) {
+	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`

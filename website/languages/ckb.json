@@ -518,12 +518,8 @@
       "تا ئێستا {1}. نوێترینیان لە سەرەوەیە.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "هێشتا کەس چایەکی نەکڕیوە. یەکەم کەس شوێنی یەکەم لەم لیستەیەدا وەردەگرێت.",
-    "You sent a tea? Add your name":
-      "چایەکت نارد؟ ناوت زیاد بکە",
-    "We kept what you wrote. You can do it today or later.":
-      "ئەوەی نووسیت هەڵمانگرت. دەتوانیت ئەمڕۆ یان دواتر بیکەیت.",
-    "Add my name":
-      "ناوم زیاد بکە",
+    "Show it again":
+      "دووبارە پیشانی بدە",
     "Somebody":
       "کەسێک",
     "More teas":
@@ -554,6 +550,16 @@
       "قۆری چا",
     "Or your own amount":
       "یان بڕێک کە خۆت دەتەوێت",
+    "Your name on the list":
+      "ناوت لە لیستەکەدا",
+    "We thank you with this name when your tea arrives.":
+      "کاتێک چایەکەت گەیشت، بەم ناوە سوپاست دەکەین.",
+    "Name":
+      "ناو",
+    "Your name or nickname":
+      "ناوت یان نازناوت",
+    "Without a name":
+      "بەبێ ناو",
     "low fee":
       "کرێی کەم",
     "Change":
@@ -566,52 +572,56 @@
       "تەنها {1}، و تەنها لەسەر {2}. هەر شتێکی تر لەوانەیە ون بێت.",
     "Copy address":
       "ناونیشانەکە کۆپی بکە",
-    "I sent it":
-      "ناردم",
-    "Another amount":
-      "بڕێکی تر",
+    "Copy amount":
+      "بڕەکە کۆپی بکە",
+    "Change amount or name":
+      "بڕەکە یان ناوەکە بگۆڕە",
     "Close":
       "دایبخە",
-    "Your name on the list":
-      "ناوت لە لیستەکەدا",
-    "Thank you for the tea! We find your payment ourselves.":
-      "سوپاس بۆ چایەکە! خۆمان پارەدانەکەت دەدۆزینەوە.",
-    "Name":
-      "ناو",
-    "Your name or nickname":
-      "ناوت یان نازناوت",
-    "Without a name":
-      "بەبێ ناو",
-    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
-      "کاتێک پارەکە دەگات و سەیری دەکەین، ناوت لە تەنیشت چایەکەت دەردەکەوێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "کرێی {1} لەوانەیە لە چایەکەت زیاتر بێت. USDT لەسەر Solana کەمتری تێدەچێت.",
     "Send {1} {2}":
       "⁦{1} {2}⁩ بنێرە",
     "Send ${1} in {2}":
       "بە بەهای ⁦${1}⁩ {2} بنێرە",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "کرێی {1} لەوانەیە لە چایەکەت زیاتر بێت. USDT لەسەر Solana کەمتری تێدەچێت.",
+    "One moment…":
+      "چاوەڕێ بە…",
+    "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
+      "ئێستا ناتوانین بڕێکی تایبەت بدەین بە {1}. دووبارە هەوڵ بدەرەوە، یان بەبێ ناو بینێرە.",
+    "Try again":
+      "دووبارە هەوڵ بدەرەوە",
+    "Send exactly this amount. Its last digits are only for {1}.":
+      "ڕێک ئەم بڕە بنێرە. ژمارەکانی کۆتایی تەنها بۆ {1}ن.",
+    "Waiting for your tea…":
+      "چاوەڕێی چایەکەتین…",
+    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
+      "هێشتا نەگەیشتووە. بڕەکەت 3 ڕۆژ دەپارێزین، کەواتە دەتوانیت دواتر بگەڕێیتەوە.",
+    "Look again":
+      "دووبارە بگەڕێ",
+    "Thank you, {1}!":
+      "سوپاس، {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "{1} گەیشت. دوای ئەوەی سەیرمان کرد، ناوەکەت لە لیستەکەدا لە تەنیشتی دادەنرێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
+    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
+      "{1} گەیشت. بڕەکە ڕێک وەک خۆی نییە، بۆیە پێش ئەوەی ناوەکەت بچێتە لیستەکە خۆمان سەیری دەکەین.",
+    "Your tea, {1}":
+      "چایەکەت، {1}",
+    "We look for {1}.":
+      "بەدوای {1}دا دەگەڕێین.",
     "Please write only a number, like 10.":
       "تکایە تەنها ژمارە بنووسە، وەک 10.",
     "Please write at least {1}.":
       "تکایە لانیکەم {1} بنووسە.",
-    "Your browser didn't allow it. Select the address and copy it.":
-      "وێبگەڕەکەت ڕێگەی نەدا. ناونیشانەکە دیاری بکە و کۆپی بکە.",
-    "Compare it after you paste it, because some malware changes a copied address.":
-      "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
-    "You can do it today or later.":
-      "دەتوانیت ئەمڕۆ یان دواتر بیکەیت.",
-    "{1} of 30":
-      "{1} لە 30",
-    "Please write a name, or close this.":
-      "تکایە ناوێک بنووسە، یان ئەمە دابخە.",
+    "Please write a name, or choose “Without a name”.":
+      "تکایە ناوێک بنووسە، یان «بەبێ ناو» هەڵبژێرە.",
     "Please use only letters, numbers and simple signs, and no link.":
       "تکایە تەنیا پیت و ژمارە و نیشانەی سادە بەکاربهێنە، بەبێ لینک.",
-    "Sending…":
-      "دەنێردرێت…",
-    "Thank you, {1}!":
-      "سوپاس، {1}!",
-    "That didn't work. Your name is still here, so try it again in a minute.":
-      "سەرکەوتوو نەبوو. ناوەکەت هێشتا لێرەیە، دوای خولەکێک دووبارە هەوڵ بدەرەوە.",
+    "{1} of 30":
+      "{1} لە 30",
+    "Your browser didn't allow it. Select it and copy it.":
+      "وێبگەڕەکەت ڕێگەی نەدا. دیاری بکە و کۆپی بکە.",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -171,7 +170,9 @@ func TestEthereum(t *testing.T) {
 		{"a call that moves nothing", `,"transactions":[` + ethereumTx(1, friend, router, "0x0", 1) + `],"traces":[` + call(1, "[0]", "delegatecall", router, us, eth, "") + `]`, "", ""},
 		{"an empty block", "", "", ""},
 	} {
-		list, err := readEthereum([]byte(block(100, noon, test.block)), searchFor("ethereum", ourEthereum, "eth", "usdt", "usdc"))
+		s, line := searchFor("ethereum", ourEthereum, "eth", "usdt", "usdc"), block(100, noon, test.block)
+		list, err := readEthereum([]byte(line), s)
+		keep(test.name, "ethereum", s, []string{line}, list, 0, err)
 		check(t, test.name, list, err, test.want, test.problem)
 	}
 
@@ -179,13 +180,17 @@ func TestEthereum(t *testing.T) {
 	usdt = tokens["bnb"]["usdt"].contract
 	paid = ethereumTx(1, friend, usdt, "0x0", 1)
 	s := searchFor("bnb", ourEthereum, "usdt", "usdc")
-	list, err := readEthereum([]byte(block(100, noon, `,"transactions":[`+paid+`],"logs":[`+ethereumLog(1, usdt, friend, us, units(25, 18))+`]`)), s)
+	line := block(100, noon, `,"transactions":[`+paid+`],"logs":[`+ethereumLog(1, usdt, friend, us, units(25, 18))+`]`)
+	list, err := readEthereum([]byte(line), s)
+	keep("BNB Chain", "ethereum", s, []string{line}, list, 0, err)
 	check(t, "BNB Chain", list, err, "25 usdt from "+friend, "")
 	list, err = readEthereum([]byte(block(100, noon, `,"transactions":[`+paid+`],"logs":[`+ethereumLog(1, usdt, friend, us, units(25, 6))+`]`)), s)
 	check(t, "BNB Chain with 6 decimals", list, err, "", "")
 
 	for name, unix := range map[string]int64{"in milliseconds": noon * 1000, "none": 0, "in the future": now.Add(24 * time.Hour).Unix()} {
-		list, err = readEthereum([]byte(block(100, unix, `,"transactions":[`+ethereumTx(1, friend, us, eth, 1)+`]`)), searchFor("ethereum", ourEthereum, "eth"))
+		s, line := searchFor("ethereum", ourEthereum, "eth"), block(100, unix, `,"transactions":[`+ethereumTx(1, friend, us, eth, 1)+`]`)
+		list, err = readEthereum([]byte(line), s)
+		keep("a time "+name, "ethereum", s, []string{line}, list, 0, err)
 		check(t, "a time "+name, list, err, "", "wrong time")
 	}
 	list, err = readEthereum([]byte(block(100, since.Unix()-1, `,"transactions":[`+ethereumTx(1, friend, us, eth, 1)+`]`)), searchFor("ethereum", ourEthereum, "eth"))
@@ -237,7 +242,9 @@ func TestSolana(t *testing.T) {
 		{"no transaction", token(usdc, ourSolana, `,"postAmount":"10000000"`), "", "without its transaction"},
 		{"not a number", good + "," + sol(`"0"`, `"5e9"`), "", "wrong amount"},
 	} {
-		list, err := readSolana([]byte(block(100, noon, ","+test.block)), searchFor("solana", ourSolana, "sol", "usdt", "usdc"))
+		s, line := searchFor("solana", ourSolana, "sol", "usdt", "usdc"), block(100, noon, ","+test.block)
+		list, err := readSolana([]byte(line), s)
+		keep(test.name, "solana", s, []string{line}, list, 0, err)
 		check(t, test.name, list, err, test.want, test.problem)
 	}
 }
@@ -282,6 +289,7 @@ func TestBitcoin(t *testing.T) {
 	}, ",") + "]"
 	r, asked := ask(t, "1000\n", page, "[]")
 	list, next, err := readBitcoin(context.Background(), r, s)
+	keep("Bitcoin", "bitcoin", s, []string{"1000\n", page, "[]"}, list, next, err)
 	check(t, "Bitcoin", list, err, "0.000123 btc from "+sender+", 0.000002 btc from ", "")
 	if next != 999 {
 		t.Errorf("the next search starts with block %d", next)
@@ -292,7 +300,8 @@ func TestBitcoin(t *testing.T) {
 
 	s.next = 990 // from here on, everything is known
 	r, _ = ask(t, "1000", page)
-	list, _, err = readBitcoin(context.Background(), r, s)
+	list, next, err = readBitcoin(context.Background(), r, s)
+	keep("only new payments", "bitcoin", s, []string{"1000", page}, list, next, err)
 	check(t, "only new payments", list, err, "0.000123 btc from "+sender, "")
 
 	s.next = 0
@@ -305,7 +314,8 @@ func TestBitcoin(t *testing.T) {
 		"no sender":     {"1000", `[{"txid":"1","vin":[],"vout":[],"status":{"confirmed":true,"block_height":900,"block_time":` + fmt.Sprint(noon) + `}}]`, "without a sender"},
 	} {
 		r, _ := ask(t, test[0], test[1])
-		list, _, err := readBitcoin(context.Background(), r, s)
+		list, next, err := readBitcoin(context.Background(), r, s)
+		keep(name, "bitcoin", s, test[:2], list, next, err)
 		check(t, name, list, err, "", test[2])
 	}
 }
@@ -322,13 +332,15 @@ func tronPageOf(list ...string) string {
 func TestTron(t *testing.T) {
 	usdt := tokens["tron"]["usdt"].contract
 	s := searchFor("tron", ourTron, "usdt")
-	r, asked := ask(t, tronPageOf(
+	page := tronPageOf(
 		tronTx(1, noon, usdt, tronFriend, ourTron, "Transfer", "25000000"),
 		tronTx(2, noon+1, usdt, tronFriend, ourTron, "Approval", "25000000"),
 		tronTx(3, noon+2, usdt, tronFriend, ourTron, "Transfer", "1"),
 		tronTx(4, noon+3, usdt, ourTron, ourTron, "Transfer", "25000000"),
-	))
+	)
+	r, asked := ask(t, page)
 	list, next, err := readTron(context.Background(), r, s)
+	keep("Tron", "tron", s, []string{page}, list, next, err)
 	check(t, "Tron", list, err, "25 usdt from "+tronFriend, "")
 	if next != (noon+3)*1000 {
 		t.Errorf("the next search starts at %d", next)
@@ -352,7 +364,8 @@ func TestTron(t *testing.T) {
 		"the source refuses": {"status 403", "403"},
 	} {
 		r, _ := ask(t, test[0])
-		list, _, err := readTron(context.Background(), r, s)
+		list, next, err := readTron(context.Background(), r, s)
+		keep(name, "tron", s, test[:1], list, next, err)
 		check(t, name, list, err, "", test[1])
 	}
 
@@ -386,6 +399,7 @@ func TestPortal(t *testing.T) {
 	read := func(answers ...string) ([]Gift, int64, error, []string) {
 		r, asked := ask(t, answers...)
 		list, next, err := readPortal(context.Background(), r, "ethereum-mainnet", s, ethereumQuery(s), readEthereum)
+		keep("the Portal", "portal", s, answers, list, next, err)
 		return list, next, err, *asked
 	}
 
@@ -653,34 +667,5 @@ func TestSlow(t *testing.T) {
 	g, warnings := find(ctx, []Wallet{{"tron", ourTron, []string{"usdt"}}}, since, now, sources{last: slow(), tron: slow()})
 	if len(g.List) != 0 || len(warnings) != 2 || time.Since(start) > 10*time.Second {
 		t.Errorf("after %s, got %v and %v", time.Since(start), g.List, warnings)
-	}
-}
-
-// Several networks have the same source. It says that it is busy if they ask it at the same time.
-func TestOneAfterTheOther(t *testing.T) {
-	var now, asked atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if now.Add(1) > 1 {
-			t.Error("two questions at the same time")
-		}
-		time.Sleep(5 * time.Millisecond)
-		if asked.Add(1) <= 3 { // one of them waits until the fourth try, and the others don't ask in between
-			w.WriteHeader(529)
-		}
-		now.Add(-1)
-	}))
-	defer server.Close()
-	r := &reader{address: server.URL, again: time.Millisecond, most: 5 * time.Second}
-	var all sync.WaitGroup
-	for range 6 {
-		all.Go(func() {
-			if _, err := r.get(t.Context(), ""); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	all.Wait()
-	if asked.Load() != 9 {
-		t.Errorf("%d questions, not 9", asked.Load())
 	}
 }

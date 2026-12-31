@@ -462,9 +462,18 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
   the next one reads the same part again.
 - **We never show a text from the sender,** like a memo.
 - **A name comes from the page itself.** Somebody types it, `/tea` of our bot (`bot/tea.js`) gets it, and the
-  owner of our Discord server says yes or no in a direct message. Nothing is saved for that: the buttons of
-  the message hold the name, the coin, the network and the time. After a yes, the bot starts
-  `website.yml` with the ID of the payment and the name, and the build writes it into `gifts.json`.
+  owner of our Discord server says yes or no in a direct message. Nothing is saved for that: the message
+  holds the name and the payment. After a yes, the bot starts `website.yml` with the ID of the payment and
+  the name, and the build writes it into `gifts.json`.
+- **Nothing reaches the owner without a real payment.** The bot looks for it first, in the same sources
+  (`bot/payments.js`), and takes the first one after the page was used that nobody asked for yet. It is at
+  most three days old. The bot reads its last messages before it writes one, so each payment gets only one.
+- **The bot follows the same rules as the build.** `go run ./bot` gives it the contracts and the smallest
+  amounts of `coins.go`. The Go tests write what the sources said and what they found into
+  `testdata/answers.json`, and the tests of the bot must find the same. After a change of a rule, run
+  `OOPSDEX_WRITE=1 go test ./internal/gifts`.
+- **Only final payments count,** for the bot too. With Bitcoin that takes three blocks, and with Ethereum,
+  Base and Arbitrum it can take about 15 minutes or more. The page says then: come back later.
 - **A name must not get lost,** because nobody else has it. Builds run one after the other, but GitHub drops
   one that waits when a newer one comes. So the bot reads `gifts.json` every hour, and starts the build
   again if a name is missing. After a day, it asks the owner to look at it. If our website doesn't answer

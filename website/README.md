@@ -56,7 +56,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
-| `static/tea.js` | The window on that page where somebody adds a name. The rules for a name are in [bot/names.js](../bot/names.js) |
+| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -84,13 +84,17 @@ only payments of about 20 cents or more. How it works is in
 
 **Names:** the list shows the short address of the sender, or a name:
 
-1. Somebody clicks "I sent it" on the page and types a name.
-2. [Our bot](../bot/tea.js) asks the owner of our Discord server in a direct message.
-3. After a click on **Show**, it finds the payment and starts `website.yml` with its ID and the name.
-4. That build writes the name into `gifts.json`, and every later one keeps it.
+1. Somebody types a name on the page, and [our bot](../bot/tea.js) gives this name its own exact amount,
+   like 1.0031 USDT.
+2. The bot [looks for a payment](../bot/payments.js) with exactly this amount. Until it is there, the page
+   asks again every 20 seconds, for 15 minutes at most. Whoever doesn't pay only waits.
+3. Then the bot asks the owner of our Discord server in a direct message, once for each payment. Some
+   exchanges take their fee from the amount. Then the message says "maybe".
+4. After a click on **Show**, it starts `website.yml` with the ID of the payment and the name.
+5. That build writes the name into `gifts.json`, and every later one keeps it.
 
-Nobody can prove who sent a payment, because everybody can see it. So look at the name and the
-amount before you click.
+The exact amount makes it very likely that the name is right, but it's no proof. So look at the name before
+you click.
 
 **Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
 ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and

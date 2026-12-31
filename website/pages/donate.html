@@ -42,17 +42,17 @@
 {{with .Site.Teas}}<p>{{count (len .) "tea" "teas"}} so far. The newest is at the top.</p>
 {{else}}<p>Nobody bought a tea yet. The first one gets the first place in this list.</p>
 {{end}}<div class="yours" id="yours" hidden>
-<h3>You sent a tea? Add your name</h3>
-<p>We kept what you wrote. You can do it today or later.</p>
-<button type="button" aria-haspopup="dialog">Add my name</button>
+<h3></h3>
+<p role="status"></p>
+<button type="button" aria-haspopup="dialog">Show it again</button>
 </div>
 {{with .Site.Teas}}<ul class="teas">
 {{range .}}<li>
 <img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="52" height="52">
 {{if .Name}}<b class="who" dir="auto">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
 <span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}</span>
-<span class="much" translate="no" dir="ltr">{{.Amount}} <small>{{.Unit}}</small></span>
-<svg class="cup" width="42" height="44" aria-hidden="true"><use href="#cup"/></svg>
+<span class="much" translate="no" dir="ltr">{{.Much}} <small>{{.Unit}}</small></span>
+<svg class="cup" width="42" height="44" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
 </li>
 {{end}}</ul>
 <nav class="pages" id="pages" aria-label="More teas" hidden></nav>
@@ -89,8 +89,8 @@
 <path d="m31 80 10-9 10 9-10 9ZM51 80l10-9 10 9-10 9ZM71 80l8-7 8 7-8 7Z" fill="#ff4b33"/><path d="M34 62c4-6 9-9 15-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
 <path d="M38 46c2-11 11-16 22-16s20 5 22 16Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><circle cx="60" cy="23" r="7" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/>
 </symbol></svg>
-<!-- donate.js shows one step after the other. The last one is the window for the name. -->
-<dialog class="name pay" id="pay" aria-labelledby="how">
+<!-- donate.js shows one step after the other. -->
+<dialog class="pay" id="pay" aria-labelledby="how">
 <form id="amount" novalidate>
 <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
 <h2 id="how" tabindex="-1">Which tea?</h2>
@@ -104,12 +104,24 @@
 </div>
 <button>Next</button>
 </form>
+<form id="ask" novalidate hidden>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<h2 id="asks" tabindex="-1">Your name on the list</h2>
+<p>We thank you with this name when your tea arrives.</p>
+<div class="field">
+<label for="nick">Name</label>
+<small id="count"></small>
+<input id="nick" type="text" maxlength="30" placeholder="Your name or nickname" autocomplete="nickname" spellcheck="false" enterkeyhint="next" aria-describedby="count wrong">
+<p class="wrong" id="wrong" role="alert"></p>
+</div>
+<button>Next</button>
+<button type="button" class="back" id="without">Without a name</button>
+</form>
 <div id="send" hidden>
 <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
 <h2 id="sum" tabindex="-1"></h2>
 {{range $coin := $gifts.Coins}}<div data-coin="{{.ID}}" hidden>
-{{$first := index .Networks 0}}{{if eq (len .Networks) 1}}<p class="net"><img src="{{$root}}coins/{{$first.Icon}}.svg" alt="" width="28" height="28"><b translate="no">{{$first.Name}}</b></p>
-{{else}}<details class="networks">
+{{if gt (len .Networks) 1}}{{$first := index .Networks 0}}<details class="networks">
 <summary class="net"><img src="{{$root}}coins/{{$first.Icon}}.svg" alt="" width="28" height="28"><b translate="no">{{$first.Name}}</b> <small{{if not $first.LowFee}} hidden{{end}}>low fee</small> <u>Change</u></summary>
 <fieldset>
 <legend>Choose the network</legend>
@@ -117,7 +129,8 @@
 {{end}}</fieldset>
 </details>
 {{end}}</div>
-{{end}}<p class="fee" id="fee" hidden></p>
+{{end}}<p class="exact" id="exact" hidden></p>
+<p class="fee" id="fee" hidden></p>
 <div class="address">
 {{range $gifts.Wallets}}<div data-address="{{.ID}}" hidden>
 <div class="qr" role="img" aria-label="QR code with the address"><svg viewBox="-3 -3 39 39"><path fill="#fff" d="M-3-3h39v39H-3z"/><path fill="#0f1118" d="{{.QR}}"/></svg></div>
@@ -125,35 +138,22 @@
 </div>
 {{end}}{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<p data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}}, and only on {{.Name}}. Something else can be lost.</p>
 {{end}}{{end}}<p id="copied" role="status"></p>
+<p class="waits" id="waits" role="status" hidden></p>
 <div class="two">
 <button type="button" id="copy">Copy address</button>
-<button type="button" id="sent">I sent it</button>
-</div>
-<button type="button" class="back" id="back">Another amount</button>
+<button type="button" id="much" hidden>Copy amount</button>
 </div>
 </div>
-<button type="button" class="close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
-</dialog>
-<!-- tea.js opens it, and shows the box "yours" -->
-<dialog class="name" id="name" aria-labelledby="asks">
-<form method="dialog" id="ask" novalidate>
-<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<h2 id="asks">Your name on the list</h2>
-<p>Thank you for the tea! We find your payment ourselves.</p>
-<div class="field">
-<label for="nick">Name</label>
-<small id="count"></small>
-<input id="nick" type="text" maxlength="30" placeholder="Your name or nickname" autocomplete="nickname" spellcheck="false" enterkeyhint="send" aria-describedby="count wrong">
-<p class="wrong" id="wrong" role="alert"></p>
+<button type="button" class="back" id="again" hidden></button>
+<button type="button" class="back" id="back">Change amount or name</button>
 </div>
-<button>Add my name</button>
-<button type="button" class="back" id="without">Without a name</button>
-</form>
 <form method="dialog" id="done" hidden>
+<svg aria-hidden="true"><use href="#teapot"/></svg>
 <h2 id="thanked" tabindex="-1"></h2>
-<p>Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.</p>
+<p id="arrived"></p>
 <button>Close</button>
 </form>
 <button type="button" class="close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
 </dialog>
+<!-- tea.js opens it, and shows the box "yours" -->
 {{end}}

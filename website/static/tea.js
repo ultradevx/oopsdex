@@ -1,121 +1,107 @@
-// The window for the name of somebody who sent a tea, and the box that opens it again. It doesn't
-// need to know anything about the page around it: another script calls askName. Our bot gets the name
-// (bot/tea.js), and finds the payment and its amount itself.
-import { clean, fits } from "./names.js";
-import { t } from "./texts.js";
-
+// A tea on its way to us. Our bot (bot/tea.js) gives each name its own exact amount, like 1.0031
+// USDT, and looks for a payment with that amount. Until it is there, this script asks again and
+// again. donate.js shows all of it.
 const BOT = "https://oopsdex-mcp.ultradevx.dev/tea";
-const DAYS = 30 * 24 * 60 * 60; // so long, this browser keeps what somebody wrote
-export const seconds = () => Math.floor(Date.now() / 1000);
+const DAYS = 3 * 24 * 60 * 60; // so long, our bot looks for a payment
+const AGAIN = 20_000; // milliseconds until it asks again
+const MOST = 45; // times, which is 15 minutes while somebody sees the page
+const seconds = () => Math.floor(Date.now() / 1000);
 
-const [dialog, ask, input, count, wrong, done, thanked, yours] =
-  ["name", "ask", "nick", "count", "wrong", "done", "thanked", "yours"].map((id) => document.getElementById(id));
-const add = ask.querySelector("button:not([type])");
-let busy = false;
-let sent = ""; // the tea that got its name since the page was opened
-
-// tea is what this browser keeps until the name was sent, like
-// { coin: "usdc", network: "solana", since: 1798718400, name: "Sara" }.
+// tea is what this browser keeps until the payment is there, like
+// { name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount: "1.0031", ticket: "…",
+// since: 1798718400 }. Only our bot can make a ticket.
 export let tea = null;
 try {
   const old = JSON.parse(localStorage.getItem("tea"));
-  if (old?.since > seconds() - DAYS) tea = old;
+  if (old?.ticket && old.since > seconds() - DAYS) tea = old;
   else localStorage.removeItem("tea");
 } catch {} // some browsers keep nothing
 
 function keep(part) {
-  tea = part && { name: "", ...tea, ...part };
+  tea = part;
   try {
     if (tea) localStorage.setItem("tea", JSON.stringify(tea));
     else localStorage.removeItem("tea");
   } catch {} // then only until the page is closed
-  showBox();
 }
 
-function showBox() {
-  yours.hidden = !tea;
-  yours.querySelector("p").textContent = tea?.name ? t("We kept what you wrote. You can do it today or later.") : t("You can do it today or later.");
-}
-
-// paying remembers a tea that somebody probably sends now. since is a time in seconds: the payment
-// comes later than that. If there is a time already, it stays, because the first one is right.
-export function paying({ coin, network, since }) {
-  sent = "";
-  keep({ coin, network, since: tea?.since ?? since });
-}
-
-// askName opens the window for this tea. If it just got its name, the window says thanks again.
-export function askName({ coin, network, since }) {
-  if (tea || sent !== `${coin} ${network}`) paying({ coin, network, since });
-  open();
-}
-
-function open() {
-  ask.hidden = !tea;
-  done.hidden = Boolean(tea);
-  dialog.setAttribute("aria-labelledby", tea ? "asks" : "thanked");
-  if (!dialog.open) dialog.showModal();
-  if (!tea) return thanked.focus();
-  input.value = tea.name;
-  counted();
-  if (!busy) say("");
-  input.focus();
-}
-
-function say(problem) {
-  wrong.textContent = problem;
-  input.ariaInvalid = problem ? "true" : null;
-  if (problem) input.focus();
-}
-
-function counted() {
-  count.textContent = t("{1} of 30", [...input.value].length);
-}
-
-input.addEventListener("input", () => {
-  counted();
-  say("");
-  keep({ name: input.value });
+const ask = (path, body) => fetch(BOT + path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+  signal: AbortSignal.timeout(30_000),
 });
 
-ask.addEventListener("submit", async (event) => {
-  event.preventDefault(); // it would close the window
-  if (busy) return;
-  const name = clean(input.value);
-  if (!name) return say(t("Please write a name, or close this."));
-  if (!fits(name)) return say(t("Please use only letters, numbers and simple signs, and no link."));
-  say("");
-  busy = true;
-  add.textContent = t("Sending…");
-  const { coin, network, since } = tea;
-  try {
-    const response = await fetch(BOT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, coin, network, since }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!response.ok) throw new Error(response.status);
-    sent = `${coin} ${network}`;
-    keep(null);
-    // The invisible signs keep a name from right to left in its place.
-    thanked.textContent = t("Thank you, {1}!", `\u2068${name}\u2069`);
-    if (dialog.open) open();
-  } catch {
-    say(t("That didn't work. Your name is still here, so try it again in a minute."));
-  }
-  busy = false;
-  add.textContent = t("Add my name");
-});
+let newest; // the last order, because an answer can come after somebody changed it
 
-document.getElementById("without").addEventListener("click", () => {
+// order gets the exact amount for this name, and says whether it worked. If somebody changed the
+// order in the meantime, it returns nothing.
+export async function order(wish) {
+  newest = wish;
+  if (tea && Object.keys(wish).every((key) => wish[key] === tea[key])) return true;
+  stop();
   keep(null);
-  dialog.close();
+  let gift;
+  try {
+    const response = await ask("", wish);
+    if (response.status === 200) gift = await response.json();
+  } catch {} // no internet
+  if (newest !== wish) return;
+  if (gift) keep({ ...wish, ...gift, since: seconds() });
+  return Boolean(gift);
+}
+
+export function forget() {
+  stop();
+  newest = null;
+  keep(null);
+}
+
+let round = null; // the questions that are running: { left, timer, late, tell }
+
+function stop() {
+  clearTimeout(round?.timer);
+  round = null;
+}
+
+// watch looks for the payment until it is there. It calls tell with "waiting", and later with "here"
+// and the payment, with "later" if it isn't there after 15 minutes, or with "old" if our bot doesn't
+// look for it any more.
+export function watch(tell) {
+  if (round) return tell("waiting");
+  round = { left: MOST, tell };
+  tell("waiting");
+  look(round);
+}
+
+async function look(mine) {
+  mine.left--;
+  let status = 0, gift;
+  try {
+    const response = await ask("/look", { ticket: tea.ticket });
+    if (response.status === 200) gift = await response.json();
+    status = response.status;
+  } catch {} // no internet
+  if (mine !== round) return; // it is for another order now
+  if (gift || status === 400 || status === 410) {
+    const { name } = tea;
+    forget();
+    return mine.tell(gift ? "here" : "old", { name, ...gift });
+  }
+  // It isn't there yet (202), or something is busy, and then a later question can work.
+  if (mine.left === 0) {
+    stop();
+    return mine.tell("later");
+  }
+  mine.timer = setTimeout(() => {
+    if (document.hidden) mine.late = true;
+    else look(mine);
+  }, AGAIN);
+}
+
+// Most people pay with another app, so the page asks right away when they come back.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !round?.late) return;
+  round.late = false;
+  look(round);
 });
-dialog.querySelector(".close").addEventListener("click", () => dialog.close());
-yours.querySelector("button").addEventListener("click", open);
-dialog.addEventListener("close", () => {
-  // The button in the box is gone after the name was sent, so the keyboard goes on from its place.
-  if (yours.hidden && !document.activeElement.checkVisibility()) yours.parentElement.focus({ preventScroll: true });
-});
-showBox();
