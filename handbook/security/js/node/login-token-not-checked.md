@@ -11,12 +11,14 @@ match:
   - '\b(jwt|JWT|jsonwebtoken)\.decode\('
   - '\b(jwtDecode|jwt_decode|decodeJwt)\(.*\breq\.'
   - 'algorithms:\s*\[[^\]]*["'']none["'']'
-except: 'complete:\s*true'
+except: '\bheader\b'
 unsafe:
   - 'const user = jwt.decode(req.headers.authorization);'
   - 'const user = jwtDecode(req.cookies.token);'
   - 'const user = jwt.verify(token, key, { algorithms: ["none"] });'
+  - 'const user = jwt.decode(req.cookies.token, { complete: true }).payload;'
 safe:
+  - 'const kid = jwt.decode(token, { complete: true }).header.kid;'
   - 'const user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });'
   - 'const { header } = jwt.decode(token, { complete: true });'
   - 'const user = jwtDecode(token);'
