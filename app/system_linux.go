@@ -2,10 +2,12 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -41,6 +43,26 @@ func ownBar() bool {
 	}
 	_, err := os.Stat(screen)
 	return err == nil && filepath.IsAbs(screen)
+}
+
+// darkDesktop says whether somebody chose dark colors for the whole desktop. WebKit only looks at the
+// settings of GTK, and some desktops, like GNOME, keep it somewhere else.
+func darkDesktop() bool {
+	bus, err := dbus.ConnectSessionBus()
+	if err != nil {
+		return false
+	}
+	defer bus.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var colors dbus.Variant
+	err = bus.Object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop").
+		CallWithContext(ctx, "org.freedesktop.portal.Settings.Read", 0, "org.freedesktop.appearance", "color-scheme").Store(&colors)
+	if inner, ok := colors.Value().(dbus.Variant); ok { // most desktops put it into another one
+		colors = inner
+	}
+	const dark = uint32(1)
+	return err == nil && colors.Value() == dark
 }
 
 // noWindow says why the system would end Oopsdex as soon as it shows a page. The pages are in a

@@ -1,5 +1,6 @@
-// The two pages. Go gives them everything as text, see View in internal/watch. Text from outside, like
-// the name of a program, only goes into the page with textContent. So it never becomes HTML.
+// The menu, and the pages Home and Connections. Go gives them everything as text, see View in
+// internal/watch. Text from outside, like the name of a program, only goes into the page with
+// textContent. So it never becomes HTML.
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -103,8 +104,41 @@ function fill(e, children) {
   if (!inside) return;
   const now = controls(e), next = now.find((c) => c.textContent === before.textContent) || now[0];
   if (next) next.focus();
-  else $($("net").hidden ? "title" : "net-title").focus({ preventScroll: true }); // the place on the page stays
+  else heading().focus({ preventScroll: true }); // the place on the page stays
 }
+
+// ---- The pages ----
+
+// What a page draws itself, as long as somebody sees it. A new page needs its <main> in index.html, a
+// button in the menu, and a line like "pages.scan = ..." if it draws something.
+const pages = {};
+let page = "home"; // the id of its <main>
+
+function show(name) {
+  page = name;
+  for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
+  for (const b of $("menu").querySelectorAll("button")) {
+    if (b.id === "to-" + name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  document.querySelector("#" + name + " .scroll").scrollTop = 0;
+  scrollTo(0, 0); // in a very low window, everything scrolls
+  drawPage();
+}
+
+function drawPage() {
+  if (view && pages[page]) pages[page]();
+}
+
+const heading = () => document.querySelector("#" + page + " h1");
+
+// go is for somebody who chose the page. The keyboard and a screen reader go on at its start.
+function go(name) {
+  show(name);
+  heading().focus({ preventScroll: true });
+}
+
+for (const b of $("menu").querySelectorAll("button")) b.onclick = () => go(b.id.slice(3));
 
 function draw() {
   const v = view;
@@ -137,7 +171,11 @@ function draw() {
   part("all", v.all, () => again($("all"), v.all.length ? [more("Show all of them (" + v.all.length + ")", v.all.map((l) => make("li", "", named(l.name), make("span", "q", l.from))))] : []));
   part("unread", v.unread, () => again($("unread"), v.unread.length ? [more("What it couldn't read (" + v.unread.length + "). Mostly, this needs an administrator", codes(v.unread))] : []));
 
-  $("startup").checked = v.startup;
+  part("count", v.items.length, () => {
+    $("count").hidden = !v.items.length;
+    $("count").querySelector("span").textContent = v.items.length;
+  });
+  part("colors", v.colors, () => (document.documentElement.dataset.colors = v.colors));
   $("stop").textContent = v.stopped ? "Watch again" : "Stop watching for 1 hour";
   $("quit").hidden = v.tray;
   $("closing-text").textContent = v.stopped ? "It is paused until " + v.until + ". After that, it watches again, also when this window is closed." : "It keeps watching when this window is closed.";
@@ -145,7 +183,7 @@ function draw() {
   $("closing-none").hidden = v.tray;
   if (v.closing && !$("closing").open) $("closing").showModal();
   if (!v.closing && $("closing").open) $("closing").close();
-  if (!$("net").hidden) net();
+  drawPage();
 }
 
 function yesNo() {
@@ -158,7 +196,7 @@ function answered(v) {
   return [button("Undo", "main", () => ask("undo")), button(v.items.length ? "Show the next one" : "OK", "", () => ask("next"))];
 }
 
-// hero is what the first page says next to Oopsie.
+// hero is what the page Home says next to Oopsie.
 function hero(v, item) {
   if (!item) {
     const acts = make("div", "acts");
@@ -266,18 +304,13 @@ function again(e, children) {
 
 function choose(id) {
   chosen = id;
-  show("home");
   draw();
-  $("title").focus({ preventScroll: true });
-}
-
-function show(page) {
-  $("home").hidden = page !== "home";
-  $("net").hidden = page !== "net";
-  document.querySelector("#" + page + " .scroll").scrollTop = 0;
+  go("home");
 }
 
 // ---- The page with the connections ----
+
+pages.net = net;
 
 const mostAddresses = 5;
 const rowHeight = 38; // of one address
@@ -389,7 +422,7 @@ function end(folder) {
 // ---- The keyboard ----
 
 function controls(e) {
-  return [...e.querySelectorAll("button, input, summary")].filter((c) => c.checkVisibility());
+  return [...e.querySelectorAll("button, input, summary, li")].filter((c) => c.tabIndex >= 0 && c.checkVisibility());
 }
 
 // After the last button, WebKit on Linux would give the keyboard to nobody, and it wouldn't come back.
@@ -428,16 +461,14 @@ addEventListener("wheel", (e) => {
   zoom(e.deltaY < 0 ? 1 : -1);
 }, { passive: false });
 
-$("to-net").onclick = () => { show("net"); net(); $("net-title").focus(); };
-$("to-home").onclick = () => { show("home"); $("to-net").focus({ preventScroll: true }); };
+$("online-net").onclick = () => go("net");
 $("know-extensions").onclick = () => ask("extensions");
-$("startup").onchange = (e) => ask("startup?on=" + e.target.checked);
 $("stop").onclick = () => ask(view.stopped ? "start" : "stop");
 $("quit").onclick = $("closing-quit").onclick = () => ask("quit");
 $("closing-close").onclick = () => ask("close");
 $("closing-stay").onclick = () => { $("closing").close(); ask("stay"); };
 $("closing").oncancel = () => ask("stay"); // the Esc key
-addEventListener("resize", () => { if (view && !$("net").hidden) net(); });
+addEventListener("resize", drawPage);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 // Go only calls refresh when something is new. The time of the last look is always new.
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);

@@ -10,6 +10,9 @@ func hasTray() bool { return true }
 
 func ownBar() bool { return false }
 
+// darkDesktop is only for Linux. Here, the window knows it.
+func darkDesktop() bool { return false }
+
 // webView2 are the numbers of WebView2, and of the versions of Edge for testers, which work too.
 var webView2 = []string{"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", "{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}", "{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}", "{65C35B14-6C1D-4122-AC46-7148CC9D6497}"}
 

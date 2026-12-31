@@ -5,7 +5,7 @@ name: App
 on:
   pull_request:
     # The app has more from this repository than only its own folder.
-    paths: ["app/**", "internal/**", "handbook/**", "go.mod", "go.sum", "docs/logo.svg", "LICENSE", ".github/workflows/app.yml"]
+    paths: ["app/**", "internal/**", "handbook/**", "go.mod", "go.sum", "docs/logo.svg", "website/pages/support.html", "LICENSE", ".github/workflows/app.yml"]
   workflow_dispatch: # "Run workflow" on the page of this workflow
 
 permissions:

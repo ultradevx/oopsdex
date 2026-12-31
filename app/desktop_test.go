@@ -12,7 +12,10 @@ import (
 type fakeWindow struct {
 	frame
 	shown, focused int
+	ran            []string
 }
+
+func (w *fakeWindow) ExecJS(js string) { w.ran = append(w.ran, js) }
 
 func (w *fakeWindow) UnMinimise() {}
 func (w *fakeWindow) Show() application.Window {
@@ -96,5 +99,19 @@ func TestNextZoom(t *testing.T) {
 		if got := nextZoom(test.zoom, test.by); got != test.want {
 			t.Errorf("%v by %d: got %v, want %v", test.zoom, test.by, got, test.want)
 		}
+	}
+}
+
+// Somebody can click on a notification while another page is open. What it is about is on Home.
+func TestNotificationOpensHome(t *testing.T) {
+	window := &fakeWindow{}
+	d := newDesktop(func(func()) frame { return window })
+	d.openHome() // a new window starts with Home
+	if len(window.ran) != 0 {
+		t.Errorf("a new window got %q", window.ran)
+	}
+	d.openHome()
+	if len(window.ran) != 1 || window.ran[0] != "go('home')" || window.shown != 1 {
+		t.Errorf("the window got %q, and was shown %d times", window.ran, window.shown)
 	}
 }

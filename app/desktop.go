@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -27,6 +29,7 @@ type desktop struct {
 	counter  *notice.Counter
 	notifier notifier
 	changed  chan struct{} // the window and the menu show something old
+	dark     atomic.Bool   // see readColors
 
 	noWindow   func() string             // why the system can't show the window, or "" if it can
 	makeWindow func(closed func()) frame // only for tests. Otherwise it is newWindow
@@ -108,7 +111,8 @@ func (d *desktop) newWindow(closed func()) frame {
 			Theme:       application.Dark,
 			CustomTheme: application.ThemeSettings{DarkModeActive: bar, DarkModeInactive: bar, LightModeActive: bar, LightModeInactive: bar},
 		},
-		Mac:   application.MacWindow{TitleBar: application.MacTitleBarHidden, Appearance: application.NSAppearanceNameDarkAqua, InvisibleTitleBarHeight: 36},
+		// Without an Appearance, because the pages would take their colors from it, and not from the Mac.
+		Mac:   application.MacWindow{TitleBar: application.MacTitleBarHidden, InvisibleTitleBarHeight: 36},
 		Linux: application.LinuxWindow{Icon: icon, WebviewGpuPolicy: application.WebviewGpuPolicyNever},
 	}
 	switch { // see bar.js
@@ -188,6 +192,35 @@ func (d *desktop) Quit() { go d.app.Quit() }
 
 // OpenFolder shows a file in its folder.
 func (d *desktop) OpenFolder(program string) error { return folder.Show(program) }
+
+// OpenLink opens a page in the browser. Package page only gives it addresses with https.
+func (d *desktop) OpenLink(address string) error { return d.app.Browser.OpenURL(address) }
+
+// Copy puts a text where Ctrl and V find it.
+func (d *desktop) Copy(text string) error {
+	if !d.app.Clipboard.SetText(text) {
+		return errors.New("the system didn't take the text")
+	}
+	return nil
+}
+
+// Dark says whether the desktop is dark, if the window doesn't know that itself.
+func (d *desktop) Dark() bool { return d.dark.Load() }
+
+// readColors asks the desktop for its colors. That can take a moment, so nobody waits for it.
+func (d *desktop) readColors() {
+	if dark := darkDesktop(); d.dark.Swap(dark) != dark {
+		d.somethingChanged()
+	}
+}
+
+// openHome is for a notification: what it is about is on the page Home.
+func (d *desktop) openHome() {
+	if window := d.shown(); window != nil {
+		window.ExecJS("go('home')")
+	}
+	d.open()
+}
 
 // zooms are the sizes of the text. The normal one is already the smallest that is easy to read.
 var zooms = []float64{1, 1.1, 1.25, 1.5, 1.75, 2}

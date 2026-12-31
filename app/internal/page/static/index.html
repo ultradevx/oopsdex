@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-colors="">
 <head>
 <meta charset="utf-8">
 <!-- Only the files next to this one. Nothing from the internet, and no code or style inside the page. -->
@@ -8,6 +8,8 @@
 <title>Oopsdex</title>
 <link rel="stylesheet" href="page.css">
 <script src="page.js" defer></script>
+<script src="malware.js" defer></script>
+<script src="settings.js" defer></script>
 <script src="bar.js" type="module"></script>
 </head>
 <body>
@@ -21,7 +23,15 @@
   </span>
 </header>
 
-<!-- Above both pages, so that nobody misses it. -->
+<!-- Each button is "to-" and the id of its page. See "The pages" in page.js. -->
+<nav id="menu" aria-label="Pages">
+  <button id="to-home" aria-current="page">Home <span class="count" id="count" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+  <button id="to-net">Connections</button>
+  <button id="to-malware">Malware</button>
+  <button id="to-settings">Settings</button>
+</nav>
+
+<!-- Above all pages, so that nobody misses it. -->
 <div class="problem" id="problem" role="alert" hidden><p></p><button id="problem-ok">OK</button></div>
 
 <main id="home">
@@ -36,9 +46,9 @@
     </section>
     <div class="lists">
       <section id="more" hidden><h2>Also look at</h2><ul></ul></section>
-      <section id="ask" hidden><h2>Keep watching after a restart?</h2><p class="q">Oopsdex can start together with your computer. You can turn this off again at any time.</p><div class="acts"></div></section>
+      <section id="ask" hidden><h2>Keep watching after a restart?</h2><p class="q">Oopsdex can start together with your computer. You can turn this off again in the settings.</p><div class="acts"></div></section>
       <section id="news" hidden><h2>New since Oopsdex started</h2><ul></ul></section>
-      <section id="online"><h2>Online right now</h2><button class="link" id="to-net">Show who your computer talks to</button><ul></ul></section>
+      <section id="online"><h2>Online right now</h2><button class="link" id="online-net">Show who your computer talks to</button><ul></ul></section>
       <section id="extensions" hidden><h2>Extensions that came from a file</h2><button class="link" id="know-extensions">I know them</button><p class="q">They didn't come from the store of the editor. Do you know them?</p><ul></ul></section>
       <section id="known" hidden><h2>Programs that you know</h2><p class="q">Oopsdex doesn't show them, except if their command or their file changes.</p><details><summary></summary><ul></ul></details></section>
       <section id="looked"><h2>What Oopsdex looked at</h2><p class="q"></p><div id="all"></div><div id="unread"></div></section>
@@ -46,7 +56,6 @@
     </div>
   </div>
   <footer>
-    <label><input type="checkbox" id="startup"><span>Start with the computer</span></label>
     <button class="link" id="stop"></button>
     <button class="link" id="quit" hidden>Quit Oopsdex</button>
     <span class="q">Oopsdex sends nothing</span>
@@ -54,9 +63,85 @@
 </main>
 
 <main id="net" class="dark" hidden>
-  <div class="head"><img src="oopsie.svg" alt=""><h1 id="net-title" tabindex="-1">Who your computer talks to</h1><button id="to-home">Back</button></div>
+  <div class="head"><img src="oopsie.svg" alt=""><h1 id="net-title" tabindex="-1">Who your computer talks to</h1></div>
   <div class="scroll"><div class="map" id="map"></div><div class="unseen" id="unseen"></div></div>
   <div class="card" id="card" hidden></div>
+</main>
+
+<main id="malware" hidden>
+  <div class="scroll">
+    <section class="hero">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="malware-title" tabindex="-1">Look up malware</h1>
+        <p>Did your antivirus show you a name? Search for it here.</p>
+        <div class="field"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg><input id="search" type="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="The name of the malware"></div>
+      </div>
+    </section>
+    <div class="lists">
+      <p class="only-heard" id="heard" role="status"></p>
+      <section id="kinds" hidden><h2>Or choose what it does</h2><p class="q" id="all-malware"></p><ul></ul></section>
+      <section id="found" hidden>
+        <h2 id="found-title" tabindex="-1"></h2><button class="link" id="to-kinds">Show all kinds</button>
+        <p class="q" id="found-says"></p>
+        <p class="q" id="nothing" hidden>Oopsdex knows malware that has a name of its own. Antivirus programs also use names that many kinds of malware share, like Agent or Wacatac. So do what your antivirus program says, even if you find nothing here.</p>
+        <div class="two" id="two">
+          <div><ul id="families" role="listbox" aria-label="Malware"></ul><button id="most">Show more</button></div>
+          <div id="family"></div>
+        </div>
+      </section>
+      <section id="source"><details><summary>Where this list comes from</summary><p class="q"></p></details></section>
+    </div>
+  </div>
+</main>
+
+<main id="settings" hidden>
+  <div class="scroll">
+    <section class="hero">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="settings-title" tabindex="-1">Settings</h1>
+        <p>Everything stays on this computer.</p>
+      </div>
+    </section>
+    <div class="lists">
+      <section class="choices">
+        <label class="choice"><input type="checkbox" id="startup"><span>Start with the computer</span></label>
+        <div class="choice" role="radiogroup" aria-labelledby="notices-name">
+          <b id="notices-name">Notices</b>
+          <label><input type="radio" name="notices" id="notices-all"><span>All new things</span></label>
+          <label><input type="radio" name="notices" id="notices-warnings"><span>Only warnings</span></label>
+        </div>
+        <div class="choice" role="radiogroup" aria-labelledby="look-name">
+          <b id="look-name">Look</b>
+          <label><input type="radio" name="look" id="look-same"><span>Like the computer</span></label>
+          <label><input type="radio" name="look" id="look-light"><span>Light</span></label>
+          <label><input type="radio" name="look" id="look-dark"><span>Dark</span></label>
+        </div>
+      </section>
+      <section><h2>What Oopsdex sends</h2><button class="link" id="privacy">Read our privacy page</button><p class="q">Nothing. It has no account and no tracking, and it never looks for a new version by itself.</p></section>
+      <section>
+        <h2>About Oopsdex</h2>
+        <ul>
+          <li><b>Version</b><span class="q" id="version"></span></li>
+          <li><b>License</b><span class="q">MIT. Oopsdex is free, and everybody can read its code.</span><button id="license">Read it</button></li>
+          <li><b>Tell us what's wrong</b><span class="q">Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.</span><button id="report">Report a problem</button></li>
+        </ul>
+      </section>
+      <!-- The same words as on the website, see website/pages/support.html. -->
+      <section id="support">
+        <h2>Support Oopsdex</h2>
+        <p class="q">Oopsdex is free. This is what helps us, and most of it takes a minute.</p>
+        <ul>
+          <li><b>Give it a star</b><span class="q">A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.</span><button id="star">Open GitHub</button></li>
+          <li><b>Tell a friend</b><span class="q">Do you know somebody who writes code, or who downloads a lot of programs? Send them this link. <code>oopsdex.ultradevx.dev</code></span><button id="copy">Copy the link</button></li>
+          <li><b>Take a task</b><span class="q">Some take ten minutes, and some are for experts. We help you with your first pull request.</span><button id="tasks">See all open tasks</button></li>
+        </ul>
+        <p class="asked">We never write to you to ask for money, crypto or a password.</p>
+      </section>
+    </div>
+  </div>
+  <p class="only-heard" id="copied" role="status"></p>
 </main>
 
 <dialog id="closing" aria-labelledby="closing-title">

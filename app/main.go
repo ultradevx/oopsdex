@@ -18,6 +18,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
@@ -77,7 +78,8 @@ func run(hidden bool) error {
 
 	d := &desktop{changed: make(chan struct{}, 1), noWindow: noWindow}
 	d.counter = notice.NewCounter(d.notifier.show)
-	d.notifier.ready, d.notifier.open = d.counter.Ready, d.open
+	d.notifier.ready, d.notifier.open = d.counter.Ready, d.openHome
+	go d.readColors()
 	d.watch = watch.New(watch.Options{
 		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
 		Signs:    signs, Checks: checks, Known: filepath.Join(config, "oopsdex", "guard.json"),
@@ -97,8 +99,10 @@ func run(hidden bool) error {
 		Services:    []application.Service{application.NewService(&d.notifier)},
 		Logger:      slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})),
 		Assets: application.AssetOptions{
-			// Of Wails, the pages only need /wails/runtime.js.
-			Handler:        page.Handler(d.watch, d, application.BundledAssetFileServer(fstest.MapFS{})),
+			Handler: page.Handler(page.Parts{
+				Watch: d.watch, Malware: malware.New(files.Files), Version: version, Window: d,
+				Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
+			}),
 			DisableLogging: true,
 		},
 		// Closing the window doesn't end the app.
@@ -133,6 +137,7 @@ func run(hidden bool) error {
 		d.app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) { go d.open() })
 	}
 	d.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { d.started() })
+	d.app.Event.OnApplicationEvent(events.Common.ThemeChanged, func(*application.ApplicationEvent) { go d.readColors() })
 	if !hidden {
 		d.open()
 	}

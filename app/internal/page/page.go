@@ -1,9 +1,10 @@
-// Package page has the two pages of the window, and answers what they ask. The pages are plain HTML,
+// Package page has the pages of the window, and answers what they ask. The pages are plain HTML,
 // CSS and JavaScript in the folder static. Nothing here opens a port: the window asks the program
 // itself.
 package page
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"io/fs"
@@ -13,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 )
 
@@ -22,6 +25,9 @@ var static embed.FS
 // Window is what only the window itself can do.
 type Window interface {
 	OpenFolder(program string) error
+	OpenLink(address string) error // in the browser of the computer
+	Copy(text string) error
+	Dark() bool  // the desktop is dark, but the pages can't know it by themselves
 	Zoom(by int) // 1 makes the text larger, -1 smaller, and 0 normal again
 	Close()
 	Quit()
@@ -38,22 +44,70 @@ func init() {
 // StopFor is how long "Stop watching" lasts.
 const StopFor = time.Hour
 
-// Handler answers the pages. extra is asked for what it doesn't have.
-func Handler(w *watch.Watch, window Window, extra http.Handler) http.Handler {
+// Website is what somebody copies for a friend.
+const Website = "https://oopsdex.ultradevx.dev/"
+
+// links are the addresses that the pages can open. They only know the names.
+var links = map[string]string{
+	"star":    "https://github.com/ultradevx/oopsdex",
+	"tasks":   Website + "contribute/",
+	"report":  "https://github.com/ultradevx/oopsdex/issues/new/choose",
+	"privacy": Website + "privacy/",
+	"license": "https://github.com/ultradevx/oopsdex/blob/main/LICENSE",
+}
+
+// Parts is what the pages show and use.
+type Parts struct {
+	Watch   *watch.Watch
+	Malware *malware.List
+	Version string
+	Window  Window
+	Extra   http.Handler // is asked for what isn't here
+}
+
+// Handler answers the pages.
+func Handler(p Parts) http.Handler {
+	w, window := p.Watch, p.Window
 	mux := http.NewServeMux()
+	// The page shows the error, see watch.Problem.
+	failed := func(rw http.ResponseWriter, err error) {
+		rw.Header().Set("Content-Type", "application/json")
+		rw.WriteHeader(http.StatusConflict)
+		json.NewEncoder(rw).Encode(watch.ProblemOf("This didn't work.", err))
+	}
 	mux.HandleFunc("GET /api/view", func(rw http.ResponseWriter, _ *http.Request) {
 		rw.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(rw).Encode(w.View())
+		json.NewEncoder(rw).Encode(struct {
+			watch.View
+			Colors  string `json:"colors"`
+			Version string `json:"version"`
+		}{w.View(), p.colors(), p.Version})
 	})
-	// do adds something that the page can ask for. The page shows the error, see watch.Problem.
+	mux.HandleFunc("GET /api/malware", func(rw http.ResponseWriter, r *http.Request) {
+		found, err := p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
+		if err != nil {
+			failed(rw, err)
+			return
+		}
+		rw.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(rw).Encode(found)
+	})
+	// do adds something that the page can ask for.
 	do := func(what string, f func(r *http.Request) error) {
 		mux.HandleFunc("POST /api/"+what, func(rw http.ResponseWriter, r *http.Request) {
 			if err := f(r); err != nil {
-				rw.Header().Set("Content-Type", "application/json")
-				rw.WriteHeader(http.StatusConflict)
-				json.NewEncoder(rw).Encode(watch.ProblemOf("This didn't work.", err))
+				failed(rw, err)
 			}
 		})
+	}
+	open := func(address string) error {
+		if !strings.HasPrefix(address, "https://") {
+			return &watch.Problem{Says: "Oopsdex doesn't have this link."}
+		}
+		if err := window.OpenLink(address); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't open your browser. The link is " + address, Detail: err.Error()}
+		}
+		return nil
 	}
 	do("know", func(r *http.Request) error { return w.Know(id(r)) })
 	do("undo", func(*http.Request) error { return w.Undo() })
@@ -72,10 +126,25 @@ func Handler(w *watch.Watch, window Window, extra http.Handler) http.Handler {
 		return nil
 	})
 	do("zoom", func(r *http.Request) error {
-		by, _ := strconv.Atoi(r.FormValue("by"))
-		window.Zoom(by)
+		window.Zoom(number(r, "by"))
 		return nil
 	})
+	do("link", func(r *http.Request) error { return open(links[r.FormValue("to")]) })
+	do("source", func(r *http.Request) error { // of some malware
+		link, err := p.Malware.Link(id(r), number(r, "link"))
+		if err != nil {
+			return err
+		}
+		return open(link)
+	})
+	do("copy", func(*http.Request) error {
+		if err := window.Copy(Website); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't copy the link. It is " + Website, Detail: err.Error()}
+		}
+		return nil
+	})
+	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })
+	do("look", func(r *http.Request) error { return w.SetLook(r.FormValue("is")) })
 	do("startup", func(r *http.Request) error { return w.SetStartup(r.FormValue("on") == "true") })
 	do("stop", func(*http.Request) error { w.Stop(StopFor); return nil })
 	do("start", func(*http.Request) error { w.Start(); return nil })
@@ -88,7 +157,12 @@ func Handler(w *watch.Watch, window Window, extra http.Handler) http.Handler {
 	server := http.FileServerFS(files)
 	mux.HandleFunc("/", func(rw http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/wails/") {
-			extra.ServeHTTP(rw, r)
+			p.Extra.ServeHTTP(rw, r)
+			return
+		}
+		if r.URL.Path == "/" {
+			rw.Header().Set("Content-Type", "text/html; charset=utf-8")
+			rw.Write(first(p.colors()))
 			return
 		}
 		server.ServeHTTP(rw, r)
@@ -100,7 +174,27 @@ func Handler(w *watch.Watch, window Window, extra http.Handler) http.Handler {
 	})
 }
 
-func id(r *http.Request) int {
-	id, _ := strconv.Atoi(r.FormValue("id"))
-	return id
+// colors says how the pages look: like one of these, or "" if they know it by themselves.
+func (p Parts) colors() string {
+	if look := p.Watch.Look(); look != "" {
+		return look
+	}
+	if p.Window.Dark() {
+		return settings.Dark
+	}
+	return ""
+}
+
+// first is the page with its colors already in it. If page.js set them, a dark window would be white
+// for a moment.
+func first(colors string) []byte {
+	page, _ := static.ReadFile("static/index.html")
+	return bytes.Replace(page, []byte(`data-colors=""`), []byte(`data-colors="`+colors+`"`), 1)
+}
+
+func id(r *http.Request) int { return number(r, "id") }
+
+func number(r *http.Request, name string) int {
+	n, _ := strconv.Atoi(r.FormValue(name))
+	return n
 }

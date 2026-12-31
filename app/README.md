@@ -14,6 +14,9 @@ sends nothing. It knows a few signs of malware, so it doesn't replace an antivir
 - **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
   command or its file changes. You can undo it, and all of them are in the list **Programs that you
   know**.
+- **Malware** is a page to look up a name that your antivirus program shows, like
+  `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
+- **Settings** has the notices (all, or only warnings) and the look (like the computer, light or dark).
 - What starts by itself for a short time only stays in the window until you have read it.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 
@@ -28,7 +31,7 @@ Windows, macOS and Linux. They are at the bottom of the page of the run.
 | Fedora 40 and newer | `.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
 | Other Linux systems | `.AppImage` | Ubuntu doesn't let an AppImage show this window. It still watches and shows notifications, but take the `.deb` there |
 
-**Start with the computer** is on the first page and in the menu of the icon. If you remove Oopsdex,
+**Start with the computer** is on the page **Settings** and in the menu of the icon. If you remove Oopsdex,
 this entry goes too. Two files have no uninstaller, the `.dmg` and the `.AppImage`: turn it off
 before you delete them. If you forget it, the entry that stays starts nothing.
 
@@ -75,11 +78,12 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | --- | --- |
 | `../internal/guard/` | Looks at the computer. The program for the terminal uses it too, with the same file for **I know this program** |
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
-| `internal/page/` | The two pages in plain HTML, CSS and JavaScript, and the answers to what they ask |
+| `internal/malware/` | Searches in the list of malware for the page **Malware** |
+| `internal/page/` | The pages in plain HTML, CSS and JavaScript, and the answers to what they ask |
 | `internal/notice/` | Shows at most one notification per minute, and counts the others. If the system can't show one, it tries again later |
 | `internal/folder/` | Shows a file in the file manager of the system |
 | `internal/startup/` | The entry that starts Oopsdex with the computer, for each system |
-| `internal/settings/` | Remembers what somebody answered, and the size of the text |
+| `internal/settings/` | Remembers what somebody answered and chose, and the size of the text |
 | `main.go`, `desktop.go`, `system_*.go` | The window, the icon near the clock and the notifications. Only these need Wails |
 | `build/` | The installers |
 
@@ -93,7 +97,11 @@ nobody needs Wails to build `oopsdex` for the terminal.
   so the app makes a new window each time. It asks for what it shows with `GET /api/view`, and Go
   calls `refresh()` in the page when something is new.
 - **Nothing here opens a port.** `/api/` only exists inside the window.
-- **Text from outside stays text.** The name of a program could be HTML. So `page.js` only uses
+- **The page never gives Go an address.** It only says which link it means. Go knows the address,
+  from its own short list or from the handbook, and opens it in the browser.
+- **To add a page**, add a button `to-<name>` and a part `<name>` to `index.html`, and
+  `pages.<name>` with what draws it to a script.
+- **Text from outside stays text.** The name of a program could be HTML. So the scripts only use
   `textContent`, and the page has a Content-Security-Policy that allows only its own files. Secrets
   in commands are hidden with `internal/redact` before the page gets them.
 
@@ -119,7 +127,6 @@ the hidden app.
 
 ## Good first changes
 
-- `internal/page/static/`: other colors when the system has a dark or a light theme.
 - `build/`: files for computers with an ARM chip, on Linux and on Windows.
 - `internal/startup/startup_windows.go`: somebody can also turn a program off in the Task Manager.
   Windows remembers that in `StartupApproved`, and the app doesn't know it yet.

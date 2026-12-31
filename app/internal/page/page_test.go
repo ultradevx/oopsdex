@@ -7,14 +7,19 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
@@ -23,12 +28,25 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
-type window struct{ did []string }
+type window struct {
+	did    []string
+	dark   bool
+	broken error
+}
 
 func (w *window) OpenFolder(program string) error {
 	w.did = append(w.did, "folder "+filepath.Base(program))
 	return errors.New("no file manager")
 }
+func (w *window) OpenLink(address string) error {
+	w.did = append(w.did, "link "+address)
+	return w.broken
+}
+func (w *window) Copy(text string) error {
+	w.did = append(w.did, "copy "+text)
+	return w.broken
+}
+func (w *window) Dark() bool  { return w.dark }
 func (w *window) Zoom(by int) { w.did = append(w.did, fmt.Sprint("zoom ", by)) }
 func (w *window) Close()      { w.did = append(w.did, "close") }
 func (w *window) Quit()       { w.did = append(w.did, "quit") }
@@ -39,7 +57,9 @@ func (s *startup) On() bool              { return s.on }
 func (s *startup) Set(on bool) error     { s.on = on; return nil }
 func (s *startup) Mine(guard.Start) bool { return false }
 
-func TestHandler(t *testing.T) {
+// start is a computer with something to look at, and its window.
+func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int, string, http.Header)) {
+	t.Helper()
 	folder := t.TempDir()
 	signs, err := handbook.LoadSigns(files.Files)
 	if err != nil {
@@ -61,12 +81,16 @@ func TestHandler(t *testing.T) {
 	})
 	win := &window{}
 	extra := http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.Write([]byte("wails")) })
-	h := Handler(w, win, extra)
-	get := func(method, path string) (int, string, http.Header) {
+	h := Handler(Parts{Watch: w, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
+	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
 		return answer.Code, answer.Body.String(), answer.Header()
 	}
+}
+
+func TestHandler(t *testing.T) {
+	w, win, get := start(t)
 	view := func() (v watch.View) {
 		t.Helper()
 		_, body, _ := get("GET", "/api/view")
@@ -79,7 +103,7 @@ func TestHandler(t *testing.T) {
 	if code, body, head := get("GET", "/"); code != 200 || !strings.Contains(body, "Content-Security-Policy") || head.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("the first page: %d %v", code, head)
 	}
-	for path, kind := range map[string]string{"/page.js": "text/javascript", "/page.css": "text/css", "/oopsie.svg": "image/svg+xml", "/fonts/rubik.woff2": "font/woff2"} {
+	for path, kind := range map[string]string{"/": "text/html", "/page.js": "text/javascript", "/page.css": "text/css", "/oopsie.svg": "image/svg+xml", "/fonts/rubik.woff2": "font/woff2"} {
 		if code, _, head := get("GET", path); code != 200 || !strings.HasPrefix(head.Get("Content-Type"), kind) {
 			t.Errorf("%s: %d %s", path, code, head.Get("Content-Type"))
 		}
@@ -160,6 +184,200 @@ func TestHandler(t *testing.T) {
 	get("POST", "/api/quit")
 	if strings.Join(win.did, " ") != "zoom -1 close quit" || !w.MayClose() {
 		t.Errorf("the window did %q", win.did)
+	}
+}
+
+// decode reads an answer of the program.
+func decode(t *testing.T, body string, into any) {
+	t.Helper()
+	if err := json.Unmarshal([]byte(body), into); err != nil {
+		t.Fatalf("%v: %.200s", err, body)
+	}
+}
+
+func TestMalware(t *testing.T) {
+	_, win, get := start(t)
+	var found malware.Found
+	_, body, _ := get("GET", "/api/malware?most=60&text="+url.QueryEscape("Trojan:Win32/LummaStealer.A!MTB"))
+	decode(t, body, &found)
+	if found.Count != 1 || found.Families[0].Name != "Lumma Stealer" {
+		t.Fatalf("got %+v", found.Families)
+	}
+	if strings.Contains(body, "S1213") {
+		t.Error("the page gets an address")
+	}
+	get("POST", fmt.Sprintf("/api/source?id=%d&link=0", found.Families[0].ID))
+	if want := []string{"link https://attack.mitre.org/software/S1213"}; !slices.Equal(win.did, want) {
+		t.Errorf("the window did %q, want %q", win.did, want)
+	}
+	_, body, _ = get("GET", "/api/malware?kind=remote&most=60")
+	decode(t, body, &found)
+	if len(found.Families) != 60 || found.Count < 300 {
+		t.Errorf("got %d of %d", len(found.Families), found.Count)
+	}
+}
+
+// The page can't open anything else than the links that Go knows.
+func TestLinks(t *testing.T) {
+	_, win, get := start(t)
+	for name, address := range links {
+		win.did = nil
+		if code, _, _ := get("POST", "/api/link?to="+name); code != 200 || !slices.Equal(win.did, []string{"link " + address}) || !strings.HasPrefix(address, "https://") {
+			t.Errorf("%s: %d, %q", name, code, win.did)
+		}
+		page, _ := static.ReadFile("static/index.html")
+		if !strings.Contains(string(page), `id="`+name+`"`) {
+			t.Errorf("no button for %s", name)
+		}
+	}
+	win.did = nil
+	for _, wrong := range []string{"link", "link?to=", "link?to=https://example.org", "link?to=file:///etc/passwd", "source", "source?id=0&link=0", "source?id=1&link=9", "source?id=1&link=-1", "source?id=x&link=https://example.org"} {
+		if code, _, _ := get("POST", "/api/"+wrong); code != http.StatusConflict || len(win.did) > 0 {
+			t.Errorf("%s: %d, and the window did %q", wrong, code, win.did)
+		}
+	}
+	get("POST", "/api/copy?text=other")
+	if !slices.Equal(win.did, []string{"copy https://oopsdex.ultradevx.dev/"}) {
+		t.Errorf("the window did %q", win.did)
+	}
+	win.broken = errors.New("no browser")
+	for _, what := range []string{"link?to=privacy", "copy"} { // then somebody can still type it
+		code, body, _ := get("POST", "/api/"+what)
+		var problem watch.Problem
+		decode(t, body, &problem)
+		if code != http.StatusConflict || !strings.Contains(problem.Says, "https://oopsdex.ultradevx.dev/") || problem.Detail != "no browser" {
+			t.Errorf("%s: %d %+v", what, code, problem)
+		}
+	}
+}
+
+func TestSettings(t *testing.T) {
+	_, win, get := start(t)
+	var v struct {
+		OnlyWarnings          bool
+		Look, Colors, Version string
+	}
+	view := func() {
+		_, body, _ := get("GET", "/api/view")
+		decode(t, body, &v)
+	}
+	if view(); v.OnlyWarnings || v.Look != "" || v.Colors != "" || v.Version != "1.2.3" {
+		t.Errorf("at the start: %+v", v)
+	}
+	// The colors are in the page itself. Otherwise, a dark window would be white for a moment.
+	for _, step := range []struct {
+		look   string
+		dark   bool
+		colors string
+	}{{"dark", false, "dark"}, {"light", true, "light"}, {"", true, "dark"}, {"", false, ""}} {
+		win.dark = step.dark
+		get("POST", "/api/look?is="+step.look)
+		_, page, _ := get("GET", "/")
+		if view(); v.Look != step.look || v.Colors != step.colors || !strings.Contains(page, `<html lang="en" data-colors="`+step.colors+`">`) {
+			t.Errorf("%+v: got %+v and %q", step, v, page[:60])
+		}
+	}
+	if code, _, _ := get("POST", "/api/look?is=green"); code != http.StatusConflict {
+		t.Errorf("green: %d", code)
+	}
+	get("POST", "/api/notices?only=true")
+	if view(); !v.OnlyWarnings {
+		t.Error("it doesn't remember that somebody only wants warnings")
+	}
+	get("POST", "/api/notices?only=false")
+	if view(); v.OnlyWarnings {
+		t.Error("it doesn't show all notices again")
+	}
+}
+
+// Text needs a contrast of 4.5 to its background.
+func TestColors(t *testing.T) {
+	css, _ := static.ReadFile("static/page.css")
+	color := regexp.MustCompile(`--([a-z]+): #([0-9a-f]{3,6});`)
+	read := func(rule string) map[string]string {
+		_, text, ok := strings.Cut(string(css), rule+" {")
+		if !ok {
+			t.Fatalf("page.css has no %s", rule)
+		}
+		text, _, _ = strings.Cut(text, "}")
+		all := map[string]string{"look": text}
+		for _, m := range color.FindAllStringSubmatch(text, -1) {
+			if len(m[2]) == 3 {
+				m[2] = string([]byte{m[2][0], m[2][0], m[2][1], m[2][1], m[2][2], m[2][2]})
+			}
+			all[m[1]] = m[2]
+		}
+		return all
+	}
+	light, same, dark := read(":root"), read(`:root:not([data-colors="light"])`), read(`:root[data-colors="dark"]`)
+	if same["look"] != dark["look"] {
+		t.Error("the dark look of the computer isn't the one of the settings")
+	}
+	for name, look := range map[string]map[string]string{"light": light, "dark": dark} {
+		for _, text := range []string{"text", "quiet", "red"} {
+			if c := contrast(t, look[text], look["paper"]); c < 4.5 {
+				t.Errorf("%s: --%s has a contrast of %.1f", name, text, c)
+			}
+		}
+	}
+	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "orange"}} {
+		if c := contrast(t, light[pair[0]], light[pair[1]]); c < 4.5 {
+			t.Errorf("%v have a contrast of %.1f", pair, c)
+		}
+	}
+	if c := contrast(t, "ffffff", light["alarm"]); c < 4.5 {
+		t.Errorf("white on --alarm has a contrast of %.1f", c)
+	}
+}
+
+// contrast is how much two colors differ, as WCAG counts it.
+func contrast(t *testing.T, a, b string) float64 {
+	t.Helper()
+	light := func(color string) float64 {
+		n, err := strconv.ParseUint(color, 16, 32)
+		if err != nil || len(color) != 6 {
+			t.Fatalf("%q isn't a color", color)
+		}
+		sum := 0.0
+		for i, part := range []float64{0.0722, 0.7152, 0.2126} { // blue, green, red
+			c := float64(n>>(8*i)&255) / 255
+			if c <= 0.04045 {
+				c /= 12.92
+			} else {
+				c = math.Pow((c+0.055)/1.055, 2.4)
+			}
+			sum += part * c
+		}
+		return sum
+	}
+	x, y := light(a), light(b)
+	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+}
+
+// The app and the website ask for the same things, in the same words.
+func TestSupportWords(t *testing.T) {
+	website, err := os.ReadFile("../../../website/pages/support.html")
+	if errors.Is(err, os.ErrNotExist) {
+		t.Skip("the website doesn't have this page yet")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := static.ReadFile("static/index.html")
+	_, part, _ := strings.Cut(string(page), `<section id="support">`)
+	part, _, _ = strings.Cut(part, "</section>")
+	texts := regexp.MustCompile(`>([^<>]+)<`).FindAllStringSubmatch(part, -1)
+	for _, m := range texts {
+		text := strings.TrimSpace(m[1])
+		if text == "" || text == "Copy the link" || text == "oopsdex.ultradevx.dev" { // on the website, somebody marks it
+			continue
+		}
+		if !strings.Contains(string(website), text) {
+			t.Errorf("the website doesn't say %q", text)
+		}
+	}
+	if len(texts) < 10 {
+		t.Errorf("only %d texts in the part of the app", len(texts))
 	}
 }
 
