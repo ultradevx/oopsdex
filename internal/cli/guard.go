@@ -103,12 +103,12 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	for _, s := range scripts {
 		found = append(found, s.Judge(signs)...)
 	}
-	if trust {
-		return trustIn(name, found, known, stdout)
-	}
-	if c.Settings != nil {
+	if c.Settings != nil { // before --trust, which has to find the line that somebody knows
 		settings, unreadSettings := c.Settings()
 		found, unread = append(found, settings...), append(unread, unreadSettings...)
+	}
+	if trust {
+		return trustIn(name, found, known, stdout)
 	}
 	var open []guard.Finding
 	skipped := map[string]bool{}
@@ -262,7 +262,11 @@ func trustIn(name string, found []guard.Finding, known *guard.Known, stdout io.W
 	if err := known.Add(mine...); err != nil {
 		return 0, err
 	}
-	fmt.Fprintf(stdout, "Oopsdex leaves out %s from now on. If its command or its file changes, you see it again.\n", printable(mine[0].Name()))
+	changes := "its command or its file changes"
+	if mine[0].Setting != nil {
+		changes = "the line changes"
+	}
+	fmt.Fprintf(stdout, "Oopsdex leaves out %s from now on. If %s, you see it again.\n", printable(mine[0].Name()), changes)
 	return exitOK, nil
 }
 

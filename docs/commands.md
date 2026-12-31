@@ -98,7 +98,9 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
 - **Extensions of your editor** that came from a file and not from the store.
 - **The hosts file:** a line that changes where the updates of Windows or Microsoft Defender come from,
   or that sends a public name to a public address. Lines for your own computer and network, and of ad
-  blockers, are normal. A line of your own for a website can be shown too.
+  blockers, are normal. A line of your own for a website can be shown too. For the updates, Oopsdex knows
+  only four names: `windowsupdate.microsoft.com`, `update.microsoft.com`, `download.windowsupdate.com` and
+  `definitionupdates.microsoft.com`. Windows uses more of them, and a line that blocks one of those isn't shown.
 
 ```console
 $ oopsdex guard
@@ -389,7 +391,7 @@ It doesn't see everything:
   Node.js or PowerShell.
 - Without an administrator, it can't see the programs of other users. On Linux, the programs in containers
   are missing too.
-- It looks at the npm packages and the extensions only once, at the start.
+- It looks at the npm packages, the extensions and the hosts file only once, at the start.
 
 ### Which program talks to whom?
 

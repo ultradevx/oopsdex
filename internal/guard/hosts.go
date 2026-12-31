@@ -88,8 +88,12 @@ func notInAName(r rune) bool {
 	return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '.' || r == '_')
 }
 
-// hostsFindings reads one hosts file.
+// hostsFindings reads one hosts file. The registry of Windows can say that it is on another computer. Then
+// it isn't opened, because Windows would connect to that computer.
 func hostsFindings(file string) (found []Finding, unread []string) {
+	if _, err := stat(file); errors.Is(err, errNetwork) {
+		return nil, []string{file}
+	}
 	data, err := project.ReadFile(file, 20<<20)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):

@@ -35,3 +35,11 @@ func TestJudgeHosts(t *testing.T) {
 		t.Error("the key doesn't follow the line")
 	}
 }
+
+// The registry can say that the file is on another computer, and Windows would connect to it.
+func TestHostsOnAnotherComputer(t *testing.T) {
+	const file = `\\203.0.113.24\share\hosts`
+	if found, unread := hostsFindings(file); len(found) != 0 || !slices.Equal(unread, []string{file}) {
+		t.Errorf("got %v, unread %q", found, unread)
+	}
+}
