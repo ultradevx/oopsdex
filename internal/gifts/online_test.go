@@ -1,9 +1,8 @@
 package gifts
 
 import (
-	"io"
-	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -45,6 +44,9 @@ func TestOnline(t *testing.T) {
 			// The first address isn't there, like before our first build.
 			g, warnings := Find("https://oopsdex.ultradevx.dev/no-gifts.json", []Wallet{w}, since, now)
 			for _, err := range warnings {
+				if text := err.Error(); strings.Contains(text, ": 429 ") || strings.Contains(text, ": 5") {
+					t.Skip("the source is busy, which says nothing about its answers:", err)
+				}
 				t.Error(err)
 			}
 			seen := map[string]int{}
@@ -59,26 +61,5 @@ func TestOnline(t *testing.T) {
 				t.Error("no payment at all: maybe this address isn't busy any more")
 			}
 		})
-	}
-}
-
-// TestTronRaw is only for a look at the real answers.
-func TestTronRaw(t *testing.T) {
-	if os.Getenv("OOPSDEX_ONLINE") == "" {
-		t.Skip()
-	}
-	for _, a := range []string{"TV6MuMXfmLbBqPZvBHdwFsDnQeVfnmiuSi", "TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs"} {
-		for _, q := range []string{"limit=2", "limit=2&only_to=true", "limit=2&only_to=true&only_confirmed=true&contract_address=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-			"limit=2&only_to=true&order_by=block_timestamp,asc&min_timestamp=1790000000000"} {
-			time.Sleep(4 * time.Second)
-			res, err := http.Get("https://api.trongrid.io/v1/accounts/" + a + "/transactions/trc20?" + q)
-			if err != nil {
-				t.Log(err)
-				continue
-			}
-			data, _ := io.ReadAll(io.LimitReader(res.Body, 900))
-			res.Body.Close()
-			t.Logf("RAW %s %s %d %s", a[:5], q, res.StatusCode, data)
-		}
 	}
 }

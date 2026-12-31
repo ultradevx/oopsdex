@@ -21,6 +21,6 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go test ./internal/gifts -run "TestOnline|TestTronRaw" -count=1 -v
+      - run: go test ./internal/gifts -run TestOnline -count=1 -v
         env:
           OOPSDEX_ONLINE: 1
