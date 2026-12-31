@@ -46,6 +46,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `languages.go` | Finds the texts of the pages, and replaces them with those of another language |
 | `languages/` | One file for each other language |
 | `near.go` | Finds the similar errors for the end of each page |
+| `malware.go` | The page [malware/](https://oopsdex.ultradevx.dev/malware/), from the files in `handbook/malware/` |
 | `news.go` | Sorts the [news](https://oopsdex.ultradevx.dev/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
