@@ -150,6 +150,7 @@ func (p *Panel) Rules() (RulesView, error) {
 		l := &v.Lines[i]
 		if v.Locked != "" && l.ID != "path" {
 			l.Fixed = v.Locked
+			continue
 		}
 		for _, k := range kept {
 			if k.Back.thing() == l.ID && k.Set != nil {
