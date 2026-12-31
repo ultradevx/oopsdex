@@ -481,12 +481,13 @@ test("the firewall blocks a program by its number, and shows the rules of others
 test("a computer of a company shows everything, and changes nothing", async () => {
   const p = page(views());
   const locked = "You can't change this here.";
-  p.gives.rules = () => ruled({ locked, lines: ruled().lines.map((l) => ({ ...l, fixed: locked })) });
+  p.gives.rules = () => ruled({ locked, level: "locked", lines: ruled().lines.map((l) => ({ ...l, fixed: locked })) });
   p.gives.users = () => people({ locked });
   p.gives.firewall = () => fires({ locked });
   await p.settle();
   await p.to("to-rules");
   assert.equal(p.$("rules-locked").textContent, locked);
+  assert.equal(p.$("level-back").checkVisibility(), false, "nobody can change it on the page Users");
   assert.ok(["normal", "strict", "locked"].every((l) => p.$("level-" + l).disabled));
   await p.to("to-users");
   assert.equal(p.$("users-add").hidden, true);
