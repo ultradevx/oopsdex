@@ -857,7 +857,7 @@ test("parseExamples reads the tables of the examples", () => {
   assert.deepEqual(o.parseExamples(""), []);
 });
 
-test("every example in the repo is in the list, also two for one check", () => {
+test("every example in the repo is in the list, also several for one check", () => {
   const folder = path.join(__dirname, "..", "..", "..", "examples", "security");
   const list = o.parseExamples(fs.readFileSync(path.join(folder, "README.md"), "utf8"));
   const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -866,7 +866,7 @@ test("every example in the repo is in the list, also two for one check", () => {
   const left = files.filter((f) => !list.some((e) => e.file === f));
   assert.deepEqual(left.sort(), ["README.md", ...o.LEFT_OUT].sort());
   assert.ok(list.every((e) => e.group && e.title));
-  assert.equal(list.filter((e) => /^python\/sql-injection\./.test(e.file)).length, 2);
+  assert.equal(list.filter((e) => /^python\/sql-injection\./.test(e.file)).length, 3);
   const folders = list.map((e) => o.exampleFolder(e.file));
   assert.equal(new Set(folders).size, list.length, "each example has a folder of its own");
   assert.ok(folders.every((f) => /^[\w.-]+$/.test(f)));

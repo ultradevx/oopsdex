@@ -109,6 +109,8 @@ func (k *Known) change(f func(list map[string]string)) error {
 // Name is what somebody types to say that they know it.
 func (f Finding) Name() string {
 	switch {
+	case f.Setting != nil:
+		return f.Setting.Name
 	case f.Script != nil:
 		return f.Script.Package
 	case f.Connection != nil:
@@ -124,6 +126,10 @@ const maxHash = 1 << 30
 // takes the place of a known one is found again.
 func (f Finding) key() string {
 	h := sha256.New()
+	if s := f.Setting; s != nil {
+		fmt.Fprintf(h, "setting\x00%s\x00%s", s.File, s.Text)
+		return hex.EncodeToString(h.Sum(nil))
+	}
 	if s := f.Script; s != nil {
 		fmt.Fprintf(h, "script\x00%s\x00%s\x00%s", s.Package, s.When, s.Command)
 		return hex.EncodeToString(h.Sum(nil))
