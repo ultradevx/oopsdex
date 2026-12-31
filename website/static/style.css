@@ -82,8 +82,8 @@ header nav a:hover { text-decoration: underline; }
 header nav [aria-current] { color: #ffcf33; }
 header nav svg { flex: none; width: 23px; height: 23px; fill: currentColor; }
 header nav .far { display: inline-flex; align-items: center; }
-.download { flex: none; padding: 11px 19px; border-radius: 13px; background: #3fcf6e; color: #0f1118; font-weight: 600; line-height: 1.35; text-decoration: none; }
-.download:hover { background: #6be092; }
+.download { flex: none; padding: 11px 19px; border-radius: 13px; background: #ffcf33; color: #0f1118; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.download:hover { background: #ffdc66; }
 .others { position: relative; margin: 0; }
 .others summary { display: flex; align-items: center; gap: 7px; margin: 0; padding: 10px 0; font: inherit; font-weight: 600; cursor: pointer; list-style: none; }
 .others summary::-webkit-details-marker { display: none; }
@@ -152,6 +152,9 @@ header nav .far { display: inline-flex; align-items: center; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; font-size: 15px; color: #c9cad1; }
 button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; border-radius: 15px; background: #ffcf33; color: #0f1118; padding: 15px 26px; cursor: pointer; }
 .button:hover { background: #ffdc66; }
+/* The header has the yellow button. So the main one on the dark top of a page is white. */
+.hero :is(.button, #hide) { background: #fff; }
+.hero :is(.button, #hide):hover { background: #e4e5ea; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 #log { min-height: 150px; font-size: 15px; white-space: pre; overflow-x: auto; }
 .share h1 { max-width: 15ch; margin-inline: auto; font-size: clamp(40px, 6vw, 76px); text-wrap: balance; }
@@ -654,7 +657,7 @@ footer a[href$="privacy/"] { font-weight: 700; }
   #box { padding: 20px; border-radius: 24px; }
   #box .buttons button { width: 100%; }
   /* A phone often has a ZIP or a lock file, and rarely a folder. */
-  #box .buttons button:nth-child(2) { order: -1; background: #ffcf33; color: #0f1118; box-shadow: none; }
+  #box .buttons button:nth-child(2) { order: -1; background: #fff; color: #0f1118; box-shadow: none; }
   #box .buttons button:nth-child(1) { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4f60; }
   .rows summary { flex-wrap: wrap; }
   .rows summary strong { flex: 1 1 70%; }
