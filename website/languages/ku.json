@@ -657,14 +657,14 @@
       "Koda QR",
     "Any wallet":
       "Her cizdan",
-    "OKX app":
-      "Sepana OKX",
-    "Pay in OKX":
-      "Di OKX de bide",
-    "Open in your wallet":
-      "Di cizdanê xwe de veke",
     "Only the address":
       "Tenê navnîşan",
+    "OKX Wallet":
+      "OKX Wallet",
+    "Pay in OKX Wallet":
+      "Di OKX Wallet de bide",
+    "Open in your wallet":
+      "Di cizdanê xwe de veke",
     "Change":
       "Biguherîne",
     "Choose the network":
@@ -707,10 +707,8 @@
       "${1} bi {2}, li ser {3}",
     "QR code that opens OKX":
       "Koda QR ku OKX vedike",
-    "With the amount":
-      "Bi mîqdarê re",
-    "OKX has the amount already. You only say yes.":
-      "Mîqdar jixwe di OKX de ye. Tu tenê erê dibêjî.",
+    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
+      "Mîqdar jixwe li wir e. Pere ji OKX Wallet diçe, ne ji hesabê te yê borseyê.",
     "If your app doesn't fill it in, copy it.":
       "Heke sepana te nenivîse, kopî bike.",
     "It isn't in the code, so copy it too.":
@@ -771,6 +769,8 @@
       "Heke tu cizdan venebû, navnîşan û mîqdarê kopî bike.",
     "{1} on {2}":
       "{1} li ser {2}",
+    "It pays from your wallet, not from your account on an exchange.":
+      "Pere ji cizdanê te diçe, ne ji hesabê te yê li borseyekê.",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "Ev rûpel navnîşana cizdanê te tenê piştî ku tu bişkokê bitikînî dibîne, û tiştekî tomar nake û naşîne.",
     "Open in OKX":

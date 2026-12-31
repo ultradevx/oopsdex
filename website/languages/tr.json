@@ -657,14 +657,14 @@
       "QR kodu",
     "Any wallet":
       "Her cüzdan",
-    "OKX app":
-      "OKX uygulaması",
-    "Pay in OKX":
-      "OKX'te öde",
-    "Open in your wallet":
-      "Cüzdanında aç",
     "Only the address":
       "Yalnızca adres",
+    "OKX Wallet":
+      "OKX Wallet",
+    "Pay in OKX Wallet":
+      "OKX Wallet'te öde",
+    "Open in your wallet":
+      "Cüzdanında aç",
     "Change":
       "Değiştir",
     "Choose the network":
@@ -707,10 +707,8 @@
       "{3} ağında {2} ile ${1}",
     "QR code that opens OKX":
       "OKX'i açan QR kodu",
-    "With the amount":
-      "Tutarla birlikte",
-    "OKX has the amount already. You only say yes.":
-      "Tutar OKX'te hazır. Sen sadece onayla.",
+    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
+      "Tutar hazır. Ödeme OKX Wallet'ten yapılır, borsadaki hesabından değil.",
     "If your app doesn't fill it in, copy it.":
       "Uygulaman doldurmazsa kopyala.",
     "It isn't in the code, so copy it too.":
@@ -771,6 +769,8 @@
       "Hiçbir cüzdan açılmadıysa adresi ve tutarı kopyala.",
     "{1} on {2}":
       "{2} ağında {1}",
+    "It pays from your wallet, not from your account on an exchange.":
+      "Ödeme cüzdanından yapılır, borsadaki hesabından değil.",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "Bu sayfa cüzdanının adresini ancak düğmeye bastıktan sonra görür, hiçbir şey kaydetmez ve göndermez.",
     "Open in OKX":

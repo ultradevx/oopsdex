@@ -657,14 +657,14 @@
       "Código QR",
     "Any wallet":
       "Qualquer carteira",
-    "OKX app":
-      "App OKX",
-    "Pay in OKX":
-      "Pagar na OKX",
-    "Open in your wallet":
-      "Abrir na sua carteira",
     "Only the address":
       "Só o endereço",
+    "OKX Wallet":
+      "OKX Wallet",
+    "Pay in OKX Wallet":
+      "Pagar na OKX Wallet",
+    "Open in your wallet":
+      "Abrir na sua carteira",
     "Change":
       "Trocar",
     "Choose the network":
@@ -707,10 +707,8 @@
       "${1} em {2}, na rede {3}",
     "QR code that opens OKX":
       "Código QR que abre a OKX",
-    "With the amount":
-      "Com o valor",
-    "OKX has the amount already. You only say yes.":
-      "O valor já está na OKX. Você só confirma.",
+    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
+      "O valor já está lá. Sai da sua OKX Wallet, não da corretora.",
     "If your app doesn't fill it in, copy it.":
       "Se o aplicativo não preencher, copie.",
     "It isn't in the code, so copy it too.":
@@ -771,6 +769,8 @@
       "Se nenhuma carteira abriu, copie o endereço e o valor.",
     "{1} on {2}":
       "{1} na rede {2}",
+    "It pays from your wallet, not from your account on an exchange.":
+      "Sai da sua carteira, não da sua conta em uma corretora.",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "Esta página só vê o endereço da sua carteira depois que você aperta o botão, e não salva nem envia nada.",
     "Open in OKX":
