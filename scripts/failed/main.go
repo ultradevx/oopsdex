@@ -211,7 +211,7 @@ func write(person string, list []*failure, good []string, entries []handbook.Ent
 			b.WriteString(oopsie.Fence(text) + "\n")
 		}
 		if e := known(text, entries); e != nil {
-			fmt.Fprintf(&b, "\nOur handbook explains it: [%s](https://oopsdex.ultradevx.dev/errors/%s/)\n", e.Title, e.ID)
+			fmt.Fprintf(&b, "\nOur handbook explains it: [%s](https://oopsdex.com/errors/%s/)\n", e.Title, e.ID)
 		}
 		if f.step.command != "" {
 			fmt.Fprintf(&b, "\nTo try it on your computer: `%s`\n", f.step.command)

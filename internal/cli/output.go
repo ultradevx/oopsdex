@@ -265,11 +265,11 @@ type jsonShow struct {
 	Links   []string        `json:"links,omitempty"`
 }
 
-func printHandbookJSON(w io.Writer, entry any) error {
+func writeJSON(w io.Writer, value any) error {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
-	return enc.Encode(entry)
+	return enc.Encode(value)
 }
 
 func thousands(n int) string {

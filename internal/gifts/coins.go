@@ -59,10 +59,16 @@ func Knows(network, coin string) bool {
 	return ok
 }
 
-// least is what a payment must have at least, in millionths of a coin. A tea starts at 25 cents
+// Contract returns the address of a token, or nothing if the coin is the network's own one.
+func Contract(network, coin string) string { return tokens[network][coin].contract }
+
+// Decimals says how many digits a coin has after the dot. The same coin can have others on another network.
+func Decimals(network, coin string) int { return tokens[network][coin].decimals }
+
+// least is what a payment must have at least, in millionths of a coin. A tea starts at 10 cents
 // (website/donate.go), and our bot asks for a little less. The three with a price are lower, because
 // their price can go up.
-var least = map[string]int64{"btc": 1, "eth": 30, "sol": 500, "usdt": 200_000, "usdc": 200_000}
+var least = map[string]int64{"btc": 1, "eth": 10, "sol": 200, "usdt": 80_000, "usdc": 80_000}
 
 // smallest is the same in the smallest unit of the coin.
 func smallest(coin string, decimals int) *big.Int {

@@ -70,6 +70,6 @@ func (c *folderChange) run(w io.Writer, folders *guard.Folders) error {
 // printLeftOut says what guard --watch didn't show because of a trusted folder.
 func printLeftOut(w io.Writer, left map[string]int) {
 	for _, folder := range slices.Sorted(maps.Keys(left)) {
-		fmt.Fprintf(w, "\nIt left out %s in %s, a folder that you trust.\n", counted(left[folder], "program", "programs"), printable(folder))
+		fmt.Fprintf(w, "\nIt left out %s in %s, a folder that you trust.\n", count(left[folder], "program", "programs"), printable(folder))
 	}
 }

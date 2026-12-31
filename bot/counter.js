@@ -1,6 +1,9 @@
 // Counts the endings of the amounts for a tea (amount.js), so that the same amount only comes again
 // after all the others. It's a Durable Object: Cloudflare runs only one of it for each coin, and that one
-// answers all people one after the other. It saves nothing about them, only one number for each amount.
+// answers all people one after the other. Here, it saves nothing about them, only one number for each
+// amount. The one with the name "queue" keeps the queue for teas instead (queue.js).
+import { Queue } from "./queue.js";
+
 const WAIT = 2000; // milliseconds
 const DAY = 24 * 60 * 60 * 1000;
 const KEEP = 7; // days without a new one, then the next start is random again. A ticket is valid for less.
@@ -38,6 +41,9 @@ export class Counter {
   }
 
   async fetch(request) {
+    // A class of its own would need another entry in [[migrations]], and then nobody can go back to an older
+    // version of this worker.
+    if (request.method === "POST") return (this.queue ??= new Queue(this.sql)).fetch(request);
     const { searchParams } = new URL(request.url);
     const [count, start] = [Number(searchParams.get("count")), Number(searchParams.get("start"))];
     const today = Math.floor(Date.now() / DAY);

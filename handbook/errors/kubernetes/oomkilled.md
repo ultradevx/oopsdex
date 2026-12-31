@@ -1,7 +1,11 @@
 ---
 title: Kubernetes killed the container for using too much memory
-match: 'Reason:\s+OOMKilled'
-example: '    Reason:       OOMKilled'
+match:
+  - 'Reason:\s+OOMKilled'
+  - '\s\d+/\d+\s+OOMKilled\s'
+example:
+  - '    Reason:       OOMKilled'
+  - 'shop-7d4b9c6f5-abcde    0/1     OOMKilled          3 (25s ago)   2m'
 links: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
 ---
 

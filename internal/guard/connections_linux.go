@@ -29,7 +29,7 @@ func Connections() (list []Connection, unread []string) {
 	for _, s := range sockets {
 		pid, ok := owners[s.inode]
 		if !ok {
-			if program := "the program that talks to " + s.remote.String(); !slices.Contains(unread, program) {
+			if program := Behind + s.remote.String(); !slices.Contains(unread, program) {
 				unread = append(unread, program)
 			}
 			continue
