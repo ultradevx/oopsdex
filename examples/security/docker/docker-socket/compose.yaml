@@ -1,0 +1,7 @@
+# The line with "docker.sock" is underlined.
+services:
+  app:
+    image: registry.example.com/shop:1.4.0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/data
