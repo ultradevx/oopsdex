@@ -416,6 +416,8 @@ warning away. Names are missing:
 
 ### What it can't do
 
+### What it can't do
+
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
 runs. Only `--file`, `--scan` and `--quarantine` ask the antivirus program that you have. It blocks nothing and ends
 no program. So keep your antivirus program on.
