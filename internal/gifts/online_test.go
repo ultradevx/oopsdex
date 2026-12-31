@@ -25,7 +25,7 @@ var busy = []struct {
 	{"Uniswap, USDT", 2 * time.Hour, Wallet{"arbitrum", "0x641c00a822e8b671738d32a431a4fb6074e5c79d", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"polygon", "0xa4d8c89f0c20efbe54cba9e7e7a7e509056228d9", []string{"usdt", "usdc"}}},
 	{"PancakeSwap, USDT", 30 * time.Minute, Wallet{"bnb", "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae", []string{"usdt", "usdc"}}},
-	{"Raydium", 2 * time.Minute, Wallet{"solana", "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1", []string{"sol", "usdt", "usdc"}}},
+	{"Raydium", 30 * time.Second, Wallet{"solana", "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1", []string{"sol", "usdt", "usdc"}}},
 	{"Jito", 2 * time.Minute, Wallet{"solana", "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5", []string{"sol", "usdt", "usdc"}}},
 	{"Tether", 60 * 24 * time.Hour, Wallet{"tron", "TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs", []string{"usdt"}}},
 	{"an exchange", 60 * 24 * time.Hour, Wallet{"tron", "TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G", []string{"usdt"}}},
