@@ -108,6 +108,8 @@ handbook → texts
    `check --online` downloads `news.json` from our website, and compares the versions on the
    computer. `watch -- <command>` only passes on what the app sends. A command that needs it says so in its help. `packages` also says what it
    sends before the result. The page `check/` asks about packages only after a click.
+   `scripts/private.test.sh` proves it for every command, and a new command must be added there. We don't
+   accept a change that collects data about the people who use Oopsdex.
    So Oopsdex never looks for updates by itself: only `oopsdex update` asks GitHub. The hint
    that a copy is old comes from the date of the program file.
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says

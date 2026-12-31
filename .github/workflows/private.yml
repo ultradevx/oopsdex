@@ -1,0 +1,30 @@
+name: Nothing is sent
+
+# Proves on every change that Oopsdex sends nothing. README.md and the page privacy/ link to it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  private:
+    name: no connection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get install -y strace
+      - run: go build -o /tmp/oopsdex .
+      - name: Look at every connection that each command opens
+        run: bash scripts/private.test.sh /tmp/oopsdex

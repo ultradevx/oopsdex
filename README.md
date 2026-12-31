@@ -17,7 +17,9 @@ security problems in the code, known ones in the packages it installs, and the
 outside addresses that it talks to.
 
 - **Reviewed:** a developer looked at every fix. Each fix says what [ran on a real app](labs/README.md#what-the-labels-mean), when and with which versions.
-- **Private:** it runs on your computer, also without internet. Your code and logs stay there.
+- **We never collect your data.** No account, no telemetry, no tracking. Your code and logs stay on your
+  computer, and a [test on every change](https://github.com/ultradevx/oopsdex/actions/workflows/private.yml)
+  proves that Oopsdex sends nothing by itself. [Check it yourself](https://oopsdex.ultradevx.dev/privacy/).
 - **Always the same answer,** also in your CI and inside your AI tool.
 
 Four ways to start:
