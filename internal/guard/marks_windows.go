@@ -212,6 +212,9 @@ func giveRights(file string, before *windows.SECURITY_DESCRIPTOR) {
 		}
 		if control&windows.SE_SACL_PRESENT != 0 {
 			parts = append(parts, windows.LABEL_SECURITY_INFORMATION)
+			if control&windows.SE_SACL_AUTO_INHERITED != 0 {
+				before.SetControl(windows.SE_SACL_AUTO_INHERIT_REQ, windows.SE_SACL_AUTO_INHERIT_REQ)
+			}
 		}
 	}
 	for _, part := range parts {

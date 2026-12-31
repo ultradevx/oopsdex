@@ -161,6 +161,10 @@ func TestMoveInUse(t *testing.T) {
 	stays := func(what string, p Program) {
 		t.Helper()
 		sum := p.SHA256
+		if err := windows.SetFileAttributes(windows.StringToUTF16Ptr(p.File), windows.FILE_ATTRIBUTE_NORMAL); err != nil {
+			t.Fatal(err)
+		}
+		before, _ := readMarks(p.File)
 		if _, err := q.Move(ctx, p); !errors.Is(err, ErrFileInUse) {
 			t.Errorf("%s: %v", what, err)
 		}
@@ -169,6 +173,9 @@ func TestMoveInUse(t *testing.T) {
 		}
 		if files, _ := os.ReadDir(filepath.Join(root, "downloads")); len(files) != 1 || files[0].Name() != "a.exe" {
 			t.Errorf("%s: %v", what, files)
+		}
+		if after, err := readMarks(p.File); err != nil || !maps.EqualFunc(before, after, bytes.Equal) {
+			t.Errorf("%s: %v, not the same:\n%q, was\n%q", what, err, after, before)
 		}
 	}
 	f, err := os.Open(p.File) // Go doesn't allow others to delete it, like most programs

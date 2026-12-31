@@ -17,5 +17,13 @@ func renameSystem(place *os.Root, from, to string) error {
 	if err != nil {
 		return err
 	}
-	return windows.MoveFileEx(old, name, windows.MOVEFILE_WRITE_THROUGH)
+	was, errWas := windows.GetFileAttributes(old)
+	if err := windows.MoveFileEx(old, name, windows.MOVEFILE_WRITE_THROUGH); err != nil {
+		return err
+	}
+	// MoveFileEx also marks the file as new for the next backup. But nothing in it is new.
+	if now, err := windows.GetFileAttributes(name); errWas == nil && err == nil && now != was {
+		windows.SetFileAttributes(name, was)
+	}
+	return nil
 }
