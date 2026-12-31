@@ -94,7 +94,7 @@ func TestTokens(t *testing.T) {
 			}
 		}
 	}
-	for coin, want := range map[string]string{"btc": "0.000002", "eth": "0.00006", "sol": "0.001", "usdc": "0.2", "usdt": "0.2"} {
+	for coin, want := range map[string]string{"btc": "0.000001", "eth": "0.00003", "sol": "0.0005", "usdc": "0.2", "usdt": "0.2"} {
 		for _, coins := range tokens {
 			if token, ok := coins[coin]; ok {
 				if got := amount(smallest(coin, token.decimals), token.decimals); got != want {
@@ -227,7 +227,7 @@ func TestSolana(t *testing.T) {
 	for _, test := range []struct{ name, block, want, problem string }{
 		{"SOL", good + "," + sol(`"1000"`, `"50001000"`), "0.05 sol from " + solanaFriend, ""},
 		{"SOL with plain numbers", good + "," + sol(`1000`, `50001000`), "0.05 sol from " + solanaFriend, ""},
-		{"too little SOL", good + "," + sol(`"0"`, `"999999"`), "", ""},
+		{"too little SOL", good + "," + sol(`"0"`, `"499999"`), "", ""},
 		{"less SOL than before", good + "," + sol(`"50001000"`, `"1000"`), "", ""},
 		{"SOL that failed", tx("1", `{"InstructionError":[0,"Custom"]}`) + "," + sol(`"0"`, `"50000000"`), "", ""},
 		{"no word about whether it failed", strings.Replace(good, `,"err":null`, "", 1) + "," + sol(`"0"`, `"50000000"`), "", "isn't complete"},
@@ -284,13 +284,13 @@ func TestBitcoin(t *testing.T) {
 		bitcoinTx(9, 999, sender, ourBitcoin, 20_000), // only two blocks have it
 		bitcoinTx(8, 998, sender, ourBitcoin, 12_345), // 0.00012345
 		bitcoinTx(7, 990, ourBitcoin, ourBitcoin, 50_000),
-		bitcoinTx(6, 980, sender, ourBitcoin, 199),
-		bitcoinTx(5, 970, "<b>", ourBitcoin, 200),
+		bitcoinTx(6, 980, sender, ourBitcoin, 99),
+		bitcoinTx(5, 970, "<b>", ourBitcoin, 100),
 	}, ",") + "]"
 	r, asked := ask(t, "1000\n", page, "[]")
 	list, next, err := readBitcoin(context.Background(), r, s)
 	keep("Bitcoin", "bitcoin", s, []string{"1000\n", page, "[]"}, list, next, err)
-	check(t, "Bitcoin", list, err, "0.000123 btc from "+sender+", 0.000002 btc from ", "")
+	check(t, "Bitcoin", list, err, "0.000123 btc from "+sender+", 0.000001 btc from ", "")
 	if next != 999 {
 		t.Errorf("the next search starts with block %d", next)
 	}

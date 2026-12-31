@@ -115,8 +115,8 @@ func TestThanksPage(t *testing.T) {
 // TestNames finds a name that can never show up, because its key isn't a transaction ID.
 func TestCups(t *testing.T) {
 	for _, test := range [][4]string{
-		{"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "1.0031", "1", "tray"}, {"usdc", "3", "3", "mug"},
-		{"usdc", "5.0099", "5", "teapot"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.5041", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
+		{"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "0.9931", "1", "tray"}, {"usdt", "0.2401", "0.25", "cup"}, {"usdt", "0.29", "0.29", "cup"}, {"usdt", "0.98", "0.98", "cup"}, {"usdc", "3", "3", "mug"},
+		{"usdc", "4.9901", "5", "teapot"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.4941", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
 	} {
 		if got := (tea{payments.Gift{Coin: test[0], Amount: test[1]}}); got.Much() != test[2] || got.Cup() != test[3] {
 			t.Errorf("%s %s is %s with the drawing %q, want %s with %q", test[1], test[0], got.Much(), got.Cup(), test[2], test[3])

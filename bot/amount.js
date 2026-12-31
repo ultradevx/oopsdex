@@ -6,8 +6,9 @@ const LEAST = 25, MOST = 10_000_000; // cents
 const PLACES = { btc: 8, eth: 8, sol: 6, usdt: 4, usdc: 4 }; // decimals of an amount
 const MINUTE = 60;
 
-// Nobody can send less than 330 satoshis to an address like ours, and many wallets want 546.
-const SENDABLE = { btc: 600n };
+// Nobody can send less than 330 satoshis to an address like ours, and many wallets want 546. Up to 99
+// go away again.
+const SENDABLE = { btc: 700n };
 
 // If a price isn't between these, something is wrong, and it's better to have none. Look at them again
 // when a coin gets close to one.
@@ -21,8 +22,11 @@ export function cents(dollars) {
   return n >= LEAST && n <= MOST ? n : null;
 }
 
-// round returns the amount without its last two digits: "1.0031" is "1".
-export const round = (amount, coin) => coins(whole(amount, PLACES[coin]) / 100n * 100n, PLACES[coin]);
+// round returns what people send who don't type the last two digits: for "0.9931" that is "0.99" or "1".
+export const round = (amount, coin) => {
+  const least = whole(amount, PLACES[coin]) / 100n * 100n;
+  return [least, least + 100n].map((units) => coins(units, PLACES[coin]));
+};
 
 // whole returns the amount in the smallest unit of something with so many decimals.
 export const whole = (amount, decimals) => {
@@ -36,18 +40,19 @@ export function tail(units, decimals, coin) {
   return units % step === 0n ? units / step % 100n : null;
 }
 
-// amountFor returns an amount like "1.0031", or nothing if there is no price.
+// amountFor returns an amount like "0.9931" for one dollar, or nothing if there is no price. It's never
+// more than what somebody chose, except for the smallest amounts of Bitcoin.
 export async function amountFor(coin, dollars, env) {
   let units = BigInt(cents(dollars)) * 100n; // USDT and USDC are dollars
   if (SENSIBLE[coin]) {
     const price = await priceOf(coin, env);
     if (!price) return null;
-    // Up to the next one that ends with 00. The price has 8 decimals here.
+    // Down to one that ends with 00. The price has 8 decimals here.
     const [top, bottom] = [BigInt(cents(dollars)) * 10n ** BigInt(PLACES[coin] + 8), 100n * whole(price, 8)];
-    units = (top + bottom * 100n - 1n) / (bottom * 100n) * 100n;
+    units = top / (bottom * 100n) * 100n;
     if (units < SENDABLE[coin]) units = SENDABLE[coin];
   }
-  return coins(units + BigInt(1 + random(99)), PLACES[coin]);
+  return coins(units - 100n + BigInt(1 + random(99)), PLACES[coin]);
 }
 
 // random returns a number from 0 to below n, each one as often as the others.

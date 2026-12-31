@@ -405,7 +405,7 @@ const WALLET = { bitcoin: "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl2
   tron: "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS", ethereum: "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5" };
 const now = () => Math.floor(Date.now() / 1000);
 const rules = handbook.payments;
-const unitsOf = (amount, coin, network) => { // "1.0031" in the smallest unit
+const unitsOf = (amount, coin, network) => { // "0.9931" in the smallest unit
   const [before, part = ""] = amount.split(".");
   return BigInt(before + part.padEnd(rules.coins[network][coin].decimals, "0"));
 };
@@ -417,7 +417,7 @@ function teaWorld(t) {
   let time = Math.floor(Date.now() / 1000) * 1000;
   t.mock.method(Date, "now", () => time);
   world.wait = (seconds) => { time += seconds * 1000; };
-  // pay sends an amount like "1.0031". The letter makes the ID of the payment.
+  // pay sends an amount like "0.9931". The letter makes the ID of the payment.
   world.pay = (letter, amount, { coin = "usdt", network = "solana", ago = 0 } = {}) => {
     const id = { solana: letter.repeat(87), bitcoin: letter.repeat(64), tron: letter.repeat(64) }[network] ?? `0x${letter.repeat(64)}`;
     world.paid.push({ id, coin, network, units: unitsOf(amount, coin, network), time: now() - ago });
@@ -530,12 +530,12 @@ test("gives everybody an amount of their own", async (t) => {
   const world = teaWorld(t);
   const seen = new Set();
   for (let i = 0; i < 60; i++) seen.add((await world.tea("Sara")).amount);
-  assert.ok(seen.size > 20 && [...seen].every((amount) => /^1\.00\d{1,2}$/.test(amount) && amount !== "1.00"), [...seen].join(" "));
-  assert.match((await world.tea("Sara", "0.25", { network: "tron" })).amount, /^0\.25\d{1,2}$/);
-  assert.match((await world.tea("Sara", "12.5", { coin: "usdc" })).amount, /^12\.50\d{1,2}$/);
-  assert.match((await world.tea("Sara", "100000")).amount, /^100000\.00\d{1,2}$/);
+  assert.ok(seen.size > 20 && [...seen].every((amount) => /^0\.99\d{1,2}$/.test(amount)), [...seen].join(" "));
+  assert.match((await world.tea("Sara", "0.25", { network: "tron" })).amount, /^0\.24\d{1,2}$/);
+  assert.match((await world.tea("Sara", "12.5", { coin: "usdc" })).amount, /^12\.49\d{1,2}$/);
+  assert.match((await world.tea("Sara", "100000")).amount, /^99999\.99\d{1,2}$/);
 
-  // The others follow the price, up to the next amount that ends with 00.
+  // The others follow the price, and are a little less too.
   const tens = async (coin, network, dollars) => {
     const { amount } = await world.tea("Sara", dollars, { coin, network });
     const places = coin === "sol" ? 6 : 8;
@@ -543,12 +543,12 @@ test("gives everybody an amount of their own", async (t) => {
     assert.ok(units % 100 !== 0, amount);
     return Math.floor(units / 100) * 100;
   };
-  assert.equal(await tens("btc", "bitcoin", "5"), 5400); // 5312.2
-  assert.equal(await tens("eth", "base", "1"), 33200); // 33195.02
-  assert.equal(await tens("sol", "solana", "0.25"), 2100); // 2064.9
+  assert.equal(await tens("btc", "bitcoin", "5"), 5200); // 5312.2
+  assert.equal(await tens("eth", "base", "1"), 33000); // 33195.02
+  assert.equal(await tens("sol", "solana", "0.25"), 1900); // 2064.9
   assert.equal(await tens("btc", "bitcoin", "0.25"), 600, "nobody can send less with Bitcoin");
   world.prices.SOL = "125";
-  assert.equal(await tens("sol", "solana", "1"), 8000, "exactly 0.008");
+  assert.equal(await tens("sol", "solana", "1"), 7900, "exactly 0.008");
   assert.deepEqual([world.messages, world.logs], [[], []], "nobody gets a message for that");
 });
 
@@ -596,35 +596,35 @@ test("one payment gets one name", async (t) => {
   const world = teaWorld(t);
   const [sara, tom] = [await world.tea("Sara", "1", { tail: "31" }), await world.tea("Tom", "1", { tail: "77" })];
   world.wait(60);
-  world.pay("2", "1.0077");
+  world.pay("2", "0.9977");
   assert.deepEqual(await world.look(sara), WAITING, "the last digits belong to somebody else");
-  world.pay("1", "1.0031");
-  assert.deepEqual(await world.look(sara), came("1.0031"));
-  assert.deepEqual(await world.look(tom), came("1.0077"));
-  assert.deepEqual(await world.look(sara), came("1.0031"), "the page didn't get our answer, and asks again");
+  world.pay("1", "0.9931");
+  assert.deepEqual(await world.look(sara), came("0.9931"));
+  assert.deepEqual(await world.look(tom), came("0.9977"));
+  assert.deepEqual(await world.look(sara), came("0.9931"), "the page didn't get our answer, and asks again");
   assert.equal(world.messages.length, 2);
   await world.click("No", { i: 1 });
-  assert.match(world.messages[1].content, /^❌ .*Sara.* doesn't get on the list\.\n-# 1\.0031 USDT on Solana, /);
-  assert.deepEqual(await world.look(sara), came("1.0031"));
+  assert.match(world.messages[1].content, /^❌ .*Sara.* doesn't get on the list\.\n-# 0\.9931 USDT on Solana, /);
+  assert.deepEqual(await world.look(sara), came("0.9931"));
 
   // By chance, two people have the same amount: one payment is still only one question.
   const both = [await world.tea("Ana", "3", { tail: "42" }), await world.tea("Max", "3", { tail: "42" })];
-  world.pay("3", "3.0042");
+  world.pay("3", "2.9942");
   const answers = await Promise.all(both.map((tea) => world.look(tea)));
   assert.deepEqual(answers.map((one) => one.status).sort(), [200, 202]);
   assert.equal(world.messages.length, 3);
-  world.pay("4", "3.0042");
-  assert.deepEqual(await world.look(both[answers[0].status === 200 ? 1 : 0]), came("3.0042"));
+  world.pay("4", "2.9942");
+  assert.deepEqual(await world.look(both[answers[0].status === 200 ? 1 : 0]), came("2.9942"));
 
   // The website has a name for it already.
   const zoe = await world.tea("Zoe", "5", { tail: "11" });
-  world.gifts = [{ id: world.pay("5", "5.0011"), name: "Zoe" }];
+  world.gifts = [{ id: world.pay("5", "4.9911"), name: "Zoe" }];
   assert.deepEqual(await world.look(zoe), WAITING);
 });
 
 test("nobody can take over a payment that everybody can see", async (t) => {
   const world = teaWorld(t);
-  world.pay("1", "1.0031");
+  world.pay("1", "0.9931");
   world.wait(60);
   const thief = await world.tea("Eve", "1", { tail: "31" });
   world.wait(1200);
@@ -666,7 +666,7 @@ test("asks about a payment that only nearly fits", async (t) => {
   let tea = await world.tea("Sara", "1", { tail: "31" });
   world.pay("1", "1");
   assert.deepEqual(await world.look(tea), came("1", false));
-  assert.match(world.messages[0].content, /^🤔 This is maybe the tea of \*\*\u2068Sara\u2069\*\*\. We asked for 1\.0031 USDT, and 1 USDT came\.\n-# 1 USDT on Solana/);
+  assert.match(world.messages[0].content, /^🤔 This is maybe the tea of \*\*\u2068Sara\u2069\*\*\. We asked for 0\.9931 USDT, and 1 USDT came\.\n-# 1 USDT on Solana/);
   assert.deepEqual(await world.look(tea), came("1", false), "asked twice");
   assert.equal(world.messages.length, 1);
   await world.click("Show");
@@ -677,14 +677,14 @@ test("asks about a payment that only nearly fits", async (t) => {
   tea = await world.tea("Tom", "3", { tail: "31" });
   world.pay("2", "2.5031");
   world.pay("3", "2.98");
-  world.pay("4", "1.5");
+  world.pay("4", "1.4");
   world.pay("5", "6.01");
-  world.pay("6", "3.0077"); // from somebody else
+  world.pay("6", "2.9977"); // from somebody else
   world.wait(590);
   assert.deepEqual(await world.look(tea), WAITING);
   world.wait(10);
   assert.deepEqual(await world.look(tea), came("2.98", false));
-  assert.match(world.messages[0].content, /We asked for 3\.0031 USDT, and 2\.98 USDT came\./);
+  assert.match(world.messages[0].content, /We asked for 2\.9931 USDT, and 2\.98 USDT came\./);
   for (const [name, status] of [["Ana", came("2.5031", false)], ["Max", WAITING]]) {
     const next = await world.tea(name, "3", { tail: "31" });
     next.ticket = await signed({ ...JSON.parse(Buffer.from(next.ticket.split(".")[0], "base64url")), time: now() - 700 });
@@ -693,8 +693,8 @@ test("asks about a payment that only nearly fits", async (t) => {
 
   // With the other coins, an amount without the last digits is found at once too.
   const sol = await world.tea("Zoe", "1", { coin: "sol" });
-  world.pay("7", "0.0083", { coin: "sol" }); // of 0.0083xx
-  assert.deepEqual(await world.look(sol), came("0.0083", false, "sol"));
+  world.pay("7", "0.0082", { coin: "sol" }); // of 0.0081xx
+  assert.deepEqual(await world.look(sol), came("0.0082", false, "sol"));
 });
 const signed = (ticket) => {
   const text = Buffer.from(JSON.stringify(ticket)).toString("base64url");
@@ -847,7 +847,7 @@ test("shows a name after the owner said yes", async (t) => {
   world.status = {};
   assert.deepEqual([world.buttons().length, world.started], [2, []], "the buttons stay after a problem");
 
-  assert.match(await world.click("Show"), /^⏳ The list will show \*\*\u2068𠮷+\u2069\*\*\. That takes some minutes\.\n-# 12\.50\d+ USDT on Solana/u);
+  assert.match(await world.click("Show"), /^⏳ The list will show \*\*\u2068𠮷+\u2069\*\*\. That takes some minutes\.\n-# 12\.49\d+ USDT on Solana/u);
   assert.deepEqual(world.started, [{ ref: "main", inputs: { payment, name } }]);
   assert.ok(world.buttons().every((one) => one.disabled));
 });
@@ -872,7 +872,7 @@ test("starts the website again if it lost a name", async (t) => {
   world.started.length = 0;
   await world.hour();
   assert.deepEqual(world.started.map((one) => one.inputs.name), ["Tom"]);
-  assert.match(world.messages[1].content, /^✅ The list shows \*\*\u2068Sara\u2069\*\* now\.\n-# 1\.00\d+ USDT on Solana, /);
+  assert.match(world.messages[1].content, /^✅ The list shows \*\*\u2068Sara\u2069\*\* now\.\n-# 0\.99\d+ USDT on Solana, /);
   assert.deepEqual(world.buttons(1), []);
   assert.deepEqual(await world.look(sara), came(sara.amount), "the message still says which ticket it was");
 

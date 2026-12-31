@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"os"
 	"slices"
 	"strconv"
@@ -99,11 +100,11 @@ func (t tea) dollars() float64 {
 	return n
 }
 
-// Much is the amount. Our bot adds some small digits to know whose payment it is, and nobody needs
-// to see them here.
+// Much is the amount. For one dollar, our bot asks for something like 0.9931 to know whose payment it
+// is, and nobody needs to see that here.
 func (t tea) Much() string {
-	if whole, digits, ok := strings.Cut(t.Amount, "."); ok && t.dollars() > 0 {
-		return strings.TrimSuffix(strings.TrimRight(whole+"."+digits[:min(len(digits), 2)], "0"), ".")
+	if strings.Contains(t.Amount, ".") && t.dollars() > 0 {
+		return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%.2f", math.Ceil(t.dollars()*100-1e-6)/100), "0"), ".")
 	}
 	return t.Amount
 }
@@ -112,7 +113,7 @@ func (t tea) Much() string {
 func (t tea) Cup() string {
 	cup := "cup"
 	for _, d := range (gifts{}).Drinks() {
-		if price, _ := strconv.ParseFloat(d.Price, 64); t.dollars() >= price {
+		if price, _ := strconv.ParseFloat(d.Price, 64); t.dollars() > price-0.01 {
 			cup = d.Cup
 		}
 	}

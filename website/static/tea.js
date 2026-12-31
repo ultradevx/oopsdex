@@ -1,4 +1,4 @@
-// A tea on its way to us. Our bot (bot/tea.js) gives each name its own exact amount, like 1.0031
+// A tea on its way to us. Our bot (bot/tea.js) gives each name its own exact amount, like 0.9931
 // USDT, and looks for a payment with that amount. Until it is there, this script asks again and
 // again. donate.js shows all of it.
 const BOT = "https://oopsdex-mcp.ultradevx.dev/tea";
@@ -8,7 +8,7 @@ const MOST = 45; // times, which is 15 minutes while somebody sees the page
 const seconds = () => Math.floor(Date.now() / 1000);
 
 // tea is what this browser keeps until the payment is there, like
-// { name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount: "1.0031", ticket: "…",
+// { name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount: "0.9931", ticket: "…",
 // since: 1798718400 }. Only our bot can make a ticket.
 export let tea = null;
 try {

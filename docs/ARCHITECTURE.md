@@ -463,7 +463,7 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
 - **We never show a text from the sender,** like a memo.
 - **The amount says whose payment it is.** Everybody can see all payments, so nobody can prove later who sent
   one. That's why the name comes first: `/tea` of our bot (`bot/tea.js`) gives it an amount with two random
-  digits at the end, like 1.0031 USDT, and only a payment with exactly this amount after that moment is sure.
+  digits at the end, like 0.9931 USDT, and only a payment with exactly this amount after that moment is sure.
   It isn't a perfect proof: the two digits have 99 values, so two people can get the same amount by chance,
   and somebody could collect many amounts. So the owner of our Discord server still says yes or no.
 - **Nothing is saved for that.** The page keeps a ticket with the name, the amount and the time of the server,

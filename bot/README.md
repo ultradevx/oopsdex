@@ -92,7 +92,7 @@ On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who buys 
 page asks the same worker ([tea.js](tea.js)):
 
 1. `/tea` gets the name, the coin, the network and the dollars. It answers with an amount like
-   1.0031 USDT, and a ticket. The last two digits are random, so hardly anybody else sends the same amount.
+   0.9931 USDT, and a ticket. The last two digits are random, so hardly anybody else sends the same amount.
 2. `/tea/look` gets the ticket, and looks for a payment with exactly this amount in public lists of the
    networks ([payments.js](payments.js)). The page asks again until it is there.
 3. Only then, Oopsie writes a direct message to the owner of our Discord server:

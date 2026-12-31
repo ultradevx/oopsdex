@@ -1,5 +1,5 @@
 // The names on the thank-you list of our website. On the page donate/, somebody writes a name first, and
-// gets an amount like 1.0031 USDT from here. Its last digits belong to this person only. So when a
+// gets an amount like 0.9931 USDT from here. Its last digits belong to this person only. So when a
 // payment with exactly this amount arrives (payments.js), Oopsie knows whose it is, and asks the owner
 // of our Discord server in a direct message. A click there starts the update of the website.
 //
@@ -51,7 +51,7 @@ const seconds = (time) => Math.floor(new Date(time).getTime() / 1000);
 //
 // /tea/look gets { ticket } and answers:
 //
-//	200  the payment is there, like { "amount": "1.0031", "coin": "usdt", "sure": true }, and the owner
+//	200  the payment is there, like { "amount": "0.9931", "coin": "usdt", "sure": true }, and the owner
 //	     got the name. If the amount isn't exactly the one of the ticket, "sure" is false.
 //	202  it isn't there yet
 //	410  the ticket is too old
@@ -144,7 +144,7 @@ function compare(payment, ticket, now) {
   const decimals = decimalsOf(ticket.network, ticket.coin);
   const [sent, asked] = [BigInt(payment.units), whole(ticket.amount, decimals)];
   if (sent === asked) return "exact";
-  if (exactly(payment) === round(ticket.amount, ticket.coin)) return "maybe";
+  if (round(ticket.amount, ticket.coin).includes(exactly(payment))) return "maybe";
   if (now - ticket.time < PATIENCE || sent * 2n < asked || sent > asked * 2n) return "";
   // With USDT and USDC, most amounts end with 00 there. Another end is the ticket of somebody else.
   const [theirs, ours] = [sent, asked].map((units) => tail(units, decimals, ticket.coin));
