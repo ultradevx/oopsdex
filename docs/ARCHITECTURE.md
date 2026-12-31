@@ -625,8 +625,10 @@ It only reads what the system says, without an administrator:
   the tests check the answers of Windows and macOS on Linux too.
 - `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
   come from `handbook/guard/`.
-- `known.go` remembers what somebody knows, with a hash of the program. The desktop app in `app/`
-  uses the same file at the same time, so it reads the file again before it writes.
+- `script_of.go` finds the script in a command like `node agent.js`. It only reads the text, and gives
+  nothing if it isn't sure.
+- `known.go` remembers what somebody knows, with a hash of the program and of its script. The desktop
+  app in `app/` uses the same file at the same time, so it reads the file again before it writes.
 - `watcher.go` is for `--watch`. It gets each result, and gives back what is new. It looks at
   nothing itself and doesn't print, so another program can use it too.
 
