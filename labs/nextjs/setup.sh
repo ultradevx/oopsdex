@@ -1,6 +1,9 @@
 # The newest Next.js in a JavaScript project, set up by hand as the official docs show it, and Chrome
 # for the cases that click on something. They need Google Chrome or Chromium on this computer.
 export NEXT_TELEMETRY_DISABLED=1
+# On GitHub, Next.js also warns that no build cache was saved. This is not about the app, so it
+# must not see that it runs there.
+unset CI GITHUB_ACTIONS CONTINUOUS_INTEGRATION BUILD_NUMBER RUN_ID
 
 setup() {
   new_app latest
@@ -15,6 +18,7 @@ setup_old() { new_app 15; }
 
 new_app() {
   npm init -y
+  npm pkg delete type # newer versions of npm write "commonjs", but a real Next.js project has no type
   npm pkg set scripts.build="next build" scripts.start="next start"
   npm install "next@$1" react@latest react-dom@latest
   mkdir app public

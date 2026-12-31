@@ -479,8 +479,9 @@ func TestNear(t *testing.T) {
 	}
 	page := string(files["errors/docker/port-already-allocated/index.html"])
 	_, near, _ := strings.Cut(page, "Not your error?")
-	if !strings.Contains(near, "errors/js/node/address-already-in-use/") {
-		t.Error("the Docker error about a port doesn't lead to the one of Node.js")
+	// Which one it is changes with every new Docker error, because those are similar too.
+	if !strings.Contains(near, "/address-already-in-use/") && !strings.Contains(near, "/port-already-in-use/") {
+		t.Error("the Docker error about a port doesn't lead to one about a busy port in another language")
 	}
 }
 
