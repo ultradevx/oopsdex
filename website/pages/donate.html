@@ -43,7 +43,7 @@
 {{range .}}<li>
 <img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="52" height="52">
 {{if .Name}}<b class="who" dir="auto">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
-<span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}</span>
+<span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}{{with .Link}} <a href="{{.}}" rel="noopener">See the payment</a>{{end}}</span>
 <span class="much" translate="no" dir="ltr">{{.Much}} <small>{{.Unit}}</small></span>
 <svg class="cup" width="42" height="44" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
 </li>
@@ -92,7 +92,7 @@
 <form id="amount" novalidate>
 <h2 id="how" tabindex="-1">Which tea?</h2>
 <div class="sets" role="radiogroup" aria-labelledby="how">
-{{range $i, $tea := $gifts.Drinks}}<label><input type="radio" name="teas" value="{{.Price}}"{{if eq $i 1}} checked{{end}}><svg aria-hidden="true"><use href="#{{.Cup}}"/></svg><b>{{if eq .Cup "cup"}}Small tea{{else if eq .Cup "tray"}}4 teas{{else if eq .Cup "mug"}}Mug{{else}}Teapot{{end}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
+{{range $i, $tea := $gifts.Drinks}}<label><input type="radio" name="teas" value="{{.Price}}"{{if not $i}} checked{{end}}><svg aria-hidden="true"><use href="#{{.Cup}}"/></svg><b>{{if eq .Cup "cup"}}Small tea{{else if eq .Cup "tray"}}4 teas{{else if eq .Cup "mug"}}Mug{{else}}Teapot{{end}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
 {{end}}</div>
 <div class="field">
 <label for="dollars">Or your own amount</label>
@@ -118,10 +118,7 @@
 <button type="button" class="corner" id="back" aria-label="Change amount or name" title="Change amount or name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6"/></svg></button>
 <div class="scan">
 {{range $gifts.Wallets}}<div class="qr" data-qr="{{.ID}}" role="img" aria-label="QR code with the address" hidden><svg viewBox="0 0 33 33"><path d="{{.QR}}"/></svg></div>
-{{end}}<div class="qr" id="filled" role="img" aria-label="QR code with the address and the amount" hidden><svg><path/></svg></div>
-<div class="tabs" id="tabs" role="group" aria-label="QR code" hidden><button type="button" aria-pressed="true">Any wallet</button><button type="button" aria-pressed="false" id="simple" hidden>Only the address</button><button type="button" aria-pressed="false" id="app" hidden>OKX Wallet</button></div>
-<div class="under"><a class="dark" id="okx" data-page="{{.Site.URL}}{{.Language.Folder}}pay" hidden>Pay in OKX Wallet</a><a id="wallet" hidden>Open in your wallet</a></div>
-</div>
+{{end}}</div>
 {{range $coin := $gifts.Coins}}<div data-coin="{{.ID}}" hidden>
 {{if gt (len .Networks) 1}}<details class="networks">
 <summary class="buy"><svg aria-hidden="true"><use/></svg><span><b></b> <small></small></span> <u>Change</u></summary>
@@ -135,16 +132,14 @@
 {{end}}</div>
 {{end}}<p class="fee" id="fee" hidden></p>
 <div class="sum"><img id="token" src="{{$root}}coins/{{$gifts.First}}.svg" alt="" width="34" height="34"><h2 id="sum" tabindex="-1"></h2><button type="button" id="much" hidden aria-label="Copy amount"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path d="M7.5 7h9v10.5h-9zM13 7V2.5H3.5v11h4"/></svg><b aria-hidden="true">Copied</b></button></div>
-<p class="hint" id="hint" hidden></p>
 <div class="address">
-<div class="to"><span>To</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}<button type="button" id="all" aria-expanded="false" aria-controls="whole">Show all</button></div>
 <div id="whole" hidden>
 {{range $gifts.Wallets}}<code data-address="{{.ID}}" translate="no" dir="ltr" hidden>{{range .Parts}}<span>{{.}}</span>{{end}}</code>
 {{end}}<p>With another coin or network, your tea can be lost.</p>
 </div>
-<button type="button" id="copy">Copy address</button>
+<button type="button" id="copy"><span>Copy address</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}</button>
 </div>
-<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{with .Token $coin.ID}} data-token="{{.}}"{{end}}{{with .ChainOf $coin.ID}} data-chain="{{.}}"{{end}}{{with $gifts.Asks $coin .}} data-decimals="{{.}}"{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
+<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
 {{end}}{{end}}<span id="exact" hidden></span></p>
 <p class="only" id="copied" role="status"></p>
 <div class="line">

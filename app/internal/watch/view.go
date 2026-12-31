@@ -68,6 +68,7 @@ const (
 type Start struct {
 	Name    string `json:"name"`
 	Command string `json:"command"`
+	Script  string `json:"script"` // what its program runs, if that is something like Node.js
 	From    string `json:"from"`
 	Signed  string `json:"signed"` // "yes", "no", or "" if the system doesn't say it
 	Item    int    `json:"item"`   // the item about it, or 0
@@ -99,6 +100,7 @@ type Item struct {
 	Do      string   `json:"do"`
 	Also    []string `json:"also"` // more about the same program, in sentences
 	Command string   `json:"command"`
+	Script  string   `json:"script"` // as in Start
 	From    string   `json:"from"`
 	When    string   `json:"when,omitempty"`
 	Folder  bool     `json:"folder"` // its folder can be opened
@@ -207,7 +209,7 @@ func (w *Watch) View() View {
 }
 
 func (w *Watch) startView(s guard.Start) Start {
-	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), From: w.clean(s.From, maxText)}
+	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), Script: w.clean(s.Script, maxText), From: w.clean(s.From, maxText)}
 	switch s.Signed {
 	case guard.Valid:
 		out.Signed = "yes"
@@ -426,7 +428,7 @@ func (w *Watch) itemView(group []*item) Item {
 	f := i.Findings[0]
 	out := Item{ID: i.id, Name: w.name(i.Event), Says: w.saysWhen(i), Why: f.Why, Do: f.Do, Short: short(f), Also: []string{}, Folder: i.folder, Gone: !i.gone.IsZero()}
 	if i.Start != nil {
-		out.Command, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.From, maxText)
+		out.Command, out.Script, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.Script, maxText), w.clean(i.Start.From, maxText)
 		if !i.fresh && !i.back {
 			out.When = "It was already there when Oopsdex started."
 		}

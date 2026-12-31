@@ -333,6 +333,22 @@ func TestPlaces(t *testing.T) {
 	}
 }
 
+// An entry of Winlogon with a script: the page shows the script, and nobody may delete the entry.
+func TestWinlogon(t *testing.T) {
+	start := guard.Start{Name: "node.exe", Command: `node.exe C:\Tools\a.js`, Program: "node.exe", Script: `C:\Tools\a.js`, From: `HKLM\Winlogon\Userinit`, Way: guard.WayLogin, Usual: `C:\Windows\system32\userinit.exe,`}
+	found := guard.Found{Parts: []guard.PartID{guard.PartStarts}, Starts: []guard.Start{start}, Reasons: start.Judge(nil)}
+	c := newComputer(t, quickly(guard.Report{Antivirus: defender, Parts: downloads(guard.Part{Total: 1, Done: 1, Scanned: 1, Look: 1}), Findings: []guard.Found{found}}))
+	c.Quick()
+	f := c.wait(t).Findings[0]
+	if len(f.Reasons) != 1 || f.Reasons[0].Script != `C:\Tools\a.js` || f.Reasons[0].Title != "It starts when somebody logs in" {
+		t.Errorf("got %+v", f.Reasons)
+	}
+	last := f.Steps[len(f.Steps)-1]
+	if last.Title != "Never delete the entry `Userinit` itself." || !strings.Contains(last.Text, "`C:\\Windows\\system32\\userinit.exe,` with the comma at the end") {
+		t.Errorf("got %+v", f.Steps)
+	}
+}
+
 func TestWarning(t *testing.T) {
 	name := "<b>x</b>\u202efdp.exe"
 	one := file(name, 1)

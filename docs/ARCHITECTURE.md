@@ -455,11 +455,15 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
 | Network | Where the payments come from |
 | --- | --- |
 | Bitcoin | [mempool.space](https://mempool.space/docs/api/rest), or [Blockstream](https://github.com/Blockstream/esplora/blob/master/API.md) if it doesn't work |
-| Solana, Ethereum, Base, Arbitrum, Polygon, BNB Chain | The public [Portal of SQD](https://docs.sqd.dev/en/portal/overview) |
+| Solana | Solana's own [JSON-RPC](https://solana.com/docs/rpc/http), or the Portal if it doesn't work. The bot also asks the one of [PublicNode](https://solana.publicnode.com) before the Portal |
+| Ethereum, Base, Arbitrum, Polygon, BNB Chain | The public [Portal of SQD](https://docs.sqd.dev/en/portal/overview) |
 | Tron | [TronGrid](https://developers.tron.network/reference/get-trc20-transaction-info-by-account-address) |
 
-- **None of them needs an account or a key.** They only get our public addresses. All of them
-  together have one minute.
+- **None of them needs an account or a key.** They only get our public addresses, and the IDs of payments
+  that they told us about. All of them together have four minutes.
+- **A source can stop in the middle.** `next` in `gifts.json` is the first block that isn't done, for both
+  sources of Solana. So the other one, or the next build, goes on exactly there. The last seconds before the newest
+  block are read twice, because the servers of Solana don't all know the same yet.
 - **The contract decides whether a coin is real,** never its name: everybody can make a token with
   the name USDT. [`coins.go`](../internal/gifts/coins.go) has the contracts, and the official pages
   that they come from.
@@ -625,8 +629,10 @@ It only reads what the system says, without an administrator:
   an entry in WMI, so without an administrator, an empty answer counts as unread.
 - `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
   come from `handbook/guard/`.
-- `known.go` remembers what somebody knows, with a hash of the program. The desktop app in `app/`
-  uses the same file at the same time, so it reads the file again before it writes.
+- `script_of.go` finds the script in a command like `node agent.js`. It only reads the text, and gives
+  nothing if it isn't sure.
+- `known.go` remembers what somebody knows, with a hash of the program and of its script. The desktop
+  app in `app/` uses the same file at the same time, so it reads the file again before it writes.
 - `watcher.go` is for `--watch`. It gets each result, and gives back what is new. It looks at
   nothing itself and doesn't print, so another program can use it too.
 

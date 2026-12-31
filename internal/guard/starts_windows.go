@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,7 +47,7 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(command); err == nil {
 				command = full
 			}
-			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), From: from})
+			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), Script: scriptOf(windowsCommand(command)), From: from})
 		}
 		key.Close()
 	}
@@ -72,6 +73,9 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(s.Program); err == nil {
 				s.Program = full
 			}
+			if full, err := registry.ExpandString(s.Script); err == nil { // like %TEMP%
+				s.Script = full
+			}
 			starts = append(starts, s)
 		}
 	} else {
@@ -90,9 +94,6 @@ func Starts() (starts []Start, unread []string) {
 
 func signed(program string) Signed {
 	s, _ := signature(program)
-	if s == Unsigned && inCatalog(program) {
-		return Valid
-	}
 	return s
 }
 
@@ -124,8 +125,14 @@ func signature(program string) (signed Signed, maker string) {
 	}
 	data.StateAction = windows.WTD_STATEACTION_CLOSE
 	windows.WinVerifyTrustEx(windows.InvalidHWND, &windows.WINTRUST_ACTION_GENERIC_VERIFY_V2, data)
-	if err != nil {
-		return Unsigned, ""
+	switch {
+	case err == nil:
+		return Valid, maker
+	case errors.Is(err, windows.Errno(windows.TRUST_E_NOSIGNATURE)):
+		// Only a file without a signature inside is looked up. A broken one stays broken.
+		if maker, found := catalogSignature(program); found {
+			return Valid, maker
+		}
 	}
-	return Valid, maker
+	return Unsigned, ""
 }

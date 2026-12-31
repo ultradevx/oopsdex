@@ -344,6 +344,11 @@ func (s *site) addOnline() (err error) {
 	}
 	s.addAuthors(added, made)
 	s.addTimes(added)
+	changed, err := changedAt()
+	if err != nil {
+		return err
+	}
+	s.addChangeTimes(changed)
 	if s.Tasks, err = g.tasks(); err != nil {
 		return err
 	}
@@ -382,6 +387,38 @@ func allCommits() error {
 		err = errors.New("to know who changed an entry and when, the website needs all commits: git fetch --unshallow")
 	}
 	return err
+}
+
+// addChangeTimes says when each entry changed the last time.
+func (s *site) addChangeTimes(changed map[string]time.Time) {
+	for _, list := range [][]entry{s.Errors, s.Checks} {
+		for i := range list {
+			list[i].Changed = changed["handbook/"+list[i].Path+".md"]
+		}
+	}
+}
+
+// changedAt returns when each file of the handbook changed the last time.
+func changedAt() (map[string]time.Time, error) {
+	if err := allCommits(); err != nil {
+		return nil, err
+	}
+	log, err := git("log", "--format=commit %cI", "--name-only", "--", "handbook")
+	if err != nil {
+		return nil, err
+	}
+	changed := map[string]time.Time{}
+	var last time.Time
+	for _, line := range strings.Split(log, "\n") {
+		if text, ok := strings.CutPrefix(line, "commit "); ok {
+			if last, err = time.Parse(time.RFC3339, text); err != nil {
+				return nil, err
+			}
+		} else if _, seen := changed[line]; line != "" && !seen {
+			changed[line] = last // the newest one is the first
+		}
+	}
+	return changed, nil
 }
 
 // addedBy returns the commit that added each file of the handbook. A file that only got another

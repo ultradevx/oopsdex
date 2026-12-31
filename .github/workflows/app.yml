@@ -4,8 +4,36 @@ name: App
 # run, for 14 days. This publishes nothing. release.yml uses it too, and publishes the files then.
 on:
   pull_request:
-    # The app has more from this repository than only its own folder.
-    paths: ["app/**", "internal/**", "handbook/**", "go.mod", "go.sum", "docs/logo.svg", "website/pages/support.html", "LICENSE", "scripts/app-files.sh", ".github/workflows/app.yml"]
+    # Only what gets into the app: each run needs four computers, and GitHub gives us 20 for everything. The errors of
+    # the handbook aren't in it. app/internal/paths checks this list. A release builds the app in any case.
+    paths:
+      - "internal/check/**"
+      - "internal/follow/**"
+      - "internal/guard/**"
+      - "internal/handbook/**"
+      - "internal/hide/**"
+      - "internal/logs/**"
+      - "internal/plugin/**"
+      - "internal/project/**"
+      - "internal/redact/**"
+      - "internal/texts/**"
+      - "internal/update/**"
+      - "internal/wasm/**"
+      - "internal/yaml/**"
+      - "!internal/**/*_test.go"
+      - "handbook/*.go"
+      - "handbook/guard/**"
+      - "handbook/guides/**"
+      - "handbook/malware/**"
+      - "handbook/security/**"
+      - "app/**"
+      - "go.mod"
+      - "go.sum"
+      - "docs/logo.svg"
+      - "website/pages/support.html"
+      - "LICENSE"
+      - "scripts/app-files.sh"
+      - ".github/workflows/app.yml"
   workflow_dispatch: # "Run workflow" on the page of this workflow
   workflow_call: # from release.yml
     inputs:
@@ -45,6 +73,8 @@ jobs:
       - run: node --test internal/page/page.test.js # Go doesn't read page.js, so its tests wouldn't see a mistake
       - run: go vet ./...
       - run: go test ./...
+      # Always again: Go keeps the last result, and doesn't see that a file outside of this folder changed.
+      - run: go test -count=1 ./internal/paths
       - run: build/linux.sh "$VERSION"
       # Before trying it, so that somebody can look at it if that fails.
       - uses: actions/upload-artifact@v7

@@ -100,6 +100,8 @@ func (r Reason) Open() bool {
 	return !slices.Contains([]Reason{ReasonLink, ReasonSpecial, ReasonNoFile, ReasonKept, ReasonEmpty, ReasonOther, ReasonClosed}, r)
 }
 
+const keptHere = "This file is in the quarantine, so it can't start."
+
 var reasonTexts = map[Reason]string{
 	ReasonMany:       "There are too many files. Oopsdex left these out. To look at them, choose their folder.",
 	ReasonSlow:       "This took too long, so Oopsdex went on without it.",
@@ -114,7 +116,7 @@ var reasonTexts = map[Reason]string{
 	ReasonSpecial:    "This isn't a normal file.",
 	ReasonDeleted:    "This program runs, but its file was deleted, so nobody could look at it. Some malware deletes its own file.",
 	ReasonNoFile:     "This should start by itself, but its file isn't there. Programs often leave that behind when somebody removes them.",
-	ReasonKept:       "This file is in the quarantine, so it can't start. But something still tries to start it. Remove that entry too.",
+	ReasonKept:       keptHere + " But something still tries to start it. Remove that entry too.",
 	ReasonEmpty:      "This file is empty.",
 	ReasonOther:      "This is no program, no archive and no document of Office, so the quick scan leaves it out. To look at it too, choose its folder.",
 	ReasonClosed:     unreadArchive,

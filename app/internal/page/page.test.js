@@ -401,6 +401,13 @@ test("what somebody should look at is above the others, and nobody says that one
   assert.doesNotMatch(p.$("starts").textContent, /\b(safe|clean)\b/i);
 });
 
+test("the script behind a program like Node.js is on the page", async () => {
+  const p = await opened(views({ items: [item(1, "Updater", { script: "/tmp/a.js" })], starts: [start("Updater", { item: 1 }), start("Tool", { script: "/opt/b.js" })] }), "to-starts");
+  assert.match(p.$("starts-details").textContent, /It runs \/tmp\/a\.js\. Started by a file\./);
+  p.row("starts", 1).onclick();
+  assert.match(p.$("starts-details").textContent, /Runs\/opt\/b\.js/);
+});
+
 test("extensions that came from a file, and places that nobody could read", async () => {
   const one = { name: "local.theme", editor: "Cursor", says: "Came from a file", mark: "ask" };
   const p = await opened(views({ extensions: [one], editors: [one, { name: "ms-python.python", editor: "VS Code", says: "From the store", mark: "ok" }], unread: ["/etc/secret"] }), "to-starts", "tab-editors");

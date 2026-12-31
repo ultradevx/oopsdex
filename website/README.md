@@ -55,10 +55,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes with only the address. `donate_test.go` has the addresses once more, so nobody can change one unseen |
-| `pay.go`, `static/pay.js` | The page `pay/`: it opens in the browser of a wallet app, like OKX, and asks the wallet for one payment. Its link looks like `pay/#polygon-usdt-0.248859`. Where the money goes is never in the link, and `pay_test.go` has it once more |
-| `static/wallet.js` | The question to the wallet, with the only four methods that the page may use, and the link that opens a page in OKX |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
-| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. `static/qr.js` makes the QR code with the amount, but only where a wallet can't send the money to a wrong place. For the others, the tab "OKX app" has a code that opens `pay/` in that app. The rules for a name are in [bot/names.js](../bot/names.js) |
+| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |

@@ -382,3 +382,13 @@ func TestDoctorServiceDown(t *testing.T) {
 		t.Errorf("exit code %d, %+v", code, services)
 	}
 }
+
+func TestDoctorFoundNothing(t *testing.T) {
+	lines := []doctorLine{{Area: "Code", Status: statusSkipped}, {Area: "Oopsdex", Status: statusOK}}
+	if !foundNothing(lines) {
+		t.Error("an empty folder with the internet counts as looked at")
+	}
+	if foundNothing(append(lines, doctorLine{Area: "Logs", Status: statusOK})) {
+		t.Error("a project counts as empty")
+	}
+}

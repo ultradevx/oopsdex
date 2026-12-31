@@ -1,0 +1,10 @@
+contact_links:
+  - name: Discord
+    url: https://discord.gg/KgAMnmDbje
+    about: Ask a question or get help with your first pull request
+  - name: Discussions
+    url: https://github.com/ultradevx/oopsdex/discussions
+    about: Ideas and questions that aren't a bug
+  - name: A security problem of Oopsdex itself
+    url: https://github.com/ultradevx/oopsdex/security/policy
+    about: Don't open a public issue. This page says how to tell us in private.

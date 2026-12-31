@@ -3,6 +3,7 @@ package guard
 import (
 	"fmt"
 	"maps"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -26,7 +27,17 @@ type Watcher struct {
 	looked bool // the first look at the programs that start by themselves is over
 	unread []string
 	seen   map[string]bool
+
+	folders *Folders
+	leftOut map[string]int // a trusted folder → how many programs it hid
 }
+
+// Trust leaves out connections of programs in these folders, if only their place or their missing
+// signature would be the reason for a warning.
+func (w *Watcher) Trust(folders *Folders) { w.folders = folders }
+
+// LeftOut says how many programs were left out because of each trusted folder.
+func (w *Watcher) LeftOut() map[string]int { return w.leftOut }
 
 // NewWatcher makes a Watcher that leaves out what somebody already knows.
 func NewWatcher(signs []handbook.Sign, known *Known) *Watcher {
@@ -50,7 +61,7 @@ func (w *Watcher) LookAtStarts(starts []Start, unread []string) []Event {
 			if f.Sign != nil {
 				why = f.Sign.ID
 			}
-			if !w.first("finding", s.Name, s.From, s.Command, versionOf(s.Program), why) {
+			if !w.first("finding", s.Name, s.From, s.Command, versionOf(s.Program), versionOf(s.Script), why) {
 				continue
 			}
 			if w.known.Has(f) {
@@ -89,6 +100,13 @@ func (w *Watcher) LookAtConnections(connections []Connection) []Event {
 	var events []Event
 	for _, c := range connections {
 		if found := c.Judge(); len(found) > 0 && w.first("connection", c.id()) && !w.known.Has(found[0]) {
+			if folder, ok := w.folders.Trusts(c.Program); ok {
+				if w.leftOut == nil {
+					w.leftOut = map[string]int{}
+				}
+				w.leftOut[folder]++
+				continue
+			}
 			events = append(events, Event{Connection: &c, Findings: found})
 		}
 	}
@@ -130,6 +148,9 @@ func withoutVersion(text string) string { return version.ReplaceAllString(text, 
 // versionOf changes when somebody replaces the file. It doesn't read the content, because that takes
 // long.
 func versionOf(program string) string {
+	if !filepath.IsAbs(program) {
+		return "" // it would be another file in the folder of Oopsdex
+	}
 	info, err := stat(program)
 	if err != nil {
 		return ""

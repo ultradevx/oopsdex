@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
-	"slices"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -164,10 +163,15 @@ func (f Found) Do(families []handbook.Family) string { return numbered(f.Steps(f
 
 // Steps is Do for an app.
 func (f Found) Steps(families []handbook.Family) []Step {
-	inPlace := slices.ContainsFunc(f.Reasons, func(r Finding) bool { return r.Start != nil && r.Start.Way != WayItself })
+	var inPlace []Start
+	for _, r := range f.Reasons {
+		if r.Start != nil && r.Start.Way != WayItself {
+			inPlace = append(inPlace, *r.Start)
+		}
+	}
 	switch {
-	case inPlace && f.Result() == Look:
-		return placeSteps() // the others say to delete the file, and that can be cmd.exe
+	case len(inPlace) > 0 && f.Result() == Look:
+		return placeSteps(inPlace...) // the others say to delete the file, and that can be cmd.exe
 	case f.Program == nil:
 		return []Step{{Text: "Do you know this program, and do you want that it starts by itself? If not, find out where it came from, and remove it."}}
 	case f.Ran():
@@ -183,6 +187,14 @@ func (k Kept) Do() string { return numbered(k.Steps()) }
 func (k Kept) Steps() []Step {
 	var steps []Step
 	add := func(text string) { steps = append(steps, Step{Text: text}) }
+	var repair, others []Step
+	for _, s := range k.StartedBy {
+		if s.mustStay() {
+			repair = append(repair, Step{Text: s.doLeft()})
+		} else {
+			others = append(others, Step{Text: s.doLeft()})
+		}
+	}
 	switch {
 	case k.Result == Malware && k.Running:
 		first, onlyGuide := doFirst(k.Kind)
@@ -190,13 +202,12 @@ func (k Kept) Steps() []Step {
 			return steps
 		}
 	case k.Running:
+		steps, repair = repair, nil // before the computer starts again, so that everybody can log in after that
 		add("It still runs. Save your work, and start the computer again. After that, it can't start any more.")
 	case k.RunningUnknown:
 		add("Oopsdex couldn't find out whether it still runs. If you opened it, it can run until you turn the computer off.")
 	}
-	for _, by := range k.StartedBy {
-		add(fmt.Sprintf("Something still tries to start it: %s. The file isn't there any more, so this does nothing. Remove it too.", by))
-	}
+	steps = append(append(steps, repair...), others...)
 	if k.OtherNames > 0 {
 		add(fmt.Sprintf("The same file has %s on this disk, and can still start there. Scan the folders that you use: `oopsdex guard --scan ~`. Move each name away that it finds.", counted(k.OtherNames, "more name", "more names")))
 	}

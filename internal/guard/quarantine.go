@@ -57,8 +57,8 @@ type Kept struct {
 	Running bool `json:"-"`
 	// RunningUnknown is only set by Move too: the computer didn't say whether it runs.
 	RunningUnknown bool `json:"-"`
-	// StartedBy is what still tries to start the file, like a file for the autostart. Only Move sets it.
-	StartedBy []string `json:"-"`
+	// StartedBy is what still tries to start the file, like a file for the autostart, each From once. Only Move sets it.
+	StartedBy []Start `json:"-"`
 	// Note is only set by Restore. It says what isn't the same as before, like the owner of the file. "" if nothing.
 	Note string `json:"-"`
 }
@@ -357,14 +357,14 @@ func (q *Quarantine) runs(ctx context.Context, file string) (runs, unknown bool)
 }
 
 // startedBy says what tries to start this file by itself.
-func (q *Quarantine) startedBy(ctx context.Context, file string) (out []string) {
+func (q *Quarantine) startedBy(ctx context.Context, file string) (out []Start) {
 	list, _ := patiently(ctx, askPause, func() ([]Start, error) {
 		list, _ := q.starts()
 		return list, nil
 	})
 	for _, s := range list {
-		if s.From != "" && !slices.Contains(out, s.From) && slices.ContainsFunc(commandFiles(s), func(f string) bool { return samePath(runtime.GOOS, f, file) }) {
-			out = append(out, s.From)
+		if s.From != "" && !slices.ContainsFunc(out, func(o Start) bool { return o.From == s.From }) && slices.ContainsFunc(commandFiles(s), func(f string) bool { return samePath(runtime.GOOS, f, file) }) {
+			out = append(out, s)
 		}
 	}
 	return out

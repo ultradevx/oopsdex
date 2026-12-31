@@ -1,7 +1,9 @@
 package gifts
 
 import (
+	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +44,13 @@ func TestOnline(t *testing.T) {
 			w, now := b.Wallet, time.Now()
 			since := now.Add(-b.enough)
 			// The first address isn't there, like before our first build.
-			g, warnings := Find("https://oopsdex.com/no-gifts.json", "", []Wallet{w}, since, now)
+			from := online("https://oopsdex.com/no-gifts.json", "")
+			if w.Network == "solana" { // these addresses have too many payments for the RPC, so this is the Portal
+				from.rpc = &reader{address: "http://127.0.0.1:1", most: time.Second, tries: 1}
+			}
+			ctx, stop := context.WithTimeout(t.Context(), allTime)
+			defer stop()
+			g, warnings := find(ctx, []Wallet{w}, since.UTC(), now.UTC(), from)
 			for _, err := range warnings {
 				if text := err.Error(); strings.Contains(text, ": 429 ") || strings.Contains(text, ": 5") {
 					t.Skip("the source is busy, which says nothing about its answers:", err)
@@ -60,6 +68,44 @@ func TestOnline(t *testing.T) {
 			if len(g.List) == 0 {
 				t.Error("no payment at all: maybe this address isn't busy any more")
 			}
+		})
+	}
+}
+
+// TestOnlineRPC looks for the first tea that somebody paid with USDT, in both sources for Solana. It stays
+// there forever, and a search reads the oldest ones first, so it always finds it.
+func TestOnlineRPC(t *testing.T) {
+	if os.Getenv("OOPSDEX_ONLINE") == "" {
+		t.Skip("only with OOPSDEX_ONLINE=1")
+	}
+	const before = 488348000
+	w := Wallet{"solana", "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE", []string{"usdt"}} // like in website/donate.go
+	s := search{w, before, time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), time.Now(), map[string]bool{w.Address: true}}
+	for _, name := range []string{"RPC", "Portal"} {
+		t.Run(name, func(t *testing.T) {
+			ctx, stop := context.WithTimeout(t.Context(), time.Minute)
+			defer stop()
+			from := online("", "")
+			var list []Gift
+			var next int64
+			var err error
+			if name == "RPC" {
+				list, next, err = readRPC(ctx, from.rpc, s)
+			} else {
+				list, next, err = readPortal(ctx, from.portal, "solana-mainnet", s, solanaQuery(s), readSolana)
+			}
+			i := slices.IndexFunc(list, func(g Gift) bool { return strings.HasPrefix(g.ID, "33f8Wkde3q") })
+			if i < 0 && err != nil && (strings.Contains(err.Error(), ": 429 ") || strings.Contains(err.Error(), ": 5")) {
+				t.Skip("the source is busy, which says nothing about its answers:", err)
+			}
+			if i < 0 || next <= before {
+				t.Fatalf("got %d gifts, next is %d: %v", len(list), next, err)
+			}
+			first := list[i]
+			if first.Units != "2493594" || first.Coin != "usdt" || first.Time.Unix() != 1798753509 || first.From == "" {
+				t.Errorf("the first tea is %s %s at %s, %.10s", first.Units, first.Coin, first.Time, first.ID)
+			}
+			t.Logf("%d gifts, next is %d: %v", len(list), next, err)
 		})
 	}
 }

@@ -18,6 +18,7 @@ func TestFullWindowsPath(t *testing.T) {
 	for file, want := range map[string]string{
 		`\SystemRoot\System32\a.exe`:   `C:\Windows\System32\a.exe`,
 		`\??\C:\Tools\a.exe`:           `C:\Tools\a.exe`,
+		`\??\UNC\server\share\a.exe`:   `\\server\share\a.exe`,
 		`system32\svchost.exe`:         `C:\Windows\system32\svchost.exe`,
 		`"C:\Program Files\A\a b.dll"`: `C:\Program Files\A\a b.dll`,
 		`cmd`:                          `C:\Windows\System32\cmd.exe`,
@@ -271,6 +272,113 @@ func TestDoAboutPlaces(t *testing.T) {
 	malware := Found{Reasons: s.Judge(signs), Program: &Program{Name: "b.exe", File: s.Program, Scan: Scan{Looked: true, Found: true}}}
 	if do := malware.Do(nil); do != malware.Program.Do() {
 		t.Errorf("malware: got\n%s", do)
+	}
+}
+
+// Node.js or PowerShell says little. What they run says more, in all of these places.
+func TestScriptInPlaces(t *testing.T) {
+	const temp = `C:\Users\Sara Smith\AppData\Local\Temp\`
+	one := func(s []Start) Start {
+		t.Helper()
+		if len(s) != 1 {
+			t.Fatalf("got %+v", s)
+		}
+		return s[0]
+	}
+	instead := func(user, computer string) Start {
+		t.Helper()
+		s, ok := readObject(`HKCU\X\{1}\LocalServer32`, "{1}", object{Server: user}, object{Server: computer}, testPaths)
+		if !ok {
+			t.Fatalf("%s isn't found", user)
+		}
+		return s
+	}
+	event := func(c consumer) Start {
+		c.Class, c.Name = "CommandLineEventConsumer", "Updater"
+		return one(readConsumers(`root\subscription`, []consumer{c}, nil, nil, testPaths))
+	}
+	const node = `C:\Program Files\nodejs\node.exe`
+	for name, c := range map[string]struct {
+		s               Start
+		program, script string
+		why             string
+	}{
+		"a service":             {one(readServices([]service{{Name: "x", Image: `"` + node + `" --no-warnings "` + temp + `a.js"`, Type: 0x10, Start: 2}}, testPaths)), node, temp + "a.js", "a script from a folder for temporary files"},
+		"in place of a program": {readInstead("a.exe", "a.exe", `node C:\Users\Sara\Downloads\a.js`, testPaths), "node", `C:\Users\Sara\Downloads\a.js`, "a script from your downloads"},
+		"after a program":       {readAfter("a.exe", `powershell.exe -File "`+temp+`a.ps1"`, testPaths), "powershell.exe", temp + "a.ps1", "a script from a folder for temporary files"},
+		"Winlogon":              {readLogin("HKLM", "Userinit", `C:\Windows\system32\userinit.exe,wscript.exe system32\a.vbs`, testPaths)[1], "wscript.exe", `C:\Windows\system32\a.vbs`, "only a program of Windows"},
+		"an event":              {event(consumer{Template: `"` + node + `" "` + temp + `a.js"`}), node, temp + "a.js", "a script from a folder for temporary files"},
+		"an event with a file":  {event(consumer{Program: node, Template: `x "` + temp + `a.js"`}), node, temp + "a.js", "a script from a folder for temporary files"},
+		"an event without one":  {event(consumer{Program: node}), node, "", ""},
+		"an object":             {instead(`"`+node+`" "`+temp+`a.js"`, `C:\App\a.exe`), node, temp + "a.js", "a script from a folder for temporary files"},
+		"another script":        {instead(`"`+node+`" C:\Mine\a.js`, `"`+node+`" C:\App\b.js`), node, `C:\Mine\a.js`, ""},
+		"no script":             {readInstead("a.exe", "a.exe", `"`+node+`" --version`, testPaths), node, "", ""},
+	} {
+		if c.s.Program != c.program || c.s.Script != c.script {
+			t.Errorf("%s: got %q and %q, want %q and %q", name, c.s.Program, c.s.Script, c.program, c.script)
+		}
+		if why := judged(t, c.s); c.why == "" && why != "" || !strings.Contains(why, c.why) {
+			t.Errorf("%s: the reason is %q, want %q", name, why, c.why)
+		}
+		if found := c.s.Judge(nil); len(found) > 0 && !strings.HasPrefix(found[0].Do, "1. Don't delete anything yet. ") {
+			t.Errorf("%s: got\n%s", name, found[0].Do)
+		}
+	}
+	if of := instead(`"`+node+`" C:\Mine\a.js`, `"`+node+`" C:\App\b.js`).Of; of != "b.js" {
+		t.Errorf("it is loaded in place of %q", of)
+	}
+	if s, ok := readObject(`HKCU\X\{1}\LocalServer32`, "{1}", object{Server: `"` + node + `" C:\App\b.js`}, object{Server: `"` + strings.ToUpper(node) + `" c:\app\B.js -x`}, testPaths); ok {
+		t.Errorf("the same script gives %+v", s)
+	}
+}
+
+// Without the entries of Winlogon, nobody can log in. So no text may say to remove them.
+func TestWinlogonMustStay(t *testing.T) {
+	signs, err := handbook.LoadSigns(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := winPaths{`D:\Win`, func(string) bool { return false }}
+	const bad = `C:\Users\Sara\Downloads\x.exe`
+	for _, c := range []struct{ value, text, usual string }{
+		{"Userinit", `D:\Win\system32\userinit.exe,` + bad, "`D:\\Win\\system32\\userinit.exe,` with the comma at the end."},
+		{"Userinit", `mshta.exe https://203.0.113.24/a.hta`, "`D:\\Win\\system32\\userinit.exe,` with the comma at the end."},
+		{"Shell", bad, "`explorer.exe`."},
+	} {
+		list := readLogin("HKLM", c.value, c.text, paths)
+		s := list[len(list)-1]
+		found := s.Judge(signs)
+		if len(found) != 1 {
+			t.Fatalf("%s: got %+v", c.text, found)
+		}
+		for name, do := range map[string]string{
+			"guard":                           found[0].Do,
+			"a scan":                          Found{Starts: []Start{s}, Reasons: found}.Do(nil),
+			"the quarantine":                  Kept{Result: Look, StartedBy: []Start{s}}.Do(),
+			"the quarantine, it still runs":   Kept{Result: Look, Running: true, StartedBy: []Start{s}}.Do(),
+			"the quarantine, malware":         Kept{Result: Malware, StartedBy: []Start{s}}.Do(),
+			"the quarantine, malware, runs":   Kept{Result: Malware, Running: true, StartedBy: []Start{s}}.Do(),
+			"a scan, it is in the quarantine": s.doLeft(),
+		} {
+			for _, want := range []string{"entry `" + c.value + "`", "et it back to what Windows has", c.usual, "ask somebody who knows Windows"} {
+				if !strings.Contains(do, want) {
+					t.Errorf("%s, %s: %q isn't in\n%s", c.value, name, want, do)
+				}
+			}
+			for _, wrong := range []string{"emove it", "emove that", "does nothing"} {
+				if strings.Contains(do, wrong) {
+					t.Errorf("%s, %s: it says %q in\n%s", c.value, name, wrong, do)
+				}
+			}
+		}
+		if do := (Kept{Result: Look, Running: true, StartedBy: []Start{s}}).Do(); !strings.HasPrefix(do, "1. The entry `") || !strings.Contains(do, "\n2. It still runs. Save your work") {
+			t.Errorf("the computer starts again before the entry is right:\n%s", do)
+		}
+	}
+	// A service can belong to Windows. Only what starts by itself as usual can go away.
+	service := Start{Way: WayService, From: servicesKey + `\Shared`}
+	if do := (Kept{Result: Look, StartedBy: []Start{service}}).Do(); !strings.Contains(do, "don't delete it yourself") || strings.Contains(do, "Remove it too") {
+		t.Errorf("a service: got\n%s", do)
 	}
 }
 

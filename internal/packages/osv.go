@@ -47,6 +47,11 @@ type Problem struct {
 	Fixed     string // the first version without it, or empty if none is known
 	Link      string // a page about it
 	ranges    []versionRange
+
+	Imports []string // Go: the packages with the problem, if the list names them
+	Use     Use      // set by Uses
+	UsedAt  string   // the line of the project that imports one of them, or leads to it
+	Through string   // the package that the line imports, if it isn't the one with the problem
 }
 
 // Result is a package that has known problems, the worst one first.
@@ -238,6 +243,7 @@ type record struct {
 				Last              string `json:"last_affected"`
 			}
 		}
+		Specific json.RawMessage `json:"ecosystem_specific"`
 	}
 	More struct {
 		Severity any
@@ -378,6 +384,11 @@ func merge(p Package, records []record) []Problem {
 			}
 		}
 		o.Severity = max(o.Severity, severity(r))
+		for _, name := range importsFor(p, r) {
+			if !slices.Contains(o.Imports, name) {
+				o.Imports = append(o.Imports, name)
+			}
+		}
 		if malicious {
 			o.Malicious, o.Severity = true, Critical
 		}
@@ -456,6 +467,26 @@ func severity(r record) Severity {
 		return Low
 	}
 	return Unknown
+}
+
+// importsFor gives the Go packages of a module that a record names.
+func importsFor(p Package, r record) []string {
+	var out []string
+	for _, a := range r.Affected {
+		if p.Ecosystem != "Go" || a.Package.Ecosystem != p.Ecosystem || a.Package.Name != p.Name {
+			continue
+		}
+		var more struct{ Imports []struct{ Path string } }
+		if json.Unmarshal(a.Specific, &more) != nil {
+			continue
+		}
+		for _, i := range more.Imports {
+			if i.Path != "" {
+				out = append(out, i.Path)
+			}
+		}
+	}
+	return out
 }
 
 func rangesFor(p Package, r record) []versionRange {

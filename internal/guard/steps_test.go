@@ -124,7 +124,7 @@ func TestKeptDo(t *testing.T) {
 	}{
 		"a program that runs": {Kept{Result: Look, Running: true}, []string{"1. It still runs. Save your work", "2. If you need the file"}},
 		"nobody knows":        {Kept{Result: Look, RunningUnknown: true}, []string{"couldn't find out whether it still runs"}},
-		"something starts it": {Kept{Result: Malware, StartedBy: []string{"/etc/crontab"}}, []string{"still tries to start it: /etc/crontab"}},
+		"something starts it": {Kept{Result: Malware, StartedBy: []Start{{From: "/etc/crontab"}}}, []string{"still tries to start it: /etc/crontab", "Remove it too."}},
 		"it has another name": {Kept{Result: Malware, OtherNames: 1}, []string{"has 1 more name on this disk"}},
 		"an unwanted program": {Kept{Result: Unwanted}, []string{"Such programs mostly come along with others"}},
 		"a test file":         {Kept{Result: TestFile}, []string{"1. You don't have to do more"}},

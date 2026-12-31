@@ -17,7 +17,8 @@ namespace_id = "1585" # any number that no other worker of the account uses
 simple = { limit = 10, period = 60 }
 
 # How often all people together can make Oopsie ask the same source for payments or prices. The
-# Portal of SQD allows 20 questions in 10 seconds, and most searches need two.
+# Portal of SQD allows 20 questions in 10 seconds, and most searches need two. The servers for Solana
+# allow 10 to 40 of the same kind, and most searches need one or two of each.
 [[ratelimits]]
 name = "SOURCE_LIMIT"
 namespace_id = "1586"

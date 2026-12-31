@@ -40,6 +40,10 @@ func TestMoveKeepsOwner(t *testing.T) {
 	if err := OpenHistory(filepath.Join(home, "data")).Add(Record{What: WhatScan}); !errors.Is(err, ErrOtherHome) {
 		t.Errorf("the history of another user: %v", err)
 	}
+	trusted := &Folders{file: filepath.Join(home, ".config", "guard-folders.json"), list: []string{home}, resolve: realPath}
+	if err := trusted.Remove(home); !errors.Is(err, ErrOtherHome) {
+		t.Errorf("the trusted folders of another user: %v", err)
+	}
 	if files, _ := os.ReadDir(home); len(files) > 0 {
 		t.Errorf("it made %v", files)
 	}

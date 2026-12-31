@@ -2,11 +2,9 @@ package guard
 
 import (
 	"errors"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
-	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -235,47 +233,4 @@ func objectIn(key registry.Key, server string) object {
 
 func (o object) expanded() object {
 	return object{Server: expanded(o.Server), CodeBase: expanded(o.CodeBase)}
-}
-
-var (
-	catalogOpen    = wintrust.NewProc("CryptCATAdminAcquireContext2")
-	catalogHash    = wintrust.NewProc("CryptCATAdminCalcHashFromFileHandle2")
-	catalogFind    = wintrust.NewProc("CryptCATAdminEnumCatalogFromHash")
-	catalogDone    = wintrust.NewProc("CryptCATAdminReleaseCatalogContext")
-	catalogRelease = wintrust.NewProc("CryptCATAdminReleaseContext")
-)
-
-// inCatalog says whether Windows has the file in one of its lists of signed files. Many programs of Windows,
-// like cmd.exe, have their signature there and not in the file. Only an administrator can add a list.
-func inCatalog(program string) bool {
-	for _, p := range []*windows.LazyProc{catalogOpen, catalogHash, catalogFind, catalogDone, catalogRelease} {
-		if p.Find() != nil {
-			return false
-		}
-	}
-	f, err := os.Open(program)
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	for _, algorithm := range []string{"SHA256", "SHA1"} {
-		name, _ := windows.UTF16PtrFromString(algorithm)
-		var admin windows.Handle
-		if ok, _, _ := catalogOpen.Call(uintptr(unsafe.Pointer(&admin)), 0, uintptr(unsafe.Pointer(name)), 0, 0); ok == 0 {
-			continue
-		}
-		hash := make([]byte, 64)
-		size := uint32(len(hash))
-		found := uintptr(0)
-		if ok, _, _ := catalogHash.Call(uintptr(admin), f.Fd(), uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&hash[0])), 0); ok != 0 {
-			if found, _, _ = catalogFind.Call(uintptr(admin), uintptr(unsafe.Pointer(&hash[0])), uintptr(size), 0, 0); found != 0 {
-				catalogDone.Call(uintptr(admin), found, 0)
-			}
-		}
-		catalogRelease.Call(uintptr(admin), 0)
-		if found != 0 {
-			return true
-		}
-	}
-	return false
 }

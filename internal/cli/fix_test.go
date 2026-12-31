@@ -13,7 +13,7 @@ import (
 const (
 	unsafeAgent = "const agent = new https.Agent({ rejectUnauthorized: false });"
 	safeAgent   = "const agent = new https.Agent({ rejectUnauthorized: true });"
-	unsafeEnv   = `process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";` // has no fix
+	unsafeEnv   = `const options = local ? { rejectUnauthorized: false } : {};` // has no fix
 )
 
 // fixProject writes a project with fixes, and things around it that must stay as they are.

@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -72,7 +73,7 @@ func TestGuardWatch(t *testing.T) {
 			w.connections = append(w.connections, talks(`C:\Users\Sara\AppData\Local\Temp\a.exe`, 4242, "203.0.113.24:443"))
 		},
 		func() {
-			w.starts = append(w.starts, bad, guard.Start{Name: "Notes", Command: "notes.exe --key=ghp_" + strings.Repeat("a1B2", 9), Program: "notes.exe", From: "HKCU"})
+			w.starts = append(w.starts, bad, guard.Start{Name: "Notes", Command: "notes.exe --key=ghp_" + strings.Repeat("a1B2", 9), Program: "notes.exe", Script: `C:\Notes\a.js`, From: "HKCU"})
 		},
 		nil, nil, nil, nil,
 		func() {
@@ -91,6 +92,7 @@ func TestGuardWatch(t *testing.T) {
 		`oopsdex guard --trust "C:\Users\Sara\AppData\Local\Temp\a.exe"`,
 		"  Loader starts by itself: it loads a program from the internet at each start\n",
 		"  Notes starts by itself now\n",
+		"\n   Runs C:\\Notes\\a.js\n   Started by HKCU\n",
 		"It has no known sign of malware. If you just installed or updated something, this is normal.",
 		"  Editor starts with another command now\n",
 		"  Both starts by itself: it starts a hidden command\n",
@@ -164,7 +166,7 @@ It couldn't read these. Mostly, they need an administrator:
 		Unread   []string
 	}
 	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Programs) != 2 || len(got.Unread) != 1 ||
-		got.Programs[0].Program != browser || len(got.Programs[0].Connections) != 3 || got.Programs[0].Connections[0] != (jsonRemote{30, "203.0.113.80", 443}) {
+		got.Programs[0].Program != browser || len(got.Programs[0].Connections) != 3 || !reflect.DeepEqual(got.Programs[0].Connections[0], jsonRemote{PID: 30, Address: "203.0.113.80", Port: 443}) {
 		t.Errorf("--json: %v\n%s", err, out)
 	}
 
@@ -179,6 +181,27 @@ It couldn't read these. Mostly, they need an administrator:
 	for _, wrong := range [][]string{{"--watch", "--json"}, {"--watch", "--connections"}, {"--trust", "x", "--watch"}, {"--trust", "x", "--connections"}} {
 		if code, out, errOut := w.guard(".", wrong); code != exitFailure || out != "" || !strings.HasPrefix(errOut, "Error: ") {
 			t.Errorf("%q: exit code %d, %q, %q", wrong, code, out, errOut)
+		}
+	}
+}
+
+func TestGuardConnectionsWithNames(t *testing.T) {
+	list := []guard.Connection{talks("/usr/bin/node", 7, "203.0.113.12:5432"), talks("/usr/bin/node", 7, "203.0.113.13:443")}
+	var out bytes.Buffer
+	settings := t.TempDir()
+	c := &Computer{Home: settings, Known: filepath.Join(settings, "guard.json"),
+		Connections: func() ([]guard.Connection, []string) { return list, nil },
+		Names: func([]netip.Addr) (map[netip.Addr][]string, string) {
+			return map[netip.Addr][]string{netip.MustParseAddr("203.0.113.12"): {"a.example", "b.example", "c.example", "d.example"}}, "Some names are missing."
+		}}
+	app := App{Handbook: os.DirFS("../.."), Computer: c, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &out}
+	if code := app.Run([]string{"guard", "--connections"}); code != exitOK {
+		t.Fatalf("exit code %d\n%s", code, out.String())
+	}
+	for _, want := range []string{"203.0.113.12:5432  probably a.example, b.example, c.example and 1 more\n",
+		"203.0.113.13:443\n", "\nSome names are missing.\n"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in:\n%s", want, out.String())
 		}
 	}
 }

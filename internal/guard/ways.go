@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"cmp"
 	"path"
 	"regexp"
 	"slices"
@@ -72,14 +73,58 @@ func (s Start) judgeWay() (short, why string) {
 	return "", ""
 }
 
-// placeSteps says what to do about an entry in one of these places. Who made the file says little here: cmd.exe of
+// placeSteps says what to do about entries in one of these places. Who made the file says little here: cmd.exe of
 // Windows can be a backdoor in the place of another program, and nobody may delete it because of that.
-func placeSteps() []Step {
-	return []Step{
+func placeSteps(starts ...Start) []Step {
+	steps := []Step{
 		{Text: "Don't delete anything yet. The file in such an entry can be a part of Windows, and Windows needs it. Malware uses such files too, so a file from Microsoft doesn't make the entry good."},
 		{doScanAll("windows", false), StepScanAll},
 		{Text: "Do you know who made this entry, like your company or a program that you installed yourself? If not, let somebody look at it who knows computers well, also if the scan finds nothing."},
 	}
+	for i, s := range starts {
+		if s.mustStay() && !slices.ContainsFunc(starts[:i], func(o Start) bool { return o.From == s.From }) {
+			steps = append(steps, Step{Text: s.doRepair()})
+		}
+	}
+	return steps
+}
+
+// mustStay says whether Windows can't do without this entry, like the ones of Winlogon. If malware is in it, somebody
+// has to set it back. Without the entry, nobody can log in any more.
+func (s Start) mustStay() bool { return s.Way == WayLogin && s.Usual != "" }
+
+// entry gives the name of the entry, what happens without it, and what Windows has there, for an entry that must stay.
+func (s Start) entry() (name, without, usual string) {
+	name, without = s.From[strings.LastIndexByte(s.From, '\\')+1:], "nobody can log in to Windows"
+	if name == "Shell" {
+		without = "Windows can't show the desktop after the login"
+	}
+	usual = "`" + s.Usual + "`"
+	if strings.HasSuffix(s.Usual, ",") {
+		usual += " with the comma at the end"
+	}
+	return name, without, usual
+}
+
+// doRepair is the step for an entry that must stay.
+func (s Start) doRepair() string {
+	name, without, usual := s.entry()
+	return "Never delete the entry `" + name + "` itself: without it, " + without + ". If something is in it that doesn't belong there, set it back to what Windows has: " +
+		usual + ". If you aren't sure, ask somebody who knows Windows before you change it."
+}
+
+// doLeft says what to do about an entry whose file is in the quarantine now.
+func (s Start) doLeft() string {
+	switch {
+	case s.mustStay():
+		name, without, usual := s.entry()
+		return "The entry `" + name + "` of Windows still tries to start this file: " + s.From + ". Don't delete the entry: without it, " + without +
+			". Set it back to what Windows has, before you log out or start the computer again: " + usual + ". If you aren't sure, ask somebody who knows Windows."
+	case s.Way != WayItself:
+		return "Something still tries to start it: " + s.From + ". The file isn't there any more, but Windows needs some of the entries in this place. " +
+			"So don't delete it yourself: let somebody look at it who knows computers well."
+	}
+	return "Something still tries to start it: " + s.From + ". The file isn't there any more, so this does nothing. Remove it too."
 }
 
 // doOtherPlace comes after the steps of a sign from the handbook, which are for the programs in the Task Manager.
@@ -106,6 +151,9 @@ type winPaths struct {
 // full gives the whole path of a file that the registry names in one of the ways of Windows.
 func (p winPaths) full(file string) string {
 	file = strings.Trim(strings.TrimSpace(file), `"`)
+	if rest, ok := cutFold(file, `\??\UNC\`); ok {
+		return `\\` + rest // on another computer, which stat has to see
+	}
 	file = strings.TrimPrefix(file, `\??\`)
 	if rest, ok := cutFold(file, `\SystemRoot\`); ok {
 		return p.windows + `\` + rest
@@ -127,6 +175,24 @@ func (p winPaths) full(file string) string {
 		}
 	}
 	return file
+}
+
+// command gives the whole path of the program that a command starts, and the script that this program runs. script is
+// "" if it runs none. See scriptOf.
+func (p winPaths) command(text string) (program, script string) {
+	return p.program(windowsCommand(text))
+}
+
+// program is command for one that is split already.
+func (p winPaths) program(command []string) (program, script string) {
+	if len(command) == 0 {
+		return "", ""
+	}
+	script = scriptOf(command)
+	if strings.ContainsAny(script, `\/`) { // without a folder, it could be anywhere
+		script = p.full(script)
+	}
+	return p.full(command[0]), script
 }
 
 func cutFold(text, start string) (rest string, ok bool) {
@@ -165,7 +231,8 @@ func readServices(list []service, p winPaths) []Start {
 		if i := strings.LastIndexByte(s.Name, '_'); s.Type&serviceInstance != 0 && i > 0 && images[strings.ToLower(s.Name[:i])] == s.Image {
 			continue // the service that it is a copy of is in the list
 		}
-		start := Start{Name: s.Name, Way: WayService, Command: s.Image, Program: p.full(programOf(s.Image)), From: servicesKey + `\` + s.Name,
+		program, script := p.command(s.Image)
+		start := Start{Name: s.Name, Way: WayService, Command: s.Image, Program: program, Script: script, From: servicesKey + `\` + s.Name,
 			When: "Windows starts it together with the computer."}
 		if s.Start > 2 {
 			start.When = "Windows starts it when something needs it."
@@ -194,15 +261,15 @@ const (
 // readInstead reads the value Debugger. key is the part of the key after imageKey, and of the program that
 // somebody opens.
 func readInstead(key, of, command string, p winPaths) Start {
-	program := p.full(programOf(command))
-	return Start{Name: baseName(program), Way: WayInstead, Of: of, Command: command, Program: program, From: imageKey + `\` + key,
+	program, script := p.command(command)
+	return Start{Name: baseName(program), Way: WayInstead, Of: of, Command: command, Program: program, Script: script, From: imageKey + `\` + key,
 		When: "Windows starts it each time somebody opens " + of + "."}
 }
 
 // readAfter reads the value MonitorProcess.
 func readAfter(of, command string, p winPaths) Start {
-	program := p.full(programOf(command))
-	return Start{Name: baseName(program), Way: WayAfter, Of: of, Command: command, Program: program, From: exitKey + `\` + of,
+	program, script := p.command(command)
+	return Start{Name: baseName(program), Way: WayAfter, Of: of, Command: command, Program: program, Script: script, From: exitKey + `\` + of,
 		When: "Windows starts it each time " + of + " ends."}
 }
 
@@ -210,17 +277,19 @@ func readAfter(of, command string, p winPaths) Start {
 // them, and normally only the one of Windows.
 func readLogin(root, value, text string, p winPaths) []Start {
 	normal := map[string]string{"Shell": `\explorer.exe`, "Userinit": `\System32\userinit.exe`}[value]
+	usual := map[string]string{"Shell": "explorer.exe", "Userinit": p.windows + `\system32\userinit.exe,`}[value]
 	var out []Start
 	for command := range strings.SplitSeq(text, ",") {
 		command = strings.TrimSpace(command)
 		if command == "" {
 			continue
 		}
-		program := p.full(programOf(command))
+		program, script := p.command(command)
 		if strings.EqualFold(program, baseName(normal)) {
 			program = p.windows + normal
 		}
-		out = append(out, Start{Name: baseName(program), Way: WayLogin, Command: command, Program: program, From: root + `\` + loginKey + `\` + value,
+		out = append(out, Start{Name: baseName(program), Way: WayLogin, Command: command, Program: program, Script: script, From: root + `\` + loginKey + `\` + value,
+			Usual:  usual,
 			Normal: strings.EqualFold(program, p.windows+normal) && strings.EqualFold(strings.Trim(command, `"`), programOf(command)),
 			When:   "Windows starts it each time somebody logs in."})
 	}
@@ -252,36 +321,41 @@ type object struct {
 	CodeBase string // for .NET. Then Server is only mscoree.dll, which loads this file
 }
 
-// file gives the file of the object. library says that the key only has the path of a file, so all of it is the
-// path: it can have spaces without " around it, and every ending, like .ocx. The other keys have a command.
-func (o object) file(p winPaths, library bool) string {
+// file gives the file of the object, and the script that it runs. library says that the key only has the path of a file,
+// so all of it is the path: it can have spaces without " around it, and every ending, like .ocx. The other keys have a
+// command.
+func (o object) file(p winPaths, library bool) (program, script string) {
 	file := p.full(o.Server)
 	if strings.EqualFold(baseName(file), "mscoree.dll") && o.CodeBase != "" {
 		rest, ok := cutFold(o.CodeBase, "file:///")
 		if ok {
-			return strings.ReplaceAll(rest, "/", `\`)
+			return strings.ReplaceAll(rest, "/", `\`), ""
 		}
-		return o.CodeBase
+		return o.CodeBase, ""
 	}
 	if library || strings.EqualFold(path.Ext(file), ".dll") {
-		return file
+		return file, ""
 	}
-	return p.full(programOf(o.Server))
+	return p.command(o.Server)
 }
 
 // readObject compares a COM object of the user with the one of the computer. Programs that ask for it get
 // the one of the user. It is only interesting if both are there and have different files.
 func readObject(from, id string, user, computer object, p winPaths) (Start, bool) {
 	library := strings.HasSuffix(from, `\`+libraryKey)
-	mine, theirs := user.file(p, library), computer.file(p, library)
-	if mine == "" || theirs == "" || strings.EqualFold(mine, theirs) {
+	mine, script := user.file(p, library)
+	theirs, theirScript := computer.file(p, library)
+	if mine == "" || theirs == "" || strings.EqualFold(mine, theirs) && strings.EqualFold(script, theirScript) {
 		return Start{}, false
+	}
+	if theirScript != "" { // Node.js is only what runs it
+		theirs = theirScript
 	}
 	command := user.Server
 	if user.CodeBase != "" {
 		command += " " + user.CodeBase
 	}
-	return Start{Name: baseName(mine), Way: WayObject, Of: baseName(theirs), Command: command, Program: mine, From: from,
+	return Start{Name: baseName(mine), Way: WayObject, Of: baseName(theirs), Command: command, Program: mine, Script: script, From: from,
 		When: "Your programs load it each time they ask Windows for the COM object " + id + ". For other users, that is " + theirs + "."}, true
 }
 
@@ -308,13 +382,16 @@ func readConsumers(namespace string, consumers []consumer, filters []filter, bin
 		s := Start{Name: c.Name, From: "WMI: " + namespace + ": " + c.Class + " " + c.Name}
 		switch {
 		case c.Class == "CommandLineEventConsumer" && (c.Template != "" || c.Program != ""):
-			s.Way, s.Command, s.Program = WayEvent, c.Template, p.full(c.Program)
-			if s.Command == "" {
-				s.Command = c.Program
+			command := windowsCommand(c.Template)
+			switch {
+			case c.Program == "":
+			case len(command) == 0:
+				command = []string{c.Program}
+			default:
+				command[0] = c.Program // this one starts, whatever the command says
 			}
-			if s.Program == "" {
-				s.Program = p.full(programOf(c.Template))
-			}
+			s.Way, s.Command = WayEvent, cmp.Or(c.Template, c.Program)
+			s.Program, s.Script = p.program(command)
 		case c.Class == "ActiveScriptEventConsumer" && c.Script != "":
 			s.Way, s.Command = WayScript, c.Script
 		case c.Class == "ActiveScriptEventConsumer" && c.File != "":

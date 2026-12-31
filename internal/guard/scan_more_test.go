@@ -213,11 +213,17 @@ func TestScanStartFiles(t *testing.T) {
 			{Name: "a", Command: in("run") + " " + in("hidden") + " " + in("no such word"), Program: in("run"), From: "a"},
 			{Name: "b", Command: in("run") + " " + in("net/x") + " " + in("net"), Program: in("run"), From: "b"},
 			{Name: "c", Command: in("moved"), Program: in("moved"), From: "c"},
+			{Name: "d", Command: in("moved"), Program: in("moved"), From: `HKLM\Winlogon\Shell`, Way: WayLogin, Normal: true, Usual: "explorer.exe"},
 		}, nil
 	}
 	r := s.quick(context.Background(), o)
-	if got := missedIn(root, r.Parts[0]); !slices.Equal(got, []string{"in the quarantine: moved", "network: net/x"}) {
+	if got := missedIn(root, r.Parts[0]); !slices.Equal(got, []string{"in the quarantine: moved", "in the quarantine: moved", "network: net/x"}) {
 		t.Errorf("left out %q", got)
+	}
+	for _, m := range r.Parts[0].Missed { // nobody may remove the entry that Windows needs
+		if m.Reason == ReasonKept && strings.Contains(m.Text, "Winlogon") == strings.Contains(m.Text, "Remove that entry") {
+			t.Errorf("got %q", m.Text)
+		}
 	}
 	if f := r.Findings[0]; r.Result() != Malware || f.Name() != "hidden" {
 		t.Errorf("%+v", r)

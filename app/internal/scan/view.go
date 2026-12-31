@@ -110,10 +110,11 @@ type Finding struct {
 
 // Reason is why somebody should be careful.
 type Reason struct {
-	Title string `json:"title"`
-	Why   string `json:"why"`
-	Code  string `json:"code"` // the command or the line that it is about
-	From  string `json:"from"` // what starts it
+	Title  string `json:"title"`
+	Why    string `json:"why"`
+	Code   string `json:"code"`   // the command or the line that it is about
+	Script string `json:"script"` // what the program of the command runs, if that is something like Node.js
+	From   string `json:"from"`   // what starts it
 }
 
 // Step is one step of what to do.
@@ -519,7 +520,7 @@ func (s *Scan) findingView(f *finding) Finding {
 			if r.Sign == nil {
 				line.Title = s.line("It " + r.Start.Strange())
 			}
-			line.Code, line.From = s.o.Clean.Text(r.Start.Command), s.o.Clean.Text(r.Start.From)
+			line.Code, line.Script, line.From = s.o.Clean.Text(r.Start.Command), s.o.Clean.Text(r.Start.Script), s.o.Clean.Text(r.Start.From)
 		}
 		v.Reasons = append(v.Reasons, line)
 	}

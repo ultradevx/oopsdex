@@ -145,7 +145,7 @@ func randomLog(t *testing.T, r *rand.Rand, entries []handbook.Entry, size, quiet
 		case 9:
 			fmt.Fprintf(&log, "\x1b[31mError\x1b[0m: %s password=%s", example(), secret())
 		case 10:
-			fmt.Fprintf(&log, "\xff\xfe\x00 %s \xc2\x80 %s", secret(), example())
+			fmt.Fprintf(&log, "?\xff\xfe\x00 %s \xc2\x80 %s", secret(), example()) // not first: FF FE means UTF-16
 		case 11:
 			if r.IntN(10) == 0 {
 				fmt.Fprintf(&log, "%s%s%s", long(), example(), long())
