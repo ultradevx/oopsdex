@@ -84,7 +84,7 @@ func TestDoAway(t *testing.T) {
 	system := Program{File: map[bool]string{true: `C:\Windows\a.exe`, false: "/usr/bin/a"}[runtime.GOOS == "windows"], SHA256: "x"}
 	for want, p := range map[string]Program{"Move it into the quarantine": usual, "can't read this file": unread, "can't see for sure where this file is": odd, "Don't delete it yourself": system} {
 		if got := p.doAway(runtime.GOOS); !strings.Contains(got.Text, want) {
-			t.Errorf("%s: %q isn't in %q", p.File, want, got)
+			t.Errorf("%s: %q isn't in %q", p.File, want, got.Text)
 		}
 	}
 }
