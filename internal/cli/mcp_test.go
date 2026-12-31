@@ -82,8 +82,14 @@ func TestMCPOnlyReadsTheProject(t *testing.T) {
 	project := filepath.Join(parent, "shop")
 	os.Mkdir(project, 0o755)
 	os.WriteFile(filepath.Join(parent, "secret.log"), []byte("npm error code ERESOLVE\n"), 0o644)
-	os.Symlink(filepath.Join(parent, "secret.log"), filepath.Join(project, "link.log"))
-	for _, file := range []string{"../secret.log", filepath.Join(parent, "secret.log"), "link.log"} {
+	files := []string{"../secret.log", filepath.Join(parent, "secret.log")}
+	// Windows only lets administrators and developers make links.
+	if err := os.Symlink(filepath.Join(parent, "secret.log"), filepath.Join(project, "link.log")); err == nil {
+		files = append(files, "link.log")
+	} else if runtime.GOOS != "windows" {
+		t.Fatal(err)
+	}
+	for _, file := range files {
 		text, _, failed := callTool(t, project, "explain_error", map[string]string{"file": file})
 		if !failed || !strings.Contains(text, "only reads files in") {
 			t.Errorf("%s is outside the project, so the tool must refuse it: %s", file, text)
