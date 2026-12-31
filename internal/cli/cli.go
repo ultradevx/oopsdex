@@ -162,7 +162,8 @@ Exit codes:
             with --docker: 0 = explained, 1 = no known error found
   changes   0 = done
   guard     0 = no sign found, 1 = there is something to look at
-            with --file: 0 = nothing found, 1 = malware, or a reason to be careful
+            with --file: 0 = nothing found, 1 = malware, a reason to be careful, or not scanned
+            by an antivirus program
             with --watch, --connections or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down

@@ -571,17 +571,24 @@ once, because that takes long, and again when the file changes.
 an app with windows can use it too. The parts are:
 
 - `kind.go` finds out what the file is from its first bytes. `pretend.go` compares that with its name.
-- `script_signs.go` looks for the signs of `handbook/guard/` in each line of a script.
+  A computer goes by the name of a script, so a `.bat` file is a script, also if it begins like a PDF.
+- `script_signs.go` looks for the signs of `handbook/guard/` in each line of a script, and of every other text.
 - `examine_*.go` asks the system who made the file and where it came from. `origin.go` and
   `parse_signer.go` read the answers, on every system, for the tests.
 - `antivirus.go` reads what Microsoft Defender and ClamAV print. The names of threats are found by their
-  shape, because the words around them are in the language of Windows. "Nobody looked" and "nothing found"
-  are two different answers: without its limits set, ClamAV says nothing about a file that is too big for it.
+  shape, because the words around them are in the language of Windows. A file name can have line breaks in it
+  and look like a threat, so a line only counts in its right place. "Not scanned" and "nothing found" are two
+  different results. The service of ClamAV says nothing about what it left out, also in a small archive, so
+  only `clamscan` with its limits set can say that nothing was found.
 - `threat.go` in `internal/handbook` turns a name like `Trojan:Win32/LummaStealer.CCJB!MTB` into a family of
   `handbook/malware/`. Many names are short or normal words that other malware has too, like "Snake" or
   "Royal". These only count if the kind of malware fits as well. No family is better than a wrong one.
 - `start_plan.go` says how an app may start the program after that. It starts nothing. With known malware,
-  there is only Windows Sandbox, without a network, or no way at all.
+  there is only Windows Sandbox, without a network, or no way at all. It never shows a whole drive to it.
+
+Each part must say what it didn't look at: in `Unread`, or with `Scan.Looked`. Else, it reads as if nothing
+was found. `tricks_test.go` has files that hide something. If you have ClamAV,
+`clamav_test.go` also asks the real one, with a harmless sign that the test makes up.
 
 Programs like `clamscan` are started without a shell and with the whole path of the file. So a file name
 can't become a command or an option.

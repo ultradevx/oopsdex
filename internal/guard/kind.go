@@ -4,13 +4,15 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"io"
 	"path"
+	"slices"
 	"strings"
 )
 
-// Kind says what a file is. It comes from its first bytes, because a name can lie. Only a script
-// needs its name too: it is text like any other.
+// Kind says what a file is. It comes from its first bytes, because a name can lie. Only for scripts and some
+// shortcuts, the name counts: they are text like any other, and the computer goes by their name too.
 type Kind string
 
 const (
@@ -80,18 +82,74 @@ var magics = []struct {
 type contents struct {
 	kind Kind
 	of   string // the exact type, like "PowerShell" or "ZIP"
-	text bool
+	text bool   // it has lines that somebody can read
+
+	empty bool
+
+	// begins is what the first bytes say, if the name makes it a script anyway.
+	begins *contents
 
 	// Only for a ZIP file.
 	names  []string
 	locked bool // it has a password
+
+	unread string // why Oopsdex couldn't look into it, in whole sentences
 }
 
-// readContents finds out what a file is. name only counts for scripts.
-func readContents(r io.ReaderAt, size int64, name string) contents {
+const (
+	unreadArchive  = "Oopsdex can't look into this kind of archive. If it has a password, no antivirus program could look into it either."
+	unreadList     = "Oopsdex couldn't read the list of files in this archive. Maybe it is damaged, or the download isn't finished."
+	unreadBigList  = "This archive has too many files in it, so Oopsdex didn't look at their names."
+	unreadShortcut = "Oopsdex can't see what this shortcut starts. Click on it with the right mouse button, and look at its properties."
+	unreadScript   = "This script is saved in a form that people can't read, so Oopsdex couldn't look for signs in it."
+	unreadKind     = "Oopsdex doesn't know this kind of file, so it couldn't look for signs in it."
+)
+
+// readContents finds out what a file is. Its first bytes say it, with one exception: a computer goes by the
+// name when somebody opens a script or a shortcut, whatever its first bytes are. A link has two names.
+func readContents(r io.ReaderAt, size int64, names ...string) contents {
 	head := make([]byte, 64<<10)
 	n, _ := r.ReadAt(head, 0)
 	head = head[:n]
+	if n == 0 {
+		return contents{kind: KindOther, empty: true}
+	}
+	// A script can have anything after its first line, also a whole program. Many installers for Linux do.
+	if line, ok := bytes.CutPrefix(bytes.TrimPrefix(head, []byte("\xef\xbb\xbf")), []byte("#!")); ok {
+		return contents{kind: KindScript, of: interpreter(line), text: true}
+	}
+	c := firstBytes(r, size, head, names)
+	for _, name := range names {
+		last := ending(name)
+		named := contents{kind: KindScript, of: scriptEndings[last], text: true, names: c.names, locked: c.locked}
+		switch {
+		case last == "desktop":
+			named.kind, named.of = KindShortcut, "Linux"
+		case last == "url":
+			named.kind, named.of, named.unread = KindShortcut, "Windows", unreadShortcut
+		case named.of == "", last == "run" && (c.kind == KindLinuxProgram || c.kind == KindAppImage):
+			continue // Linux goes by the first bytes of a .run file
+		}
+		if c.kind != KindOther && c.kind != named.kind && c.kind != KindScript {
+			named.begins = &c
+		}
+		return named
+	}
+	switch {
+	case c.unread != "":
+	case c.kind == KindArchive && c.of != "ZIP":
+		c.unread = unreadArchive
+	case c.kind == KindShortcut && c.of == "Windows":
+		c.unread = unreadShortcut
+	case c.kind == KindScript && !c.text:
+		c.unread = unreadScript
+	case c.kind == KindOther && !c.text:
+		c.unread = unreadKind
+	}
+	return c
+}
+
+func firstBytes(r io.ReaderAt, size int64, head []byte, names []string) contents {
 	at := func(place int64, text string) bool {
 		b := make([]byte, len(text))
 		_, err := r.ReadAt(b, place)
@@ -115,7 +173,7 @@ func readContents(r io.ReaderAt, size int64, name string) contents {
 	case bytes.HasPrefix(head, []byte("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")):
 		return oldOffice(r, head)
 	case bytes.HasPrefix(head, []byte("PK\x03\x04")), bytes.HasPrefix(head, []byte("PK\x05\x06")):
-		return zipFile(r, size)
+		return zipFile(r, size, names)
 	case size > 512 && at(size-512, "koly"):
 		return contents{kind: KindMacImage, of: "DMG"}
 	case at(257, "ustar"):
@@ -128,7 +186,7 @@ func readContents(r io.ReaderAt, size int64, name string) contents {
 			return contents{kind: m.kind, of: m.of}
 		}
 	}
-	return textFile(head, name)
+	return textFile(head)
 }
 
 func windowsProgram(r io.ReaderAt, head []byte) contents {
@@ -162,13 +220,38 @@ func oldOffice(r io.ReaderAt, head []byte) contents {
 	return contents{kind: KindDocument, of: "Office"}
 }
 
-func zipFile(r io.ReaderAt, size int64) contents {
+// maxList is how much of the list of files in a ZIP file is read. A list with millions of names would need
+// more memory than many computers have.
+const maxList = 20 << 20
+
+// limited stops to read after some bytes.
+type limited struct {
+	io.ReaderAt
+	left int64
+}
+
+var errTooMuch = errors.New("too much to read")
+
+func (l *limited) ReadAt(b []byte, at int64) (int, error) {
+	if l.left -= int64(len(b)); l.left < 0 {
+		return 0, errTooMuch
+	}
+	return l.ReaderAt.ReadAt(b, at)
+}
+
+func zipFile(r io.ReaderAt, size int64, fileNames []string) contents {
 	c := contents{kind: KindArchive, of: "ZIP"}
-	z, err := zip.NewReader(r, size)
-	if err != nil {
+	list := &limited{r, maxList}
+	z, err := zip.NewReader(list, size)
+	switch {
+	case list.left < 0:
+		c.unread = unreadBigList
+		return c
+	case z == nil || err != nil && !errors.Is(err, zip.ErrInsecurePath):
+		c.unread = unreadList
 		return c
 	}
-	java, class := false, false
+	java, class, office, types := false, false, false, false
 	for _, f := range z.File {
 		c.names = append(c.names, f.Name)
 		c.locked = c.locked || f.Flags&1 != 0
@@ -178,14 +261,23 @@ func zipFile(r io.ReaderAt, size int64) contents {
 		case "AppxManifest.xml", "AppxMetadata/AppxBundleManifest.xml":
 			c.kind, c.of = KindWindowsInstaller, "MSIX"
 		case "word/document.xml", "xl/workbook.xml", "ppt/presentation.xml":
-			c.kind, c.of = KindDocument, "Office"
+			office = true
+		case "[Content_Types].xml":
+			types = true
 		case "META-INF/MANIFEST.MF":
 			java = true
 		}
 		class = class || strings.HasSuffix(f.Name, ".class")
 	}
-	if java && class && c.kind == KindArchive {
+	switch {
+	case slices.ContainsFunc(fileNames, func(name string) bool { return ending(name) == "zip" }):
+		// Whatever is in it, a computer opens it as an archive.
+		c.kind, c.of = KindArchive, "ZIP"
+	case c.kind != KindArchive:
+	case java && class:
 		c.kind, c.of = KindJava, "JAR"
+	case office && types:
+		c.kind, c.of = KindDocument, "Office"
 	}
 	return c
 }
@@ -205,29 +297,33 @@ var interpreters = map[string]string{
 	"perl": "Perl", "ruby": "Ruby", "php": "PHP", "pwsh": "PowerShell", "osascript": "AppleScript",
 }
 
-func textFile(head []byte, name string) contents {
+// interpreter reads which language the first line of a script names, like in "#!/usr/bin/env -S LANG=C bash".
+func interpreter(start []byte) string {
+	line, _, _ := strings.Cut(string(start[:min(len(start), 200)]), "\n")
+	parts := strings.Fields(line)
+	for len(parts) > 1 && (path.Base(parts[0]) == "env" || strings.HasPrefix(parts[0], "-") || strings.Contains(parts[0], "=")) {
+		parts = parts[1:]
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return interpreters[strings.TrimRight(path.Base(parts[0]), "0123456789.")]
+}
+
+func textFile(head []byte) contents {
 	utf16 := bytes.HasPrefix(head, []byte("\xff\xfe")) || bytes.HasPrefix(head, []byte("\xfe\xff"))
-	if len(head) == 0 || !utf16 && bytes.IndexByte(head, 0) >= 0 {
+	if !utf16 && bytes.IndexByte(head, 0) >= 0 {
 		return contents{kind: KindOther}
 	}
-	head = bytes.TrimPrefix(head, []byte("\xef\xbb\xbf"))
-	if rest, ok := bytes.CutPrefix(head, []byte("#!")); ok {
-		line, _, _ := strings.Cut(string(rest[:min(len(rest), 200)]), "\n")
-		parts := strings.Fields(line)
-		for len(parts) > 1 && (path.Base(parts[0]) == "env" || strings.HasPrefix(parts[0], "-") || strings.Contains(parts[0], "=")) {
-			parts = parts[1:] // like in "#!/usr/bin/env -S LANG=C bash"
+	for line := range bytes.Lines(bytes.TrimPrefix(head, []byte("\xef\xbb\xbf"))) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || line[0] == '#' {
+			continue
 		}
-		of := ""
-		if len(parts) > 0 {
-			of = interpreters[strings.TrimRight(path.Base(parts[0]), "0123456789.")]
+		if bytes.HasPrefix(line, []byte("[Desktop Entry]")) {
+			return contents{kind: KindShortcut, of: "Linux", text: true}
 		}
-		return contents{kind: KindScript, of: of, text: true}
-	}
-	if bytes.HasPrefix(bytes.TrimSpace(head), []byte("[Desktop Entry]")) {
-		return contents{kind: KindShortcut, of: "Linux", text: true}
-	}
-	if of := scriptEndings[ending(name)]; of != "" {
-		return contents{kind: KindScript, of: of, text: true}
+		break
 	}
 	return contents{kind: KindOther, text: true}
 }

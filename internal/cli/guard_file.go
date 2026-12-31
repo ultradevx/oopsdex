@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/dashboard"
@@ -75,7 +77,7 @@ func runGuardFile(file string, args []string, c *Computer, book fs.FS, signs []h
 	hide := redact.New(checks)
 	hide.Keep = redact.Keep{IPs: true, Emails: true, Users: true} // it's their own computer
 	code := exitOK
-	if p.Result() != guard.NothingFound {
+	if p.Result() != guard.NothingFound { // also if nobody scanned it: "guard --file x && ./x" must not start it then
 		code = exitProblem
 	}
 	if asJSON {
@@ -87,9 +89,18 @@ func runGuardFile(file string, args []string, c *Computer, book fs.FS, signs []h
 
 func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program) {
 	fmt.Fprintf(w, "%s is %s, %s.\n", printable(p.Name), p.What(), sizeText(p.Size))
+	if p.Link != "" {
+		fmt.Fprintf(w, "   Leads to: %s\n", printable(p.File))
+	}
 	fmt.Fprintf(w, "   Made by:  %s\n", printable(p.Maker()))
 	fmt.Fprintf(w, "   From:     %s\n", printable(hide.Line(p.From())))
-	if p.SHA256 != "" {
+	if p.Main != "" {
+		fmt.Fprintf(w, "   Starts:   %s\n", printable(filepath.Base(p.Main)))
+	}
+	switch {
+	case p.SHA256 != "" && p.Main != "":
+		fmt.Fprintf(w, "   SHA-256:  %s (of %s)\n", p.SHA256, printable(filepath.Base(p.Main)))
+	case p.SHA256 != "":
 		fmt.Fprintf(w, "   SHA-256:  %s\n", p.SHA256)
 	}
 
@@ -117,12 +128,24 @@ func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program) {
 		}
 	}
 	for _, u := range p.Unread {
-		fmt.Fprintf(w, "\n%s\n", u)
+		fmt.Fprintf(w, "\n%s\n", printable(u))
 	}
 	fmt.Fprintln(w)
 	dashboard.Heading(w, "What to do")
 	printText(w, p.Do())
-	fmt.Fprintln(w, "\nOopsdex didn't start or change the file, and sent nothing.")
+	fmt.Fprintln(w, "\n"+promise(runtime.GOOS))
+}
+
+// promise says what Oopsdex didn't do, and what others can do that it asked.
+func promise(system string) string {
+	text := "Oopsdex didn't start or change the file, and sent nothing."
+	switch system {
+	case "windows":
+		text += " Your antivirus program can ask its maker about the file, as you set it up."
+	case "darwin":
+		text += " macOS can ask Apple about the file."
+	}
+	return text
 }
 
 func sizeText(n int64) string {
@@ -141,8 +164,10 @@ func sizeText(n int64) string {
 // don't rename or remove any.
 type jsonProgram struct {
 	File   string `json:"file"`
+	Link   string `json:"link,omitempty"` // file is what it leads to
 	Name   string `json:"name"`
 	Size   int64  `json:"size"`
+	Main   string `json:"main_program,omitempty"` // in a macOS app. sha256 and the lines in warnings are from this file
 	SHA256 string `json:"sha256"`
 	Kind   string `json:"kind"`
 	Type   string `json:"type,omitempty"`
@@ -154,13 +179,15 @@ type jsonProgram struct {
 		Page     string `json:"page,omitempty"`
 		App      string `json:"app,omitempty"`
 	} `json:"origin"`
-	Result    guard.Result  `json:"result"` // "malware", "look" or "nothing found"
+	Gone      bool          `json:"gone,omitempty"` // it disappeared during the check
+	Result    guard.Result  `json:"result"`         // "malware", "look", "not scanned" or "nothing found"
 	About     string        `json:"about"`
 	Do        string        `json:"what_to_do"`
 	Warnings  []jsonWarning `json:"warnings"`
 	Antivirus struct {
 		Name    string       `json:"name,omitempty"`
-		Looked  bool         `json:"looked"` // false: nobody looked, which is not the same as nothing found
+		Looked  bool         `json:"looked"`           // false: nobody looked at all of it, which is not the same as nothing found
+		Partly  bool         `json:"partly,omitempty"` // it found nothing, but maybe it only looked at a part
 		Problem string       `json:"problem,omitempty"`
 		Threats []jsonThreat `json:"threats"`
 	} `json:"antivirus"`
@@ -195,11 +222,11 @@ func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
 		}
 		return &jsonFamily{f.ID, f.Title, f.About, f.Links}
 	}
-	out := jsonProgram{File: p.File, Name: p.Name, Size: p.Size, SHA256: p.SHA256, Kind: string(p.Kind), Type: p.Type,
+	out := jsonProgram{File: p.File, Link: p.Link, Name: p.Name, Size: p.Size, Main: p.Main, SHA256: p.SHA256, Gone: p.Gone, Kind: string(p.Kind), Type: p.Type,
 		Signed: map[guard.Signed]string{guard.Valid: "valid", guard.Unsigned: "unsigned", guard.Unknown: "unknown"}[p.Signed], Signer: p.Signer,
 		Result: p.Result(), About: p.About(), Do: p.Do(), Warnings: []jsonWarning{}, Unread: append([]string{}, p.Unread...)}
 	out.Origin.Internet, out.Origin.URL, out.Origin.Page, out.Origin.App = p.Origin.Internet, hide.Line(p.Origin.URL), hide.Line(p.Origin.Page), p.Origin.App
-	out.Antivirus.Name, out.Antivirus.Looked, out.Antivirus.Problem, out.Antivirus.Threats = p.Scan.By, p.Scan.Looked, p.Scan.Problem, []jsonThreat{}
+	out.Antivirus.Name, out.Antivirus.Looked, out.Antivirus.Partly, out.Antivirus.Problem, out.Antivirus.Threats = p.Scan.By, p.Scan.Looked, p.Scan.Partly, p.Scan.Problem, []jsonThreat{}
 	for _, warning := range p.Warnings {
 		out.Warnings = append(out.Warnings, jsonWarning{warning.ID, warning.Title, warning.Why, warning.Line, hide.Line(warning.Code), family(warning.Family)})
 	}

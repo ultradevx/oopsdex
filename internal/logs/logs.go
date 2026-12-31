@@ -23,12 +23,24 @@ var ErrDamaged = errors.New("this compressed log (.gz) is damaged or incomplete"
 // into memory. Pieces of one very long line share a line number. The slice is
 // only valid during the call.
 func EachLine(r io.Reader, fn func(number int, line []byte)) error {
-	br := decoded(r)
+	return eachLine(decoded(r), func(number int, line []byte) { fn(number, clean(line)) })
+}
+
+// RawLines is like EachLine, but gives each line as it is, with the control characters in it. It also
+// doesn't unpack a compressed file: a script runs as it is.
+func RawLines(r io.Reader, fn func(number int, line []byte)) error {
+	return eachLine(asUTF8(bufio.NewReaderSize(r, MaxPiece)), fn)
+}
+
+// Text reads a text as UTF-8, also if it is UTF-16.
+func Text(r io.Reader) io.Reader { return asUTF8(bufio.NewReaderSize(r, MaxPiece)) }
+
+func eachLine(br *bufio.Reader, fn func(number int, line []byte)) error {
 	number := 1
 	for {
 		line, err := br.ReadSlice('\n')
 		if len(line) > 0 {
-			fn(number, clean(bytes.TrimRight(line, "\r\n")))
+			fn(number, bytes.TrimRight(line, "\r\n"))
 		}
 		switch {
 		case err == nil:
@@ -49,6 +61,10 @@ func decoded(r io.Reader) *bufio.Reader {
 	if start, _ := br.Peek(2); bytes.Equal(start, []byte{0x1F, 0x8B}) { // what every .gz file starts with
 		br = bufio.NewReaderSize(&gzipReader{src: br}, MaxPiece)
 	}
+	return asUTF8(br)
+}
+
+func asUTF8(br *bufio.Reader) *bufio.Reader {
 	bom, _ := br.Peek(3)
 	switch {
 	case bytes.HasPrefix(bom, []byte{0xEF, 0xBB, 0xBF}):

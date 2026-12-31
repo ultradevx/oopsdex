@@ -309,27 +309,38 @@ Microsoft Defender knows this file, and warns about it.
 ```
 
 - **What it is:** from the first bytes of the file, not from its name. A program with the name `photo.jpg`
-  is still a program.
+  is still a program. Only for scripts and shortcuts, the name counts too, because a computer goes by it.
 - **Who made it:** the name in the signature, on Windows and macOS. Linux has no signatures for programs.
+  Oopsdex uses no internet, so it can't see whether somebody took a signature back. Criminals sometimes
+  sign malware with a certificate that they stole.
 - **Where it came from:** the browser saves the address with the file on Windows and macOS. On Linux, only
   a few programs do, like `curl --xattr`.
 - **Which malware it is:** Oopsdex knows no viruses itself. It asks Microsoft Defender on Windows, and
   [ClamAV](https://www.clamav.net) on macOS and Linux, if it is installed. Then it explains the name that
-  they give. They only look: Oopsdex tells them not to delete anything.
+  they give. They only look: Oopsdex tells them not to delete anything. The service of ClamAV leaves out
+  what is too big for it, and doesn't say so. So Oopsdex also needs the program `clamscan`, which can take
+  a minute.
 - **Other warnings:** a name that hides what the file is, a script that loads and runs something from the
   internet, a download that nobody signed, or an archive with a password. On macOS, also an app that macOS
   itself doesn't accept.
 
-There are three results. In `--json`, they are in `result`:
+For a link, it looks at the file that the link leads to. For a macOS app, the SHA-256 is from the program in
+it that starts. If there is something that Oopsdex can't look into, like a RAR file, it says so.
 
-| Result | What it means |
-| --- | --- |
-| `malware` | Your antivirus program knows the file, and warns about it. Don't start it. |
-| `look` | There is a reason to be careful. |
-| `nothing found` | There was no sign. **This doesn't prove that the file is fine**, because new malware is often unknown for some days. |
+There are four results. In `--json`, they are in `result`:
 
-If nobody could ask an antivirus program, Oopsdex says so. That isn't the same as "nothing found": in
-`--json`, `antivirus.looked` is then `false`.
+| Result | Exit code | What it means |
+| --- | --- | --- |
+| `malware` | 1 | Your antivirus program knows the file, and warns about it. Don't start it. |
+| `look` | 1 | There is a reason to be careful. |
+| `not scanned` | 1 | Oopsdex saw no sign, but no antivirus program looked at the file, or maybe not at all of it. So nobody knows. This is also the result if ClamAV isn't installed. |
+| `nothing found` | 0 | There was no sign. **This doesn't prove that the file is fine**, because new malware is often unknown for some days. |
+
+With `look`, there may be no scan either. In `--json`, `antivirus.looked` is then `false`, and
+`antivirus.problem` says why.
+
+If the file changes while Oopsdex looks at it, for example because the download isn't finished, there is no
+result, and the exit code is 2.
 
 Oopsdex itself sends nothing. Your antivirus program works as you set it up: Microsoft Defender can ask
 Microsoft about a file, and macOS can ask Apple.

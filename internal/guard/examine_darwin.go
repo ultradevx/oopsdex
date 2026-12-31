@@ -3,6 +3,8 @@ package guard
 import (
 	"context"
 	"os/exec"
+	"strings"
+	"unicode"
 
 	"golang.org/x/sys/unix"
 )
@@ -15,6 +17,9 @@ func signer(ctx context.Context, file string, kind Kind) (Signed, string) {
 	case KindMacProgram, KindMacApp, KindMacImage:
 		return codesigned(ctx, file)
 	case KindMacInstaller:
+		if strings.ContainsFunc(file, unicode.IsControl) {
+			return Unknown, "" // pkgutil prints the name, so it could look like an answer
+		}
 		out, _ := exec.CommandContext(ctx, "pkgutil", "--check-signature", file).Output()
 		return readPkgutil(out)
 	}
@@ -22,8 +27,13 @@ func signer(ctx context.Context, file string, kind Kind) (Signed, string) {
 }
 
 func codesigned(ctx context.Context, file string) (Signed, string) {
-	if exec.CommandContext(ctx, "codesign", "--verify", file).Run() != nil {
+	// Everybody can sign a program without a certificate, or with one that they made themselves. So the
+	// certificate must be from Apple.
+	if exec.CommandContext(ctx, "codesign", "--verify", "-R=anchor apple generic", file).Run() != nil {
 		return Unsigned, ""
+	}
+	if strings.ContainsFunc(file, unicode.IsControl) {
+		return Valid, "" // codesign prints the path, so it could look like a maker
 	}
 	about, _ := exec.CommandContext(ctx, "codesign", "-dvv", file).CombinedOutput()
 	return readCodesign(about)

@@ -4,24 +4,28 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // Program is a file that somebody wants to know about before starting it.
 type Program struct {
-	File   string // its whole path
-	Name   string
+	File   string // its whole path. After a link, the file that the link leads to
+	Link   string // the link, if somebody named one
+	Name   string // as somebody named it
 	Size   int64
-	SHA256 string // for a macOS app, of its main program. "" if nobody could read the file
+	Main   string // the file in a macOS app that starts. SHA256 and the lines in Warnings are from this file
+	SHA256 string // "" if nobody could read the file
 	Kind   Kind
 	Type   string // more exact than Kind, like "PowerShell" for a script or "ZIP" for an archive
 
@@ -31,6 +35,7 @@ type Program struct {
 
 	Warnings []Warning
 	Scan     Scan
+	Gone     bool     // it disappeared while Oopsdex looked at it
 	Unread   []string // what nobody could look at, in whole sentences
 }
 
@@ -41,6 +46,7 @@ type Origin struct {
 	URL      string // the address of the file
 	Page     string // the page with the link
 	App      string // what saved it, like "Safari". Only macOS says it
+	Unclear  bool   // the computer wrote something down, but nothing that Oopsdex can read
 }
 
 // Warning is a reason to be careful. It is no proof.
@@ -60,6 +66,7 @@ type Result string
 const (
 	Malware      Result = "malware"       // the antivirus program knows it and warns about it
 	Look         Result = "look"          // there are warnings
+	NotScanned   Result = "not scanned"   // no antivirus program looked at it, or maybe not at all of it
 	NothingFound Result = "nothing found" // this proves nothing
 )
 
@@ -70,6 +77,8 @@ func (p Program) Result() Result {
 		return Malware
 	case len(p.Warnings) > 0:
 		return Look
+	case !p.Scan.Looked:
+		return NotScanned
 	}
 	return NothingFound
 }
@@ -91,9 +100,13 @@ type system struct {
 	scan    func(ctx context.Context, file string, size int64) Scan
 }
 
-func (s system) examine(ctx context.Context, file string, families []handbook.Family, signs []handbook.Sign) (Program, error) {
+func (s system) examine(ctx context.Context, named string, families []handbook.Family, signs []handbook.Sign) (Program, error) {
 	// With the whole path, a name like "-x" can't become an option of another program.
-	file, err := filepath.Abs(file)
+	named, err := filepath.Abs(named)
+	if err != nil {
+		return Program{}, err
+	}
+	file, err := realFile(named)
 	if err != nil {
 		return Program{}, err
 	}
@@ -101,14 +114,21 @@ func (s system) examine(ctx context.Context, file string, families []handbook.Fa
 	if err != nil {
 		return Program{}, err
 	}
-	p := Program{File: file, Name: filepath.Base(file), Size: info.Size()}
-	main, c := file, contents{}
+	p := Program{File: file, Name: filepath.Base(named), Size: info.Size()}
+	if isLink(named) {
+		p.Link = named
+	}
+	main := file
 	switch {
 	case info.IsDir():
-		if main = mainProgram(file); main == "" {
+		var sure bool
+		if main, sure = mainProgram(file); main == "" {
 			return Program{}, fmt.Errorf("%s is a folder. Name a program file", file)
 		}
-		c.kind = KindMacApp
+		p.Main = main
+		if !sure {
+			p.Unread = append(p.Unread, "Oopsdex couldn't find out for sure which file of this app starts first. It looked at "+filepath.Base(main)+".")
+		}
 		if p.Size, err = sizeOf(ctx, file); err != nil {
 			return Program{}, err
 		}
@@ -116,18 +136,29 @@ func (s system) examine(ctx context.Context, file string, families []handbook.Fa
 		return Program{}, fmt.Errorf("%s isn't a normal file", file)
 	}
 
-	lines, isBlocked, err := s.read(ctx, main, &c, &p, signs)
+	seen, err := s.read(ctx, main, &p, signs)
 	if err != nil {
 		return Program{}, err
 	}
-	p.Kind, p.Type = c.kind, c.of
+	p.Kind, p.Type = seen.kind, seen.of
 	p.Origin = s.origin(file)
-	p.Warnings = append(c.nameWarnings(p.Name), lines...)
+	if p.Origin.Unclear {
+		p.Unread = append(p.Unread, "The computer wrote down where this file came from, but Oopsdex can't read it.")
+	}
+	names := []string{p.Name}
+	if name := filepath.Base(file); name != p.Name {
+		names = append(names, name)
+	}
+	p.Warnings = append(seen.nameWarnings(names...), seen.lines...)
 	if f := traceOf(file, families); f != nil {
 		p.Warnings = append(p.Warnings, Warning{ID: "known-name", Title: "Its name is known from malware", Family: f,
 			Why: fmt.Sprintf("%s leaves a file with exactly this name on a computer. Another file can have the same name.", f.Title)})
 	}
-	if !isBlocked {
+	if start, err := realFile(main); p.Main != "" && err == nil && !strings.HasPrefix(start, file+string(filepath.Separator)) {
+		p.Warnings = append(p.Warnings, Warning{ID: "program-elsewhere", Title: "It starts a file that isn't in the app", Code: start,
+			Why: "The main program of this app is only a link. Your antivirus program looks at the app, but not at the file that the link leads to."})
+	}
+	if !seen.blocked {
 		p.Signed, p.Signer = s.signer(ctx, file, p.Kind)
 	}
 	switch {
@@ -138,51 +169,142 @@ func (s system) examine(ctx context.Context, file string, families []handbook.Fa
 		p.Warnings = append(p.Warnings, Warning{ID: "refused", Title: "macOS doesn't accept it",
 			Why: "Apple didn't check this program, or its maker isn't confirmed. Programs that somebody builds alone are like this too."})
 	}
+	if p.empty() {
+		p.Scan.Problem = emptyFile
+		return p, ctx.Err()
+	}
 
 	p.Scan = s.scan(ctx, file, p.Size)
+	if err := ctx.Err(); err != nil {
+		return p, err
+	}
 	for i := range p.Scan.Threats {
 		p.Scan.Threats[i].Family = handbook.FamilyFor(families, p.Scan.Threats[i].Name)
 	}
-	if isBlocked && !p.Scan.Found {
-		p.Scan = Scan{By: "The antivirus program of this computer", Looked: true, Found: true}
+	switch {
+	case p.Scan.Locked && p.Main != "":
+		p.Unread = append(p.Unread, "A file in this app has a password, so no antivirus program could look into it.")
+	case p.Scan.Locked && !slices.ContainsFunc(p.Warnings, func(w Warning) bool { return w.ID == locked.ID }):
+		p.Warnings = append(p.Warnings, locked)
 	}
-	return p, ctx.Err()
+	return p, s.stillTheSame(&p, main, seen)
 }
 
-// read reads the file itself: what it is, its hash, and the lines of a script.
-func (s system) read(ctx context.Context, main string, c *contents, p *Program, signs []handbook.Sign) (lines []Warning, isBlocked bool, err error) {
-	fail := func(err error) ([]Warning, bool, error) {
+const (
+	emptyFile = "The file is empty. Maybe the download isn't finished, or it went wrong."
+	goneFile  = "The file is gone. Maybe your antivirus program took it away while Oopsdex looked at it: look into its history."
+)
+
+var errChanged = errors.New("the file changed while Oopsdex looked at it. If it is a download, wait until it is finished, and try again")
+
+func (p Program) empty() bool { return p.Size == 0 && p.Kind != KindMacApp }
+
+// stillTheSame says what happened to the file while the antivirus program looked at it. If it isn't the same
+// any more, the answers are about two different files.
+func (s system) stillTheSame(p *Program, main string, seen seen) error {
+	blocked := seen.blocked
+	if !blocked {
+		now, err := os.Stat(main)
+		switch {
+		case err == nil && os.SameFile(seen.info, now) && seen.info.Size() == now.Size() && seen.info.ModTime().Equal(now.ModTime()):
+		case errors.Is(err, fs.ErrNotExist):
+			p.Gone = true
+			if !p.Scan.Found {
+				p.Scan = Scan{By: p.Scan.By, Problem: goneFile}
+			}
+		case err != nil && s.blocked(err):
+			blocked = true
+		case p.Scan.Found: // this is more important
+			p.SHA256 = ""
+			p.Unread = append(p.Unread, "The file changed while Oopsdex looked at it, so there is no SHA-256.")
+		default:
+			return errChanged
+		}
+	}
+	if blocked && !p.Scan.Found {
+		p.Scan = Scan{By: "The antivirus program of this computer", Looked: true, Found: true}
+	}
+	return nil
+}
+
+// realFile follows links. An antivirus program can leave out a link and say nothing about it, as if it had
+// looked at the file.
+func realFile(name string) (string, error) {
+	file, err := filepath.EvalSymlinks(name)
+	if err != nil && !isLink(name) {
+		if _, there := os.Stat(name); there == nil {
+			return name, nil // some disks on Windows can't say where a folder leads
+		}
+	}
+	return file, err
+}
+
+func isLink(name string) bool {
+	info, err := os.Lstat(name)
+	return err == nil && info.Mode()&fs.ModeSymlink != 0
+}
+
+// seen is what Oopsdex read in a file itself.
+type seen struct {
+	contents
+	info    os.FileInfo
+	lines   []Warning // the signs in the lines of a script
+	blocked bool      // the antivirus program lets nobody read it
+}
+
+// read reads the file itself: what it is, its hash, and its lines.
+func (s system) read(ctx context.Context, main string, p *Program, signs []handbook.Sign) (seen, error) {
+	var out seen
+	fail := func(err error) (seen, error) {
 		if !s.blocked(err) {
-			return nil, false, err
+			return seen{}, err
 		}
-		if c.kind == "" {
-			c.kind = KindOther
+		if out.kind == "" {
+			out.kind = KindOther
 		}
+		if p.Main != "" {
+			out.contents = contents{kind: KindMacApp}
+		}
+		out.blocked = true
 		p.Unread = append(p.Unread, "Your antivirus program lets nobody read this file, so Oopsdex only saw its name.")
-		return nil, true, nil
+		return out, nil
 	}
 	f, err := s.open(main)
 	if err != nil {
 		return fail(err)
 	}
 	defer f.Close()
-	if c.kind == "" {
-		*c = readContents(f, p.Size, p.Name)
+	if out.info, err = f.Stat(); err != nil {
+		return fail(err)
+	}
+	size, whose := out.info.Size(), ""
+	if p.Main == "" {
+		p.Size = size
+		out.contents = readContents(f, size, p.Name, filepath.Base(p.File))
+	} else {
+		out.contents, whose = readContents(f, size, filepath.Base(main)), " of its main program"
+	}
+	language, unread := out.of, out.unread
+	if p.Main != "" {
+		out.contents = contents{kind: KindMacApp, text: out.text}
 	}
 	h := sha256.New()
 	if _, err := io.Copy(h, untilStopped{ctx, f}); err != nil {
 		return fail(err)
 	}
 	p.SHA256 = hex.EncodeToString(h.Sum(nil))
-	if c.text && len(signs) > 0 && (c.kind == KindScript || c.kind == KindShortcut) {
-		if p.Size > maxScript {
-			p.Unread = append(p.Unread, fmt.Sprintf("The script is very long. Oopsdex only read its first %d MB.", maxScript>>20))
+	if unread != "" {
+		p.Unread = append(p.Unread, unread)
+	}
+	if out.text && len(signs) > 0 {
+		if size > maxScript {
+			p.Unread = append(p.Unread, fmt.Sprintf("The file is very long. Oopsdex only looked for signs in its first %d MB.", maxScript>>20))
 		}
-		if lines, err = scriptWarnings(untilStopped{ctx, io.NewSectionReader(f, 0, maxScript)}, c.of, signs); err != nil {
+		if out.lines, err = scriptWarnings(untilStopped{ctx, io.NewSectionReader(f, 0, maxScript)}, language, whose, signs); err != nil {
 			return fail(err)
 		}
 	}
-	return lines, false, nil
+	return out, nil
 }
 
 // untilStopped ends a long file when nobody waits for it any more.
@@ -198,28 +320,24 @@ func (u untilStopped) Read(b []byte) (int, error) {
 	return u.r.Read(b)
 }
 
-var appProgram = regexp.MustCompile(`<key>CFBundleExecutable</key>\s*<string>([^</]+)</string>`)
-
 // mainProgram gives the file that starts when somebody opens a macOS app, which is a folder. "" if the
-// folder is no app.
-func mainProgram(folder string) string {
+// folder is no app. sure is false if the app doesn't say it clearly.
+func mainProgram(folder string) (file string, sure bool) {
 	programs := filepath.Join(folder, "Contents", "MacOS")
 	files, _ := os.ReadDir(programs)
 	if len(files) == 0 {
-		return ""
+		return "", false
 	}
-	name := strings.TrimSuffix(filepath.Base(folder), filepath.Ext(folder))
-	if about, err := os.ReadFile(filepath.Join(folder, "Contents", "Info.plist")); err == nil {
-		if m := appProgram.FindSubmatch(about); m != nil {
-			name = string(m[1])
-		}
+	about, _ := project.ReadFile(filepath.Join(folder, "Contents", "Info.plist"), 1<<20)
+	if name := appProgram(about); name != "" && !strings.ContainsAny(name, `/\`) && isFile(filepath.Join(programs, name)) {
+		return filepath.Join(programs, name), true
 	}
-	for _, name := range []string{name, files[0].Name()} {
+	for _, name := range []string{strings.TrimSuffix(filepath.Base(folder), filepath.Ext(folder)), files[0].Name()} {
 		if file := filepath.Join(programs, name); isFile(file) {
-			return file
+			return file, false
 		}
 	}
-	return ""
+	return "", false
 }
 
 func isFile(name string) bool {
@@ -252,9 +370,9 @@ func (p Program) Maker() string { return p.maker(runtime.GOOS) }
 func (p Program) maker(system string) string {
 	switch {
 	case p.Signed == Valid && p.Signer != "":
-		return p.Signer + ". The signature is right."
+		return p.Signer + ", says its signature. " + notAsked
 	case p.Signed == Valid:
-		return "Somebody signed it, and the signature is right."
+		return "Somebody signed it, but the system doesn't say who. " + notAsked
 	case p.Signed == Unsigned:
 		return "Nobody knows. It has no valid signature: nobody signed it, or somebody changed it after that."
 	case system != "windows" && system != "darwin":
@@ -262,6 +380,9 @@ func (p Program) maker(system string) string {
 	}
 	return "Nobody knows. This kind of file has no signature that Oopsdex can check."
 }
+
+// notAsked is what a signature doesn't say. Criminals also sign programs with a certificate that they stole.
+const notAsked = "Oopsdex uses no internet, so it can't see whether somebody took that signature back."
 
 // From says in one sentence where the file came from.
 func (p Program) From() string {
@@ -281,38 +402,70 @@ func (p Program) From() string {
 
 // About says in one or two sentences what Examine found.
 func (p Program) About() string {
-	s := p.Scan
+	s, careful := p.Scan, len(p.Warnings) > 0
 	switch {
+	case s.Found && len(s.Threats) == 0 && s.Problem != "":
+		return s.Problem
 	case s.Found && len(s.Threats) == 0:
 		return s.By + " stops this file. It says that there is malware in it."
 	case s.Found:
 		return s.By + " knows this file, and warns about it."
-	case s.Looked && len(p.Warnings) > 0:
+	case s.Looked && careful:
 		return s.By + " doesn't know this file as malware. But there are reasons to be careful."
 	case s.Looked:
 		return s.By + " doesn't know this file as malware, and Oopsdex saw no warning sign. This doesn't prove that it is fine: new malware is often unknown for some days."
-	case len(p.Warnings) > 0:
+	case (p.Gone || p.empty()) && careful:
+		return s.Problem + " There are also reasons to be careful."
+	case p.Gone, p.empty():
+		return s.Problem
+	case s.Partly && careful:
+		return s.By + " found nothing, but maybe it didn't look at all of this file, and there are reasons to be careful. " + s.Problem
+	case s.Partly:
+		return s.By + " found nothing, but maybe it didn't look at all of this file. So nobody knows whether there is malware in it. " + s.Problem
+	case careful:
 		return "No antivirus program looked at this file, and there are reasons to be careful. " + s.Problem
 	}
 	return "Oopsdex saw no warning sign, but no antivirus program looked at this file. So nobody knows whether there is malware in it. " + s.Problem
 }
 
+const (
+	doCompare = `If its maker shows a SHA-256 for the file, compare it with the SHA-256 of this file. They must be
+   exactly the same.`
+	doGetAgain = `If you need the program, get it again from the official page of its maker. Don't take an address from an
+   ad, a chat or a video.`
+)
+
 // Do says what to do now, as a list in Markdown.
 func (p Program) Do() string {
-	switch p.Result() {
-	case Malware:
-		return `1. Don't start it. Delete it, and empty the trash.
-2. Did you start it before? Then disconnect this computer from the internet, and scan the whole computer
-   with your antivirus program. Change your passwords from another device, and end all sessions there.
-3. An antivirus program can be wrong too. If you think so, ask the maker of the program first.`
-	case Look:
-		return `1. Did you expect this file, and do you know who made it? If not, don't start it, and delete it.
-2. If you need the program, get it again from the official page of its maker. Don't take an address from an
-   ad, a chat or a video.
-3. If its maker shows a SHA-256 for the file, compare it with the SHA-256 of this file. They must be
-   exactly the same.`
+	var steps []string
+	switch result := p.Result(); {
+	case result == Malware:
+		steps = []string{"Don't start it. Delete it, and empty the trash.",
+			`Did you start it before? Then disconnect this computer from the internet, and scan the whole computer
+   with your antivirus program. Change your passwords from another device, and end all sessions there.`,
+			"An antivirus program can be wrong too. If you think so, ask the maker of the program first."}
+	case p.Gone:
+		steps = []string{"Did your antivirus program take it away? Then leave it there.", doGetAgain}
+	case p.empty():
+		steps = []string{"Wait until the download is finished. If it is finished, delete the file.", doGetAgain}
+	default:
+		switch {
+		case p.Scan.Partly:
+			steps = append(steps, "Scan it with an antivirus program first. Maybe none has looked at all of it yet.")
+		case !p.Scan.Looked:
+			steps = append(steps, "Scan it with an antivirus program first. None has looked at it yet.")
+		}
+		if result == Look {
+			steps = append(steps, "Did you expect this file, and do you know who made it? If not, don't start it, and delete it.", doGetAgain)
+		} else {
+			steps = append(steps, "Start it only if you know its maker, and if you got it from the official page.")
+		}
+		if p.SHA256 != "" {
+			steps = append(steps, doCompare)
+		}
 	}
-	return `1. Start it only if you know its maker, and if you got it from the official page.
-2. If its maker shows a SHA-256 for the file, compare it with the SHA-256 of this file. They must be
-   exactly the same.`
+	for i := range steps {
+		steps[i] = fmt.Sprintf("%d. %s", i+1, steps[i])
+	}
+	return strings.Join(steps, "\n")
 }

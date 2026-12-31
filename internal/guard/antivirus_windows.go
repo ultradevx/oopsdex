@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"syscall"
+
+	"golang.org/x/sys/windows"
 )
 
 func hideWindow(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }
@@ -20,24 +22,29 @@ func scan(ctx context.Context, file string, _ int64) Scan {
 	if err != nil {
 		return notLooked(defenderName, err)
 	}
-	return readDefender(out, code)
+	return readDefender(out, code, file)
 }
 
-// defender finds the newest MpCmdRun.exe. Windows keeps the older versions too.
+// defender finds the newest MpCmdRun.exe. Windows keeps the older versions too. It asks Windows for the
+// folders: without the variable PROGRAMDATA, their names would lead into the current folder.
 func defender() string {
-	platform := filepath.Join(os.Getenv("PROGRAMDATA"), `Microsoft\Windows Defender\Platform`)
-	var versions []string
-	folders, _ := os.ReadDir(platform)
-	for _, f := range folders {
-		if _, err := os.Stat(filepath.Join(platform, f.Name(), "MpCmdRun.exe")); err == nil {
-			versions = append(versions, f.Name())
+	if data, err := windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0); err == nil && filepath.IsAbs(data) {
+		platform := filepath.Join(data, `Microsoft\Windows Defender\Platform`)
+		var versions []string
+		folders, _ := os.ReadDir(platform)
+		for _, f := range folders {
+			if isFile(filepath.Join(platform, f.Name(), "MpCmdRun.exe")) {
+				versions = append(versions, f.Name())
+			}
+		}
+		if newest := newestVersion(versions); newest != "" {
+			return filepath.Join(platform, newest, "MpCmdRun.exe")
 		}
 	}
-	if newest := newestVersion(versions); newest != "" {
-		return filepath.Join(platform, newest, "MpCmdRun.exe")
-	}
-	if program := filepath.Join(os.Getenv("PROGRAMFILES"), `Windows Defender\MpCmdRun.exe`); isFile(program) {
-		return program
+	if programs, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0); err == nil && filepath.IsAbs(programs) {
+		if program := filepath.Join(programs, `Windows Defender\MpCmdRun.exe`); isFile(program) {
+			return program
+		}
 	}
 	return ""
 }

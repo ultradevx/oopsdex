@@ -73,12 +73,26 @@ func TestGuardFile(t *testing.T) {
 
 	program = guard.Program{Name: "tool", Size: 2500, Kind: guard.KindLinuxProgram, Scan: guard.Scan{Problem: "ClamAV isn't installed."}, Unread: []string{"One thing."}}
 	code, out, errOut := run("--file", "tool")
-	has("nobody looked", code, exitOK, out, "no antivirus program looked at this file", "ClamAV isn't installed.", "One thing.")
-	has("while it waits", code, exitOK, errOut, "This can take a minute")
+	has("nobody looked", code, exitProblem, out, "no antivirus program looked at this file", "ClamAV isn't installed.", "One thing.", "1. Scan it with an antivirus program first.")
+	has("while it waits", code, exitProblem, errOut, "This can take a minute")
 	_, out, errOut = run("--file", "tool", "--json")
-	if !strings.Contains(out, `"looked": false`) || !strings.Contains(out, `"result": "nothing found"`) || errOut != "" {
+	if !strings.Contains(out, `"looked": false`) || !strings.Contains(out, `"result": "not scanned"`) || errOut != "" {
 		t.Errorf("--json when nobody looked: %q\n%s", errOut, out)
 	}
+	program.Scan = guard.Scan{By: "ClamAV", Partly: true, Problem: "It is too big."}
+	code, out, _ = run("--file", "tool", "--json")
+	has("a part", code, exitProblem, out, `"looked": false`, `"partly": true`, `"result": "not scanned"`)
+
+	program.Scan = guard.Scan{By: "ClamAV", Looked: true}
+	code, out, _ = run("--file", "tool")
+	has("nothing found", code, exitOK, out, "This doesn't prove that it is fine", "Oopsdex didn't start or change the file, and sent nothing.")
+
+	program = guard.Program{File: "/real/Tool.app", Link: "/home/sara/Tool\n.app", Name: "Tool\n.app", Size: 2500, Kind: guard.KindMacApp, Main: "/real/Tool.app/Contents/MacOS/to\nol", SHA256: "abab",
+		Gone: true, Scan: guard.Scan{Problem: "The file is gone."}, Unread: []string{"It looked at to\nol."}}
+	code, out, _ = run("--file", "Tool.app")
+	has("a link to an app", code, exitProblem, out, "Tool?.app is a macOS app", "Leads to: /real/Tool.app\n", "Starts:   to?ol\n", "SHA-256:  abab (of to?ol)\n", "\nThe file is gone.\n", "looked at to?ol.")
+	_, out, _ = run("--file", "Tool.app", "--json")
+	has("a link to an app", 0, 0, out, `"file": "/real/Tool.app"`, `"link": "/home/sara/Tool\n.app"`, `"main_program": "/real/Tool.app/Contents/MacOS/to\nol"`, `"gone": true`)
 
 	problem = fmt.Errorf("stat: %w", fs.ErrNotExist)
 	code, _, errOut = run("--file", "nope.exe")
@@ -90,6 +104,14 @@ func TestGuardFile(t *testing.T) {
 	for _, wrong := range [][]string{{"--file"}, {"--file="}, {"--file", "a", "--file", "b"}, {"--file", "a", "b"}, {"--file", "a", "--watch"}, {"--file", "a", "--trust", "x"}, {"--file", "a", "--exclude", "x"}} {
 		if code, _, errOut := run(wrong...); code != exitFailure || !strings.Contains(errOut, "--file") {
 			t.Errorf("%q: exit code %d, %q", wrong, code, errOut)
+		}
+	}
+}
+
+func TestPromise(t *testing.T) {
+	for system, more := range map[string]string{"windows": "Your antivirus program can ask its maker", "darwin": "macOS can ask Apple", "linux": ""} {
+		if text := promise(system); !strings.HasPrefix(text, "Oopsdex didn't start or change the file, and sent nothing.") || !strings.Contains(text, more) || (more == "") != strings.HasSuffix(text, "sent nothing.") {
+			t.Errorf("%s: %s", system, text)
 		}
 	}
 }

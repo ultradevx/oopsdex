@@ -15,7 +15,7 @@ type Plan struct {
 
 	// Sandbox is the text of a file with the ending .wsb. When somebody opens it, Windows Sandbox shows
 	// the folder of the program, and everything that happens there is gone when its window is closed. ""
-	// if this computer has no sandbox.
+	// if this computer has no sandbox, or if the program would see a whole drive in it.
 	Sandbox string
 
 	Why string // in one or two sentences
@@ -24,34 +24,54 @@ type Plan struct {
 // StartPlan says how a program may be started. A file can change after Examine, so compare its SHA256
 // again right before somebody starts it.
 func StartPlan(program Program) Plan {
-	sandbox := runtime.GOOS == "windows" && isFile(filepath.Join(os.Getenv("SYSTEMROOT"), `System32\WindowsSandbox.exe`))
+	windows := os.Getenv("SYSTEMROOT")
+	sandbox := runtime.GOOS == "windows" && filepath.IsAbs(windows) && isFile(filepath.Join(windows, `System32\WindowsSandbox.exe`))
 	return startPlan(program, runtime.GOOS, sandbox)
 }
 
 func startPlan(p Program, system string, sandbox bool) Plan {
 	var plan Plan
-	foreign := p.Kind.starts() && !p.runsOn(system)
-	if sandbox && !foreign {
+	foreign, malware := p.Kind.starts() && !p.runsOn(system), p.Result() == Malware
+	there := !p.Gone && !p.empty()
+	if sandbox && there && !foreign {
 		plan.Sandbox = sandboxFile(p.File)
 	}
+	const everything = "It can do everything that you can do on this computer."
+	unscanned := "No antivirus program looked at this program."
+	if p.Scan.Partly {
+		unscanned = "The antivirus program found nothing, but maybe it didn't look at all of this program."
+	}
 	switch {
-	case p.Result() == Malware && plan.Sandbox != "":
-		plan.Why = "The antivirus program warns about this file, so it may only start in Windows Sandbox. It has no internet there, and it can't change your files."
-	case p.Result() == Malware:
+	case malware && plan.Sandbox != "":
+		plan.Why = "The antivirus program warns about this file, so it may only start in Windows Sandbox."
+	case malware:
 		plan.Why = "The antivirus program warns about this file, so Oopsdex doesn't start it."
+	case !there:
+		plan.Why = p.Scan.Problem
 	case foreign:
 		plan.Why = "It is " + p.What() + ". This computer can't start it."
+	case p.Kind == KindOther:
+		plan.Why = "It is " + p.What() + ", so Oopsdex doesn't start it."
 	case !p.Kind.starts():
 		plan.Why = "It is " + p.What() + ". There is nothing to start."
+	case p.Result() == Look && !p.Scan.Looked:
+		plan.Start = true
+		plan.Why = "There are reasons to be careful. " + unscanned + " " + everything
 	case p.Result() == Look:
 		plan.Start = true
-		plan.Why = "There are reasons to be careful. A program that starts can do everything that you can do on this computer."
+		plan.Why = "There are reasons to be careful. " + everything
+	case p.Result() == NotScanned:
+		plan.Start = true
+		plan.Why = unscanned + " So nobody knows whether there is malware in it. " + everything
 	default:
 		plan.Start = true
-		plan.Why = "Oopsdex found nothing, but this doesn't prove that the program is fine. It can do everything that you can do on this computer."
+		plan.Why = "Oopsdex found nothing, but this doesn't prove that the program is fine. " + everything
 	}
-	if plan.Start && plan.Sandbox != "" {
-		plan.Why += " In Windows Sandbox, it has no internet and can't change your files."
+	switch {
+	case plan.Sandbox != "" && (malware || plan.Start):
+		plan.Why += " In Windows Sandbox, it has no internet and can't change your files. But it can read the other files in its folder, so put it into a new folder first."
+	case sandbox && there && !foreign && (malware || plan.Start):
+		plan.Why += " For Windows Sandbox, put it into a new folder on this computer first. Here, it could read the whole drive."
 	}
 	return plan
 }
@@ -75,17 +95,19 @@ func (p Program) runsOn(system string) bool {
 }
 
 // sandboxFile is the text of a .wsb file. The sandbox has no network and can only read the folder of the
-// program. It sees the other files in that folder too, but it can't send them anywhere.
+// program. It sees the other files in that folder too, but it can't send them anywhere. Directly on a drive
+// or in the network, that would be too much, and it gives "".
 func sandboxFile(file string) string {
-	folder := file[:strings.LastIndexAny(file, `\/`)+1]
-	if len(folder) > len(`C:\`) {
-		folder = folder[:len(folder)-1]
+	folder := strings.TrimRight(file[:strings.LastIndexAny(file, `\/`)+1], `\/`)
+	if len(folder) <= len("C:") || strings.HasPrefix(folder, `\\`) || strings.HasPrefix(folder, "//") {
+		return ""
 	}
 	var safe strings.Builder
 	xml.EscapeText(&safe, []byte(folder))
 	return `<Configuration>
   <Networking>Disable</Networking>
   <VGpu>Disable</VGpu>
+  <ProtectedClient>Enable</ProtectedClient>
   <ClipboardRedirection>Disable</ClipboardRedirection>
   <AudioInput>Disable</AudioInput>
   <VideoInput>Disable</VideoInput>
