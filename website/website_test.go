@@ -225,8 +225,7 @@ func checkTags(t *testing.T, name, html string) {
 	}
 }
 
-// TestSitemap checks that search engines find every page, and only pages that exist. The page pay/ is only for
-// people with a link from donate/.
+// TestSitemap checks that search engines find every page, and only pages that exist.
 func TestSitemap(t *testing.T) {
 	_, files := buildSite(t)
 	var list struct {
@@ -237,7 +236,7 @@ func TestSitemap(t *testing.T) {
 	}
 	pages := map[string]bool{}
 	for name := range files {
-		if path.Base(name) == "index.html" && !strings.HasSuffix(name, "pay/index.html") {
+		if path.Base(name) == "index.html" {
 			pages[testURL+strings.TrimSuffix(name, "index.html")] = true
 		}
 	}
@@ -320,8 +319,6 @@ func TestFileVersion(t *testing.T) {
 			want = []string{"style.css", "page.js"}
 		case name == "page.js":
 			want = []string{"search.js", "search.json", "log.js"}
-		case name == "pay.js":
-			want = []string{"texts.js", "wallet.js"}
 		case name == "check/report.js":
 			want = []string{"files.js", "program.js"}
 		case name == "check/log.js":

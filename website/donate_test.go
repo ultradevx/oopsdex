@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -200,30 +199,11 @@ func TestDonatePage(t *testing.T) {
 				if !strings.Contains(page, fmt.Sprintf(`data-pay="%s %s" data-wallet="%s"`, c.ID, n.ID, n.Wallet)) {
 					t.Errorf("%sdonate/ has no %s on %s", folder, c.Short, n.Name)
 				}
-				// With one of these two, a wallet can fill in the amount. The wrong one could send the money away.
-				token, chain := "", ""
-				if c.Stable() && n.ID == "solana" {
-					token = fmt.Sprintf(` data-token="%s"`, map[string]string{"usdt": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "usdc": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"}[c.ID])
-				}
-				if c.ID == "eth" {
-					chain = fmt.Sprintf(` data-chain="%d"`, map[string]int{"ethereum": 1, "base": 8453, "arbitrum": 42161}[n.ID])
-				}
-				// The page pay/ can only ask for these. Bitcoin, Solana and Tron work in other ways.
-				asks := ""
-				if n.Wallet == "ethereum" {
-					asks = fmt.Sprintf(` data-decimals="%d"`, map[bool]int{true: 18, false: 6}[c.ID == "eth" || n.ID == "bnb"])
-				}
 				low := ""
 				if n.LowFee {
 					low = " data-low"
 				}
-				// In the OKX exchange, these networks have another name.
-				okx := map[string]string{"bnb": "BNB Smart Chain", "arbitrum": "Arbitrum One", "arbitrum usdt": "Arbitrum One (USDT0)", "polygon usdt": "Polygon (USDT0)"}
-				called := cmp.Or(okx[n.ID+" "+c.ID], okx[n.ID])
-				if called != "" {
-					called = fmt.Sprintf(` data-okx="%s"`, called)
-				}
-				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s%s%s%s%s`, c.ID, n.ID, n.Wallet, n.Name, low, token, chain, called, asks); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
+				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s`, c.ID, n.ID, n.Wallet, n.Name, low); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
 					t.Errorf("%sdonate/ has other links for %s on %s, not %s", folder, c.Short, n.Name, want)
 				}
 				if files["coins/"+n.Icon+".svg"] == nil || files["coins/"+c.ID+".svg"] == nil {

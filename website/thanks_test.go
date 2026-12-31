@@ -8,6 +8,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -115,8 +116,8 @@ func TestThanksPage(t *testing.T) {
 // TestNames finds a name that can never show up, because its key isn't a transaction ID.
 func TestCups(t *testing.T) {
 	for _, test := range [][4]string{
-		{"usdt", "0.0931", "0.1", "cup"}, {"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "0.9931", "1", "tray"}, {"usdt", "0.2401", "0.25", "cup"}, {"usdt", "0.29", "0.29", "cup"}, {"usdt", "0.98", "0.98", "cup"}, {"usdc", "3", "3", "mug"},
-		{"usdc", "4.9901", "5", "teapot"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.4941", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
+		{"usdt", "0.0931", "0.1", "cup"}, {"usdt", "0.2", "0.2", "cup"}, {"usdt", "0.9", "0.9", "cup"}, {"usdt", "0.9931", "1", "cup"}, {"usdt", "2.4931", "2.5", "cup"}, {"usdt", "4.9931", "5", "tray"}, {"usdt", "6.9931", "7", "tray"}, {"usdt", "7.4931", "7.5", "mug"}, {"usdt", "9.9931", "10", "teapot"}, {"usdt", "0.2401", "0.25", "cup"}, {"usdt", "0.29", "0.29", "cup"}, {"usdt", "0.98", "0.98", "cup"}, {"usdc", "3", "3", "cup"},
+		{"usdc", "4.9901", "5", "tray"}, {"usdt", "10", "10", "teapot"}, {"usdt", "12.4941", "12.5", "teapot"}, {"btc", "0.000012", "0.000012", "cup"}, {"sol", "7", "7", "cup"},
 	} {
 		if got := (tea{payments.Gift{Coin: test[0], Amount: test[1]}}); got.Much() != test[2] || got.Cup() != test[3] {
 			t.Errorf("%s %s is %s with the drawing %q, want %s with %q", test[1], test[0], got.Much(), got.Cup(), test[2], test[3])
@@ -220,7 +221,7 @@ func TestCoinsOfBot(t *testing.T) {
 		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
 	}
 
-	// The page and the bot have the same smallest amount, and the same last digits for one person.
+	// The bot has to take every amount that the page allows, and both have the same last digits for one person.
 	amounts, err := os.ReadFile("../bot/amount.js")
 	if err != nil {
 		t.Fatal(err)
@@ -229,8 +230,11 @@ func TestCoinsOfBot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "const LEAST = " + strings.TrimPrefix(giftPage{}.Least(), "0.") + ", "; !strings.Contains(string(amounts), want) {
-		t.Errorf("bot/amount.js needs %q", want)
+	least, _ := strconv.ParseFloat(giftPage{}.Least(), 64)
+	if found := regexp.MustCompile(`const LEAST = (\d+), `).FindStringSubmatch(string(amounts)); found == nil {
+		t.Error("bot/amount.js has no LEAST")
+	} else if cents, _ := strconv.Atoi(found[1]); float64(cents) > least*100 || least <= 2 {
+		t.Errorf("the page allows $%s, but the bot only takes %d cents or more, and OKX more than 2 dollars", giftPage{}.Least(), cents)
 	}
 	digits := regexp.MustCompile(`const DIGITS = \{[^}]+\};`)
 	if in, out := digits.FindString(string(amounts)), digits.FindString(string(page)); in == "" || in != out {
