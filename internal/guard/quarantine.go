@@ -518,6 +518,7 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	if err != nil {
 		return Kept{}, err
 	}
+	giveBasics(filepath.Join(place.Name(), helper)) // a crash can come before the second time
 	q.step("written")
 	if err := renameNew(place, helper, name); errors.Is(err, fs.ErrExist) {
 		return Kept{}, ErrPlaceTaken

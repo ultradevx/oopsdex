@@ -203,6 +203,7 @@ func giveRights(file string, before *windows.SECURITY_DESCRIPTOR) {
 // rights and its name, somebody has to call give, which says what isn't possible. Before that, it would be too early: new
 // rights set the sign that a backup needs the file, and Windows gives a new name the time of the last file with this name,
 // if that one was there some seconds ago. But later is too late to open the file, because its rights can forbid it.
+// Nobody can write marks any more after give, if the file is read-only.
 func holdBasics(file string, marks map[string][]byte) (give func(file string) (lost []string), done func()) {
 	created, attributes := string(marks[createdMark]), string(marks[attributesMark])
 	if created == "" {
@@ -233,7 +234,6 @@ func holdBasics(file string, marks map[string][]byte) (give func(file string) (l
 		}
 		return lost
 	}
-	give(file)
 	return give, func() {
 		if errOpen == nil {
 			windows.CloseHandle(h)
