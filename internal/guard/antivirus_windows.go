@@ -12,13 +12,23 @@ import (
 
 func hideWindow(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }
 
-// scan asks Microsoft Defender. It only reports: with -DisableRemediation, it doesn't delete the file.
+// defenderOptions let Microsoft Defender look at a file or a folder. It only reports: with -DisableRemediation,
+// it doesn't delete anything.
+func defenderOptions(what string) []string {
+	return []string{"-Scan", "-ScanType", "3", "-File", what, "-DisableRemediation"}
+}
+
+func noDefender() Scan {
+	return Scan{Problem: "Microsoft Defender isn't on this computer. If you have another antivirus program, scan the file with it."}
+}
+
+// scan asks Microsoft Defender about one file.
 func scan(ctx context.Context, file string, _ int64) Scan {
 	program := defender()
 	if program == "" {
-		return Scan{Problem: "Microsoft Defender isn't on this computer. If you have another antivirus program, scan the file with it."}
+		return noDefender()
 	}
-	out, code, err := ask(ctx, program, "-Scan", "-ScanType", "3", "-File", file, "-DisableRemediation")
+	out, code, err := ask(ctx, program, defenderOptions(file)...)
 	if err != nil {
 		return notLooked(defenderName, err)
 	}

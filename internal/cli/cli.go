@@ -113,6 +113,17 @@ Usage:
   oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
                                    where it came from, and which malware your antivirus program
                                    finds in it. It never starts the file
+  oopsdex guard --scan             look at the places where malware mostly is: programs that start
+                                   by themselves or run now, your downloads, your desktop, and the
+                                   extensions of your editor. Your antivirus program looks at each
+                                   file too. It only reads. Ctrl+C stops it
+  oopsdex guard --scan <file or folder>
+                                   look at everything in this folder
+  oopsdex guard --quarantine <file>
+                                   move this one file away, so it can't start any more. It asks
+                                   first. --yes answers the question
+  oopsdex guard --quarantine       list the files that you moved away
+  oopsdex guard --restore <id>     bring one back to its place. It never overwrites another file
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -164,6 +175,8 @@ Exit codes:
   guard     0 = no sign found, 1 = there is something to look at
             with --file: 0 = nothing found, 1 = malware, a reason to be careful, or not scanned
             by an antivirus program
+            with --scan: the same, for all files together
+            with --quarantine or --restore: 0 = done, 1 = you answered no
             with --watch, --connections or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
@@ -337,7 +350,12 @@ func (a App) Run(args []string) int {
 			if signs, err = handbook.LoadSigns(a.Handbook); err != nil {
 				break
 			}
-			if file, rest, ok, wrong := takeProgram(args); wrong != nil {
+			job, isJob, wrong := takeGuardJob(args)
+			if wrong != nil {
+				err = wrong
+			} else if isJob {
+				code, err = runGuardJob(job, a.Computer, a.Handbook, signs, checks, stdin, stdout, stderr)
+			} else if file, rest, ok, wrong := takeProgram(args); wrong != nil {
 				err = wrong
 			} else if ok {
 				code, err = runGuardFile(file, rest, a.Computer, a.Handbook, signs, checks, stdout, stderr)

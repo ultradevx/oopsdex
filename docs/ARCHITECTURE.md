@@ -45,7 +45,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
-| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, and has a quarantine |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
@@ -592,6 +592,51 @@ was found. `tricks_test.go` has files that hide something. If you have ClamAV,
 
 Programs like `clamscan` are started without a shell and with the whole path of the file. So a file name
 can't become a command or an option.
+
+### A scan of many files
+
+`oopsdex guard --scan` calls `QuickScan` or `ScanPlace` in `scan.go`. Both print nothing, tell a function how far they are,
+and end soon after somebody stops their context. An app can use the same functions. The parts are:
+
+- `files.go` goes through a folder. It follows no link, and looks again whether the folder is still the same
+  after it opened it. It leaves out devices, other computers and files that are only in the cloud.
+  `places_*.go` knows for each system which programs run, and which folders are on another computer. It finds that out
+  without touching them: on Windows, already a look at `\\server\share` sends the name of the user there.
+- `antivirus_many*.go` asks the antivirus program about many files at once, because each start is slow. `clamscan`
+  gets the list on its standard input and answers file by file. If it hangs or ends at a file, Oopsdex starts it again
+  with the files after that one. Names with a line break get their own start, because they would be two files in the list.
+- `antivirus_folder.go` is for Microsoft Defender, which takes one file or one folder. It asks about a folder if
+  that is faster than all files alone. If Defender finds something there, Oopsdex asks again about each file that it names,
+  so the texts are the same as in `--file`. If the names don't fit the number of threats, no file of that folder counts as
+  scanned until it was asked about alone.
+- `report.go` has the result. `Part.Missed` says what nobody looked at, and why. `Reason.Open` says whether that
+  means "nobody knows". A new reason must decide that too.
+
+For most files, the scan does less than `Examine`: no SHA-256, and no signs in texts that nobody starts. For each finding,
+it calls the whole `Examine` with the answer of the antivirus program, so both say the same. `TestScanPlace` compares them.
+
+### The quarantine
+
+`quarantine.go` moves one file, and only for a `Program` that came from `Examine`: the SHA-256 must still be the same.
+In the quarantine, a file is one file with a line about it and its changed bytes (`quarantine_file.go`). The ending of its
+name says how far a move is, so the next start can end what a crash left in the middle:
+
+| Ending | What it means | What `repair` does |
+| --- | --- | --- |
+| `.part` | Oopsdex still writes it. The real file is at its place | Deletes it |
+| `.copy` | It is complete and checked, but the real file is maybe still there | Deletes it only if the real file is there with the same SHA-256. Otherwise, it stays as `.kept` |
+| `.kept` | It is only here | Nothing |
+| `.back` | It is on its way back | The same as for `.copy` |
+
+`TestQuarantineCrash` stops at each of these moments. `protected.go` has the folders of the system that nobody may touch.
+
+### New downloads and the history
+
+- `downloads.go` notices when a new program or archive is complete. It is made to run all day: it only asks when the
+  folder changed for the last time, and reads the list of its files after a change, or once a minute. No command uses it
+  yet. It is for an app.
+- `history.go` writes one line for each scan and each moved file. A crash can only damage the last line. `data.go` has the
+  lock, so that two programs can write at once.
 
 ## How `oopsdex dashboard` works
 

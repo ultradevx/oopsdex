@@ -216,6 +216,10 @@ type jsonFamily struct {
 }
 
 func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
+	return writeJSON(w, jsonOfProgram(hide, p))
+}
+
+func jsonOfProgram(hide *redact.Redactor, p guard.Program) jsonProgram {
 	family := func(f *handbook.Family) *jsonFamily {
 		if f == nil {
 			return nil
@@ -233,6 +237,10 @@ func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
 	for _, t := range p.Scan.Threats {
 		out.Antivirus.Threats = append(out.Antivirus.Threats, jsonThreat{t.Name, family(t.Family)})
 	}
+	return out
+}
+
+func writeJSON(w io.Writer, out any) error {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")

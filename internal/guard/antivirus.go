@@ -39,7 +39,12 @@ var errTooLong = errors.New("too long")
 // ask runs a program and gives what it prints and its exit code. It uses no shell, so a file name can't
 // become a command. err is only for a program that didn't come to its end.
 func ask(ctx context.Context, program string, args ...string) (out []byte, code int, err error) {
-	limited, cancel := context.WithTimeoutCause(ctx, scanLimit, errTooLong)
+	return askFor(ctx, scanLimit, program, args...)
+}
+
+// askFor is ask with another time limit.
+func askFor(ctx context.Context, limit time.Duration, program string, args ...string) (out []byte, code int, err error) {
+	limited, cancel := context.WithTimeoutCause(ctx, limit, errTooLong)
 	defer cancel()
 	cmd := exec.CommandContext(limited, program, args...)
 	hideWindow(cmd)
@@ -155,6 +160,25 @@ const (
 	clamLocked = "Heuristics.Encrypted."
 )
 
+const (
+	clamLeft   = "It is too big for ClamAV, or has too much in it."
+	clamBig    = "The file is too big for ClamAV."
+	clamSilent = "ClamAV gave no answer. Maybe it has no list of malware yet: the program freshclam gets it."
+)
+
+// clam adds what ClamAV found. left is true if it isn't a threat: ClamAV left out a part.
+func (s *Scan) clam(name string) (left bool) {
+	switch {
+	case strings.HasPrefix(name, clamLimit):
+		return true
+	case strings.HasPrefix(name, clamLocked):
+		s.Locked = true
+	default:
+		s.add(name)
+	}
+	return false
+}
+
 // readClam reads what clamscan and clamdscan print about a file or a folder. They end with 1 if they found
 // something, and with 2 after an error, also if it is only the size of a file.
 //
@@ -176,29 +200,22 @@ func readClam(out []byte, code int, file string, unsure bool) Scan {
 				name = line[i+2:]
 			}
 		}
-		name, found := strings.CutSuffix(strings.TrimSuffix(name, "\r"), " FOUND")
-		switch {
-		case !found:
-		case strings.HasPrefix(name, clamLimit):
-			left = true
-		case strings.HasPrefix(name, clamLocked):
-			s.Locked = true
-		default:
-			s.add(name)
+		if name, found := strings.CutSuffix(strings.TrimSuffix(name, "\r"), " FOUND"); found {
+			left = s.clam(name) || left
 		}
 	}
 	switch {
 	case len(s.Threats) > 0:
 		s.Looked, s.Found = true, true
 	case left:
-		s.Partly, s.Problem = true, "It is too big for ClamAV, or has too much in it."
+		s.Partly, s.Problem = true, clamLeft
 	case code == 0, code == 1 && s.Locked:
 		s.Looked = true
 	case code == 1:
 		s.Looked, s.Found = true, true
 		s.Problem = "ClamAV ended as if it found malware in this file, but Oopsdex can't read which."
 	default:
-		s.Problem = "ClamAV gave no answer. Maybe it has no list of malware yet: the program freshclam gets it."
+		s.Problem = clamSilent
 	}
 	return s
 }

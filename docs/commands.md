@@ -24,6 +24,9 @@ oopsdex redact app.log --output safe.log     # the log without its secrets, to s
 
 oopsdex guard                                # signs of malware on your computer and in your npm packages
 oopsdex guard --file setup.exe               # look at a program before you start it
+oopsdex guard --scan                         # look at what starts, what runs, and your downloads, with your antivirus program
+oopsdex guard --scan path/to/folder          # look at everything in a folder
+oopsdex guard --quarantine setup.exe         # move this file away, so it can't start. You can bring it back
 oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
 
@@ -345,6 +348,91 @@ result, and the exit code is 2.
 Oopsdex itself sends nothing. Your antivirus program works as you set it up: Microsoft Defender can ask
 Microsoft about a file, and macOS can ask Apple.
 
+### Scan your computer or a folder
+
+`oopsdex guard --scan` looks at the places where malware mostly is. Your antivirus program looks at each
+file too, and Oopsdex puts the answers together:
+
+```console
+$ oopsdex guard --scan
+Starts by itself   14 programs, nothing found
+Running now        183 programs, nothing found
+Downloads          366 files, 1 with malware, 2 not scanned
+Desktop            3 files, nothing found
+Editor extensions  9 extensions, none came from a file
+
+Microsoft Defender warns about 1 file. 2 files were not scanned to the end, so nobody knows whether there is malware.
+
+! Lumma Stealer is in your downloads
+     C:\Users\Sara\Downloads\setup.exe
+     Trojan:Win32/LummaStealer.CCJB!MTB, which is Lumma Stealer: Steals passwords, cookies ...
+```
+
+- **Starts by itself and running now:** the files of these programs. If a script runs in Python or Node.js,
+  the scan also looks at the script, if its path is in the command that starts it.
+- **Downloads and desktop:** only programs, scripts, archives, and documents of Office that can have macros. It
+  goes by the content of a file and by its name. In each of the two, it looks at 5,000 files at most.
+- **Extensions of your editor** that came from a file and not from the store. Nobody scans their files here.
+
+`oopsdex guard --scan path/to/folder` looks at every file in a folder, or at one file. A command in a normal
+text like a README is no finding there, because nobody starts it. `--file` shows it.
+
+**What nobody looked at is always in the result,** with the reason: no permission, too big for the antivirus
+program, only in the cloud, on another computer, or changed during the scan. Oopsdex doesn't download files
+from a cloud like OneDrive, and it doesn't follow links out of the folder. Empty files don't count.
+
+**How long does it take?** Oopsdex itself needs a few seconds for 5,000 small files. Most of the time goes to your
+antivirus program. ClamAV first reads its list of malware, which can take half a minute. In a terminal, one line
+shows how far the scan is. Ctrl+C stops it, and you see everything until there.
+
+The results and the exit codes are the same as for `--file`, with the worst one for all files together. So the exit
+code is only 0 if your antivirus program looked at every file and nothing was found. `--json` prints everything
+for a script.
+
+### Move a file away
+
+`oopsdex guard --quarantine setup.exe` moves this one file into the quarantine. There, it can't start any more.
+Oopsdex looks at it once more, and asks you first. In a script, `--yes` is the answer:
+
+```console
+$ oopsdex guard --quarantine setup.exe
+Move it into the quarantine? It can't start there, and you can bring it back. [y/N] y
+setup.exe is in the quarantine now, and can't start there.
+
+$ oopsdex guard --quarantine
+1 file is in the quarantine. Nothing can start there.
+
+8b9771d5  setup.exe, 1.2 MB, moved on 2026-10-08 14:02
+   It was here:
+     C:\Users\Sara\Downloads\setup.exe
+   Why: Microsoft Defender calls it Trojan:Win32/LummaStealer.CCJB!MTB.
+```
+
+`oopsdex guard --restore 8b9771d5` brings it back to its place, with its rights and its time, and with the mark that
+says that it came from the internet. It never overwrites another file. If the file is malware, it asks first.
+
+- The bytes of the file are changed in the quarantine, so no program can start it, and no antivirus program finds
+  it there again. Only your account and an administrator can read the folder.
+- Oopsdex first copies the file and checks the copy, and only then removes it from its old place. After a power cut
+  or on a full disk, the file is still at its place or in the quarantine.
+- It moves no files of the system, no files of Oopsdex, and no macOS apps, because an app is a folder.
+- A program that runs already still runs. On Windows, nobody can move its file until it ends. Oopsdex says so.
+- If your antivirus program has already stopped the file, nobody can read it. Then use the quarantine of your
+  antivirus program.
+
+### What Oopsdex remembers
+
+Each scan, and each file that you moved or brought back, is one line in `history.jsonl`. It stays on your computer,
+and only your account and an administrator can read it. Oopsdex keeps the newest 500 lines. The file and the quarantine are in one folder:
+
+| System | Folder |
+| --- | --- |
+| Windows | `%LocalAppData%\oopsdex` |
+| macOS | `~/Library/Application Support/oopsdex` |
+| Linux | `~/.local/share/oopsdex`, or in `$XDG_DATA_HOME` |
+
+You can delete `history.jsonl` at any time. If you delete the folder `quarantine`, the files in it are gone for good.
+
 ### Watch for new ones
 
 `oopsdex guard --watch` does the same, and then stays open until you press Ctrl+C. It looks at the open
@@ -402,8 +490,11 @@ node.exe (PID 4410)
 ### What it can't do
 
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
-runs. Only `--file` asks the antivirus program that you have. It blocks nothing and ends no program. So
-keep your antivirus program on. It never deletes or changes anything, and it sends nothing. `oopsdex packages` asks OSV.dev whether a package is known as malware.
+runs. Only `--file`, `--scan` and `--quarantine` ask the antivirus program that you have. It blocks nothing and ends
+no program. So keep your antivirus program on.
+
+It sends nothing. It changes no file by itself: only `--quarantine` with a file and `--restore` do, and only that one
+file. `oopsdex packages` asks OSV.dev whether a package is known as malware.
 
 ## Everything at once
 

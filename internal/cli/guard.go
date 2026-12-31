@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,8 +21,13 @@ type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
-	Home        string // the folder of the user, with the extensions of the editors
-	Known       string // the file with what somebody knows
+
+	// Scan looks at a file or a folder. For a quick scan, place is "".
+	Scan func(ctx context.Context, place string, o guard.ScanOptions) (guard.Report, error)
+
+	Home  string // the folder of the user, with the extensions of the editors
+	Known string // the file with what somebody knows
+	Data  string // the folder with the quarantine and the history
 }
 
 func thisComputer() (*Computer, error) {
@@ -35,7 +39,18 @@ func thisComputer() (*Computer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
+	data, err := guard.DataFolder()
+	if err != nil {
+		return nil, err
+	}
+	scan := func(ctx context.Context, place string, o guard.ScanOptions) (guard.Report, error) {
+		if place == "" {
+			return guard.QuickScan(ctx, o), nil
+		}
+		return guard.ScanPlace(ctx, place, o)
+	}
+	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Scan: scan, Home: home,
+		Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data}, nil
 }
 
 // runGuard looks for signs of malware: once, or with --watch until somebody ends it. It only reads, and
@@ -282,22 +297,23 @@ func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files 
 	out := jsonGuard{Findings: []jsonSign{}, Files: []jsonExtension{}, Unread: append([]string{}, unread...)}
 	out.Looked.Starts, out.Looked.Packages, out.Looked.Scripts, out.Looked.Extensions = starts, packages, scripts, extensions
 	for _, f := range found {
-		j := jsonSign{Name: f.Name(), Why: f.Why, Do: f.Do}
-		if f.Sign != nil {
-			j.ID = f.Sign.ID
-		}
-		if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
-			j.About, j.Command, j.Program, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, s.From
-		} else {
-			j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
-		}
-		out.Findings = append(out.Findings, j)
+		out.Findings = append(out.Findings, jsonOfFinding(hide, f))
 	}
 	for _, e := range files {
 		out.Files = append(out.Files, jsonExtension{e.ID, e.Version, e.Editor})
 	}
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(out)
+	return writeJSON(w, out)
+}
+
+func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
+	j := jsonSign{Name: f.Name(), Why: f.Why, Do: f.Do}
+	if f.Sign != nil {
+		j.ID = f.Sign.ID
+	}
+	if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
+		j.About, j.Command, j.Program, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, s.From
+	} else {
+		j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
+	}
+	return j
 }
