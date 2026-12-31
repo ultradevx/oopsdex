@@ -91,6 +91,9 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
 - **Extensions of your editor** that came from a file and not from the store.
+- **The hosts file:** a line that changes where the updates of Windows or Microsoft Defender come from,
+  or that sends a public name to a public address. Lines for your own computer and network, and of ad
+  blockers, are normal. A line of your own for a website can be shown too.
 
 ```console
 $ oopsdex guard

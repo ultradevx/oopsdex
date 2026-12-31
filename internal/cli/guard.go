@@ -22,6 +22,7 @@ type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
+	Settings    func() (found []guard.Finding, unread []string)
 	Home        string // the folder of the user, with the extensions of the editors
 	Known       string // the file with what somebody knows
 }
@@ -35,7 +36,7 @@ func thisComputer() (*Computer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
+	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Settings: guard.Settings, Examine: guard.Examine, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
 }
 
 // runGuard looks for signs of malware: once, or with --watch until somebody ends it. It only reads, and
@@ -88,6 +89,10 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	}
 	if trust {
 		return trustIn(name, found, known, stdout)
+	}
+	if c.Settings != nil {
+		settings, unreadSettings := c.Settings()
+		found, unread = append(found, settings...), append(unread, unreadSettings...)
 	}
 	var open []guard.Finding
 	skipped := map[string]bool{}
@@ -154,6 +159,10 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	dashboard.Rule(w)
 	command, where, program := "", "", ""
 	switch {
+	case f.Setting != nil:
+		s := f.Setting
+		title += "The hosts file changes where " + printable(s.Name) + " leads"
+		command, where = s.Text, fmt.Sprintf("Line %d of %s", s.Line, printable(s.File))
 	case f.Start != nil:
 		s := f.Start
 		title += printable(s.Name) + " starts by itself"
@@ -262,7 +271,7 @@ type jsonGuard struct {
 }
 
 type jsonSign struct {
-	About   string `json:"about"` // "start" or "install"
+	About   string `json:"about"` // "start", "install" or "setting"
 	ID      string `json:"id,omitempty"`
 	Name    string `json:"name"`
 	Command string `json:"command"`
@@ -270,6 +279,7 @@ type jsonSign struct {
 	From    string `json:"from"`
 	Why     string `json:"why"`
 	Do      string `json:"what_to_do"`
+	Line    int    `json:"line,omitempty"`
 }
 
 type jsonExtension struct {
@@ -286,7 +296,9 @@ func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files 
 		if f.Sign != nil {
 			j.ID = f.Sign.ID
 		}
-		if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
+		if s := f.Setting; s != nil {
+			j.About, j.Command, j.From, j.Line = "setting", hide.Line(s.Text), s.File, s.Line
+		} else if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
 			j.About, j.Command, j.Program, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, s.From
 		} else {
 			j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
