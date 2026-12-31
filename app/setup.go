@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/menu"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
@@ -28,6 +29,8 @@ const (
 	removes = "--remove=" // removes what Oopsdex made for this user, and says what to do with the quarantine: keep, delete or back
 	sweeps  = "--sweep"   // removes the rest when the app has ended, see remover
 	alsoAll = "--settings"
+	left    = "--control-left" // how many rules of Oopsdex Windows still has, as the exit code
+	back    = "--control-back" // takes them back, after a question of Windows. The exit code is the number of those that stay
 	alsoSet = "--known"
 )
 
@@ -45,6 +48,8 @@ func findFolders() (f folders, err error) {
 	f.data, err = guard.DataFolder()
 	return f, err
 }
+
+func controlFile(config string) string { return filepath.Join(config, remove.Control) }
 
 func (f folders) web() []string {
 	cache, _ := os.UserCacheDir()
@@ -64,7 +69,7 @@ func handleSetup(args []string) (code int, done bool) {
 	f, err := findFolders()
 	for _, arg := range args {
 		switch {
-		case strings.HasPrefix(arg, setup), arg == counts, arg == sweeps, runtime.GOOS == "windows" && strings.HasPrefix(arg, removes):
+		case strings.HasPrefix(arg, setup), arg == counts, arg == sweeps, arg == left, arg == back, runtime.GOOS == "windows" && strings.HasPrefix(arg, removes):
 			if err != nil {
 				return fail(err)
 			}
@@ -78,6 +83,12 @@ func handleSetup(args []string) (code int, done bool) {
 				return -1, true
 			}
 			return n, true
+		case arg == left || arg == back:
+			program, err := startup.Program()
+			if err != nil {
+				return fail(err)
+			}
+			return control.Leave(control.New(program), control.NewAsker(program), controlFile(f.config), arg == back), true
 		case arg == sweeps:
 			io.Copy(io.Discard, os.Stdin) // it ends together with the app
 			time.Sleep(time.Second)
@@ -154,8 +165,12 @@ func removeData(f folders, args []string) (code int, done bool) {
 		fmt.Print(why)
 		return left, true
 	}
+	program, err := startup.Program()
+	if err == nil {
+		c.Rules = control.Leave(control.New(program), control.Asker{}, controlFile(f.config), false)
+	}
 	remove.Clear(f.config, f.data, c, left)
-	if program, err := startup.Program(); err == nil {
+	if err == nil {
 		remove.UserPath(inTerminal(program), false)
 	}
 	return left, true

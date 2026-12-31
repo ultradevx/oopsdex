@@ -1,5 +1,6 @@
 // Oopsdex is a small app that watches what is new on the computer: programs that start by themselves,
 // and programs in unusual places that talk to the internet. It scans files, and moves or deletes one only after a click.
+// On Windows, it can also change what Windows asks and which programs may use the internet, see internal/control.
 // It sends nothing about the user. The only question that goes out is the one for a new version, see internal/newer.
 //
 // This file connects the parts. What the app knows is in internal/watch, and the pages are in
@@ -22,6 +23,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
+	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
@@ -51,6 +53,11 @@ func main() {
 	if slices.Contains(os.Args[1:], "--version") {
 		fmt.Println(version)
 		return
+	}
+	if program, err := startup.Program(); err == nil && len(os.Args) == 2 {
+		if code, ok := control.Second(program, os.Args[1]); ok {
+			os.Exit(code)
+		}
 	}
 	if code, done := handleSetup(os.Args[1:]); done {
 		os.Exit(code)
@@ -99,12 +106,30 @@ func run(hidden bool) error {
 	d.notifier.ready, d.notifier.open = d.counter.Ready, d.openHome
 	go d.readColors()
 	var scanner *scan.Scan
+	var panel *control.Panel
 	d.watch = watch.New(watch.Options{
-		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
-		Signs:    signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
+		Computer: watch.Computer{
+			Starts: func() ([]guard.Start, []string) {
+				panel.Look()
+				return guard.Starts()
+			},
+			Connections: func() ([]guard.Connection, []string) {
+				list, unread := guard.Connections()
+				panel.Online(list)
+				return list, unread
+			},
+			Extensions: func() []guard.Extension { return guard.Extensions(home) },
+		},
+		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
 		Settings: saved, Startup: start, Program: program,
 		Notify: d.counter.Add, Knows: func(name string) { scanner.Knows(name) }, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
 	})
+
+	panel = control.NewPanel(control.Options{
+		System: control.New(program), Ask: control.NewAsker(program), Paths: control.NewPaths(program), File: controlFile(places.config), Clean: texts,
+		Windows: control.OpenWindows, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Say: d.watch.Say,
+	})
+	defer control.Hold(program)()
 
 	helper := help.New(help.Options{Guides: guides, Look: guard.Protection, System: runtime.GOOS, Changed: d.somethingChanged})
 
@@ -126,7 +151,7 @@ func run(hidden bool) error {
 		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
 	})
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Remove: d.remover, Update: updater, Menu: rightClick{program}, Version: version, Window: d,
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Remove: d.remover, Update: updater, Control: panel, Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 

@@ -123,11 +123,11 @@ function searches(id) {
     if (view) redraw(id);
   };
 }
-for (const id of ["scan", "starts", "net", "history", "code"]) searches(id);
+for (const id of ["scan", "starts", "net", "history", "code", "users", "firewall"]) searches(id);
 
 // ---- The tabs of a page ----
 
-const tabNow = { scan: "computer", starts: "programs", net: "list", history: "happened", settings: "general" };
+const tabNow = { scan: "computer", starts: "programs", net: "list", history: "happened", settings: "general", firewall: "allowed" };
 
 // setTab is for a page that opens after that, and openTab for the one that somebody sees.
 function setTab(on, name) {
