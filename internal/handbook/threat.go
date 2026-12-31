@@ -155,16 +155,19 @@ func isGeneral(key string) bool {
 }
 
 var generalNames = strings.Fields(`
-	action agenda agent akira anchor andromeda anubis apostle appleseed aurora auto autoit avenger
-	backspace biscuit bookworm boombox bread briar calendar cannon canopy carbon cardinal caterpillar
-	cerberus chameleon chaos charger chopstick circles crashpad crimson crutch cuba cuckoo darkmatter
-	deadeye deadwood dendroid denis disco dnssystem driftwood dropshot dustpan elise elmer embargo emissary
-	epic exodus explosive ferocious flame flamer flipside flytrap gazer generic gentlemen get2 godfather
-	goldeneye griffon gtalk haymaker hdoor helminth hildegard hornbill httpclient httpdump insomnia james
-	joker judy justforfun kaba kevin linfo lookback lowball lucifer lurid machete mandrake mango maze
-	medusa meta meteor milan mori mosquito nebulae netc netui nightclub ninja octopus oopsie osinfo oxide
-	pacemaker page pallas pandora pegasus peppy photo pipedream play plead powerless prestige proton
-	pteranodon raindrop ramsay reaver remotecmd reptile revenge ricinus riptide rover royal samurai
-	sardonic scorpion shark simbad skid snake sofacy solar soldier soundbite spaceship spark speakup spica
-	spyagent sunspot supernova tangelo teardrop terracotta textmate trailblazer trinity triton troll
-	uppercut vermin viper warzone windshield winmm wiper woody zlib`)
+	action agenda agent akira anchor andromeda anubis apostle appleseed arcane atomic aurora auto autoit
+	avenger backspace banshee biscuit blaster bookworm boombox bread briar cactus calendar cannon canopy
+	carbon cardinal caterpillar cerberus chameleon chaos charger chernobyl chopstick circles crashpad
+	crimson crutch cuba cuckoo darkmatter darkside deadeye deadwood dendroid denis dharma disco dnssystem
+	driftwood dropshot dustpan elise elmer embargo emissary epic exodus explosive ferocious flame flamer
+	flipside flytrap fog gazer generic gentlemen get2 godfather goldeneye graphite griffon gtalk haymaker
+	hdoor helminth hildegard hive hook hornbill httpclient httpdump infiniti insomnia interlock james
+	jigsaw joker judy justforfun kaba kevin linfo lookback lowball lucifer lurid lynx machete mandrake
+	mango manic mars maverick maze medusa meta meteor miasma milan mori mosquito mystic nebulae necro netc
+	netui nightclub ninja octo octo2 octopus odyssey oopsie osinfo oxide pacemaker page pallas pandora
+	pegasus peppy phobos photo pipedream play plead poseidon powerless predator prestige proton pteranodon
+	raindrop ramsay reaper reaver remotecmd remus reptile revenge ricinus riptide rover royal samurai
+	sardonic scorpion shark simbad skid slammer snake sofacy solar soldier soundbite spaceship spark
+	speakup spica spyagent stop sunspot supernova tangelo teardrop terracotta textmate trailblazer trik
+	trinity triton troll uppercut vermin viper vultur warlock warzone windshield winmm wiper woody xfiles
+	zlib`)

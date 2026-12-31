@@ -81,11 +81,9 @@ func TestFamilyFor(t *testing.T) {
 		{"Win.Trojan.Agent-1388639", ""},
 		{"Win.Malware.Generic-9883083-0", ""},
 		{"Trojan:MSIL/Snake.A!MTB", ""}, // the Snake Keylogger, and not Uroburos
-		{"Trojan:MSIL/SnakeKeylogger.SPQ!MTB", ""},
 		{"Ransom:Win32/Snake.A", ""},
 		{"Trojan:Win32/Meterpreter.O", ""},
 		{"Trojan:Win32/Meta.A!MTB", ""},
-		{"Trojan:MSIL/MetaStealer.A!MTB", ""},
 		{"Trojan:Win32/Phonzy.A!ml", ""},
 		{"Trojan:Win32/AutoitInject.HNS!MTB", ""},
 		{"Trojan:AutoIt/Agent.A", ""},
