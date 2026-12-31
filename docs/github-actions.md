@@ -67,6 +67,16 @@ jobs:
 In a pull request from a fork, GitHub doesn't let the job write. Then the action leaves out the
 comment, and does the rest as usual.
 
+To leave out files or folders, such as tests or examples with unsafe code on purpose, list their patterns in `exclude`, one per line. They work like `--exclude` of `oopsdex check`:
+
+```yaml
+      - uses: ultradevx/oopsdex@main
+        with:
+          exclude: |
+            examples/**
+            *.min.js
+```
+
 [Security checks](security-checks.md) explains what it finds, and how to leave out files.
 
 ## Show the problems in GitHub's security tab

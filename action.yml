@@ -8,6 +8,9 @@ inputs:
   folder:
     description: The folder of the project
     default: .
+  exclude:
+    description: 'Files and folders to leave out, one pattern per line, like "examples/**" or "*.min.js"'
+    default: ""
   fail:
     description: Whether the job fails if there is a possible problem. With false, it only shows them
     default: "true"
@@ -25,6 +28,7 @@ runs:
       # As environment variables, these values can't become a part of the command.
       env:
         FOLDER: ${{ inputs.folder }}
+        EXCLUDE: ${{ inputs.exclude }}
         FAIL: ${{ inputs.fail }}
         COMMENT: ${{ inputs.comment }}
         GH_TOKEN: ${{ inputs.token }}

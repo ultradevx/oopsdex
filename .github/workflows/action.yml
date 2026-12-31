@@ -35,6 +35,8 @@ jobs:
           mkdir -p try/good try/bad
           echo 'console.log("Welcome");' | tee try/good/app.js > try/bad/app.js
           echo 'db.query("SELECT * FROM users WHERE id=" + req.query.id);' >> try/bad/app.js
+          # Leaving out app.js must not leave the folder without code, which Oopsdex stops at.
+          echo 'console.log("Welcome");' > try/bad/other.js
       - name: No problem
         uses: ./
         with:
@@ -50,6 +52,12 @@ jobs:
         with:
           folder: try/bad
           fail: false
+      - name: A problem that is left out is no problem
+        uses: ./
+        with:
+          folder: try/bad
+          exclude: |
+            app.js
       - name: The problem is shown at its line
         run: |
           output=$(FOLDER=try/bad bash scripts/action.sh) || true
