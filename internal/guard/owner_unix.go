@@ -42,3 +42,9 @@ func otherNames(_ string, info fs.FileInfo) int {
 }
 
 func inWindowsFolder(string) bool { return false }
+
+// isHeld is only for Windows. The others delete a file also if a program has it open.
+func isHeld(string) bool { return false }
+
+// finalPath is only for Windows. For the others, realFile follows all links.
+func finalPath(string) string { return "" }

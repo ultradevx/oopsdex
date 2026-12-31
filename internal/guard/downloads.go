@@ -127,7 +127,8 @@ func (d *Downloads) look(ctx context.Context, now time.Time, disks func() disks)
 	})
 	if errors.Is(err, fs.ErrNotExist) { // some browsers make it for the first download
 		if d.files == nil {
-			d.files, d.missing = map[string]*arrival{}, now
+			// The clock of a disk is a few milliseconds late, so a file that comes right now gets an earlier time.
+			d.files, d.missing = map[string]*arrival{}, now.Add(-15*time.Millisecond)
 		}
 		return nil, nil
 	} else if err != nil {

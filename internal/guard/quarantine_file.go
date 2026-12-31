@@ -26,6 +26,7 @@ type keptFile struct {
 	Kept
 	RawFile []byte            `json:"raw_file,omitempty"` // its path, if it isn't a normal text
 	Marks   map[string][]byte `json:"marks,omitempty"`
+	Final   string            `json:"final,omitempty"` // where its folder really was, see finalPath
 	Key     []byte            `json:"key"`
 }
 
