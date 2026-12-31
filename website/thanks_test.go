@@ -62,12 +62,13 @@ func TestThanksPage(t *testing.T) {
 
 	day := time.Date(2025, 12, 25, 23, 30, 0, 0, time.UTC)
 	found := &payments.Gifts{Next: map[string]int64{"tron": 6}, List: []payments.Gift{
-		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day},
+		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "Not this one"},
 		{ID: "b", Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day},
 		{ID: "c", Coin: "btc", Network: "bitcoin", Amount: "0.0001", Time: day},
 		{ID: "d", Coin: "doge", Network: "dogecoin", Amount: "5", From: "a coin that we don't take any more", Time: day},
 		{ID: "our-own", Coin: "sol", Network: "solana", Amount: "77", Time: day},
 		{ID: "e", Coin: "usdt", Network: "tron", Amount: "25", From: "<script>alert(1)</script>", Time: day},
+		{ID: "f", Coin: "sol", Network: "solana", Amount: "0.5", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "سارا"},
 	}}
 	s.setTeas(found)
 	files, err = s.build()
@@ -75,13 +76,14 @@ func TestThanksPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for folder, want := range map[string][]string{
-		"": {"4 teas so far.",
-			`<b class="who">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
+		"": {"5 teas so far.",
+			`<b class="who" dir="auto">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
 			`<b class="who" translate="no" dir="ltr">0x3f0…a91c</b>`, "25 December 2025, Base<", "0.002 <small>ETH</small>",
 			`<b class="who">Somebody</b>`, "25 December 2025<", "0.0001 <small>BTC</small>",
 			"&lt;scri…ipt&gt;</b>", "25 December 2025, Tron<", "25 <small>USDT</small>",
+			`<b class="who" dir="auto">سارا</b>`, "0.5 <small>SOL</small>",
 			`<nav class="pages" id="pages" aria-label="More teas" hidden>`},
-		"tr/": {"Şu ana kadar 4 çay.", "Sara &lt;3", ">Biri</b>"},
+		"tr/": {"Şu ana kadar 5 çay.", "Sara &lt;3", ">Biri</b>"},
 	} {
 		page := string(files[folder+"donate/index.html"])
 		_, rest, _ := strings.Cut(page, `id="thanks"`)
@@ -92,18 +94,18 @@ func TestThanksPage(t *testing.T) {
 			}
 			rest = after
 		}
-		for _, not := range []string{"Nobody bought", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "alert(1)", "any more", "77 <"} {
+		for _, not := range []string{"Nobody bought", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "alert(1)", "any more", "77 <", "Not this one"} {
 			if strings.Contains(page, not) {
 				t.Errorf("%sdonate/ has %q", folder, not)
 			}
 		}
-		if n := strings.Count(page, "<svg class=\"cup\""); n != 4 {
-			t.Errorf("%sdonate/ shows %d gifts, want 4", folder, n)
+		if n := strings.Count(page, "<svg class=\"cup\""); n != 5 {
+			t.Errorf("%sdonate/ shows %d gifts, want 5", folder, n)
 		}
 	}
 	// The next build needs everything, also what the page doesn't show.
 	var saved payments.Gifts
-	if err := json.Unmarshal(files["gifts.json"], &saved); err != nil || len(saved.List) != 6 || saved.Next["tron"] != 6 || saved.List[0] != found.List[0] {
+	if err := json.Unmarshal(files["gifts.json"], &saved); err != nil || len(saved.List) != 7 || saved.Next["tron"] != 6 || saved.List[0] != found.List[0] {
 		t.Errorf("gifts.json isn't complete: %v %s", err, files["gifts.json"])
 	}
 }
@@ -140,5 +142,31 @@ func TestPageLinks(t *testing.T) {
 				t.Errorf("%s has no translation of %q", page, m[1])
 			}
 		}
+	}
+}
+
+// TestCoinsOfBot compares the coins of the page with those that our bot takes a name for.
+func TestCoinsOfBot(t *testing.T) {
+	data, err := os.ReadFile("../bot/tea.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bot := string(data)
+	n := 0
+	for _, c := range coins {
+		var ids []string
+		for _, one := range c.Networks {
+			ids = append(ids, one.ID)
+			if !strings.Contains(bot, fmt.Sprintf(" %s: %q,", one.ID, one.Name)) {
+				t.Errorf("bot/tea.js has no network %s with the name %q", one.ID, one.Name)
+			}
+		}
+		if line := fmt.Sprintf("  %s: [\"%s\"],\n", c.ID, strings.Join(ids, `", "`)); !strings.Contains(strings.ReplaceAll(bot, "\r\n", "\n"), line) {
+			t.Errorf("bot/tea.js needs this line:\n%s", line)
+		}
+		n++
+	}
+	if got := strings.Count(bot, `: ["`); got != n {
+		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
 	}
 }

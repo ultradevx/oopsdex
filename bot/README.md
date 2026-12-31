@@ -11,9 +11,10 @@ Oopsie helps on Discord and on [GitHub](#on-github). This is what it can do on D
 | **Explain this error** | The same as `/explain`, for a message in the server: hold it (phone) or right-click it, then **Apps** |
 
 It also welcomes each new person in `#introductions`, and gives people the roles that they choose
-in `#roles`. Every hour, it starts the update of [our website](../website).
+in `#roles`. Every hour, it starts the update of [our website](../website), and it brings us the
+[names for the thank-you list](#names-for-the-thank-you-list).
 
-Only the person who asks sees the answer. Oopsie saves nothing, and it answers only from
+Only the person who asks sees the answer to a command. Oopsie saves nothing, and it answers only from
 the [handbook](../handbook), without AI.
 
 ## On GitHub
@@ -85,6 +86,26 @@ files, so a whole project needs the program: `oopsdex mcp`.
 In Claude's directory, the description of a tool may only be about this tool. `bot.test.js`
 checks that.
 
+## Names for the thank-you list
+
+On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who bought a tea can add a name. The page
+sends it to `/tea` of the same worker, in [tea.js](tea.js), with the coin, the network and the time. Oopsie
+then writes a direct message to the owner of our Discord server:
+
+| Button | What it does |
+| --- | --- |
+| **Show** | Looks for the payment in [gifts.json](https://oopsdex.ultradevx.dev/gifts.json), and starts the update of the website with the name. If several fit, the owner chooses one |
+| **No** | The name doesn't get on the list |
+
+- Nothing is saved: the message holds everything. Every hour, Oopsie looks whether the website really has
+  the name, and starts the update again if not.
+- Only our own website may use `/tea`. One person can send five names in a minute, and all together
+  20 in an hour. For that limit, Cloudflare gets a code and not the IP address (`TEA_LIMIT` in
+  [wrangler.toml](wrangler.toml)).
+- It needs `DISCORD_BOT_TOKEN` and `WEBSITE_KEY`, see [below](#publish-it), and nothing more. But the owner
+  must allow direct messages from members of our server, in the privacy settings of Discord.
+- How to change a name or take it away is in [website/README.md](../website/README.md#the-thank-you-list).
+
 ## Work on it
 
 You need Go and Node.js 24. There is nothing to install.
@@ -101,6 +122,8 @@ node --test bot/bot.test.js
 | `reply.js` | Writes the messages |
 | `welcome.js` | Welcomes new people |
 | `website.js` | Starts the update of the website every hour |
+| `tea.js` | The names for the thank-you list |
+| `names.js` | The rules for such a name. The website uses them too |
 | `roles.js` | The roles that people choose for themselves, and the window for it |
 | `setup.js` | Creates these roles, and the message in `#roles` |
 | `github.js` | The GitHub App: explains failed runs in pull requests |
@@ -116,10 +139,10 @@ needs the repository secret `CLOUDFLARE_API_TOKEN`, made with Cloudflare's templ
 "Edit Cloudflare Workers". If the token can use several accounts, also set
 `CLOUDFLARE_ACCOUNT_ID`.
 
-To welcome new people and to give roles, Oopsie also needs its own token, as the secret `DISCORD_BOT_TOKEN`.
+To welcome new people, to give roles and to ask about names for the thank-you list, Oopsie also needs its own token, as the secret `DISCORD_BOT_TOKEN`.
 Without it, only the commands work.
 
-To update the website every hour, it needs a key for GitHub, as the secret `WEBSITE_KEY`: a
+To update the website every hour, and with a new name, it needs a key for GitHub, as the secret `WEBSITE_KEY`: a
 [fine-grained token](https://github.com/settings/personal-access-tokens/new) only for this
 repository, with the permission **Actions: Read and write** and nothing else. This key can start
 every workflow, also a release, so nobody else may have it. When it gets too old, make a new one,

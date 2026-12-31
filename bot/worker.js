@@ -1,6 +1,6 @@
 // Oopsie, our Discord bot. It runs on Cloudflare Workers: Discord sends each command
 // as a web request, and the answer goes back in the response. Nothing is saved. Our GitHub App
-// (github.js) and the online MCP server (mcp.js) are here too.
+// (github.js), the online MCP server (mcp.js) and the names for the thank-you list (tea.js) are here too.
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
 import { receive } from "./github.js";
@@ -8,6 +8,7 @@ import { bytes } from "./hex.js";
 import { GLAMA, serve as serveMCP } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
+import { decide, lost, receive as receiveTea } from "./tea.js";
 import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { welcomeAll } from "./welcome.js";
 
@@ -34,6 +35,7 @@ export default {
     // The online MCP server for AI tools. See mcp.js.
     const { pathname } = new URL(request.url);
     if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
+    if (pathname === "/tea") return receiveTea(request, env);
     if (Object.hasOwn(ICONS, pathname)) return fetch(WEBSITE + ICONS[pathname]);
     // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and
     // /register. We have none, and only a 404 tells them so.
@@ -48,7 +50,7 @@ export default {
     }
     let reply;
     try {
-      reply = await respond(JSON.parse(body), env.DISCORD_BOT_TOKEN);
+      reply = await respond(JSON.parse(body), env.DISCORD_BOT_TOKEN, env.WEBSITE_KEY);
     } catch (error) {
       // The name says enough. The message could contain what somebody pasted.
       console.error("Failed to answer:", error.name);
@@ -61,12 +63,23 @@ export default {
   // answers the other commands.
   async scheduled({ cron }, env) {
     if (cron === EVERY_HOUR) {
-      if (env.WEBSITE_KEY) await updateWebsite(env.WEBSITE_KEY);
+      if (env.WEBSITE_KEY) await updateAll(env);
       return;
     }
     if (env.DISCORD_BOT_TOKEN) await welcomeAll(env.DISCORD_BOT_TOKEN);
   },
 };
+
+// updateAll starts the update of the website, or once for each name that it has lost.
+async function updateAll({ DISCORD_BOT_TOKEN: token, WEBSITE_KEY: key }) {
+  let names = [];
+  try {
+    if (token) names = await lost(token);
+  } catch (error) {
+    console.error("Failed to check the names:", error.message); // the next hour tries it again
+  }
+  for (const inputs of names.length > 0 ? names : [undefined]) await updateWebsite(key, inputs);
+}
 
 // fromDiscord checks the signature. Without this, anybody could pretend to be Discord.
 async function fromDiscord(request, body, publicKey) {
@@ -79,8 +92,10 @@ async function fromDiscord(request, body, publicKey) {
 
 const PING = 1, COMMAND = 2, BUTTON = 3, FORM = 5;
 
-export async function respond({ type, data, member }, token) {
+export async function respond(interaction, token, websiteKey) {
+  const { type, data, member } = interaction;
   if (type === PING) return { type: 1 };
+  if (type === BUTTON && data.custom_id.startsWith("tea-")) return decide(interaction, token, websiteKey);
   const roles = { [COMMAND]: { news: toggleNews }, [BUTTON]: { news: toggleNews, roles: openWindow }, [FORM]: { roles: save } }[type];
   const action = roles?.[type === COMMAND ? data.name : data.custom_id];
   if (action) {
