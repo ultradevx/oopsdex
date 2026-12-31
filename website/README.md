@@ -84,15 +84,16 @@ only payments of about one dollar or more. How it works is in
 
 **Names:** the list shows the short address of the sender, or a name:
 
-1. Somebody clicks "I sent it" on the page and types a name.
-2. [Our bot](../bot/payments.js) looks for the payment. Until it is there, the page asks again every 20
-   seconds, for 15 minutes at most. Whoever didn't pay only waits.
-3. Then [it asks](../bot/tea.js) the owner of our Discord server in a direct message, once for each payment.
+1. Somebody writes a name on the page. [Our bot](../bot/tea.js) gives this name an amount of its own, like
+   1.0031 USDT.
+2. The bot looks for a payment with exactly this amount. Until it is there, the page asks again. Whoever
+   didn't pay only waits.
+3. Then it asks the owner of our Discord server in a direct message, once for each payment.
 4. After a click on **Show**, it starts `website.yml` with the ID of the payment and the name.
 5. That build writes the name into `gifts.json`, and every later one keeps it.
 
-The payment is real then, but nobody can prove who sent it, because everybody can see it. So look at the
-name and the amount before you click.
+If the message starts with 🤔, the amount isn't exact, and the bot only guesses. Look at the amount and the
+time before you click. How it works is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
 
 **Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
 ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and
