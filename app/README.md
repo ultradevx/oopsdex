@@ -19,11 +19,13 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
+- **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
+  is an administrator, and which programs may use the internet. See [Rules, users and the firewall](#rules-users-and-the-firewall).
 - **Updates**: once a day, it asks GitHub which version is the newest. If there is a new one, the button **Update**
   installs it. You can turn the question off in the settings, see [Updates](#updates).
 
-It only reads, and it sends nothing about you. It moves, brings back or deletes a file only when you click on a button for
-exactly this file. It works together with an antivirus program, and doesn't replace one. If nobody could look
+Without your click, it only reads, and it sends nothing about you. It moves, brings back or deletes a file only when you click
+on a button for exactly this file, and it changes a setting of Windows only after a click and a question of Windows itself. It works together with an antivirus program, and doesn't replace one. If nobody could look
 at a file, it says so: that is never the same as "nothing found".
 
 - **Move to quarantine** puts a file into the quarantine, where it can't start. **Undo** brings it back.
@@ -82,6 +84,34 @@ installed without a click on **Update**. Then Oopsdex:
 A version that you built yourself never asks. The code is in [`internal/newer/`](internal/newer), and
 [`app.yml`](../.github/workflows/app.yml) tries it on each system.
 
+### Rules, users and the firewall
+
+Only on Windows. Everybody can see these pages, and for each change, Windows asks for the rights of an administrator.
+
+| Page | What you can change |
+| --- | --- |
+| **Rules** | Windows asks administrators for yes or no, or for the password. It locks the screen after some minutes, and a user after ten wrong passwords. It allows or blocks Remote Desktop. And Oopsdex tells you when your own PATH changes, and can bring back the old one |
+| **Users** | Make somebody a normal user or an administrator, and turn a user off or on. Passwords and new users are in the windows of Windows itself, so Oopsdex never sees a password |
+| **Firewall** | Block a program everywhere, or let it out only at home. Oopsdex shows the rules of others, and doesn't change them. Its own ones are in the group `Oopsdex` |
+
+- **You can undo it.** Oopsdex remembers what was there before, also if there was nothing. If somebody else changes it after that, it
+  isn't ours any more.
+- **Nobody locks themselves out.** Before Windows asks for a password for good, somebody has to type it once. If that doesn't work,
+  everything goes back. The last administrator stays one, and you can't take your own rights away without another administrator
+  who has just typed their password.
+- **What Windows needs stays online.** Oopsdex doesn't block programs of Windows, of Microsoft Defender, the updates of the window, or itself.
+- **On a computer of a company or a school**, Oopsdex shows everything and changes nothing.
+- **What Windows doesn't allow:** the question for the password is one switch for all administrators. The own PATH of a user has no
+  password. And Windows doesn't say whether somebody has a password, so Oopsdex says "Not known".
+
+Windows shows its question for the file `Oopsdex.exe`, and says that it doesn't know the maker, because we have no signature yet. This file is in
+a folder of your user. So another program of yours could put something else there before you click on Yes. While Oopsdex runs, it keeps
+its file open, and nobody can change it. While it doesn't run, nothing stops that. Only a signature helps against this, because
+Windows shows the name of the maker then.
+
+The uninstaller tells you if rules of Oopsdex are still in Windows, and takes them back if you want. The users stay like they are.
+The code is in [`internal/control/`](internal/control). `apply.go` has everything that the process with the rights of an administrator can do.
+
 ### Remove it
 
 Open **Settings > Remove Oopsdex** in the app. On Windows, you can also do it in the settings of Windows, under
@@ -96,7 +126,7 @@ programs that you know stays if you don't choose it, because the program for the
 | `.dmg`, `.AppImage` | It goes to the trash |
 
 Without a window, `Uninstall.exe /S` on Windows removes everything except the files in the quarantine, because nobody can answer the
-question. A `READ ME.txt` in `%LOCALAPPDATA%\oopsdex` explains them. On the other systems, start the program with
+question. Rules of Oopsdex stay in Windows then too. A `READ ME.txt` in `%LOCALAPPDATA%\oopsdex` explains both. On the other systems, start the program with
 `--remove=keep`, `--remove=delete` or `--remove=back`. With `--settings`, it also deletes the
 settings and the history, and with `--known` the list of programs.
 
@@ -150,6 +180,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
+| `internal/control/` | The pages **Rules**, **Users** and **Firewall**, and the process that changes them |
 | `internal/help/` | The guides, and the protection of the computer |
 | `internal/clean/` | Makes names and texts from outside ready for a page: no control characters, no letters that turn the direction, and not too long |
 | `internal/malware/` | Searches in the list of malware for the page **Malware** |
@@ -212,6 +243,7 @@ the hidden app.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of your browser, and not at programs that run without the internet
   and don't start by themselves.
+- **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.
 - On Linux and macOS, it can't see which program of another user is online. Then it says so.
 
 ## Good first changes

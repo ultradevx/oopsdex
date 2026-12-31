@@ -355,6 +355,71 @@ part "Install it again, and bring the file back" {
   same "everything is like before" $before
 }
 
+# rules changes what Windows asks, and blocks a program, like somebody on the pages Rules and Firewall. control is what
+# Windows has of that.
+$policies = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+function rules {
+  $env:OOPSDEX_REAL, $env:OOPSDEX_KEEP = "$folder\Oopsdex.exe", "$settings\control.json"
+  go test -count=1 -run "^TestRealKeep$" -v ./internal/control | Write-Host
+  check "the rules are there" ($LASTEXITCODE -eq 0 -and (control) -eq "600, 2 rules")
+}
+function control { "$((Get-ItemProperty $policies).InactivityTimeoutSecs), $(@(Get-NetFirewallRule -Group Oopsdex -ErrorAction SilentlyContinue).Count) rules" }
+
+part "Take back the rules of Windows" {
+  $was = control
+  silent $setup
+  rules
+  Start-Process "$folder\Uninstall.exe"
+  page $goneTitle "Remove Oopsdex?"
+  click $goneTitle "Next"
+  page $goneTitle "Your history and settings"
+  click $goneTitle "Next"
+  page $goneTitle "2 rules are still in Windows" "uninstall-2-rules"
+  click $goneTitle "Uninstall"
+  page $goneTitle "Oopsdex is gone"
+  check "nothing is left, says the page" ([Win]::Part([Win]::Window($goneTitle), "Nothing of it is left") -ne 0)
+  click $goneTitle "Finish"
+  closed $goneTitle
+  check "Windows is like before" ((control) -eq $was)
+  same "everything is like before" $before
+}
+
+part "Leave the rules in Windows, and take them back later" {
+  $was = control
+  silent $setup
+  rules
+  Start-Process "$folder\Uninstall.exe"
+  page $goneTitle "Remove Oopsdex?"
+  click $goneTitle "Next"
+  page $goneTitle "Your history and settings"
+  click $goneTitle "Next"
+  page $goneTitle "2 rules are still in Windows"
+  click $goneTitle "Leave in Windows"
+  click $goneTitle "Uninstall"
+  page $goneTitle "Oopsdex is gone" "uninstall-3-rules-stay"
+  check "the page says it" ([Win]::Part([Win]::Window($goneTitle), "Your rules are still in Windows") -ne 0)
+  click $goneTitle "Finish"
+  closed $goneTitle
+  check "the rules are still there" ((control) -eq "600, 2 rules")
+  check "a text explains it, and what was there before is still known" ((Get-Content "$data\READ ME.txt" -Raw) -match "2 rules of Oopsdex are still in Windows" -and (Test-Path "$settings\control.json"))
+  silent $setup
+  silent "$folder\Uninstall.exe" # without a window, nobody can answer
+  check "the rules are still there, also without a window" ((control) -eq "600, 2 rules" -and (Test-Path "$data\READ ME.txt"))
+  silent $setup
+  Start-Process "$folder\Uninstall.exe"
+  page $goneTitle "Remove Oopsdex?"
+  click $goneTitle "Next"
+  page $goneTitle "Your history and settings"
+  click $goneTitle "Next"
+  page $goneTitle "2 rules are still in Windows"
+  click $goneTitle "Uninstall"
+  page $goneTitle "Oopsdex is gone"
+  click $goneTitle "Finish"
+  closed $goneTitle
+  check "Windows is like before" ((control) -eq $was)
+  same "everything is like before" $before
+}
+
 part "Each page, also with larger text" {
   foreach ($scale in 100, 150, 200) {
     Start-Process (Get-Item "look\$scale.exe").FullName
