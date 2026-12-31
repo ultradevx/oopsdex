@@ -1,25 +1,25 @@
 entry=http/401-unauthorized
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    app.get('/api/me', (req, res) => {
-      if (req.get('Authorization') !== 'Bearer my-token') return res.sendStatus(401);
-      res.send('You are Ana');
-    });
-  }
+  export const app = express();
+  app.get('/api/me', (req, res) => {
+    if (req.get('Authorization') !== 'Bearer my-token') return res.sendStatus(401);
+    res.send('You are Ana');
+  });
 E
-  echo '{"path":"/api/me","headers":{"Authorization":"my-token"}}' > request.json
+  write request.js <<'E'
+  const token = 'my-token';
+  export const request = { path: '/api/me', headers: { Authorization: token } };
+E
 }
 
 try() {
   ask
 }
 
-fix() {
-  # "Bearer" and a space belong in front of the token.
-  echo '{"path":"/api/me","headers":{"Authorization":"Bearer my-token"}}' > request.json
+fix_2() {
+  sed -i 's/Authorization: token/Authorization: "Bearer " + token/' request.js
 }

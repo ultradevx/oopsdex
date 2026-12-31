@@ -164,6 +164,67 @@ test("the scripts speak the language of the page", { skip }, async () => {
   assert.equal(search[1].link, "ji me re bibêje çawa");
 });
 
+// A long log goes into the Go program. A short text doesn't, and the page searches in it as always.
+test("the start page finds the first error in a long log", { skip }, async () => {
+  const filler = "all is well\n".repeat(50);
+  const known = `${filler}npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/raect - Not found\n`;
+  const unknown = `DB_PASSWORD=Winter-2024\n${filler}zorblax: error: can't flim with Winter-2024 <img src=x onerror=alert(1)>\nmake: *** [all] Error 1\n`;
+  const asked = [];
+  const pages = await visit("/", (name, data) => {
+    asked.push(name);
+    return name !== "/page.js" ? data : `${data}
+    const box = document.getElementById("text"), result = document.getElementById("result");
+    const after = async (act) => {
+      result.querySelector("p").textContent = "";
+      act();
+      for (let said = ""; !said || said.endsWith("…");) {
+        await new Promise((done) => setTimeout(done, 50));
+        said = result.querySelector("p").textContent;
+      }
+      return { say: result.querySelector("p").textContent, main: result.querySelector(".main")?.textContent, lines: result.querySelectorAll(".lines span").length,
+        then: result.querySelector(".then").textContent, links: [...result.querySelectorAll("ul a")].map((a) => new URL(a.href).pathname), html: result.innerHTML,
+        box: box.value.length };
+    };
+    const type = (value) => after(() => { box.value = value; box.dispatchEvent(new Event("input")); });
+    (async () => {
+      const short = await type("npm error code ERESOLVE");
+      const known = await type(${JSON.stringify(known)});
+      const unknown = await type(${JSON.stringify(unknown)});
+      const healthy = await type(${JSON.stringify(filler)});
+      const again = await type("npm error code ERESOLVE");
+      box.value = "";
+      const huge = await after(() => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", ${JSON.stringify(filler)}.repeat(200) + ${JSON.stringify(known)});
+        box.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+      });
+      fetch("/told", { method: "POST", body: JSON.stringify({ short, known, unknown, healthy, again, huge }) });
+    })();`;
+  });
+  const NPM = ["/errors/js/npm/package-not-found/"];
+  assert.equal(pages.short.say, "Found it:");
+  assert.equal(pages.short.lines, 0);
+  assert.deepEqual(pages.again, pages.short);
+
+  assert.equal(pages.known.say, "The problem began in line 52 of 52.");
+  assert.match(pages.known.main, /^52npm error 404 Not Found/);
+  assert.deepEqual(pages.known.links, NPM);
+
+  assert.equal(pages.unknown.say, "The problem began in line 52 of 53.");
+  assert.equal(pages.unknown.main, "52zorblax: error: can't flim with [hidden] <img src=x onerror=alert(1)>");
+  assert.match(pages.unknown.then, /^Oopsdex doesn't know this error yet, but it is the first one in this log\./);
+  assert.ok(!/<img|Winter-2024/.test(pages.unknown.html), pages.unknown.html);
+
+  assert.equal(pages.healthy.say, "Read 50 lines. No error in them stopped anything.");
+  assert.equal(pages.healthy.lines, 0);
+
+  // A browser needs seconds to put such a log into the box.
+  assert.equal(pages.huge.say, "The problem began in line 10,052 of 10,052.");
+  assert.deepEqual(pages.huge.links, NPM);
+  assert.equal(pages.huge.box, 0);
+  assert.deepEqual(asked.filter((name) => name.endsWith(".gz")), ["/check/program.wasm.gz"], "it loads the program only once");
+});
+
 test("a page that can't load its scripts says it", { skip }, async () => {
   const { say } = await visit("/check/?example", (name, data) => {
     if (name === "/check/run.js") return "this is not JavaScript";
@@ -226,10 +287,10 @@ test("the tasks have filters and pages", { skip }, async () => {
   const page = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "contribute.html"), "utf8");
   const filters = page.slice(page.indexOf('<div class="filters"'), page.indexOf("{{end}}<div class=\"tasks\">"));
   const steps = await visit("/contribute/?page=2", (name, data) => name !== "/contribute/index.html" && name !== "/contribute/" ? data : withoutPolicy(data)
-    .replace("</main>", `${filters.replace("<div class=\"filter\"", "<input name=\"word\">$&")}<div class="board"><p id="shown"></p>${list}<p class="empty" hidden></p><nav class="pages" hidden></nav></div></main>`)
+    .replace("</main>", `${filters.replace("<div class=\"filter\"", "<input name=\"word\">$&")}<div class="board"><p id="shown"></p><p id="taken">2 more</p>${list}<p class="empty" hidden></p><nav class="pages" hidden></nav></div></main>`)
     .replace("</body>", `<script type="module">
       const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
-      const say = () => ({ shown: document.getElementById("shown").textContent, address: location.search,
+      const say = () => ({ shown: document.getElementById("shown").textContent, address: location.search, taken: !document.getElementById("taken").hidden,
         tasks: [...document.querySelectorAll(".board-list li:not([hidden])")].map((li) => li.textContent.slice(5)),
         pages: [...document.querySelectorAll(".pages:not([hidden]) > *")].map((el) => el.textContent + (el.ariaCurrent ? "*" : "")).join(" ") });
       const steps = [];
@@ -250,6 +311,7 @@ test("the tasks have filters and pages", { skip }, async () => {
   assert.deepEqual([back.address, back.tasks[0]], ["?page=2", "21"]);
   assert.deepEqual([hard.address, hard.shown, hard.tasks, hard.pages], ["?level=hard", "3 open tasks fit these filters", ["46", "47", "48"], ""]);
   assert.deepEqual([found.address, found.shown, found.tasks], ["?level=hard&word=TASK+47", "1 open task fits these filters", ["47"]]);
+  assert.deepEqual([second, back, hard].map((step) => step.taken), [true, true, false], "the number of taken tasks is for all tasks, so not with a filter");
   assert.equal(steps.hidden, true, "a filter that no task fits isn't shown");
 });
 
@@ -292,14 +354,43 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
   }
 });
 
+test("the box and its button are in sight on a low screen, and the page grows on a very large one", { skip }, async () => {
+  // A browser on a TV that shows everything at 150%, a small laptop, a normal screen, a large monitor and a 4K one
+  const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
+    if (self === top) {
+      const seen = {};
+      for (const [page, box] of [["/", "#search"], ["/share/", "#clean"], ["/ckb/", "#search"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000]]) {
+        const frame = document.createElement("iframe");
+        frame.style = "width:" + width + "px;height:" + height + "px;border:0";
+        frame.src = page;
+        await new Promise((resolve) => { frame.onload = resolve; document.body.append(frame); });
+        await frame.contentWindow.document.fonts.ready;
+        const inside = frame.contentDocument;
+        const end = Math.max(...[...inside.querySelectorAll(box + " .buttons button")].map((b) => b.getBoundingClientRect().bottom));
+        seen[page + " " + width] = { left: Math.round(height - end), part: inside.querySelector(box).getBoundingClientRect().width / width, wide: inside.documentElement.scrollWidth > width };
+        frame.remove();
+      }
+      await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
+    }
+  </script></body>`)));
+  assert.equal(Object.keys(seen).length, 15);
+  for (const [where, { left, part, wide }] of Object.entries(seen)) {
+    assert.ok(left >= 0, `${where}: the button is ${-left} pixels below the screen`);
+    assert.ok(part > 0.4, `${where}: the box takes only ${Math.round(part * 100)}% of the screen`);
+    assert.equal(wide, false, `${where}: the page is wider than its window`);
+  }
+});
+
 // axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see
 // well: https://github.com/dequelabs/axe-core. It can't find everything, so also try a new page
 // yourself, with only the Tab key.
 const PAGES = {
-  "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true",
+  "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
   "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/privacy/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
+  // With the first error of a long log
+  "/?example": '(text.value || (text.value = "ok\\n".repeat(50) + "TypeError: x is not a function\\n", text.dispatchEvent(new Event("input")))) && document.querySelector(".lines .main")',
   // From right to left, and with a menu for the languages
   "/ar/": "true", "/ar/errors/": "true", "/ar/check/?example": 'document.querySelector("#top.done")',
 };
@@ -335,11 +426,11 @@ test("nothing can be sent to another website", { skip }, async () => {
     response.setHeader("Content-Type", "text/javascript");
     response.end();
   });
-  // share/ uses the same worker. People trust it with their logs.
+  // share/ and the start page use the same worker. People trust them with their logs.
   // The search box of every page says that nothing is sent, so the start page is here too.
   const attack = (page, script, policy) => visit(page, (name, data) => {
     if (name === "/check/worker.js") return `(async () => { ${escape("worker", other.address)} postMessage({ ready: true }); })();`;
-    if (name === script) return `${data}\n (async () => { ${page === "/" ? "" : "await ready;"} ${escape("page", other.address)} fetch("/told", { method: "POST", body: "{}" }); })();`;
+    if (name === script) return `${data}\n (async () => { ${page === "/" ? `const { ready } = (await import("./check/program.js")).startProgram(""); await ready;` : "await ready;"} ${escape("page", other.address)} fetch("/told", { method: "POST", body: "{}" }); })();`;
     if (name === page) return policy ? data : withoutPolicy(data);
     return data;
   });
@@ -351,9 +442,8 @@ test("nothing can be sent to another website", { skip }, async () => {
 
       // Without the policy, all of them get out. Otherwise this test would prove nothing.
       await attack(page, script, false);
-      const worker = page === "/" ? [] : ["worker-fetch", "worker-import.js", "worker-post"]; // the start page has none
       assert.deepEqual([...new Set(got)].sort(), ["page-beacon", "page-fetch", "page-frame", "page-image", "page-import.js", "page-post",
-        ...worker], page);
+        "worker-fetch", "worker-import.js", "worker-post"], page);
     }
   } finally {
     other.server.close();

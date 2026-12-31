@@ -119,6 +119,32 @@ func TestOpenAndBack(t *testing.T) {
 	wantText(t, s, "Cause\n", "Fix\n", "Where\n", "log changed 20")
 }
 
+// An open item says for each step of its fix whether it ran on a real app.
+func TestOpenWithLabels(t *testing.T) {
+	root := t.TempDir()
+	for name, text := range map[string]string{"app.log": "the flux is empty\n", "app.js": "openFlux(1)\n"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entry, err := handbook.Parse("js/flux", "---\ntitle: No flux\nmatch: 'flux is empty'\nexample: 'flux is empty'\n---\n## Cause\nNobody knows.\n## Fix\n1. Ask.\n2. Wait.\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check, err := handbook.ParseCheck("js/flux", "---\ntitle: Open flux\nfiles: '*.js'\nmatch: 'openFlux'\nunsafe: 'openFlux'\nsafe: 'flux'\n---\n## Risk\nA lot.\n## Fix\n1. Close it.\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry.Tests = []handbook.Test{{Steps: []int{2}, Date: "2026-12-30", With: []string{"Node.js 22.24.0"}}}
+	check.Tests = []handbook.Test{}
+	s := NewScreen(100, 40, true)
+	s.Show(Read(root, nil, []handbook.Entry{entry}, []handbook.Check{check}))
+	press(s, KeyEnter)
+	wantText(t, s, "1. Ask.\n       ○ Not tested yet\n", "2. Wait.\n       ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0\n")
+	press(s, KeySecondTab, KeyEnter)
+	wantText(t, s, "1. Close it.\n\n    ○ Not tested on a real app yet\n")
+}
+
 // The same error in two logs is one item, and the newest log is named.
 func TestErrorInTwoLogs(t *testing.T) {
 	files := map[string]string{}

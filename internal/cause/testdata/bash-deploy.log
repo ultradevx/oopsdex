@@ -1,0 +1,92 @@
+[0KRunning with gitlab-runner 18.7.1 (37e7b6f4)[0;m
+[0K  on runner-3.example.internal t3_x8Kq, system ID: s_155c06f5ef41[0;m
+section_start:1798648829:prepare_executor[0K[0K[36;1mPreparing the "shell" executor[0;m[0;m
+[0KUsing Shell (bash) executor...[0;m
+section_end:1798648830:prepare_executor[0Ksection_start:1798648830:prepare_script[0K[0K[36;1mPreparing environment[0;m[0;m
+Running on runner...
+section_end:1798648831:prepare_script[0Ksection_start:1798648831:get_sources[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+[32;1mGitaly correlation ID: f090928f1ac50cff58f16a4a4655df7f[0;m
+[32;1mFetching changes with git depth set to 20...[0;m
+Reinitialized existing Git repository in /home/gitlab-runner/builds/t3_x8Kq/0/acme/shop-ops/.git/
+[32;1mChecking out 06c246e9 as detached HEAD (ref is main)...[0;m
+
+[32;1mSkipping Git submodules setup[0;m
+section_end:1798648850:get_sources[0Ksection_start:1798648850:step_script[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+[32;1m$ bash --version[0;m
+GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+Copyright (C) 2022 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+
+This is free software; you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+[32;1m$ ./deploy.sh[0;m
+2026-12-30T16:40:50Z INFO  deploy 1.4.0
+2026-12-30T16:40:50Z WARN  kubectl not found, the cluster check is skipped
+2026-12-30T16:40:50Z INFO  backup: postgres://shop:hunter2-fake@db.internal/shop
+2026-12-30T16:41:06Z WARN  failed (try 1 of 5), trying again: curl -fsS -o public/asset-19.bin http://127.0.0.1:18077/asset-19.bin
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:06Z WARN  failed (try 2 of 5), trying again: curl -fsS -o public/asset-19.bin http://127.0.0.1:18077/asset-19.bin
+2026-12-30T16:41:07Z INFO  asset 19 of 24: ok
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:07Z WARN  failed (try 1 of 5), trying again: curl -fsS -o public/asset-20.bin http://127.0.0.1:18077/asset-20.bin
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:07Z WARN  failed (try 2 of 5), trying again: curl -fsS -o public/asset-20.bin http://127.0.0.1:18077/asset-20.bin
+2026-12-30T16:41:08Z INFO  asset 20 of 24: ok
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:08Z WARN  failed (try 1 of 5), trying again: curl -fsS -o public/asset-21.bin http://127.0.0.1:18077/asset-21.bin
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:08Z WARN  failed (try 2 of 5), trying again: curl -fsS -o public/asset-21.bin http://127.0.0.1:18077/asset-21.bin
+2026-12-30T16:41:08Z INFO  asset 21 of 24: ok
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:08Z WARN  failed (try 1 of 5), trying again: curl -fsS -o public/asset-22.bin http://127.0.0.1:18077/asset-22.bin
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:09Z WARN  failed (try 2 of 5), trying again: curl -fsS -o public/asset-22.bin http://127.0.0.1:18077/asset-22.bin
+2026-12-30T16:41:09Z INFO  asset 22 of 24: ok
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:09Z WARN  failed (try 1 of 5), trying again: curl -fsS -o public/asset-23.bin http://127.0.0.1:18077/asset-23.bin
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:10Z WARN  failed (try 2 of 5), trying again: curl -fsS -o public/asset-23.bin http://127.0.0.1:18077/asset-23.bin
+2026-12-30T16:41:10Z INFO  asset 23 of 24: ok
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:10Z WARN  failed (try 1 of 5), trying again: curl -fsS -o public/asset-24.bin http://127.0.0.1:18077/asset-24.bin
+curl: (22) The requested URL returned error: 503
+2026-12-30T16:41:11Z WARN  failed (try 2 of 5), trying again: curl -fsS -o public/asset-24.bin http://127.0.0.1:18077/asset-24.bin
+2026-12-30T16:41:11Z INFO  asset 24 of 24: ok
+2026-12-30T16:41:11Z INFO  12 migrations
+2026-12-30T16:41:11Z INFO  applied migrations/001_init.sql
+2026-12-30T16:41:11Z INFO  applied migrations/002_customers.sql
+2026-12-30T16:41:11Z INFO  applied migrations/003_orders.sql
+2026-12-30T16:41:11Z WARN  migrations/004_coupons.sql has no marker, it is applied as a whole
+2026-12-30T16:41:11Z INFO  applied migrations/004_coupons.sql
+2026-12-30T16:41:11Z INFO  applied migrations/005_error_log.sql
+2026-12-30T16:41:11Z INFO  applied migrations/006_stock.sql
+2026-12-30T16:41:11Z INFO  applied migrations/007_reviews.sql
+2026-12-30T16:41:11Z WARN  migrations/008_refunds.sql has no marker, it is applied as a whole
+2026-12-30T16:41:11Z INFO  applied migrations/008_refunds.sql
+2026-12-30T16:41:11Z INFO  applied migrations/009_drop_error_codes.sql
+2026-12-30T16:41:11Z INFO  applied migrations/010_sessions.sql
+2026-12-30T16:41:11Z INFO  applied migrations/011_vat.sql
+2026-12-30T16:41:11Z WARN  migrations/012_audit.sql has no marker, it is applied as a whole
+2026-12-30T16:41:11Z INFO  applied migrations/012_audit.sql
+./migrate.sh: line 11: STATE_DIR: unbound variable
+2026-12-30T16:41:11Z INFO  cleanup
+2026-12-30T16:41:11Z ERROR deploy of 1.4.0 failed with exit code 1
+2026-12-30T16:41:11Z INFO  rollback: restore backup-1.4.0.tar.gz
+restored backup/
+restored backup/sessions.csv
+restored backup/customers.csv
+restored backup/stock.csv
+restored backup/refunds.csv
+restored backup/audit_errors.csv
+restored backup/orders.csv
+restored backup/reviews.csv
+restored backup/invoices.csv
+restored backup/coupons.csv
+restored backup/suppliers.csv
+restored backup/order_lines.csv
+restored backup/products.csv
+2026-12-30T16:41:11Z INFO  rollback finished without errors
+2026-12-30T16:41:11Z ERROR the old version is still online
+section_end:1798648871:step_script[0Ksection_start:1798648871:cleanup_file_variables[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+section_end:1798648872:cleanup_file_variables[0K[31;1mERROR: Job failed: exit status 1
+[0;m

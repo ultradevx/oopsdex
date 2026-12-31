@@ -10,7 +10,6 @@ try() {
   psql -v ON_ERROR_STOP=1 -f page.sql
 }
 
-fix() {
-  psql -c '\d users'
+fix_2() {
   sed -i 's/userId/"userId"/' page.sql
 }

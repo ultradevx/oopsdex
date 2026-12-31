@@ -55,7 +55,7 @@ func printCheck(w io.Writer, r check.Report, frameworks []string) {
 			fmt.Fprintf(w, "   … and %s (--json shows all)\n", plural(len(f.Places)-maxPlaces, "more place"))
 		}
 		fmt.Fprintln(w)
-		printSections(w, "Risk", f.Check.Risk, f.Check.Fix, f.Check.Links)
+		printSections(w, "Risk", f.Check.Risk, handbook.WithLabels(f.Check.Fix, f.Check.Tests), f.Check.Links)
 		fmt.Fprintln(w)
 	}
 
@@ -99,7 +99,7 @@ func printCheckEntry(w io.Writer, c *handbook.Check) {
 	} else {
 		fmt.Fprintf(w, "   Unsafe: %s\n   Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
 	}
-	printSections(w, "Risk", c.Risk, c.Fix, c.Links)
+	printSections(w, "Risk", c.Risk, handbook.WithLabels(c.Fix, c.Tests), c.Links)
 }
 
 // printable removes control characters from a file name, which could otherwise
@@ -126,14 +126,19 @@ func printableError(err error) string {
 // jsonProblem is the --json format of check. Other tools depend on it: add
 // fields freely, but don't rename or remove any.
 type jsonProblem struct {
-	File  string   `json:"file"`
-	Line  int      `json:"line"` // with Commit, the line in that commit
-	Text  string   `json:"text"`
-	From  int      `json:"from,omitempty"` // the line where the value comes from a visitor
-	ID    string   `json:"id"`
-	Title string   `json:"title"`
-	Risk  string   `json:"risk"`
-	Fix   string   `json:"fix"`
+	File  string `json:"file"`
+	Line  int    `json:"line"` // with Commit, the line in that commit
+	Text  string `json:"text"`
+	From  int    `json:"from,omitempty"` // the line where the value comes from a visitor
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Risk  string `json:"risk"`
+	Fix   string `json:"fix"`
+
+	// The steps of the fix that ran on a real app. Without any, it is []. The check of a plugin
+	// and the versions of --online don't have this field.
+	Tests []handbook.Test `json:"tests,omitzero"`
+
 	Links []string `json:"links,omitempty"`
 	Page  string   `json:"page,omitempty"` // only in the MCP tools
 	// With --history, the commit that brought it in, and its day, like 2025-03-04.
@@ -165,7 +170,7 @@ func problemsJSON(r check.Report) []jsonProblem {
 		for _, p := range f.Places {
 			problem := jsonProblem{
 				File: p.File, Line: p.Line, Text: p.Text, From: p.From, ID: f.Check.ID,
-				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Links: f.Check.Links,
+				Title: f.Check.Title, Risk: f.Check.Risk, Fix: f.Check.Fix, Tests: f.Check.Tests, Links: f.Check.Links,
 				Commit: p.Commit, Date: p.Date,
 			}
 			if p.Fix != nil {

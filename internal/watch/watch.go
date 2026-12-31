@@ -49,10 +49,15 @@ type Report struct {
 
 // Project finds the addresses in all code and settings of a folder.
 func Project(root string, services []handbook.Service) (Report, error) {
+	return ProjectExcept(root, nil, services)
+}
+
+// ProjectExcept is like Project, but leaves out what exclude names.
+func ProjectExcept(root string, exclude project.Exclude, services []handbook.Service) (Report, error) {
 	var report Report
 	index := map[string]int{} // the position in report.Addresses
 	var reader lineReader
-	code, err := project.ReadCode(root, nil, reads, func(line project.Line) {
+	code, err := project.ReadCode(root, exclude, reads, func(line project.Line) {
 		if line.Comment {
 			return
 		}

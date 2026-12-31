@@ -56,6 +56,9 @@ func TestFound(t *testing.T) {
 				db.query(sql); // <
 			}`,
 		"an object with the text": `function a(req) { const sql = "SELECT " + req.query.a; db.query({ text: sql, values: [] }); } // <`,
+		"an object with quotes": `function a(req) { const sql = "SELECT " + req.query.a; db.query({ "text": sql, "values": [] }); // <
+			db.query({ 'timeout': 1, 'sql': sql }); // <
+			db.query({ "query": sql }); } // <`,
 		"TypeScript": `
 			export class Users {
 				constructor(private readonly db: Pool) {}
@@ -69,6 +72,13 @@ func TestFound(t *testing.T) {
 		"with ||":             `function a(req) { const sort = req.query.sort || "id"; db.raw("SELECT a ORDER BY " + sort); } // <`,
 		"after a calculation": `function a(req) { const s = 2 * 3 + "SELECT " + 4 / 2 + req.query.a; for (let i = 0; i + 1 / 2 < 3 - 1; i++) db.query(s) } // <`,
 		"a header":            `function a(req) { const id = req.get("x-id"); db.query("SELECT " + id); } // <`,
+		"a header in quotes": `function a(req) { const { "x-tenant-id": id, host } = req.headers; db.query("SELECT " + id); // <
+			db.query("SELECT " + host); } // <`,
+		"a name in quotes with a standard value": `function a(req) { const { 'x-id': id = "a" } = req.headers; db.query("SELECT " + id); } // <`,
+		"two levels in quotes":                   `function a(req) { const { "headers": { "x-id": id } } = req; db.query("SELECT " + id); } // <`,
+		"a name in a variable": `function a(req) { const { [NAME + "-id"]: id, [NAME]: { b } } = req.headers; db.query("SELECT " + id); // <
+			db.query("SELECT " + b); } // <`,
+		"the number of an element": `function a(req) { const { 0: id } = req.query.ids; db.query("SELECT " + id); } // <`,
 		"no semicolons": `
 			function a(req) {
 				const id = req.query.id
@@ -87,6 +97,7 @@ func TestNotFound(t *testing.T) {
 	for name, code := range map[string]string{
 		"a list of values":                    `function a(req) { const sql = "SELECT * FROM a WHERE id = ?"; db.query(sql, [req.query.id]); }`,
 		"an object with values":               `function a(req) { const q = { text: "SELECT $1", values: [req.query.id] }; db.query(q); db.query({ text: "SELECT $1", values: [req.query.id] }); }`,
+		"an object with quotes":               `function a(req) { const a = "SELECT " + req.query.a; db.query({ "text": "SELECT $1", "values": [req.query.id], "name": a }); }`,
 		"a number":                            `function a(req) { const id = parseInt(req.query.id, 10); const s = "SELECT " + id; db.query(s); }`,
 		"a calculation":                       `function a(req) { const from = (req.query.page - 1) * 20; let s = "SELECT a LIMIT 20, "; s += from; db.query(s); }`,
 		"a plus in front":                     `function a(req) { const id = +req.query.id; const s = "SELECT " + id; db.query(s); }`,
@@ -194,6 +205,7 @@ func TestSafeObjects(t *testing.T) {
 		"let T = 'a';\nfunction a() { db.query('SELECT ' + T) }\nfunction b(x) { ({ T } = x) }":           false,
 		"const T = load();\nfunction a() { db.query('SELECT ' + T) }":                                     false,
 		"import { T } from './t';\nfunction a() { db.query('SELECT ' + T) }":                              false,
+		"const T = 'a';\nfunction a(b) { const { [T]: c } = b; db.query('SELECT ' + T) }":                 true,
 		"const T = 'a';\nfunction a(T) { db.query('SELECT ' + T) }":                                       false,
 		"const T = 'a';\nfunction a() { const { T } = load(); db.query('SELECT ' + T) }":                  false,
 		"const T = ['a'];\nfunction a() { db.query('SELECT ' + T.join()) }\nfill(T);":                     false,
@@ -236,6 +248,11 @@ func TestNotSafe(t *testing.T) {
 		"const t = 'a'; const c = (t: string): A & B => { QUERY }", "const t = 'a'; const c = (t: string): 'a' | 'b' => { QUERY }",
 		"const t = 'a'; const c = async (t: string): Promise<Array<{ a: string }>> => { QUERY }",
 		// A field with this name can be a text.
+		// A new variable with the same name, from a field with a name that isn't a word.
+		"const t = 'a'; function a(b) { const { 'x-t': t } = b; QUERY }", "const t = 'a'; function a({ 'x-t': t }) { QUERY }",
+		"const t = 'a'; function a(b) { const { [c]: t } = b; QUERY }", "const t = 'a'; function a(b) { const { 0: t } = b; QUERY }",
+		"const t = 'a'; function a(b) { const { 'x-t': { t } } = b; QUERY }", "const t = 'a'; function a(b) { const { [c]: [t] } = b; QUERY }",
+		"function a(b) { const { 'length': t } = b; QUERY }",
 		"function a(b) { const { length: t } = b; QUERY }", "function a(b) { const t = b.size; QUERY }",
 		"function a(req) { const b = req.body.b; const t = b.length; QUERY }",
 	} {
@@ -243,6 +260,65 @@ func TestNotSafe(t *testing.T) {
 		line := 2 + strings.Count(code[:strings.Index(code, "QUERY")], "\n")
 		if !ok || r.Safe[line] {
 			t.Errorf("safe is %v (%v), want false:\n%s", r.Safe[line], ok, code)
+		}
+	}
+}
+
+// A text can go over several lines, and then one bad value counts for all of them. The patterns
+// mostly see only its first line.
+func TestSafeOverSeveralLines(t *testing.T) {
+	// "=" marks the lines that are safe.
+	for name, code := range map[string]string{
+		"with +": `const T = "a"; function a(id) {
+			db.query("SELECT * FROM " + T +
+				" WHERE id = " + id) }`,
+		"a template": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${T}\n WHERE id = ${id}\n LIMIT ${T}`) }",
+		"the bad one is first": `const T = "a"; function a(id) {
+			db.query("SELECT " + id +
+				" FROM " + T) }`,
+		"a template in a sum": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${T}\n` +\n ' WHERE id = ' + id) }",
+		"a sum in a template": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${'b' + T}\n WHERE id = ${id}`) }",
+		"join": `const T = "a"; function a(id) {
+			db.query(["SELECT * FROM " + T,
+				"WHERE id = " + id].join(" ")) }`,
+		"concat": `const T = "a"; function a(id) {
+			db.query(("SELECT * FROM " + T).concat(
+				" WHERE id = " + id)) }`,
+		"replace": `const T = "a"; function a(id) {
+			db.query(("SELECT * FROM " + T + " WHERE id = ?")
+				.replace("?", id)) }`,
+		"in one of two ways": `const T = "a"; function a(id) {
+			db.query((id ? "SELECT * FROM " + T : "SELECT b FROM " + T) +
+				" WHERE id = " + id) }`,
+
+		"all are safe": `const T = "a"; function a(id) {
+			db.query("SELECT * FROM " + T + // =
+				" WHERE id = " + Number(id)) } // =`,
+		"a template with safe values": "const T = 'a'; function a(id) {\n db.query(`SELECT * FROM ${T // =\n}\n WHERE id = ${Number(id) // =\n}`) }",
+		"the value isn't in the text": `const T = "a"; function a(id) {
+			db.query("SELECT * FROM " + T + " WHERE id = ?", // =
+				[id, "b" + id]) }`,
+		"two texts": `const T = "a"; function a(id) {
+			const b = "SELECT * FROM " + T; // =
+			const c = "SELECT * FROM " + id;
+			db.query(b); db.query(c) }`,
+		"a text for each way": `const T = "a"; function a(id) {
+			db.query(id
+				? "SELECT * FROM " + T // =
+				: "SELECT * FROM a WHERE id = " + id) }`,
+		"a list of two texts": `const T = "a"; function a(id) {
+			for (const b of ["SELECT * FROM " + T, // =
+				"SELECT * FROM a WHERE id = " + id]) db.query(b) }`,
+	} {
+		r, ok := JavaScript([]byte(code), sql)
+		if !ok {
+			t.Errorf("%s: it can't read this", name)
+			continue
+		}
+		for i, line := range strings.Split(code, "\n") {
+			if want := strings.HasSuffix(line, "// ="); r.Safe[i+1] != want {
+				t.Errorf("%s: line %d: safe is %v, want %v:\n%s", name, i+1, r.Safe[i+1], want, code)
+			}
 		}
 	}
 }
@@ -339,11 +415,13 @@ func TestFolder(t *testing.T) {
 func TestFast(t *testing.T) {
 	const size = 1 << 19
 	for _, tt := range []struct{ start, again, end string }{
+		{"const {", "'a': b, [c]: d, ", "} = e"},
 		{"a", ".b", ""}, {"a", ".b()", ""}, {"a", ".push()", ""}, {"a", "[0]", " = 1"}, {"", "a?b:", "c"}, {"a", " + b", ""}, {"a = ", "'b' + ", "c"},
 		{"", "interface a ", ""}, {"", "class a ", ""}, {"", "type a = b\n", ""}, {"", "a = b;", ""}, {"", "for (a of b) ", "c"}, {"", "function a(): b ", ""},
 		{"let a = `", "${a}", "`"}, {"", "a<b, ", "c"}, {"[", "a,", "]"}, {"({", "a: b,", "})"}, {"", "a.includes(a) || ", "a"}, {"", "a => ", "a"},
 		{"", "while (a) { a += b; }", ""}, {"", "const a = [b, a]; ", ""}, {"", "x.query(a, () => {", ""}, {"let a: ", "b | ", "c"}, {"", "a as b, ", "c"},
 		{"function a(", "{b, c: [d]}, ", ") {}"}, {"", "if (a === 'b') ", "c"}, {"", "/", ""}, {"", "'", ""}, {"", "/*", ""}, {"", "a!", ""},
+		{"let a = `", "${a}\n", "`"}, {"a = ''", " + b\n", ""}, {"a = ''", ".concat(\n'b' + 1 + a)", ""}, {"a = [", "'b' + 1,\n", "a].join()"},
 	} {
 		code := tt.start + strings.Repeat(tt.again, size/len(tt.again)) + tt.end
 		start := time.Now()

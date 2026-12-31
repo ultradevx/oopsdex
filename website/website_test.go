@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"html"
+	"image/png"
 	"io"
 	"io/fs"
 	"os"
@@ -13,6 +15,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 const testURL = "https://example.com/oopsdex/"
@@ -83,6 +88,11 @@ func TestLinks(t *testing.T) {
 // TestEntries checks that every handbook entry has a page and a good title.
 func TestEntries(t *testing.T) {
 	s, files := buildSite(t)
+	for _, name := range []string{"data/oopsdex.json", "data/oopsdex.json.sha256", "data/oopsdex.schema.json"} {
+		if len(files[name]) == 0 {
+			t.Errorf("the website has no %s, the data for other tools", name)
+		}
+	}
 	titles := map[string]string{}
 	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
 		page := string(files[e.Path+"/index.html"])
@@ -250,8 +260,16 @@ func TestSearchEngines(t *testing.T) {
 			t.Errorf("%s is missing", name)
 		}
 	}
-	if !strings.Contains(home, `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`"}`) {
-		t.Error("the home page doesn't say the name of the website")
+	logo := testURL + "oopsdex-logo.png"
+	if !strings.Contains(strings.ReplaceAll(home, `\/`, "/"), `"@type": "WebSite", "name": "Oopsdex", "url": "`+testURL+`", "image": "`+logo+`"}`) {
+		t.Error("the home page doesn't say the name of the website and its logo")
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "<url><loc>"+testURL+"</loc><image:image><image:loc>"+logo+"</image:loc>") {
+		t.Error("the sitemap doesn't have the logo")
+	}
+	// Google shows small pictures blurry.
+	if c, err := png.DecodeConfig(bytes.NewReader(files["oopsdex-logo.png"])); err != nil || c.Width < 1200 || c.Width != c.Height {
+		t.Errorf("the big logo is %d x %d: %v", c.Width, c.Height, err)
 	}
 	if !strings.Contains(string(files["robots.txt"]), "Sitemap: "+testURL+"sitemap.xml\n") {
 		t.Errorf("robots.txt: %s", files["robots.txt"])
@@ -300,11 +318,15 @@ func TestFileVersion(t *testing.T) {
 		case path.Ext(name) == ".html":
 			want = []string{"style.css", "page.js"}
 		case name == "page.js":
-			want = []string{"search.js", "search.json"}
+			want = []string{"search.js", "search.json", "log.js"}
 		case name == "check/report.js":
-			want = []string{"files.js", "worker.js"}
+			want = []string{"files.js", "program.js"}
+		case name == "check/log.js":
+			want = []string{"program.js", "texts.js"}
+		case name == "check/program.js":
+			want = []string{"worker.js"}
 		case name == "check/worker.js":
-			want = []string{"files.js", "run.js", "data.json", "program.wasm.gz"}
+			want = []string{"files.js", "run.js", "data.json", "cause.json", "program.wasm.gz"}
 		case name == "check/run.js":
 			want = []string{"files.js", "wasm_exec.js"}
 		}
@@ -501,6 +523,81 @@ func TestMarkdown(t *testing.T) {
 	}
 }
 
+// withTests is the repository with another handbook/tested.json.
+type withTests struct {
+	fs.FS
+	tests string
+}
+
+func (f withTests) Open(name string) (fs.File, error) {
+	if name == handbook.TestsFile {
+		return fstest.MapFS{name: {Data: []byte(f.tests)}}.Open(name)
+	}
+	return f.FS.Open(name)
+}
+
+// TestLabels checks what the pages say about the tests of a fix.
+func TestLabels(t *testing.T) {
+	const mixed, whole, none = "errors/js/node/openssl-unsupported", "security/python/eval", "errors/js/npm/eresolve"
+	repo := os.DirFS("..")
+	errs, err := handbook.LoadErrors(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fix := errs[slices.IndexFunc(errs, func(e handbook.Entry) bool { return "errors/"+e.ID == mixed })].Fix
+	_, second, _ := strings.Cut(fix, "\n2. ")
+	second, _, _ = strings.Cut(second, "\n3. ")
+	s, err := load(withTests{repo, fmt.Sprintf(`{"js/node/openssl-unsupported": [{"steps": [2], "date": "2026-12-30", "with": ["Node.js 22.24.0", "a<b 1.0"], "mark": %q,
+		"row": {"program": "Node.js", "works": ["18.0.0", "22.24.0"], "fails": ["17.9.1"]}}],
+		"security/python/eval": [{"date": "2026-12-29", "with": ["Python 3.15.3"]}]}`, handbook.Mark("2. "+second))}, testURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const evidence = `<a href="https://github.com/ultradevx/oopsdex/blob/main/labs/evidence/`
+	pages := map[string]string{}
+	for _, e := range slices.Concat(s.Errors, s.Checks) {
+		if e.Path != mixed && e.Path != whole && e.Path != none {
+			continue
+		}
+		data, err := render("entry.html", page{Site: s, Language: s.languages[0], Path: e.Path + "/", Root: "../", Home: "../", Title: e.Title, Entry: e})
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkTags(t, e.Path, string(e.Fix))
+		// Without the drawings, the text says it all.
+		pages[e.Path] = regexp.MustCompile(`<svg.*?</svg>`).ReplaceAllString(string(data), "")
+		if strings.Contains(e.search.Fix, "ested") {
+			t.Errorf("the search finds the labels of %s: %s", e.Path, e.search.Fix)
+		}
+	}
+	for path, wants := range map[string][]string{
+		mixed: {
+			`<code>npm install -D webpack@4.47</code></pre></div>` + "\n" + `<p class="ran">Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0, a&lt;b 1.0</p>` + "\n" +
+				`<p class="ran"><span>Works with Node.js 18.0.0 and 22.24.0. <span class="fails">&#160;Doesn&#39;t work with 17.9.1.</span></span></p>` + "\n</li>",
+			// Below the list with the systems, and not a part of its last item.
+			"</li></ul>\n" + `<p class="not-ran">Not tested yet</p>` + "\n</li></ol>\n<p>The last way",
+			`<span>1 of 3 steps ran on a real app. ` + evidence + `js/node/openssl-unsupported.md">See the test</a></span>`,
+		},
+		whole: {
+			`<p class="ran">A part of this fix ran on Linux on 29 Dec 2026, with Python 3.15.3</p>`,
+			`<span>A part of this fix ran on a real app. ` + evidence + `security/python/eval.md">See the test</a></span>`,
+		},
+		none: {
+			`<p class="not-ran">Not tested on a real app yet</p>`,
+			`<p>Not tested on a real app yet. <a href="https://github.com/ultradevx/oopsdex/blob/main/labs/README.md">Add a test</a></p>`,
+		},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(pages[path], want) {
+				t.Errorf("the page of %s has no\n%s\nin\n%s", path, want, pages[path])
+			}
+		}
+	}
+	if n := strings.Count(pages[mixed], `class="not-ran"`); n != 2 {
+		t.Errorf("%s has %d steps without a test, want 2", mixed, n)
+	}
+}
+
 // TestCheckPolicy is strict on purpose. The page check/ gets the code of other people, and this
 // rule blocks requests to other websites. If you must change it, explain why in the pull request.
 func TestCheckPolicy(t *testing.T) {
@@ -520,10 +617,17 @@ func TestCheckPolicy(t *testing.T) {
 	}
 }
 
-// TestPagePolicy checks that no page can send something to another website. The pages check/ and
-// share/ have their own rule, because they also start a program.
+// TestPagePolicy checks that no page can send something to another website. The start page and the
+// pages check/ and share/ have their own rule, because they also start a program.
 func TestPagePolicy(t *testing.T) {
-	_, files := buildSite(t)
+	s, files := buildSite(t)
+	home := map[string]bool{}
+	for _, l := range s.languages {
+		home[l.Folder()+"index.html"] = true
+	}
+	if strings.Contains(startPolicy, "http") || !strings.Contains(startPolicy, "connect-src 'self';") {
+		t.Errorf("the start page can reach other websites: %s", startPolicy)
+	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`
 	for name, data := range files {
 		if path.Ext(name) != ".html" {
@@ -535,6 +639,8 @@ func TestPagePolicy(t *testing.T) {
 			want = checkPolicy
 		case strings.HasSuffix(name, "share/index.html"):
 			want = sharePolicy
+		case home[name]:
+			want = startPolicy
 		}
 		page := html.UnescapeString(string(data))
 		before, _, ok := strings.Cut(page, start+want+`">`)
@@ -577,7 +683,7 @@ func TestCheckPage(t *testing.T) {
 		}
 	}
 	// The scripts of the page ask for each other by these names.
-	for _, name := range []string{"report.js", "worker.js", "run.js", "files.js", "data.json"} {
+	for _, name := range []string{"report.js", "worker.js", "run.js", "files.js", "program.js", "log.js", "data.json", "cause.json"} {
 		if len(files["check/"+name]) == 0 {
 			t.Errorf("check/%s is missing", name)
 		}

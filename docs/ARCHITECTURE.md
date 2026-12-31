@@ -18,13 +18,16 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
+| `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
-| `skills/` | Instructions that let Claude Code use Oopsdex, one job per skill |
+| `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
+| `skills/` | Instructions that let Claude use Oopsdex, one job per skill |
 | `.claude-plugin/` | Lets people install the skills from this repo |
+| `packaging/claude/` | The small plugin for Claude's directory: a copy of the skills, and the online MCP server |
 | `labs/` | Test apps that prove the handbook, and the evidence |
 | `bot/` | Oopsie, the bot of our Discord server, the online MCP server, and the GitHub App that explains failed runs |
 | `website/` | Turns the handbook into our website, with one page per entry |
-| `website/browser/` | The part of Oopsdex that the pages `check/` and `share/` run in the browser |
+| `website/browser/` | The part of Oopsdex that the start page and the pages `check/` and `share/` run in the browser |
 | `editors/vscode/` | The extension for VS Code. It starts `oopsdex check` and `oopsdex explain` and shows what they print |
 | `editors/jetbrains/` | The plugin for JetBrains IDEs. It starts `oopsdex explain` and shows the answer in a window |
 | `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
@@ -36,10 +39,12 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/handbook/` | Reads the entries and checks them for mistakes |
 | `internal/logs/` | Reads logs of any size and encoding, also while an app writes to them |
 | `internal/explain/` | Finds known errors in a log, or in all logs of a project |
+| `internal/texts/` | Looks for many texts in a line at once, so that a log is read fast |
+| `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/check/` | Finds possible security problems in code |
-| `internal/follow/` | Finds out where a value in JavaScript comes from, for checks over several lines |
+| `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
 | `internal/plugin/` | Runs security checks that somebody wrote as a program, for `check --plugin` |
 | `internal/wasm/` | A small interpreter for WebAssembly, the sandbox of the plugins |
@@ -73,6 +78,7 @@ and they never use `cli`:
 ```
 main → cli ─→ dashboard → explain, check, project, requests
            ├→ explain   → handbook, logs, project
+           ├→ cause     → explain, handbook, logs, redact
            ├→ check     → handbook, logs, plugin, project
            ├→ watch     → handbook, project
            ├→ packages  → project
@@ -85,9 +91,10 @@ main → cli ─→ dashboard → explain, check, project, requests
 
 website → news, check, packages, handbook
 scripts/post → discord → news, handbook
-website/browser → check, packages, project, handbook
+website/browser → cause, check, packages, project, handbook, redact
 
 project → logs
+handbook → texts
 ```
 
 ## Rules
@@ -129,6 +136,29 @@ with wrong types can't leave the sandbox, it only calculates nonsense.
 
 `check` calls a plugin once for each file, with its text in UTF-8. The results aren't in the cache.
 
+## How `oopsdex explain` reads a big log
+
+A log can have some gigabytes, and most lines have no error at all. So the time goes into finding
+that out:
+
+- **One look for all errors.** Each pattern in the handbook has a plain text that must be in the
+  line. `internal/texts` looks for all of these texts in one pass, so more errors in the handbook
+  don't make it slower. Only for the few errors whose text is there, the regular expression runs.
+- **Several cores.** `scan.go` in `internal/explain` cuts the log into blocks of whole lines. Up to
+  four goroutines look at the blocks at the same time, each line alone. Then one goes through the
+  results in the order of the log, and does what depends on earlier lines: counting, hiding a
+  password that an earlier line had, and deciding which lines belong to a known error.
+- **The same memory for every size.** There is a fixed number of blocks, which are used again and
+  again. A log that fits into one block needs no other goroutine.
+
+`explain --follow` and `run --log` get only a few lines at a time, and read them one after the other
+with the same code. The tests compare all of this with the simple way, where every line is compared
+with every error. After a change, this shows how many MB are read per second:
+
+```sh
+go test ./internal/explain -run '^$' -bench Log
+```
+
 ## How `oopsdex explain --follow` works
 
 It looks at the size of the log twice a second, and reads what is new:
@@ -155,6 +185,64 @@ where the log ended before the command, and says what it found only if the comma
 command that fails twice in the same way can write exactly the same log again. Then only the
 time of the file says that it is new.
 
+## How `oopsdex cause` works
+
+It reads the log once, line by line, and keeps only the errors and a few lines around them. So a
+log of any size needs little memory. All it knows about tools is in
+[`handbook/logs.json`](../handbook/logs.json), and `internal/cause` only has the rules:
+
+1. **Cut off the front.** CI systems and Docker write a time, a job or the name of a container in
+   front of each line. This also says what kind of log it is. Containers and jobs that write at the
+   same time are read as if each had its own log.
+2. **Follow the steps.** In CI, only a step that failed counts. If it was allowed to fail, the job
+   went on, and a later step of the same job failed too. Then that one counts. Steps that only
+   clean up run after a failure, so they count only if nothing else failed.
+3. **Say what each line is.** The first pattern in the file that fits a line decides: an error, a
+   line that is only the result of one, a warning, the begin of a failed test, and so on. A heading,
+   a line of dots or a line of a stack trace is never the answer. When a block of tests passes, or a
+   retry works, the errors before it are forgotten.
+4. **Choose the error.** The first one of the highest level: an error with which a test or a task
+   failed, then an error of a tool, then the first line of a failed test that no pattern knows, then
+   what an app wrote to its log, then a line that only has a word like "failed". A script often goes
+   on after an error of a small command like `rm`. So if a later error is of another kind, it counts
+   more. "Caused by" in Java says more than the exception before it, and in a chain
+   of Python the first traceback is the cause. If a program can't reach another one, and that one
+   has an error too, the other one is the cause.
+5. **In the log of an app,** nothing ends, so there is no first error. It counts how often each
+   error repeats since its first time, and takes the most frequent one. An error that is there all
+   day loses against one that began later and comes as often. If the app crashed, it is the error at
+   the end, or the first one that gives the same reason.
+6. **Find the place.** The first file with a line number in or near the error that isn't from a
+   library.
+
+"Sure" must mean that it is right, so it says "probably" as soon as another line can be the reason:
+
+- another error comes before it, or one of another kind comes after it
+- more than a few lines come between it and the line that says that the step failed
+- it only says that something failed, but not why, or no pattern knows it
+- a later step ran after the one that failed
+- in the log of an app, another error is almost as frequent
+
+For a tool that it doesn't know, it takes the last line before the job failed. Without such a line,
+it takes one of the last lines of the log, if it says that something didn't work.
+
+It asks `explain` only about the error and the lines around it, and `redact` hides the secrets in all
+that comes out. People see only a few lines. `--json` and the tool `find_cause` have more, but never
+more than about 6,000 letters. The limits for each part are in `internal/cause/fit.go`.
+
+A log can have 100,000 lines, and most patterns fit almost none of them. The regexp of Go needs long to
+say so, above all in the browser. `internal/cause/fast.go` answers that first, and reads each letter only
+once. It is made from the same pattern, and its tests compare both on thousands of lines. Only if the
+pattern fits, regexp looks for its groups.
+
+The start page of the website uses the same Go code. When somebody pastes or opens a log with more than
+40 lines, `static/check/log.js` gives it to the program in `website/browser`, which runs in a worker.
+`check.test.js` compares the answers with those of `oopsdex cause` in the terminal. The online MCP server
+can't do it yet: it is JavaScript, and takes at most 100 KB.
+
+The tests have real logs with their answers in `internal/cause/testdata`. `small.txt` has a short one
+for each tool, and each of them is also tried inside the log of a CI system.
+
 ## How `oopsdex check` works
 
 It reads a project's own code line by line and tries the checks for that kind of
@@ -164,12 +252,27 @@ through the program. Every check proves two things in the tests: it finds its
 projects, because false alarms make people stop reading.
 
 Two kinds of checks need the whole file, so they run before its first line: those with `yaml`, and
-those with `from`, which follow a value. `internal/follow` has no full parser for JavaScript. It
-splits the code into words and signs, and walks through each function once, from top to bottom. For
-each variable it knows one of four states: fixed, safe, unknown, or from a visitor. When two ways
-come together, like after an `if`, the worse one counts. If the code doesn't fit together, it says
-nothing about the file, and the patterns decide alone. Only files with a call that the check knows
-are read like this, so a big project takes about as long as before.
+those with `from`, which follow a value. `internal/follow` walks through each function, from top to
+bottom. For each variable it knows one of four states: fixed, safe, unknown, or from a visitor. When two
+ways come together, like after an `if`, the worse one counts. A text can go over several lines, and then
+its worst value counts for all of them, because the patterns mostly see only the first one. If the
+code doesn't fit together, it says nothing about the file, and the patterns decide alone. Only files
+with a call that the check knows are read like this, so a big project takes about as long as before.
+
+`follow.go` has what all languages share: the states, how two values come together, which lines are safe,
+and what is found. Each language has its own way to read the code:
+
+- **JavaScript and TypeScript** have no full parser. The code is split into words and signs, and the
+  walk goes through these.
+- **Python** has a small parser, because its blocks are made of spaces, and `[a for a in b if c]` is
+  used before it is explained. `python_tokens.go` splits the code, and `python_parse.go` makes a tree
+  (`python_tree.go`) of it. `python.go` walks through the statements, and `python_values.go` knows what
+  `+`, `%`, `join` and the like do. The code of a function can run at any time. So for a variable of
+  another function, everything that it ever gets counts, and the code is read again until nothing new
+  comes up.
+
+For a new language like PHP, write a reader with the same result, `func(code, rules) (Result, bool)`, and
+add the ends of its files to `followed` in `internal/handbook/security.go`.
 
 `mistakes_test.go` in `internal/check` has a list of typical mistakes. It shows how many we
 find, and fails if one is no longer found.
@@ -209,9 +312,9 @@ passwords and keys, and remembers a hash of each one that it found, to report it
 of the repository doesn't have all commits, the command ends with an error, because "not checked"
 must not look like "nothing found".
 
-`--exclude` is in `internal/project/exclude.go`. Every walk of `check` and `dashboard` goes
-through it, so what is left out isn't counted anywhere. `packages`, `watch`, `scan` and `mcp`
-don't have the option.
+`--exclude` is in `internal/project/exclude.go`. Every walk of `check`, `watch` and
+`dashboard` goes through it, so what is left out isn't counted anywhere. `packages`, `scan` and
+`mcp` don't have the option.
 
 The checks in `handbook/security/secrets/` look for passwords and keys, and differ a little:
 
@@ -337,6 +440,20 @@ can't be reached, the old news stay, and the next run continues from there. With
 - **We only say which version to install if it comes from the list of versions,** never from a
   security record. Some records name versions that only paying customers get.
 
+## How the data for other tools is made
+
+[`website/data.go`](../website/data.go) writes `data/oopsdex.json` with each build of the website, from
+the same entries as the pages. [docs/data.md](data.md) explains it to the people who use it.
+
+- **It has no facts of its own.** To change something in it, change the handbook or run a lab.
+- **The same handbook gives the same bytes.** So nothing from GitHub or from the clock is in it. The date
+  is the one of the newest commit in the handbook, or of the newest test. That needs all commits.
+  Without them, a build on your computer only uses the tests.
+- **A new key also goes into the schema,** `website/static/data/oopsdex.schema.json`. A test fails
+  otherwise. Never take a key away or give it another meaning without a new `format`.
+
+`scripts/build-data.sh` puts the same file into each release.
+
 ## How the Discord server stays up to date
 
 A channel with a message for everything is one that nobody reads. So `internal/discord` has two
@@ -361,11 +478,11 @@ the message and of its pull requests.
 Our server only sends a notification if somebody is mentioned. So the news about versions mention
 the role in the variable `DISCORD_NEWS`, once for each run. Without it, they mention nobody.
 
-The job `post` in `website.yml` runs `scripts/post` after each merge and every hour. GitHub keeps
-its notes in a cache (`discord.json`): which messages to change, and what it already told. If the
-notes are lost, it posts a new list, and somebody has to pin it. An alert waits until no new
-problem of that product came for 45 minutes, there is one a day for each product, and never the
-same twice. Releases and new tasks come from `scripts/discord.sh`.
+The job `post` in `website.yml` runs `scripts/post` after each merge, when a task changes, and every
+hour. GitHub keeps its notes in a cache (`discord.json`): which messages to change, and what it
+already told. If the notes are lost, it posts a new list, and somebody has to pin it. An alert waits
+until no new problem of that product came for 45 minutes, there is one a day for each product, and
+never the same twice. Releases and new tasks come from `scripts/discord.sh`.
 
 ## How the check on the website works
 
@@ -379,7 +496,8 @@ folder of a project: a browser can't see a `.git` or `.gitignore` in a folder ab
 - `static/check/files.js` shows it a folder, a ZIP or a file as a disk. Go asks for each file,
   so JavaScript doesn't need to know which ones are read, and `node_modules` is never opened.
 - `static/check/worker.js` runs it beside the page, so the page doesn't freeze. After a click on
-  "Ask", it sends exactly the list of packages that the page has shown.
+  "Ask", it sends exactly the list of packages that the page has shown. `static/check/program.js`
+  starts it.
 - `static/check/report.js` shows the result. Text from a project is always text there, never
   HTML.
 - `send_js.go` in `internal/packages` asks with the browser's `fetch`. With `net/http`, the
@@ -393,6 +511,9 @@ nine ways, once with the rule and once without it. Three details matter there:
 - `TestCheckPolicy` compares the rule word for word, so nobody weakens it by accident.
 - The rule can't stop a script that opens another page or uses WebRTC. So look closely at every
   change of the scripts in `static/check/`, and of `static/page.js`.
+
+The start page and `share/` start the same program for a log. Their rules, `startPolicy` and
+`sharePolicy`, allow no other website at all.
 
 All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
 anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and
@@ -483,13 +604,41 @@ works for every framework.
 `plugin.json` has no `version` on purpose. Claude Code then treats every commit on
 `main` as a new version, so people get new handbook entries when the plugin updates.
 
+There are two plugins with the same name and the same skills:
+
+- **This whole repo,** for Claude Code. It has the handbook and the program in it, so the skills work
+  on the computer of the user. It doesn't add the online MCP server: people who already use
+  `oopsdex mcp` would get each tool twice, and errors would leave the computer.
+- **`packaging/claude/`,** for Claude's directory. A chat has no files, so this one adds the online MCP
+  server, in `.mcp.json`. The directory wants at most 512 files, and this repo has more.
+
+If you change a skill, copy it: `cp -R skills packaging/claude/`. A test checks that both are the
+same.
+
 ## How the labs work
 
 [`labs/`](../labs) has one small app per framework. It installs the newest official
 version; we don't fork or copy frameworks. `labs/run.sh` causes each error on purpose,
-checks that Oopsdex recognizes it, applies the fix from the handbook and checks that the
-error is gone. For a security check it attacks the app before and after the fix. The
+checks that Oopsdex recognizes it, applies one step of the fix from the handbook and checks
+that the error is gone. For a security check it attacks the app before and after the fix. The
 commands, output and versions are saved in `labs/evidence/`.
+
+`go run ./labs/index` reads these pages and writes `handbook/tested.json`: which steps ran, when
+and with which versions. The program, the website, the MCP servers and the VS Code extension make
+their labels from it, like "✓ Fixed it on Linux on 30 Dec 2026, with …" or "○ Not tested yet". The
+rule is that a label never says more than what really ran:
+
+- Each test has a mark, a short fingerprint of the commands and versions in its steps. If somebody
+  changes them, the mark doesn't fit anymore, and the label goes away until the test ran again.
+- Steps that only ran together say so.
+- If a step names a version, its case can have a row of versions. `labs/rows.sh` runs the cause and
+  the step on each one, and the label gets a second line, like "✓ Works with Node.js 20.11.0 and
+  22.24.0. ✗ Doesn't work with 21.1.0." Without `--save`, a result that isn't the saved one fails.
+- The checks of a plugin get no label, because we know nothing about their tests.
+
+The code is in [`internal/handbook/tested.go`](../internal/handbook/tested.go). The VS Code
+extension has a copy in JavaScript, and both must pass the examples in
+`internal/handbook/testdata/labels.json`.
 
 They run on GitHub when a pull request changes them, and every Monday with the newest
 versions, because messages change: older npm versions wrote `npm ERR!`, newer ones write

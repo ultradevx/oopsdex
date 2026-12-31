@@ -132,6 +132,7 @@ function parseCheck(run) {
       title: str(p.title) || "Possible security problem",
       risk: str(p.risk),
       fix: str(p.fix),
+      tests: tests(p.tests),
       links: strings(p.links),
       autofix: autofix(p.autofix),
     }));
@@ -153,6 +154,7 @@ function parseExplain(run) {
       text: str(f.text),
       cause: str(f.cause),
       fix: str(f.fix),
+      tests: tests(f.tests),
       links: strings(f.links),
     }));
   return { ok: true, findings };
@@ -167,6 +169,22 @@ function autofix(v) {
     return null;
   }
   return { title: v.title.trim(), line: v.line, old: v.old, new: v.new };
+}
+
+// tests reads what ran on a real app: [{ steps, date, with, row }]. It is undefined if nobody knows:
+// an older program doesn't say it, and neither does the check of a plugin.
+function tests(v) {
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
+  return v.filter((t) => t && typeof t === "object" && /^\d{4}-\d\d-\d\d$/.test(t.date))
+    .map((t) => ({ steps: Array.isArray(t.steps) ? t.steps.filter(Number.isInteger) : [], date: t.date, with: strings(t.with), ...row(t.row) }));
+}
+
+// row reads which other versions of a program ran: { program, works, fails }. Most tests have none.
+function row(v) {
+  const works = strings(v?.works);
+  return works.length && str(v.program) ? { row: { program: v.program, works, fails: strings(v.fails) } } : {};
 }
 
 // autofixEdit says what "Fix it" does with the line as it is in the editor now: { line, text }
@@ -307,7 +325,7 @@ function parseShow(run) {
     ok: true,
     entry: {
       id: str(e.id), kind: str(e.kind), title: e.title, cause: str(e.cause), risk: str(e.risk),
-      fix: str(e.fix), links: strings(e.links),
+      fix: str(e.fix), tests: tests(e.tests), links: strings(e.links),
     },
   };
 }
@@ -567,6 +585,19 @@ function diagnosticMessage(p) {
   return p.title;
 }
 
+// compilerText is the text of an error from another tool, as the tool prints it, so that
+// the handbook can match it: TypeScript and JavaScript give the number and the message in
+// two parts, and the handbook has them together, like "error TS2322: ...". code can be a
+// number, a string, or an object with the number in value, as some extensions give it.
+function compilerText({ source, code, message }) {
+  const value = code && typeof code === "object" ? code.value : code;
+  const text = String(message || "").trim();
+  if ((source === "ts" || source === "js") && value !== undefined && value !== null && value !== "") {
+    return `error TS${value}: ${text}`;
+  }
+  return text;
+}
+
 // hoverMarkdown is the hover of the problems on one line: the title, the risk, the fix and
 // a link to the page. It is shown without trust and without HTML, so the handbook text
 // can't run commands.
@@ -577,7 +608,7 @@ function hoverMarkdown(problems) {
       parts.push("**Risk:** " + p.risk);
     }
     if (p.fix) {
-      parts.push("**Fix:**\n\n" + p.fix);
+      parts.push("**Fix:**\n\n" + withLabels(p.fix, p.tests));
     }
     const page = pageLink(p.id);
     const more = [];
@@ -646,6 +677,80 @@ function escape(text) {
   return String(text).replace(/[\\`*_{}[\]<>#|&]/g, (c) => (c === "&" ? "&amp;" : "\\" + c));
 }
 
+const STEP = /^([0-9]+)\. /;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// withLabels adds a line below each step of a fix: when it fixed the problem on a real app and with
+// which versions, or that it isn't tested yet. WithLabels in internal/handbook/tested.go does the same
+// for the terminal. Both must pass the examples in internal/handbook/testdata/labels.json.
+function withLabels(fix, tests) {
+  if (!tests) {
+    return fix;
+  }
+  const withSteps = tests.filter((t) => t.steps?.length);
+  if (withSteps.length === 0) {
+    return `${fix}\n\n${tests.length ? `✓ A part of this fix ran${ranOn(tests[0])}` : "○ Not tested on a real app yet"}`;
+  }
+  const lines = fix.split("\n");
+  const steps = []; // each with its number, its first line and the line after its last one
+  let open = false;
+  lines.forEach((line, i) => {
+    const start = STEP.exec(line);
+    if (start) {
+      steps.push({ number: Number(start[1]), indent: start[0].length, first: i, end: i + 1 });
+      open = true;
+    } else if (line.startsWith(" ") && open) {
+      steps.at(-1).end = i + 1;
+    } else if (line) {
+      open = false;
+    }
+  });
+  const out = [];
+  let next = 0; // the first line that isn't in out yet
+  for (const s of steps) {
+    out.push(...lines.slice(next, s.end));
+    next = s.end;
+    if (!out.at(-1).trim().startsWith("```")) {
+      if (lines.slice(s.first, s.end).some((line) => /^ +([0-9]+\.|-) /.test(line))) {
+        out.push(""); // or Markdown would make the label a part of the last item
+      } else {
+        out[out.length - 1] += "  "; // in Markdown, this starts a new line
+      }
+    }
+    out.push(stepLabel(s.number, withSteps).map((line) => " ".repeat(s.indent) + line).join("  \n"));
+  }
+  return [...out, ...lines.slice(next)].join("\n");
+}
+
+// stepLabel gives the line for one step, and a second one if it ran with several versions. If a step
+// ran in several tests, the one with the fewest other steps says the most about it. When several
+// steps ran together, the second line only stands below the last one, because it is about all of them.
+function stepLabel(number, tests) {
+  const [best] = tests.filter((t) => t.steps.includes(number)).sort((a, b) => a.steps.length - b.steps.length);
+  if (!best) {
+    return ["○ Not tested yet"];
+  }
+  const more = best.row && number === Math.max(...best.steps) ? [rowLabel(best.row)] : [];
+  const others = best.steps.filter((n) => n !== number);
+  if (others.length === 0) {
+    return [`✓ Fixed it${ranOn(best)}`, ...more];
+  }
+  return [`✓ Fixed it together with step${others.length > 1 ? "s" : ""} ${together(others)}${ranOn(best)}`, ...more];
+}
+
+// rowLabel is like "✓ Works with Node.js 20.11.0 and 22.24.0. ✗ Doesn't work with 21.1.0."
+function rowLabel({ program, works, fails }) {
+  return `✓ Works with ${program} ${together(works)}.${fails?.length ? ` ✗ Doesn't work with ${together(fails)}.` : ""}`;
+}
+
+// together is like "1, 3 and 4".
+const together = (list) => [list.slice(0, -1).join(", "), list.at(-1)].filter(Boolean).join(" and ");
+
+function ranOn(test) {
+  const [year, month, day] = test.date.split("-").map(Number);
+  return ` on Linux on ${day} ${MONTHS[month - 1]} ${year}, with ${test.with.join(", ")}`;
+}
+
 // entryMarkdown is the page for one whole entry of the handbook, from show --json.
 function entryMarkdown(e) {
   const parts = [`# ${escape(e.title)}`];
@@ -656,7 +761,7 @@ function entryMarkdown(e) {
     parts.push("## Cause\n\n" + e.cause);
   }
   if (e.fix) {
-    parts.push("## Fix\n\n" + e.fix);
+    parts.push("## Fix\n\n" + withLabels(e.fix, e.tests));
   }
   const more = e.links.map((l) => `- <${l}>`);
   const page = pageLink(e.id);
@@ -793,7 +898,7 @@ function explanation(text, findings) {
       parts.push("## Cause\n\n" + f.cause);
     }
     if (f.fix) {
-      parts.push("## Fix\n\n" + f.fix);
+      parts.push("## Fix\n\n" + withLabels(f.fix, f.tests));
     }
     const more = f.links.map((l) => `- <${l}>`);
     const page = pageLink(f.id);
@@ -1243,7 +1348,16 @@ function updateCommand(stdout) {
   const m = /^To update, run:\r?\n {2}(.+?)\r?$/m.exec(String(stdout));
   const file = String.raw`https://github\.com/ultradevx/oopsdex/releases/latest/download/oopsdex_[a-z0-9_]+`;
   const place = String.raw`([A-Za-z0-9/._-]+|'([^']|'\\'')+')`;
+  // The file, and a check of it with checksums.txt from the same release. \k is the same text again.
+  const checked = new RegExp(String.raw`^tmp=(\$\(mktemp\)|\$\(mktemp -d\)/oopsdex\.rpm) && curl -fL -o "\$tmp" `
+    + String.raw`(?<from>https://github\.com/ultradevx/oopsdex/releases/download/v\d+\.\d+\.\d+)/(?<name>oopsdex[a-z0-9._-]+)`
+    + String.raw` && curl -fsL \k<from>/checksums\.txt \| sed -n "s\|  \k<name>\$\|  \$tmp\|p" \| (sha256sum|shasum -a 256) -c`
+    + String.raw` && sudo (install "\$tmp" ${place}|dpkg -i "\$tmp"|dnf install "\$tmp") && rm "\$tmp"$`);
   const known = [
+    checked,
+    /^(oopsdex update --install|brew upgrade oopsdex|yay -S oopsdex-bin|nix profile upgrade oopsdex)$/,
+    /^(npx oopsdex@latest|npm install -g oopsdex@latest|docker pull ghcr\.io\/ultradevx\/oopsdex)$/,
+    /^(scoop update oopsdex|winget upgrade ultradevx\.oopsdex)$/,
     /^go install github\.com\/ultradevx\/oopsdex@v\d+\.\d+\.\d+$/,
     new RegExp(`^curl\\.exe -fL -o "[^"]+" ${file}\\.exe$`),
     new RegExp(`^tmp=\\$\\(mktemp\\) && curl -fL -o "\\$tmp" ${file} && sudo install "\\$tmp" ${place} && rm "\\$tmp"$`),
@@ -1269,6 +1383,7 @@ module.exports = {
   certainFixes,
   checkArgs,
   commandsIn,
+  compilerText,
   commentStyle,
   detailsArgs,
   exampleFolder,
@@ -1309,5 +1424,6 @@ module.exports = {
   tooOld,
   updateCommand,
   versionFrom,
+  withLabels,
   worthACheck,
 };

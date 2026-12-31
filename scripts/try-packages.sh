@@ -20,7 +20,7 @@ trap '[ $? = 0 ] || echo "::error::It fails in $system."' EXIT
 [ "$(stat -c '%U %a' /usr/bin/oopsdex)" = "root 755" ]
 echo "npm error code ERESOLVE" | oopsdex explain | grep Fix:
 
-# What the Tab key does after "oopsdex ch" and "oopsdex check --js" in each shell
+# What the Tab key does after "oopsdex che" and "oopsdex check --js" in each shell
 cat > /tmp/bash.sh <<'BASH'
 . /usr/share/bash-completion/bash_completion
 _comp_load oopsdex 2>/dev/null || __load_completion oopsdex
@@ -30,7 +30,7 @@ _oopsdex
 [ "${COMPREPLY[*]}" = --json ]
 BASH
 bash /tmp/bash.sh
-[ "$(fish -c 'complete -C "oopsdex ch"')" = check ]
+[ "$(fish -c 'complete -C "oopsdex che"')" = check ]
 # zsh only completes in a terminal, so this types into one.
 cat > /tmp/zsh.sh <<'ZSH'
 zmodload zsh/zpty

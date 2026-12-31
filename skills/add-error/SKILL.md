@@ -8,6 +8,11 @@ description: Turns an error that was just solved into an entry for the Oopsdex h
 An entry is one small Markdown file. People will trust it, so write only what you know
 is true.
 
+**In a chat**, you can't test it or open a pull request. Do steps 1 and
+3, and look with `search_handbook` whether the entry exists: the IDs of similar ones also
+show the right folder. Then show the finished file, and the link of step 5 to create it on
+GitHub. The tests run there, on the pull request.
+
 ## 1. Collect the facts
 
 You need these three things. Take them from the conversation, or ask:
@@ -33,9 +38,28 @@ so, or improve that one.
 ## 3. Write it
 
 Read "Adding an error" in `CONTRIBUTING.md` and one entry of the same stack. Then
-copy `handbook/errors/_template.md` to `handbook/errors/<stack>/<short-name>.md`.
+copy `handbook/errors/_template.md` to `handbook/errors/<stack>/<short-name>.md`:
 
-- `match`: only the part that is the same for everyone. No paths, names or versions.
+```markdown
+---
+title: Say in a few words what is wrong
+match: 'The part of the message that is always the same'
+example: 'A real line from a log that contains the error'
+links: https://example.com/official-docs-about-this-error
+---
+
+## Cause
+Why the error happens, in one to four short lines.
+
+## Fix
+1. The most likely fix first, with the exact command: `command to run`
+2. The next one to try.
+```
+
+- `match`: only the part that is the same for everyone. No paths, names or versions. It is a
+  regular expression, so write `\` before `. [ ] ( ) * + ? $`.
+- `title`: at most 70 characters. The other lines: at most 90.
+- Write a quote inside the quotes twice: `'can''t'`. Leave `links` out if there is no official page.
 - Remove everything private from the example and the text: names, domains, addresses,
   keys, paths of the user's computer or company.
 - Short sentences and simple words. Many readers aren't native English speakers.

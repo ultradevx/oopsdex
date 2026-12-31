@@ -1,5 +1,6 @@
 # A small project in Git.
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null # settings of this computer that would change the results
+# Settings of this computer would change the results, so each app has its own.
+export GIT_CONFIG_GLOBAL=$APP/.git/settings-of-ana GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=Ana GIT_AUTHOR_EMAIL=ana@example.com GIT_COMMITTER_NAME=Ana GIT_COMMITTER_EMAIL=ana@example.com
 
 setup() {

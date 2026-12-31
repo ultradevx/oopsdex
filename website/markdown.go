@@ -5,6 +5,8 @@ import (
 	"html/template"
 	"regexp"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 var (
@@ -55,6 +57,10 @@ func markdown(text string) template.HTML {
 			out.WriteString(codeBlock(strings.Join(code, "\n")))
 		case body == "":
 			flush()
+		case strings.HasPrefix(body, handbook.Ran), strings.HasPrefix(body, handbook.NotRan):
+			flush()
+			leave(indent)
+			out.WriteString(label(body))
 		case mark != nil:
 			flush()
 			tag := "ol"
@@ -78,7 +84,7 @@ func markdown(text string) template.HTML {
 	}
 	flush()
 	leave(0)
-	// oopsdex:ignore: paragraph, inline and codeBlock escape every piece of text, and only add our own tags
+	// oopsdex:ignore: paragraph, inline, label and codeBlock escape every piece of text, and only add our own tags
 	return template.HTML(out.String())
 }
 
@@ -98,6 +104,26 @@ func paragraph(text string) string {
 		return codeBlock(code)
 	}
 	return "<p>" + inline(text) + "</p>\n"
+}
+
+// label is the line that says whether a step ran on a real app, see handbook.WithLabels. A drawing
+// takes the place of its sign, because not every font has it.
+func label(text string) string {
+	if words, ok := strings.CutPrefix(text, handbook.Ran); ok {
+		return `<p class="ran"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10.6l4.3 4.3 8.7-9.6"/></svg>` + ranWords(words) + "</p>\n"
+	}
+	return `<p class="not-ran"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/></svg>` +
+		html.EscapeString(strings.TrimPrefix(text, handbook.NotRan)) + "</p>\n"
+}
+
+// ranWords also draws the sign in the middle of a line about several versions, see handbook.Row.
+func ranWords(text string) string {
+	works, fails, ok := strings.Cut(text, " "+handbook.Fails)
+	if !ok {
+		return html.EscapeString(text)
+	}
+	return "<span>" + html.EscapeString(works) + ` <span class="fails"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>&#160;` +
+		html.EscapeString(fails) + "</span></span>"
 }
 
 func inline(text string) string {

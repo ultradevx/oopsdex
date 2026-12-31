@@ -24,7 +24,7 @@ attack() {
   page '/total?formula=process.env.SECRET_KEY' | shows only-for-the-server
 }
 
-safe() {
+safe_3() {
   # A math library that doesn't run code.
   npm install mathjs
   sed -i "1i import { evaluate } from 'mathjs';" server.js

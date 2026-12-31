@@ -22,6 +22,8 @@ if [ ${#wanted[@]} -eq 0 ]; then
 fi
 
 mkdir -p "$WORK"
+touch "$WORK/started"
+source "$LABS/rows.sh"
 (cd "$REPO" && go build -o "$WORK/oopsdex" .) || exit 2
 export OOPSDEX=$WORK/oopsdex
 
@@ -78,78 +80,193 @@ fail() {
 # with 1 when it finds something, which isn't a failure here.
 problems() { "$OOPSDEX" check --json "$app" || [ $? -eq 1 ]; }
 
+source "$LABS/change.sh"
+
 found_error() { "$OOPSDEX" explain --json "$1" | jq -e --arg id "$entry" 'any(.[]; .id == $id)' >/dev/null; }
 found_problem() { problems | jq -e --arg id "$entry" 'any(.[]; .id == $id)' >/dev/null; }
 
-prove_error() {
+# repairs lists the functions of a case that apply the fix. "fix_2" does step 2 of the fix
+# in the handbook, and "fix_1_3" does steps 1 and 3 together. In a security case they are
+# called "safe_2". "fix" and "safe" don't say which step they do.
+repairs() { sed -nE 's/^((fix|safe)(_[0-9]+)*)\(\) \{$/\1/p' "$file"; }
+
+# fresh starts again with a new copy of the app.
+fresh() { stop_all; rm -rf "$app"; cp -a "$base" "$app"; }
+
+# break_app breaks the app and checks that the error is really there.
+break_app() {
   run_case cause cause || { fail "the cause didn't work" "$out/cause"; return 1; }
   if run_case try before; then
     fail "there should be an error, but there is none" "$out/before"; return 1
   fi
   found_error "$out/before" || { fail "Oopsdex doesn't recognize this error" "$out/before"; return 1; }
-  run_case fix fix || { fail "the fix didn't work" "$out/fix"; return 1; }
-  run_case try after || { fail "there is still an error after the fix" "$out/after"; return 1; }
-  if found_error "$out/after"; then
-    fail "the same error is still there after the fix" "$out/after"; return 1
-  fi
 }
 
-prove_problem() {
+prove_error() {
+  local repair first=yes
+  for repair in $(repairs); do
+    [ "$first" = yes ] || fresh
+    first=no
+    break_app || return 1
+    run_case "$repair" "$repair" || { fail "$repair didn't work" "$out/$repair"; return 1; }
+    run_case try "after-$repair" || { fail "there is still an error after $repair" "$out/after-$repair"; return 1; }
+    if found_error "$out/after-$repair"; then
+      fail "the same error is still there after $repair" "$out/after-$repair"; return 1
+    fi
+    if has works; then
+      run_case works works || { fail "the app doesn't do its job after $repair" "$out/works"; return 1; }
+    fi
+    run_case versions "versions-$repair" || { fail "the versions are missing" "$out/versions-$repair"; return 1; }
+    prove_row "$repair" || return 1
+  done
+}
+
+# attack_app adds the unsafe code, and checks that the attack works and that Oopsdex finds it.
+attack_app() {
   run_case unsafe unsafe || { fail "the unsafe code couldn't be added" "$out/unsafe"; return 1; }
   run_case works works || { fail "the app doesn't work with the unsafe code" "$out/works"; return 1; }
   run_case attack before || { fail "the attack doesn't work on the unsafe code" "$out/before"; return 1; }
   found_problem || { fail "Oopsdex doesn't find the unsafe code"; return 1; }
   problems | jq -r --arg id "$entry" '.[] | select(.id == $id) | "\(.file):\(.line)\n  \(.text)"' >"$out/found"
-  run_case safe safe || { fail "the safe code couldn't be added" "$out/safe"; return 1; }
-  run_case works works || { fail "the app doesn't work with the safe code" "$out/works"; return 1; }
-  if run_case attack after; then
-    fail "the attack still works on the safe code" "$out/after"; return 1
-  fi
-  if found_problem; then fail "Oopsdex reports the safe code"; return 1; fi
+}
+
+prove_problem() {
+  local repair first=yes
+  for repair in $(repairs); do
+    [ "$first" = yes ] || fresh
+    first=no
+    attack_app || return 1
+    run_case "$repair" "$repair" || { fail "$repair didn't work" "$out/$repair"; return 1; }
+    run_case works works || { fail "the app doesn't work after $repair" "$out/works"; return 1; }
+    if run_case attack "after-$repair"; then
+      fail "the attack still works after $repair" "$out/after-$repair"; return 1
+    fi
+    if found_problem; then fail "Oopsdex still reports the code after $repair"; return 1; fi
+    run_case versions "versions-$repair" || { fail "the versions are missing" "$out/versions-$repair"; return 1; }
+  done
+}
+
+has() { grep -q "^$1() {\$" "$file"; }
+
+# steps_exist checks that the handbook has the steps in the names of the functions.
+steps_exist() {
+  local repair number
+  [ -n "$(repairs)" ] || { fail "it needs a function like fix_1, with the number of the step in the handbook"; return 1; }
+  for repair in $(repairs); do
+    for number in $(tr -cd '0-9_' <<<"$repair" | tr _ ' '); do
+      [ -n "$(handbook_step "$number")" ] || { fail "$repair: the fix in the handbook has no step $number"; return 1; }
+    done
+  done
+}
+
+# handbook_step <number> prints a step of the fix, as it is in the handbook now. "all" prints the
+# whole fix.
+handbook_step() {
+  "$OOPSDEX" show --json "$entry" | jq -r .fix | awk -v want="$1" '
+    /^[0-9]+\. / { inside = ($1 == want ".") }
+    /^[^ 0-9]/ { inside = 0 }
+    inside || want == "all" { print }'
+}
+
+# relevant <function> keeps the versions that say something about this fix: the first one, and
+# the programs that the case names, without its other fixes. The handbook doesn't count: it also
+# talks about programs that the case doesn't use.
+relevant() {
+  local line name first=yes about
+  about=$(awk -v keep="$1() {" '/^(fix|safe)[_0-9]*\(\) \{$/ { other = $0 != keep } !other; /^}$/ { other = 0 }' "$file")
+  while read -r line; do
+    name=${line% *}
+    name=${name//[^a-zA-Z0-9]/.} # the code of a Rust app writes "tower-http" as tower_http
+    if [ "$first" = yes ] || grep -qiP "(?<![a-z0-9-])$name(?![a-z0-9-])" <<<"$about"; then echo "$line"; fi
+    first=no
+  done
+}
+
+together() { paste -sd, | sed 's/,/, /g'; }
+
+# steps_name <numbers> is the heading for these steps, like " 1 3".
+steps_name() {
+  case $1 in
+    " "*" "*) echo "Steps$(sed 's/\([0-9]\) /\1, /g; s/, \([0-9]*\)$/ and \1/' <<<"$1") of the fix" ;;
+    " "*) echo "Step$1 of the fix" ;;
+    *) echo "The fix" ;;
+  esac
+}
+
+# quote_step <number> prints a step of the handbook as a quote.
+quote_step() { handbook_step "$1" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | sed 's/^/> /; s/ *$//'; }
+
+# write_repairs writes one part per function that applies the fix. go run ./labs/index
+# reads these parts, so keep its test right if you change the text.
+write_repairs() { # write_repairs <number of the first part> <what the test showed>
+  local part=$1 shown=$2 repair numbers number
+  for repair in $(repairs); do
+    numbers=$(tr -cd '0-9_' <<<"$repair" | tr _ ' ') # like " 1 3"
+    echo; echo "## $part. $(steps_name "$numbers")"
+    for number in ${numbers:-all}; do echo; quote_step "$number"; done
+    echo
+    part "$file" "$repair" | block sh
+    echo; echo "Ran with $(relevant "$repair" <"$out/versions-$repair" | together)."
+    echo "$shown:"; shorten "$out/after-$repair" 12 | block text
+    write_row "$repair"
+    part=$((part + 1))
+  done
 }
 
 write_evidence() {
-  local title to="$LABS/evidence/$entry.md"
+  local title first with to="$LABS/evidence/$entry.md"
+  first=$(repairs | head -1)
+  if [ "$kind" = change ]; then
+    with=$(cat "$out"/versions-* | sort -u | together)
+  else
+    with=$(relevant "$first" <"$out/versions-$first" | together)
+  fi
   title=$("$OOPSDEX" show "$entry" | head -1)
   mkdir -p "$(dirname "$to")"
   {
     echo "# $title"
     echo
-    echo "Tested on $(date -u +%F) with $(step "$app" "$file" versions | paste -sd, | sed 's/,/, /g')."
+    echo "Tested on $(date -u +%F) with $with."
     echo "Written by \`labs/run.sh\`. Don't edit this file, change the case instead."
-    if [ "$kind" = error ]; then
+    if [ "$kind" = change ]; then
+      write_change
+    elif [ "$kind" = error ]; then
       echo; echo "## 1. Cause the error"; part "$file" cause | block sh
       echo; echo "## 2. Run the app"; part "$file" try | block sh
       echo; echo "It fails with the real error:"; shorten "$out/before" | block text
       echo; echo "## 3. What Oopsdex says"
       "$OOPSDEX" explain --json "$out/before" | jq -r '.[] | "❌ \(.title)\n   \(.text)"' >"$out/said"; shorten "$out/said" | block text
-      echo; echo "## 4. Apply the fix"; part "$file" fix | block sh
-      echo; echo "## 5. Run it again"; echo "The error is gone:"; shorten "$out/after" 12 | block text
+      write_repairs 4 "The error is gone"
     else
       echo; echo "## 1. The unsafe code"; part "$file" unsafe | block sh
       echo; echo "## 2. Attack it"; part "$file" attack | block sh
       echo; echo "The attack works:"; shorten "$out/before" | block text
       echo; echo "## 3. What Oopsdex finds"; shorten "$out/found" | block text
-      echo; echo "## 4. The safe code"; part "$file" safe | block sh
-      echo; echo "## 5. Attack it again"
-      echo "The attack fails, the app still works, and Oopsdex no longer reports the code:"
-      { shorten "$out/after"; } | block text
+      write_repairs 4 "The attack fails, the app still works, and Oopsdex no longer reports the code"
     fi
   } >"$to"
 }
 
-# stop_all stops the servers of the current case, like MySQL. The trap does it too when
-# somebody stops this script with Ctrl+C.
+# stop_all stops the servers of the current case, like MySQL, and waits until they have ended:
+# until then, they still write into the app. The trap does it too when somebody stops this script
+# with Ctrl+C.
 run=$WORK/none
 stop_all() {
-  local file pid
+  local file pid pids=()
   for file in "$run"/*.pid; do
-    pid=$(cat "$file" 2>/dev/null) || continue
+    pid=$(cat "$file" 2>/dev/null)
+    [ -n "$pid" ] || continue
+    pids+=(-p "$pid")
     kill "$pid" 2>/dev/null
     # PostgreSQL waits for its open connections, until it gets this. MySQL ignores it.
     kill -INT "$pid" 2>/dev/null
   done
-  return 0
+  [ ${#pids[@]} -gt 0 ] || return 0
+  for _ in $(seq 100); do
+    # Z is a program that has ended, but whose parent hasn't noticed it yet.
+    ps -o stat= "${pids[@]}" 2>/dev/null | grep -qv '^Z' || return 0
+    sleep 0.1
+  done
 }
 trap stop_all EXIT
 trap 'exit 130' INT TERM HUP
@@ -175,21 +292,25 @@ for want in "${wanted[@]}"; do
     [ -f "$file" ] || { echo "There is no case called $lab/$name."; exit 2; }
     number=$((number + 1))
     entry=$(sed -n 's/^entry=//p' "$file")
-    kind=error; [[ $entry == security/* ]] && kind=problem
+    kind=error; [[ $entry == security/* ]] && kind=problem; [[ $entry == updates/* ]] && kind=change
     run=$WORK/$lab/cases/$name app=$run/app out=$run/out
     rm -rf "$run"; mkdir -p "$out"; cp -a "$base" "$app"
     # Every lab has its own ports, so several labs can run at the same time.
     export PORT=$((10000 + $(cksum <<<"$lab" | cut -d' ' -f1) % 200 * 100 + number * 2)) APP=$app
-    if "prove_$kind"; then
+    if steps_exist && "prove_$kind"; then
       echo "✓ $lab/$name"; passed=$((passed + 1))
       if [ "$save" = yes ]; then write_evidence; fi
+      proven=yes
     else
       failed=$((failed + 1))
+      proven=no
     fi
     stop_all
+    # The copies are big. Only the app of a failed case stays, to look at it.
+    if [ "$proven" = yes ]; then rm -rf "$app"; fi
   done
 done
 
-if [ "$save" = yes ]; then "$LABS/index.sh"; fi
+if [ "$save" = yes ]; then (cd "$REPO" && go run ./labs/index) || exit 2; fi
 echo "$passed proven, $failed failed"
 [ "$failed" -eq 0 ]

@@ -15,7 +15,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_4() {
   # A file can be read only once, so use the text that was already read.
   sed -i 's/^    file.read()$/    text = file.read()/; s/json.load(file)/json.loads(text)/' app.py
 }

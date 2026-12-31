@@ -1,34 +1,37 @@
 # Composer can't find versions that work together
 
-Tested on 2026-12-23 with Laravel 13.49.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4, php-http/guzzle7-adapter 1.1.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
 ````sh
-# A version that doesn't work with this version of Laravel.
-sed -i 's|"require": {|"require": {\n        "psr/log": "^1.0",|' composer.json
+# The package needs Guzzle 7, but a new project has Guzzle 8.
+composer show guzzlehttp/guzzle --no-ansi | grep '^versions.* 8\.'
 ````
 
 ## 2. Run the app
 ````sh
-composer update psr/log --no-ansi --no-scripts --dry-run
+if [ ! -d vendor/php-http/guzzle7-adapter ]; then
+  composer require php-http/guzzle7-adapter --no-ansi
+fi
+php artisan tinker --execute='echo "Ready: ", get_class(new Http\Adapter\Guzzle7\Client);'
 ````
 
 It fails with the real error:
 ````text
+./composer.json has been updated
+Running composer update php-http/guzzle7-adapter
 Loading composer repositories with package information
 Updating dependencies
 Your requirements could not be resolved to an installable set of packages.
   Problem 1
-    - Root composer.json requires psr/log ^1.0, found psr/log[1.0.0, ..., 1.1.4] but these were not loaded, likely because it conflicts with another require.
-  Problem 2
-    - laravel/framework is locked to version v13.49.0 and an update of this package was not requested.
-    - laravel/framework v13.49.0 requires psr/log ^1.0 || ^2.0 || ^3.0 -> found psr/log[1.0.0, ..., 1.1.4, 2.0.0, 3.0.0, 3.0.1, 3.0.2] but these were not loaded, likely because it conflicts with another require.
-  Problem 3
-    - laravel/pail is locked to version v1.3.0 and an update of this package was not requested.
-    - laravel/framework v13.49.0 requires psr/log ^1.0 || ^2.0 || ^3.0 -> found psr/log[1.0.0, ..., 1.1.4, 2.0.0, 3.0.0, 3.0.1, 3.0.2] but these were not loaded, likely because it conflicts with another require.
-    - laravel/pail v1.3.0 requires illuminate/console ^12.0|^13.0 -> satisfiable by laravel/framework[v13.49.0].
+    - Root composer.json requires php-http/guzzle7-adapter * -> satisfiable by php-http/guzzle7-adapter[0.1.0, 0.1.1, 1.0.0, 1.1.0].
+    - php-http/guzzle7-adapter 0.1.0 requires php ^7.2 -> your php version (8.5.4) does not satisfy that requirement.
+    - php-http/guzzle7-adapter[0.1.1, 1.0.0, ..., 1.1.0] require guzzlehttp/guzzle ^7.0 -> found guzzlehttp/guzzle[7.0.0, ..., 7.19.2] but the package is fixed to 8.9.1 (lock file version) by a partial update and that ve
 Use the option --with-all-dependencies (-W) to allow upgrades, downgrades and removals for packages currently locked to specific versions.
+::error ::Your requirements could not be resolved to an installable set of packages.%0A%0A  Problem 1%0A    - Root composer.json requires php-http/guzzle7-adapter * -> satisfiable by php-http/guzzle7-adapter[0.1.0, 0.1.1
+You can also try re-running composer require with an explicit version constraint, e.g. "composer require php-http/guzzle7-adapter:*" to figure out if any version is installable, or "composer require php-http/guzzle7-adap
+Installation failed, reverting ./composer.json and ./composer.lock to their original content.
 ````
 
 ## 3. What Oopsdex says
@@ -37,21 +40,24 @@ Use the option --with-all-dependencies (-W) to allow upgrades, downgrades and re
    Your requirements could not be resolved to an installable set of packages.
 ````
 
-## 4. Apply the fix
+## 4. Steps 2 and 3 of the fix
+
+> 2. Ask what blocks another version of a package that you have:
+>    `composer why-not vendor/package 2.0`
+>    It doesn't know a package that isn't in your project yet.
+
+> 3. If other packages have to move too:
+>    `composer require vendor/package --with-all-dependencies`
+
 ````sh
-composer why-not psr/log 1.0 || true
-sed -i 's|"psr/log": "^1.0"|"psr/log": "^3.0"|' composer.json
+# It names what has to move too. It ends with 1 when it finds something.
+composer why-not guzzlehttp/guzzle 7.10 --no-ansi | tee why-not.txt || true
+grep 'guzzlehttp/promises' why-not.txt
+composer require php-http/guzzle7-adapter --with-all-dependencies
 ````
 
-## 5. Run it again
+Ran with Laravel 13.50.0, PHP 8.5.4, php-http/guzzle7-adapter 1.1.0.
 The error is gone:
 ````text
-Loading composer repositories with package information
-Updating dependencies
-Nothing to modify in lock file
-Installing dependencies from lock file (including require-dev)
-Nothing to install, update or remove
-80 packages you are using are looking for funding.
-Use the `composer fund` command to find out more!
-No security vulnerability advisories found.
+Ready: Http\Adapter\Guzzle7\Client
 ````

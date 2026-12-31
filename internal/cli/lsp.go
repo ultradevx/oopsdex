@@ -97,7 +97,7 @@ func toProblem(m check.Mark) lsp.Problem {
 		Line: m.Line - 1, Start: m.Start, End: m.End, ID: m.Check.ID, Page: page,
 		Message: m.Check.Title + "\n" + strings.Join(strings.Fields(risk), " "),
 		Details: "**" + m.Check.Title + "**\n\n" + strings.TrimSpace(m.Check.Risk) + "\n\n**Fix**\n\n" +
-			strings.TrimSpace(m.Check.Fix) + "\n\n[More about it](" + page + ")",
+			handbook.WithLabels(m.Check.Fix, m.Check.Tests) + "\n\n[More about it](" + page + ")",
 	}
 }
 

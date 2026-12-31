@@ -3,6 +3,7 @@
 // browser: the policy of the page blocks every other website.
 import { explain, prepare } from "../search.js";
 import { t } from "../texts.js";
+import { startProgram } from "./program.js";
 
 const $ = (id) => document.getElementById(id);
 const [form, log, status, pick, out, summary, more, result] =
@@ -11,41 +12,7 @@ const STAY = t("Stays in your browser. Nothing is sent.");
 const SHOWN = 2000; // lines; a longer result is complete in Copy and Download
 const BIGGEST = 200 * 1024 * 1024;
 
-// A worker from a blob: address gets the policy of this page. See report.js.
-const start = `import(${JSON.stringify(new URL("worker.js", import.meta.url).href)}).catch((e) => postMessage({ broken: e.message }));`;
-const worker = new Worker(URL.createObjectURL(new Blob([start], { type: "text/javascript" })), { type: "module" });
-
-const waiting = new Map();
-let last = 0;
-let notReady;
-const ready = new Promise((resolve, reject) => {
-  notReady = reject;
-  worker.addEventListener("message", ({ data: { ready, broken, id, read, result, error } }) => {
-    if (ready) return resolve();
-    if (broken) return stop();
-    const job = waiting.get(id);
-    if (!job || read) return; // read is progress, which this page doesn't need
-    waiting.delete(id);
-    if (error) job.reject(new Error(error));
-    else job.resolve(result);
-  });
-});
-function stop() {
-  const error = new Error(t("It stopped. Load this page again, or try another browser."));
-  notReady(error);
-  for (const { reject } of waiting.values()) reject(error);
-  waiting.clear();
-}
-worker.addEventListener("error", stop);
-ready.catch(() => {});
-
-async function ask(job, rest = {}) {
-  await ready;
-  const id = ++last;
-  const answer = new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
-  worker.postMessage({ id, job, ...rest });
-  return answer;
-}
+const { ready, ask } = startProgram(t("It stopped. Load this page again, or try another browser."));
 
 // The program is big, so it only comes when somebody starts to use the page.
 let loading;

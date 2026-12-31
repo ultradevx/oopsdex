@@ -1,18 +1,19 @@
 # PHP is missing the database extension
 
-Tested on 2026-12-23 with Laravel 13.49.0, PHP 8.3.6.
+Tested on 2026-12-30 with Laravel 13.50.0, PHP 8.5.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
 ````sh
-# PHP with its database support, but without a driver for any database.
-mkdir php-settings
-echo 'extension=pdo' > php-settings/pdo.ini
+# An Ubuntu server without PHP's driver for SQLite. The file has the commands that its owner ran.
+echo 'apt-get remove -y "php[0-9.]*-sqlite3"' > server.sh
 ````
 
 ## 2. Run the app
 ````sh
-PHP_INI_SCAN_DIR=$PWD/php-settings php -r 'new PDO("sqlite::memory:"); echo "Connected\n";'
+echo 'php -r '\''new PDO("sqlite::memory:"); echo "Connected\n";'\' > app.sh
+in_copy sh -ec "$(cat server.sh app.sh)" >all.log 2>&1 || { tail -5 all.log; return 1; }
+tail -3 all.log | shows Connected
 ````
 
 It fails with the real error:
@@ -30,14 +31,21 @@ Stack trace:
    could not find driver in Command line code:1
 ````
 
-## 4. Apply the fix
+## 4. Step 2 of the fix
+
+> 2. Install it:
+>    - Ubuntu and Debian: `sudo apt install php-mysql` (or `php-pgsql`,
+>      `php-sqlite3`)
+>    - Official PHP Docker image: `docker-php-ext-install pdo_mysql`
+>    - Windows: remove the `;` before `extension=pdo_mysql` in `php.ini`
+
 ````sh
-# "apt install php-sqlite3" does this: it adds the driver to PHP's settings.
-echo 'extension=pdo_sqlite' > php-settings/sqlite.ini
+echo 'apt-get update; apt-get install -y php-sqlite3' >> server.sh
 ````
 
-## 5. Run it again
+Ran with Laravel 13.50.0, PHP 8.5.4.
 The error is gone:
 ````text
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
 Connected
 ````

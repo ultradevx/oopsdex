@@ -26,6 +26,6 @@ attack() {
   page '/size?file=package.json;+cat+.env' | shows SECRET_KEY
 }
 
-safe() {
+safe_1() {
   sed -i "s/exec(\`.*\`,/execFile('wc', ['-c', file],/" server.js
 }

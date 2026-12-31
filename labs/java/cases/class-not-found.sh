@@ -20,6 +20,6 @@ try() {
   sh start.sh
 }
 
-fix() {
+fix_2() {
   echo 'java -cp .:h2.jar Main' > start.sh
 }

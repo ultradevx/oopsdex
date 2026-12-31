@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -46,6 +48,10 @@ Usage:
   <command> 2>&1 | oopsdex explain explain what a command prints
   oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
                                    explain each one once. Ctrl+C ends it
+  oopsdex cause <file>             name the first real error in a long log: the one that made the
+                                   rest fail. For the log of a CI job, a build or a server
+  <command> 2>&1 | oopsdex cause   the same for what a command prints. --clipboard reads the
+                                   text you copied
   oopsdex run [--json] [--log <file>] -- <command>
                                    run a command as usual, and explain its errors if it fails,
                                    like: oopsdex run -- npm run build
@@ -66,7 +72,7 @@ Usage:
                                    not checked twice
   oopsdex check --exclude <pattern>
                                    leave out files and folders, like --exclude "examples/**".
-                                   Give it once for each pattern. dashboard has it too
+                                   Give it once for each pattern. watch and dashboard have it too
   oopsdex check --plugin <file.wasm>
                                    also run a check that somebody wrote as a program. It runs
                                    in a sandbox. Give it once for each plugin
@@ -84,12 +90,17 @@ Usage:
                                    the same problems as SARIF, for the security tab of GitHub,
                                    for GitLab and for editors
   oopsdex watch [folder]           list the outside addresses in your code
+  oopsdex watch --exclude <pattern>
+                                   leave out files and folders, like in check
   oopsdex watch -- <command>       start your app and show which ones it contacts
   oopsdex watch --docker <container>
                                    wait for new errors in the log of a Docker container, and
                                    explain each one once. Ctrl+C ends it
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
+  oopsdex changes [folder]         what works differently after an update of your framework,
+                                   without an error. For the versions in your project, and it
+                                   sends nothing
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -121,13 +132,15 @@ Outage check (needs internet):
   oopsdex serve [folder]           the same as a web page at http://localhost:8080
 
 Options:
-  --json                           print the result of explain, check, watch, packages,
-                                   doctor, list or show as JSON. run prints it to standard error,
-                                   after the output of the command, and only if that fails
+  --json                           print the result of explain, cause, check, watch,
+                                   packages, doctor, changes, list or show as JSON. run prints it to
+                                   standard error, after the output of the command, and only if
+                                   that fails
   --version, --help
 
 Exit codes:
   explain   0 = explained, 1 = no known error found
+  cause     0 = found it, 1 = nothing in the log failed
   run       the exit code of the command
   redact    0 = done
   doctor    0 = no problem (warnings are fine), 1 = a problem
@@ -135,6 +148,7 @@ Exit codes:
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
             with --docker: 0 = explained, 1 = no known error found
+  changes   0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -144,7 +158,7 @@ Exit codes:
 
 const (
 	exitOK      = 0
-	exitNothing = 1 // explain found no known error
+	exitNothing = 1 // explain found no known error, or cause no error at all
 	exitProblem = 1 // check, watch or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
@@ -163,7 +177,7 @@ type App struct {
 	News       string                                   // the address of the news about versions
 	Wait       func() bool                              // called by explain --follow and run --watch until it returns false. nil = half a second, until Ctrl+C
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
-	Copied     func() (string, error)                   // the text in the clipboard, for explain --clipboard. nil = the clipboard of this system
+	Copied     func() (string, error)                   // the text in the clipboard, for --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
 	Stdin      io.Reader
 	Stdout     io.Writer
@@ -194,7 +208,7 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
 		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
@@ -251,7 +265,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "lsp", "__complete":
+	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "changes", "list", "show", "mcp", "lsp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -264,6 +278,10 @@ func (a App) Run(args []string) int {
 		if err != nil {
 			return fail(err)
 		}
+		changes, err := handbook.LoadChanges(a.Handbook)
+		if err != nil {
+			return fail(err)
+		}
 		var code int
 		switch cmd {
 		case "explain":
@@ -272,6 +290,8 @@ func (a App) Run(args []string) int {
 			} else {
 				code, err = runExplain(args, entries, ageHint(a.Program, time.Now()), a.Copied, stdin, stdout, stderr)
 			}
+		case "cause":
+			code, err = runCause(args, a.Handbook, entries, checks, a.Copied, stdin, stdout, stderr)
 		case "run":
 			code, err = runRun(args, entries, a.Wait, stdin, stdout, stderr)
 		case "redact":
@@ -292,11 +312,13 @@ func (a App) Run(args []string) int {
 		case "dashboard":
 			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
-			code, err = runList(args, entries, checks, services, stdout)
+			code, err = runList(args, entries, checks, services, changes, stdout)
+		case "changes":
+			code, err = runChanges(args, changes, stdout)
 		case "show":
-			code, err = runShow(args, entries, checks, services, a.Browse, stdout)
+			code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
 		case "mcp":
-			code, err = runMCP(args, a.Program.Version, entries, checks, services, a.Advisories, stdin, stdout, stderr)
+			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, changes, a.Advisories, stdin, stdout, stderr)
 		case "lsp":
 			code, err = runLSP(args, a.Program.Version, checks, stdin, stdout, stderr)
 		case "__complete":
@@ -309,6 +331,9 @@ func (a App) Run(args []string) int {
 			}
 			for _, s := range services {
 				ids = append(ids, s.ID)
+			}
+			for _, c := range changes {
+				ids = append(ids, c.ID)
 			}
 			for _, found := range complete(args, ids) {
 				fmt.Fprintln(stdout, found)
@@ -355,8 +380,59 @@ func (a App) Run(args []string) int {
 		return fail(outage.Serve(title, list, stdout))
 	}
 
-	fmt.Fprintf(stderr, "Unknown command %q.\n\n%s", cmd, shortHelp)
+	fmt.Fprintf(stderr, "Unknown command %q.", cmd)
+	if near := nearCommand(cmd); near != "" {
+		fmt.Fprintf(stderr, " Did you mean %q?", near)
+	}
+	fmt.Fprintf(stderr, "\n\n%s", shortHelp)
 	return exitFailure
+}
+
+// nearCommand returns the one command that differs from cmd by at most two letters, or ""
+// if there is none or more than one. Short words are skipped, because two letters change them too much.
+func nearCommand(cmd string) string {
+	var matches []string
+	best := 3
+	for _, name := range slices.Sorted(maps.Keys(commands)) {
+		d := editDistance(cmd, name)
+		switch {
+		case d > 2:
+		case d < best:
+			matches, best = []string{name}, d
+		case d == best:
+			matches = append(matches, name)
+		}
+	}
+	if len(matches) != 1 || min(len([]rune(cmd)), len(matches[0])) < 4 {
+		return ""
+	}
+	return matches[0]
+}
+
+// editDistance counts the letters that are wrong, missing, extra or swapped with a neighbour.
+func editDistance(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	d := make([][]int, len(ra)+1)
+	for i := range d {
+		d[i] = make([]int, len(rb)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
+		}
+	}
+	return d[len(ra)][len(rb)]
 }
 
 func printDetected(w io.Writer, folder string, found []outage.Detection) {
@@ -967,11 +1043,15 @@ func runWatch(args []string, services []handbook.Service, stdin io.Reader, stdou
 		}
 		return runWatchCommand(args[1:], services, stdin, stdout, stderr)
 	}
+	args, exclude, err := takeExclude(args) // after "--", because the app can have its own --exclude
+	if err != nil {
+		return 0, err
+	}
 	folder, asJSON, err := folderAndJSON("watch", args)
 	if err != nil {
 		return 0, err
 	}
-	report, err := watch.Project(folder, services)
+	report, err := watch.ProjectExcept(folder, exclude, services)
 	if err != nil {
 		return 0, err
 	}
@@ -1085,9 +1165,13 @@ func readPort(text string) (int, error) {
 	return port, nil
 }
 
-func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
+// updateNumber is the number in the folder of an update, like the one in updates/php/laravel-13/.
+var updateNumber = regexp.MustCompile(`-[0-9.]+/`)
+
+func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, stdout io.Writer) (int, error) {
 	asJSON := false
 	prefix := ""
+	typed := ""
 	for _, arg := range args {
 		switch {
 		case arg == "--json":
@@ -1097,13 +1181,27 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		case prefix != "":
 			return 0, errors.New("give at most one stack")
 		default:
-			prefix = strings.Trim(arg, "/")
+			typed = strings.Trim(arg, "/")
+			prefix = strings.ToLower(typed)
+			// Some tools have a second name, like golang for the go folder.
+			if alias, ok := map[string]string{
+				"postgresql": "postgres",
+				"golang":     "go",
+				"javascript": "js",
+				"nodejs":     "node",
+				"node.js":    "node",
+				"k8s":        "kubernetes",
+			}[prefix]; ok {
+				prefix = alias
+			}
 		}
 	}
 	count := 0
 	var rows []jsonShow
 	list := func(id, title, kind, about string) {
-		if prefix != "" && !strings.Contains("/"+id+"/", "/"+prefix+"/") {
+		// "laravel" also means the updates of Laravel, which are in a folder like laravel-13.
+		names := "/" + id + "/" + updateNumber.ReplaceAllString(id, "/") + "/"
+		if prefix != "" && !strings.Contains(names, "/"+prefix+"/") {
 			return
 		}
 		count++
@@ -1125,8 +1223,11 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	for _, s := range services {
 		list(s.ID, s.Title, "service", s.About)
 	}
+	for _, c := range changes {
+		list(c.ID, c.Title, "update", "")
+	}
 	if count == 0 {
-		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", prefix)
+		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", typed)
 	}
 	if asJSON {
 		return exitOK, printHandbookJSON(stdout, rows)
@@ -1136,7 +1237,7 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 
 // runShow prints one entry. With --open it also opens its page on the website, with browse,
 // or with the browser of this system if browse is nil.
-func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, browse func(string) error, stdout io.Writer) (int, error) {
+func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, browse func(string) error, stdout io.Writer) (int, error) {
 	asJSON, open := false, false
 	var names []string
 	for _, a := range args {
@@ -1172,7 +1273,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
 					ID: e.ID, Kind: "error", Title: e.Title,
-					Cause: e.Cause, Fix: e.Fix, Links: e.Links,
+					Cause: e.Cause, Fix: e.Fix, Tests: e.Tests, Links: e.Links,
 				})
 			}
 			printEntry(stdout, e)
@@ -1185,7 +1286,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 			if asJSON {
 				return printHandbookJSON(stdout, jsonShow{
 					ID: c.ID, Kind: "security", Title: c.Title,
-					Risk: c.Risk, Fix: c.Fix, Links: c.Links,
+					Risk: c.Risk, Fix: c.Fix, Tests: c.Tests, Links: c.Links,
 				})
 			}
 			printCheckEntry(stdout, c)
@@ -1202,6 +1303,19 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 				})
 			}
 			printService(stdout, s)
+			return nil
+		})
+	}
+	for i := range changes {
+		add(changes[i].ID, website+changes[i].Page(), func() error {
+			c := &changes[i]
+			if asJSON {
+				return printHandbookJSON(stdout, jsonShow{
+					ID: c.ID, Kind: "update", Title: c.Title, Old: c.Old, New: c.New, Hits: c.Hits,
+					Happens: c.Happens, Example: c.Example, Fix: c.Fix, Tests: c.Tests, Why: c.Why, Links: c.Links,
+				})
+			}
+			printChange(stdout, c)
 			return nil
 		})
 	}

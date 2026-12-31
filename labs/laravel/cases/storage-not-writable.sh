@@ -10,8 +10,8 @@ try() {
   as_normal_user php artisan tinker --execute='Log::info("Order 1 was paid"); echo "The log works";'
 }
 
-fix() {
-  as_admin chown -R "$(id -un)" storage/logs
+fix_2() {
+  as_admin chown -R "$(id -un):$(id -gn)" storage bootstrap/cache
 }
 
 # root may write everywhere. Without its special rights, it is like other users.

@@ -132,7 +132,7 @@ func printEntry(w io.Writer, e *handbook.Entry) {
 }
 
 func printBody(w io.Writer, e *handbook.Entry) {
-	printSections(w, "Cause", e.Cause, e.Fix, e.Links)
+	printSections(w, "Cause", e.Cause, handbook.WithLabels(e.Fix, e.Tests), e.Links)
 }
 
 func printSections(w io.Writer, name, text, fix string, links []string) {
@@ -146,6 +146,22 @@ func printSections(w io.Writer, name, text, fix string, links []string) {
 		dashboard.Heading(w, "More")
 		dashboard.Links(w, links)
 	}
+}
+
+// printChange prints a silent change of an update.
+func printChange(w io.Writer, c *handbook.Change) {
+	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
+	fmt.Fprintf(w, "   From %s to %s, without an error. It can happen in %s.\n\n", c.Old, c.New, strings.Join(c.Hits, ", "))
+	for _, part := range [][2]string{{"What happens", c.Happens}, {"Example", c.Example}, {"Why it changed", c.Why}} {
+		dashboard.Heading(w, part[0])
+		printIndented(w, part[1])
+		fmt.Fprintln(w)
+	}
+	dashboard.Heading(w, "Fix")
+	printIndented(w, handbook.WithLabels(c.Fix, c.Tests))
+	fmt.Fprintln(w)
+	dashboard.Heading(w, "More")
+	dashboard.Links(w, c.Links)
 }
 
 // printIndented prints Markdown as it is, minus the ``` lines, which only
@@ -162,24 +178,29 @@ func printIndented(w io.Writer, text string) {
 			fmt.Fprintln(w)
 			continue
 		}
-		fmt.Fprintf(w, "     %s\n", line)
+		// In Markdown, two spaces at the end start a new line. Here it is one already.
+		fmt.Fprintf(w, "     %s\n", strings.TrimRight(line, " "))
 	}
 }
 
 // jsonFinding is the --json format. Other tools depend on it: add fields
 // freely, but don't rename or remove any.
 type jsonFinding struct {
-	File      string   `json:"file,omitempty"`
-	ID        string   `json:"id"`
-	Title     string   `json:"title"`
-	Text      string   `json:"text"`
-	FirstLine int      `json:"first_line"`
-	LastLine  int      `json:"last_line"`
-	Count     int      `json:"count"`
-	Cause     string   `json:"cause"`
-	Fix       string   `json:"fix"`
-	Links     []string `json:"links,omitempty"`
-	Page      string   `json:"page,omitempty"` // only in the MCP tools
+	File      string `json:"file,omitempty"`
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	Text      string `json:"text"`
+	FirstLine int    `json:"first_line"`
+	LastLine  int    `json:"last_line"`
+	Count     int    `json:"count"`
+	Cause     string `json:"cause"`
+	Fix       string `json:"fix"`
+
+	// The steps of the fix that ran on a real app. Without any, it is [].
+	Tests []handbook.Test `json:"tests"`
+
+	Links []string `json:"links,omitempty"`
+	Page  string   `json:"page,omitempty"` // only in the MCP tools
 
 	// Lines of this log that look like errors too, but aren't known. Only the first finding of
 	// each log has them: at most three, the newest ones.
@@ -211,7 +232,7 @@ func findingsJSON(sources []source) []jsonFinding {
 			list = append(list, jsonFinding{
 				File: s.name, ID: f.Entry.ID, Title: f.Entry.Title, Text: f.Text,
 				FirstLine: f.FirstLine, LastLine: f.LastLine, Count: f.Count,
-				Cause: f.Entry.Cause, Fix: f.Entry.Fix, Links: f.Entry.Links,
+				Cause: f.Entry.Cause, Fix: f.Entry.Fix, Tests: f.Entry.Tests, Links: f.Entry.Links,
 				Others: others,
 			})
 		}
@@ -221,20 +242,27 @@ func findingsJSON(sources []source) []jsonFinding {
 
 // jsonShow is the --json format of show: one handbook entry. Kind says which
 // fields it has: an error has cause and fix, a security check risk and fix,
-// a service about and hosts. Other tools depend on it: add fields freely,
-// but don't rename or remove any.
+// a service about and hosts. An error and a security check also have tests, like jsonFinding.
+// Other tools depend on it: add fields freely, but don't rename or remove any.
 type jsonShow struct {
-	ID      string   `json:"id"`
-	Kind    string   `json:"kind"` // "error", "security" or "service"
-	Title   string   `json:"title"`
-	Cause   string   `json:"cause,omitempty"`
-	Risk    string   `json:"risk,omitempty"`
-	About   string   `json:"about,omitempty"`
-	Fix     string   `json:"fix,omitempty"`
-	Hosts   []string `json:"hosts,omitempty"`
-	Warning string   `json:"warning,omitempty"`
-	Shared  bool     `json:"shared,omitempty"`
-	Links   []string `json:"links,omitempty"`
+	ID      string          `json:"id"`
+	Kind    string          `json:"kind"` // "error", "security", "service" or "update"
+	Title   string          `json:"title"`
+	Old     string          `json:"old,omitempty"`
+	New     string          `json:"new,omitempty"`
+	Hits    []string        `json:"hits,omitempty"`
+	Happens string          `json:"happens,omitempty"`
+	Example string          `json:"example,omitempty"`
+	Cause   string          `json:"cause,omitempty"`
+	Risk    string          `json:"risk,omitempty"`
+	About   string          `json:"about,omitempty"`
+	Fix     string          `json:"fix,omitempty"`
+	Tests   []handbook.Test `json:"tests,omitzero"`
+	Why     string          `json:"why,omitempty"`
+	Hosts   []string        `json:"hosts,omitempty"`
+	Warning string          `json:"warning,omitempty"`
+	Shared  bool            `json:"shared,omitempty"`
+	Links   []string        `json:"links,omitempty"`
 }
 
 func printHandbookJSON(w io.Writer, entry any) error {

@@ -92,7 +92,7 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	lines := []doctorLine{
 		doctorCode(folder, exclude, d.checks, in),
 		logLine,
-		doctorAddresses(folder, d.services, in),
+		doctorAddresses(folder, exclude, d.services, in),
 	}
 	online := []func() doctorLine{
 		func() doctorLine { return doctorPackages(folder, d.advisories, in) },
@@ -212,9 +212,9 @@ func doctorLogs(folder string, exclude project.Exclude, entries []handbook.Entry
 	return line, found
 }
 
-func doctorAddresses(folder string, services []handbook.Service, in string) doctorLine {
+func doctorAddresses(folder string, exclude project.Exclude, services []handbook.Service, in string) doctorLine {
 	line := doctorLine{Area: "Addresses", Command: "oopsdex watch" + in}
-	report, err := watch.Project(folder, services)
+	report, err := watch.ProjectExcept(folder, exclude, services)
 	switch {
 	case err != nil:
 		return failedLine(line, err)

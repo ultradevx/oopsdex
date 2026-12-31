@@ -22,6 +22,7 @@ git worktree add --quiet --detach "$work/code" "refs/tags/$version"
   ./scripts/build-mcpb.sh "$version"
   ./scripts/build-vsix.sh "$version"
   if [ -e scripts/build-browser.sh ]; then ./scripts/build-browser.sh "$version"; fi # older versions have none
+  if [ -e scripts/build-data.sh ]; then ./scripts/build-data.sh; fi
 ) >&2
 
 base=https://github.com/ultradevx/oopsdex/releases/download/$version

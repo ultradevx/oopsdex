@@ -1,0 +1,97 @@
+ Container shop-db-1 Creating 
+ Container shop-api-1 Creating 
+ Container shop-web-1 Creating 
+ Container shop-worker-1 Creating 
+ Container shop-cache-1 Creating 
+ Container shop-api-1 Created 
+ Container shop-worker-1 Created 
+ Container shop-web-1 Created 
+ Container shop-db-1 Created 
+ Container shop-cache-1 Created 
+ Container shop-worker-1 Starting 
+ Container shop-cache-1 Starting 
+ Container shop-api-1 Starting 
+ Container shop-db-1 Starting 
+ Container shop-web-1 Starting 
+ Container shop-worker-1 Started 
+ Container shop-cache-1 Started 
+ Container shop-api-1 Started 
+ Container shop-db-1 Started 
+ Container shop-web-1 Started 
+SERVICE   STATUS
+api       Exited (1) 3 seconds ago
+cache     Up 15 seconds
+db        Exited (3) 13 seconds ago
+web       Up 14 seconds
+db-1      | This user must also own the server process.
+db-1      | 
+db-1      | The database cluster will be initialized with locale "en_US.utf8".
+db-1      | The default database encoding has accordingly been set to "UTF8".
+db-1      | The default text search configuration will be set to "english".
+db-1      | 
+db-1      | Data page checksums are disabled.
+db-1      | 
+db-1      | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+db-1      | creating subdirectories ... ok
+db-1      | selecting dynamic shared memory implementation ... posix
+db-1      | selecting default max_connections ... 100
+db-1      | selecting default shared_buffers ... 128MB
+db-1      | selecting default time zone ... UTC
+db-1      | creating configuration files ... ok
+db-1      | running bootstrap script ... ok
+db-1      | sh: line 0: locale: not found
+db-1      | 2026-12-30 16:39:39.822 UTC [34] WARNING:  no usable system locales were found
+db-1      | performing post-bootstrap initialization ... ok
+db-1      | syncing data to disk ... ok
+db-1      | 
+db-1      | initdb: warning: enabling "trust" authentication for local connections
+db-1      | initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+db-1      | 
+db-1      | Success. You can now start the database server using:
+db-1      | 
+db-1      |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+db-1      | 
+db-1      | waiting for server to start....2026-12-30 16:39:40.457 UTC [40] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+db-1      | 2026-12-30 16:39:40.459 UTC [40] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.15439"
+db-1      | 2026-12-30 16:39:40.462 UTC [43] LOG:  database system was shut down at 2026-12-30 16:39:40 UTC
+db-1      | 2026-12-30 16:39:40.474 UTC [40] LOG:  database system is ready to accept connections
+db-1      |  done
+db-1      | server started
+db-1      | CREATE DATABASE
+db-1      | 
+db-1      | 
+db-1      | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/01-schema.sql
+db-1      | CREATE TABLE
+db-1      | CREATE TABLE
+db-1      | COMMENT
+db-1      | 
+db-1      | 
+db-1      | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/02-seed.sql
+db-1      | INSERT 0 50
+db-1      | 2026-12-30 16:39:40.659 UTC [55] ERROR:  relation "products" does not exist at character 13
+db-1      | 2026-12-30 16:39:40.659 UTC [55] STATEMENT:  insert into products (name, cents) values
+db-1      | 	  ('mug', 1250),
+db-1      | 	  ('tea', 400);
+db-1      | psql:/docker-entrypoint-initdb.d/02-seed.sql:6: ERROR:  relation "products" does not exist
+db-1      | LINE 1: insert into products (name, cents) values
+db-1      |                     ^
+ Container shop-web-1 Stopping 
+ Container shop-db-1 Stopping 
+ Container shop-cache-1 Stopping 
+ Container shop-api-1 Stopping 
+ Container shop-worker-1 Stopping 
+ Container shop-worker-1 Stopped 
+ Container shop-worker-1 Removing 
+ Container shop-db-1 Stopped 
+ Container shop-db-1 Removing 
+ Container shop-api-1 Stopped 
+ Container shop-api-1 Removing 
+ Container shop-worker-1 Removed 
+ Container shop-api-1 Removed 
+ Container shop-web-1 Stopped 
+ Container shop-web-1 Removing 
+ Container shop-web-1 Removed 
+ Container shop-db-1 Removed 
+ Container shop-cache-1 Stopped 
+ Container shop-cache-1 Removing 
+ Container shop-cache-1 Removed 

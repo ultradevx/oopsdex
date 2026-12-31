@@ -7,6 +7,7 @@ releases=https://github.com/ultradevx/oopsdex/releases
 folder=${FOLDER:-.}
 fail=${FAIL:-true}
 comment=${COMMENT:-false}
+exclude=${EXCLUDE:-}
 
 # escape makes a text safe for a command like "::error::". A line break in the name of a file
 # could start another command.
@@ -27,6 +28,15 @@ case $comment in true | false) ;; *) stop "\"comment\" can be true or false, and
 case $folder in -*) folder=./$folder ;; esac # not an option of a command
 [ -d "$folder" ] || stop "There is no folder called \"$folder\". Is actions/checkout before this step?"
 command -v jq >/dev/null || stop "This needs jq. The runners of GitHub have it, so please install it on yours: https://jqlang.org"
+
+# One pattern per line of "exclude". Empty lines are skipped. Bash 3.2 (macOS) fails on an empty
+# array with set -u, hence the form ${excludes[@]+...} below.
+excludes=()
+while IFS= read -r pattern; do
+  pattern=${pattern%$'\r'}
+  [ -n "$pattern" ] || continue
+  excludes+=("--exclude=$pattern")
+done <<<"$exclude"
 
 # write_comment writes the file $1 as a comment on the pull request, or changes the comment from
 # an earlier push. If "new" isn't $2, it only changes one. A problem with that never stops the
@@ -104,7 +114,7 @@ fi
 chmod +x "$work/$file"
 
 code=0
-"$work/$file" check --json "$folder" >"$work/problems.json" 2>"$work/error" || code=$?
+"$work/$file" check --json ${excludes[@]+"${excludes[@]}"} "$folder" >"$work/problems.json" 2>"$work/error" || code=$?
 if [ "$code" -gt 1 ]; then
   message=$(cat "$work/error")
   stop "${message#Error: }"

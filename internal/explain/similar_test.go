@@ -139,3 +139,16 @@ func BenchmarkSimilar(b *testing.B) {
 		}
 	}
 }
+
+// The number 12 is also in an entry about nginx, but that is only chance.
+func TestSimilarShortNumbers(t *testing.T) {
+	entries := realEntries(t)
+	if got := ids(t, "Tests: 0 failed, 12 passed, 0 errors", entries); got != "" {
+		t.Errorf("healthy line: got %s, want nothing", got)
+	}
+	for _, word := range []string{"docker", "nginx", "laravel", "react", "TS2307"} {
+		if ids(t, word, entries) == "" {
+			t.Errorf("%s: found nothing", word)
+		}
+	}
+}

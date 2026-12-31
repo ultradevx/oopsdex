@@ -7,8 +7,13 @@
 // it sees that the text of a visitor reaches the database. It also sees when that isn't possible,
 // because a value is only fixed text, or went through a function like parseInt.
 //
-// It knows JavaScript and TypeScript. It has no full parser, so it goes the safe way: when it
-// isn't sure, a value is unknown, and when it can't read a file at all, it says nothing about it.
+// It knows JavaScript with TypeScript, and Python. It goes the safe way: when it isn't sure, a value
+// is unknown, and when it can't read a file at all, it says nothing about it.
+//
+// This file has what all languages share: what is known about a value, and about the lines that put
+// one into a text. JavaScript has no full parser: tokens.go splits the code into words and signs, and
+// statements.go and values.go walk through them. Python has a tree: python_tokens.go and
+// python_parse.go make it, and python.go and python_values.go walk through it.
 package follow
 
 import (
@@ -37,7 +42,8 @@ type Flow struct {
 // Result says what is known about a file.
 type Result struct {
 	Found []Flow
-	// Safe has the lines that put a value into a text, if all of these values are safe.
+	// Safe has the lines that put a value into a text, if all values in this text are safe, also
+	// the ones that are put into it on other lines.
 	Safe map[int]bool
 }
 
@@ -55,17 +61,38 @@ type value struct {
 	state   state
 	literal bool   // it is written right here, like "a"
 	object  bool   // it is a list or an object, so its content can change
+	mixed   bool   // it is a list, and only some of it is from a visitor
 	from    int    // the line where it comes from a visitor
 	isText  bool   // it is a text, so + puts something behind it
 	about   bool   // Rules.Text is in it
 	lines   []int  // where it was put into a text, if it is from a visitor
 	path    string // how it is written, like req.query
+	pieces  *piece // what is put into the text that is written right here, or nil
 }
 
 func join(a, b value) value {
-	v := value{state: max(a.state, b.state), isText: a.isText || b.isText, about: a.about || b.about, from: cmp.Or(a.from, b.from)}
+	v := value{state: max(a.state, b.state), isText: a.isText || b.isText, about: a.about || b.about, mixed: a.mixed || b.mixed, from: cmp.Or(a.from, b.from)}
 	v.lines = addLines(a.lines, b.lines...)
+	v.pieces = together(a.pieces, b.pieces)
 	return v
+}
+
+// piece is a value that is put into a text, or two pieces together. A text can go over several lines,
+// and then one bad value counts for all of them.
+type piece struct {
+	line  int   // or 0, if it is a and b together
+	state state // each of the lines has at least this one
+	a, b  *piece
+}
+
+func together(a, b *piece) *piece {
+	if a == nil {
+		return b
+	}
+	if b == nil {
+		return a
+	}
+	return &piece{state: min(a.state, b.state), a: a, b: b}
 }
 
 func addLines(lines []int, more ...int) []int {
@@ -108,22 +135,61 @@ func (s *scope) declare(name string, v value) {
 	if s.vars == nil {
 		s.vars = map[string]*variable{}
 	}
-	v.literal, v.path = false, ""
+	v.literal, v.path, v.pieces = false, "", nil
 	s.vars[name] = &variable{v, s}
 }
 
-type walker struct {
+// texts knows what was put into the texts of a file, and where a value from a visitor arrived.
+type texts struct {
 	Rules
+	worst map[int]state // line → the worst value that is put into a text there
+	found []Flow
+}
+
+// result gives what was found. A line is safe if everything that it puts into a text is.
+func (w *texts) result() Result {
+	r := Result{Found: w.found, Safe: map[int]bool{}}
+	for line, s := range w.worst {
+		if s <= safe {
+			r.Safe[line] = true
+		}
+	}
+	return r
+}
+
+// put remembers that a value is put into a text on a line.
+func (w *texts) put(line int, s state) { w.worst[line] = max(w.worst[line], s) }
+
+// putInto is like put, for a text that perhaps isn't at its end yet. oneText must follow.
+func (w *texts) putInto(v *value, line int, s state) {
+	w.put(line, s)
+	v.pieces = together(v.pieces, &piece{line: line, state: s})
+}
+
+// oneText says that everything in v is in the same text now, so its state counts for all lines.
+func (w *texts) oneText(v value) { w.raise(v.pieces, v.state) }
+
+// raise stops where the state is known already. So it is fast, however often a text gets longer.
+func (w *texts) raise(p *piece, s state) {
+	for ; p != nil && p.state < s; p = p.a {
+		p.state = s
+		if p.line > 0 {
+			w.put(p.line, s)
+		}
+		w.raise(p.b, s)
+	}
+}
+
+type walker struct {
+	texts
 	tokens    []token
 	changed   map[string]state // variables that get a new value somewhere. After only ++, it is a number
 	given     map[string]bool  // variables that are given to another place, which could change what is in them
 	line      int              // of the value that is read now
 	start     int              // where the statement starts that is read now
 	seen      []bool           // each + and ${ that was looked at
-	worst     map[int]state    // line → the worst value that is put into a text there
 	inside    map[string]state // variables that a function inside of theirs changes → the worst new value
 	round     int              // how often the code was read
-	found     []Flow
 	functions int
 	depth     int
 	lost      bool // something wasn't readable, so nothing about the file is sure
@@ -138,7 +204,7 @@ func JavaScript(code []byte, rules Rules) (Result, bool) {
 		return Result{}, false
 	}
 	size := len(tokens)
-	w := &walker{Rules: rules, tokens: tokens, inside: map[string]state{}}
+	w := &walker{texts: texts{Rules: rules}, tokens: tokens, inside: map[string]state{}}
 	w.findChanged()
 	// A function further down can change a variable before an earlier line runs. If there is one, the
 	// code is read again, and then this is known from the start.
@@ -152,18 +218,10 @@ func JavaScript(code []byte, rules Rules) (Result, bool) {
 	if w.lost {
 		return Result{}, false
 	}
-	r := Result{Found: w.found, Safe: map[int]bool{}}
-	for line, s := range w.worst {
-		r.Safe[line] = s <= safe
-	}
+	r := w.result()
 	for i, t := range tokens {
 		if !w.seen[i] && (t.text == "${" || t.text == "+" || t.text == "+=") {
 			delete(r.Safe, t.line)
-		}
-	}
-	for line, ok := range r.Safe {
-		if !ok {
-			delete(r.Safe, line)
 		}
 	}
 	return r, true
@@ -325,7 +383,7 @@ func (w *walker) assign(word string, v value, certain bool, s *scope) {
 	} else if !certain && old.state > v.state {
 		v.state = unknown
 	}
-	v.literal, v.path = false, ""
+	v.literal, v.path, v.pieces = false, "", nil
 	old.value = v
 }
 
@@ -337,9 +395,6 @@ func (w *walker) assignAll(i int, s *scope) {
 		}
 	}
 }
-
-// put remembers that a value is put into a text on a line.
-func (w *walker) put(line int, s state) { w.worst[line] = max(w.worst[line], s) }
 
 // is reports whether the token at i is this word or sign, and not a text.
 func (w *walker) is(i int, text string) bool { return w.at(i).text == text }

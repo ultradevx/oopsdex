@@ -46,7 +46,8 @@ func TestHandbook(t *testing.T) {
 					used = used || p.re.MatchString(ex)
 				}
 				if !used {
-					t.Errorf("no example matches '%s'; add a real error line that does", p.re)
+					t.Errorf("no example matches '%s'; add a real error line that does, "+
+						"or put a \\ before signs like [ and ( if they are part of the text", p.re)
 				}
 			}
 			for _, ex := range e.Examples {
@@ -104,8 +105,10 @@ Because.
 
 func TestParseEntry(t *testing.T) {
 	for name, text := range map[string]string{
-		"unix":    goodEntry,
-		"windows": strings.ReplaceAll(goodEntry, "\n", "\r\n"),
+		"unix":                goodEntry,
+		"windows":             strings.ReplaceAll(goodEntry, "\n", "\r\n"),
+		"bom":                 "\ufeff" + goodEntry,
+		"spaces after fences": strings.ReplaceAll(goodEntry, "---\n", "--- \n"),
 	} {
 		e, err := Parse("x/y", text)
 		if err != nil {
@@ -134,6 +137,7 @@ func TestParseEntryMistakes(t *testing.T) {
 		{"match without quotes", `'totally broken'`, `totally broken`, "single quotes"},
 		{"quote not doubled", `it''s broken: 42`, `it's broken: 42`, "twice"},
 		{"bad expression", "totally broken", "totally (broken", "not a valid regular expression"},
+		{"case insensitive", "totally broken", `(?i)totally broken`, "case-insensitive"},
 		{"too general", "totally broken", `.*err.*`, "too general"},
 		{"short alternative", "totally broken", `totally broken|bad`, "too general"},
 		{"http link", "https://example", "http://example", "https://"},

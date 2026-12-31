@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -51,6 +52,20 @@ func TestSkills(t *testing.T) {
 	}
 }
 
+// TestSkillTemplates checks that the two skills which write an entry show the newest template. In
+// a chat they can't open the one of the handbook.
+func TestSkillTemplates(t *testing.T) {
+	for skill, template := range map[string]string{
+		"skills/add-error/SKILL.md":          "handbook/errors/_template.md",
+		"skills/add-security-check/SKILL.md": "handbook/security/_template.md",
+	} {
+		text, want := read(t, skill), read(t, template)
+		if !strings.Contains(text, "```markdown\n"+want+"```\n") {
+			t.Errorf("%s doesn't show %s as it is now. Copy the template into it", skill, template)
+		}
+	}
+}
+
 // TestPlugin checks that Claude Code can find the plugin: both files must use
 // the same name.
 func TestPlugin(t *testing.T) {
@@ -70,4 +85,62 @@ func TestPlugin(t *testing.T) {
 	if len(market.Plugins) != 1 || market.Plugins[0].Name != plugin.Name || market.Plugins[0].Source != "./" {
 		t.Errorf("marketplace.json lists %+v, plugin.json is called %q", market.Plugins, plugin.Name)
 	}
+}
+
+// TestDirectoryPlugin checks packaging/claude, the small plugin for Claude's directory. It must
+// have the same skills as this repo, because people get only that folder.
+func TestDirectoryPlugin(t *testing.T) {
+	const folder = "packaging/claude/"
+	copies := map[string]string{"LICENSE": folder + "LICENSE", ".claude-plugin/icon.png": folder + "icon.png"}
+	for _, root := range []string{"skills", folder + "skills"} {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err == nil && !d.IsDir() {
+				from := strings.TrimPrefix(filepath.ToSlash(path), folder)
+				copies[from] = folder + from
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for from, to := range copies {
+		a, errA := os.ReadFile(from)
+		b, errB := os.ReadFile(to)
+		if errA != nil || errB != nil || !bytes.Equal(a, b) {
+			t.Errorf("%s must be a copy of %s. Copy the file, or delete it if the original is gone", to, from)
+		}
+	}
+
+	var plugin, original struct{ Name, Icon string }
+	var servers struct {
+		MCPServers map[string]struct{ Type, URL string }
+	}
+	for file, v := range map[string]any{
+		folder + ".claude-plugin/plugin.json": &plugin, ".claude-plugin/plugin.json": &original, folder + ".mcp.json": &servers,
+	} {
+		if err := json.Unmarshal([]byte(read(t, file)), v); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+	}
+	if plugin.Name != original.Name {
+		t.Errorf("the plugin is called %q here, but %q in the directory", original.Name, plugin.Name)
+	}
+	if _, err := os.Stat(folder + plugin.Icon); plugin.Icon == "" || err != nil {
+		t.Errorf("the icon %q isn't in %s", plugin.Icon, folder)
+	}
+	// The same address as in Claude's directory. Otherwise people who have both get each tool twice.
+	if s := servers.MCPServers["oopsdex"]; len(servers.MCPServers) != 1 || s.Type != "http" || s.URL != "https://oopsdex-mcp.ultradevx.dev/mcp" {
+		t.Errorf("%s.mcp.json has %+v", folder, servers.MCPServers)
+	}
+}
+
+// read returns a text file of the repo, with \n at the end of its lines also on Windows.
+func read(t *testing.T, file string) string {
+	t.Helper()
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }

@@ -1,16 +1,17 @@
 entry=git/divergent-branches
 
 cause() {
-  git clone --bare . ../server.git
-  git remote add origin ../server.git
+  # The server is a folder here.
+  git clone --bare . server.git
+  git remote add origin ./server.git
   git fetch origin
   git branch --set-upstream-to=origin/main
   # Somebody else pushes a commit.
-  git clone ../server.git ../colleague
-  echo 'Shoes: 50' > ../colleague/prices.txt
-  git -C ../colleague add .
-  git -C ../colleague commit -m 'Add the prices'
-  git -C ../colleague push
+  git clone server.git colleague
+  echo 'Shoes: 50' > colleague/prices.txt
+  git -C colleague add .
+  git -C colleague commit -m 'Add the prices'
+  git -C colleague push
   # We have a commit too.
   echo 'Welcome to the shop' > page.txt
   git commit -am 'Change the page'
@@ -21,9 +22,20 @@ try() {
   git log --oneline
 }
 
-fix() {
-  # The other way must work too. Try it in a copy.
-  cp -r . ../copy
-  git -C ../copy pull --no-rebase
+works() {
+  # Nobody's work is lost.
+  grep 'Welcome to the shop' page.txt
+  grep 'Shoes: 50' prices.txt
+}
+
+fix_1() {
   git pull --rebase
+}
+
+fix_2() {
+  git pull --no-rebase
+}
+
+fix_4() {
+  git config --global pull.rebase true
 }

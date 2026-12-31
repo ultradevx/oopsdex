@@ -76,7 +76,10 @@ function find(entry, line) {
 // The same as looksLikeError in internal/explain/explain.go.
 const ERROR_WORDS = ["error", "Error", "ERR", "xception", "fatal", "Fatal", "FATAL", "panic:", "SQLSTATE"];
 const MISSING_CLASS = /Class \S+ not found/;
-const looksLikeError = (line) => ERROR_WORDS.some((word) => line.includes(word)) || MISSING_CLASS.test(line);
+// Text that has the word "error", but says nothing about one: "0 errors", or the name of a log.
+const HEALTHY = /\b(?:(?:0|zero)\s+errors|no\s+errors?|[a-z0-9_-]*errors?[._]log)\b/gi;
+const hasErrorWord = (line) => ERROR_WORDS.some((word) => line.includes(word));
+const looksLikeError = (line) => hasErrorWord(line.replace(HEALTHY, " ")) || MISSING_CLASS.test(line);
 
 // explain returns the known errors in the order they appear. If there are none,
 // unknown has up to three lines that look like an error.
@@ -107,15 +110,18 @@ export function explain(text, errors) {
 // Words that say nothing about an error, because they are everywhere.
 const COMMON = new Set(("a an the of to in on is are was be by for with and or not it this that from at as has have " +
   "can cannot cant could no my your you after they its does doesn don t s if when " +
-  "error errors exception fatal failed warning problem something nothing app code page").split(" "));
+  "error errors exception fatal failed warning problem something nothing app code page test pass").split(" "));
 
 // wordsOf returns the words of a text: "java.lang.NullPointerException" is one word, and
 // also gives java, lang, null and pointer.
 function wordsOf(text) {
   const parts = text.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().match(/[a-z0-9]+/g) ?? [];
   const whole = text.toLowerCase().match(/[a-z0-9_.]*[a-z0-9]/g) ?? [];
-  const words = [...parts, ...whole].filter((word) => word.length > 1 && !COMMON.has(word));
-  return new Set(words.map((word) => word.length > 4 ? word.replace(/(ing|ed|es|s)$/, "") : word));
+  // A number like 12 is in many texts by chance. One like 404 says more.
+  const words = [...parts, ...whole].filter((word) => word.length > 1 && !COMMON.has(word) && !/^\d\d$/.test(word));
+  // "passed" and "tests" become "pass" and "test", which are common too.
+  return new Set(words.map((word) => word.length > 4 ? word.replace(/(ing|ed|es|s)$/, "") : word)
+    .filter((word) => !COMMON.has(word)));
 }
 
 // sameWithTypo says whether only one letter is wrong, missing, extra or swapped.

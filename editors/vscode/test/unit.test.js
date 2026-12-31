@@ -1,14 +1,42 @@
 // Tests for oopsdex.js, without VS Code: node --test test/unit.test.js
 // The samples in fixtures/ are real output of oopsdex check, doctor, explain and
 // show with --json, and checksums.txt of a release. check-autofix.json is written by hand, in
-// the shape of a certain fix ("autofix").
+// the shape of a certain fix ("autofix"), and so are the tests of the fixes ("tests").
 "use strict";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const Module = require("node:module");
 const o = require("../oopsdex");
+
+// extension.js needs the vscode module, which exists only in VS Code: this is the part it
+// uses at load time and in provideCodeActions.
+const vscodeStub = {
+  CodeAction: class {
+    constructor(title, kind) {
+      this.title = title;
+      this.kind = kind;
+    }
+  },
+  CodeActionKind: { QuickFix: "quickfix" },
+  DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
+  Uri: { from: (x) => x },
+  EventEmitter: class {},
+};
+
+function loadExtension() {
+  const load = Module._load;
+  Module._load = function (request, ...rest) {
+    return request === "vscode" ? vscodeStub : load.call(this, request, ...rest);
+  };
+  try {
+    return require("../extension");
+  } finally {
+    Module._load = load;
+  }
+}
 
 const sample = (name) => fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8");
 
@@ -161,6 +189,32 @@ test("links to the website", () => {
   assert.equal(o.searchLink(" "), "https://oopsdex.ultradevx.dev/errors/");
 });
 
+test("an error from TypeScript is explained with its number, as the compiler prints it", () => {
+  const ts = { source: "ts", code: 2322, message: "Type 'string' is not assignable to type 'number'." };
+  assert.equal(o.compilerText(ts), "error TS2322: Type 'string' is not assignable to type 'number'.");
+  assert.equal(o.compilerText({ ...ts, source: "js" }), "error TS2322: Type 'string' is not assignable to type 'number'.");
+  assert.equal(o.compilerText({ ...ts, code: { value: 2322, target: null } }), o.compilerText(ts), "code as an object");
+  assert.equal(o.compilerText({ source: "eslint", code: "no-undef", message: "'x' is not defined." }), "'x' is not defined.");
+});
+
+test("the light bulb offers Explain this error for a TypeScript error, but not for a warning", () => {
+  const ext = loadExtension();
+  const text = "error TS2322: Type 'string' is not assignable to type 'number'.";
+  const error = {
+    source: "ts", code: 2322, message: "Type 'string' is not assignable to type 'number'.", severity: 0,
+    range: { start: { line: 3, character: 0 }, end: { line: 3, character: 5 } },
+  };
+  const doc = { uri: "file:///project/a.ts", fileName: "/project/a.ts", languageId: "typescript", eol: 1, lineCount: 5 };
+  const explainAction = (diagnostics) => (ext.provideCodeActions?.(doc, error.range, { diagnostics }) ?? [])
+    .find((a) => a.title === "Explain this error (Oopsdex)");
+
+  const action = explainAction([error]);
+  assert.ok(action, `no "Explain this error (Oopsdex)" action for the error: ${text}`);
+  assert.deepEqual(action.command, { command: "oopsdex.explain", title: "Explain this error (Oopsdex)", arguments: [text] });
+  assert.deepEqual(action.diagnostics, [error]);
+  assert.equal(explainAction([{ ...error, severity: 1 }]), undefined, "a warning gets no action");
+});
+
 test("the message of a problem is its title; the hover has the risk and the fix as Markdown", () => {
   const [p] = o.parseCheck({ code: 1, stdout: sample("check.json"), stderr: "" }).problems;
   assert.equal(o.diagnosticMessage(p), "JavaScript puts a variable into the page as HTML (XSS)");
@@ -171,6 +225,45 @@ test("the message of a problem is its title; the hover has the risk and the fix 
   assert.match(md, /\[Open the page on the website\]\(https:\/\/oopsdex\.ultradevx\.dev\/security\/js\/unescaped-html\/\)/);
   assert.match(md, /`oopsdex:ignore`/);
   assert.doesNotMatch(md, /command:/);
+});
+
+test("the labels are the same as in the program", () => {
+  const file = path.join(__dirname, "../../../internal/handbook/testdata/labels.json");
+  for (const { name, fix, tests, labeled } of JSON.parse(fs.readFileSync(file, "utf8"))) {
+    assert.equal(o.withLabels(fix, tests), labeled, name);
+  }
+});
+
+test("the hover and the pages say which steps of a fix ran on a real app", () => {
+  const ran = "   ✓ Fixed it on Linux on 30 Dec 2026, with Python 3.15.3\n2. ";
+  const problems = o.parseCheck({ code: 1, stdout: sample("check.json"), stderr: "" }).problems;
+  assert.ok(o.hoverMarkdown([problems[1]]).includes(ran));
+  assert.match(o.hoverMarkdown([problems[0]]), /\n\n○ Not tested on a real app yet\n\n/);
+
+  const { entry } = o.parseShow({ code: 0, stdout: sample("show.json"), stderr: "" });
+  assert.ok(o.entryMarkdown(entry).includes(ran));
+  assert.match(o.entryMarkdown(entry), /\n   ○ Not tested yet\n3\. /);
+  assert.doesNotMatch(entry.fix, /[✓○]/, "the commands for the terminal come from the fix without labels");
+
+  const { findings } = o.parseExplain({ code: 0, stdout: sample("explain.json"), stderr: "" });
+  assert.match(o.explanation("x", findings), /\n\n✓ A part of this fix ran on Linux on 29 Dec 2026, with Laravel 13\.49\.0, PHP 8\.5\.1\n\n## More/);
+});
+
+test("without tests from the program, there are no labels", () => {
+  const problem = (tests) => o.parseCheck({ code: 1, stderr: "", stdout: JSON.stringify([{ file: "a.js", line: 1, title: "x", fix: "1. Ask.", tests }]) }).problems[0];
+  for (const tests of [undefined, null, "yes", {}]) { // an older program has no such field
+    assert.doesNotMatch(o.hoverMarkdown([problem(tests)]), /[✓○]/);
+  }
+  assert.match(o.hoverMarkdown([problem([])]), /1\. Ask\.\n\n○ Not tested on a real app yet/);
+  // A test that this version can't read never becomes a label.
+  assert.deepEqual(problem([null, 1, {}, { date: "soon" }, { date: "2026-12-30", steps: "1", with: [1, "Go 1.27.5"] }]).tests,
+    [{ steps: [], date: "2026-12-30", with: ["Go 1.27.5"] }]);
+  const run = { steps: [1], date: "2026-12-30", with: ["Go 1.27.5"] };
+  for (const row of [null, 1, {}, { program: "Go", works: "1.27.5" }, { program: 1, works: ["1.27.5"] }]) {
+    assert.deepEqual(problem([{ ...run, row }]).tests, [run]);
+  }
+  const row = { program: "Go", works: ["1.27.5"], fails: ["1.26.0"] };
+  assert.match(o.hoverMarkdown([problem([{ ...run, row }])]), /Go 1\.27\.5  \n   ✓ Works with Go 1\.27\.5\. ✗ Doesn't work with 1\.26\.0\./);
 });
 
 test("the hover keeps a title from being read as Markdown, and separates two problems", () => {
@@ -489,6 +582,16 @@ test("reads the update command, and only one that Oopsdex makes", () => {
   assert.equal(o.updateCommand(says(`curl.exe -fL -o "C:\\oopsdex.exe" https://example.com/oopsdex_windows_amd64.exe`)), "");
   assert.equal(o.updateCommand("You have v0.22.0. It is the newest version.\n"), "");
   assert.equal(o.updateCommand(undefined), "");
+  // Every command that the program can print, from its own test. The extension must know them all.
+  const update = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "update", "update_test.go"), "utf8");
+  const table = /func TestCommand\(.*?\n}/s.exec(update)[0];
+  const commands = [...table.matchAll(/^\s+(?:`([^`]+)`|"([^"]+)")},$/gm)].map((m) => m[1] ?? m[2]);
+  assert.ok(commands.length > 10, `found ${commands.length} commands in update_test.go`);
+  for (const cmd of commands) {
+    assert.equal(o.updateCommand(says(cmd)), cmd);
+    assert.equal(o.updateCommand(says(cmd + "; whoami")), "");
+    assert.equal(o.updateCommand(says(cmd.replace("/releases/download/", "/../../x/y/releases/download/"))), cmd.includes("/releases/") ? "" : cmd);
+  }
   // The words must be the ones that the program prints.
   const cli = fs.readFileSync(path.join(__dirname, "..", "..", "..", "internal", "cli", "cli.go"), "utf8");
   assert.ok(cli.includes('"\\nTo update, run:\\n  %s\\n"'));

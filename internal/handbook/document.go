@@ -65,11 +65,22 @@ func load[T any](files fs.FS, dir string, parse func(id, text string) (T, error)
 
 func (f format) parse(text string) (document, error) {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
-	rest, ok := strings.CutPrefix(text, "---\n")
-	if !ok {
+	text = strings.TrimPrefix(text, "\ufeff")
+	first, rest, ok := strings.Cut(text, "\n")
+	if !ok || strings.TrimRight(first, " \t") != "---" {
 		return document{}, errors.New(`the file must start with a "---" line`)
 	}
-	header, body, ok := strings.Cut(rest+"\n", "\n---\n")
+	lines := strings.Split(rest, "\n")
+	var header, body string
+	ok = false
+	for i, line := range lines {
+		if strings.TrimRight(line, " \t") == "---" {
+			header = strings.Join(lines[:i], "\n")
+			body = strings.Join(lines[i+1:], "\n")
+			ok = true
+			break
+		}
+	}
 	if !ok {
 		return document{}, errors.New(`the header must end with a "---" line`)
 	}

@@ -24,6 +24,7 @@ type Check struct {
 	YAML      []yaml.Rule      // for settings in YAML files, by their place in the file
 	When      []yaml.Rule      // with YAML: one of these must be in the file too
 	Follow    *follow.Rules    // with Patterns: how to follow a value over several lines. Can be nil
+	reader    reader           // reads the files for Follow
 	intoWords [][]byte         // each name that Follow.Into matches has one of these
 	Except    []*regexp.Regexp // lines that match one of these are fine
 	Unsafe    []string         // lines the check must find, or whole files for YAML
@@ -32,6 +33,7 @@ type Check struct {
 	Risk      string
 	Fix       string    // how to fix it by hand
 	AutoFix   []AutoFix // the fixes that are always right, for the different forms of the problem
+	Tests     []Test    // what ran on a real app, see Current. nil for the check of a plugin
 }
 
 // AutoFix changes a line that a check finds into safe code. A check only has one if the
@@ -65,7 +67,15 @@ func (c *Check) IsSecret() bool { return strings.HasPrefix(c.ID, SecretsFolder) 
 
 // LoadChecks reads every check in handbook/security/.
 func LoadChecks(files fs.FS) ([]Check, error) {
-	return load(files, "handbook/security", ParseCheck)
+	tests, err := loadTests(files)
+	if err != nil {
+		return nil, err
+	}
+	return load(files, "handbook/security", func(id, text string) (Check, error) {
+		c, err := ParseCheck(id, text)
+		c.Tests = Current(c.Fix, tests[c.ID])
+		return c, err
+	})
 }
 
 // ParseCheck reads one security check.
@@ -95,7 +105,7 @@ func ParseCheck(id, text string) (Check, error) {
 			return Check{}, err
 		}
 	}
-	rulesForValues, words, err := parseFollow(d.header, secret)
+	rulesForValues, reader, words, err := parseFollow(d.header, secret)
 	if err != nil {
 		return Check{}, err
 	}
@@ -144,6 +154,7 @@ func ParseCheck(id, text string) (Check, error) {
 		YAML:      rules,
 		When:      when,
 		Follow:    rulesForValues,
+		reader:    reader,
 		intoWords: words,
 		Except:    except,
 		Unsafe:    d.header["unsafe"],
@@ -155,46 +166,67 @@ func ParseCheck(id, text string) (Check, error) {
 	}, nil
 }
 
-// followed are the names of the files in which Oopsdex can follow a value.
-var followed = []string{".js", ".ts", ".mjs", ".cjs"}
+// reader follows the values in a file of one language.
+type reader func(code []byte, rules follow.Rules) (follow.Result, bool)
+
+// followed says in which files Oopsdex can follow a value: the end of their names, for each language.
+var followed = []struct {
+	ends []string
+	read reader
+}{
+	{[]string{".js", ".ts", ".mjs", ".cjs"}, follow.JavaScript},
+	{[]string{".py"}, follow.Python},
+}
+
+// readerFor returns what follows a value in these files. They must be in the same language, because the
+// names of the functions in from, clean and into are too.
+func readerFor(files []string) (reader, error) {
+	var all []string
+	for _, language := range followed {
+		if !slices.ContainsFunc(files, func(f string) bool { return !slices.Contains(language.ends, path.Ext(f)) }) {
+			return language.read, nil
+		}
+		all = append(all, strings.Join(language.ends, ", "))
+	}
+	return nil, fmt.Errorf("files: Oopsdex can only follow values in files that end with %s, not in %s",
+		strings.Join(all, ", or only with "), strings.Join(files, ", "))
+}
 
 // parseFollow reads the keys that say how to follow a value. Without them, it gives nil.
-func parseFollow(header map[string][]string, secret bool) (rules *follow.Rules, intoWords [][]byte, err error) {
+func parseFollow(header map[string][]string, secret bool) (rules *follow.Rules, read reader, intoWords [][]byte, err error) {
 	keys := []string{"from", "clean", "into", "text"}
 	if !slices.ContainsFunc(keys, func(key string) bool { return header[key] != nil }) {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
 	if secret || header["match"] == nil {
-		return nil, nil, errors.New("from, clean, into and text only work together with match, and not for passwords and keys")
+		return nil, nil, nil, errors.New("from, clean, into and text only work together with match, and not for passwords and keys")
 	}
-	for _, f := range header["files"] {
-		if !slices.Contains(followed, path.Ext(f)) {
-			return nil, nil, fmt.Errorf("files: Oopsdex can only follow values in files that end with %s, not in %q", strings.Join(followed, ", "), f)
-		}
+	if read, err = readerFor(header["files"]); err != nil {
+		return nil, nil, nil, err
 	}
 	var all []*regexp.Regexp
 	for _, key := range keys {
 		list := header[key]
 		if len(list) == 0 {
-			return nil, nil, fmt.Errorf("%s is missing; from, clean, into and text belong together", key)
+			return nil, nil, nil, fmt.Errorf("%s is missing; from, clean, into and text belong together", key)
 		}
 		for _, expr := range list {
 			if re, err := regexp.Compile(expr); err != nil {
-				return nil, nil, fmt.Errorf("%s '%s' is not a valid regular expression: %w", key, expr, err)
+				return nil, nil, nil, fmt.Errorf("%s '%s' is not a valid regular expression: %w", key, expr, err)
 			} else if re.MatchString("") {
-				return nil, nil, fmt.Errorf("%s '%s' matches everything", key, expr)
+				return nil, nil, nil, fmt.Errorf("%s '%s' matches everything", key, expr)
 			}
 		}
 		all = append(all, regexp.MustCompile("(?:"+strings.Join(list, ")|(?:")+")"))
 	}
 	into, err := newPatterns(header["into"], 3)
 	if err != nil {
-		return nil, nil, fmt.Errorf("into: %w", err)
+		return nil, nil, nil, fmt.Errorf("into: %w", err)
 	}
 	for _, p := range into {
 		intoWords = append(intoWords, p.literals...)
 	}
-	return &follow.Rules{From: all[0], Safe: all[1], Into: all[2], Text: all[3]}, intoWords, nil
+	return &follow.Rules{From: all[0], Safe: all[1], Into: all[2], Text: all[3]}, read, intoWords, nil
 }
 
 // Flow is a value from a visitor that reaches a line, for example of a query.
@@ -223,23 +255,35 @@ func (c *Check) MayFollowIn(text []byte) bool {
 
 // FollowIn follows the values in a whole file. found are the places where one from a visitor
 // arrives, and that Finds alone doesn't see. fine are lines that Finds reports, although every
-// value in them is safe.
+// value in them is safe, or although found says more about them.
 func (c *Check) FollowIn(text []byte, line func(number int) []byte) (found []Flow, fine []int) {
 	if c.Follow == nil {
 		return nil, nil
 	}
-	r, ok := follow.JavaScript(text, *c.Follow)
+	r, ok := c.reader(text, *c.Follow)
 	if !ok {
 		return nil, nil
 	}
 	reported := func(number int) bool { return !r.Safe[number] && c.Finds(line(number)) }
+	excepted := func(number int) bool {
+		return slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(number)) })
+	}
 	for _, f := range r.Found {
-		if reported(f.Line) || slices.ContainsFunc(f.Through, reported) || // the same problem
-			slices.ContainsFunc(c.Except, func(re *regexp.Regexp) bool { return re.Match(line(f.Line)) }) ||
+		// The value is on the line of the call, or on a later one, if the call goes over several lines.
+		// Then the first line isn't about this value, whatever the patterns say about it.
+		at := slices.DeleteFunc(slices.Clone(f.Through), func(number int) bool { return number < f.Line })
+		if len(at) == 0 {
+			at = []int{f.Line} // it was put into the text before the call
+		}
+		if slices.ContainsFunc(f.Through, reported) || slices.ContainsFunc(at, reported) || // the same problem
+			!slices.ContainsFunc(at, func(number int) bool { return !excepted(number) }) ||
 			slices.ContainsFunc(found, func(other Flow) bool { return other.Line == f.Line }) {
 			continue
 		}
 		found = append(found, Flow{f.Line, f.From})
+		if reported(f.Line) {
+			fine = append(fine, f.Line)
+		}
 	}
 	for number := range r.Safe {
 		if c.Finds(line(number)) {

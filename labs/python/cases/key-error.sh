@@ -11,6 +11,6 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_2() {
   sed -i 's/user\["name"\]/user.get("name", "Guest")/' app.py
 }

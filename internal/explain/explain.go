@@ -58,10 +58,23 @@ func Log(r io.Reader, entries []handbook.Entry) (Report, error) {
 	return report, err
 }
 
+// First returns the entry for the first known error in a few lines, or nil. It doesn't guess what
+// is similar, so it is much quicker than Log.
+func First(lines []string, entries []handbook.Entry) *handbook.Entry {
+	s, f := newScanner(entries), newFinder()
+	for i, l := range lines {
+		f.add(i+1, s.line([]byte(l)))
+	}
+	if found := f.findings(); len(found) > 0 {
+		return found[0].Entry
+	}
+	return nil
+}
+
 // read also returns the text of the unknown lines, which is longer than what is shown.
 func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 	c := newCollector(entries)
-	if err := logs.EachLine(r, c.line); err != nil {
+	if err := c.read(r); err != nil {
 		return Report{}, nil, err
 	}
 	report, lines := c.report()
@@ -70,23 +83,30 @@ func read(r io.Reader, entries []handbook.Entry) (Report, []string, error) {
 
 // collector builds a report from the lines of a log.
 type collector struct {
+	scanner scanner
 	finder  finder
 	others  others
+	next    int // the number of the next line
 	unknown []Unknown
 	lines   []string // the text of the unknown lines
 }
 
 func newCollector(entries []handbook.Entry) *collector {
-	return &collector{finder: finder{entries: entries, found: map[*handbook.Entry]*Finding{}}, others: others{since: near}}
+	return &collector{scanner: newScanner(entries), finder: newFinder(), others: others{since: near}, next: 1}
 }
 
 func (c *collector) line(number int, line []byte) {
-	known := c.finder.line(number, line)
-	c.others.line(number, line, known)
-	if known || len(c.finder.found) > 0 || len(c.unknown) >= maxUnknown || !looksLikeError(line) {
+	c.add(number, c.scanner.line(line))
+}
+
+// add adds the next line of the log to the report.
+func (c *collector) add(number int, s seen) {
+	known := c.finder.add(number, s)
+	c.others.line(number, s, known)
+	if known || len(c.finder.found) > 0 || len(c.unknown) >= maxUnknown || !s.wrong {
 		return
 	}
-	line = bytes.TrimSpace(line)
+	line := bytes.TrimSpace(s.line)
 	text := c.show(line)
 	for _, u := range c.unknown {
 		if u.Text == text {
@@ -114,46 +134,31 @@ func (c *collector) report() (Report, []string) {
 
 // finder collects the known errors of a log, line by line.
 type finder struct {
-	entries []handbook.Entry
-	found   map[*handbook.Entry]*Finding
-	hide    hide.Lines
+	found map[*handbook.Entry]*Finding
+	last  int // the last line with a known error, or 0
+	hide  hide.Lines
 }
 
-// line looks for every entry in one line. It reports whether there is a known error.
-func (f *finder) line(number int, line []byte) (known bool) {
-	known = f.text(number, line, nil)
-	jsonTexts(line, func(text []byte) {
-		known = f.text(number, text, line) || known
-	})
-	return known
-}
+func newFinder() finder { return finder{found: map[*handbook.Entry]*Finding{}} }
 
-// text looks for every entry in a line, or in a text of it. A line only counts once. For a
-// text, object is the whole line: only there, a password has its name, as in {"password":"..."}.
-func (f *finder) text(number int, line, object []byte) (known bool) {
-	for i := range f.entries {
-		e := &f.entries[i]
-		before := f.found[e]
-		if before != nil && before.LastLine == number {
-			known = true // another piece of a very long line, or another text of it
-			continue
-		}
-		start := e.Find(line)
-		if start < 0 {
-			continue
-		}
-		known = true
-		if before == nil {
-			if object != nil {
-				f.rememberSecrets(object)
+// add adds the known errors of the next line. It reports whether there is one, also if it is in
+// another piece of the same very long line.
+func (f *finder) add(number int, s seen) (known bool) {
+	for _, k := range s.known {
+		f.last = number
+		before := f.found[k.entry]
+		switch {
+		case before == nil:
+			if k.inJSON {
+				f.rememberSecrets(s.line)
 			}
-			f.found[e] = &Finding{Entry: e, Text: logs.Excerpt([]byte(f.hide.Hide(string(line[start:])))), FirstLine: number, LastLine: number, Count: 1}
-			continue
+			f.found[k.entry] = &Finding{Entry: k.entry, Text: logs.Excerpt([]byte(f.hide.Hide(string(k.text)))), FirstLine: number, LastLine: number, Count: 1}
+		case before.LastLine != number: // a line only counts once
+			before.LastLine = number
+			before.Count++
 		}
-		before.LastLine = number
-		before.Count++
 	}
-	return known
+	return f.last == number
 }
 
 // rememberSecrets finds the secrets in a line of JSON, so that they are also hidden in its
@@ -199,12 +204,24 @@ var errorWords = [][]byte{
 // found" would be too much: healthy logs say that too.
 var missingClass = regexp.MustCompile(`Class \S+ not found`)
 
+// healthy finds text that has the word "error", but says nothing about one: "0 errors", or the
+// name of a log, like error_log or php_errors.log.
+var healthy = regexp.MustCompile(`(?i)\b(?:(?:0|zero)\s+errors|no\s+errors?|[a-z0-9_-]*errors?[._]log)\b`)
+
 // looksLikeError has a copy for the Discord bot and the website in bot/search.js.
 func looksLikeError(line []byte) bool {
+	if !hasErrorWord(line) {
+		return missingClass.Match(line)
+	}
+	// Most lines have none of the words, so the slower search is only for the others.
+	return hasErrorWord(healthy.ReplaceAll(line, []byte(" "))) || missingClass.Match(line)
+}
+
+func hasErrorWord(line []byte) bool {
 	for _, w := range errorWords {
 		if bytes.Contains(line, w) {
 			return true
 		}
 	}
-	return missingClass.Match(line)
+	return false
 }

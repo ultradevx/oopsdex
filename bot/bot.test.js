@@ -3,14 +3,17 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHmac, generateKeyPairSync, verify } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import handbook from "./handbook.json" with { type: "json" };
+import logs from "../handbook/logs.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
+import labels from "../internal/handbook/testdata/labels.json" with { type: "json" };
 import { commands } from "./commands.js";
 import { explainRun, output, tail } from "./github.js";
+import { serve as serveMCP } from "./mcp.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -37,6 +40,20 @@ test("finds what the handbook says", () => {
     const finds = (line) => check(line, language(entry), checks).some((f) => f.entry === entry);
     for (const line of entry.found) assert.ok(finds(line), `${entry.id} doesn't find: ${line}`);
     for (const line of entry.ignored) assert.ok(!finds(line), `${entry.id} reports good code: ${line}`);
+  }
+});
+
+// Nothing in JavaScript reads handbook/logs.json yet, but its patterns must stay easy to use here.
+test("finds the examples of handbook/logs.json", () => {
+  const kinds = logs.logs.flatMap((log) => [log.front, log.jobs, log.steps, log.ends, log.failed].flatMap((list) => list ?? []));
+  const lines = logs.lines.flatMap((group) => group.like);
+  const rest = [logs.places, logs.unreachable, logs.vague, logs.tolerated, logs.own, logs.roots].flat();
+  for (const { match, example } of [...kinds, ...lines, ...rest]) {
+    assert.match(example, new RegExp(match));
+  }
+  for (const { script, until } of kinds) {
+    if (until) new RegExp(until);
+    if (script) new RegExp(script);
   }
 });
 
@@ -82,7 +99,26 @@ test("sees an error that was pasted without a word like \"error\"", () => {
     "GET /missing 404 Not Found",
     'cache key "posts" not found',
     'Class "App\\Models\\Post" loaded',
+    // Healthy mentions of errors: none happened, or only the name of a log.
+    "Tests: 0 failed, 12 passed, 0 errors",
+    "no errors found",
+    "No error: all checks passed",
+    "writing to /var/log/nginx/error.log",
+    "error_log is set to /var/log/php_errors.log",
   ]) assert.deepEqual(unknown(line), []);
+  for (const line of [
+    "2 errors found",
+    "10 errors, 0 warnings",
+    "0 errors, but one Error: connection refused",
+    "fatal_error: the worker died",
+    "error_log: PHP Fatal error: out of memory",
+    "code: INTERNAL_SERVER_ERROR",
+    "CURLE_SSL_CONNECT_ERROR",
+    "0:0  error  Parsing error: Unexpected token",
+  ]) assert.deepEqual(unknown(line), [line]);
+  // The number 12 is also in an entry about nginx, but that is only chance.
+  assert.deepEqual(similar("Tests: 0 failed, 12 passed, 0 errors"), []);
+  for (const word of ["docker", "nginx", "laravel", "react"]) assert.notDeepEqual(similar(word), [], word);
 });
 
 // These tests look at all searches together, so a new entry in the handbook can't break them.
@@ -472,6 +508,18 @@ test("the MCP server answers older clients and those without a handshake", async
   }
 });
 
+// Claude's directory asks for this: https://claude.com/docs/connectors/building/review-criteria
+test("the description of an MCP tool is only about this tool", async () => {
+  const response = await worker.fetch(new Request("https://bot.example/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), {});
+  const { tools } = (await response.json()).result;
+  assert.equal(tools.length, 4);
+  for (const { name, description, inputSchema } of tools) {
+    const text = JSON.stringify([description, inputSchema]);
+    for (const other of tools) if (other.name !== name) assert.ok(!text.includes(other.name), `${name} mentions ${other.name}`);
+    assert.doesNotMatch(text, /https?:|before you|\balways\b|\bnever\b|\bmust\b/i, name);
+  }
+});
+
 test("the MCP tools explain, search, show and check", async () => {
   const explained = await tool("explain_error", { text: "npm error code ERESOLVE\nnpm error ERESOLVE unable to resolve dependency tree" });
   assert.equal(explained.isError, false);
@@ -499,6 +547,37 @@ test("the MCP tools explain, search, show and check", async () => {
   const clean = await tool("check_code", { code: 'db.query("SELECT * FROM users WHERE id = $1", [id]);', language: "js" });
   assert.deepEqual(clean.structuredContent.problems, []);
   assert.match(clean.content[0].text, /doesn't prove/);
+});
+
+// export.go writes the labels, so that they are the same as in the program.
+test("the MCP tools say which steps of a fix ran on a real app", async () => {
+  const [withoutTest] = labels.filter((example) => example.tests?.length === 0);
+  const untested = withoutTest.labeled.slice(withoutTest.fix.length);
+  for (const entry of [...handbook.errors, ...handbook.checks]) {
+    assert.equal(Boolean(entry.labeled), Boolean(entry.tests), entry.id);
+    const { content, structuredContent } = await tool("get_entry", { id: entry.id });
+    assert.ok(content[0].text.includes(`\nFix:\n${entry.labeled ?? entry.fix + untested}\n`), entry.id);
+    assert.equal(structuredContent.fix, entry.fix, "the data keeps the fix of the handbook");
+    assert.deepEqual(structuredContent.tests, entry.tests ?? []);
+  }
+
+  const flux = { id: "errors/js/flux", title: "No flux", match: ["flux is empty"], why: "Nobody knows.", found: [], fix: "1. Ask.\n2. Wait.",
+    labeled: "1. Ask.  \n   ○ Not tested yet\n2. Wait.  \n   ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0",
+    tests: [{ steps: [2], date: "2026-12-30", with: ["Node.js 22.24.0"] }] };
+  const ask = async (name, args) => {
+    const response = await serveMCP(new Request("https://bot.example/mcp", { method: "POST",
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }),
+      { handbook: prepare({ errors: [flux], checks: [{ ...flux, id: "security/js/flux" }] }), explain, check });
+    return (await response.json()).result;
+  };
+  for (const [name, args, list] of [["explain_error", { text: "flux is empty" }, "findings"], ["check_code", { code: "flux is empty", language: "js" }, "problems"]]) {
+    const { content, structuredContent } = await ask(name, args);
+    assert.ok(content[0].text.includes(flux.labeled), content[0].text);
+    assert.deepEqual(structuredContent[list][0].tests, flux.tests);
+    assert.equal(structuredContent[list][0].fix, flux.fix);
+  }
+  const { instructions } = (await mcp({ method: "server/discover", params: { _meta: modern } })).body.result;
+  assert.match(instructions, /"✓ ".*"○ "/);
 });
 
 test("the MCP server says clearly what is wrong", async () => {
@@ -536,6 +615,18 @@ test("AI tools see that the online MCP server needs no sign-in", async () => {
     assert.equal(response.status, 404, path);
   }
   assert.equal((await worker.fetch(new Request("https://bot.example/"), {})).status, 200);
+});
+
+test("the server has the icon of Oopsdex", async (t) => {
+  const page = await worker.fetch(new Request("https://bot.example/"), {});
+  assert.match(page.headers.get("Content-Type"), /^text\/html/);
+  const [, icon] = (await page.text()).match(/<link rel="icon" href="([^"]+)"/);
+  const asked = t.mock.method(globalThis, "fetch", async () => new Response("picture"));
+  for (const path of [icon, "/favicon.ico"]) {
+    assert.equal(await (await worker.fetch(new Request("https://bot.example" + path), {})).text(), "picture", path);
+    const file = asked.mock.calls.at(-1).arguments[0].replace("https://oopsdex.ultradevx.dev/", "../website/static/");
+    assert.ok(existsSync(new URL(file, import.meta.url)), `${file} is missing`);
+  }
 });
 
 test("Glama can see that the online MCP server is ours", async () => {

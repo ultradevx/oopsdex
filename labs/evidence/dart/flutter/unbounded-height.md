@@ -1,6 +1,6 @@
 # A ListView has no height limit inside a Column (Flutter)
 
-Tested on 2026-12-29 with Flutter 3.50.4, Dart 3.14.4.
+Tested on 2026-12-30 with Flutter 3.50.4, Dart 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -63,12 +63,32 @@ Failing tests:
    Null check operator used on a null value
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Wrap the list in `Expanded`, so it fills the room that is left:
+>    `Expanded(child: ListView(...))`
+
 ````sh
 sed -i 's/ListView(\(.*\)),$/Expanded(child: ListView(\1)),/' lib/page.dart
 ````
 
-## 5. Run it again
+Ran with Flutter 3.50.4, Dart 3.14.4.
+The error is gone:
+````text
+00:00 +0: loading /app/test/visit_test.dart
+00:00 +0: open the page
+00:00 +1: All tests passed!
+````
+
+## 5. Step 2 of the fix
+
+> 2. For a short list, `shrinkWrap: true` also works. It is slow for long lists.
+
+````sh
+sed -i 's/ListView(/&shrinkWrap: true, /' lib/page.dart
+````
+
+Ran with Flutter 3.50.4, Dart 3.14.4.
 The error is gone:
 ````text
 00:00 +0: loading /app/test/visit_test.dart

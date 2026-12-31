@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The hover and the page of an error or a check say for each step of the fix if it ran on a real
+  app, when and with which versions. Some also say which other versions work and which don't.
+  This needs the newest version of the program.
 - **Open an example** shows a list with a small, real file for each security check. Type to
   search it, like "sql" or "react". It works without internet.
 - The hints stay at the right line while you type, also before you save, and **Mark this line
@@ -18,6 +21,8 @@
   path without `.exe`. If there is no program, the message says that the setting is wrong.
 - If the program is too old for the extension, the message says so and has the button
   **Update the program**. Other messages are now one line. The rest is in the output.
+- **Update the program** works again with Oopsdex v0.25.0 and newer, and with copies from npm,
+  Homebrew, Scoop, winget and other package managers.
 - A new icon with a transparent background.
 - **An Oopsdex view on the left**, with its own icon: the health of the project, all possible
   problems, the known errors in the logs, and tools. The number on the icon is the number of

@@ -15,5 +15,7 @@ gave up waiting.
 1. Run `SHOW PROCESSLIST;` to see who is connected. A long `Sleep` can be a forgotten
    transaction.
 2. Finish transactions quickly with `COMMIT` or `ROLLBACK`
-3. Do not wait for another server or a person inside a transaction.
-4. Then run your statement again.
+3. If nobody can finish the forgotten transaction, close its connection. MySQL then takes
+   its changes back. Use the `Id` from the list: `KILL <id>;`
+4. Do not wait for another server or a person inside a transaction.
+5. Then run your statement again.

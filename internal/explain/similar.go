@@ -50,7 +50,7 @@ var common = map[string]bool{}
 func init() {
 	for _, word := range strings.Fields("a an the of to in on is are was be by for with and or not it this that from at as has have " +
 		"can cannot cant could no my your you after they its does doesn don t s if when " +
-		"error errors exception fatal failed warning problem something nothing app code page") {
+		"error errors exception fatal failed warning problem something nothing app code page test pass") {
 		common[word] = true
 	}
 }
@@ -60,6 +60,9 @@ var (
 	partOfWord = regexp.MustCompile(`[a-z0-9]+`)
 	wholeWord  = regexp.MustCompile(`[a-z0-9_.]*[a-z0-9]`)
 	escaped    = regexp.MustCompile(`\\.`) // like \d in a pattern
+
+	// A number like 12 is in many texts by chance. One like 404 says more.
+	shortNumber = regexp.MustCompile(`^\d\d$`)
 )
 
 // wordsOf returns the words of a text, each one once: "java.lang.NullPointerException" is
@@ -70,7 +73,7 @@ func wordsOf(text string) []string {
 	var words []string
 	seen := map[string]bool{}
 	for _, word := range all {
-		if len(word) < 2 || common[word] {
+		if len(word) < 2 || common[word] || shortNumber.MatchString(word) {
 			continue
 		}
 		if len(word) > 4 {
@@ -80,6 +83,9 @@ func wordsOf(text string) []string {
 					break
 				}
 			}
+		}
+		if common[word] { // "passed" and "tests" above became "pass" and "test"
+			continue
 		}
 		if !seen[word] {
 			seen[word] = true

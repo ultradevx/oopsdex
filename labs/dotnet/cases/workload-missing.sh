@@ -20,6 +20,6 @@ try() {
   dotnet build
 }
 
-fix() {
+fix_1() {
   dotnet workload restore
 }

@@ -24,7 +24,15 @@ try() {
   cat page.html
 }
 
-fix() {
+fix_1_2() {
+  # An app without this folder. Django finds no changes then, until we name the app.
+  rm -r shop/migrations
+  .venv/bin/python manage.py makemigrations | shows 'No changes detected'
+  .venv/bin/python manage.py makemigrations shop
+  .venv/bin/python manage.py migrate
+}
+
+fix_1() {
   .venv/bin/python manage.py makemigrations
   .venv/bin/python manage.py migrate
 }

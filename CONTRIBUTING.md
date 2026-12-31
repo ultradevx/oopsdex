@@ -68,12 +68,35 @@ The header:
 
 - The fix works. You have used it, or it comes from the official docs.
 - It explains why, not only what to type.
+- Its steps are one list with the numbers 1, 2, 3 and so on, because the tests name them by number.
 - It warns about a fix that is dangerous or only hides the problem.
 - It uses short lines (at most 90 characters) and simple words. Many readers
   aren't native English speakers.
 
 Did a tool help you write it? That's fine, but try the fix yourself first. We
 don't merge entries that nobody has checked.
+
+## Teaching Oopsdex a new log
+
+`oopsdex cause` finds the first real error in a long log. If it chooses the wrong line for your
+tool, you can fix that without knowing Go:
+
+1. **Find the kind of line** in [`handbook/logs.json`](handbook/logs.json). Each group in `lines` says in
+   `about` what it is for, like "It says what is wrong" or "It only says that something failed".
+2. **Copy a line there** and change it. `match` is a
+   [regular expression](https://regex101.com) with `\\` in place of `\`, and `example` is a real
+   line of your log, without the time in front:
+   ```json
+   { "match": "^%Error: ", "example": "%Error: cart.v:12:9: Can't find definition of variable: 'totl'" }
+   ```
+   The first `match` that fits a line decides, so a special one comes before a general one. It must
+   work in Go and in JavaScript, so without `(?i)` and lookaheads.
+   If the line has the name of a failed test, put it in a group and give its number: `"name": 1`.
+   Two other lists make the answer less sure: `vague` for an error that doesn't say why, and
+   `tolerated` for an error that a script often goes on after.
+3. **Add a short log** to [`small.txt`](internal/cause/testdata/small.txt), without private data. Put `@@`
+   in front of the right line.
+4. **Try it:** `go test ./internal/cause` and `go run . cause your.log`
 
 ## Adding a security check
 
@@ -173,10 +196,11 @@ safe: |
 ### A check that follows a value
 
 Some problems are split over several lines: one line reads what a visitor sent, and a later one puts
-it into a query. For JavaScript and TypeScript, a check can follow the value inside one function. Add
-these four keys to a check with `match`, see
-[sql-injection.md](handbook/security/js/node/sql-injection.md?plain=1). Each one has one or more
-regular expressions:
+it into a query. For JavaScript with TypeScript, and for Python, a check can follow the value inside one
+function. Add these four keys to a check with `match`, see the ones for SQL injection
+[in JavaScript](handbook/security/js/node/sql-injection.md?plain=1) and
+[in Python](handbook/security/python/sql-injection.md?plain=1). Each one has one or more regular
+expressions:
 
 | Key | What to write |
 | --- | --- |
@@ -185,11 +209,16 @@ regular expressions:
 | `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts |
 | `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out |
 
+In Python, `from` can also have a decorator, like `^@app\.get\(\)$`. Then the arguments of this function
+come from a visitor. With `<id>` in the address, only those count that are in the address. Otherwise their
+type decides: `str` is a text, and a type that `clean` matches is fine, like `int`.
+
 The names are written as in the code, with dots, and without what is in the brackets. Add `unsafe` and
 `safe` examples with several lines after `|`. A line that `match` finds is no longer reported if every
 value in it is fixed or clean, so be careful with `clean`.
 
-**Another language** needs its own reader in [internal/follow](internal/follow). The keys stay the same.
+A check is for one language, because the names of the functions are too. **Another language** needs its
+own reader in [internal/follow](internal/follow). The keys stay the same.
 
 ### A fix that Oopsdex makes by itself
 
@@ -262,6 +291,25 @@ with a few differences:
   one, it is only what the group finds: `password: "([^"]+)"`
 - **Never use a real key as an example**, also not an old one. Make one up, like
   `AKIA0123456789ABCDEF`.
+
+## Adding a change that gives no error
+
+After a big update, some things work in another way, and there is no error message. Each one is a
+file in [`handbook/updates/`](handbook/updates), like
+[`php/laravel-13/logged-out.md`](handbook/updates/php/laravel-13/logged-out.md). All files in one
+folder are one page of the website, like `updates/laravel-13/`.
+
+- `old` and `new` are the two versions, like `Laravel 12` and `Laravel 13`.
+- `hits` says where it happens: `an updated app`, `an updated app with the new config files`,
+  `a new app`, or several of them. What these three are is different for each framework, so a new
+  page needs a text in `updateTexts` in [`website/updates.go`](website/updates.go).
+- The first of the `links` is the official upgrade guide.
+- The sections are `What happens`, `Example`, `Fix` with numbered steps, and `Why it changed`. If the
+  makers don't say why, write that.
+
+It needs a test that runs the old version, the new version, and the new version with the fix. See
+[Add a change that gives no error](labs/README.md#add-a-change-that-gives-no-error). Try to find a
+case where your sentence isn't true: an older app, a new app, or another way to write the code.
 
 ## Writing a plugin with a check
 
@@ -509,7 +557,7 @@ for new ones, run one test at a time:
 go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
 ```
 
-The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain),
+The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain and cause),
 `FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml) and `FuzzRead` (wasm). When one fails, Go saves the input
 in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 [Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.
@@ -518,10 +566,12 @@ in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
 
 - Fix a bug or pick an issue labeled `good first issue` or `help wanted`.
 - Improve detection (new manifest files, fewer false positives).
-- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md).
+- Prove a handbook entry on a real app: add a case to the [labs](labs/README.md). Each step
+  that ran gets a label, like "✓ Fixed it on Linux on 30 Dec 2026, with …".
 - Improve a [skill](skills), or add one. Each skill does one job. Try it with a real
   Claude Code session, with `claude --plugin-dir .`, and say in the pull request what
-  you asked and what happened.
+  you asked and what happened. It must also work in a chat, where Claude can't open files.
+  Then copy it: `cp -R skills packaging/claude/`.
 - Improve docs, the dashboard design or error messages.
 - The [README](README.md) is short on purpose: what Oopsdex is, how to install it and how to
   start. If a task says "the README mentions it", describe a new command or option on its page

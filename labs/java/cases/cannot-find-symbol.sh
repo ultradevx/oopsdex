@@ -14,6 +14,6 @@ try() {
   build_shop
 }
 
-fix() {
+fix_2() {
   sed -i 's/^package shop;/package shop;\n\nimport java.util.List;/' src/main/java/shop/Cart.java
 }

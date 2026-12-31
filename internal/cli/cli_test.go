@@ -225,7 +225,22 @@ func TestListAndShow(t *testing.T) {
 			t.Errorf("list %s:\n%s", stack, out)
 		}
 	}
-	if code, _, errOut := oopsdex("", "list", "cobol"); code != exitFailure || !strings.Contains(errOut, "cobol") {
+	// Capital letters and second names find the same stack.
+	for stack, want := range map[string]string{
+		"Laravel":    "missing-app-key",
+		"PostgreSQL": "postgres/",
+		"golang":     "go/",
+		"JavaScript": "js/",
+		"Node.js":    "node/",
+		"nodejs":     "node/",
+		"k8s":        "kubernetes/",
+	} {
+		if code, out, errOut := oopsdex("", "list", stack); code != exitOK || !strings.Contains(out, want) {
+			t.Errorf("list %s: %d %s %s", stack, code, out, errOut)
+		}
+	}
+	// An unknown stack keeps the spelling the person wrote.
+	if code, _, errOut := oopsdex("", "list", "Cobol"); code != exitFailure || !strings.Contains(errOut, "Cobol") {
 		t.Errorf("list of an unknown stack: %d %s", code, errOut)
 	}
 	for _, id := range []string{"php/laravel/missing-app-key", "missing-app-key"} {
@@ -277,6 +292,15 @@ func TestShowJSON(t *testing.T) {
 		t.Errorf("service entry: %+v", e)
 	}
 
+	// A change that gives no error after an update.
+	if e := show("logged-out"); e.ID != "updates/php/laravel-13/logged-out" || e.Kind != "update" || e.Old != "Laravel 12" || e.New != "Laravel 13" ||
+		len(e.Hits) == 0 || e.Happens == "" || e.Fix == "" || e.Why == "" || len(e.Tests) == 0 {
+		t.Errorf("update entry: %+v", e)
+	}
+	if code, out, _ := oopsdex("", "show", "logged-out"); code != exitOK || !strings.Contains(out, "From Laravel 12 to Laravel 13, without an error") {
+		t.Errorf("show logged-out: %d\n%s", code, out)
+	}
+
 	// An unknown or ambiguous ID fails exactly like without --json, with no JSON.
 	for _, id := range []string{"nope", "sql-injection"} {
 		code, out, errOut := oopsdex("", "show", "--json", id)
@@ -294,6 +318,7 @@ func TestMistakes(t *testing.T) {
 		want string
 	}{
 		{[]string{"explian"}, "Unknown command"},
+		{[]string{"explian"}, `Did you mean "explain"?`},
 		{[]string{"explain", "nope.log"}, "no file called"},
 		{[]string{"explain", "a b", "c d"}, "no file called"},
 		{[]string{"explain", "testdata"}, "is a folder"},

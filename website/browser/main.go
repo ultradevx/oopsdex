@@ -1,10 +1,11 @@
-// Browser is the part of Oopsdex that the page check/ of the website runs. It is a normal
+// Browser is the part of Oopsdex that the pages of the website run, mostly check/. It is a normal
 // program that prints JSON, compiled to WebAssembly (see ../check.go), so the page and the
 // terminal use the same checks. static/check/files.js gives it the chosen files.
 //
 //	go run ./website/browser check . ../my-shop   finds risky code, and lists the packages
 //	go run ./website/browser ask . ../list        asks which packages have known problems
 //	go run ./website/browser redact . ../a-log    hides the secrets of the file "log" in it
+//	go run ./website/browser cause . ../a-log     finds the first real error of the file "log" in it
 //
 // The first folder is the one with the handbook. "ask" doesn't read a project. It needs a folder
 // with the file packages.json, which has the "list" that "check" printed.
@@ -18,6 +19,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/cause"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/packages"
@@ -30,7 +32,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Error: use it like this: browser check <folder with the handbook> <project>")
 		os.Exit(2)
 	}
-	run := map[string]func(string, string) (any, error){"check": checkProject, "ask": askAbout, "redact": redactLog}[os.Args[1]]
+	run := map[string]func(string, string) (any, error){"check": checkProject, "ask": askAbout, "redact": redactLog, "cause": findCause}[os.Args[1]]
 	if run == nil {
 		run = func(string, string) (any, error) { return nil, fmt.Errorf("unknown command %q", os.Args[1]) }
 	}
@@ -183,4 +185,58 @@ func redactLog(book, folder string) (any, error) {
 		return nil, err
 	}
 	return map[string]any{"text": safe.String(), "summary": r.Summary(), "counts": r.Counts}, nil
+}
+
+type firstError struct {
+	Lines    int    `json:"lines"`
+	Step     string `json:"step"`
+	Line     int    `json:"line"` // 0 if nothing in the log failed
+	Sure     bool   `json:"sure"`
+	NoReason bool   `json:"noReason"` // the log only says that it failed, not why
+	Text     string `json:"text"`
+	Near     []near `json:"near"`  // the lines around it, with the line itself
+	Known    string `json:"known"` // the entry of the handbook, like "errors/js/npm/eresolve", or ""
+}
+
+type near struct {
+	Number int    `json:"number"`
+	Text   string `json:"text"`
+}
+
+// findCause finds the first real error in a long log for the start page, with the same code as
+// "oopsdex cause". The page gives it the log as the file "log". The lines have no secrets.
+func findCause(book, folder string) (any, error) {
+	files := os.DirFS(book)
+	know, err := cause.Load(files)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := handbook.LoadErrors(files)
+	if err != nil {
+		return nil, err
+	}
+	checks, err := handbook.LoadChecks(files)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.Open(filepath.Join(folder, "log"))
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	r, err := cause.Log(f, know, entries, checks)
+	if err != nil {
+		return nil, err
+	}
+	out := firstError{Lines: r.Lines, Step: r.Step, Near: []near{}}
+	if e := r.Error; e != nil {
+		out.Line, out.Text, out.Sure, out.NoReason = e.Number, e.Text, r.Sure, e.NoReason
+		for _, l := range e.Close() {
+			out.Near = append(out.Near, near{l.Number, l.Text})
+		}
+		if e.Known != nil {
+			out.Known = "errors/" + e.Known.ID
+		}
+	}
+	return out, nil
 }

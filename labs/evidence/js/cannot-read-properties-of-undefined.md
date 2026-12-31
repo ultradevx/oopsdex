@@ -1,6 +1,6 @@
 # JavaScript code uses a value that isn't there
 
-Tested on 2026-12-23 with Node.js 22.24.0, npm 10.9.9, express 5.3.0, react 19.3.1, react-dom 19.3.1, @electric-sql/pglite 0.6.4, webpack 5.114.2.
+Tested on 2026-12-30 with Node.js 26.15.0, express 5.3.0.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -47,13 +47,31 @@ TypeError: Cannot read properties of undefined (reading 'name')
    Cannot read properties of undefined (reading 'name')
 ````
 
-## 4. Apply the fix
+## 4. Step 3 of the fix
+
+> 3. If it can really be missing, for example after `find()`, handle that first:
+>    `if (!user) return "User not found"`
+
 ````sh
 sed -i "s/^  res.send/  if (!user) return res.send('User not found');\n&/" server.js
 ````
 
-## 5. Run it again
+Ran with Node.js 26.15.0, express 5.3.0.
 The error is gone:
 ````text
 User not found
+````
+
+## 5. Step 4 of the fix
+
+> 4. If a missing value is fine, use `?.` and a default: `user?.name ?? "Guest"`
+
+````sh
+sed -i "s/user.name}/user?.name ?? 'Guest'}/" server.js
+````
+
+Ran with Node.js 26.15.0, express 5.3.0.
+The error is gone:
+````text
+Hello Guest
 ````

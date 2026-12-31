@@ -39,6 +39,10 @@ func TestCheckPlugin(t *testing.T) {
 			t.Errorf("the output has no %q:\n%s", want, out)
 		}
 	}
+	// We know nothing about the fix of a plugin, also not that nobody tried it.
+	if _, text, _ := strings.Cut(out, "Possible problem: An error is caught"); strings.Contains(text, "✓ ") || strings.Contains(text, "○ ") {
+		t.Errorf("the fix of the plugin has a label:\n%s", text)
+	}
 
 	// A broken plugin doesn't stop the others.
 	code, out, errOut = oopsdex("", "check", "--json", "--plugin="+broken, "--plugin", file, app)
@@ -48,6 +52,9 @@ func TestCheckPlugin(t *testing.T) {
 	}
 	if code != exitProblem || len(found) != 3 || found[1].ID != "plugin/empty-catch" || found[1].Line != 4 {
 		t.Errorf("code %d, found %+v", code, found)
+	}
+	if found[0].Tests == nil || found[1].Tests != nil {
+		t.Errorf("only a check of the handbook has tests, but got %v and %v", found[0].Tests, found[1].Tests)
 	}
 	if !strings.Contains(errOut, "broken.wasm doesn't work: the file ends too early\nAll other checks ran as usual") {
 		t.Errorf("the error is %q", errOut)

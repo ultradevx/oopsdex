@@ -15,17 +15,31 @@ const ready = prepare(handbook);
 const { errors, checks, similar } = ready;
 const explainText = (text) => explained({ ...explain(text, errors), similar: similar(text) });
 
+// AI tools show an icon next to our server, and look for it at the address of the server.
+const WEBSITE = "https://oopsdex.ultradevx.dev/";
+const ICONS = { "/favicon.ico": "favicon.ico", "/icon.png": "icon.png" };
+const PAGE = `<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Oopsdex for AI tools</title>
+<link rel="icon" href="/icon.png" type="image/png" sizes="512x512">
+<p>I'm Oopsie, the Discord bot of <a href="${WEBSITE}">Oopsdex</a>. AI tools can use the handbook at /mcp:
+<a href="${WEBSITE}install/#ai">how to add it</a>.</p>
+</html>
+`;
+
 export default {
   async fetch(request, env, context) {
     // The online MCP server for AI tools. See mcp.js.
     const { pathname } = new URL(request.url);
     if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
+    if (Object.hasOwn(ICONS, pathname)) return fetch(WEBSITE + ICONS[pathname]);
     // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and
     // /register. We have none, and only a 404 tells them so.
     if (!["/", "/github"].includes(pathname)) return new Response("There is nothing at this address.\n", { status: 404 });
     if (request.method !== "POST") {
-      return new Response("I'm Oopsie, the Discord bot of Oopsdex: https://github.com/ultradevx/oopsdex\n" +
-        "AI tools can use the handbook at /mcp.\n");
+      return new Response(PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
     if (pathname === "/github") return receive(request, env, context, errors);
     const body = await request.text();

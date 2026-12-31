@@ -1,0 +1,757 @@
+{
+  "about": [
+    "What Oopsdex knows about the logs of tools, for the command: oopsdex cause.",
+    "To teach it a new line, copy a line below \"lines\", and change \"match\" and \"example\".",
+    "\"match\" is a regular expression, with \\\\ in place of \\. It must work in Go and in JavaScript.",
+    "\"example\" is a real line that it finds, without its time. A test tries all of them.",
+    "",
+    "lines: what a line is. The first \"match\" that fits it decides, so special ones come before general ones.",
+    "    name: the number of the group with the name of a test that failed.",
+    "logs: the kinds of logs. \"front\" is what comes before the real text of a line, like a time, and is cut off.",
+    "    lane, job, step: the number of the group ( ) with the name of the program, the job or the step.",
+    "    keep: the number of the group that stays in front of the text, like the letter of its level.",
+    "    timed: an app writes such lines while it runs. fails: the step failed if a line begins with it.",
+    "    \"jobs\" have the name of the job. \"steps\" begin a step: first its commands up to a line like \"script\", then",
+    "    settings up to a line like \"until\". \"ends\" are steps that clean up, also after an error.",
+    "    \"failed\" are lines that say that the job failed.",
+    "places: a file and its line. unreachable: another program doesn't answer, so the reason can be there.",
+    "vague: an error that only says that something failed, not why. Then another line can be the reason.",
+    "tolerated: an error of a small command. A script often goes on after it, so a later error of another kind comes first.",
+    "foreign: a place with this text isn't in the user's own code, if it isn't like one in \"own\". roots: is cut off from the path of a file."
+  ],
+
+  "logs": [
+    {
+      "id": "github-actions", "name": "GitHub Actions",
+      "front": [
+        { "match": "^([^\\t]+)\\t(?:UNKNOWN STEP|([^\\t]+))\\t.?\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z ?", "job": 1, "step": 2, "example": "test\tRun npm test\t2026-12-30T11:16:01.0250627Z > jest" },
+        { "match": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{7}Z ?", "example": "2026-12-30T11:16:01.0250627Z > jest" },
+        { "match": "^##\\[error\\]", "fails": true, "example": "##[error]Process completed with exit code 1." }
+      ],
+      "jobs": [
+        { "match": "^Complete job name: (.+)", "example": "Complete job name: Tests (ubuntu, 24)" }
+      ],
+      "steps": [
+        { "match": "^##\\[group\\](Run .+)", "script": "^(?:shell|with|env):", "until": "^##\\[endgroup\\]", "example": "##[group]Run npm test" },
+        { "match": "^(Post job cleanup)\\.", "example": "Post job cleanup." }
+      ],
+      "ends": [
+        { "match": "^Post ", "example": "Post job cleanup" },
+        { "match": "^Complete job$", "example": "Complete job" },
+        { "match": "^Run (?:actions/(?:upload-artifact|cache/save|upload-pages-artifact)|codecov/|docker compose (?:logs|down|ps))", "example": "Run actions/upload-artifact@v7" }
+      ]
+    },
+    {
+      "id": "gitlab", "name": "GitLab",
+      "front": [
+        { "match": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{6}Z \\d\\d[OE]\\+? ?", "example": "2026-12-30T11:16:01.025062Z 01O $ npm test" },
+        { "match": "^section_end:\\d+:(?:prepare_executor|prepare_script|get_sources|restore_cache|download_artifacts|step_script|build_script|after_script|archive_cache|upload_artifacts|cleanup_file_variables)", "example": "section_end:1798647348:step_scriptERROR: Job failed: exit code 1" }
+      ],
+      "steps": [
+        { "match": "section_start:\\d+:(prepare_executor|prepare_script|get_sources|restore_cache|download_artifacts|step_script|build_script|after_script|archive_cache|upload_artifacts|cleanup_file_variables)", "example": "section_start:1798647332:step_scriptExecuting \"step_script\" stage of the job script" }
+      ],
+      "ends": [
+        { "match": "^(?:after_script|archive_cache|upload_artifacts|cleanup_file_variables)$", "example": "after_script" }
+      ],
+      "failed": [
+        { "match": "^ERROR: Job failed", "example": "ERROR: Job failed: exit code 1" }
+      ]
+    },
+    {
+      "id": "azure-pipelines", "name": "Azure Pipelines",
+      "steps": [
+        { "match": "^##\\[section\\]Starting: (.+)", "example": "##[section]Starting: Run the tests" }
+      ],
+      "ends": [
+        { "match": "^(?:Finalize Job|Post-job)", "example": "Finalize Job" }
+      ]
+    },
+    {
+      "id": "jenkins", "name": "Jenkins",
+      "front": [
+        { "match": "^\\[\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z\\] ", "example": "[2026-12-30T11:16:01.025Z] + npm test" }
+      ],
+      "steps": [
+        { "match": "^\\[Pipeline\\] \\{ \\((.+)\\)", "example": "[Pipeline] { (Test)" }
+      ],
+      "ends": [
+        { "match": "^Declarative: Post Actions", "example": "Declarative: Post Actions" }
+      ],
+      "failed": [
+        { "match": "^ERROR: script returned exit code", "example": "ERROR: script returned exit code 1" }
+      ]
+    },
+    {
+      "id": "docker-build", "name": "Docker build",
+      "front": [
+        { "match": "^#(\\d+) (?:\\d+\\.\\d+ )?", "lane": 1, "example": "#12 3.456 npm error code ERESOLVE" },
+        { "match": "^\\d+\\.\\d{3} ", "example": "3.456 npm error code ERESOLVE" }
+      ],
+      "steps": [
+        { "match": "^(\\[(?:[\\w.-]+ +)?\\d+/\\d+\\] .+)", "example": "[builder 4/7] RUN npm ci" },
+        { "match": "^Step \\d+/\\d+ : (.+)", "example": "Step 4/7 : RUN npm ci" }
+      ]
+    },
+    {
+      "id": "compose", "name": "Docker Compose",
+      "front": [
+        { "match": "^([\\w.-]+[-_]\\d+) +\\| ?", "lane": 1, "example": "web-1  | Error: connect ECONNREFUSED 172.18.0.2:5432" }
+      ]
+    },
+    {
+      "id": "pm2", "name": "PM2",
+      "front": [
+        { "match": "^\\d+\\|([\\w.-]+) +\\| ?", "lane": 1, "timed": true, "example": "0|shop     | TypeError: Cannot read properties of null (reading 'price')" }
+      ]
+    },
+    {
+      "id": "playwright", "name": "",
+      "front": [
+        { "match": "^\\[(WebServer)\\] ?", "lane": 1, "example": "[WebServer] TypeError: Cannot read properties of undefined (reading 'count')" }
+      ]
+    },
+    {
+      "id": "turborepo", "name": "",
+      "front": [
+        { "match": "^(@?[\\w./-]+:(?:build|lint|test|check|types?|typecheck|check-types|dev|start)): ?", "lane": 1, "example": "cart:lint:   3:7  error  'unused' is assigned a value but never used" }
+      ]
+    },
+    {
+      "id": "kubernetes", "name": "Kubernetes",
+      "front": [
+        { "match": "^\\[pod/([\\w./-]+)\\] ", "lane": 1, "example": "[pod/web-7d9c5b6f4-x2x9k/web] panic: no config" }
+      ]
+    },
+    {
+      "id": "ansible", "name": "Ansible",
+      "steps": [
+        { "match": "^TASK \\[(.+)\\] \\*+", "example": "TASK [install nginx] *****************" }
+      ]
+    },
+    {
+      "id": "journal", "name": "systemd journal",
+      "front": [
+        { "match": "^[A-Z][a-z]{2} [ \\d]\\d \\d\\d:\\d\\d:\\d\\d [\\w.-]+ ([\\w.@/-]+)(?:\\[\\d+\\])?: ", "lane": 1, "timed": true, "example": "Dec 30 11:16:01 web1 shop[812]: panic: no config" }
+      ]
+    },
+    {
+      "id": "webdriverio", "name": "",
+      "front": [
+        { "match": "^\\[[^\\]]+ #\\d+-\\d+\\] ?", "example": "[chrome 131.0.0.0 linux #0-0] 1) Cart adds a product" }
+      ]
+    },
+    {
+      "id": "plain", "name": "",
+      "front": [
+        { "match": "^(?:\\[?\\d{4}[/-]\\d\\d[/-]\\d\\d[T ]\\d\\d:\\d\\d:\\d\\d(?:[.,]\\d+)?(?: ?(?:Z|UTC|[+-]\\d\\d:?\\d\\d))?\\]?[ :\\t]*){1,2}", "timed": true, "example": "[2026-12-30 11:16:01] local.ERROR: No application encryption key" },
+        { "match": "^\\[?\\d\\d:\\d\\d:\\d\\d(?:[.,]\\d+)?(?: [AP]M)?\\]?[ \\t]+", "timed": true, "example": "11:16:01.025 [main] ERROR com.acme.Shop - no config" },
+        { "match": "^[A-Z][a-z]{2} \\d\\d, \\d{4} \\d{1,2}:\\d\\d:\\d\\d [AP]M ", "timed": true, "example": "Dec 30, 2026 11:16:01 AM com.acme.Shop start" },
+        { "match": "^\\[?\\d\\d[-/][A-Z][a-z]{2}[-/]\\d{4}[ :]\\d\\d:\\d\\d:\\d\\d(?: [\\w/+-]+)?\\]? ", "timed": true, "example": "[30-Dec-2026 11:16:01 UTC] PHP Fatal error:  Uncaught TypeError" },
+        { "match": "^\\[[A-Z][a-z]{2} [A-Z][a-z]{2} [ \\d]\\d \\d\\d:\\d\\d:\\d\\d(?:\\.\\d+)? \\d{4}\\] ", "timed": true, "example": "[Wed Dec 30 11:16:01.123456 2026] [proxy:error] [pid 812] (111)Connection refused" },
+        { "match": "^\\d+:[A-Z] \\d\\d [A-Z][a-z]{2} \\d{4} \\d\\d:\\d\\d:\\d\\d\\.\\d+ ", "timed": true, "example": "1:M 30 Dec 2026 11:16:01.123 # Background saving error" },
+        { "match": "^[DIWEFA], \\[\\d{4}-\\d\\d-\\d\\dT[\\d:.]+ #\\d+\\] +", "timed": true, "example": "F, [2026-12-30T11:16:01.123456 #812] FATAL -- : [8f2a-9c1d] NoMethodError" },
+        { "match": "^\\[GIN\\] \\d{4}/\\d\\d/\\d\\d - \\d\\d:\\d\\d:\\d\\d \\| ", "timed": true, "example": "[GIN] 2026/12/30 - 11:16:01 | 200 | 1.2ms | GET \"/cart\"" },
+        { "match": "^\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d+ +\\d+ +\\d+ ([VDIWEF]) ", "keep": 1, "timed": true, "example": "12-30 11:16:01.123   812   812 E AndroidRuntime: FATAL EXCEPTION: main" },
+        { "match": "^([IWEF])\\d{4} \\d\\d:\\d\\d:\\d\\d\\.\\d+ +\\d+ ", "keep": 1, "timed": true, "example": "E1230 11:16:01.123456       1 reflector.go:166] \"Unhandled Error\"" },
+        { "match": "^(?:time|ts|t)=\\\"?\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(?:Z|[+-]\\d\\d:?\\d\\d)\\\"? ", "timed": true, "example": "time=2026-12-30T11:16:01.123Z level=ERROR msg=\"no price\"" },
+        { "match": "^[│┃╷╵▸] {0,2}", "example": "│ Error: Invalid provider configuration" },
+        { "match": "^(?:\\S+\\.\\w+ +)?[.sSxXFE]*\\.{4}[.sSxXFE]*[.sSxX](?: *\\[ *\\d+%\\])? *", "example": "tests/test_cart.py ..........Fatal Python error: Segmentation fault" },
+        { "match": "^\\S+\\.\\w+ +[.sSxXFE]+ *(?:\\[ *\\d+%\\])?$", "example": "tests/test_cart.py ..x..F                                             [ 50%]" }
+      ]
+    }
+  ],
+
+  "lines": [
+    {
+      "is": "empty",
+      "about": "It says nothing, like a line without text.",
+      "like": [
+        { "match": "^npm (?:error|ERR!)\\s*$", "example": "npm error" },
+        { "match": "^\\[ERROR\\]\\s*$", "example": "[ERROR] " },
+        { "match": "^(?:ERROR|FATAL) -- : (?:\\[[\\w-]+\\] )*\\s*$", "example": "FATAL -- : [8f2a-9c1d]   " },
+        { "match": "^\\s*-{3,}(?: -{3,})+\\s*$", "example": " ------ ---------------------" }
+      ]
+    },
+    {
+      "is": "fine",
+      "about": "Everything before it went well after all.",
+      "like": [
+        { "match": "^Job succeeded", "example": "Job succeeded" },
+        { "match": "^(?:Success|SUCCESS|Succeeded)[.!]", "example": "Success. You can now start the database server using:" },
+        { "match": "^Finished: SUCCESS", "example": "Finished: SUCCESS" },
+        { "match": "\\(ignored\\)$", "example": "make: [Makefile:3: clean] Error 1 (ignored)" },
+        { "match": "^\\.\\.\\.ignoring", "example": "...ignoring" },
+        { "match": "^WARNING: after_script failed, but job will continue", "example": "WARNING: after_script failed, but job will continue unaffected: exit code 1" },
+        { "match": "^(?:\\[INFO\\] )?BUILD SUCCESS", "example": "BUILD SUCCESSFUL in 3s" },
+        { "match": "^Build succeeded", "example": "Build succeeded." },
+        { "match": "^\\*\\* (?:BUILD|TEST) SUCCEEDED \\*\\*", "example": "** BUILD SUCCEEDED **" },
+        { "match": "^(?:DONE(?: [\\d.]+s)?|CANCELED|CACHED)$", "example": "DONE 3.4s" },
+        { "match": "^=+ \\d+ passed(?:, \\d+ (?:warnings?|skipped|deselected|xfailed|xpassed|rerun))* in ", "example": "============ 12 passed, 1 warning in 0.12s ============" },
+        { "match": "^Tests: +(?:\\d+ (?:skipped|todo), )?\\d+ passed, \\d+ total", "example": "Tests:       12 passed, 12 total" },
+        { "match": "^100% tests passed", "example": "100% tests passed, 0 tests failed out of 12" },
+        { "match": "^OK \\(\\d+ tests?", "example": "OK (5 tests, 9 assertions)" },
+        { "match": "^(?:\\d+ \\w+, )*0 failures(?:, 0 errors|$)", "example": "12 runs, 14 assertions, 0 failures, 0 errors, 0 skips" },
+        { "match": "^(?:\\d+ \\w+, )+0 failures, \\d+ pending$", "example": "12 examples, 0 failures, 1 pending" },
+        { "match": "^(?:ℹ fail 0| 0 fail)$", "example": "ℹ fail 0" },
+        { "match": "^ +\\d+ passing \\(", "example": "  12 passing (34ms)" },
+        { "match": "^ +Tests +\\d+ passed \\(", "example": "      Tests  12 passed (12)" },
+        { "match": "^(?:added|changed|removed|up to date|audited) (?:\\d+ packages?|in |, audited)", "example": "added 312 packages, and audited 313 packages in 4s" },
+        { "match": "^✨ +Done in ", "example": "✨  Done in 3.21s." },
+        { "match": "^Successfully (?:built|installed|tagged) ", "example": "Successfully installed flask-3.1.0" }
+      ]
+    },
+    {
+      "is": "heading",
+      "about": "It only says what comes next, or belongs to a list. It never says what is wrong.",
+      "like": [
+        { "match": "^\\s*(?:actual|expected|stack|at|wanted|found|diff): [>|][+-]?$", "example": "        actual: >" },
+        { "match": "^- (?:hook id|duration|exit code|files were modified by this hook)\\b", "example": "- hook id: eslint" },
+        { "match": "^\\s*(?:\\w+ )?(?:Stack|stack|Stack ?[Tt]race|Backtrace|Diff|Output|Stdout|Stderr|Got|Hint|Details|Logs?|Summary|Command|Path|Location|Suggestion)(?: ?\\w+)?:$", "example": "  Stack:" },
+        { "match": "^\\d+ {4,}\\S", "example": "012     >>> cart.total()" },
+        { "match": "^failures:$", "example": "failures:" },
+        { "match": "^goroutine \\d+ \\[", "example": "goroutine 7 [running]:" },
+        { "match": "^\\s+\\S+\\.go:\\d+ \\+0x[0-9a-f]+", "example": "      /home/dev/shop/cart.go:12 +0x164" },
+        { "match": "^at \\S.*[:(]\\S*\\d+\\)?$", "example": "at Object.<anonymous> (test/cart.test.ts:12:5)" }
+      ]
+    },
+    {
+      "is": "ended",
+      "about": "The output of a failed test ends here.",
+      "like": [
+        { "match": "^##\\[endgroup\\]", "example": "##[endgroup]" },
+        { "match": "^---- .+ stdout end ----$", "example": "---- [ui] tests/ui/cart.rs stdout end ----" }
+      ]
+    },
+    {
+      "is": "failed",
+      "about": "A block of tests ends here, and it failed. A later block that passed doesn't change that.",
+      "like": [
+        { "name": 1, "match": "^--- FAIL: (\\S+)", "example": "--- FAIL: TestTotal (0.00s)" },
+        { "match": "^test result: FAILED", "example": "test result: FAILED. 3 passed; 1 failed; 0 ignored" },
+        { "match": "^FAIL\\t", "example": "FAIL\tgithub.com/acme/shop/cart\t0.005s" },
+        { "match": "^FAIL$", "example": "FAIL" }
+      ]
+    },
+    {
+      "is": "passed",
+      "about": "A block of tests ends here, and it passed. So the errors in it were expected.",
+      "like": [
+        { "match": "^OK(?: \\((?:skipped|expected failures)=.*\\))?$", "example": "OK (skipped=1)" },
+        { "match": "^Passed! +- Failed: +0,", "example": "Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12" },
+        { "match": "^test result: ok", "example": "test result: ok. 12 passed; 0 failed; 0 ignored" },
+        { "match": "^--- (?:PASS|SKIP): ", "example": "--- PASS: TestRefusesNegative (0.00s)" },
+        { "match": "^ok  \\t", "example": "ok  \tgithub.com/acme/shop/cart\t0.005s" },
+        { "match": "^PASS$", "example": "PASS" },
+        { "match": "^(?:\\[(?:INFO|WARNING)\\] )?Tests run: \\d+, Failures: 0, Errors: 0", "example": "[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.05 s -- in com.acme.shop.CartTest" }
+      ]
+    },
+    {
+      "is": "result",
+      "about": "It only says that something failed. The reason is in the lines before it.",
+      "like": [
+        { "match": "\\bcommand finished with error\\b|\\brun failed: command\\b", "example": "ERROR: command finished with error: command (/app/packages/cart) pnpm run lint exited (1)" },
+        { "match": "\\bfailed after \\d[\\d.]* ?(?:\\d+ ?)?[a-z]", "example": "  ⨯ release failed after 0s" },
+        { "match": "\\b(?:[Ff]ailed|[Ff]ailing) (?:due to|because of) (?:the )?warnings?\\b|--warnings-as-errors\\b", "example": "Compilation failed due to warnings while using the --warnings-as-errors option" },
+        { "match": "^\\W*(?:[Ee]rror: |ERROR: )?\\d+ [\\w() ]+, [1-9]\\d* [\\w() ]*\\b(?:failed|failures?|errors?)$", "example": "Error: 1 chart(s) linted, 1 chart(s) failed" },
+        { "match": "\\bcompleted with warnings\\b|\\bwarnings? (?:being )?treated as errors?\\b", "example": "API Extractor completed with warnings" },
+        { "match": "\\bSee the report at\\b", "example": "> Checkstyle rule violations were found. See the report at: file:///home/dev/shop/build/reports/main.html" },
+        { "match": "\\b[Ff]ound [1-9]\\d* (?:warnings?|errors?|issues?|problems?|failures?)\\b", "example": "212 mods/funs, found 1 warning." },
+        { "match": "\\bnon-?zero exit (?:code|status)\\b(?:\\D{0,8}(\\d+))?|\\breturned with error code (\\d+)", "example": "Testem finished with non-zero exit code. Tests failed." },
+        { "match": "\\b[Ff]ailed(?: \\w+)?: *[1-9]", "example": "Passed checks: 14, Failed checks: 1, Skipped checks: 0" },
+        { "match": "^\\s*(?:Errors?|Failures?) +[1-9]\\d* (?:errors?|failures?)$", "example": "     Errors  1 error" },
+        { "match": "\\b(?:compiled|completed|finished|failed) with [1-9]\\d* errors?\\b", "example": "Rspack compiled with 1 error in 312 ms" },
+        { "match": "^\\s*FAIL Package ", "example": "FAIL Package cart (0.412s) (coverage: 76.0% of statements)" },
+        { "match": "\\b\\d+ (?:tests? )?(?:passed|passing|skipped|succeeded|successful|OK)\\b.*\\b[1-9]\\d* (?:tests? )?(?:failed|failing|failures?|[Ee]rrors?|errored)\\b", "example": "Spec Files:\t 0 passed, 1 failed, 1 total (100% completed) in 00:00:07" },
+        { "match": "\\b[1-9]\\d* (?:tests? )?(?:failed|failing|failures?|errors?|errored)\\b.*\\b\\d+ (?:tests? )?(?:passed|passing|skipped|succeeded|successful|ok|warnings?)\\b", "example": "== 1 failed, 41 passed, 2 skipped in 71.85s ==" },
+        { "match": "^(?:\\[\\w+\\] )?\\W*(?:DONE |Found |found |Summary: )?[1-9]\\d* (?:of \\d+ )?(?:tests?|specs?|checks?|suites?|hooks?|links?|files?|targets?|steps?|jobs?) (?:failed|FAILED|failing|have failed|had errors)\\b", "example": "=== 1 tests failed" },
+        { "match": "^(?:\\[\\w+\\] )?\\W*(?:DONE |Summary: )?[1-9]\\d* (?:TESTS? FAILED|error\\(s\\)|tests?, .*[1-9]\\d* failures?)", "example": "DONE 212 tests, 4 skipped, 2 failures in 12.120s" },
+        { "match": "^(?:\\[\\w+\\] )?\\W*(?:[Ff]ailed [Tt]ests?|Failed|Summary of all failing tests|Test failures)(?: \\d+|:)?\\W*$", "example": "Summary of all failing tests" },
+        { "match": "\\b(?:leaks?|errors?|problems?|issues?|violations?|vulnerabilities) found:? +[1-9]|\\b[1-9]\\d* (?:leaks?|issues?|violations?|vulnerabilities) found\\b|^(?:Issues|Problems|Errors) found\\b", "example": "10:00AM WRN leaks found: 1" },
+        { "match": "^Total: [1-9]\\d* \\(", "example": "Total: 1 (CRITICAL: 1)" },
+        { "match": "\\b(?:[Ss]ee|[Cc]heck) (?:the )?(?:\\w+ )?(?:logs?|output|errors?|messages?) above\\b|\\b[Ss]ee above for\\b", "example": "[!] Error building the application - see the log above" },
+        { "match": "^\\W*[Ss]ome (?:errors|tests|checks|files|issues)\\b.*\\b(?:were emitted|failed|found)\\b", "example": "  × Some errors were emitted while running checks." },
+        { "match": "\\bcompleted unsuccessfully\\b|^\\w+ failed while executing\\b", "example": "Build completed unsuccessfully in 0:12:10" },
+        { "match": "^\\s*Summary \\[.*\\] ", "example": "     Summary [   0.519s] 10 tests run: 9 passed, 1 failed, 0 skipped" },
+        { "match": "^Process completed with exit code (\\d+)", "example": "Process completed with exit code 1." },
+        { "match": "^ERROR: Job failed(?:: exit (?:code|status) (\\d+))?", "example": "ERROR: Job failed: exit code 1" },
+        { "match": "^ERROR: script returned exit code (\\d+)", "example": "ERROR: script returned exit code 1" },
+        { "match": "^Finished: (?:FAILURE|UNSTABLE)", "example": "Finished: FAILURE" },
+        { "match": "(?:exited|failed|finished|returned|ended|completed|terminated|stopped)\\b.{0,40}\\bexit(?:ed)? (?:with )?(?:code|status)[ :=]+'?(\\d+)|\\bexited (?:with )?(?:code |status )?(\\d+)", "example": "error: script \"build\" exited with code 1" },
+        { "match": "^\\W*\\d+ [\\w ]+[,(:] *(?:\\d+ [\\w ]+, )*[1-9]\\d* (?:\\w+ )?(?:failed|failures?|errored)\\b", "example": "3 scenarios (1 failed, 2 passed)" },
+        { "match": "\\b[Ss]ome (?:tests|builds) (?:did not|didn't|failed)\\b", "example": "ERROR: LoadError: Some tests did not pass: 2 passed, 1 failed, 0 errored, 0 broken." },
+        { "match": "^\\W*(?:\\d+/\\d+ )?[Dd]eployments?(?:/\\S+|\\(s\\))? failed\\b", "example": "1/1 deployment(s) failed" },
+        { "match": "› [✘✖] +Failed step\\b", "example": "[semantic-release] › ✘  Failed step \"verifyConditions\" of plugin \"@semantic-release/npm\"" },
+        { "match": "\\baborted due to compilation errors\\b|^BEGIN failed--|^\\S+ had too many errors", "example": "Execution of shop.pl aborted due to compilation errors." },
+        { "match": "^exit(?:ed with)?(?: status| code)?:? (\\d+)$", "example": "exit status 1" },
+        { "match": "returned (?:a )?non-zero(?: exit)?(?: code| status)?:? (\\d+)", "example": "subprocess.CalledProcessError: Command '['make']' returned non-zero exit status 2." },
+        { "match": "\\berror Command failed", "example": "error Command failed with exit code 1." },
+        { "match": "^\\s*(?:Error: )?Command failed\\b", "example": "Error: Command failed: npm run build" },
+        { "match": "\\b(?:failed|unreachable)=[1-9]", "example": "web1 : ok=6  changed=3  unreachable=0  failed=1  skipped=0" },
+        { "match": "^npm (?:error|ERR!) (?:Lifecycle script|code ELIFECYCLE|code \\d+|errno|path|command|cwd|workspace|location|dest|syscall|signal|A complete log|Exit status|Failed at the|This is probably not|There is likely additional)", "example": "npm error Lifecycle script `test` failed with error:" },
+        { "match": "^npm (?:error|ERR!)\\s*(?:in workspace|at location|Test failed|\\S+@\\S+ \\S+: `)", "example": "npm ERR! shop@1.0.0 test: `jest`" },
+        { "match": "^\\s*\\[?ELIFECYCLE\\b", "example": " ELIFECYCLE  Test failed. See above for more details." },
+        { "match": "^\\s*\\[?ERR_PNPM_RECURSIVE_RUN", "example": " ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  shop@1.0.0 build: `tsc`" },
+        { "match": "^g?make(?:\\[\\d+\\])?: \\*\\*\\* .*\\bError (\\d+)$", "example": "make: *** [Makefile:12: all] Error 2" },
+        { "match": "^g?make(?:\\[\\d+\\])?: \\*\\*\\* (?:Waiting for unfinished jobs|\\[.*\\] (?:Terminated|Killed))", "example": "make: *** Waiting for unfinished jobs...." },
+        { "match": "^ninja: build stopped", "example": "ninja: build stopped: subcommand failed." },
+        { "match": "^collect2: error: ld returned (\\d+)", "example": "collect2: error: ld returned 1 exit status" },
+        { "match": "linker command failed with exit code (\\d+)", "example": "clang: error: linker command failed with exit code 1 (use -v to see invocation)" },
+        { "match": "^-- Configuring incomplete, errors occurred", "example": "-- Configuring incomplete, errors occurred!" },
+        { "match": "^compilation terminated", "example": "compilation terminated." },
+        { "match": "^\\*\\* (?:BUILD|TEST|ARCHIVE) FAILED \\*\\*", "example": "** BUILD FAILED **" },
+        { "match": "^\\[INFO\\] BUILD FAILURE", "example": "[INFO] BUILD FAILURE" },
+        { "match": "^\\[ERROR\\] (?:Failed to execute goal .*(?:Compilation failure|There are test failures|failed with exit)|There are test failures|COMPILATION ERROR|-> \\[Help|To see the full stack trace|Re-run Maven|For more information|After correcting|\\[Help|Tests run:|Failures: ?$|Errors: ?$|Please refer to|See dump|mvn )", "example": "[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test (default-test) on project shop: There are test failures." },
+        { "match": "^\\[INFO\\] \\S.* \\.{2,} FAILURE \\[", "example": "[INFO] shop-core ................ FAILURE [  1.234 s]" },
+        { "match": "^FAILURE: Build (?:failed|completed)", "example": "FAILURE: Build failed with an exception." },
+        { "match": "^BUILD FAILED\\b", "example": "BUILD FAILED in 3s" },
+        { "match": "^> Task \\S+ FAILED", "example": "> Task :compileJava FAILED" },
+        { "match": "^Execution failed for task ", "example": "Execution failed for task ':compileJava'." },
+        { "match": "^\\s*> (?:Compilation failed; see|Compilation error\\. See|There were failing tests|There was a failure while|A failure occurred while executing|Process 'command '|Failed to run)", "example": "> Compilation failed; see the compiler error output for details." },
+        { "match": "^\\W*Build (?:FAILED|failed)\\b", "example": "Build FAILED." },
+        { "match": "^\\s*(?:[Ff]ound )?[1-9]\\d* (?:errors?|Error\\(s\\)|failures?|problems?|failed)\\b", "example": "Found 3 errors in 2 files." },
+        { "match": "^\\s*[✖✗×✘] +(?:found )?\\d+ (?:problems?|errors?|failed)\\b", "example": "✖ 3 problems (3 errors, 0 warnings)" },
+        { "match": "^error: (?:could not compile|aborting due to|test failed, to rerun|\\d+ targets? failed|process didn't exit successfully|build failed|Recipe `|failed to run custom build command|command failed)", "example": "error: could not compile `shop` (bin \"shop\") due to 1 previous error" },
+        { "match": "^\\w+ \\(\\S+\\)(?: \\.\\.\\.|$).* (?:ERROR|FAIL)$", "example": "test_total (shop.tests.Cart.test_total) ... ERROR" },
+        { "match": "^(?:Done|Finished|Completed)\\b.* with [1-9]\\d* (?:errors?|failures?)", "example": "Completed with 1 error, 0 partial successes, and 0 warnings:" },
+        { "match": "^\\d+% tests passed, [1-9]\\d* tests failed", "example": "98% tests passed, 2 tests failed out of 126" },
+        { "match": "^(?:The following tests FAILED:|Errors while running CTest|SUMMARY: \\w+Sanitizer: )", "example": "The following tests FAILED:" },
+        { "name": 1, "match": "^test (\\S.*) \\.\\.\\. FAILED", "example": "test cart::tests::adds ... FAILED" },
+        { "match": "^(?:Tests?|Test Suites|Test Files|Snapshots):?\\s+.*\\b\\d+ failed", "example": "Tests:       1 failed, 12 passed, 13 total" },
+        { "match": "^Tests run: \\d+, *(?:Failures: [1-9]|Errors: [1-9]|Failures: 0, Errors: [1-9])", "example": "Tests run: 3, Failures: 1, Errors: 0, Skipped: 0" },
+        { "match": "^Tests: \\d+, Assertions: \\d+", "example": "Tests: 5, Assertions: 9, Failures: 1." },
+        { "match": "^(?:FAILURES!|ERRORS!)$", "example": "FAILURES!" },
+        { "match": "^\\d+ (?:examples?|runs|tests), \\d+ .*(?:failures?|errors)", "example": "12 examples, 1 failure" },
+        { "match": "^=+ (?:.*\\b\\d+ (?:failed|errors?)\\b.*|FAILURES|ERRORS|Interrupted.*|.*\\d+ errors? during collection) (?:in .*)?=+$", "example": "=================== 1 failed, 12 passed in 0.12s ===================" },
+        { "match": "^!+ .*(?:Interrupted|stopping after).* !+$", "example": "!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!" },
+        { "name": 1, "match": "^(?:FAILED|ERROR) (\\S+\\.\\w+(?:::.+?)?)(?: - |$)", "example": "FAILED tests/test_cart.py::test_adds - assert 2 == 3" },
+        { "name": 1, "match": "^rspec (\\./\\S+.*)", "example": "rspec ./spec/cart_spec.rb:12 # Cart adds a product" },
+        { "name": 1, "match": "^(\\S+\\.py(?:::\\S+)?) .*\\bFAILED\\b", "example": "tests/test_cart.py::test_adds FAILED                    [ 50%]" },
+        { "match": "^Failed! +- Failed: +\\d+", "example": "Failed!  - Failed:     1, Passed:     4, Skipped:     0, Total:     5" },
+        { "name": 1, "match": "^(?:\\[xUnit\\.net \\S+\\])? *(\\S.*) \\[FAIL\\]$", "example": "[xUnit.net 00:00:00.52]     Shop.Tests.CartTests.Adds [FAIL]" },
+        { "match": "\\bfailed to solve: process ", "example": "ERROR: failed to solve: process \"/bin/sh -c npm ci\" did not complete successfully: exit code: 1" },
+        { "match": "^ERROR: process .* did not complete successfully", "example": "ERROR: process \"/bin/sh -c npm ci\" did not complete successfully: exit code: 1" },
+        { "match": "^ERROR: Service '.*' failed to build", "example": "ERROR: Service 'web' failed to build : Build failed" },
+        { "match": "^\\s*(?:Building wheel for .* finished with status 'error'|ERROR: Failed building wheel for|error: metadata-generation-failed|error: subprocess-exited-with-error|error: failed-wheel-build|(?:ERROR: )?Failed to build |× Failed to build)", "example": "ERROR: Failed building wheel for psycopg2" },
+        { "match": "^\\s*× .* did not run successfully", "example": "× python setup.py bdist_wheel did not run successfully." },
+        { "match": "^\\s*(?:note: This (?:error originates|is an issue)|hint: See above)", "example": "note: This error originates from a subprocess, and is likely not a problem with pip." },
+        { "match": "^(?:BEGIN failed--compilation aborted|Compilation failed in require)", "example": "BEGIN failed--compilation aborted at lib/Shop.pm line 3." },
+        { "match": "^Dubious, test returned (\\d+)", "example": "Dubious, test returned 2 (wstat 512, 0x200)" },
+        { "match": "^Result: FAIL$", "example": "Result: FAIL" },
+        { "match": "^\\s*Non-zero exit status: (\\d+)", "example": "  Non-zero exit status: 2" },
+        { "match": "^\\s*Parse errors: ", "example": "  Parse errors: No plan found in TAP output" },
+        { "match": "^(?:# )?Looks like (?:you|your test)", "example": "# Looks like you failed 1 test of 5." },
+        { "match": "^error: failed to push some refs", "example": "error: failed to push some refs to 'github.com:acme/shop.git'" },
+        { "match": "^Automatic merge failed", "example": "Automatic merge failed; fix conflicts and then commit the result." },
+        { "match": "^\\S+\\.service: (?:Main process exited|Failed with result|Control process exited|Scheduled restart|Start request repeated)", "example": "shop.service: Failed with result 'exit-code'." },
+        { "match": "^Failed to start ", "example": "Failed to start shop.service - The shop." },
+        { "match": "^(?:error: )?(?:FAILURE|Failure)[.!]?$", "example": "FAILURE" },
+        { "match": "^\\s*\\d+ failing$", "example": "  1 failing" },
+        { "match": "^\\s+\\d+ failed$", "example": "  1 failed" },
+        { "match": "^\\s*✗ Build failed in ", "example": "✗ Build failed in 152ms" },
+        { "match": "^\\s*Error: Process completed with exit code (\\d+)", "example": "Error: Process completed with exit code 1." },
+        { "name": 1, "match": "^\\[ +FAILED +\\] (\\S+\\.\\S+)", "example": "[  FAILED  ] Cart.Adds (0 ms)" },
+        { "match": "^\\[ +FAILED +\\]", "example": "[  FAILED  ] 1 test, listed below:" },
+        { "match": "^Aborted with \\d+ warnings? in strict mode", "example": "Aborted with 1 warnings in strict mode!" },
+        { "match": "^\\s*\\[ERROR\\] Found \\d+ errors?", "example": " [ERROR] Found 1 error" },
+        { "match": "^\\s*Error: Test failures$", "example": "  Error: Test failures" },
+        { "match": "^rsync error: ", "example": "rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1338) [sender=3.4.1]" },
+        { "match": "Failed to build gem native extension", "example": "Gem::Ext::BuildError: ERROR: Failed to build gem native extension." },
+        { "match": "^\\*\\*\\* extconf\\.rb failed", "example": "*** extconf.rb failed ***" },
+        { "match": "^\\s*(?:\\d+[smhd]\\S* +)?Warning +BackOff ", "example": "  Warning  BackOff    3m    kubelet  Back-off restarting failed container" },
+        { "match": "^Node\\.js v\\d+\\.\\d+\\.\\d+$", "example": "Node.js v24.12.0" },
+        { "match": "^The command .* (?:exited with|returned) ", "example": "The command \"npm test\" exited with 1." }
+      ]
+    },
+    {
+      "is": "goes on",
+      "about": "The next command begins, or an app starts again. So the errors before it probably didn't stop anything.",
+      "like": [
+        { "match": "^Failures:$", "example": "Failures:" },
+        { "match": "^\\[INFO\\] --- \\S+:\\S+", "example": "[INFO] --- surefire:3.5.4:test (default-test) @ shop ---" },
+        { "match": "^\\$ ", "example": "$ echo \"error\" && exit 1" },
+        { "match": "^\\+{1,3} (?:[a-z][\\w.-]*|\\.{0,2}/\\S+)(?: |$)", "example": "+ echo error" }
+      ]
+    },
+    {
+      "is": "again",
+      "about": "Something is tried again. So the errors before it probably didn't stop anything.",
+      "like": [
+        { "match": "^\\W*(?:[Aa]ttempt|[Tt]ry|[Rr]etry) #?\\d+(?: of \\d+|/\\d+)? (?:has )?failed\\b", "example": "Attempt 1 failed. Reason: Child_process exited with error code 1" },
+        { "match": "\\b(?:[Rr]etrying|[Ww]ill retry|[Tt]rying again|[Tt]ry again in|[Rr]etry in|[Rr]etry \\d+|[Rr]econnecting)\\b", "example": "connect ECONNREFUSED 127.0.0.1:5432, retrying in 5s" },
+        { "match": "\\b(?:[Tt]ry|[Aa]ttempt) #?\\d+(?:/\\d+| of \\d+)?\\)?[,:;]? .*(?:wait|sleep|again|next)", "example": "error: database is not ready (try 1), waiting" }
+      ]
+    },
+    {
+      "is": "cause",
+      "about": "It says what is wrong. These must come before the harmless ones.",
+      "like": [
+        { "match": "^\\s*\\d+ \\| ERROR +\\| ", "example": " 12 | ERROR | [x] Expected 1 space after IF keyword; 0 found" },
+        { "match": "^WARNING: DATA RACE$", "example": "WARNING: DATA RACE" },
+        { "match": "^\\[info\\]  +\\S.* \\(\\S+\\.\\w+:\\d+\\)$", "example": "[info]   0 did not equal 20 (CartSpec.scala:14)" },
+        { "match": "^-- [A-Z][A-Z ]+ -{3,} \\S+$", "example": "-- TYPE MISMATCH --------------------------------------------------- src/Cart.elm" },
+        { "match": "^\\[warn\\] \\S+\\.\\w+$", "example": "[warn] src/cart.ts" },
+        { "match": "^\\s*(?:\\d+[smhd]\\S* +)?Warning +Failed\\w* ", "example": "  Warning  Failed     4m    kubelet  Error: failed to create containerd task: exec: \"./shop\"" },
+        { "match": "^\\S+:\\d+ (?:DL|SC)\\d+ ", "example": "Dockerfile:3 DL3006 warning: Always tag the version of an image explicitly" },
+        { "match": "^\\s*\\^-*\\^? SC\\d+ \\(", "example": "^-- SC2086 (info): Double quote to prevent globbing and word splitting." }
+      ]
+    },
+    {
+      "is": "test",
+      "about": "A failed test begins here. These must come before the harmless ones.",
+      "like": [
+        { "match": "^\\S+ \\[(?:FAILED|PANICKED|TIMEDOUT)\\] \\[[\\d.]+ seconds\\]$", "example": "• [FAILED] [12.034 seconds]" },
+        { "name": 1, "match": "^(?:FAIL|ERROR) in \\((\\S+)\\) \\(\\S+:\\d+\\)$", "example": "FAIL in (sums-the-prices) (cart_test.clj:12)" },
+        { "name": 1, "match": "^\\d\\d:\\d\\d \\+\\d+.* -\\d+: (.+) \\[E\\]$", "example": "00:03 +2 -1: sums the prices [E]" },
+        { "name": 1, "match": "^(?:##\\[group\\])?\\s*(?:=== )?FAIL:? (\\S+(?: \\S+)?) \\(\\d+\\.\\d+s\\)", "example": "##[group]FAIL cart.TestTotal (0.03s)" },
+        { "name": 1, "match": "^\\s*FAIL \\[ *[\\d.]+s\\] (?:\\( *\\d+/\\d+\\) )?(\\S.*)", "example": "        FAIL [   0.005s] (1/3) shop cart::tests::adds" },
+        { "name": 1, "match": "^(\\S.*?)\\.{4,}(?:\\([\\w ]+\\))?Failed$", "example": "Check the types with mypy.................................Failed" },
+        { "name": 1, "match": "^(?:\\[info\\] )?- (\\S.*) \\*\\*\\* FAILED \\*\\*\\*", "example": "[info] - adds a product *** FAILED ***" }
+      ]
+    },
+    {
+      "is": "harmless",
+      "about": "It looks like an error, but nothing stopped because of it.",
+      "like": [
+        { "match": "^\\d+ (?:\\w+ severity )?vulnerabilit(?:y|ies)\\b", "example": "2 high severity vulnerabilities" },
+        { "match": "open\\(\\) \\\".*\\\" failed \\(2: No such file or directory\\), client: ", "example": "[error] 29#29: *1 open() \"/usr/share/nginx/html/favicon.ico\" failed (2: No such file or directory), client: 10.0.0.9" },
+        { "match": "\\b[Rr]oute not found|\\bNot Found: /|NotFoundHttpException|No route matches \\[|\\bstatus[\\\"=: ]+404\\b", "example": "ERROR route not found: /old" },
+        { "match": "^\\[ *\\d+%\\] ", "example": "[ 50%] Building C object CMakeFiles/shop.dir/error.c.o" },
+        { "match": "^Unable to find image '.*' locally", "example": "Unable to find image 'nginx:alpine' locally" },
+        { "match": "^-- ", "example": "-- Looking for pthread_create in errors - not found" },
+        { "match": "^\\* Try:$", "example": "* Try:" },
+        { "match": "\\[(?:debug|info|notice|warn|warning)\\]", "example": "history.go:56: [debug] getting history for release errors" },
+        { "match": "\\.{3,}(?:\\([\\w ]+\\))? ?(?:Passed|Skipped|SKIPPED|[Oo]k|OK|[Dd]one|ignored\\b.*)$", "example": "Check for merge errors..........................(no files to check)Skipped" },
+        { "match": "^\\s*\\d+ (?:tests? )?(?:passing|passed|pending|skipped)\\b", "example": "1 passing (4.1s)" },
+        { "match": "^\\s*(?:SKIP(?:PED)?|EMPTY|IGNORED|PASSED)\\b", "example": "  EMPTY Package errors (124ms)" },
+        { "match": "^\\s*(?:✓|✔|√|☑|ok\\b|PASS\\b|\\[ +OK \\]|\\[PASS\\])", "example": "✓ throws an error for an empty cart (3 ms)" },
+        { "match": "(?:\\.\\.\\. ok|\\bPASSED(?: +\\[ *\\d+%\\])?|\\.\\.\\. PASSED)$", "example": "tests/test_cart.py::test_error_is_raised PASSED       [ 50%]" },
+        { "match": "\\b(?:0|no|No) (?:\\w+ )?(?:errors?|Error\\(s\\)|failures?|failed|problems?|issues?|vulnerabilities)\\b", "example": "webpack compiled with 0 errors" },
+        { "match": "\\b(?:[Ee]rrors?|[Ff]ailures?|[Ff]ailed|FAILED|ERRORS?)[:=] *0\\b", "example": "failed=0" },
+        { "match": "^=== (?:RUN|PAUSE|CONT|NAME) ", "example": "=== RUN   TestRefusesError" },
+        { "match": "^\\s*(?:---|===) (?:PASS|SKIP)", "example": "    --- PASS: TestErrors/empty (0.00s)" },
+        { "match": "^\\[(?:command|warning|debug|notice|WARNING|INFO|DEBUG)\\]", "example": "[WARNING] The error handling of this plugin is old" },
+        { "match": "^##\\[(?:warning|debug|notice|group|endgroup|section|command)\\]", "example": "##[warning]Failed to save: Unable to reserve cache" },
+        { "match": "^npm (?:warn|WARN|notice|http|verb|info)", "example": "npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported" },
+        { "match": "^(?:npm (?:error|ERR!) )?gyp (?:info|verb|http)", "example": "npm error gyp info it worked if it ends with ok" },
+        { "match": "^(?:warn|warning|Warning|WARNING|WARN|note|Note|info|Info|INFO|debug|DEBUG|notice|NOTICE|hint|Hint|HINT|help|Deprecated|DeprecationWarning|PHP Warning|PHP Notice|PHP Deprecated)\\b[\\w. \\[\\]()-]{0,24}?[:\\]]", "example": "WARNING: Retrying after the connection was broken by 'ReadTimeoutError'" },
+        { "match": "^(?:Use of uninitialized|Odd number of elements|Subroutine \\w+ redefined|Argument .* isn't numeric).* at \\S+ line \\d+\\.$", "example": "Use of uninitialized value $total in print at shop.pl line 3." },
+        { "match": "(?::|\\)| -) (?:[Ww]arning|note|info)\\b", "example": "src/cart.c:12:3: warning: unused variable 'error' [-Wunused-variable]" },
+        { "match": "^(?:\\S+ +){0,3}\\[?(?:INFO|DEBUG|TRACE|NOTICE|VERBOSE|WARN|WARNING)\\b", "example": "INFO 1 --- [main] c.a.shop.ErrorController : ready" },
+        { "match": "\\b(?:level|lvl|severity)=\\\"?(?:[Ii]nfo|INFO|[Dd]ebug|DEBUG|[Tt]race|TRACE|[Nn]otice|[Ww]arn|WARN)", "example": "level=info msg=\"error handler ready\"" },
+        { "match": "^\\w+\\.(?:INFO|DEBUG|NOTICE|WARNING): ", "example": "local.INFO: error page shown" },
+        { "match": "^[VDIW] [\\w./]+ *: ", "example": "W ActivityManager: Force finishing activity com.shop/.ErrorActivity" },
+        { "match": "^\\[(?:\\w+:)?(?:info|debug|notice|warn)\\b", "example": "[notice] 1#1: signal 3 (SIGQUIT) received, error log closed" },
+        { "match": "^\\s*>?\\s*\\d+ +\\|", "example": "  > 12 |     throw new Error('empty');" },
+        { "match": "^\\s*\\d+│", "example": "     12│     throw new Error('empty');" },
+        { "match": "^\\s+(?:(?:throw|raise|except|catch|return|assert|if)\\b|console\\.\\w+\\()", "example": "    throw new Error(\"no config\");" },
+        { "match": "^\\s+(?:at|in) \\S", "example": "    at Error (native)" },
+        { "match": "^\\s*#\\d+ .*\\.php\\(\\d+\\)", "example": "#0 /app/vendor/laravel/framework/src/Error.php(12): run()" },
+        { "match": "^\\s+File \\\"", "example": "  File \"/app/errors.py\", line 3, in run" },
+        { "match": "^In file included from", "example": "In file included from error.h:3," },
+        { "match": "^\\[[\\w./-]+ (?:\\(root-commit\\) )?[0-9a-f]{7,}\\] ", "example": "[main 1f2e3d4] Fix an error" },
+        { "match": "^(?:HEAD is now at |Previous HEAD position was )?[0-9a-f]{7,40} \\S", "example": "HEAD is now at 1f2e3d4 Fix an error" },
+        { "match": "^go: (?:downloading|finding|extracting|found|added|upgraded)", "example": "go: downloading github.com/pkg/errors v0.9.1" },
+        { "match": "^\\s*(?:Downloading|Downloaded|Collecting|Installing|Compiling|Checking|Fetching|Unpacking|Selecting|Preparing|Setting up|Requirement already|Using cached|Get:\\d|Running|Building|Generating|Copying|Extracting)\\b", "example": "   Compiling thiserror v1.0.69" }
+      ]
+    },
+    {
+      "is": "skip",
+      "about": "What an app or a test prints follows. An error in it is often wanted, until the next test.",
+      "like": [
+        { "match": "^\\s+● Console$", "example": "  ● Console" },
+        { "match": "^\\s+console\\.(?:error|warn|log|info)$", "example": "    console.error" },
+        { "match": "^(?:stderr|stdout) \\| ", "example": "stderr | src/cart.test.ts > refuses an empty cart" }
+      ]
+    },
+    {
+      "is": "next",
+      "about": "The next line with text says what is wrong.",
+      "like": [
+        { "match": "^\\s*(?:error|message|reason): [>|][+-]?$", "example": "  error: |-" },
+        { "match": "^\\s*(?:Message|Error|Reason|Failure Message|Error Details?):$", "example": "  Message:" },
+        { "match": "^---- .+ FAILED ----$", "example": "---- cart adds FAILED ----" },
+        { "match": "^ERROR(?:\\[\\w+\\])? in \\S+(?: \\d+:\\d+(?:-\\d+)*)?$", "example": "ERROR in ./src/index.js 12:0-24" },
+        { "match": "^In \\S+\\.php line \\d+:$", "example": "In JsonFile.php line 381:" },
+        { "match": "\\| FAIL \\|$", "example": "Adds a product                                              | FAIL |" },
+        { "match": ": (?:Test Failed|Error During Test) at \\S+:\\d+$", "example": "Cart: Test Failed at /home/dev/Shop.jl/test/runtests.jl:9" },
+        { "match": "^npm (?:error|ERR!) code E[A-Z0-9]+$", "example": "npm error code ERESOLVE" },
+        { "match": "^# [\\w.-]+/[\\w./-]+(?: \\[.*\\])?$", "example": "# github.com/acme/shop/cart" },
+        { "match": "^\\s+\\d+\\) (?:Failure|Error):$", "example": "  1) Failure:" },
+        { "match": "^\\s*Error Message:$", "example": "  Error Message:" },
+        { "name": 1, "match": "^\\s+FAILED +(\\S+.* > .*)", "example": "   FAILED  Tests\\Feature\\CartTest > it adds a product" },
+        { "name": 1, "match": "^\\s+● (.* › .*)", "example": "  ● Cart › adds a product" },
+        { "match": "^\\s+Line +\\S+\\.\\w+$", "example": "  Line   src/Cart.php" },
+        { "name": 1, "match": "^\\s*FAIL +(\\S+.* > .*)", "example": " FAIL  src/cart.test.ts > adds a product" },
+        { "match": "^\\* What went wrong:$", "example": "* What went wrong:" },
+        { "match": "^Description:$", "example": "Description:" },
+        { "match": "^(?:Failed to compile\\.?|error during build:)$", "example": "Failed to compile." },
+        { "name": 1, "match": "^\\d+\\) ([\\w\\\\]+::\\w+)", "example": "1) Tests\\Unit\\CartTest::test_adds" },
+        { "match": "^thread '.*' (?:\\(\\d+\\) )?panicked at \\S+:\\d+:\\d+:$", "example": "thread 'main' panicked at src/main.rs:12:9:" },
+        { "match": "^---- .+ stdout ----$", "example": "---- cart::tests::adds stdout ----" }
+      ]
+    },
+    {
+      "is": "test",
+      "about": "A failed test begins here. The next error in it is the reason.",
+      "like": [
+        { "match": "^\\s*FAIL +\\S+\\.\\w+(?: \\([\\d.]+ m?s\\))?$", "example": "FAIL test/cart.test.ts (12.012 s)" },
+        { "name": 1, "match": "^=== \\w+ (\\S+) ===$", "example": "=== release test-cart ===" },
+        { "match": "^\\s*\\d+/\\d+ Test +#\\d+: .*\\*\\*\\*(?:Failed|Exception|Timeout|Not Run)", "example": " 3/12 Test  #3: test_history .............***Failed    0.19 sec" },
+        { "name": 1, "match": "^\\s*Failed (\\S+.*) \\[(?:< )?\\d+ m?s\\]$", "example": "  Failed Shop.Tests.CartTests.Adds [12 ms]" },
+        { "name": 1, "match": "^\\s+--- FAIL: (\\S+)", "example": "    --- FAIL: TestTotal/empty (0.00s)" },
+        { "match": "^_{3,} .+ _{3,}$", "example": "__________________ test_adds __________________" },
+        { "name": 1, "match": "^\\s*\\d+\\) (\\S.*?):?$", "example": "  1) Cart adds a product" },
+        { "name": 1, "match": "^\\[ERROR\\] +(\\S+).*<<< (?:FAILURE|ERROR)!", "example": "[ERROR] com.acme.CartTest.adds -- Time elapsed: 0.01 s <<< FAILURE!" },
+        { "name": 1, "match": "^(\\S.*) FAIL(?:ED)?$", "example": "CartTest > adds() FAILED" },
+        { "name": 1, "match": "^(?:ERROR|FAIL): (\\w+ \\(\\S+\\))$", "example": "ERROR: test_total (shop.tests.Cart.test_total)" },
+        { "name": 1, "match": "^not ok \\d+(?: -)?(?: (.+))?", "example": "not ok 3 - adds a product" },
+        { "match": "^✖ failing tests:$", "example": "✖ failing tests:" }
+      ]
+    },
+    {
+      "is": "traceback",
+      "about": "A traceback of Python begins. The first line after it that isn't further in says what is wrong.",
+      "like": [
+        { "match": "Traceback \\(most recent call last\\):$", "example": "Traceback (most recent call last):" }
+      ]
+    },
+    {
+      "is": "chain",
+      "about": "The next traceback comes from the same error. So it can say where in the own code it happened.",
+      "like": [
+        { "match": "^(?:The above exception was the direct cause of|During handling of the above exception)", "example": "During handling of the above exception, another exception occurred:" }
+      ]
+    },
+    {
+      "is": "deeper",
+      "about": "It says more about the error directly before it.",
+      "like": [
+        { "match": "^\\s*(?:\\[ERROR\\] )?Caused by: \\S", "example": "Caused by: java.net.ConnectException: Connection refused" },
+        { "match": "^\\s*\\[cause\\]: ", "example": "  [cause]: Error: connect ECONNREFUSED 127.0.0.1:5432" },
+        { "match": "^\\s*╰─▶ ", "example": "  ╰─▶ Because only django<=5.2 is available and shop depends on django>=6, we can conclude" },
+        { "match": "^\\s*---> ", "example": " ---> System.Net.Sockets.SocketException (111): Connection refused" }
+      ]
+    },
+    {
+      "is": "cause",
+      "about": "It says what is wrong.",
+      "like": [
+        { "match": "\\.\\.\\. ?(?:error|ERROR|[Ff]ailed|FAILED): \\S", "example": "0012_total ... error: column \"total\" of relation \"orders\" already exists" },
+        { "match": "^\\s*(?:[A-Z]+ ){1,2}ERROR: \\S", "example": "SCRIPT ERROR: Parse Error: Identifier \"totl\" not declared in the current scope." },
+        { "match": "^\\s*[Ff]atal \\w+ [Ee]rror: \\S", "example": "Fatal Python error: Segmentation fault" },
+        { "match": "\\b[Ee]xpected .+ (?:to (?:be|equal|have|contain|include|match|throw|deep|exist)|but (?:was|got|it was|received|found))\\b", "example": "\tExpected '0' to equal '20'." },
+        { "match": "^[\\w.-]+: \\S.*\\.ps1:\\d+$", "example": "ParserError: D:\\a\\shop\\publish.ps1:12" },
+        { "match": "^\\s*\\[(?:FAILED|PANICKED|TIMEDOUT)\\] \\S", "example": "  [FAILED] Timed out after 10.001s." },
+        { "match": "^\\s+FAILED for \\S", "example": "\tFAILED for resource: aws_s3_bucket.images" },
+        { "match": "^(?:[^\\w\\s]+ +)?[\\w@./\\\\~+-]+\\.\\w+:\\d+:\\d+:? +[^\\s\\d›]", "example": "docs/start.md:12:3 MD009/no-trailing-spaces Trailing spaces" },
+        { "match": "^\\S+:\\d+: (?:DocTestFailure|UnexpectedException)$", "example": "/app/docs/cart.rst:48: DocTestFailure" },
+        { "match": "^\\s*\\[[45]\\d\\d\\] \\S", "example": "  [404] https://example.com/instal | Rejected status code: Not Found" },
+        { "match": "\\(HTTP [45]\\d\\d\\)$", "example": "gh: Resource not accessible by integration (HTTP 403)" },
+        { "match": "^\\s*(?:Difference|Diff)? ?[(]?[+-] ?(?:actual|expected|Actual|Expected|Received)\\b.*:$", "example": "  Difference (- actual, + expected):" },
+        { "match": "^[a-z][\\w.-]{1,15}: (?:.*: )?(?:server returned error|bad address|no such|not enough|premature end|failed)\\b", "example": "wget: server returned error: HTTP/1.1 502 Bad Gateway" },
+        { "match": "^\\*\\* \\([A-Z][\\w.]+\\) ", "example": "** (DBConnection.ConnectionError) connection not available and request was dropped from queue" },
+        { "match": " : (?:fatal )?error [A-Z]+\\d+: ", "example": "cart.obj : error LNK2019: unresolved external symbol total referenced in function main" },
+        { "match": "^%Error(?:-\\w+)?: ", "example": "%Error: cart.v:12:9: Can't find definition of variable: 'totl'" },
+        { "match": "\\b[Ss]yntax error\\b", "example": "deploy.sh: line 12: syntax error near unexpected token `fi'" },
+        { "match": "(?:[Aa]ddress already in use|[Pp]ort is already (?:allocated|in use)|EADDRINUSE)", "example": "Address already in use" },
+        { "match": "(?:[Aa]uthentication|[Vv]erification|[Ll]ogin|[Hh]andshake) (?:has )?failed\\b|\\bfailed to authenticate\\b", "example": "Host key verification failed." },
+        { "match": "^[Nn]o tests? (?:files? )?(?:found|ran|to run|were found|matched)\\b", "example": "No tests found, exiting with code 1" },
+        { "match": "^docker: \\S", "example": "docker: Error response from daemon: failed to set up container networking" },
+        { "match": "^(?:\\[[\\w-]+\\] )?› [✘✖] +\\S", "example": "[semantic-release] › ✘  EINVALIDNPMTOKEN Invalid npm token." },
+        { "match": "\\((?:[A-Z]\\w*::)*[A-Z]\\w*(?:Error|Exception)\\)$", "example": "undefined method `total' for nil (NoMethodError)" },
+        { "match": "^\\[!\\] (?:\\([\\w ]+\\) )?\\S", "example": "[!] RollupError: Could not resolve \"./cart.js\" from \"src/main.js\"" },
+        { "match": "\\b(?:CREATE|UPDATE|DELETE)_FAILED\\b", "example": "CREATE_FAILED        | AWS::S3::Bucket | Images9BF4A8B1" },
+        { "match": "^(?:\\[[\\w:.-]+\\] )?\\[ERROR\\] \\S+\\.\\w+:\\d+(?::\\d+)?: ", "example": "[ERROR] /app/src/main/java/com/acme/Cart.java:14:5: Missing a Javadoc comment. [MissingJavadocMethod]" },
+        { "match": "^There (?:was|were) (?:an? )?(?:errors?|problems?)\\b", "example": "There was an error while executing `VBoxManage`, a CLI used by Vagrant" },
+        { "match": "^\\[ERROR\\] Rule \\d+: ", "example": "[ERROR] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion failed with message:" },
+        { "match": "^E: \\S", "example": "E: Unable to locate package libpq-devel" },
+        { "match": "^Diff in \\S+", "example": "Diff in /app/src/cart.rs:12:" },
+        { "match": "\\.\\w+:\\d+: (?:FAILED:?|Failure)$", "example": "/app/tests/cart_test.cc:12: Failure" },
+        { "match": "^(?:denied|unauthorized|forbidden): \\S", "example": "denied: requested access to the resource is denied" },
+        { "match": "^===> .*\\bfailed\\b", "example": "===> Compiling src/cart.erl failed" },
+        { "match": "^go: (?:\\S+@\\S+: |errors |cannot |updates to |go\\.mod |module )", "example": "go: github.com/acme/money@v1.4.0: reading go.mod: exit status 128:" },
+        { "match": "^\\s*(?:[A-Z]\\w+ ){1,3}(?:Exception|Error): \\S", "example": "  Liquid Exception: Could not locate the included file 'nav.html'" },
+        { "match": "^\\s*=> \\S*(?:Error|Exception)\\b", "example": "    => org.opentest4j.AssertionFailedError: expected: <3> but was: <2>" },
+        { "match": "^! [A-Z]", "example": "! Undefined control sequence." },
+        { "match": "^Severity: \\w+$", "example": "Severity: high" },
+        { "match": "^pyproject\\.toml changed significantly", "example": "pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix the lock file." },
+        { "match": "^\\s*── (?:Failure|Error) \\(", "example": "── Failure ('test-cart.R:12:3'): adds a product ──" },
+        { "match": "^\\s*× No solution found", "example": "  × No solution found when resolving dependencies:" },
+        { "match": "^\\[ERROR\\]: \\S", "example": "[ERROR]: Task failed: 'upstream_host' is undefined" },
+        { "match": "^\\s*Package \\S+ was not found in the pkg-config search path", "example": "Package libpq was not found in the pkg-config search path." },
+        { "match": "^\\s*The system library .* was not found", "example": "The system library `libpq` required by crate `pq-sys` was not found." },
+        { "match": "^Can't locate \\S+ in @INC", "example": "Can't locate Text/CSV_XS.pm in @INC (you may need to install the Text::CSV_XS module)" },
+        { "match": "^\\s*#\\s+Failed test\\b", "example": "#   Failed test 'adds a product'" },
+        { "match": "^\\s+\\w+\\.go:\\d+: ", "example": "    cart_test.go:12: got 2, want 3" },
+        { "match": "^E   +\\S", "example": "E       assert 2 == 3" },
+        { "match": "^npm (?:error|ERR!) Missing script", "example": "npm error Missing script: \"build\"" },
+        { "match": "^npm (?:error|ERR!) gyp ERR! (?:find|stack|configure)", "example": "npm error gyp ERR! find Python You need to install the latest version of Python." },
+        { "match": "\\.\\w+:\\d+(?::\\d+)?:? (?:- )?(?:fatal |syntax |internal compiler )?[Ee]rror\\b", "example": "src/cart.c:12:3: error: 'total' undeclared (first use in this function)" },
+        { "match": "\\(\\d+(?:,\\d+)*\\) ?: (?:fatal )?error\\b", "example": "src/cart.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'." },
+        { "match": "^(?:vet: )?[\\w./\\\\-]+\\.go:\\d+(?::\\d+)?: ", "example": "./cart.go:12:5: undefined: total" },
+        { "match": "^[\\w./-]+: \\S+\\.\\w+:\\d+: \\S", "example": "lua: cart.lua:3: attempt to index a nil value (local 'cart')" },
+        { "match": "^\\S+\\.\\w+:\\d+:\\d+: [^\\s\\d]", "example": "cart.erl:3:12: function totl/1 undefined" },
+        { "match": "^[^#\\s].* at \\S+ line \\d+(?:, <\\w*> line \\d+)?\\.$", "example": "Global symbol \"$totl\" requires explicit package name at shop.pl line 3." },
+        { "match": "^\\{?\\\"?init terminating in do_boot", "example": "{\"init terminating in do_boot\",{badarg,[{erlang,list_to_integer,[\"abc\"],[]}]}}" },
+        { "match": "^validating \\S+: ", "example": "validating /app/compose.yaml: services.web additional properties 'imag' not allowed" },
+        { "match": "^\\S+\\.\\w+:\\d+:\\d+:? [A-Z]+\\d+:? ", "example": "app/cart.py:12:1: F401 'os' imported but unused" },
+        { "match": "^\\S+\\.rb:\\d+:\\d+: [CWEF]: ", "example": "app/cart.rb:12:1: C: Layout/TrailingWhitespace: Trailing whitespace detected." },
+        { "match": "^e: (?:file://)?\\S+", "example": "e: file:///app/src/Cart.kt:12:5 Unresolved reference 'total'." },
+        { "match": "^\\s+\\d+:\\d+\\s+error\\s+", "example": "  12:5  error  'total' is not defined  no-undef" },
+        { "match": "^\\[ERROR\\] \\S+\\.\\w+:\\[\\d+,\\d+\\] ", "example": "[ERROR] /app/src/main/java/com/acme/Cart.java:[12,5] cannot find symbol" },
+        { "match": "undefined reference to ", "example": "cart.c:(.text+0x15): undefined reference to `total'" },
+        { "match": "^(?:/usr/bin/)?ld: (?:cannot find|error)", "example": "/usr/bin/ld: cannot find -lpq: No such file or directory" },
+        { "match": "^g?make(?:\\[\\d+\\])?: \\*\\*\\* ", "example": "make: *** No rule to make target 'cart.o', needed by 'shop'.  Stop." },
+        { "match": "^CMake Error\\b", "example": "CMake Error at CMakeLists.txt:12 (find_package):" },
+        { "match": "^\\s*(?:[A-Za-z_][\\w$]*[.\\\\:/]+)*[A-Z][\\w$]*(?:Error|Exception|Failure|Fault|Interrupt|Timeout|Exit|Warning)(?: \\[\\w+\\])?(?: \\([\\w: ]+\\))?(?::|\\s*$)", "example": "java.lang.IllegalStateException: no config" },
+        { "match": "^(?:Uncaught |Unhandled |Exception in thread |Traceback \\(most recent call last\\): )\\S", "example": "Exception in thread \"main\" java.lang.NullPointerException" },
+        { "match": "^\\S+:\\d+:in .*\\(\\S*(?:Error|Exception)\\)$", "example": "app/cart.rb:12:in 'Cart#total': no price (RuntimeError)" },
+        { "match": "^\\s*(?:error|ERROR|Error|fatal|FATAL|Fatal|panic|PANIC|fatal error|Fatal error|FATAL ERROR|Parse error|PHP Fatal error|PHP Parse error|syntax error|Error response from daemon|Error from server|error from server|ERR!)(?:\\[\\w+\\]|\\(\\w+\\)| \\(\\w+\\)| [A-Z]+\\d+)?: *\\S", "example": "fatal: repository 'https://github.com/acme/shop.git/' not found" },
+        { "match": "^\\s*(?:Error|ERROR|error) \\S+\\d+\\S*: ", "example": "error TS18003: No inputs were found in config file 'tsconfig.json'." },
+        { "match": "\\b(?:command )?not found$", "example": "/bin/sh: 1: pg_config: not found" },
+        { "match": "executable file not found", "example": "exec: \"stringer\": executable file not found in $PATH" },
+        { "match": ": (?:No such file or directory|Permission denied|Is a directory|Not a directory|Exec format error|cannot execute.*|unbound variable|bad substitution|not a valid identifier)(?: \\(\\d+\\))?$", "example": "./deploy.sh: line 3: ./bin/shop: No such file or directory" },
+        { "match": "^\\s*(?:Failure/Error|Failed asserting that|Assertion .*failed|assertion .*failed)", "example": "     Failure/Error: expect(cart.total).to eq(3)" },
+        { "match": "^\\s*expect\\(.*\\)\\.", "example": "    expect(received).toBe(expected) // Object.is equality" },
+        { "match": "^\\s*(?:Database|Compilation|Runtime|Parsing|Dependency) Error in ", "example": "  Database Error in model orders (models/orders.sql)" },
+        { "match": "^curl: \\(\\d+\\) ", "example": "curl: (22) The requested URL returned error: 401" },
+        { "match": "^[a-z][\\w.-]+: (?:.*: )?(?:[Cc]annot|[Cc]an't|[Cc]ould not|[Uu]nable to|[Ff]ailed to|[Ii]nvalid|[Uu]nrecognized|[Ii]llegal|[Mm]issing|[Uu]nknown|unexpected|connect to host)\\b", "example": "cp: cannot stat 'dist': No such file or directory" },
+        { "match": "^\\[ERROR\\] .*(?:[Cc]ould not (?:be resolved|resolve|find|transfer)|Failed to (?:execute goal|collect|read)|Non-resolvable|Non-parseable|Unknown lifecycle|No plugin found|does not exist|is missing)", "example": "[ERROR] Failed to execute goal on project shop: Could not resolve dependencies for project com.acme:shop:jar:1.0" },
+        { "match": "^psql:.*(?:ERROR|FATAL|error): ", "example": "psql:schema.sql:42: ERROR:  relation \"customers\" does not exist" },
+        { "match": "^\\[error\\] (?:-- \\[E\\d+\\]|\\S+\\.scala:\\d+)", "example": "[error] -- [E006] Not Found Error: src/main/scala/Cart.scala:12:4 ----" },
+        { "match": "^\\s*ERROR {2}\\S", "example": " ERROR  Nuxt build error: RollupError: \"total\" is not exported by \"utils/cart.ts\"" },
+        { "match": "^==\\d+==\\s*(?:ERROR|WARNING): \\w+Sanitizer: ", "example": "==4426==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x506000000120" },
+        { "match": "^==\\d+== (?:Invalid|Conditional jump|Use of uninitialised|Process terminating)", "example": "==4426== Invalid read of size 4" },
+        { "match": ": runtime error: ", "example": "src/cart.c:12:5: runtime error: signed integer overflow" },
+        { "match": "^Module not found: ", "example": "Module not found: Error: Can't resolve './cart' in '/app/src'" },
+        { "match": "^ERROR in ", "example": "ERROR in src/cart.ts(12,5): Type 'string' is not assignable to type 'number'." },
+        { "match": "^Type error: ", "example": "Type error: Property 'price' does not exist on type 'Cart'." },
+        { "match": "^✘ \\[ERROR\\] ", "example": "✘ [ERROR] Could not resolve \"./cart\"" },
+        { "match": "^\\[(?:vite|rollup|commonjs|plugin)\\S*\\]:? .*(?:rror|ailed|annot|not )", "example": "[vite]: Rollup failed to resolve import \"./cart\" from \"/app/src/main.ts\"." },
+        { "match": "^Jest: .*threshold .*not met", "example": "Jest: \"global\" coverage threshold for lines (80%) not met: 71.2%" },
+        { "match": "^FAIL Required test coverage", "example": "FAIL Required test coverage of 80% not reached. Total coverage: 71.23%" },
+        { "match": "^would reformat ", "example": "would reformat app/cart.py" },
+        { "match": "^Error: |^Error [A-Z]+:", "example": "Error: INSTALLATION FAILED: cannot re-use a name that is still in use" },
+        { "match": "^fatal: \\[.*\\]: (?:FAILED|UNREACHABLE)", "example": "fatal: [web1]: FAILED! => {\"changed\": false, \"msg\": \"No package matching 'ngnix' is available\"}" },
+        { "match": "^CONFLICT \\(", "example": "CONFLICT (content): Merge conflict in src/cart.ts" },
+        { "match": "^ ! \\[(?:remote )?rejected\\] ", "example": " ! [rejected]        main -> main (fetch first)" },
+        { "match": "^(?:Killed|Segmentation fault|Bus error|Aborted|Illegal instruction)(?: \\(core dumped\\))?$", "example": "Segmentation fault (core dumped)" },
+        { "match": "(?:out of memory|Out of memory|OutOfMemoryError|OOMKilled|signal: killed|Cannot allocate memory)", "example": "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory" },
+        { "match": "(?:No space left on device|no space left on device|ENOSPC)", "example": "write /app/shop: no space left on device" },
+        { "match": "^\\s*- Root composer\\.json requires ", "example": "    - Root composer.json requires php ^8.5 but your php version (8.4.1) does not satisfy that requirement." },
+        { "match": "^Your requirements could not be resolved", "example": "Your requirements could not be resolved to an installable set of packages." },
+        { "match": "^\\s*(?:Could not|Cannot|Can't|Unable to) (?:find|resolve|open|load|read|connect|parse|import|locate|start|create|write|access|determine|download|fetch)\\b", "example": "Could not find gem 'rails (~> 9.0)' in rubygems repository https://rubygems.org/." },
+        { "match": "[Pp]ermission denied", "example": "deploy@web1.example.com: Permission denied (publickey)." },
+        { "match": "^[A-Z]{1,4}\\d{3,4} (?:\\[\\*\\] )?\\S", "example": "F401 [*] `os` imported but unused" },
+        { "match": "\\bSQLSTATE\\[", "example": "SQLSTATE[HY000] [2002] Connection refused" },
+        { "match": "^nginx: \\[emerg\\] ", "example": "nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)" },
+        { "match": "^The job running on runner .* has exceeded the maximum execution time", "example": "The job running on runner GitHub Actions 3 has exceeded the maximum execution time of 360 minutes." }
+      ]
+    },
+    {
+      "is": "test",
+      "about": "A mark in front of the name of a failed test, or of what is wrong.",
+      "like": [
+        { "name": 1, "match": "^\\s*(?:✖|✗|✘|×|❌|✕|⨯|🚫)[︎️]? +(?:\\[fail\\]: )?(\\S.*?)(?: \\([\\d.]+ ?m?s\\))?$", "example": "  ✖ adds a product (12ms)" }
+      ]
+    },
+    {
+      "is": "logged",
+      "about": "An app says in its log that something went wrong.",
+      "like": [
+        { "match": "^\\w+\\.(?:ERROR|CRITICAL|ALERT|EMERGENCY): ", "example": "local.ERROR: No application encryption key has been specified." },
+        { "match": "^(?:\\S+ +){0,5}[\\[(<]?(?:ERROR|FATAL|CRITICAL|SEVERE|EMERGENCY|PANIC|Error|FTL|ERR|CRIT|EMERG|ALERT)\\b[\\])>]?", "example": "ERROR 1 --- [main] c.acme.shop.Cart : no price" },
+        { "match": "^\\[(?:\\w+:)?(?:error|crit|alert|emerg|fatal)\\b", "example": "[error] 29#29: *1 connect() failed (111: Connection refused) while connecting to upstream" },
+        { "match": "\\b(?:level|lvl|severity)=\\\"?(?:[Ee]rror|ERROR|[Ff]atal|FATAL|[Pp]anic|[Cc]ritical|CRITICAL|dpanic)", "example": "level=error msg=\"no price\"" },
+        { "match": "^(?:error|fatal|critical)(?: -+|:)? +(?:\\d|- )", "example": "error - 2026-12-30 10:00:02,101 -- Commit creating failed" },
+        { "match": "^[EF] [\\w./]+ *: ", "example": "E AndroidRuntime: FATAL EXCEPTION: main" },
+        { "match": "^[EF] \\S+:\\d+\\] ", "example": "E reflector.go:166] \"Unhandled Error\" err=\"pods is forbidden\"" },
+        { "match": "^[A-Z][\\w' -]* failed(?:\\.|:|$)", "example": "Some challenges have failed." },
+        { "match": "(?:connection refused|connection reset by peer|no such host|i/o timeout|deadline exceeded)$", "example": "dial tcp 10.0.0.5:5432: connect: connection refused" }
+      ]
+    },
+    {
+      "is": "likely",
+      "about": "It says that something didn't work. Healthy logs have such lines too, so it counts only if something really failed, or in the last lines of a log. A program often says there why it stopped.",
+      "like": [
+        { "match": "\\bshould \\w+ .*\\bbut\\b", "example": "  31     Method Shop\\Cart::total() should return int but returns string." },
+        { "match": "^\\s*\\[[CDEFRW]\\] [^\\w\\s] \\S", "example": " [W] ↗ There should be no calls to IO.inspect/1." },
+        { "match": "^(?:\\./)?[\\w@./\\\\+-]+\\.\\w+:\\d+(?::\\d+)?: ?\\S", "example": "docs/start.md:12: recieve ==> receive" },
+        { "match": "^\\s*(?:[Ee]xpected|EXPECTED|[Aa]ctual|ACTUAL|Received|Got|got)\\b(?: \\w|: )", "example": "expected: (= 20 (total cart))" },
+        { "match": "^diff (?:--git |-\\w+ |\\S+\\.orig )\\S", "example": "diff --git a/api/errors.go b/api/errors.go" },
+        { "match": "\\b(?:CVE-\\d{4}-\\d{3,}|GHSA(?:-\\w{4}){3})\\b", "example": "lodash  │ CVE-2019-10744 │ fixed" },
+        { "match": "^\\s*(?:Finding|Violation|Vulnerability|Problem|Issue|Reason|Cause): +\\S", "example": "Finding:     STRIPE_KEY=abc" },
+        { "match": "\\b(?:exceeds?|has exceeded|have exceeded|was exceeded|not up to date|out of sync|not installed|not supported)\\b", "example": "  Package size limit has exceeded by 1.2 kB" },
+        { "match": "(?:[Cc]annot|[Cc]an't|[Cc]ould not|[Cc]ouldn't|[Uu]nable to|[Dd]enied|[Ii]nvalid|[Mm]issing|[Rr]efused|[Tt]imed out|not found|[Nn]o such|[Uu]nexpected|[Uu]nknown|does not exist|doesn't exist|[Uu]nauthorized|[Ff]orbidden|not allowed|must be|is required)", "example": "the key is missing" },
+        { "match": "(?:\\b[Ff]ailed (?:to|with|because|while)\\b|\\b[Ff]ailed[.!]?$|\\b(?:[Ee]rror|ERROR|[Ff]atal|FATAL): \\S|\\b(?:exiting|aborting|giving up)[.!]*$)", "example": "the upload has failed" }
+      ]
+    },
+    {
+      "is": "maybe",
+      "about": "It has a word like an error, but healthy lines have those too. It counts only if nothing better is found and something really failed.",
+      "like": [
+        { "match": "(?:^|[^\\w/.-]|[a-z])(?:[Ee]rror(?:s|ed)?|ERRORS?|[Ee]xceptions?|[Ff]atal|FATAL|[Pp]anic(?:ked)?|[Ff]ail(?:ed|ures?|s|ing)?|FAIL(?:ED|URES?)?|ERR!)(?:$|[^\\w/.-]|[.](?:\\s|$))", "example": "2 uploads failed, 3 done" }
+      ]
+    }
+  ],
+
+  "places": [
+    { "match": "File \"([^\"]+)\", line (\\d+)", "example": "File \"/app/cart.py\", line 12, in total" },
+    { "match": "([\\w@.$/\\\\~+-]+\\.(?:go|py|pyx|js|jsx|ts|tsx|mjs|cjs|mts|cts|vue|svelte|astro|java|kt|kts|scala|groovy|gradle|rb|erb|rake|php|cs|fs|vb|c|cc|cpp|cxx|h|hh|hpp|m|mm|swift|rs|ex|exs|erl|hs|ml|clj|lua|pl|pm|R|jl|dart|sh|bash|zsh|ps1|sql|ya?ml|json|toml|xml|html|css|scss|less|sass|tf|tfvars|hcl|proto|graphql|cmake|mk|cfg|ini|conf|env|md|sol|zig|nim|cr))\"? on line (\\d+)", "example": "in /app/src/Cart.php on line 12" },
+    { "match": "([\\w@.$/\\\\~+-]+\\.(?:go|py|pyx|js|jsx|ts|tsx|mjs|cjs|mts|cts|vue|svelte|astro|java|kt|kts|scala|groovy|gradle|rb|erb|rake|php|cs|fs|vb|c|cc|cpp|cxx|h|hh|hpp|m|mm|swift|rs|ex|exs|erl|hs|ml|clj|lua|pl|pm|R|jl|dart|sh|bash|zsh|ps1|sql|ya?ml|json|toml|xml|html|css|scss|less|sass|tf|tfvars|hcl|proto|graphql|cmake|mk|cfg|ini|conf|env|md|sol|zig|nim|cr))(?::line |:|\\(|:\\[)(\\d+)", "example": "./cart.go:12:5: undefined: total" },
+    { "match": "([\\w@.$/\\\\~+-]*(?:Dockerfile|Makefile|CMakeLists\\.txt|Jenkinsfile|Rakefile|Gemfile)):(\\d+)", "example": "CMake Error at CMakeLists.txt:12 (find_package):" },
+    { "match": "([\\w@.$/\\\\~+-]+\\.(?:go|py|pyx|js|jsx|ts|tsx|mjs|cjs|mts|cts|vue|svelte|astro|java|kt|kts|scala|groovy|gradle|rb|erb|rake|php|cs|fs|vb|c|cc|cpp|cxx|h|hh|hpp|m|mm|swift|rs|ex|exs|erl|hs|ml|clj|lua|pl|pm|R|jl|dart|sh|bash|zsh|ps1|sql|ya?ml|json|toml|xml|html|css|scss|less|sass|tf|tfvars|hcl|proto|graphql|cmake|mk|cfg|ini|conf|env|md|sol|zig|nim|cr)) (\\d+):\\d+", "example": "ERROR in ./src/index.js 12:0-24" },
+    { "match": " at (\\S+\\.(?:pl|pm|t)) line (\\d+)", "example": "#   at t/cart.t line 12." },
+    { "match": "([\\w@.$/\\\\~+-]*[./][\\w@.$/\\\\~+-]*): line (\\d+):", "example": "./deploy.sh: line 3: shop: command not found" }
+  ],
+
+  "unreachable": [
+    { "match": "ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH", "example": "Error: connect ECONNREFUSED 172.18.0.2:5432" },
+    { "match": "[Cc]onnection (?:refused|reset|timed out|closed)|[Nn]o such host|[Nn]o route to host|[Hh]ost not found", "example": "dial tcp 172.18.0.2:5432: connect: connection refused" },
+    { "match": "(?:[Cc]ould not|[Cc]ouldn't|[Cc]annot|[Cc]an't|[Uu]nable to|[Ff]ailed to) (?:connect|reach)|is not ready|not reachable", "example": "could not connect to the database" },
+    { "match": "\\b50[234]\\b|[Tt]imeout of \\d+ ?ms exceeded|[Tt]imed? ?out waiting", "example": "Error: locator.click: Test timeout of 6000ms exceeded." }
+  ],
+
+  "vague": [
+    { "match": "\\b(?:[Bb]uild|BUILD|TEST|[Cc]ompilation|[Cc]ommand|[Tt]asks?|[Tt]ests?|[Jj]ob|[Ss]tep|[Rr]un|[Pp]rocess|[Ee]xecution|[Aa]ction|[Ss]cript|[Pp]ackage|[Tt]argets?|[Gg]oal|[Oo]peration|[Ii]nstallation|[Dd]eployment|[Hh]ooks?|[Cc]hecks?)\\b.{0,60}\\b(?:failed|FAILED|failures?|errored|exited|aborted|terminated|unsuccessful|errors|occurred)\\b", "example": "Execution failed for task ':app:build'." },
+    { "match": "\\b[Ee]xit(?:ed)?\\b.{0,12}\\b(?:code|status|value|\\d+)\\b|\\bnon-?zero\\b|\\breturned \\d+|\\bError \\d+$", "example": "The command exited with code 2" },
+    { "match": "\\b[Ss]ee (?:the|log|above|below|output)\\b|\\bfor (?:more )?details\\b|\\bin the log\\b|\\bfailing tests\\b", "example": "Compilation error. See log for more details" },
+    { "match": "\\b[Ff]ailed (?:for|while|\\w+ing|to (?:execute|run|build|process|complete|finish))\\b", "example": "Failed to execute goal com.acme:shop" },
+    { "match": "\\b(?:[Ee]rrors?|[Ee]xceptions?|[Ff]ailures?) (?:occurred|while|during|handlers?)\\b", "example": "An error occurred while running the hook" }
+  ],
+
+  "tolerated": [
+    { "match": "^[\\w./+-]+: (?:line \\d+: )?(?:.*: )?(?:No such file or directory|Permission denied|Is a directory|Not a directory|Directory not empty)$", "example": "cat: .env: No such file or directory" },
+    { "match": "^[a-z][\\w-]*: (?:cannot|can't|failed to) (?:remove|access|stat|open|create|unlink)\\b", "example": "rm: cannot remove 'dist': No such file or directory" },
+    { "match": "^\\S+: (?:line )?\\d+: \\S+: (?:command )?not found$|^\\S+: command not found$", "example": "./build.sh: line 4: nvm: command not found" },
+    { "match": "^(?:curl|wget|psql|mysql|mysqladmin|pg_isready|redis-cli|mongosh|nc|kill|pkill|lsof): ", "example": "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server" },
+    { "match": "^Error(?: response from daemon)?: No such (?:container|image|network|volume|object|service)\\b", "example": "Error response from daemon: No such container: shop-old" },
+    { "match": "^Failed to (?:stop|disable|reload|restart|kill) \\S+: ", "example": "Failed to stop shop.service: Unit shop.service not loaded." },
+    { "match": "^fatal: (?:No names found|[Nn]ot a git repository|[Nn]o tag|ambiguous argument|[Nn]eeded a single revision|bad revision|detected dubious ownership)\\b", "example": "fatal: No names found, cannot describe anything." }
+  ],
+
+  "own": [
+    { "match": "\\btest_\\w+\\.py|_test\\.\\w+|\\.(?:test|spec)\\.\\w+", "example": "/usr/lib/python3/site-packages/shop/tests/test_cart.py" }
+  ],
+
+  "foreign": [
+    "at java.", "at javax.", "at jdk.", "at sun.", "at com.sun.", "at kotlin", "at scala.", "at groovy.",
+    "at org.springframework.", "at org.apache.", "at org.junit", "at app//org.", "at org.gradle.", "at org.hibernate.", "at org.eclipse.", "at org.jetbrains.",
+    "at com.fasterxml.", "at com.google.", "at com.zaxxer.", "at io.netty.", "at org.postgresql.", "at com.mysql.", "at jakarta.", "at System.",
+    "at Microsoft.", " testing.go", "node_modules/", "site-packages/", "dist-packages/", "/vendor/", "vendor/bundle/", "/gems/",
+    "/usr/", "/opt/", "/lib/python", "/pkg/mod/", "/.cargo/", "/rustc/", "/library/std", "node:",
+    "internal/modules/", "<frozen ", "/.m2/", "/.gradle/", "/.composer/", "/hostedtoolcache/", "/.rbenv/", "/.pyenv/",
+    "/.nvm/", ".venv/", "/venv/", "webpack/runtime", "http://", "https://"
+  ],
+
+  "roots": [
+    { "match": "^/home/runner/work/[^/]+/[^/]+/", "example": "/home/runner/work/shop/shop/src/cart.ts" },
+    { "match": "^/Users/runner/work/[^/]+/[^/]+/", "example": "/Users/runner/work/shop/shop/src/cart.ts" },
+    { "match": "^[A-Z]:\\\\a\\\\[^\\\\]+\\\\[^\\\\]+\\\\", "example": "D:\\a\\shop\\shop\\src\\cart.ts" },
+    { "match": "^/builds/[^/]+/[^/]+/", "example": "/builds/acme/shop/src/cart.ts" },
+    { "match": "^/home/gitlab-runner/builds/[^/]+/\\d+/[^/]+/[^/]+/", "example": "/home/gitlab-runner/builds/t3_x8Kq/0/acme/shop/src/cart.ts" },
+    { "match": "^/github/workspace/", "example": "/github/workspace/src/cart.ts" },
+    { "match": "^//", "example": "///app/src/cart.ts" },
+    { "match": "^\\./", "example": "./src/cart.ts" }
+  ]
+}

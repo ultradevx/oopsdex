@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/cause"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -28,7 +30,9 @@ import (
 const website = "https://oopsdex.ultradevx.dev/"
 
 const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
-- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes, and tested many of them on a real app.
+- When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes.
+- When the log is long, like a whole CI log, build output or server log, call find_cause first. It names the first real error, the one that made the rest fail.
+- In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. A second line with "✓ Works with" and "✗ Doesn't work with" says how it went with other versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
 - Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
 - Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.
@@ -37,7 +41,7 @@ const mcpInstructions = `Oopsdex is a handbook of errors and security problems, 
 // runMCP lets AI tools use the handbook through the Model Context Protocol. It only reads, and
 // only files in the folder of the project: the one it gets, or the one where it starts. Only
 // check_packages uses the internet.
-func runMCP(args []string, version string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func runMCP(args []string, version string, book fs.FS, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	root, err := projectFolder("mcp", args)
 	if err != nil {
 		return 0, err
@@ -59,16 +63,22 @@ func runMCP(args []string, version string, entries []handbook.Entry, checks []ha
 	if f, ok := stdin.(*os.File); ok && isTerminal(f) {
 		fmt.Fprintln(stderr, "This is for AI tools like Claude Code, Codex, Cursor or VS Code. Add it to their settings, the README says how. Ctrl+C ends it.")
 	}
-	t := mcpTools{root: root, entries: entries, checks: checks, services: services, advisories: advisories}
+	know, err := cause.Load(book)
+	if err != nil {
+		return 0, err
+	}
+	t := mcpTools{root: root, know: know, entries: entries, checks: checks, services: services, changes: changes, advisories: advisories}
 	server := mcp.Server{Name: "oopsdex", Version: version, Instructions: mcpInstructions, Tools: t.list()}
 	return exitOK, server.Serve(stdin, stdout)
 }
 
 type mcpTools struct {
-	root       string // the tools only read files in this folder
+	root       string           // the tools only read files in this folder
+	know       *cause.Knowledge // for find_cause
 	entries    []handbook.Entry
 	checks     []handbook.Check
 	services   []handbook.Service
+	changes    []handbook.Change
 	advisories packages.Sources // where check_packages asks
 }
 
@@ -98,6 +108,20 @@ func (t mcpTools) list() []mcp.Tool {
 			Call:     t.explain,
 		},
 		{
+			Name:  "find_cause",
+			Title: "Find the first real error in a log",
+			Description: "Reads a whole log and returns the first real error: the one that made the rest fail. In a long log, the last lines are often only a result of it, like \"Process completed with exit code 1\". " +
+				"Use it for a whole CI log, build output or server log, before you read the log yourself. Give text or file (a log in the project). Give all of it, not only the end: it can have any size. " +
+				"It returns the line with the whole message around it, the step that failed with its commands, the place in the user's own code, the names of the tests that failed, other errors in the same step, the lines that are only a result, the last lines until it failed, and the entry of the handbook if there is one. " +
+				"If sure is false, another line can be the cause too, so look at the other errors. If cause is null, nothing in the log failed. Secrets in the result are hidden.",
+			Input: schema(map[string]any{
+				"text": text("The whole log, as text."),
+				"file": text("A log file in the project, relative to its folder. Use this instead of text for long logs."),
+			}),
+			ReadOnly: true,
+			Call:     t.cause,
+		},
+		{
 			Name:  "redact",
 			Title: "Hide the secrets of a log",
 			Description: "Returns a log or the output of a command with its passwords, keys, tokens, private keys, email addresses, public IP addresses, user names in paths, card numbers and IBANs replaced, like [hidden], [email-1] or [ip-1]. " +
@@ -114,7 +138,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "search_handbook",
 			Title: "Search the handbook",
-			Description: "Searches the handbook of errors, security checks and services with a few words, like \"laravel csrf\" or \"python circular import\". " +
+			Description: "Searches the handbook of errors, security checks, services and updates (what works differently after an update, like Laravel 13, without an error) with a few words, like \"laravel csrf\" or \"python circular import\". " +
 				"Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
 			Input:    schema(map[string]any{"query": text("A few words, like the name of a framework and of the problem.")}, "query"),
 			ReadOnly: true,
@@ -123,7 +147,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:        "get_entry",
 			Title:       "Get a handbook entry",
-			Description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix, for a service what it is. The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
+			Description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix, for a service what it is, for an update what works differently now and the fix. The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
 			Input:       schema(map[string]any{"id": text(`The ID, like "php/laravel/missing-app-key" or "security/js/predictable-token".`)}, "id"),
 			ReadOnly:    true,
 			Call:        t.get,
@@ -264,6 +288,30 @@ func (t mcpTools) read(text, file string) (explain.Report, string, error) {
 	return report, file, err
 }
 
+func (t mcpTools) cause(data json.RawMessage) mcp.Result {
+	var a struct{ Text, File string }
+	if err := arguments(data, &a); err != nil {
+		return mcp.Failed("%v", err)
+	}
+	if (a.Text == "") == (a.File == "") {
+		return mcp.Failed("Give either text (the whole log) or file (a log in the project).")
+	}
+	var in io.Reader = strings.NewReader(a.Text)
+	if a.File != "" {
+		f, err := t.open(a.File)
+		if err != nil {
+			return mcp.Failed("%v", err)
+		}
+		defer f.Close()
+		in = f
+	}
+	report, err := cause.Log(in, t.know, t.entries, t.checks)
+	if err != nil {
+		return mcp.Failed("%v", err)
+	}
+	return mcp.Result{Text: aiCause(report), Structured: causeJSON(report)}
+}
+
 // maxRedacted is how much of a clean log the tool redact returns. More doesn't fit in an issue
 // or a chat, and it would only fill the context of the AI.
 const maxRedacted = 256 << 10
@@ -395,6 +443,9 @@ func (t mcpTools) search(data json.RawMessage) mcp.Result {
 	for _, s := range t.services {
 		add(searchHit{ID: s.ID, Kind: "service", Title: s.Title, score: score(s.ID, s.Title, s.About+" "+strings.Join(s.Hosts, " "))})
 	}
+	for _, c := range t.changes {
+		add(searchHit{ID: c.ID, Kind: "update", Title: c.Title, Page: website + c.Page(), score: score(c.ID, c.Title, c.New+" "+c.Happens)})
+	}
 	slices.SortStableFunc(hits, func(a, b searchHit) int { return b.score - a.score })
 	hits = hits[:min(len(hits), maxHits)]
 
@@ -418,10 +469,10 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 		return mcp.Failed("Give the ID of an entry. search_handbook finds them.")
 	}
 	var text, asJSON bytes.Buffer
-	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, nil, &text); err != nil {
+	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, t.changes, nil, &text); err != nil {
 		return mcp.Failed("%v. search_handbook finds the IDs.", strings.Replace(err.Error(), `"oopsdex list" shows them all`, "search_handbook finds them", 1))
 	}
-	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, nil, &asJSON)
+	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, t.changes, nil, &asJSON)
 	var entry map[string]any
 	if err := json.Unmarshal(asJSON.Bytes(), &entry); err != nil {
 		return mcp.Failed("%v", err)
@@ -430,6 +481,8 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 		entry["page"] = website + "errors/" + id + "/"
 	} else if entry["kind"] == "security" {
 		entry["page"] = website + id + "/"
+	} else if i := slices.IndexFunc(t.changes, func(c handbook.Change) bool { return c.ID == id }); i >= 0 {
+		entry["page"] = website + t.changes[i].Page()
 	}
 	return mcp.Result{Text: strings.TrimSpace(text.String()), Structured: entry}
 }

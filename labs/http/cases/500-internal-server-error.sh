@@ -1,22 +1,26 @@
 entry=http/500-internal-server-error
 
 cause() {
-  write routes.js <<'E'
-  import fs from 'node:fs';
+  write app.js <<'E'
   import express from 'express';
 
-  export function routes(app) {
-    app.get('/api/hello', (req, res) => res.send(`Hello ${req.query.name.toUpperCase()}`));
-  }
+  export const app = express();
+  app.get('/api/hello', (req, res) => {
+    res.send(`Hello ${req.query.name.toUpperCase()}`);
+  });
 E
-  echo '{"path":"/api/hello"}' > request.json
+  write request.js <<'E'
+  export const request = { path: '/api/hello' };
+E
 }
 
 try() {
   ask
+  # Somebody else still forgets the name.
+  page /api/hello --include | shows '400 Bad Request'
 }
 
-fix() {
-  # The server's log names the line that failed. A missing value must not crash it.
-  sed -i 's/req.query.name.toUpperCase()/String(req.query.name ?? "guest").toUpperCase()/' routes.js
+fix_3_4() {
+  sed -i 's#/api/hello#/api/hello?name=Ana#' request.js
+  sed -i "s/^  res.send/  if (!req.query.name) return res.status(400).send('The name is missing');\n&/" app.js
 }

@@ -18,6 +18,8 @@ jobs:
         include:
           - { package: logs, test: FuzzEachLine }
           - { package: explain, test: FuzzLog }
+          - { package: cause, test: FuzzLog }
+          - { package: cause, test: FuzzFast }
           - { package: redact, test: FuzzSecrets }
           - { package: redact, test: FuzzPrivateKey }
           - { package: handbook, test: FuzzPatterns }
@@ -25,6 +27,7 @@ jobs:
           - { package: yaml, test: FuzzParse }
           - { package: wasm, test: FuzzRead }
           - { package: follow, test: FuzzJavaScript }
+          - { package: follow, test: FuzzPython }
     name: ${{ matrix.test }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

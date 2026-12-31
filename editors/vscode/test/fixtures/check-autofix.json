@@ -7,6 +7,27 @@
     "title": "Text is run as Python code",
     "risk": "Whoever controls the text controls the program. On a server, they could read its secrets\nand files.",
     "fix": "1. To read data, use `json.loads(text)`. For a Python list or dict, use\n   `ast.literal_eval(text)`.\n2. To calculate formulas, use a library that doesn't run code:\n   ```sh\n   pip install simpleeval\n   ```",
+    "tests": [
+      {
+        "steps": [
+          1
+        ],
+        "date": "2026-12-30",
+        "with": [
+          "Python 3.15.3"
+        ]
+      },
+      {
+        "steps": [
+          3
+        ],
+        "date": "2026-12-29",
+        "with": [
+          "Python 3.15.2",
+          "simpleeval 1.0.7"
+        ]
+      }
+    ],
     "links": [
       "https://docs.python.org/3/library/ast.html#ast.literal_eval"
     ],

@@ -18,6 +18,6 @@ try() {
   cat page.html
 }
 
-fix() {
+fix_1() {
   sed -i "s/^ALLOWED_HOSTS = .*/ALLOWED_HOSTS = ['www.example.com']/" mysite/settings.py
 }

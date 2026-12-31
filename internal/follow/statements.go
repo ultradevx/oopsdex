@@ -286,7 +286,7 @@ func (w *walker) skipType(i, end int) int {
 	return end
 }
 
-// pattern gives a value to a name, or to all names in { a, b: c } and [a, b].
+// pattern gives a value to a name, or to all names in { a, b: c, "d": e } and [a, b].
 func (w *walker) pattern(i int, v value, s *scope) {
 	t := w.at(i)
 	if t.kind == name {
@@ -304,12 +304,25 @@ func (w *walker) pattern(i int, v value, s *scope) {
 			rest = true
 		}
 		key := w.at(j)
-		if t.text == "{" && key.kind == name && !rest {
-			if part = w.property(v, key.text); key.text == "length" {
-				part.state = v.state // more likely a field with this name than how long a list is
+		if t.text == "{" && !rest {
+			colon := j + 1
+			switch word := key.text; {
+			case key.kind == name, key.kind == text:
+				if key.kind == text { // like { "x-id": a }
+					word = string(key.raw)
+				}
+				if part = w.property(v, word); word == "length" {
+					part.state = v.state // more likely a field with this name than how long a list is
+				}
+			case key.kind == number:
+				part.path = ""
+			case word == "[": // like { [name]: a }
+				w.expressions(j+1, key.pair, s)
+				part.path = ""
+				colon = key.pair + 1
 			}
-			if w.is(j+1, ":") {
-				j += 2
+			if w.is(colon, ":") {
+				j = colon + 1
 			}
 		}
 		if w.at(j).kind == name || w.at(j).pair > j {

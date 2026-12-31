@@ -28,11 +28,22 @@ E
 try() {
   # Only the end of a long error, which names the files.
   .venv/bin/python manage.py check 2>&1 | tail -3
+  # "check" doesn't notice a wrong import inside a function, so open the page too.
+  start_django
+  page / | shows 'Two shoes: 90'
 }
 
-fix() {
+fix_1() {
   # What both files need moves into a third file.
   echo 'DISCOUNT = 5' > shop/discounts.py
   sed -i '/^DISCOUNT/d' shop/orders.py
   sed -i 's/^from shop.orders/from shop.discounts/' shop/prices.py
+}
+
+fix_2() {
+  write shop/prices.py <<'E'
+  def price():
+      from shop.orders import DISCOUNT
+      return 50 - DISCOUNT
+E
 }

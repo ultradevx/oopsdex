@@ -1,6 +1,6 @@
 # A Python variable is put directly into an SQL query
 
-Tested on 2026-12-23 with Django 6.1.4, Python 3.13.18.
+Tested on 2026-12-30 with Django 6.1.4, Python 3.14.4.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. The unsafe code
@@ -37,12 +37,31 @@ shop/views.py:7
   cursor.execute(f"SELECT username, email FROM auth_user WHERE username = '{name}'")
 ````
 
-## 4. The safe code
+## 4. Step 1 of the fix
+
+> 1. Use the ORM: `User.objects.filter(name=name)`
+
+````sh
+sed -i -e '/cursor/d' -e 's/^from django.db import connection/from django.contrib.auth.models import User/' shop/views.py
+echo "    return JsonResponse(dict(User.objects.filter(username=name).values_list('username', 'email')))" >>shop/views.py
+````
+
+Ran with Django 6.1.4, Python 3.14.4.
+The attack fails, the app still works, and Oopsdex no longer reports the code:
+````text
+{}
+````
+
+## 5. Step 2 of the fix
+
+> 2. In raw SQL, write `%s` and pass the values as a list, after a comma:
+>    `cursor.execute("... WHERE id = %s", [user_id])`
+
 ````sh
 sed -i 's/cursor.execute(.*/cursor.execute("SELECT username, email FROM auth_user WHERE username = %s", [name])/' shop/views.py
 ````
 
-## 5. Attack it again
+Ran with Django 6.1.4, Python 3.14.4.
 The attack fails, the app still works, and Oopsdex no longer reports the code:
 ````text
 {}

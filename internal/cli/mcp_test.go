@@ -82,8 +82,14 @@ func TestMCPOnlyReadsTheProject(t *testing.T) {
 	project := filepath.Join(parent, "shop")
 	os.Mkdir(project, 0o755)
 	os.WriteFile(filepath.Join(parent, "secret.log"), []byte("npm error code ERESOLVE\n"), 0o644)
-	os.Symlink(filepath.Join(parent, "secret.log"), filepath.Join(project, "link.log"))
-	for _, file := range []string{"../secret.log", filepath.Join(parent, "secret.log"), "link.log"} {
+	files := []string{"../secret.log", filepath.Join(parent, "secret.log")}
+	// Windows only lets administrators and developers make links.
+	if err := os.Symlink(filepath.Join(parent, "secret.log"), filepath.Join(project, "link.log")); err == nil {
+		files = append(files, "link.log")
+	} else if runtime.GOOS != "windows" {
+		t.Fatal(err)
+	}
+	for _, file := range files {
 		text, _, failed := callTool(t, project, "explain_error", map[string]string{"file": file})
 		if !failed || !strings.Contains(text, "only reads files in") {
 			t.Errorf("%s is outside the project, so the tool must refuse it: %s", file, text)
@@ -116,7 +122,7 @@ func TestMCPReadsNoPipe(t *testing.T) {
 			f.Close()
 		}
 	}()
-	for _, tool := range []string{"explain_error", "redact"} {
+	for _, tool := range []string{"explain_error", "find_cause", "redact"} {
 		if text, _, failed := callTool(t, dir, tool, map[string]string{"file": "error.log"}); !failed || !strings.Contains(text, "isn't a normal file") {
 			t.Errorf("%s has read a pipe:\n%s", tool, text)
 		}

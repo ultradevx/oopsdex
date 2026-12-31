@@ -17,6 +17,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A C# variable is put directly into an SQL query | [`csharp/sql-injection.cs`](csharp/sql-injection.cs) |  |
+| A C# variable is put directly into an SQL query (Entity Framework) | [`csharp/sql-injection.efcore.cs`](csharp/sql-injection.efcore.cs) |  |
 | An ASP.NET page prints a variable as HTML without escaping it (XSS) | [`csharp/unescaped-output.cshtml`](csharp/unescaped-output.cshtml) |  |
 | C# doesn't check who it is talking to | [`csharp/tls-check-off.cs`](csharp/tls-check-off.cs) |  |
 
@@ -25,6 +26,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Dart variable is put directly into an SQL query | [`dart/sql-injection.dart`](dart/sql-injection.dart) |  |
+| A Dart variable is put directly into an SQL query (drift) | [`dart/sql-injection.drift.dart`](dart/sql-injection.drift.dart) |  |
 | Dart doesn't check who it is talking to | [`dart/tls-check-off.dart`](dart/tls-check-off.dart) | Fix it |
 | The Flutter app saves a login token without encryption | [`dart/flutter/token-not-encrypted.dart`](dart/flutter/token-not-encrypted.dart) |  |
 
@@ -54,7 +56,9 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Go variable is put directly into an SQL query | [`go/sql-injection.go`](go/sql-injection.go) |  |
+| A Go variable is put directly into an SQL query (Gin) | [`go/sql-injection.gin.go`](go/sql-injection.gin.go) |  |
 | A Go variable is put into a shell command | [`go/shell-command.go`](go/shell-command.go) |  |
+| A Go variable is put into a shell command (Echo) | [`go/shell-command.echo.go`](go/shell-command.echo.go) |  |
 | A visitor may be able to choose which file Go opens | [`go/file-path-from-request.go`](go/file-path-from-request.go) |  |
 | Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) |  |
 | Go prints a variable as HTML without escaping it (XSS) | [`go/unescaped-output.go`](go/unescaped-output.go) |  |
@@ -64,6 +68,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Java variable is put directly into an SQL query | [`java/sql-injection.java`](java/sql-injection.java) |  |
+| A Java variable is put directly into an SQL query (Java servlet) | [`java/sql-injection.servlet.java`](java/sql-injection.servlet.java) |  |
 | A Java variable is put into a system command | [`java/shell-command.java`](java/shell-command.java) |  |
 | Java turns data from a visitor into objects | [`java/unsafe-deserialization.java`](java/unsafe-deserialization.java) |  |
 
@@ -72,15 +77,20 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A JavaScript variable is put directly into an SQL query | [`js/node/sql-injection.js`](js/node/sql-injection.js) |  |
+| A JavaScript variable is put directly into an SQL query (NestJS) | [`js/node/sql-injection.nestjs.ts`](js/node/sql-injection.nestjs.ts) |  |
 | A JavaScript variable is put into a system command | [`js/node/shell-command.js`](js/node/shell-command.js) |  |
+| A JavaScript variable is put into a system command (Next.js) | [`js/node/shell-command.nextjs.ts`](js/node/shell-command.nextjs.ts) |  |
 | A React component prints HTML without escaping it (XSS) | [`js/react/unescaped-html.jsx`](js/react/unescaped-html.jsx) |  |
+| A React component prints HTML without escaping it (XSS) (Next.js) | [`js/react/unescaped-html.nextjs.tsx`](js/react/unescaped-html.nextjs.tsx) |  |
 | A Svelte page prints a variable as HTML without escaping it (XSS) | [`js/svelte/unescaped-html.svelte`](js/svelte/unescaped-html.svelte) |  |
 | A Vue page prints a variable as HTML without escaping it (XSS) | [`js/vue/unescaped-html.vue`](js/vue/unescaped-html.vue) |  |
+| A Vue page prints a variable as HTML without escaping it (XSS) (Nuxt) | [`js/vue/unescaped-html.nuxt.vue`](js/vue/unescaped-html.nuxt.vue) |  |
 | A visitor may be able to change a MongoDB filter (NoSQL injection) | [`js/node/database-filter-from-request.js`](js/node/database-filter-from-request.js) |  |
 | A visitor may be able to choose which file Node.js opens | [`js/node/file-path-from-request.js`](js/node/file-path-from-request.js) |  |
 | A visitor may choose which address Node.js opens (SSRF) | [`js/node/address-from-request.js`](js/node/address-from-request.js) |  |
 | An Angular app switches the protection against foreign HTML off (XSS) | [`js/angular/unescaped-html.component.ts`](js/angular/unescaped-html.component.ts) |  |
 | An Express redirect goes to an address from the request | [`js/node/redirect-from-request.js`](js/node/redirect-from-request.js) |  |
+| An Express redirect goes to an address from the request (Fastify) | [`js/node/redirect-from-request.fastify.js`](js/node/redirect-from-request.fastify.js) |  |
 | Every website may use this API in the visitor's name | [`js/node/cors-allows-every-website.js`](js/node/cors-allows-every-website.js) |  |
 | JavaScript makes a password or token with Math.random | [`js/predictable-token.js`](js/predictable-token.js) |  |
 | JavaScript puts a variable into the page as HTML (XSS) | [`js/unescaped-html.js`](js/unescaped-html.js) |  |
@@ -95,6 +105,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Check | File | |
 | --- | --- | --- |
 | A Kotlin variable is put directly into an SQL query | [`kotlin/sql-injection.kt`](kotlin/sql-injection.kt) |  |
+| A Kotlin variable is put directly into an SQL query (Ktor) | [`kotlin/sql-injection.ktor.kt`](kotlin/sql-injection.ktor.kt) |  |
 | The Android app may send data without encryption | [`kotlin/android/unencrypted-traffic/AndroidManifest.xml`](kotlin/android/unencrypted-traffic/AndroidManifest.xml) |  |
 
 ## Kubernetes
@@ -122,7 +133,9 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Blade page prints a variable without escaping it (XSS) | [`php/laravel/unescaped-output.blade.php`](php/laravel/unescaped-output.blade.php) |  |
 | A PHP page prints a visitor's input without escaping it (XSS) | [`php/unescaped-output.php`](php/unescaped-output.php) |  |
 | A PHP variable is put into a system command | [`php/shell-command.php`](php/shell-command.php) |  |
+| A PHP variable is put into a system command (Symfony) | [`php/shell-command.symfony.php`](php/shell-command.symfony.php) |  |
 | A variable is put directly into an SQL query | [`php/sql-injection.php`](php/sql-injection.php) |  |
+| A variable is put directly into an SQL query (WordPress) | [`php/sql-injection.wordpress.php`](php/sql-injection.wordpress.php) |  |
 | Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production) | Fix it |
 | Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php) | Fix it |
 | PHP doesn't check who it is talking to | [`php/tls-check-off.php`](php/tls-check-off.php) | Fix it |
@@ -167,14 +180,17 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Python variable is put directly into an SQL query | [`python/sql-injection.py`](python/sql-injection.py) |  |
 | A Python variable is put directly into an SQL query (FastAPI) | [`python/sql-injection.fastapi.py`](python/sql-injection.fastapi.py) |  |
 | A Python variable is put into a system command | [`python/shell-command.py`](python/shell-command.py) |  |
+| A Python variable is put into a system command (FastAPI) | [`python/shell-command.fastapi.py`](python/shell-command.fastapi.py) |  |
 | Django's debug mode is switched on in the code | [`python/django/debug-mode-on/settings.py`](python/django/debug-mode-on/settings.py) |  |
 | Flask's debug mode is switched on in the code | [`python/flask-debug-mode-on.py`](python/flask-debug-mode-on.py) | Fix it |
 | Python doesn't check who it is talking to | [`python/tls-check-off.py`](python/tls-check-off.py) | Fix it |
+| Python doesn't check who it is talking to (httpx) | [`python/tls-check-off.httpx.py`](python/tls-check-off.httpx.py) | Fix it |
 | Python loads YAML in a way that can run code | [`python/unsafe-yaml-load.py`](python/unsafe-yaml-load.py) | Fix it |
 | Python loads data from a visitor with pickle | [`python/pickle-from-input.py`](python/pickle-from-input.py) |  |
 | Python reads a login token without checking its signature | [`python/jwt-not-verified.py`](python/jwt-not-verified.py) |  |
 | Python saves passwords with md5 or sha1 | [`python/weak-password-hash.py`](python/weak-password-hash.py) |  |
 | Text is run as Python code | [`python/eval.py`](python/eval.py) |  |
+| Text is run as Python code (Django) | [`python/eval.django.py`](python/eval.django.py) |  |
 
 ## Redis
 
@@ -188,14 +204,17 @@ These files are made to be unsafe. Don't copy them into a real project.
 | --- | --- | --- |
 | A Ruby variable is put directly into an SQL query | [`ruby/rails/sql-injection.rb`](ruby/rails/sql-injection.rb) |  |
 | A Ruby variable is put into a system command | [`ruby/shell-command.rb`](ruby/shell-command.rb) |  |
+| A Ruby variable is put into a system command (Rails) | [`ruby/shell-command.rails.rb`](ruby/shell-command.rails.rb) |  |
 
 ## Rust and Tauri
 
 | Check | File | |
 | --- | --- | --- |
 | A Rust variable is put directly into an SQL query | [`rust/sql-injection.rs`](rust/sql-injection.rs) |  |
+| A Rust variable is put directly into an SQL query (Diesel) | [`rust/sql-injection.diesel.rs`](rust/sql-injection.diesel.rs) |  |
 | Every website may use this Rust API from a browser | [`rust/cors-allows-every-website.rs`](rust/cors-allows-every-website.rs) |  |
 | Rust code skips a safety check | [`rust/unchecked-access.rs`](rust/unchecked-access.rs) |  |
+| A Rust variable is put directly into an SQL query (rusqlite) | [`rust/sql-injection.rusqlite.rs`](rust/sql-injection.rusqlite.rs) |  |
 | Rust doesn't check who it is talking to | [`rust/tls-check-off.rs`](rust/tls-check-off.rs) |  |
 | Rust runs a command through a shell | [`rust/shell-command.rs`](rust/shell-command.rs) |  |
 | Rust saves passwords with md5 or sha1 | [`rust/password-with-md5.rs`](rust/password-with-md5.rs) |  |

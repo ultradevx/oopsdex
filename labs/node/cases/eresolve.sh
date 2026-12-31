@@ -9,6 +9,12 @@ try() {
   npm install
 }
 
-fix() {
+fix_2() {
   npm install react@19 react-dom@19
+}
+
+fix_3() {
+  # react-dom 18 doesn't support react 19. The newest release does.
+  npm view react-dom peerDependencies
+  npm install react-dom@latest
 }

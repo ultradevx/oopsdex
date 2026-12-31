@@ -5,9 +5,9 @@ name: VS Code extension
 on:
   push:
     branches: [main]
-    paths: ["editors/vscode/**", ".github/workflows/vscode.yml"]
+    paths: ["editors/vscode/**", "internal/update/**", ".github/workflows/vscode.yml"]
   pull_request:
-    paths: ["editors/vscode/**", ".github/workflows/vscode.yml"]
+    paths: ["editors/vscode/**", "internal/update/**", ".github/workflows/vscode.yml"]
 
 permissions:
   contents: read

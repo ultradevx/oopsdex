@@ -87,3 +87,27 @@ func TestCheckExcludeMistakes(t *testing.T) {
 		t.Errorf("dashboard: exit code %d, error %q", code, errOut)
 	}
 }
+
+func TestWatchExclude(t *testing.T) {
+	folder := t.TempDir()
+	writeExcluded(t, folder, "app.js", "fetch('https://keep.shop.com')\n")
+	writeExcluded(t, folder, "custom/skip/a.js", "fetch('https://skip.shop.com')\n")
+
+	code, out, errOut := oopsdex("", "watch", folder, "--exclude", "custom/skip/**")
+	if code != exitOK || !strings.Contains(out, "keep.shop.com") || strings.Contains(out, "skip.shop.com") {
+		t.Errorf("text: exit code %d\n%s%s", code, out, errOut)
+	}
+
+	code, out, errOut = oopsdex("", "watch", "--json", folder, "--exclude", "custom/skip/**")
+	if code != exitOK || !strings.Contains(out, "keep.shop.com") || strings.Contains(out, "skip.shop.com") {
+		t.Errorf("json: exit code %d\n%s%s", code, out, errOut)
+	}
+}
+
+// After "--" comes the user's own command, so its --exclude isn't ours.
+func TestWatchKeepsExcludeOfCommand(t *testing.T) {
+	code, out, errOut := oopsdex("", "watch", "--", "go", "env", "--exclude", "node_modules", "GOOS")
+	if code == exitOK || !strings.Contains(out+errOut, "-exclude") {
+		t.Errorf("the command didn't get its --exclude: exit code %d\n%s%s", code, out, errOut)
+	}
+}

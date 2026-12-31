@@ -11,7 +11,7 @@
 <div class="row"><span>Stays in your browser. Nothing is sent.</span><span class="buttons"><button type="button" id="open" hidden>Open a file</button><button class="button">Find the fix</button></span></div>
 <input type="file" id="file" aria-label="A log file" hidden>
 </form>
-<div id="result" class="hits" hidden><p role="status"></p><ul></ul></div>
+<div id="result" class="hits" hidden><p role="status"></p><pre class="lines" translate="no" hidden><code></code></pre><p class="then" hidden></p><ul></ul></div>
 <noscript><p class="note">The box needs JavaScript. You can also choose your error from <a href="errors/">the list</a>.</p></noscript>
 <p class="try">Or look at one: <a href="{{.Root}}errors/js/npm/eresolve/">npm ERESOLVE</a> <a href="{{.Root}}errors/js/blocked-by-cors/">CORS policy</a> <a href="{{.Root}}errors/git/permission-denied-publickey/">Permission denied (publickey)</a></p>
 <p class="more"><a href="check/">Check your whole project for security problems</a> or <a href="share/">share a log without its secrets</a></p>
@@ -30,7 +30,7 @@
 <p class="desk">Then run this in the folder of your project:</p>
 <div class="code desk"><pre><code>oopsdex</code></pre></div>
 <p class="desk">Paste an error, or choose from the menu.</p>
-<p>It also works in your AI tool, like Claude Code, Codex, Cursor or VS Code: <a href="install/#ai">add it in one step</a>.</p>
+<p>It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <a href="install/#ai">add it in one step</a>.</p>
 </div>
 <!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
 <div class="demo"><video src="{{.Root}}demos/start.mp4" poster="{{.Root}}demos/start.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix."></video></div>

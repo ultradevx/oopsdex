@@ -1,6 +1,6 @@
 # This Python module doesn't have what you use from it
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -33,14 +33,18 @@ AttributeError: module 'time' has no attribute 'clock'
    AttributeError: module 'time' has no attribute 'clock'
 ````
 
-## 4. Apply the fix
+## 4. Step 3 of the fix
+
+> 3. NumPy has removed `np.float`, `np.int` and `np.object`. Use `float`, `int` and
+>    `object`. Python itself has removed `time.clock()`. Use `time.perf_counter()`.
+
 ````sh
 # Python 3.8 removed time.clock().
 sed -i 's/time\.clock()/time.perf_counter()/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
-160.130334002
+42.437235267
 ````

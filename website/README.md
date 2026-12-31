@@ -19,7 +19,7 @@ go test ./website
 After a change, stop it with Ctrl+C and start it again.
 
 The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their own tests.
-They need Node.js 22 or newer, and Chrome:
+They need Node.js 24 or newer, and Chrome:
 
 ```sh
 npm ci --prefix website   # only axe-core, which the website itself doesn't use
@@ -50,8 +50,9 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
-| `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule |
-| `browser/` | The Go program that this page runs in the browser |
+| `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
+| `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
+| `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
 | `preview.html` | The source of that picture |
@@ -60,7 +61,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
 matches exactly, it shows up to three that look similar. The search runs in
-the browser, so what people paste or open is never sent anywhere. The page `check/` works the
+the browser, so what people paste or open is never sent anywhere. For a log with more than 40 lines, the
+start page shows the first real error, like `oopsdex cause`, with the same Go code. The page `check/` works the
 same way, and only asks two public lists about packages after a click. How it works is in
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-check-on-the-website-works). Please keep it that
 way: no tracking, and no files from other websites. That's why the pictures of the contributors are
@@ -68,7 +70,8 @@ copied when the website is built.
 
 ## Publish it
 
-After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages.
+After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages. It also
+does that when a task is new, taken or done, so the list of tasks is never old for long.
 Every hour, [our bot](../bot/website.js) starts it again, to look for news. After that, it
 [updates our Discord server](../docs/ARCHITECTURE.md#how-the-discord-server-stays-up-to-date).
 This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.

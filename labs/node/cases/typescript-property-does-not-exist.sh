@@ -15,7 +15,7 @@ try() {
   node shop/app.ts
 }
 
-fix() {
+fix_2() {
   # The data really has this field, so the type needs it.
   sed -i 's/{ name: string }/{ name: string; age?: number }/' shop/app.ts
 }

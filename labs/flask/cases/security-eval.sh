@@ -24,7 +24,7 @@ attack() {
   page '/total?formula=open(".env").read()' -g | shows only-for-the-server
 }
 
-safe() {
+safe_3() {
   # A library that doesn't run code.
   .venv/bin/python -m pip install simpleeval
   sed -i "1i from simpleeval import simple_eval" app.py

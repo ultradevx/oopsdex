@@ -1,6 +1,6 @@
 # Python got something that isn't JSON
 
-Tested on 2026-12-28 with Python 3.15.3.
+Tested on 2026-12-30 with Python 3.15.3.
 Written by `labs/run.sh`. Don't edit this file, change the case instead.
 
 ## 1. Cause the error
@@ -49,13 +49,17 @@ json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
    JSONDecodeError: Expecting value: line 1 column 1 (char 0)
 ````
 
-## 4. Apply the fix
+## 4. Step 4 of the fix
+
+> 4. You can read a file only once. After `file.read()`, `json.load(file)` gets an empty
+>    text. Use `json.loads(text)` with the text that you already have.
+
 ````sh
 # A file can be read only once, so use the text that was already read.
 sed -i 's/^    file.read()$/    text = file.read()/; s/json.load(file)/json.loads(text)/' app.py
 ````
 
-## 5. Run it again
+Ran with Python 3.15.3.
 The error is gone:
 ````text
 {'name': 'Ana'}

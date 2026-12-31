@@ -20,6 +20,7 @@
 </div>
 {{end}}<div class="tasks">
 <p id="shown" role="status">{{with .Site.Board}}{{count (len .) "open task" "open tasks"}}{{end}}</p>
+<p id="taken">{{with .Site.TakenTasks}}{{count . "more task is taken right now: somebody works on it." "more tasks are taken right now: somebody works on them."}}{{end}}</p>
 {{with .Site.Board}}
 <ul class="board-list" data-one="1 open task" data-many="{1} open tasks">
 {{range .}}{{template "task-row" .}}{{end}}</ul>
@@ -27,7 +28,6 @@
 <nav class="pages" aria-label="More tasks" hidden></nav>
 {{else}}
 <p class="taken">The open tasks are <a href="https://github.com/ultradevx/oopsdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22">on GitHub</a>.</p>
-{{end}}{{with .Site.TakenTasks}}<p class="taken">{{count . "more task is taken right now: somebody works on it." "more tasks are taken right now: somebody works on them."}}</p>
 {{end}}<p class="taken">Do you know an error that isn't here yet? <a href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-an-error">Add it to the handbook</a>. Questions? Ask on the task, or <a href="https://discord.gg/KgAMnmDbje">on our Discord</a>.</p>
 </div>
 </div>

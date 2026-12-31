@@ -11,7 +11,7 @@ try() {
   "$PYTHON" app.py
 }
 
-fix() {
+fix_4() {
   # One item of the list, not the whole list.
   sed -i 's/lines\.split()/lines[0].split()/' app.py
 }

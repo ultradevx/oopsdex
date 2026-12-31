@@ -1,16 +1,16 @@
 {
-    "version": "0.25.0",
+    "version": "0.27.0",
     "description": "Explains errors in logs and builds, and finds security problems in your code. Works offline.",
     "homepage": "https://oopsdex.ultradevx.dev/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.25.0/oopsdex_windows_amd64.exe#/oopsdex.exe",
-            "hash": "c27c7f89043f6ed66967c6c6af02b56f157144cca363855e19673fad043abb34"
+            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.27.0/oopsdex_windows_amd64.exe#/oopsdex.exe",
+            "hash": "96f7a1ca3fd8d2e0045324d0c19e97245ba5aa9fcdf5f7409353fa43455e8909"
         },
         "arm64": {
-            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.25.0/oopsdex_windows_arm64.exe#/oopsdex.exe",
-            "hash": "4a8b83000acc0a613f612097ed38127cf290b6ee6f9c57ed75545d9a0be2fc52"
+            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.27.0/oopsdex_windows_arm64.exe#/oopsdex.exe",
+            "hash": "716e3bfd1fe7fd2791c801d02bb44d27904a6fa5bb41732359c852b692346f04"
         }
     },
     "bin": "oopsdex.exe",

@@ -23,6 +23,12 @@
   }
 }
 
+/* On a very large screen, like a 4K monitor, the whole page grows. Lengths in vh divide by --zoom, because they grow too. */
+:root { --zoom: 1; zoom: var(--zoom); }
+@media (min-width: 2200px) and (min-height: 1050px) { :root { --zoom: 1.25; } }
+@media (min-width: 2900px) and (min-height: 1400px) { :root { --zoom: 1.5; } }
+@media (min-width: 3500px) and (min-height: 1700px) { :root { --zoom: 1.75; } }
+
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 Rubik, system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; text-underline-offset: 3px; }
@@ -66,7 +72,7 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .languages summary::-webkit-details-marker { display: none; }
 .languages summary:hover, .languages[open] summary { background: #1e212c; }
 .languages svg { width: 24px; fill: none; stroke: #c9cad1; stroke-width: 2; stroke-linecap: round; }
-.languages ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; min-width: 170px; max-height: min(70vh, 520px); overflow-y: auto; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 2px #4a4f60, 0 18px 50px #000; background: #1e212c; list-style: none; }
+.languages ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; min-width: 170px; max-height: min(70vh / var(--zoom), 520px); overflow-y: auto; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 2px #4a4f60, 0 18px 50px #000; background: #1e212c; list-style: none; }
 .languages a { display: flex; align-items: center; gap: 12px; padding: 9px 13px; border-radius: 9px; font-weight: 600; text-decoration: none; text-align: start; }
 .languages img { flex: none; width: 24px; height: 18px; border-radius: 3px; }
 .languages a:hover { background: #353a49; }
@@ -98,6 +104,12 @@ header nav [aria-current] { color: #ffcf33; }
 @media (min-width: 1240px) { .hero .wide { padding-top: 30px; } }
 .hero h1 { font-size: clamp(46px, 7.4vw, 112px); line-height: 1; letter-spacing: -.03em; }
 .face { display: block; width: min(80%, 476px); margin: clamp(18px, 2.4vw, 34px) auto -2px; }
+/* On a low screen, like a TV or a small laptop, the box and its button have to fit too. */
+@media (min-width: 700px) and (max-height: 940px) {
+  .hero .wide { padding-top: clamp(8px, 9vh - 40px, 30px); }
+  .hero h1 { font-size: clamp(46px, min(7.4vw, 12vh), 112px); }
+  .hero .face { width: clamp(170px, 100vh - 420px, 476px); margin-top: clamp(12px, 4vh - 6px, 34px); }
+}
 .eye { transform: translate(calc(var(--x, 0) * 26px), calc(var(--y, 0) * 26px)); transition: transform .18s ease-out; }
 .eye.small { transform: translate(calc(var(--x, 0) * 19px), calc(var(--y, 0) * 17px)); }
 /* Oopsie's mood: wide eyes for a known error, one raised eyelid for a similar one, a worried look for an unknown one */
@@ -112,7 +124,8 @@ header nav [aria-current] { color: #ffcf33; }
 #search, #clean, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: start; }
 #search, #clean { background: #1e212c; color: #fff; border: 2px solid #4a4f60; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
-#text, #log { display: block; width: 100%; min-height: 108px; max-height: 45vh; border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
+#text, #log { display: block; width: 100%; min-height: 108px; max-height: calc(45vh / var(--zoom)); border: 0; padding: 4px; background: none; color: inherit; font-size: 18px; line-height: 1.6; resize: none; field-sizing: content; }
+#search.log #text { max-height: 108px; } /* so that the result is in sight */
 #text::placeholder, #log::placeholder, #quick::placeholder { color: #a9abb6; opacity: 1; }
 #text:focus, #log:focus, #quick:focus { outline: none; box-shadow: none; }
 #search:focus-within, #search.over, #clean:focus-within, #clean.over, .quick:focus-within { border-color: #ffcf33; outline: 2px solid #ffcf33; }
@@ -122,6 +135,7 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 #log { min-height: 150px; font-size: 15px; white-space: pre; overflow-x: auto; }
 .share h1 { max-width: 15ch; margin-inline: auto; font-size: clamp(40px, 6vw, 76px); text-wrap: balance; }
+@media (min-width: 700px) and (max-height: 760px) { .share h1 { max-width: none; font-size: clamp(36px, min(4.4vw, 9vh), 76px); } }
 .share .lead { max-width: 52ch; margin-bottom: 28px; }
 #clean .buttons[hidden], .share .try[hidden] { display: none; }
 #clean[aria-busy] button { opacity: .6; pointer-events: none; }
@@ -133,7 +147,7 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 #more:not(:empty) { margin: 12px 0 0; color: var(--quiet); font-size: 15.5px; }
 .safe #copy:hover { background: #ffdc66; }
 .safe #save { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
-.clean { margin: 20px 0 0; max-height: 70vh; overflow: auto; padding: 18px 20px; border: 2px solid var(--line); border-radius: 18px; background: #0f1118; color: #e8e8ec; font-size: 14.5px; line-height: 1.6; }
+.clean { margin: 20px 0 0; max-height: calc(70vh / var(--zoom)); overflow: auto; padding: 18px 20px; border: 2px solid var(--line); border-radius: 18px; background: #0f1118; color: #e8e8ec; font-size: 14.5px; line-height: 1.6; }
 /* contribute/ */
 .board-top .lead { max-width: 56ch; }
 .board-top { border-bottom: 2px solid #262a36; }
@@ -186,7 +200,8 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .steps li { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; counter-increment: step; font-size: 15.5px; line-height: 1.45; }
 .steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #ffcf33; color: #0f1118; font-weight: 700; }
 .steps strong { font-size: 17px; }
-#shown { margin: 0 0 6px; color: var(--quiet); font-size: 15.5px; }
+#shown, #taken { margin: 0 0 6px; color: var(--quiet); font-size: 15.5px; }
+#shown { color: inherit; font-weight: 600; }
 .board-list { margin: 0; padding: 0; list-style: none; }
 .board-list li[hidden] { display: none; }
 .board-list a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; padding: 18px 12px; margin: 0 -12px; border-bottom: 1px solid var(--line); border-radius: 0; text-decoration: none; }
@@ -259,6 +274,16 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .hits strong { font-size: 18px; font-weight: 600; }
 .hits small { margin-inline-start: 6px; font-size: 14.5px; color: #c9cad1; }
 .hits code { display: block; margin-top: 3px; overflow: hidden; color: #c9cad1; font-size: 14.5px; white-space: nowrap; text-overflow: ellipsis; }
+/* The lines around the first error of a long log. A long line scrolls inside the box. */
+.hits .lines { margin: 14px 0 0; padding: 10px 0; border-radius: 12px; background: #0f1118; overflow-x: auto; }
+.hits .lines[hidden] { display: none; }
+.hits .lines code { display: grid; width: max-content; min-width: 100%; margin: 0; overflow: visible; line-height: 1.65; white-space: pre; }
+.lines span { display: block; padding: 0 16px 0 0; }
+.lines b { position: sticky; left: 0; display: inline-block; margin-right: 14px; padding: 0 10px 0 16px; background: #0f1118; color: #9a9ca8; font-weight: 400; user-select: none; }
+.lines .main, .lines .main b { background: #353a49; color: #fff; }
+.lines .main b { box-shadow: inset 4px 0 #ffcf33; color: #ffcf33; font-weight: 700; }
+.hits .then { margin-top: 14px; }
+.hits .then + ul:not(:empty) { margin-top: 8px; }
 .try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 24px 0 0; font-weight: 500; }
 .try a { padding: 9px 17px; border-radius: 99px; background: #262a36; font-size: 16px; font-weight: 600; text-decoration: none; }
 .try a:hover { background: #353a49; }
@@ -324,6 +349,10 @@ main > .people { padding-top: 0; }
 .systems section:last-child { border: 0; padding-bottom: 0; }
 .systems p { margin: 14px 0 0; }
 .systems .button { background: var(--code); color: #fff; min-width: min(100%, 330px); }
+#ai h3 { margin: 34px 0 0; }
+#ai h3 + p { margin-top: 8px; }
+#ai .main { background: #ffcf33; color: #0f1118; min-width: 0; }
+#ai .main:hover { background: #ffdc66; }
 .systems .button:hover { background: #353a49; }
 .systems .second { background: none; color: inherit; box-shadow: inset 0 0 0 2px var(--line); }
 .systems .second:hover { background: var(--code); color: #fff; }
@@ -478,6 +507,16 @@ article > ol { list-style: none; margin-top: 18px; padding: 0; counter-reset: st
 article > ol > li { counter-increment: step; position: relative; margin: 0; padding: 5px 0 0 56px; min-height: 38px; }
 article > ol > li + li { margin-top: 18px; }
 article > ol > li::before { content: counter(step); position: absolute; inset-inline-start: 0; top: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #ffcf33; color: #0f1118; font-size: 19px; font-weight: 800; }
+/* Below each step: whether it ran on a real app */
+.ran, .not-ran { display: flex; gap: 7px; font-size: 15px; color: var(--quiet); }
+.ran { color: var(--good); font-weight: 500; }
+.ran svg, .not-ran svg { flex: none; width: 17px; height: 17px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.not-ran svg { stroke-width: 1.8; }
+.ran + .ran { margin-top: 4px; }
+.ran .fails { color: var(--accent); }
+.ran .fails svg { margin: 0; vertical-align: -3px; }
+/* This one is about the whole fix, not about its last step */
+article > :is(.ran, .not-ran) { margin-top: 24px; }
 article :not(pre) > code, aside p code { font-weight: 500; overflow-wrap: anywhere; }
 .code { position: relative; display: flex; align-items: flex-start; margin-top: 10px; border-radius: 12px; background: var(--code); color: #fff; }
 .code pre { flex: 1; margin: 0; padding: 14px 16px; font-size: 16px; line-height: 1.5; overflow-x: auto; }
@@ -493,6 +532,25 @@ aside > :first-child { margin-top: 0; }
 .by img { flex: none; border-radius: 50%; }
 .links { margin: 8px 0 24px; padding: 0; list-style: none; }
 .links li { padding-block: 5px; overflow-wrap: anywhere; }
+
+/* updates/: what changes without an error */
+.changes { margin: 22px 0 0; padding: 16px 24px 16px 3em; border-radius: 16px; background: #1e212c; font-weight: 600; }
+.changes li { padding-block: 5px; }
+.changes ::marker { color: #ffcf33; }
+main > .which { padding-block: 32px 0; }
+.which p { max-width: 90ch; margin: 0; }
+.change { padding-block: 40px; border-bottom: 1px solid var(--line); scroll-margin-top: 10px; }
+.change h3 { margin: 28px 0 0; font-size: 20px; line-height: 1.2; }
+.change aside > h3:first-child { margin-top: 5px; }
+.change article > .code { margin-top: 18px; }
+.apps { margin: 8px 0 0; padding: 0; list-style: none; }
+.apps li { display: flex; justify-content: space-between; gap: 16px; padding-block: 7px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+.apps b { flex: none; }
+.apps .hit { color: var(--accent); }
+.shown { margin: 6px 0 0; padding: 12px 14px; border-inline-start: 4px solid var(--good); border-radius: 10px; background: var(--code); color: #fff; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.shown.other { border-color: var(--accent); }
+main > .last { padding-bottom: 48px; }
+.part .update { margin: 16px 0 0; }
 
 /* Other entries, at the end of one */
 main > .near { padding-block: 4px 56px; }

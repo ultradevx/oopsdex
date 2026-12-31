@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 func loadServices(t testing.TB) []handbook.Service {
@@ -190,5 +191,34 @@ func TestHostileLines(t *testing.T) {
 		if took := time.Since(start); took > 5*time.Second {
 			t.Errorf("a line with %q again and again takes %v", piece, took)
 		}
+	}
+}
+
+func TestProjectExcept(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"app.js":           "fetch('https://api.shop.com')",
+		"custom/skip/a.js": "fetch('https://skip.shop.com')",
+		"custom/keep/b.js": "fetch('https://keep.shop.com')",
+	}
+	for name, text := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exclude, err := project.ParseExclude([]string{"custom/skip/**"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := ProjectExcept(root, exclude, loadServices(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := names(report), "api.shop.com keep.shop.com"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

@@ -21,6 +21,11 @@ type entry struct {
 	Why   string   `json:"why"` // the cause or the risk
 	Fix   string   `json:"fix"`
 
+	// Only for entries whose fix ran on a real app: the fix with a label below each step, and
+	// the tests. The online MCP server shows them.
+	Labeled string          `json:"labeled,omitempty"`
+	Tests   []handbook.Test `json:"tests,omitempty"`
+
 	// Only for security checks.
 	Except []string `json:"except,omitempty"`
 
@@ -55,13 +60,14 @@ func export() error {
 	}
 	for _, e := range errs {
 		out.Errors = append(out.Errors, entry{ID: "errors/" + e.ID, Title: e.Title, Match: texts(e.Patterns),
-			Links: e.Links, Why: e.Cause, Fix: e.Fix, Found: e.Examples})
+			Links: e.Links, Why: e.Cause, Fix: e.Fix, Labeled: labeled(e.Fix, e.Tests), Tests: e.Tests, Found: e.Examples})
 	}
 	for _, c := range checks {
 		// A check for YAML has no patterns, because one line isn't enough for it. Oopsie still finds
 		// its page by its words.
 		out.Checks = append(out.Checks, entry{ID: c.ID, Title: c.Title, Match: append([]string{}, texts(c.Patterns)...),
-			Links: c.Links, Why: c.Risk, Fix: c.Fix, Except: texts(c.Except), Found: lines(c.Unsafe), Ignored: lines(c.Safe)})
+			Links: c.Links, Why: c.Risk, Fix: c.Fix, Labeled: labeled(c.Fix, c.Tests), Tests: c.Tests,
+			Except: texts(c.Except), Found: lines(c.Unsafe), Ignored: lines(c.Safe)})
 	}
 	if out.Similar, err = similar(errs); err != nil {
 		return err
@@ -70,6 +76,13 @@ func export() error {
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", " ")
 	return enc.Encode(out)
+}
+
+func labeled(fix string, tests []handbook.Test) string {
+	if len(tests) == 0 {
+		return ""
+	}
+	return handbook.WithLabels(fix, tests)
 }
 
 // lines leaves out the examples with several lines. Oopsie only knows the patterns, and they need

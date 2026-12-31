@@ -18,8 +18,11 @@ oopsdex explain "circular import"            # or search with a few words
 oopsdex explain --clipboard                  # or explain what you copied
 oopsdex explain                              # the last command that failed, with the hook for your shell
 oopsdex explain --follow storage/logs/laravel.log   # new errors, while your app is running
+oopsdex cause ci.log                         # the first real error in a long log: the one that made the rest fail
+gh run view --log-failed | oopsdex cause     # the same for a failed run on GitHub
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
+oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
 
 oopsdex check                                # possible security problems in this folder
@@ -37,6 +40,7 @@ oopsdex packages                             # known security problems in instal
 oopsdex packages --offline-db problems.zip   # the same without internet, with a file that you downloaded before
 
 oopsdex watch                                # the outside addresses in this folder's code
+oopsdex watch --exclude "examples/**"        # leave out files and folders
 oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
 oopsdex watch --docker shop-app-1            # new errors of an app that runs in a container
 
@@ -174,6 +178,80 @@ the lines above it run twice.
 - **To switch it off,** delete the line and open a new terminal. For one shell only, start it
   with `OOPSDEX_HOOK_OFF=1 zsh`.
 
+### The first error in a long log
+
+The log of a CI job or a server can have thousands of lines, and many of them look like errors. The
+last ones often only say that something before them failed. `oopsdex cause` reads the whole log and
+names the one that made the rest fail:
+
+```
+$ oopsdex cause ci.log
+GitHub Actions, 4,812 lines. It failed in the step "Run npm test".
+
+❌ The first real error is in line 3,107:
+
+     3105   FAIL src/cart.test.ts > adds a product
+   > 3107   TypeError: Cannot read properties of undefined (reading 'price')
+     3108    ❯ total src/cart.ts:14:22
+
+   In your code: src/cart.ts:14
+
+   JavaScript code uses a value that isn't there
+
+   Cause:
+     …
+   Fix:
+     …
+
+What came after it, and is only a result of it:
+
+     3140   npm error Lifecycle script `test` failed with error:
+     3155   Process completed with exit code 1.
+
+Before it there are 2 lines that look like errors but didn't stop anything (first: line 212).
+```
+
+- **It works with** a file, what you pipe in, or `--clipboard`. `--json` is for scripts.
+- **It knows the logs of** GitHub Actions, GitLab, Azure Pipelines, Jenkins, Docker, Docker Compose,
+  Kubernetes and systemd, and what many compilers, test tools and package managers write.
+- **Give it the whole log,** not only the end. It can have any size.
+- **Nothing installed?** Paste the log on [the start page of the website](https://oopsdex.ultradevx.dev/), or
+  open the file there. It stays in your browser.
+- **In the log of an app that runs all the time,** many errors have nothing to do with each other.
+  There it names the one that came in and then repeats the most, and shows its first time.
+- **It doesn't only know the errors of the handbook.** If the handbook has this one, you also get its
+  cause and fix.
+- **If another line can be the reason too, it says "probably".** For example, a script often goes on
+  after `cat: .env: No such file or directory`. If nothing in the log failed, it says that, and the
+  exit code is 1.
+- **If the log doesn't say why,** you see the commands of the step that failed.
+- **`--json` has more than the text:** the names of the tests that failed, the other errors in the
+  same step, and the commands.
+- **It hides passwords, keys and tokens** in the lines that it shows. Names, email addresses and IP
+  addresses stay, so [look at it before you share it](#share-a-log-without-its-secrets).
+
+Did it choose the wrong line? [Open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose) with a
+few lines of the log. Most tools need only
+[one new line in a file](../CONTRIBUTING.md#teaching-oopsdex-a-new-log), and no Go.
+
+## What an update changes
+
+After a big update of a framework, some things work differently, and no error says so. `oopsdex changes`
+reads which version your project uses, and shows what to look at before you update, or after it:
+
+```console
+$ oopsdex changes
+This project uses Laravel 12.78.0 (composer.lock).
+After an update to Laravel 13, 5 things work differently without an error.
+
+   Deleted or hidden rows show up in a list
+     in an updated app, an updated app with the new config files, a new app
+     oopsdex show nested-scope
+```
+
+`oopsdex show` has an example and the fix. Every change ran on real apps with both versions. The
+version comes from a list like `composer.lock` or `package-lock.json`. Nothing leaves your computer.
+
 ## Everything at once
 
 `oopsdex doctor` looks at your project from every side that Oopsdex knows, and gives one line
@@ -269,10 +347,15 @@ shell, and open a new terminal. Then `oopsdex show missing-a` + Tab gives `missi
 
 ## Scripts and CI
 
-For scripts and CI, add `--json` to `explain`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
-it knows the error and 1 if not, also if it only found a similar one. `check` exits with 0 if it found nothing and 1 if
+For scripts and CI, add `--json` to `explain`, `cause`, `run`, `check`, `packages`, `watch` or `show`. `explain` exits with 0 if
+it knows the error and 1 if not, also if it only found a similar one. `cause` exits with 0 if it found the error that
+made the rest fail, and 1 if nothing failed. `check` exits with 0 if it found nothing and 1 if
 it found possible problems, and `packages` does the same. `watch` exits with 1 if there is an address that you should
 look at. 2 always means that something went wrong.
+
+In the JSON of `explain`, `check` and `show`, `tests` says what ran on a real app: the steps of the fix, the date and
+the versions. `[]` means that nothing ran yet. A test without `steps` did a part of the fix, but nobody wrote down which
+steps. The check of a plugin has no `tests`.
 
 `oopsdex check --sarif` prints the same problems as
 [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), which GitHub, GitLab and many editors read.

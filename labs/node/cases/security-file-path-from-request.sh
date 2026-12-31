@@ -27,7 +27,13 @@ attack() {
   page '/download?name=../.env' | shows only-for-the-server
 }
 
-safe() {
+safe_1() {
   sed -i '/const file/d' server.js
-  sed -i "s/res.sendFile(.*/res.sendFile(req.query.name, { root: path.resolve('files'), dotfiles: 'allow' });/" server.js
+  sed -i "s/res.sendFile(.*/res.sendFile(req.query.name, { root: path.join(import.meta.dirname, 'files'), dotfiles: 'allow' });/" server.js
+}
+
+safe_2() {
+  sed -i "1i import fs from 'node:fs';" server.js
+  sed -i "s/const file = .*/const file = path.join('files', path.basename(req.query.name));/" server.js
+  sed -i "s/res.sendFile(.*/fs.readFile(file, 'utf8', (error, text) => error ? res.sendStatus(404) : res.send(text));/" server.js
 }

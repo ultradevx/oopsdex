@@ -8,6 +8,11 @@ description: Writes a new security check for the Oopsdex handbook, tests it on u
 A check is one small Markdown file with a pattern for risky code. A check that reports
 good code does harm, because people stop reading the results.
 
+**In a chat**, you can't test it or open a pull request. Do steps 1 and
+3, and look with `search_handbook` whether the check exists: the IDs of similar ones also
+show the right folder. Then show the finished file, and the link of step 5 to create it on
+GitHub. Say that nobody has tried it on a real project yet.
+
 ## 1. Agree on the problem
 
 You need one clear problem in one language: the risky code, what an attacker could do
@@ -31,8 +36,27 @@ Search `handbook/security/` for the problem. If a check exists, improve that one
 
 Read "Adding a security check" in `CONTRIBUTING.md` and one check of the same
 language. Then copy `handbook/security/_template.md` to
-`handbook/security/<stack>/<short-name>.md`.
+`handbook/security/<stack>/<short-name>.md`:
 
+```markdown
+---
+title: Say in a few words what can go wrong
+files: '*.php'
+match: 'dangerous_function\(\s*\$'
+unsafe: 'dangerous_function($input);'
+safe: 'dangerous_function("fixed text");'
+links: https://example.com/official-docs-about-this-problem
+---
+
+## Risk
+What an attacker could do, in one to four short lines.
+
+## Fix
+1. The best way to do it safely, with real code: `safe_function($input)`
+2. What to do if that isn't possible.
+```
+
+- `match`: a regular expression for one line, in the syntax of Go: no lookahead.
 - `unsafe`: the different ways people really write the mistake, one for each `match`.
 - `safe`: the fixed version, and good code that looks similar.
 - Never use code from a private project as an example. Write your own.

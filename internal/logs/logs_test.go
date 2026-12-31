@@ -132,13 +132,17 @@ func TestEachLineReadError(t *testing.T) {
 
 func TestClean(t *testing.T) {
 	for in, want := range map[string]string{
-		"plain\ttext":                        "plain\ttext",
-		"\x1b[31mnpm\x1b[0m \x1b[1;31merror": "npm error",
-		"a\x00b\x07c":                        "abc",
-		"title\x1b]0;evil\x07":               "title]0;evil",
-		"cut off \x1b[31":                    "cut off ",
-		"C1 \u009b31m":                       "C1 31m",
-		"bad utf-8 \xff ok":                  "bad utf-8 \xff ok",
+		"plain\ttext":                           "plain\ttext",
+		"\x1b[31mnpm\x1b[0m \x1b[1;31merror":    "npm error",
+		"a\x00b\x07c":                           "abc",
+		"title\x1b]0;evil\x07":                  "title",
+		"\x1b[31mReferenceError: x\x1b(B\x1b[m": "ReferenceError: x",
+		"see \x1b]8;;https://example.com\x1b\\the docs\x1b]8;;\x1b\\ end": "see the docs end",
+		"cut off \x1b[31":                "cut off ",
+		"C1 \u009b31m":                   "C1 31m",
+		"^[[1m^[[31mnpm^[[39m error^[[K": "npm error", // written out with letters
+		"^[a-z]+ and ^[[a-z]":            "^[a-z]+ and ^[[a-z]",
+		"bad utf-8 \xff ok":              "bad utf-8 \xff ok",
 	} {
 		if got := string(clean([]byte(in))); got != want {
 			t.Errorf("clean(%q) = %q, want %q", in, got, want)

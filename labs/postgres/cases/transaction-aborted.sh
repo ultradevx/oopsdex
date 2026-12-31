@@ -17,7 +17,27 @@ try() {
   psql -f order.sql 2>&1 | shows 'Orders: 1'
 }
 
-fix() {
+fix_1() {
+  # The first error comes from the customer: Ana already is one.
+  sed -i "s/^INSERT INTO customers .*)/& ON CONFLICT DO NOTHING/" order.sql
+}
+
+fix_2() {
+  # Go on with a new transaction.
+  write order.sql <<'E'
+  BEGIN;
+  INSERT INTO customers VALUES ('ana@example.com');
+  \if :ERROR
+    ROLLBACK;
+    BEGIN;
+  \endif
+  INSERT INTO orders VALUES ('ana@example.com');
+  COMMIT;
+  SELECT 'Orders: ' || count(*) FROM orders;
+E
+}
+
+fix_3() {
   # Ana may already be a customer. Then go back to this point, and save the order.
   write order.sql <<'E'
   BEGIN;

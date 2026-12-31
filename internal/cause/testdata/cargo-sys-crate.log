@@ -1,0 +1,81 @@
+[0KRunning with gitlab-runner 18.7.1 (37e7b6f4)[0;m
+[0K  on runner-3.example.internal t3_x8Kq, system ID: s_6fd0e8c0457c[0;m
+section_start:1798647712:prepare_executor[0K[0K[36;1mPreparing the "shell" executor[0;m[0;m
+[0KUsing Shell (bash) executor...[0;m
+section_end:1798647713:prepare_executor[0Ksection_start:1798647713:prepare_script[0K[0K[36;1mPreparing environment[0;m[0;m
+Running on runner...
+section_end:1798647714:prepare_script[0Ksection_start:1798647714:get_sources[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+[32;1mGitaly correlation ID: 80601721a466144d7cb522d4274859f9[0;m
+[32;1mFetching changes with git depth set to 20...[0;m
+Reinitialized existing Git repository in /home/gitlab-runner/builds/t3_x8Kq/0/acme/shop/.git/
+[32;1mChecking out ccbb43d0 as detached HEAD (ref is main)...[0;m
+
+[32;1mSkipping Git submodules setup[0;m
+section_end:1798647733:get_sources[0Ksection_start:1798647733:step_script[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+[32;1m$ rustc --version[0;m
+rustc 1.97.0 (2d8144b78 2026-07-07)
+[32;1m$ cargo build --release --locked[0;m
+ Downloading crates ...
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded gobject-sys v0.20.10
+  Downloaded proc-macro2 v1.0.113
+  Downloaded heck v0.5.0
+  Downloaded indexmap v2.15.0
+  Downloaded either v1.19.0
+   Compiling zstd-safe v7.4.2
+   Compiling rayon-core v1.13.0
+   Compiling zmij v1.0.23
+   Compiling syn v3.0.12
+   Compiling aho-corasick v1.1.5
+   Compiling soup3-sys v0.7.0
+   Compiling serde_json v1.0.157
+   Compiling serde v1.0.230
+   Compiling regex-syntax v0.8.12
+   Compiling regex-automata v0.4.19
+warning: soup3-sys@0.7.0: 
+error: failed to run custom build command for `soup3-sys v0.7.0`
+
+Caused by:
+  process didn't exit successfully: `/home/gitlab-runner/builds/t3_x8Kq/0/acme/shop/target/release/build/soup3-sys-d8e1c08c2dc153cb/build-script-build` (exit status: 1)
+  --- stdout
+  cargo:rerun-if-changed=/home/gitlab-runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/soup3-sys-0.7.0/Cargo.toml
+  cargo:rerun-if-env-changed=LIBSOUP_3.0_NO_PKG_CONFIG
+  cargo:rerun-if-env-changed=PKG_CONFIG_x86_64-unknown-linux-gnu
+  cargo:rerun-if-env-changed=PKG_CONFIG_x86_64_unknown_linux_gnu
+  cargo:rerun-if-env-changed=HOST_PKG_CONFIG
+  cargo:rerun-if-env-changed=PKG_CONFIG
+  cargo:rerun-if-env-changed=PKG_CONFIG_PATH_x86_64-unknown-linux-gnu
+  cargo:rerun-if-env-changed=PKG_CONFIG_PATH_x86_64_unknown_linux_gnu
+  cargo:rerun-if-env-changed=HOST_PKG_CONFIG_PATH
+  cargo:rerun-if-env-changed=PKG_CONFIG_PATH
+  cargo:rerun-if-env-changed=PKG_CONFIG_LIBDIR_x86_64-unknown-linux-gnu
+  cargo:rerun-if-env-changed=PKG_CONFIG_LIBDIR_x86_64_unknown_linux_gnu
+  cargo:rerun-if-env-changed=HOST_PKG_CONFIG_LIBDIR
+  cargo:rerun-if-env-changed=PKG_CONFIG_LIBDIR
+  cargo:rerun-if-env-changed=PKG_CONFIG_SYSROOT_DIR_x86_64-unknown-linux-gnu
+  cargo:rerun-if-env-changed=PKG_CONFIG_SYSROOT_DIR_x86_64_unknown_linux_gnu
+  cargo:rerun-if-env-changed=HOST_PKG_CONFIG_SYSROOT_DIR
+  cargo:rerun-if-env-changed=PKG_CONFIG_SYSROOT_DIR
+  cargo:warning=
+  pkg-config exited with status code 1
+  > PKG_CONFIG_PATH= PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1 pkg-config --libs --cflags libsoup-3.0 'libsoup-3.0 >= 3.0'
+
+  pkg-config output:
+    Package libsoup-3.0 was not found in the pkg-config search path.
+    Perhaps you should add the directory containing `libsoup-3.0.pc'
+    to the PKG_CONFIG_PATH environment variable
+    Package 'libsoup-3.0', required by 'virtual:world', not found
+    Package 'libsoup-3.0', required by 'virtual:world', not found
+
+  The system library `libsoup-3.0` required by crate `soup3-sys` was not found.
+  The file `libsoup-3.0.pc` needs to be installed and the PKG_CONFIG_PATH environment variable must contain its parent directory.
+  PKG_CONFIG_PATH contains the following:
+      - 
+
+  HINT: you may need to install a package such as libsoup-3.0, libsoup-3.0-dev or libsoup-3.0-devel.
+
+warning: build failed, waiting for other jobs to finish...
+section_end:1798647760:step_script[0Ksection_start:1798647760:cleanup_file_variables[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+section_end:1798647761:cleanup_file_variables[0K[31;1mERROR: Job failed: exit status 101
+[0;m
