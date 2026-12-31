@@ -115,7 +115,7 @@ export function matches(payment, wishes, worth) {
 
   const sure = list.filter((wish) => (wish.code && wish.code === payment.code)
     || (wish.coin === payment.coin && wish.network === payment.network && whole(wish.amount, decimals) === came));
-  if (sure.length > 0) return sure.map((wish) => ({ wish, sure: true, points: 9, why: [] }));
+  if (sure.length > 0) return once(sure.map((wish) => ({ wish, sure: true, points: 9, why: [] })));
 
   const found = list.flatMap((wish) => {
     const [points, why] = amountPoints(wish, payment, came, decimals, amount, worth);
@@ -124,9 +124,11 @@ export function matches(payment, wishes, worth) {
     const all = points + (late <= HOUR / 2 ? 2 : late <= 6 * HOUR ? 1 : 0);
     return all >= ENOUGH ? [{ wish, sure: false, points: all, why: [why, after(late)] }] : [];
   }).sort((a, b) => b.points - a.points || b.wish.time - a.wish.time);
-  // One name is one answer, also if it asked twice.
-  return found.filter(({ wish }, i) => found.findIndex((one) => one.wish.name === wish.name) === i);
+  return once(found);
 }
+
+// One name is one answer, also if it asked twice. Discord doesn't take two buttons that are the same.
+const once = (all) => all.filter(({ wish }, i) => all.findIndex((one) => one.wish.name === wish.name) === i);
 
 export const likely = ({ points }) => points >= LIKELY;
 

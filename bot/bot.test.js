@@ -20,6 +20,7 @@ import { explainRun, output, tail } from "./github.js";
 import { serve as serveMCP } from "./mcp.js";
 import { clean, fits } from "./names.js";
 import { readEthereum, readSolana, search } from "./payments.js";
+import { matches } from "./queue.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -951,6 +952,12 @@ test("shows all names that fit, and never chooses", async (t) => {
   assert.match(await world.click("Sara"), /^⏳ The list will show \*\*\u2068Sara\u2069/);
   assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: id, name: "Sara" }]);
   assert.deepEqual(world.saved("wishes").map((one) => one.name).sort(), ["Max", "Tom", "Tom"], "the queue forgets the name");
+});
+
+test("somebody who fits twice for sure gets only one button", () => {
+  const wish = (amount, code) => ({ id: amount, name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount, code, time: 100 });
+  const all = matches({ id: "p", coin: "usdt", network: "solana", units: "993172", code: "teaA", time: 200 }, [wish("0.994001", "teaA"), wish("0.993172", "teaB")], 1);
+  assert.deepEqual(all.map(({ wish: { name }, sure }) => [name, sure]), [["Sara", true]]);
 });
 
 test("a tea without a name gets thanks too, and the owner can write a name", async (t) => {
