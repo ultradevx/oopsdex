@@ -11,7 +11,7 @@ The file is an ES module: it ends in `.mjs`, or `package.json` has `"type": "mod
 `__dirname` and `__filename` only exist in the older CommonJS modules.
 
 ## Fix
-1. With Node.js 20.11 or newer, use the values of the module:
+1. With Node.js 20.11 or newer, but not 21.0 and 21.1, use the values of the module:
    ```js
    import path from 'node:path';
 
