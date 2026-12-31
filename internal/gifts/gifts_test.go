@@ -8,6 +8,8 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -466,6 +468,7 @@ func TestPortal(t *testing.T) {
 func TestFind(t *testing.T) {
 	var lock sync.Mutex
 	published, broken := "", false
+	saved := filepath.Join(t.TempDir(), "gifts.json")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		lock.Lock()
 		defer lock.Unlock()
@@ -508,7 +511,7 @@ func TestFind(t *testing.T) {
 	wallets := []Wallet{{"bitcoin", ourBitcoin, []string{"btc"}}, {"ethereum", ourEthereum, []string{"eth", "usdc"}}, {"base", ourEthereum, []string{"eth"}},
 		{"solana", ourSolana, []string{"sol", "usdt"}}, {"tron", ourTron, []string{"usdt"}}}
 	run := func() (*Gifts, []error) {
-		return find(context.Background(), wallets, since, now, sources{source("/gifts.json"), source("/portal/"), source("/tron/"), source("/mempool/"), source("/blockstream/")})
+		return find(context.Background(), wallets, since, now, sources{saved, source("/gifts.json"), source("/portal/"), source("/tron/"), source("/mempool/"), source("/blockstream/")})
 	}
 
 	g, warnings := run()
@@ -560,9 +563,68 @@ func TestFind(t *testing.T) {
 		t.Errorf("without the last gifts, the search starts again: %s, %v", line(g), warnings)
 	}
 
+	// The networks don't know the names, so the file of the last build has to help.
+	if err := g.SetName(g.List[0].ID, "Sara"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(saved, []byte(save(g)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, published = range []string{"<html>", ""} {
+		if g, warnings = run(); line(g) != want || g.List[0].Name != "Sara" || len(warnings) != strings.Count(published, "html") {
+			t.Errorf("the name is lost when the website answers %q: %s, %v", published, save(g), warnings)
+		}
+	}
+	if err := os.Remove(saved); err != nil {
+		t.Fatal(err)
+	}
+	// And the next builds keep it, also when they read the same payment again.
+	g.Next = map[string]int64{}
+	published = save(g)
+	if g, warnings = run(); line(g) != want || g.List[0].Name != "Sara" || len(warnings) > 0 {
+		t.Errorf("the next build doesn't keep the name: %s, %v", save(g), warnings)
+	}
+	published = strings.Replace(save(g), "Sara", "evil.com", 1)
+	if g, _ = run(); g.List[0].Name != "" {
+		t.Errorf("the list can't have the name %q", g.List[0].Name)
+	}
+	published = "<html>"
+
 	wallets = []Wallet{{"moon", ourTron, []string{"usdt"}}}
 	if g, warnings = run(); len(g.List) != 0 || len(warnings) != 2 {
 		t.Errorf("an unknown network gives %v, %v", g.List, warnings)
+	}
+}
+
+// TestNames has the same examples as the test of bot/names.js.
+func TestNames(t *testing.T) {
+	data, err := os.ReadFile("testdata/names.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names struct{ Good, Bad []string }
+	if err := json.Unmarshal(data, &names); err != nil || len(names.Good) < 10 || len(names.Bad) < 10 {
+		t.Fatal("the examples aren't complete:", err)
+	}
+	for _, name := range names.Good {
+		if !fits(name) {
+			t.Errorf("%q must be allowed", name)
+		}
+	}
+	for _, name := range names.Bad {
+		if fits(name) {
+			t.Errorf("%q must not be allowed", name)
+		}
+	}
+
+	g := &Gifts{List: []Gift{{ID: "a"}, {ID: "b"}}}
+	for _, step := range []struct{ id, name, want string }{
+		{"b", "Sara", "Sara"}, {"b", "evil.com", "Sara"}, {"c", "Ana", "Sara"}, {"b", "سارا", "سارا"}, {"b", "", ""},
+	} {
+		err := g.SetName(step.id, step.name)
+		if g.List[1].Name != step.want || g.List[0].Name != "" || (err == nil) != (step.name == step.want) {
+			t.Errorf("after %+v, the list has %+v, %v", step, g.List, err)
+		}
 	}
 }
 
