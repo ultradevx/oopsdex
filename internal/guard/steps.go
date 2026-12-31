@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -163,7 +164,10 @@ func (f Found) Do(families []handbook.Family) string { return numbered(f.Steps(f
 
 // Steps is Do for an app.
 func (f Found) Steps(families []handbook.Family) []Step {
+	inPlace := slices.ContainsFunc(f.Reasons, func(r Finding) bool { return r.Start != nil && r.Start.Way != WayItself })
 	switch {
+	case inPlace && f.Result() == Look:
+		return placeSteps() // the others say to delete the file, and that can be cmd.exe
 	case f.Program == nil:
 		return []Step{{Text: "Do you know this program, and do you want that it starts by itself? If not, find out where it came from, and remove it."}}
 	case f.Ran():

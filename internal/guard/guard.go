@@ -66,6 +66,11 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 		}
 	}
 	if len(out) > 0 {
+		if s.Way != WayItself {
+			for i := range out {
+				out[i].Do += "\n\n" + doOtherPlace
+			}
+		}
 		return out // the clearest reason is enough
 	}
 	short, way := s.judgeWay()
@@ -80,7 +85,12 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "Nobody signed it, so its maker isn't confirmed, and it is in a folder where every program can put files. Small tools and your own programs can be like this too."})
 	case way != "":
-		out = append(out, Finding{Start: &s, Do: doUnknown, Why: way, Short: short})
+		out = append(out, Finding{Start: &s, Why: way, Short: short})
+	}
+	if s.Way != WayItself {
+		for i := range out {
+			out[i].Do = numbered(placeSteps())
+		}
 	}
 	return out
 }

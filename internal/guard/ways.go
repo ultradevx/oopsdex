@@ -72,6 +72,19 @@ func (s Start) judgeWay() (short, why string) {
 	return "", ""
 }
 
+// placeSteps says what to do about an entry in one of these places. Who made the file says little here: cmd.exe of
+// Windows can be a backdoor in the place of another program, and nobody may delete it because of that.
+func placeSteps() []Step {
+	return []Step{
+		{Text: "Don't delete anything yet. The file in such an entry can be a part of Windows, and Windows needs it. Malware uses such files too, so a file from Microsoft doesn't make the entry good."},
+		{doScanAll("windows", false), StepScanAll},
+		{Text: "Do you know who made this entry, like your company or a program that you installed yourself? If not, let somebody look at it who knows computers well, also if the scan finds nothing."},
+	}
+}
+
+// doOtherPlace comes after the steps of a sign from the handbook, which are for the programs in the Task Manager.
+const doOtherPlace = "This entry isn't in the `Startup apps`, because it is in another place of Windows. Don't change it there yourself: after a mistake, Windows may not start as usual. Let somebody do it who knows computers well."
+
 // takesPlace says whether the program runs because somebody uses another one. Then its signature matters
 // in every folder.
 func (s Start) takesPlace() bool {
