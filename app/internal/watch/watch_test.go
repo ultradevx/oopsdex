@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -818,6 +819,71 @@ func TestOnlyWarnings(t *testing.T) {
 	c.starts = append(c.starts, start("Music", "/opt/music"))
 	c.later()
 	c.wantNotices(t, "Music starts by itself now")
+}
+
+func TestWeekly(t *testing.T) {
+	c := newComputer(t)
+	var texts []string
+	c.watch.o.Notify = func(list ...notice.Notice) {
+		for _, n := range list {
+			texts = append(texts, fmt.Sprint(n.Title, ": ", n.Text, " ", n.Alone))
+		}
+	}
+	if c.now = c.now.Add(30 * 24 * time.Hour); c.watch.View().Weekly || c.watch.WeekIsOver() {
+		t.Error("it is on, and nobody wanted it")
+	}
+	if err := c.watch.SetWeekly(true); err != nil || !c.watch.View().Weekly || c.watch.WeekIsOver() {
+		t.Errorf("right after somebody turned it on: %v", err)
+	}
+	c.now = c.now.Add(week - time.Minute)
+	c.watch.SetWeekly(true) // nothing new
+	if c.watch.WeekIsOver() {
+		t.Error("it comes too early")
+	}
+	if c.now = c.now.Add(time.Minute); !c.watch.WeekIsOver() {
+		t.Error("it doesn't come after a week")
+	}
+	c.watch.Stop(time.Hour)
+	if c.watch.WeekIsOver() {
+		t.Error("it comes while somebody stopped the looks")
+	}
+	c.watch.Start()
+	c.watch.o.Settings.Asked = false
+	if c.watch.WeekIsOver() {
+		t.Error("it comes in the first start")
+	}
+	c.watch.o.Settings.Asked = true
+
+	c.watch.SetOnlyWarnings(true)
+	c.watch.SayWeek("In the last seven days.")
+	if want := []string{"Weekly summary: In the last seven days. true"}; !slices.Equal(texts, want) || c.watch.WeekIsOver() {
+		t.Errorf("got %q", texts)
+	}
+	c.now = c.now.Add(week)
+	if c.watch.SayWeek(""); len(texts) != 1 || c.watch.WeekIsOver() {
+		t.Errorf("a week without a scan: %q", texts)
+	}
+	// It remembers the time after a restart, and somebody can set the clock back.
+	file := filepath.Join(filepath.Dir(c.known), "app.json")
+	c.watch.o.Settings = settings.Open(file)
+	if c.now = c.now.Add(week - time.Second); c.watch.WeekIsOver() {
+		t.Error("after a restart, it comes too early")
+	}
+	c.now = c.now.Add(-365 * 24 * time.Hour)
+	if c.watch.WeekIsOver() {
+		t.Error("it comes with the old clock")
+	}
+	if c.now = c.now.Add(week); !c.watch.WeekIsOver() {
+		t.Error("with the old clock, it never comes again")
+	}
+	// If it can't remember the time, it says nothing: otherwise, it would say it every few minutes.
+	if err := os.Mkdir(filepath.Join(filepath.Dir(c.known), "taken.json"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c.watch.o.Settings = settings.Open(filepath.Join(filepath.Dir(c.known), "taken.json"))
+	if c.watch.SayWeek("Again."); len(texts) != 1 {
+		t.Errorf("got %q", texts)
+	}
 }
 
 func TestLook(t *testing.T) {

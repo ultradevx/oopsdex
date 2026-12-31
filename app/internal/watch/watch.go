@@ -781,6 +781,46 @@ func (w *Watch) SetOnlyWarnings(only bool) error {
 	return w.set(func(s *settings.Settings) { s.OnlyWarnings = only })
 }
 
+// week is the shortest time between two summaries.
+const week = 7 * 24 * time.Hour
+
+// SetWeekly turns the notice with the summary on or off. The first one comes a week later.
+func (w *Watch) SetWeekly(on bool) error {
+	return w.set(func(s *settings.Settings) {
+		if on && !s.Weekly {
+			s.WeekFrom = w.now()
+		}
+		s.Weekly = on
+	})
+}
+
+// WeekIsOver says whether it is time for the summary. It never is in the first start, or while somebody stopped the
+// looks.
+func (w *Watch) WeekIsOver() bool {
+	w.mu.Lock()
+	s, now := *w.o.Settings, w.now()
+	stopped := !w.until.IsZero()
+	w.mu.Unlock()
+	if !s.Weekly || !s.Asked || stopped {
+		return false
+	}
+	if now.Before(s.WeekFrom) { // somebody has set the clock back
+		w.set(func(s *settings.Settings) { s.WeekFrom = now })
+		return false
+	}
+	return now.Sub(s.WeekFrom) >= week
+}
+
+// SayWeek shows the summary, also if somebody only wants warnings: it has its own switch. Without a text, nothing
+// happened, and there is no notice. In both cases, the next one comes a week later.
+func (w *Watch) SayWeek(text string) {
+	// First, it remembers the time. If it can't, the same notice would come again and again.
+	if err := w.set(func(s *settings.Settings) { s.WeekFrom = w.now() }); err != nil || text == "" {
+		return
+	}
+	w.o.Notify(notice.Notice{Title: "Weekly summary", Text: text, Alone: true})
+}
+
 // SetDownloads turns the look at new downloads off or on.
 func (w *Watch) SetDownloads(on bool) error {
 	return w.set(func(s *settings.Settings) { s.NoDownloads = !on })

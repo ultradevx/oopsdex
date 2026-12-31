@@ -242,6 +242,7 @@ func Handler(p Parts) http.Handler {
 	do("first/tea", func(*http.Request) error { return w.TeaShown() })
 	do("downloads", func(r *http.Request) error { return w.SetDownloads(r.FormValue("on") == "true") })
 	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })
+	do("weekly", func(r *http.Request) error { return w.SetWeekly(r.FormValue("on") == "true") })
 	do("look", func(r *http.Request) error { return w.SetLook(r.FormValue("is")) })
 	do("startup", func(r *http.Request) error { return w.SetStartup(r.FormValue("on") == "true") })
 	do("stop", func(*http.Request) error { w.Stop(StopFor); return nil })

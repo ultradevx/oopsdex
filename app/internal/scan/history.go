@@ -64,7 +64,7 @@ func (s *Scan) History(most int) HistoryView {
 	if err != nil {
 		v.Problems = append(v.Problems, "Oopsdex couldn't read its history. "+s.line(sentence(err)))
 	}
-	v.Week = s.week(records, len(kept))
+	v.Week, _ = s.week(records, len(kept))
 	v.More = max(0, len(records)-most)
 	for _, r := range records[:len(records)-v.More] {
 		day := s.day(r.Time)
@@ -109,8 +109,39 @@ func (s *Scan) day(t time.Time) string {
 // isScan is also for the look at a new download.
 func isScan(r guard.Record) bool { return r.What == guard.WhatScan || r.What == guard.WhatDownload }
 
-// week counts what really happened. It never says that everything is fine.
-func (s *Scan) week(records []guard.Record, kept int) string {
+// weekPause is between two looks whether it is time for the summary. The first one is also that late, so the summary
+// never comes together with the start of the computer.
+const weekPause = 10 * time.Minute
+
+// WatchWeek shows the summary of the page History as a notice, once a week, if somebody wants it. It waits while a scan
+// runs or while somebody has the window open.
+func (s *Scan) WatchWeek() {
+	for {
+		time.Sleep(weekPause)
+		s.mu.Lock()
+		ended, busy := s.ended, s.running != nil
+		s.mu.Unlock()
+		if ended {
+			return
+		}
+		if busy || s.o.Visible() || !s.o.WeekIsOver() {
+			continue
+		}
+		records, err := guard.OpenHistory(s.o.Data).List()
+		if err != nil {
+			continue // the page History says that it can't read it
+		}
+		kept, _, _ := s.quarantine()
+		text, looked := s.week(records, len(kept))
+		if !looked {
+			text = ""
+		}
+		s.o.SayWeek(text)
+	}
+}
+
+// week counts what really happened. It never says that everything is fine. looked is false if there was no scan.
+func (s *Scan) week(records []guard.Record, kept int) (text string, looked bool) {
 	var quicks, chosen, downloads, found, tests, open, partly int
 	from := s.now().AddDate(0, 0, -7)
 	for _, r := range records {
@@ -145,8 +176,8 @@ func (s *Scan) week(records []guard.Record, kept int) string {
 	if downloads > 0 {
 		places = append(places, "at "+counted(downloads, "new download", "new downloads"))
 	}
-	var text []string
-	say := func(format string, args ...any) { text = append(text, fmt.Sprintf(format, args...)) }
+	var says []string
+	say := func(format string, args ...any) { says = append(says, fmt.Sprintf(format, args...)) }
 	switch n := len(places); {
 	case n == 0:
 		say("There was no scan in the last seven days.")
@@ -175,7 +206,7 @@ func (s *Scan) week(records []guard.Record, kept int) string {
 	if kept > 0 {
 		say("%s in the quarantine.", counted(kept, "file is", "files are"))
 	}
-	return strings.Join(text, " ")
+	return strings.Join(says, " "), len(places) > 0
 }
 
 func (s *Scan) row(r guard.Record) Row {

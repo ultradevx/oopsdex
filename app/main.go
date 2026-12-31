@@ -111,7 +111,7 @@ func run(hidden bool) error {
 		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace, Arrivals: arrivals},
 		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(config, "oopsdex", "guard.json"), System: runtime.GOOS,
 		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,
-		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, Antivirus: helper.Antivirus,
+		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, WeekIsOver: d.watch.WeekIsOver, SayWeek: d.watch.SayWeek, Antivirus: helper.Antivirus,
 	})
 	defer scanner.End()
 	d.parts = page.Parts{
@@ -176,6 +176,7 @@ func run(hidden bool) error {
 	go d.keepUpToDate(ctx)
 	go d.watch.Run(ctx)
 	go scanner.WatchDownloads()
+	go scanner.WatchWeek()
 	return d.app.Run()
 }
 

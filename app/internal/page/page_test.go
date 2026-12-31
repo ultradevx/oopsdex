@@ -503,7 +503,7 @@ func TestLinks(t *testing.T) {
 func TestSettings(t *testing.T) {
 	_, win, get := start(t)
 	var v struct {
-		OnlyWarnings          bool
+		OnlyWarnings, Weekly  bool
 		Downloads             bool
 		Look, Colors, Version string
 	}
@@ -511,7 +511,7 @@ func TestSettings(t *testing.T) {
 		_, body, _ := get("GET", "/api/view")
 		decode(t, body, &v)
 	}
-	if view(); v.OnlyWarnings || v.Look != "" || v.Colors != "" || v.Version != "1.2.3" {
+	if view(); v.OnlyWarnings || v.Weekly || v.Look != "" || v.Colors != "" || v.Version != "1.2.3" {
 		t.Errorf("at the start: %+v", v)
 	}
 	// The colors are in the page itself. Otherwise, a dark window would be white for a moment.
@@ -541,6 +541,12 @@ func TestSettings(t *testing.T) {
 	get("POST", "/api/downloads?on=true")
 	if view(); !v.OnlyWarnings {
 		t.Error("it doesn't remember that somebody only wants warnings")
+	}
+	for _, on := range []bool{true, false} {
+		get("POST", fmt.Sprint("/api/weekly?on=", on))
+		if view(); v.Weekly != on {
+			t.Errorf("the weekly summary: got %v", v.Weekly)
+		}
 	}
 	get("POST", "/api/notices?only=false")
 	if view(); v.OnlyWarnings {

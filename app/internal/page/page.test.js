@@ -99,7 +99,7 @@ function page(view, search = () => null) {
 
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, downloads: true, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" } }, code: { asks: "", project: "", running: false }, ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" } }, code: { asks: "", project: "", running: false }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -408,12 +408,12 @@ test("the arrows open the next malware, and Tab leaves the list", async () => {
 // ---- Settings ----
 
 test("the settings show what is chosen, and only say what changes", async () => {
-  const p = page(views({ startup: true, onlyWarnings: true, look: "dark", colors: "dark" }));
+  const p = page(views({ startup: true, onlyWarnings: true, weekly: true, look: "dark", colors: "dark" }));
   await p.settle();
   assert.equal(p.document.documentElement.dataset.colors, "dark");
   p.$("to-settings").onclick();
-  const on = () => ["startup", "notices-all", "notices-warnings", "look-same", "look-light", "look-dark"].filter((id) => p.$(id).checked);
-  assert.deepEqual(on(), ["startup", "notices-warnings", "look-dark"]);
+  const on = () => ["startup", "weekly", "notices-all", "notices-warnings", "look-same", "look-light", "look-dark"].filter((id) => p.$(id).checked);
+  assert.deepEqual(on(), ["startup", "weekly", "notices-warnings", "look-dark"]);
   assert.equal(p.$("version").textContent, "1.2.3");
   p.view = views({ look: "light", colors: "light" });
   p.$("look-light").onchange();
@@ -426,7 +426,9 @@ test("the settings show what is chosen, and only say what changes", async () => 
   await p.settle();
   p.$("startup").onchange({ target: { checked: true } });
   await p.settle();
-  assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true"]);
+  p.$("weekly").onchange({ target: { checked: true } });
+  await p.settle();
+  assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true", "weekly?on=true"]);
 });
 
 test("a link is only a name", async () => {

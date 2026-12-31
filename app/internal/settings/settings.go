@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Settings is the content of the file.
@@ -22,6 +23,9 @@ type Settings struct {
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
 	NoDownloads  bool   `json:"noDownloads,omitempty"`  // no look at new downloads
 	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
+
+	Weekly   bool      `json:"weekly,omitempty"`  // a notice with a summary, once a week
+	WeekFrom time.Time `json:"weekFrom,omitzero"` // when the last one was, or when somebody turned it on
 
 	file string
 }

@@ -27,7 +27,8 @@ at a file, it says so: that is never the same as "nothing found".
 - **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
   command or its file changes. You can undo it, and all of them are on the page **History**.
 - The first start has four steps. You can skip them, and the settings can show them again.
-- **Settings** has the notices (all, or only warnings) and the look (like the computer, light or dark).
+- **Settings** has the notices (all, or only warnings), the look (like the computer, light or dark), and a weekly
+  summary as a notice. The summary is off at first, and has the same words as the top of the page **History**.
 - What starts by itself for a short time only stays in the window until you have read it.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 

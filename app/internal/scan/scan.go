@@ -49,8 +49,11 @@ type Options struct {
 	Changed func()      // the pages show something old now
 	Visible func() bool // somebody has the window open
 
-	Downloads func() bool             // somebody wants a look at new downloads
-	Paused    func() bool             // somebody stopped the looks for a while
+	Downloads  func() bool       // somebody wants a look at new downloads
+	Paused     func() bool       // somebody stopped the looks for a while
+	WeekIsOver func() bool       // it is time for the summary of the week
+	SayWeek    func(text string) // shows it. "" if there is nothing to say
+
 	Antivirus func() (on, known bool) // whether there is an antivirus program that works
 }
 
