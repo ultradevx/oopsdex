@@ -60,7 +60,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Go variable is put into a shell command | [`go/shell-command.go`](go/shell-command.go) |  |
 | A Go variable is put into a shell command (Echo) | [`go/shell-command.echo.go`](go/shell-command.echo.go) |  |
 | A visitor may be able to choose which file Go opens | [`go/file-path-from-request.go`](go/file-path-from-request.go) |  |
-| Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) |  |
+| Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) | Fix it |
 | Go prints a variable as HTML without escaping it (XSS) | [`go/unescaped-output.go`](go/unescaped-output.go) |  |
 
 ## Java
