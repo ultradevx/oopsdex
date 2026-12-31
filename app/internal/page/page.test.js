@@ -304,7 +304,7 @@ test("Look on the page with the connections goes to the program on Home", async 
 // ---- Malware ----
 
 const kinds = [{ id: "stealer", title: "Steals passwords", count: 141 }, { id: "worm", title: "Spreads by itself", count: 2 }];
-const family = (id, name, more) => ({ id, name, kind: "steals passwords", about: "Steals the passwords of `" + name + "`.", facts: "On Windows.", links: ["attack.mitre.org"], ...more });
+const family = (id, name, more) => ({ id, name, kind: "steals passwords", kindId: "stealer", about: "Steals the passwords of `" + name + "`.", facts: "On Windows.", links: ["attack.mitre.org"], ...more });
 const found = (families, more) => ({ all: 143, kinds, count: families.length, families, unsure: false, source: "The list.\n\nThe license.", ...more });
 const families = (n, from = 1) => Array.from({ length: n }, (_, i) => family(from + i, "Name " + (from + i)));
 
@@ -787,4 +787,22 @@ test("new downloads have a switch, and Home says when it is off", async () => {
   p.$("downloads").onchange({ target: { checked: true } });
   await p.settle();
   assert.deepEqual(p.asked, ["downloads?on=true", "downloads?on=true"]);
+});
+
+test("somebody who opened malware finds the guide for its kind", async () => {
+  const p = page(views(), ({ text }) => found(text ? families(3) : []));
+  const guides = [];
+  p.gives.guide = ({ id }) => { guides.push(id); return guideOf(id, { check: null, title: "Do this now" }); };
+  await p.settle();
+  p.$("to-malware").onclick();
+  await p.settle();
+  await typed(p, "name");
+  p.button("I opened it. What now?").onclick();
+  await p.settle();
+  assert.deepEqual(visible(p), ["guide"]);
+  assert.equal(guides.at(-1), "guides/opened/stealer");
+  p.button("Back").onclick();
+  await p.settle();
+  assert.deepEqual(visible(p), ["malware"]);
+  assert.equal(p.$("search").value, "name"); // the search is still there
 });
