@@ -56,6 +56,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes with only the address. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
+| `static/look.js` | The switch between the light and the dark look. It runs before a page is drawn, so nobody sees the wrong look first |
 | `static/donate.js`, `static/tea.js` | The window on that page with its steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `static/teas.js` | The thank-you list: its pages, and the newest teas from our bot |
 | `browser/` | The Go program that these pages run in the browser |
@@ -65,6 +66,10 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `preview.html` | The source of the preview picture |
 | `share.go` | Makes the picture of each error and security check, with its title |
 | `share/` | The card and the letters for these pictures, and the files that make them |
+
+**Colors:** every page has a light and a dark look. Take the colors from the lists at the top of `static/style.css`, like
+`var(--box)`, and look at your change in both, with the switch at the top of the page. A color that is written
+directly into a rule has to fit both looks, like the yellow of the buttons.
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error
 matches exactly, it shows up to three that look similar. The search runs in

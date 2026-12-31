@@ -131,6 +131,7 @@ async function drive(path, change, use) {
       until: (expression) => until(() => run(expression).catch(() => false), expression),
       size: (width, height) => ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 700 }),
       still: () => ask("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
+      computer: (look) => ask("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: look }] }),
       go: (to) => ask("Page.navigate", { url: address + to }),
       type: (text) => ask("Input.insertText", { text }),
       press: async (key, modifiers = 0) => {
@@ -463,13 +464,14 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
       const straight = Math.abs(middle(summary) - middle(links[0])) < 2 && Math.abs(middle(download) - middle(inside.querySelector(".brand"))) < 5;
       summary.click();
       const box = list.querySelector("ul").getBoundingClientRect();
-      const inSight = list.open && box.left >= 0 && box.right <= width && list.querySelectorAll("li a").length === 5;
+      const inSight = list.open && box.left >= 0 && box.right <= width;
+      const shown = [...list.querySelectorAll("li a")].filter((a) => a.offsetParent).length;
       summary.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      return { download: download.offsetParent !== null, straight, inSight, closes: !list.open };
+      return { download: download.offsetParent !== null, straight, inSight, inMore: shown, closes: !list.open };
     }
     if (self === top) {
       const seen = {};
-      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/privacy/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/"]) for (const width of [320, 390, 768, 1100, 1239, 1240, 1366, 1920, 2560]) {
+      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/privacy/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/", "/tr/", "/pt-br/"]) for (const width of [320, 390, 768, 860, 861, 1024, 1239, 1240, 1280, 1366, 1440, 1920, 2560]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:800px;border:0";
         frame.src = page;
@@ -481,21 +483,28 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
         const nav = inside.querySelector("header nav");
         const button = inside.querySelector(".menu");
         const closed = links.length;
-        const places = [".brand img", ".menu", "header nav > a", ".quick", ".languages", ".download"].map((name) => { const box = inside.querySelector(name).getBoundingClientRect(); return name + " " + Math.round(box.left) + " " + Math.round(box.width); });
+        const places = [".brand img", ".menu", "header nav > a", ".quick", ".languages", "header .wide > .look", ".treats", ".download"].map((name) => { const box = inside.querySelector(name).getBoundingClientRect(); return name + " " + Math.round(box.left) + " " + Math.round(box.width); });
+        // Everything in the row, from its start to its end. Nothing may lie on something else, and the words of the red button must fit.
+        const row = [...inside.querySelectorAll("header .wide > *")].filter((el) => el.offsetParent && (width >= 1240 || el !== nav)).map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        const apart = row.every((box, i) => box.left >= 0 && box.right <= width && (i === 0 || box.left >= row[i - 1].right - 1));
+        const [red, words, glass] = [".treats", ".treats span", ".treats svg"].map((name) => inside.querySelector(name).getBoundingClientRect());
+        const fits = words.left >= red.left && words.right <= red.right && (glass.top < red.bottom || width < 480);
         if (button.offsetParent) button.click();
         const opened = [...nav.querySelectorAll("a")].filter((a) => a.getBoundingClientRect().right <= width && a.offsetHeight >= 44 && a.offsetHeight < 62).length;
-        seen[page + " " + width] = { places, button: button.offsetParent !== null, closed, opened, all: nav.querySelectorAll(":scope > a").length, ...more(inside, links, width), high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
+        seen[page + " " + width] = { places, button: button.offsetParent !== null, closed, opened, apart, fits, look: [...inside.querySelectorAll(".look")].filter((el) => el.offsetParent).length, all: nav.querySelectorAll(":scope > a").length, ...more(inside, links, width), high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
           broken: links.some((a) => a.offsetHeight > 50), beside: top(nav) < inside.querySelector(".brand").getBoundingClientRect().bottom - 5 };
         frame.remove();
       }
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
     }
   </script></body>`)));
-  for (const [where, { places, wide, lines, broken, beside, button, closed, opened, all, high, download, straight, inSight, closes }] of Object.entries(seen)) {
+  for (const [where, { places, wide, lines, broken, beside, button, closed, opened, all, high, download, straight, inSight, inMore, closes, apart, fits, look }] of Object.entries(seen)) {
     const width = Number(where.split(" ")[1]);
-    const start = where.replace(/^\/((?:ku|ckb|ar)\/)?.* /, "/$1 ");
+    const start = where.replace(/^\/((?:ku|ckb|ar|tr|pt-br)\/)?.* /, "/$1 ");
     assert.deepEqual(places, seen[start].places, `${where}: something at the top jumps when somebody comes from the start page`);
     assert.equal(wide, false, `${where}: the page is wider than its window`);
+    assert.deepEqual([apart, fits], [true, true], `${where}: something at the top has no room`);
+    assert.equal(look, 1, `${where}: the switch for the look must be there once, on a phone in the open menu`);
     assert.equal(button, width <= 860, `${where}: the button for the menu`);
     assert.equal(download, !button, `${where}: the button for the download`);
     if (button) {
@@ -504,8 +513,75 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
     }
     assert.deepEqual([lines, broken], [1, false], `${where}: the menu has more than one line`);
     assert.deepEqual([straight, inSight, closes], [true, true, true], `${where}: "More" is in line, opens in sight and closes with Escape`);
+    assert.equal(inMore, width >= 1240 && width < 1440 ? 6 : 5, `${where}: Privacy is in "More" only where the row is full`);
+    if (width >= 1240) assert.equal(high, 70, `${where}: the top has more than one line`);
     if (width >= 1240) assert.equal(beside, true, `${where}: the menu is not next to the name`);
   }
+});
+
+test("the switch changes the look of every page, and only this browser keeps it", { skip }, async () => {
+  // What the page looks like before page.js and its content are there. So a wrong look can't be there for a moment.
+  const watch = (name, data) => (typeof data === "string" && data.startsWith("<!doctype") ? withoutPolicy(data).replace("<body>", `<body><script>globalThis.first = getComputedStyle(document.body).backgroundColor</script>`) : data);
+  const WHITE = "rgb(255, 255, 255)", DARK = "rgb(15, 17, 24)";
+  await drive("/", watch, async ({ run, until, size, go, click, computer, press, type }) => {
+    const open = async (path) => {
+      await go(path);
+      await until(`location.pathname === "${path}" && document.readyState === "complete"`);
+    };
+    const look = () => run(`({ first, now: getComputedStyle(document.body).backgroundColor, top: getComputedStyle(document.querySelector("header")).backgroundColor,
+      scheme: document.querySelector('meta[name="color-scheme"]').content, frame: [...document.querySelectorAll('meta[name="theme-color"]')].find((one) => matchMedia(one.media).matches).content,
+      says: [...document.querySelectorAll(".look")].find((one) => one.checkVisibility())?.innerText.trim(), kept: localStorage.getItem("look") })`);
+    const all = (first, now, scheme, says, kept) => ({ first, now, top: now, scheme, frame: now === WHITE ? "#ffffff" : "#0f1118", says, kept });
+    const TO_LIGHT = "Switch to the light look", TO_DARK = "Switch to the dark look";
+    await size(1440, 900);
+    for (const [name, color, says] of [["light", WHITE, TO_DARK], ["dark", DARK, TO_LIGHT]]) {
+      await computer(name);
+      await open("/");
+      assert.deepEqual(await look(), all(color, color, "light dark", says, null), `the page follows a ${name} computer`);
+    }
+    await click(".wide > .look");
+    assert.deepEqual(await look(), all(DARK, WHITE, "light", TO_DARK, "light"), "a click changes it");
+    for (const path of ["/errors/", "/donate/", "/404.html"]) {
+      await open(path);
+      if (path !== "/404.html") assert.deepEqual(await look(), all(WHITE, WHITE, "light", TO_DARK, "light"), `${path} keeps the choice`);
+    }
+    await open("/ckb/");
+    await computer("light");
+    await click(".wide > .look");
+    assert.deepEqual(await look(), all(WHITE, DARK, "dark", "گۆڕین بۆ ڕووکاری ڕوون", "dark"), "also in another language, and against a light computer");
+
+    // A phone has the switch in its menu, and the search is an icon until somebody presses it.
+    await size(390, 800);
+    await open("/errors/");
+    assert.equal((await look()).says, undefined);
+    await click(".menu");
+    await click("nav .look");
+    assert.deepEqual(await look(), all(DARK, WHITE, "light", TO_DARK, "light"), "in the menu of a phone");
+    await press("Escape");
+    const field = () => run(`(({ width }) => width)(document.querySelector(".quick").getBoundingClientRect())`);
+    assert.equal(await field(), 46);
+    await click(".quick");
+    await type("CSRF token mismatch.");
+    await until(`document.querySelector(".quick .hits a")?.checkVisibility()`);
+    assert.equal(await field(), 350);
+    await click("footer");
+    assert.equal(await field(), 46, "a tap next to it closes it");
+  });
+});
+
+test("the switch works in a browser that keeps nothing", { skip }, async () => {
+  const seen = await visit("/", (name, data) => {
+    if (name === "/look.js") return `Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("not allowed"); } });\nglobalThis.wrong = [];\naddEventListener("error", ({ message }) => wrong.push(message));\n${data}`;
+    return name !== "/page.js" ? data : `${data}
+      const color = () => getComputedStyle(document.body).backgroundColor;
+      const seen = [color()];
+      for (let i = 0; i < 2; i++) {
+        document.querySelector(".look").click();
+        seen.push(color());
+      }
+      fetch("/told", { method: "POST", body: JSON.stringify({ seen, wrong }) });`;
+  }, ["--blink-settings=preferredColorScheme=1"]);
+  assert.deepEqual(seen, { seen: ["rgb(255, 255, 255)", "rgb(15, 17, 24)", "rgb(255, 255, 255)"], wrong: [] });
 });
 
 test("the box and its buttons are in sight on a low screen, and the page grows on a very large one", { skip }, async () => {

@@ -317,7 +317,7 @@ func TestFileVersion(t *testing.T) {
 		var want []string
 		switch {
 		case path.Ext(name) == ".html":
-			want = []string{"style.css", "page.js"}
+			want = []string{"style.css", "look.js", "page.js"}
 		case name == "page.js":
 			want = []string{"search.js", "search.json", "log.js"}
 		case name == "check/report.js":
@@ -474,6 +474,48 @@ func TestScript(t *testing.T) {
 	for _, m := range names {
 		if !strings.Contains(pages.String(), ` id="`+m[1]+`"`) {
 			t.Errorf("page.js asks for %q, but no page has it", m[1])
+		}
+	}
+}
+
+// TestLooks checks that the dark look is the same for a dark computer and for somebody who chose it, and
+// that the light one has the same names. Otherwise a color is missing in one of them, and nobody notices.
+func TestLooks(t *testing.T) {
+	_, files := buildSite(t)
+	style := string(files["style.css"])
+	colors := func(start string) string {
+		_, rest, ok := strings.Cut(style, start)
+		list, _, _ := strings.Cut(rest, "}")
+		if !ok {
+			t.Fatalf("style.css has no %s", start)
+		}
+		return strings.Join(strings.Fields(regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(list, "")), " ")
+	}
+	names := func(list string) []string {
+		found := regexp.MustCompile(`--[a-z-]+:`).FindAllString(list, -1)
+		slices.Sort(found)
+		return found
+	}
+	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\n:root[data-look=\"dark\"] {")
+	if computer != chosen {
+		t.Errorf("the two lists of the dark look are different:\n%s\n%s", computer, chosen)
+	}
+	if got, want := names(chosen), names(light); len(want) < 20 || !slices.Equal(got, want) {
+		t.Errorf("the dark look has %v, and the light one %v", got, want)
+	}
+
+	// The script has to run before the first picture of the page, so it can't be a module.
+	for name, data := range files {
+		if path.Ext(name) != ".html" {
+			continue
+		}
+		page := string(data)
+		script := regexp.MustCompile(`<script src="[^"]*look\.js\?v=[0-9a-f]+"></script>`).FindStringIndex(page)
+		if script == nil || script[0] < strings.Index(page, `<meta name="theme-color"`) || script[0] > strings.Index(page, "<body") {
+			t.Errorf("%s must ask for look.js in its head, after the colors for the browser", name)
+		}
+		if strings.Count(page, `class="treats" href="`) != 1 {
+			t.Errorf("%s needs the button for the tea at the top", name)
 		}
 	}
 }
