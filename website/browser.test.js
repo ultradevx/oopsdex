@@ -602,10 +602,15 @@ test("the window for a name on the thank-you list", { skip }, async () => {
       asked.push(JSON.parse(options.body));
       sessionStorage.setItem("asked", JSON.stringify(asked));
       if (globalThis.works === undefined) throw new TypeError("Failed to fetch");
-      return new Response(null, { status: works });
+      return works === 200 ? Response.json({ amount: "9", coin: "usdt" }) : new Response(null, { status: works });
     };
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } });`;
-  const page = (name, data) => name === "/tea.js" ? data.replace("const BOT", `${bot}\nconst BOT`) : data;
+  // The page asks every 0.2 seconds here, and only 8 times.
+  const page = (name, data) => {
+    if (name !== "/tea.js") return data;
+    assert.ok(data.includes("const AGAIN = 20_000;") && data.includes("const MOST = 45;"));
+    return data.replace("const BOT", `${bot}\nconst BOT`).replace("20_000", "200").replace("MOST = 45", "MOST = 8");
+  };
   await drive("/donate/", page, async ({ run, until, size, go, type, press, click, clickAt }) => {
     const $ = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
     const ready = async (path) => {
@@ -663,11 +668,44 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     await press("Enter");
     await until(`${$("#wrong")}.textContent`);
     assert.match(await text("#wrong"), /That didn't work\. Your name is still here/);
-    await run("globalThis.works = 429");
+    await run("globalThis.works = 400");
     await click("#ask button");
     await until("asked.length === 2");
     await until(`${$("#wrong")}.textContent && ${$("#ask button")}.textContent === "Add my name"`);
     assert.deepEqual([await isOpen(), await run(`${$("#nick")}.value`)], [true, "Sara"]);
+
+    // The payment isn't there yet: the page asks again, also when something is busy, and then stops.
+    await run("globalThis.works = 202");
+    await click("#ask button");
+    await until("asked.length === 4");
+    assert.deepEqual([await text("#ask button"), await text("#yours p")], ["Waiting for your tea…", "Waiting for your tea…"]);
+    assert.match(await text("#waits"), /keep the page open/);
+    await press("Enter"); // once more changes nothing
+    await run("globalThis.works = 503");
+    await until("asked.length === 6");
+    await run("globalThis.works = 202");
+    await until(`${$("#waits")}.textContent.startsWith("It isn't here yet")`);
+    assert.deepEqual([await run("asked.length"), await text("#ask button"), await text("#wrong"), await run(`${$("#nick")}.value`)], [10, "Add my name", "", "Sara"]);
+
+    // Opening it again asks again, and another name stops that.
+    await press("Escape");
+    await click("#yours button");
+    await until("asked.length === 12");
+    await type("h");
+    const count = await run("asked.length");
+    await new Promise((done) => setTimeout(done, 500));
+    assert.deepEqual([await run("asked.length"), await text("#ask button"), await text("#waits")], [count, "Add my name", ""]);
+    await run(`${$("#nick")}.select()`);
+    await type("Sara");
+
+    // Nobody sees the page: it waits, and asks right away when somebody comes back.
+    await press("Enter");
+    await until(`asked.length === ${count + 1}`);
+    const see = (hidden) => run(`Object.defineProperty(document, "hidden", { value: ${hidden}, configurable: true }), document.dispatchEvent(new Event("visibilitychange")), asked.length`);
+    const seen = await see(true);
+    await new Promise((done) => setTimeout(done, 600));
+    assert.equal(await see(false), seen + 1);
+    await run(`${$("#nick")}.dispatchEvent(new Event("input"))`); // stops it
 
     // Only with the keyboard: from the field to the button, then the X, and not out of the window.
     await run(`${$("#nick")}.focus()`);
@@ -678,9 +716,10 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     }
     assert.deepEqual(stops, ["Add my name", "Close"]);
     await press("Tab", 8);
-    await run("globalThis.works = 204");
+    await run("globalThis.works = 200");
     await press("Enter");
     await until(`${$("#done")}.checkVisibility()`);
+    assert.match((await text("#arrived")).replace(/[\u2068\u2069]/g, ""), /^Your 9 USDT arrived\. Your name comes next to it/);
     assert.equal((await text("#thanked")).replace(/[\u2068\u2069]/g, ""), "Thank you, Sara!");
     assert.equal(await run("document.activeElement.id"), "thanked", "a screen reader has to say it");
     assert.deepEqual((await run("asked")).at(-1), { name: "Sara", coin: "usdc", network: "solana", since: first.since - 500 });
@@ -692,19 +731,34 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     await click("#sent");
     assert.deepEqual([await isOpen(), await run(`${$("#done")}.checkVisibility()`), await run(`${$("#ask")}.checkVisibility()`)], [true, true, false]);
     await press("Escape");
-    assert.equal((await run("asked")).length, 3);
+    assert.equal(await run("asked.length"), seen + 2);
     await ready("/donate/");
     assert.equal(await box(), false);
 
     // Without a copy, for example after a scan of the code: the page was opened before the payment.
     await click("#sent");
     await type("Ana");
-    await run("globalThis.works = 204");
+    await run("globalThis.works = 202");
     await press("Enter");
-    await until("asked.length === 4");
+    await until("asked.at(-1).name === 'Ana'");
     const scanned = (await run("asked")).at(-1);
     const ago = Date.now() / 1000 - scanned.since;
     assert.ok(scanned.name === "Ana" && ago >= 30 * 60 && ago < 32 * 60, JSON.stringify(scanned));
+
+    // It arrives when the window is closed: the box says so.
+    await press("Escape");
+    await run("globalThis.works = 200");
+    await until(`${$("#yours h3")}.textContent.includes("Thank you")`);
+    assert.match((await text("#yours")).replace(/[\u2068\u2069]/g, ""), /^Thank you, Ana!\s+Your 9 USDT arrived\. [^\n]+$/);
+    assert.deepEqual([await isOpen(), await run('localStorage.getItem("tea")')], [false, null]);
+
+    // The bot only looks at the last three days.
+    await run('localStorage.setItem("tea", JSON.stringify({ coin: "usdc", network: "solana", since: Math.floor(Date.now() / 1000) - 5 * 86400, name: "Late" }))');
+    await ready("/donate/");
+    await run("globalThis.works = 202");
+    await click("#yours button");
+    await press("Enter");
+    await until(`${$("#waits")}.textContent.includes("last 3 days")`);
 
     // After 30 days, it is forgotten.
     await run('localStorage.setItem("tea", JSON.stringify({ coin: "usdc", network: "solana", since: Math.floor(Date.now() / 1000) - 31 * 86400, name: "Old" }))');

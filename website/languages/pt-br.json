@@ -559,8 +559,6 @@
       "Nome",
     "Your name or nickname":
       "Seu nome ou apelido",
-    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
-      "Seu nome aparece ao lado do seu chá quando o pagamento chegar e nós o conferirmos. Isso pode levar algumas horas.",
     "Close":
       "Fechar",
     "Your browser didn't allow it. Select the address and copy it.":
@@ -569,6 +567,8 @@
       "Copiado. Obrigado!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
+    "Waiting for your tea…":
+      "Esperando o seu chá…",
     "You can do it today or later.":
       "Você pode fazer isso hoje ou depois.",
     "{1} of 30":
@@ -577,12 +577,18 @@
       "Escreva um nome, ou feche esta janela.",
     "Please use only letters, numbers and simple signs, and no link.":
       "Use só letras, números e sinais simples, sem links.",
-    "Sending…":
-      "Enviando…",
-    "Thank you, {1}!":
-      "Obrigado, {1}!",
+    "It can take some minutes. You can close this window, but keep the page open.":
+      "Pode levar alguns minutos. Você pode fechar esta janela, mas deixe a página aberta.",
     "That didn't work. Your name is still here, so try it again in a minute.":
       "Não funcionou. Seu nome ainda está aqui, então tente de novo em um minuto.",
+    "We can only find a tea from the last 3 days. If yours is older, tell us on Discord.":
+      "Só conseguimos encontrar um chá dos últimos 3 dias. Se o seu é mais antigo, fale com a gente no Discord.",
+    "It isn't here yet. Your name is still here, so come back later.":
+      "Ainda não chegou. Seu nome continua aqui, então volte mais tarde.",
+    "Thank you, {1}!":
+      "Obrigado, {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "Seu envio de {1} chegou. Seu nome aparece ao lado dele na lista quando nós o conferirmos. Isso pode levar algumas horas.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

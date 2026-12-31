@@ -559,8 +559,6 @@
       "Ad",
     "Your name or nickname":
       "Adın ya da takma adın",
-    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
-      "Ödeme ulaşınca ve biz ona bakınca adın çayının yanında görünür. Bu birkaç saat sürebilir.",
     "Close":
       "Kapat",
     "Your browser didn't allow it. Select the address and copy it.":
@@ -569,6 +567,8 @@
       "Kopyalandı. Teşekkürler!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
+    "Waiting for your tea…":
+      "Çayını bekliyoruz…",
     "You can do it today or later.":
       "Bugün ya da daha sonra yapabilirsin.",
     "{1} of 30":
@@ -577,12 +577,18 @@
       "Lütfen bir ad yaz ya da bunu kapat.",
     "Please use only letters, numbers and simple signs, and no link.":
       "Lütfen yalnızca harf, rakam ve basit işaretler kullan, bağlantı ekleme.",
-    "Sending…":
-      "Gönderiliyor…",
-    "Thank you, {1}!":
-      "Teşekkürler, {1}!",
+    "It can take some minutes. You can close this window, but keep the page open.":
+      "Birkaç dakika sürebilir. Bu pencereyi kapatabilirsin ama sayfayı açık bırak.",
     "That didn't work. Your name is still here, so try it again in a minute.":
       "Olmadı. Adın hâlâ burada, bir dakika sonra yeniden dene.",
+    "We can only find a tea from the last 3 days. If yours is older, tell us on Discord.":
+      "Yalnızca son 3 günün çaylarını bulabiliyoruz. Seninki daha eskiyse Discord'da bize söyle.",
+    "It isn't here yet. Your name is still here, so come back later.":
+      "Henüz gelmedi. Adın hâlâ burada, daha sonra yeniden gel.",
+    "Thank you, {1}!":
+      "Teşekkürler, {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "Gönderdiğin {1} ulaştı. Biz ona bakınca adın listede onun yanında görünür. Bu birkaç saat sürebilir.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

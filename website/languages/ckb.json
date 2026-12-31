@@ -560,8 +560,6 @@
       "ناو",
     "Your name or nickname":
       "ناوت یان نازناوت",
-    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
-      "کاتێک پارەکە دەگات و سەیری دەکەین، ناوت لە تەنیشت چایەکەت دەردەکەوێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
     "Close":
       "دایبخە",
     "Your browser didn't allow it. Select the address and copy it.":
@@ -570,6 +568,8 @@
       "کۆپی کرا. سوپاس!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
+    "Waiting for your tea…":
+      "چاوەڕێی چایەکەت دەکەین…",
     "You can do it today or later.":
       "دەتوانیت ئەمڕۆ یان دواتر بیکەیت.",
     "{1} of 30":
@@ -578,12 +578,18 @@
       "تکایە ناوێک بنووسە، یان ئەمە دابخە.",
     "Please use only letters, numbers and simple signs, and no link.":
       "تکایە تەنیا پیت و ژمارە و نیشانەی سادە بەکاربهێنە، بەبێ لینک.",
-    "Sending…":
-      "دەنێردرێت…",
-    "Thank you, {1}!":
-      "سوپاس، {1}!",
+    "It can take some minutes. You can close this window, but keep the page open.":
+      "لەوانەیە چەند خولەکێک بخایەنێت. دەتوانیت ئەم پەنجەرەیە دابخەیت، بەڵام پەڕەکە بە کراوەیی بهێڵەوە.",
     "That didn't work. Your name is still here, so try it again in a minute.":
       "سەرکەوتوو نەبوو. ناوەکەت هێشتا لێرەیە، دوای خولەکێک دووبارە هەوڵ بدەرەوە.",
+    "We can only find a tea from the last 3 days. If yours is older, tell us on Discord.":
+      "تەنیا دەتوانین چایەکی 3 ڕۆژی ڕابردوو بدۆزینەوە. ئەگەر هی تۆ کۆنترە، لە Discord پێمان بڵێ.",
+    "It isn't here yet. Your name is still here, so come back later.":
+      "هێشتا نەگەیشتووە. ناوەکەت هێشتا لێرەیە، کەواتە دواتر بگەڕێوە.",
+    "Thank you, {1}!":
+      "سوپاس، {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "{1}ـەکەت گەیشت. کاتێک سەیری دەکەین، ناوت لە تەنیشتی لە لیستەکەدا دەردەکەوێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

@@ -559,8 +559,6 @@
       "Nav",
     "Your name or nickname":
       "Navê te an bernavkê te",
-    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
-      "Dema ku pere bigihîje û em lê binêrin, navê te li kêleka çaya te xuya dibe. Dibe ku çend saetan bikişîne.",
     "Close":
       "Bigire",
     "Your browser didn't allow it. Select the address and copy it.":
@@ -569,6 +567,8 @@
       "Hat kopîkirin. Spas!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
+    "Waiting for your tea…":
+      "Em li benda çaya te ne…",
     "You can do it today or later.":
       "Tu dikarî îro an paşê bikî.",
     "{1} of 30":
@@ -577,12 +577,18 @@
       "Ji kerema xwe navekî binivîse, an vê bigire.",
     "Please use only letters, numbers and simple signs, and no link.":
       "Ji kerema xwe tenê tîp, hejmar û nîşanên hêsan bi kar bîne, bê girêdan.",
-    "Sending…":
-      "Tê şandin…",
-    "Thank you, {1}!":
-      "Spas, {1}!",
+    "It can take some minutes. You can close this window, but keep the page open.":
+      "Dibe ku çend deqeyan bikişîne. Tu dikarî vê paceyê bigirî, lê rûpelê vekirî bihêle.",
     "That didn't work. Your name is still here, so try it again in a minute.":
       "Bi ser neket. Navê te hê li vir e, piştî deqeyekê dîsa biceribîne.",
+    "We can only find a tea from the last 3 days. If yours is older, tell us on Discord.":
+      "Em tenê dikarin çayeke 3 rojên dawî bibînin. Heke ya te kevntir be, li Discordê ji me re bibêje.",
+    "It isn't here yet. Your name is still here, so come back later.":
+      "Hê negihîştiye. Navê te hê li vir e, ji ber vê yekê paşê vegere.",
+    "Thank you, {1}!":
+      "Spas, {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "{1} ji te gihîşt. Dema ku em lê binêrin, navê te di lîsteyê de li kêleka wê xuya dibe. Dibe ku çend saetan bikişîne.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

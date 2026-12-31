@@ -65,7 +65,7 @@
 {{else}}<p>Nobody bought a tea yet. The first one gets the first place in this list.</p>
 {{end}}<div class="yours" id="yours" hidden>
 <h3>You sent a tea? Add your name</h3>
-<p>We kept what you wrote. You can do it today or later.</p>
+<p role="status">We kept what you wrote. You can do it today or later.</p>
 <button type="button" aria-haspopup="dialog">Add my name</button>
 </div>
 {{with .Site.Teas}}<svg width="0" height="0" aria-hidden="true"><symbol id="cup" viewBox="2 4 116 122">
@@ -108,10 +108,11 @@
 <p id="wrong" role="alert"></p>
 </div>
 <button>Add my name</button>
+<p id="waits" role="status"></p>
 </form>
 <form method="dialog" id="done" hidden>
 <h2 id="thanked" tabindex="-1"></h2>
-<p>Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.</p>
+<p id="arrived"></p>
 <button>Close</button>
 </form>
 <button type="button" class="close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
