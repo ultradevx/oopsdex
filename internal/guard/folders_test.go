@@ -14,12 +14,15 @@ func TestTooOpen(t *testing.T) {
 	temp := filepath.Join(root, "data", "scratch")
 	for _, folder := range []string{root, filepath.Dir(home), home, filepath.Join(home, "Downloads"), filepath.Join(home, "AppData"),
 		filepath.Join(home, "AppData", "Local", "x"), filepath.Join(root, "data"), temp, filepath.Join(root, "temp"),
-		filepath.Join(root, "ProgramData", "x"), filepath.Join(root, "users", "Public")} {
+		filepath.Join(root, "ProgramData", "x"), filepath.Join(root, "users", "Public"),
+		filepath.Join(home, "Library"), filepath.Join(home, "library", "Application Support", "x"), filepath.Join(root, "Library", "x"),
+		filepath.Join(root, "Users", "omar", "Library", "x"), filepath.Join(home, "code", "node_modules"), filepath.Join(home, "code", "Node_Modules", "x")} {
 		if tooOpen(folder, home, temp) == "" {
 			t.Errorf("%s is accepted", folder)
 		}
 	}
-	for _, folder := range []string{filepath.Join(home, "code"), filepath.Join(home, "temperature"), filepath.Join(root, "work")} {
+	for _, folder := range []string{filepath.Join(home, "code"), filepath.Join(home, "temperature"), filepath.Join(root, "work"),
+		filepath.Join(home, "code", "library"), filepath.Join(home, "library-app"), filepath.Join(home, "node_modules-app")} {
 		if why := tooOpen(folder, home, temp); why != "" {
 			t.Errorf("%s: %s", folder, why)
 		}
@@ -92,6 +95,24 @@ func TestTrustedFolder(t *testing.T) {
 		}
 	}
 
+	// Other people wrote the packages of npm. A folder with nearly the same name is still the own code.
+	for file, want := range map[string]bool{
+		filepath.Join(code, "shop", "node_modules", "evil", "evil.exe"): false,
+		filepath.Join(code, "NODE_MODULES", ".bin", "evil.exe"):         false,
+		filepath.Join(code, "my_node_modules", "shop.exe"):              true,
+	} {
+		if _, ok := f.Trusts(file); ok != want {
+			t.Errorf("%s: trusted is %v", file, ok)
+		}
+	}
+
+	// A link in the folder can lead to its downloads.
+	linked := filepath.Join(code, "latest.exe")
+	links := &Folders{list: f.list, origin: f.origin, resolve: func(string) (string, error) { return filepath.Join(code, "Downloads", "x.exe"), nil }}
+	if _, ok := links.Trusts(linked); ok {
+		t.Error("a link to the downloads is trusted")
+	}
+
 	// The same build is left out again after it changed, and one next to the folder is shown.
 	w := NewWatcher(nil, &Known{list: map[string]string{}})
 	w.Trust(f)
@@ -113,5 +134,16 @@ func TestTrustedFolder(t *testing.T) {
 	f.system = "linux"
 	if _, err := f.Add(code); err == nil {
 		t.Error("Linux has nothing to trust")
+	}
+}
+
+// Windows would connect to the other computer to find out where a path really leads.
+func TestRealPathOfAnotherComputer(t *testing.T) {
+	if real, err := realPath(`\\203.0.113.24\share\shop.exe`); err != errNetwork {
+		t.Errorf("got %q, %v", real, err)
+	}
+	f := &Folders{file: filepath.Join(t.TempDir(), "guard-folders.json"), system: "windows", resolve: func(string) (string, error) { return "", errNetwork }}
+	if _, err := f.Add("shop"); err != errFolderAway {
+		t.Errorf("a folder of another computer: %v", err)
 	}
 }

@@ -55,6 +55,9 @@ func (f *Folders) Add(folder string) (string, error) {
 		return "", err
 	}
 	real, err := f.resolve(absolute)
+	if errors.Is(err, errNetwork) {
+		return "", errFolderAway
+	}
 	if err != nil {
 		return "", fmt.Errorf("there is no folder %s", folder)
 	}
@@ -108,21 +111,38 @@ func (f *Folders) save() error {
 	if err != nil {
 		return err
 	}
+	if inOtherHome(f.file) {
+		return ErrOtherHome
+	}
 	if err := os.MkdirAll(filepath.Dir(f.file), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(f.file, append(data, '\n'), 0o600)
+	// In two steps, so that another Oopsdex never reads half a file.
+	part := f.file + ".part"
+	if err := os.WriteFile(part, append(data, '\n'), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(part, f.file)
 }
 
 // Trusts gives the trusted folder that a program is in. It says no for a file that came from the
-// internet, for a link that leads outside, and for temporary files and downloads inside the folder.
+// internet, for a link that leads outside, and for temporary files, downloads and packages of npm inside
+// the folder.
 func (f *Folders) Trusts(program string) (string, bool) {
 	if f == nil || len(f.list) == 0 || !filepath.IsAbs(program) {
 		return "", false
 	}
 	real, err := f.resolve(program)
-	if err != nil || placeOf(program) == placeTemporary || placeOf(program) == placeDownloads {
+	if err != nil {
 		return "", false
+	}
+	for _, path := range []string{program, real} { // a link in the folder can lead to its downloads
+		if place := placeOf(path); place == placeTemporary || place == placeDownloads {
+			return "", false
+		}
+	}
+	if inNodeModules(real) {
+		return "", false // other people wrote it, and npm doesn't mark it as a file from the internet
 	}
 	for _, folder := range f.list {
 		if !under(folder, real) {
@@ -134,6 +154,23 @@ func (f *Folders) Trusts(program string) (string, bool) {
 		return folder, true
 	}
 	return "", false
+}
+
+// inNodeModules says whether a path has a folder with packages of npm in it, or is one.
+func inNodeModules(path string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(path), "/"), func(part string) bool { return strings.EqualFold(part, "node_modules") })
+}
+
+// inLibrary says whether a folder is in a Library of macOS: the one of a user, or the one for all. A path
+// on Windows begins with its drive, so a folder with this name is a normal one there.
+func inLibrary(folder, home string) bool {
+	parts := strings.Split(strings.ToLower(filepath.ToSlash(folder)), "/")
+	if parts[0] != "" {
+		return false
+	}
+	own := strings.ToLower(filepath.ToSlash(filepath.Join(home, "Library")))
+	return parts[1] == "library" || len(parts) > 3 && parts[1] == "users" && parts[3] == "library" ||
+		strings.HasPrefix(strings.Join(parts, "/")+"/", own+"/")
 }
 
 // under says whether a path is inside a folder. On Windows, capital letters don't count.
@@ -161,6 +198,10 @@ func tooOpen(folder, home, temp string) string {
 		return "your home folder is in it, or it is your home folder"
 	case has("/appdata/") || contains(filepath.Join(home, "AppData")):
 		return "it is part of AppData, where programs put their files"
+	case inLibrary(folder, home):
+		return "it is part of Library, where programs put their files"
+	case inNodeModules(folder):
+		return "it is in node_modules, and other people wrote the programs in there"
 	case has("/temp/", "/tmp/", "/var/folders/") || contains(temp):
 		return "it has temporary files"
 	case has("/downloads/"):

@@ -387,7 +387,8 @@ oopsdex guard --trust-folder C:\Users\Sara\code
 
 Then a missing signature or the place alone is no reason for a warning there. A program that starts by
 itself, a known sign, and a file that came from the internet are still shown, and `--file` leaves nothing
-out. A whole drive, your home folder, downloads, temporary files and `AppData` can't be trusted.
+out. Programs in `node_modules` are still shown too, because other people wrote them. A whole drive, your
+home folder, downloads, temporary files, `AppData` on Windows and `Library` on macOS can't be trusted.
 `--trusted-folders` shows your folders, and `--untrust-folder` takes one out. On Linux, there is nothing
 to trust, because Oopsdex doesn't warn there about programs in your own folders. `go run` builds in the
 folder for temporary files, unless you set `GOTMPDIR` to another folder.

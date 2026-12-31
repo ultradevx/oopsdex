@@ -7,8 +7,12 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// realPath follows every link, also junctions, which filepath.EvalSymlinks leaves alone.
+// realPath follows every link, also junctions, which filepath.EvalSymlinks leaves alone. It never asks
+// another computer: Windows would connect to it to open the file.
 func realPath(path string) (string, error) {
+	if _, err := stat(path); err != nil {
+		return "", err
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return "", err

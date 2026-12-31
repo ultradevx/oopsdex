@@ -4,5 +4,10 @@ package guard
 
 import "path/filepath"
 
-// realPath follows every link.
-func realPath(path string) (string, error) { return filepath.EvalSymlinks(path) }
+// realPath follows every link. It never asks another computer.
+func realPath(path string) (string, error) {
+	if _, err := stat(path); err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(path)
+}
