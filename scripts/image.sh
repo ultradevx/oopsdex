@@ -18,4 +18,4 @@ docker buildx build --builder oopsdex --push --platform linux/amd64,linux/arm64 
   --label org.opencontainers.image.version="${version#v}" \
   --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
   --label org.opencontainers.image.licenses=MIT \
-  --label org.opencontainers.image.description="Explains errors and finds possible security problems in your code" .
+  --label org.opencontainers.image.description="Finds possible security problems and signs of malware, and explains errors" .

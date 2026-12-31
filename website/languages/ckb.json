@@ -2,10 +2,10 @@
   "name": "کوردی (سۆرانی)",
   "rightToLeft": true,
   "texts": {
-    "Oopsdex: paste your error, get the fix":
-      "Oopsdex: هەڵەکەت دابنێ، چارەسەرەکەی ببینە",
-    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
-      "هەڵەیەکی ئەپەکەت دابنێ و ببینە واتای چییە و چۆن چارەسەری دەکەیت. بەخۆڕایی و سەرچاوە کراوەیە.",
+    "Oopsdex: check your code for security problems":
+      "Oopsdex: کۆدەکەت بۆ کێشەی ئاسایش بپشکنە",
+    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
+      "وشەی نهێنی، کۆدی مەترسیدار، پاکێجی خاوەن کێشەی ناسراو و نیشانەکانی مالوێر بدۆزەوە. یان هەڵەیەک دابنێ و ببینە چۆن چارەسەری دەکەیت. بەخۆڕایی و سەرچاوە کراوەیە.",
     "Skip to the content":
       "بڕۆ بۆ ناوەڕۆک",
     "Oopsdex":
@@ -14,36 +14,42 @@
       "لیستی سەرەکی",
     "Check":
       "پشکنین",
-    "Errors":
-      "هەڵەکان",
     "Security":
       "ئاسایش",
+    "Malware":
+      "مالوێر",
+    "Errors":
+      "هەڵەکان",
+    "Privacy":
+      "تایبەتمەندی",
     "Install":
       "دامەزراندن",
     "Contribute":
       "بەشداری",
     "News":
       "هەواڵ",
-    "Privacy":
-      "تایبەتمەندی",
+    "Support us":
+      "پشتگیریمان بکە",
     "Discord":
       "Discord",
     "GitHub":
       "GitHub",
     "More":
       "زیاتر",
-    "Download":
-      "داگرتن",
-    "Search errors and security, or paste an error":
-      "بەدوای هەڵە و ئاسایشدا بگەڕێ، یان هەڵەیەک دابنێ",
+    "Search security and errors, or paste an error":
+      "بەدوای ئاسایش و هەڵەدا بگەڕێ، یان هەڵەیەک دابنێ",
     "Search":
       "گەڕان",
     "Language":
       "زمان",
     "Menu":
       "لیستە",
+    "Download":
+      "داگرتن",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "بەخۆڕاییە و <1>سەرچاوەی کراوەیە لە GitHub</1>، گەشەپێدەرانی وەک خۆت نووسیویانە. <2>یارمەتی دروستکردنی بدە</2>، یان <3>لە Discord قسەمان لەگەڵ بکە</3>.",
+    "Support Oopsdex":
+      "پشتگیری Oopsdex بکە",
     "No cookies, no ads, no tracking. <1>Privacy policy</1>":
       "نە کووکی، نە ڕیکلام، نە چاودێری. <1>سیاسەتی تایبەتمەندی</1>",
     "1 comment":
@@ -56,14 +62,26 @@
       "لەلایەن {1}",
     "New":
       "نوێ",
-    "Paste your error":
-      "هەڵەکەت لێرە دابنێ",
+    "Is your code safe?":
+      "کۆدەکەت پارێزراوە؟",
+    "Find passwords, risky code and packages with known problems.":
+      "وشەی نهێنی، کۆدی مەترسیدار و پاکێجی خاوەن کێشەی ناسراو بدۆزەوە.",
+    "Check your project":
+      "پڕۆژەکەت بپشکنە",
+    "Look up malware":
+      "لیستی مالوێرەکان",
+    "Or <1>paste an error</1>.":
+      "یان <1>هەڵەیەک دابنێ</1>.",
+    "Your code stays in your browser.":
+      "کۆدەکەت لە وێبگەڕەکەتدا دەمێنێتەوە.",
+    "Or did you get an error?":
+      "یان هەڵەیەکت بۆ هات؟",
+    "Paste it, and see what it means and how to fix it.":
+      "دایبنێ، و ببینە واتای چییە و چۆن چارەسەری دەکەیت.",
     "Your error or log":
       "هەڵە یان لۆگەکەت",
     "SQLSTATE[HY000] [2002] Connection refused":
       "SQLSTATE[HY000] [2002] Connection refused",
-    "Stays in your browser. Nothing is sent.":
-      "لە وێبگەڕەکەتدا دەمێنێتەوە. هیچ نانێردرێت.",
     "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
       "لە وێبگەڕەکەتدا دەمێنێتەوە. هیچ نانێردرێت. <1>سیاسەتی تایبەتمەندی</1>",
     "Open a file":
@@ -76,20 +94,38 @@
       "ئەم بۆکسە پێویستی بە JavaScript هەیە. دەشتوانیت هەڵەکەت لە <1>لیستەکە</1> هەڵبژێریت.",
     "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
       "یان سەیری یەکێکیان بکە: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
-    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
-      "<1>هەموو پڕۆژەکەت بۆ کێشەی ئاسایش بپشکنە</1> یان <2>لۆگێک بەبێ نهێنییەکانی هاوبەش بکە</2>",
+    "Share a log without its secrets":
+      "لۆگێک بەبێ نهێنییەکانی هاوبەش بکە",
     "Use it in your terminal":
       "لە تێرمیناڵەکەتدا بەکاری بهێنە",
-    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
-      "Oopsdex پڕۆگرامێکی بچووکی بەخۆڕاییشە. هەڵەکان و کێشە ئاسایشییەکانی پڕۆژەکەت لە یەک شاشەدا پیشان دەدات، تەنانەت بەبێ ئینتەرنێتیش.",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex پڕۆگرامێکی بچووکی بەخۆڕاییشە. کێشەی ئاسایش لە کۆدەکەتدا دەدۆزێتەوە و هەڵەکان ڕوون دەکاتەوە، تەنانەت بەبێ ئینتەرنێتیش.",
     "After the download, <1>install it with one command</1>.":
       "دوای داگرتن، <1>بە یەک فەرمان دایبمەزرێنە</1>.",
     "Then run this in the folder of your project:":
       "پاشان ئەمە لە فۆڵدەری پڕۆژەکەتدا جێبەجێ بکە:",
-    "Paste an error, or choose from the menu.":
-      "هەڵەیەک دابنێ، یان لە لیستەکە هەڵبژێرە.",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "<1>{1} پشکنینی ئاسایشی</1> تێدایە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
     "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
       "لە ئامرازی AI ـەکەشتدا کار دەکات، وەک Claude، Codex، Cursor یان VS Code: <1>بە یەک هەنگاو زیادی بکە</1>.",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex پڕۆژەیەکی بچووک دەپشکنێت و SQL injection ـێک لە src/orders.js دەدۆزێتەوە، لەگەڵ مەترسی و چارەسەر.",
+    "Look for signs of malware":
+      "بەدوای نیشانەکانی مالوێردا بگەڕێ",
+    "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
+      "ئەمە سەیری ئەو پڕۆگرامانە دەکات کە لە کۆمپیوتەرەکەتدا لە خۆیانەوە دەکرێنەوە، هەروەها پاکێجەکانی npm و ئێکستێنشنەکانی ئیدیتەرەکەت.",
+    "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
+      "ناوێک دەزانیت، وەک Lumma؟ <1>ببینە چی دەکات</1>، لە لیستەکەماندا کە {1} خێزانی تێدایە.",
+    "Look at a program before you start it":
+      "پێش کردنەوەی پڕۆگرامێک، سەیری بکە",
+    "What is it, who made it, and where did it come from? Oopsdex also asks Microsoft Defender about it, or ClamAV on macOS and Linux if you have it. It never starts the file.":
+      "چییە، کێ دروستی کردووە و لە کوێوە هاتووە؟ Oopsdex هەروەها دەربارەی لە Microsoft Defender دەپرسێت، یان لەسەر macOS و Linux لە ClamAV، ئەگەر هەتبێت. هەرگیز فایلەکە ناخاتە کار.",
+    "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
+      "Oopsdex پڕۆگرامی ئەنتیڤایرۆس نییە. ئەگەر هیچ نەدۆزێتەوە، ئەمە نایسەلمێنێت کە هەموو شتێک باشە.",
+    "Paste an error into the terminal":
+      "هەڵەیەک لە تێرمیناڵدا دابنێ",
+    "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
+      "Oopsdex بکەرەوە، و هەڵەیەک دابنێ یان لە لیستەکە هەڵبژێرە. هۆکار و چارەسەرەکە دەبینیت.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "Oopsdex لە تێرمیناڵدا دەکرێتەوە، بە ناوەکەی و لیستێکەوە. هەڵەیەکی داتابەیسی Laravel دادەنرێت، و Oopsdex هۆکار و چارەسەرەکەی پیشان دەدات.",
     "Know why a command failed":
@@ -108,8 +144,6 @@
       "سەیری هەر {1} هەڵەکە بکە",
     "All errors":
       "هەموو هەڵەکان",
-    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "هەروەها <1>{1} پشکنینی ئاسایش</1> هەیە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
     "Help build Oopsdex":
       "یارمەتی دروستکردنی Oopsdex بدە",
     "{1}, from one Markdown file to a plugin for your editor. These are easy:":
@@ -122,8 +156,8 @@
       "تۆ؟",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "ئەمڕۆ هەڵەیەکت چارەسەر کرد؟ زیادی بکە، و چەند خولەکێک دوای پەسەندکردنی لێرە دەبیت.",
-    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
-      "Oopsdex یارمەتی دایت؟ ئەستێرەیەک لە <1>GitHub</1> یارمەتی گەشەپێدەرانی تر دەدات بیدۆزنەوە.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>.":
+      "Oopsdex یارمەتی دایت؟ <1>بەم شێوەیە دەتوانیت یارمەتی بدەیت</1>.",
     "Copy":
       "کۆپی",
     "Copied":
@@ -156,6 +190,8 @@
       "ڕێک هەمان شت نییە، بەڵام ئەمانە لێکچوون:",
     "Looking for the first error…":
       "گەڕان بەدوای یەکەم هەڵەدا…",
+    "This box only explains errors. To look for security problems, <1>check your project</1>.":
+      "ئەم بۆکسە تەنها هەڵەکان ڕوون دەکاتەوە. بۆ گەڕان بەدوای کێشەی ئاسایشدا، <1>پڕۆژەکەت بپشکنە</1>.",
     "{1} couldn't be read. You can also paste the error into the box.":
       "نەتوانرا {1} بخوێنرێتەوە. دەشتوانیت هەڵەکە لە بۆکسەکەدا دابنێیت.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -250,10 +286,16 @@
       "لە {1} دایبنێ. Oopsdex دادەگرێت و دایدەمەزرێنێت.",
     "Try it":
       "تاقی بکەرەوە",
-    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
-      "تێرمیناڵێکی نوێ لە فۆڵدەری پڕۆژەکەتدا بکەرەوە، و هەڵەیەک دابنێ یان لە لیستەکە هەڵبژێرە:",
-    "See the errors and security problems of your project in one screen:":
-      "هەڵەکان و کێشە ئاسایشییەکانی پڕۆژەکەت لە یەک شاشەدا ببینە:",
+    "Open a new terminal in the folder of your project, and check your code:":
+      "تێرمیناڵێکی نوێ لە فۆڵدەری پڕۆژەکەتدا بکەرەوە، و کۆدەکەت بپشکنە:",
+    "Look for packages with known security problems. This sends their names and versions to OSV.dev and Packagist, never your code:":
+      "بەدوای ئەو پاکێجانەدا بگەڕێ کە کێشەی ئاسایشی ناسراویان هەیە. ئەمە ناو و وەشانەکانیان بۆ OSV.dev و Packagist دەنێرێت، بەڵام هەرگیز کۆدەکەت نانێرێت:",
+    "Look for signs of malware on your computer. Keep your antivirus program on, because this doesn't replace it:":
+      "لە کۆمپیوتەرەکەتدا بەدوای نیشانەکانی مالوێردا بگەڕێ. با پڕۆگرامی ئەنتیڤایرۆسەکەت کراوە بمێنێتەوە، چونکە ئەمە جێگەی ئەو ناگرێتەوە:",
+    "Paste an error, or choose from the menu:":
+      "هەڵەیەک دابنێ، یان لە لیستەکە هەڵبژێرە:",
+    "See the security problems and errors of your project in one screen:":
+      "کێشە ئاسایشییەکان و هەڵەکانی پڕۆژەکەت لە یەک شاشەدا ببینە:",
     "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
       "داشبۆردەکە لە تێرمیناڵدا. شەش هەڵەی پڕۆژەی my-shop پیشان دەدات، لەگەڵ فایلی هەر یەکێکیان.",
     "Or let Oopsdex look at everything at once, with one line for each part of your project:":
@@ -294,16 +336,16 @@
       "Open VSX",
     "Use it in your AI tool":
       "لە ئامرازی AI ـەکەتدا بەکاری بهێنە",
-    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "Claude، ChatGPT، Codex، Gemini CLI، Cursor و VS Code دەتوانن ڕاستەوخۆ ڕێبەرەکە بەکار بهێنن. کاتێک build ـەکەت سەرکەوتوو نابێت، AI ـەکە لەبری مەزەندەکردن بەدوای چارەسەرێکی پێداچوونەوە بۆ کراودا دەگەڕێت، و دەتوانێت کۆدەکەت بۆ کێشەی ئاسایش بپشکنێت.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.":
+      "Claude، ChatGPT، Codex، Gemini CLI، Cursor و VS Code دەتوانن ڕاستەوخۆ ڕێبەرەکە بەکار بهێنن. ئەو کاتە AI ـەکە دەتوانێت کۆدەکەت بۆ کێشەی ئاسایشی ئەگەری بپشکنێت، و کاتێک build ـەکەت سەرکەوتوو نابێت، لەبری مەزەندەکردن بەدوای چارەسەرێکی پێداچوونەوە بۆ کراودا دەگەڕێت.",
     "In the Claude app":
       "لە ئەپی Claude",
     "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
       "Oopsdex لە لیستی connector ـەکانی Claude ـدایە. یەک جار پەیوەستی بکە، بەبێ دامەزراندنی هیچ شتێک:",
     "Connect it in Claude":
       "لە Claude پەیوەستی بکە",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "هەڵەکان ڕوون دەکاتەوە، لە ڕێبەرەکەدا دەگەڕێت و ئەو پارچە کۆدە دەپشکنێت کە پێی دەدەیت، بەڵام ناتوانێت فایلەکانت بخوێنێتەوە. ئەوەی دەینێریت دەچێت بۆ سێرڤەرەکەمان لە Cloudflare، کە هیچ پاشەکەوت ناکات: بڕوانە <1>تایبەتمەندی</1>.",
+    "It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "ئەو پارچە کۆدە دەپشکنێت کە پێی دەدەیت، هەڵەکان ڕوون دەکاتەوە و لە ڕێبەرەکەدا دەگەڕێت، بەڵام ناتوانێت فایلەکانت بخوێنێتەوە. ئەوەی دەینێریت دەچێت بۆ سێرڤەرەکەمان لە Cloudflare، کە هیچ پاشەکەوت ناکات: بڕوانە <1>تایبەتمەندی</1>.",
     "In Claude Code":
       "لە Claude Code",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
@@ -418,8 +460,36 @@
       "ئەرکە کراوەکان <1>لەسەر GitHub</1> هەن.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "هەڵەیەک دەزانیت کە هێشتا لێرە نییە؟ <1>بۆ ڕێبەرەکە زیادی بکە</1>. پرسیارت هەیە؟ لەسەر ئەرکەکە بپرسە، یان <2>لە Discord ـەکەمان</2>.",
-    "Share a log without its secrets":
-      "لۆگێک بەبێ نهێنییەکانی هاوبەش بکە",
+    "How to help Oopsdex: a star, a friend, a report, a translation or a task.":
+      "چۆن یارمەتی Oopsdex بدەیت: ئەستێرەیەک، هاوڕێیەک، ڕاپۆرتێک، وەرگێڕانێک یان ئەرکێک.",
+    "Oopsdex is free. This is what helps us, and most of it takes a minute.":
+      "Oopsdex بەخۆڕاییە. ئەمانە یارمەتیمان دەدەن، و زۆربەیان تەنها خولەکێکیان دەوێت.",
+    "Give it a star":
+      "ئەستێرەیەکی پێ بدە",
+    "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
+      "ئەستێرەیەک لە GitHub یارمەتی خەڵکی تر دەدات Oopsdex بدۆزنەوە. بۆ ئەوە هەژمارێکی بەخۆڕاییت لە GitHub پێویستە.",
+    "Open GitHub":
+      "GitHub بکەرەوە",
+    "Tell a friend":
+      "بە هاوڕێیەک بڵێ",
+    "Do you know somebody who writes code, or who downloads a lot of programs? Send them this link.":
+      "کەسێک دەناسیت کۆد دەنووسێت، یان بەرنامەی زۆر دادەگرێت؟ ئەم لینکەی بۆ بنێرە.",
+    "Tell us what's wrong":
+      "پێمان بڵێ چی هەڵەیە",
+    "Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.":
+      "هەڵەیەک لێرە نییە، ڕستەیەک سەختە بۆ تێگەیشتن، یان ئاگادارییەک هەڵەیە؟ هەر ڕاپۆرتێک Oopsdex باشتر دەکات.",
+    "Report a problem":
+      "کێشەیەک ڕاپۆرت بکە",
+    "It exists in {1} languages. Correct a sentence in yours, or add a new language. You don't have to write code.":
+      "ماڵپەڕەکە بە {1} زمان هەیە. ڕستەیەک لە زمانی خۆت ڕاست بکەرەوە، یان زمانێکی نوێ زیاد بکە. پێویست ناکات کۆد بنووسیت.",
+    "See how it works":
+      "ببینە چۆنە",
+    "Take a task":
+      "ئەرکێک وەربگرە",
+    "Some take ten minutes, and some are for experts. We help you with your first pull request.":
+      "هەندێکیان دە خولەکیان دەوێت، و هەندێکیان بۆ شارەزایانن. بۆ یەکەم pull request یارمەتیت دەدەین.",
+    "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong> ئەگەر کەسێک بە ناوی ئێمەوە وای کرد، تکایە <1>لە Discord</1> پێمان بڵێ.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -428,6 +498,8 @@
       "لۆگەکەت",
     "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
       "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Stays in your browser. Nothing is sent.":
+      "لە وێبگەڕەکەتدا دەمێنێتەوە. هیچ نانێردرێت.",
     "Hide secrets":
       "نهێنییەکان بشارەوە",
     "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
@@ -474,8 +546,6 @@
       "پڕۆژەکەت بۆ کێشەی ئاسایش بپشکنە",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "فۆڵدەرێک، ZIP ـێک یان فایلێکی lock بکەرەوە و وشە نهێنییەکان، کۆدی مەترسیدار و پاکێجە کێشەدارەکان ببینە. کۆدەکەت لەسەر ئامێرەکەت دەمێنێتەوە.",
-    "Check your project":
-      "پڕۆژەکەت بپشکنە",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "وشەی نهێنی لە کۆدەکەتدا، دێڕی مەترسیدار، و پاکێجی خاوەن کێشەی ئاسایشی ناسراو دەدۆزێتەوە.",
     "Your code stays on this device.":
@@ -518,8 +588,6 @@
       "دەتوانێت دوای هەموو گۆڕانکارییەک ئەمە بکات؟",
     "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
       "بەڵێ. <1>Oopsdex دابمەزرێنە</1>، پڕۆگرامێکی بچووکی بەخۆڕایی بە هەمان پشکنینەکانەوە، و ئەمانە لە پڕۆژەکەتدا یان لە CI ـەکەتدا جێبەجێ بکە:",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex پڕۆژەیەکی بچووک دەپشکنێت و SQL injection ـێک لە src/orders.js دەدۆزێتەوە، لەگەڵ مەترسی و چارەسەر.",
     "The check stopped. Load this page again, or try another browser.":
       "پشکنینەکە وەستا. ئەم لاپەڕەیە دووبارە باربکەرەوە، یان وێبگەڕێکی تر تاقی بکەرەوە.",
     "Ready. Your code stays on this device.":

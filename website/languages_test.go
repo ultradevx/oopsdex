@@ -109,7 +109,7 @@ func TestLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages := []string{"", "errors/", "security/", "install/", "contribute/", "share/", "check/"}
+	pages := []string{"", "errors/", "security/", "install/", "contribute/", "support/", "share/", "check/"}
 	for _, p := range pages {
 		english := string(files[p+"index.html"])
 		got := string(files["xx/"+p+"index.html"])
@@ -142,8 +142,8 @@ func TestLanguages(t *testing.T) {
 		}
 	}
 	for page, want := range map[string][]string{
-		"ku/index.html":            {`<html lang="ku">`, "<h1>Çewtiya xwe pêve bike</h1>", `<a href="./contribute/">Beşdarî</a>`, `"Copied":"Hat kopîkirin"`, `placeholder="SQLSTATE`},
-		"ar/index.html":            {`<html lang="ar" dir="rtl">`, "<h1>الصق الخطأ</h1>", `href="../errors/js/npm/eresolve/"`},
+		"ku/index.html":            {`<html lang="ku">`, "<h1>Koda te ewle ye?</h1>", `<a href="./contribute/">Beşdarî</a>`, `"Copied":"Hat kopîkirin"`, `placeholder="SQLSTATE`},
+		"ar/index.html":            {`<html lang="ar" dir="rtl">`, "<h1>هل شيفرتك آمنة؟</h1>", `href="../errors/js/npm/eresolve/"`},
 		"ku/errors/index.html":     {`<ul class="entries" lang="en" dir="ltr">`, `<a href="../../errors/`},
 		"ku/contribute/index.html": {"4 Adar 2025</time> ji aliyê ana", "2 şîrove", `data-many="{1} karên vekirî"`, `<strong lang="en" dir="ltr">A Docker image</strong>`},
 		"news/index.html":          {`<html lang="en">`},
@@ -167,7 +167,7 @@ func TestLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 	texts := list[1].Texts
-	for _, english := range []string{"Paste your error", "Copied", "Add an error", "{1} " + time.March.String(), "The check stopped. Load this page again, or try another browser.", "1 comment"} {
+	for _, english := range []string{"Is your code safe?", "Copied", "Add an error", "{1} " + time.March.String(), "The check stopped. Load this page again, or try another browser.", "1 comment"} {
 		if text, ok := texts[english]; !ok || text != "" {
 			t.Errorf("the file for a translator has no empty text for %q", english)
 		}

@@ -6,6 +6,27 @@ Type `oopsdex` for the menu, `oopsdex help` for a short list, or `oopsdex help -
 everything. `oopsdex check --help` explains only `check`, and it works the same for each command.
 
 ```sh
+oopsdex check                                # possible security problems in this folder
+oopsdex check path/to/project                # or in another one
+oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
+oopsdex check --since main                   # only problems on lines that you changed
+oopsdex check --staged                       # only what is staged for the next commit
+oopsdex check --no-cache                     # check every file again, also unchanged ones
+oopsdex check --exclude "examples/**"        # leave out files and folders
+oopsdex check --plugin empty-catch.wasm      # also a check that somebody wrote as a program, in a sandbox
+oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
+
+oopsdex packages                             # known security problems in installed packages (needs internet)
+oopsdex packages --offline-db problems.zip   # the same without internet, with a file that you downloaded before
+
+oopsdex guard                                # signs of malware on your computer and in your npm packages
+oopsdex guard --file setup.exe               # look at a program before you start it
+
+oopsdex watch                                # the outside addresses in this folder's code
+oopsdex watch --exclude "examples/**"        # leave out files and folders
+oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
+oopsdex watch --docker shop-app-1            # new errors of an app that runs in a container
+
 oopsdex explain storage/logs/laravel.log     # a log file
 oopsdex explain laravel.log.2.gz             # also a compressed one
 oopsdex run -- npm run build                 # run a command, and explain its errors if it fails
@@ -22,31 +43,10 @@ oopsdex cause ci.log                         # the first real error in a long lo
 gh run view --log-failed | oopsdex cause     # the same for a failed run on GitHub
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
-oopsdex guard                                # signs of malware on your computer and in your npm packages
-oopsdex guard --file setup.exe               # look at a program before you start it
-oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
-
-oopsdex check                                # possible security problems in this folder
-oopsdex check path/to/project                # or in another one
-oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
-oopsdex check --since main                   # only problems on lines that you changed
-oopsdex check --staged                       # only what is staged for the next commit
-oopsdex check --no-cache                     # check every file again, also unchanged ones
-oopsdex check --exclude "examples/**"        # leave out files and folders
-oopsdex check --plugin empty-catch.wasm      # also a check that somebody wrote as a program, in a sandbox
-oopsdex check --sarif > results.sarif        # for the security tab of GitHub, for GitLab and editors
-
-oopsdex packages                             # known security problems in installed packages (needs internet)
-oopsdex packages --offline-db problems.zip   # the same without internet, with a file that you downloaded before
-
-oopsdex watch                                # the outside addresses in this folder's code
-oopsdex watch --exclude "examples/**"        # leave out files and folders
-oopsdex watch -- npm run dev                 # start your app and see which ones it contacts
-oopsdex watch --docker shop-app-1            # new errors of an app that runs in a container
-
-oopsdex dashboard                            # errors and security problems, in one screen
+oopsdex dashboard                            # security problems and errors, in one screen
 oopsdex dashboard --app 8000                 # also the requests to your app on this port
+oopsdex changes                              # what an update of your framework changes without an error
 
 oopsdex list                                 # everything in the handbook
 oopsdex list laravel                         # only one stack
@@ -65,7 +65,9 @@ A big old project can have many possible problems on the first day. `--since mai
 
 On this page:
 
+- [Signs of malware](#signs-of-malware)
 - [Explain errors](#explain-errors)
+- [What an update changes](#what-an-update-changes)
 - [Everything at once](#everything-at-once)
 - [Share a log without its secrets](#share-a-log-without-its-secrets)
 - [Complete commands with the Tab key](#complete-commands-with-the-tab-key)
@@ -76,189 +78,6 @@ The other commands have their own pages: [security checks](security-checks.md),
 [packages and addresses](packages-and-addresses.md), [dashboard](dashboard.md),
 [GitHub Actions](github-actions.md), [GitLab](gitlab.md),
 [Azure Pipelines and Bitbucket](azure-and-bitbucket.md) and [AI tools](ai-tools.md).
-
-## Explain errors
-
-```
-$ oopsdex explain storage/logs/laravel.log
-
-❌ Laravel can't reach the database server
-   SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 127.0.0.1, …
-   (line 1,204, seen on 37 lines, last on line 9,881)
-
-   Cause:
-     Nothing is listening on the database host and port from your settings. The
-     database is stopped, or `DB_HOST` or `DB_PORT` is wrong.
-
-   Fix:
-     1. Check that the database is running.
-     2. Check `DB_HOST` and `DB_PORT` in `.env`. The error message shows the values
-        Laravel really used.
-     …
-```
-
-- **Works with any failure output:** error logs, build logs, CI logs, test
-  output, or an error you paste in.
-- **Finds errors in JSON logs** too, like the ones of Docker, pino and winston.
-- **Reads huge log files** without loading them into memory, and shows an error
-  that repeats 1,000 times only once.
-- **Explains each error:** what it means, why it happens and how to fix it.
-- **Says what it doesn't know.** If other lines look like errors too, but aren't in the
-  handbook, it shows the newest three below the answer. With `--json`, they are in
-  `other_errors` of the first error.
-- **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
-  terminal. It explains each new error in the moment it happens. If the same error comes
-  again, it only counts it. Ctrl+C ends it.
-- **Explains the errors of a container.** Many apps run in Docker, and write their errors only
-  to the log of the container. `oopsdex watch --docker shop-app-1` does the same as `--follow` for
-  this log. When the container stops, it waits until it starts again. `docker ps` shows the names.
-- **Explains a command when it fails.** `oopsdex run -- npm run build` runs the command as
-  usual, with its output and colors. If it fails, Oopsdex explains the known errors below the
-  output. If it works, Oopsdex says nothing. The exit code stays the command's own, so it
-  also works in scripts and CI:
-  ```yaml
-  - run: oopsdex run -- npm test
-  ```
-  With `--json`, the explanation has the same fields as `explain --json`. It goes to standard
-  error, on a new line after whatever the command wrote there, so the command's standard output
-  stays as it is. An unknown error gives `[]`.
-
-  Some commands write the real error to a log, like many Laravel commands. With
-  `--log <file>`, Oopsdex also explains the errors that the command added to that log while it
-  ran, not the old ones. The log doesn't need to exist yet:
-  ```sh
-  oopsdex run --log storage/logs/laravel.log -- php artisan migrate
-  ```
-  With `--json`, the errors from the log have its name in `file`.
-- **Runs a command again after each change.** While you fix an error, `oopsdex run --watch -- npm test`
-  starts the command again when you save a file in the current folder, and explains each failure.
-  Ctrl+C ends it.
-  - It waits until no more files change, so several changes at the same time start it only once.
-  - It leaves out installed packages, build results like `dist/`, and what Git ignores. Only
-    `.env` files count, because a wrong setting is often what you have to fix.
-  - Some commands write files themselves. If a file changes in each run, only a change between two
-    runs starts the command again.
-- **Explains what you copied.** `oopsdex explain --clipboard` reads the clipboard. So you don't
-  paste a long error into the terminal, where quotes in it can break the command. On Linux, it
-  needs a small program: `wl-paste` (the package `wl-clipboard`) for Wayland, or `xclip` for X11.
-- **Finds similar errors** if the message is a bit different or has a typing mistake. It
-  always says when it isn't sure.
-- **Runs on your computer.** The handbook is built into the program, so
-  `explain` works offline. Your logs never leave your machine.
-
-### The last command that failed
-
-With a hook in your shell, `oopsdex explain` knows what the last failed command printed. You don't
-have to copy anything, or run the command again:
-
-```sh
-npm run build      # fails
-oopsdex explain    # explains it
-```
-
-Add one line to the start file of your shell, and open a new terminal:
-
-| Shell | File | Line |
-| --- | --- | --- |
-| Bash | `~/.bashrc`, on macOS `~/.bash_profile` | `eval "$(oopsdex hook bash)"` |
-| Zsh | `~/.zshrc` | `eval "$(oopsdex hook zsh)"` |
-| fish | `~/.config/fish/config.fish` | `oopsdex hook fish \| source` |
-
-`oopsdex` must be in the `PATH` before this line. Put the line near the top of the file, because
-the lines above it run twice.
-
-- **How it works:** the line starts your shell inside of Oopsdex, like the program `script` does.
-  Commands still write to a real terminal, so colors and programs like `vim` work as before.
-- **What it keeps:** the end of the output of the last command that failed, at most 256 KB. Each
-  terminal has its own. It is a private file in the folder for temporary files, which only you
-  can read. It is deleted after an hour, and when you close the terminal. Nothing is sent
-  anywhere.
-- **Where it doesn't work:** on Windows, except in WSL. In the terminal of VS Code it does nothing,
-  because it would switch off what VS Code adds there. Select the error instead, and choose
-  **Oopsdex: Explain this error**. Bash 4.3 and older need a free `DEBUG` trap.
-- **To switch it off,** delete the line and open a new terminal. For one shell only, start it
-  with `OOPSDEX_HOOK_OFF=1 zsh`.
-
-### The first error in a long log
-
-The log of a CI job or a server can have thousands of lines, and many of them look like errors. The
-last ones often only say that something before them failed. `oopsdex cause` reads the whole log and
-names the one that made the rest fail:
-
-```
-$ oopsdex cause ci.log
-GitHub Actions, 4,812 lines. It failed in the step "Run npm test".
-
-❌ The first real error is in line 3,107:
-
-     3105   FAIL src/cart.test.ts > adds a product
-   > 3107   TypeError: Cannot read properties of undefined (reading 'price')
-     3108    ❯ total src/cart.ts:14:22
-
-   In your code: src/cart.ts:14
-
-   JavaScript code uses a value that isn't there
-
-   Cause:
-     …
-   Fix:
-     …
-
-What came after it, and is only a result of it:
-
-     3140   npm error Lifecycle script `test` failed with error:
-     3155   Process completed with exit code 1.
-
-Before it there are 2 lines that look like errors but didn't stop anything (first: line 212).
-```
-
-- **It works with** a file, what you pipe in, or `--clipboard`. `--json` is for scripts.
-- **It knows the logs of** GitHub Actions, GitLab, Azure Pipelines, Jenkins, Docker, Docker Compose,
-  Kubernetes and systemd, and what many compilers, test tools and package managers write.
-- **Give it the whole log,** not only the end. It can have any size.
-- **Nothing installed?** Paste the log on [the start page of the website](https://oopsdex.ultradevx.dev/), or
-  open the file there. It stays in your browser.
-- **In the log of an app that runs all the time,** many errors have nothing to do with each other.
-  There it names the one that came in and then repeats the most, and shows its first time.
-- **It doesn't only know the errors of the handbook.** If the handbook has this one, you also get its
-  cause and fix.
-- **If another line can be the reason too, it says "probably".** For example, a script often goes on
-  after `cat: .env: No such file or directory`. If nothing in the log failed, it says that, and the
-  exit code is 1.
-- **If the log doesn't say why,** you see the commands of the step that failed.
-- **`--json` has more than the text:** the names of the tests that failed, the other errors in the
-  same step, and the commands.
-- **It hides passwords, keys and tokens** in the lines that it shows. Names, email addresses and IP
-  addresses stay, so [look at it before you share it](#share-a-log-without-its-secrets).
-
-Did it choose the wrong line? [Open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose) with a
-few lines of the log. Most tools need only
-[one new line in a file](../CONTRIBUTING.md#teaching-oopsdex-a-new-log), and no Go.
-
-## What an update changes
-
-After a big update of a framework, some things work differently, and no error says so. `oopsdex changes`
-reads which version your project uses, and shows what to look at before you update, or after it:
-
-```console
-$ oopsdex changes
-This project uses Laravel 12.78.0 (composer.lock).
-After an update to Laravel 13, 5 things work differently without an error.
-
-   Deleted or hidden rows show up in a list
-     in an updated app, an updated app with the new config files, a new app
-     Look at:
-       app/Shop.php:3
-         $query->withTrashed()->where('title', 'like', '%Laravel%');
-     oopsdex show nested-scope
-```
-
-The changes that your code shows signs of come first. Oopsdex looks at one line at a time, so it can
-miss a place, and a line that it shows can be fine. If it sees the fix in your
-project, like in your CSS, it says so and leaves the lines out. `--json` has all lines, and `--exclude` leaves out files and folders.
-
-`oopsdex show` has an example and the fix. Every change ran on real apps with both versions. The
-version comes from a list like `composer.lock` or `package-lock.json`. Nothing leaves your computer.
 
 ## Signs of malware
 
@@ -404,6 +223,189 @@ node.exe (PID 4410)
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
 runs. Only `--file` asks the antivirus program that you have. It blocks nothing and ends no program. So
 keep your antivirus program on. It never deletes or changes anything, and it sends nothing. `oopsdex packages` asks OSV.dev whether a package is known as malware.
+
+## Explain errors
+
+```
+$ oopsdex explain storage/logs/laravel.log
+
+❌ Laravel can't reach the database server
+   SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 127.0.0.1, …
+   (line 1,204, seen on 37 lines, last on line 9,881)
+
+   Cause:
+     Nothing is listening on the database host and port from your settings. The
+     database is stopped, or `DB_HOST` or `DB_PORT` is wrong.
+
+   Fix:
+     1. Check that the database is running.
+     2. Check `DB_HOST` and `DB_PORT` in `.env`. The error message shows the values
+        Laravel really used.
+     …
+```
+
+- **Works with any failure output:** error logs, build logs, CI logs, test
+  output, or an error you paste in.
+- **Finds errors in JSON logs** too, like the ones of Docker, pino and winston.
+- **Reads huge log files** without loading them into memory, and shows an error
+  that repeats 1,000 times only once.
+- **Explains each error:** what it means, why it happens and how to fix it.
+- **Says what it doesn't know.** If other lines look like errors too, but aren't in the
+  handbook, it shows the newest three below the answer. With `--json`, they are in
+  `other_errors` of the first error.
+- **Explains errors while you work.** Run `oopsdex explain --follow <log file>` in a second
+  terminal. It explains each new error in the moment it happens. If the same error comes
+  again, it only counts it. Ctrl+C ends it.
+- **Explains the errors of a container.** Many apps run in Docker, and write their errors only
+  to the log of the container. `oopsdex watch --docker shop-app-1` does the same as `--follow` for
+  this log. When the container stops, it waits until it starts again. `docker ps` shows the names.
+- **Explains a command when it fails.** `oopsdex run -- npm run build` runs the command as
+  usual, with its output and colors. If it fails, Oopsdex explains the known errors below the
+  output. If it works, Oopsdex says nothing. The exit code stays the command's own, so it
+  also works in scripts and CI:
+  ```yaml
+  - run: oopsdex run -- npm test
+  ```
+  With `--json`, the explanation has the same fields as `explain --json`. It goes to standard
+  error, on a new line after whatever the command wrote there, so the command's standard output
+  stays as it is. An unknown error gives `[]`.
+
+  Some commands write the real error to a log, like many Laravel commands. With
+  `--log <file>`, Oopsdex also explains the errors that the command added to that log while it
+  ran, not the old ones. The log doesn't need to exist yet:
+  ```sh
+  oopsdex run --log storage/logs/laravel.log -- php artisan migrate
+  ```
+  With `--json`, the errors from the log have its name in `file`.
+- **Runs a command again after each change.** While you fix an error, `oopsdex run --watch -- npm test`
+  starts the command again when you save a file in the current folder, and explains each failure.
+  Ctrl+C ends it.
+  - It waits until no more files change, so several changes at the same time start it only once.
+  - It leaves out installed packages, build results like `dist/`, and what Git ignores. Only
+    `.env` files count, because a wrong setting is often what you have to fix.
+  - Some commands write files themselves. If a file changes in each run, only a change between two
+    runs starts the command again.
+- **Explains what you copied.** `oopsdex explain --clipboard` reads the clipboard. So you don't
+  paste a long error into the terminal, where quotes in it can break the command. On Linux, it
+  needs a small program: `wl-paste` (the package `wl-clipboard`) for Wayland, or `xclip` for X11.
+- **Finds similar errors** if the message is a bit different or has a typing mistake. It
+  always says when it isn't sure.
+- **Runs on your computer.** The handbook is built into the program, so
+  `explain` works offline. Your logs never leave your machine.
+
+### The last command that failed
+
+With a hook in your shell, `oopsdex explain` knows what the last failed command printed. You don't
+have to copy anything, or run the command again:
+
+```sh
+npm run build      # fails
+oopsdex explain    # explains it
+```
+
+Add one line to the start file of your shell, and open a new terminal:
+
+| Shell | File | Line |
+| --- | --- | --- |
+| Bash | `~/.bashrc`, on macOS `~/.bash_profile` | `eval "$(oopsdex hook bash)"` |
+| Zsh | `~/.zshrc` | `eval "$(oopsdex hook zsh)"` |
+| fish | `~/.config/fish/config.fish` | `oopsdex hook fish \| source` |
+
+`oopsdex` must be in the `PATH` before this line. Put the line near the top of the file, because
+the lines above it run twice.
+
+- **How it works:** the line starts your shell inside of Oopsdex, like the program `script` does.
+  Commands still write to a real terminal, so colors and programs like `vim` work as before.
+- **What it keeps:** the end of the output of the last command that failed, at most 256 KB. Each
+  terminal has its own. It is a private file in the folder for temporary files, which only you
+  can read. It is deleted after an hour, and when you close the terminal. Nothing is sent
+  anywhere.
+- **Where it doesn't work:** on Windows, except in WSL. In the terminal of VS Code it does nothing,
+  because it would switch off what VS Code adds there. Select the error instead, and choose
+  **Oopsdex: Explain this error**. Bash 4.3 and older need a free `DEBUG` trap.
+- **To switch it off,** delete the line and open a new terminal. For one shell only, start it
+  with `OOPSDEX_HOOK_OFF=1 zsh`.
+
+### The first error in a long log
+
+The log of a CI job or a server can have thousands of lines, and many of them look like errors. The
+last ones often only say that something before them failed. `oopsdex cause` reads the whole log and
+names the one that made the rest fail:
+
+```
+$ oopsdex cause ci.log
+GitHub Actions, 4,812 lines. It failed in the step "Run npm test".
+
+❌ The first real error is in line 3,107:
+
+     3105   FAIL src/cart.test.ts > adds a product
+   > 3107   TypeError: Cannot read properties of undefined (reading 'price')
+     3108    ❯ total src/cart.ts:14:22
+
+   In your code: src/cart.ts:14
+
+   JavaScript code uses a value that isn't there
+
+   Cause:
+     …
+   Fix:
+     …
+
+What came after it, and is only a result of it:
+
+     3140   npm error Lifecycle script `test` failed with error:
+     3155   Process completed with exit code 1.
+
+Before it there are 2 lines that look like errors but didn't stop anything (first: line 212).
+```
+
+- **It works with** a file, what you pipe in, or `--clipboard`. `--json` is for scripts.
+- **It knows the logs of** GitHub Actions, GitLab, Azure Pipelines, Jenkins, Docker, Docker Compose,
+  Kubernetes and systemd, and what many compilers, test tools and package managers write.
+- **Give it the whole log,** not only the end. It can have any size.
+- **Nothing installed?** Paste the log on [the start page of the website](https://oopsdex.ultradevx.dev/#error), or
+  open the file there. It stays in your browser.
+- **In the log of an app that runs all the time,** many errors have nothing to do with each other.
+  There it names the one that came in and then repeats the most, and shows its first time.
+- **It doesn't only know the errors of the handbook.** If the handbook has this one, you also get its
+  cause and fix.
+- **If another line can be the reason too, it says "probably".** For example, a script often goes on
+  after `cat: .env: No such file or directory`. If nothing in the log failed, it says that, and the
+  exit code is 1.
+- **If the log doesn't say why,** you see the commands of the step that failed.
+- **`--json` has more than the text:** the names of the tests that failed, the other errors in the
+  same step, and the commands.
+- **It hides passwords, keys and tokens** in the lines that it shows. Names, email addresses and IP
+  addresses stay, so [look at it before you share it](#share-a-log-without-its-secrets).
+
+Did it choose the wrong line? [Open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose) with a
+few lines of the log. Most tools need only
+[one new line in a file](../CONTRIBUTING.md#teaching-oopsdex-a-new-log), and no Go.
+
+## What an update changes
+
+After a big update of a framework, some things work differently, and no error says so. `oopsdex changes`
+reads which version your project uses, and shows what to look at before you update, or after it:
+
+```console
+$ oopsdex changes
+This project uses Laravel 12.78.0 (composer.lock).
+After an update to Laravel 13, 5 things work differently without an error.
+
+   Deleted or hidden rows show up in a list
+     in an updated app, an updated app with the new config files, a new app
+     Look at:
+       app/Shop.php:3
+         $query->withTrashed()->where('title', 'like', '%Laravel%');
+     oopsdex show nested-scope
+```
+
+The changes that your code shows signs of come first. Oopsdex looks at one line at a time, so it can
+miss a place, and a line that it shows can be fine. If it sees the fix in your
+project, like in your CSS, it says so and leaves the lines out. `--json` has all lines, and `--exclude` leaves out files and folders.
+
+`oopsdex show` has an example and the fix. Every change ran on real apps with both versions. The
+version comes from a list like `composer.lock` or `package-lock.json`. Nothing leaves your computer.
 
 ## Everything at once
 

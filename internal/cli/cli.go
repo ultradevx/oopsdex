@@ -36,10 +36,54 @@ import (
 	"github.com/ultradevx/oopsdex/internal/watch"
 )
 
-const usage = `Oopsdex tells you what is wrong with your app, why, and how to fix it.
+const usage = `Oopsdex finds security problems in your code and signs of malware on your computer.
+It explains errors, and how to fix them.
 
 Usage:
   oopsdex                          open the start screen: paste an error, or choose from a menu
+  oopsdex check [folder]           find possible security problems and passwords in your code
+  oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
+                                   It downloads our list of news, and sends nothing
+  oopsdex check --no-cache         check every file again. Otherwise, unchanged files are
+                                   not checked twice
+  oopsdex check --exclude <pattern>
+                                   leave out files and folders, like --exclude "examples/**".
+                                   Give it once for each pattern. watch and dashboard have it too
+  oopsdex check --plugin <file.wasm>
+                                   also run a check that somebody wrote as a program. It runs
+                                   in a sandbox. Give it once for each plugin
+  oopsdex check --since <branch>   only problems on lines that are new or changed since your
+                                   branch left that one, like --since main
+  oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
+                                   as they are staged
+  oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
+                                   certificate check that is off. It changes only files that
+                                   Git has as they are, so you can undo it. --force changes
+                                   the others too. --dry-run only shows the changes
+  oopsdex check --sarif > results.sarif
+                                   the same problems as SARIF, for the security tab of GitHub,
+                                   for GitLab and for editors
+  oopsdex guard [folder]           signs of malware that steals passwords and keys: in the programs
+                                   that start by themselves, in the install scripts of the npm
+                                   packages in this folder, and in the extensions of your editor.
+                                   It only reads and sends nothing, and is no antivirus program
+  oopsdex guard --watch            the same, and then look again every few seconds. It shows only
+                                   what is new: a program that starts by itself now, or one with an
+                                   open connection in your downloads or in a temporary folder.
+                                   Ctrl+C ends it
+  oopsdex guard --connections      which programs have an open connection right now, and to which
+                                   addresses
+  oopsdex guard --trust <name>     you know this one: leave it out until it changes
+  oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
+                                   where it came from, and which malware your antivirus program
+                                   finds in it. It never starts the file
+  oopsdex watch [folder]           list the outside addresses in your code
+  oopsdex watch --exclude <pattern>
+                                   leave out files and folders, like in check
+  oopsdex watch -- <command>       start your app and show which ones it contacts
+  oopsdex watch --docker <container>
+                                   wait for new errors in the log of a Docker container, and
+                                   explain each one once. Ctrl+C ends it
   oopsdex explain <file>...        explain the errors in one or more logs
   oopsdex explain "<error text>"   explain an error you paste, or search with a few words
   oopsdex explain --clipboard      explain the error you copied
@@ -65,54 +109,11 @@ Usage:
   oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
                                    versions, services. --offline leaves out what needs internet
                                    --markdown prints a table for a GitHub job summary
-  oopsdex check [folder]           find possible security problems and passwords in your code
-  oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
-                                   It downloads our list of news, and sends nothing
-  oopsdex check --no-cache         check every file again. Otherwise, unchanged files are
-                                   not checked twice
-  oopsdex check --exclude <pattern>
-                                   leave out files and folders, like --exclude "examples/**".
-                                   Give it once for each pattern. watch and dashboard have it too
-  oopsdex check --plugin <file.wasm>
-                                   also run a check that somebody wrote as a program. It runs
-                                   in a sandbox. Give it once for each plugin
-  oopsdex check --since <branch>   only problems on lines that are new or changed since your
-                                   branch left that one, like --since main
-  oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
-                                   as they are staged
-  oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
-                                   certificate check that is off. It changes only files that
-                                   Git has as they are, so you can undo it. --force changes
-                                   the others too. --dry-run only shows the changes
-  oopsdex check --sarif > results.sarif
-                                   the same problems as SARIF, for the security tab of GitHub,
-                                   for GitLab and for editors
-  oopsdex watch [folder]           list the outside addresses in your code
-  oopsdex watch --exclude <pattern>
-                                   leave out files and folders, like in check
-  oopsdex watch -- <command>       start your app and show which ones it contacts
-  oopsdex watch --docker <container>
-                                   wait for new errors in the log of a Docker container, and
-                                   explain each one once. Ctrl+C ends it
-  oopsdex dashboard [folder]       errors and security problems in one terminal screen
+  oopsdex dashboard [folder]       security problems and errors in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex changes [folder]         what works differently after an update of your framework,
                                    without an error. For the versions in your project, with
                                    the lines to look at, and it sends nothing
-  oopsdex guard [folder]           signs of malware that steals passwords and keys: in the programs
-                                   that start by themselves, in the install scripts of the npm
-                                   packages in this folder, and in the extensions of your editor.
-                                   It only reads and sends nothing, and is no antivirus program
-  oopsdex guard --watch            the same, and then look again every few seconds. It shows only
-                                   what is new: a program that starts by itself now, or one with an
-                                   open connection in your downloads or in a temporary folder.
-                                   Ctrl+C ends it
-  oopsdex guard --connections      which programs have an open connection right now, and to which
-                                   addresses
-  oopsdex guard --trust <name>     you know this one: leave it out until it changes
-  oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
-                                   where it came from, and which malware your antivirus program
-                                   finds in it. It never starts the file
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens

@@ -1,7 +1,8 @@
 # Oopsdex for VS Code
 
-[Oopsdex](https://oopsdex.ultradevx.dev/) is a handbook of problems written by
-developers, for every stack. This extension brings it into your editor:
+[Oopsdex](https://oopsdex.ultradevx.dev/) finds security problems in your code, and explains
+errors and how to fix them. Developers wrote its handbook, for every stack. This extension
+brings it into your editor:
 
 - **Possible security problems in your code** are underlined, like SQL injection, unescaped
   HTML or a password in the code. A short message shows at the end of the line. Move the

@@ -1,4 +1,4 @@
-// Package dashboard shows a project's errors and possible security problems, and
+// Package dashboard shows a project's possible security problems and errors, and
 // the requests to its app, in one terminal screen.
 //
 // Screen holds the state and draws it as text, without knowing about a

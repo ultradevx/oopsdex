@@ -3,7 +3,7 @@
 pkgname=oopsdex-bin
 pkgver=0.23.0
 pkgrel=1
-pkgdesc='Explains errors and finds possible security problems in your code, offline'
+pkgdesc='Finds possible security problems and signs of malware, and explains errors, offline'
 arch=('x86_64' 'aarch64')
 url='https://oopsdex.ultradevx.dev'
 license=('MIT')

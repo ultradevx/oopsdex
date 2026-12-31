@@ -1,5 +1,5 @@
 {
-  description = "Explains errors and finds possible security problems in your code";
+  description = "Finds possible security problems and signs of malware, and explains errors";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -37,7 +37,7 @@
             '';
 
             meta = {
-              description = "Explains errors and finds possible security problems in your code";
+              description = "Finds possible security problems and signs of malware, and explains errors";
               homepage = "https://oopsdex.ultradevx.dev";
               license = lib.licenses.mit;
               mainProgram = "oopsdex";

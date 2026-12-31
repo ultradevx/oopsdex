@@ -1,6 +1,6 @@
 # Oopsdex
 
-Oopsdex is a handbook of errors and security problems, written and reviewed by developers. With
+Oopsdex is a handbook of security problems and errors, written and reviewed by developers. With
 this plugin, Claude looks up the cause and the fix there instead of guessing.
 
 It has eight skills, and the Oopsdex connector, which the skills use. In a chat, you don't need to
@@ -8,25 +8,25 @@ install a program or make an Oopsdex account.
 
 ## Use it
 
-Connect Oopsdex on the page of this plugin, under **Connectors**. Then paste an error or some
-code, and ask about it. Or type `/` and choose a skill:
+Connect Oopsdex on the page of this plugin, under **Connectors**. Then paste some code or
+an error, and ask about it. Or type `/` and choose a skill:
 
 | Skill | What it does in a chat |
 | --- | --- |
+| `security-check` | Checks the code that you paste for possible security problems, and decides which ones are real |
+| `check-changes` | Does the same for a `git diff`, only for the lines that you added |
 | `explain-error` | Finds the cause of an error that you paste, and shows the fix |
 | `fix-build` | Goes through a failing build, test or install with you, one error at a time |
 | `explain-ci` | Finds out why a GitHub Actions run failed, from the log that you paste |
-| `security-check` | Checks the code that you paste for possible security problems, and decides which ones are real |
-| `check-changes` | Does the same for a `git diff`, only for the lines that you added |
 | `share-log` | Helps you to hide passwords, keys and email addresses before you share a log |
 | `add-error` | Writes an entry for the handbook about an error that you solved |
 | `add-security-check` | Writes a new security check for the handbook |
 
 For example:
 
+- "Is this Python code safe? `app.run(debug=True)`"
 - `/oopsdex:explain-error SQLSTATE[HY000] [2002] Connection refused`
 - "npm install stops with `npm error code ERESOLVE`. What is wrong?"
-- "Is this Python code safe? `app.run(debug=True)`"
 
 In Claude Code, the skills also run the failing command, check your whole project and make the
 fix. For that, they use the [Oopsdex program](https://oopsdex.ultradevx.dev/install/) if it is

@@ -453,8 +453,8 @@ func (s *site) build() (map[string][]byte, error) {
 			return add(name, template, p)
 		}
 		err = errors.Join(err,
-			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: paste your error, get the fix"), Groups: groups(s.Errors), Systems: systems,
-				Description: l.text("Paste an error from your app and see what it means and how to fix it. Free and open source.")}),
+			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: check your code for security problems"), Groups: groups(s.Errors), Systems: systems,
+				Description: l.text("Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.")}),
 			translated("errors/index.html", "list.html", page{Path: "errors/", Title: l.text("All errors"), Groups: groups(s.Errors), Hint: "module, port",
 				Description: l.text("{1} errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 			translated("security/index.html", "list.html", page{Path: "security/", Title: l.text("All security checks"), Groups: groups(s.Checks), Hint: "SQL, HTML",
@@ -463,6 +463,8 @@ func (s *site) build() (map[string][]byte, error) {
 				Description: l.text("Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.")}),
 			translated("contribute/index.html", "contribute.html", page{Path: "contribute/", Title: l.text("Help build Oopsdex"),
 				Description: l.text("Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.")}),
+			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
+				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",

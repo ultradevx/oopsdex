@@ -1,5 +1,5 @@
 pkgbase = oopsdex-bin
-	pkgdesc = Explains errors and finds possible security problems in your code, offline
+	pkgdesc = Finds possible security problems and signs of malware, and explains errors, offline
 	pkgver = 0.23.0
 	pkgrel = 1
 	url = https://oopsdex.ultradevx.dev

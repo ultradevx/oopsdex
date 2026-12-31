@@ -62,8 +62,8 @@ for (const [os, arch, platform, cpu] of systems) {
 const folder = write(
   "oopsdex",
   {
-    description: "Find out what is wrong with your app, why, and how to fix it. Explains errors, and finds security problems in your code.",
-    keywords: ["error", "errors", "debugging", "security", "cli", "npm", "laravel", "react", "node", "mcp"],
+    description: "Finds security problems in your code and signs of malware on your computer. Explains errors, and how to fix them.",
+    keywords: ["security", "malware", "error", "errors", "debugging", "cli", "npm", "laravel", "react", "node", "mcp"],
     bin: { oopsdex: "start.js" },
     engines: { node: ">=18" },
     optionalDependencies,

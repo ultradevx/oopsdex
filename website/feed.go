@@ -46,7 +46,7 @@ type atomEntry struct {
 // if we don't know when they were added.
 func (s *site) handbookFeed() ([]byte, error) {
 	feed := atomFeed{
-		Title:  "Oopsdex: new errors and security checks",
+		Title:  "Oopsdex: new security checks and errors",
 		ID:     s.URL,
 		Author: atomAuthor{Name: "Oopsdex"},
 		Links: []atomLink{

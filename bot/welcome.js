@@ -12,7 +12,7 @@ const MOST = 5; // in one minute, so a wave of fake accounts can't fill the chan
 
 const text = (person) => `👋 **Welcome to Oopsdex, <@${person}>!** We're happy that you're here.
 
-We collect errors and their fixes, so nobody has to lose hours on the same problem twice.
+We collect security problems and errors with their fixes, so nobody has to lose hours on the same problem twice.
 
 💬 **Say hi:** what do you build, and with which language?
 🎭 **Choose your roles** in <#${ROLES}>, also to get a notification for security news.
