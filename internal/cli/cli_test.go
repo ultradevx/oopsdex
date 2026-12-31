@@ -243,7 +243,8 @@ func TestListAndShow(t *testing.T) {
 	if code, _, errOut := oopsdex("", "list", "Cobol"); code != exitFailure || !strings.Contains(errOut, "Cobol") {
 		t.Errorf("list of an unknown stack: %d %s", code, errOut)
 	}
-	for _, id := range []string{"php/laravel/missing-app-key", "missing-app-key"} {
+	for _, id := range []string{"php/laravel/missing-app-key", "missing-app-key",
+		"https://oopsdex.ultradevx.dev/errors/php/laravel/missing-app-key/", "handbook/errors/php/laravel/missing-app-key.md"} {
 		if code, out, _ := oopsdex("", "show", id); code != exitOK || !strings.Contains(out, "key:generate") {
 			t.Errorf("show %s: %d\n%s", id, code, out)
 		}

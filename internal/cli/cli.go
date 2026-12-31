@@ -1280,7 +1280,9 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	if len(names) != 1 {
 		return 0, errors.New(`give one ID. "oopsdex list" shows them all`)
 	}
-	want := strings.TrimSuffix(names[0], ".md")
+	// The address of the page or the path of the file name the same entry.
+	want := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(names[0], website), "/"), "handbook/")
+	want = strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(want, "errors/"), "/"), ".md")
 	// The last part is enough, like "missing-app-key", if only one ID ends with it.
 	var ids []string
 	var show func() error
