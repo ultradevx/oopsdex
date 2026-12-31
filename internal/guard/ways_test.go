@@ -200,6 +200,28 @@ func TestObjects(t *testing.T) {
 	check(t, s, "is loaded in place of a.dll", "", "downloads")
 }
 
+// The path of a library has no " around it, and not every library ends with .dll.
+func TestObjectWithSpaces(t *testing.T) {
+	const from = `HKCU\X\{1}\`
+	theirs := object{Server: `C:\Windows\System32\good.ocx`}
+	for _, file := range []string{
+		`C:\Users\Sara Smith\AppData\Local\Temp\bad.ocx`,
+		`C:\Users\Sara Smith\AppData\Local\Temp\bad`,
+		`C:\Users\Sara Smith\AppData\Local\Temp\a.exe b\bad.ax`,
+		`"C:\Users\Sara Smith\AppData\Local\Temp\bad.ocx"`,
+	} {
+		s, ok := readObject(from+libraryKey, "{1}", object{Server: file}, theirs, testPaths)
+		if want := strings.Trim(file, `"`); !ok || s.Program != want {
+			t.Errorf("got %q, want %q", s.Program, want)
+		}
+		check(t, s, "is loaded in place of good.ocx", "", "temporary files")
+	}
+	s, ok := readObject(from+"LocalServer32", "{1}", object{Server: `C:\Users\Sara Smith\a.exe -Embedding`}, object{Server: `C:\App\a.exe`}, testPaths)
+	if !ok || s.Program != `C:\Users\Sara Smith\a.exe` {
+		t.Errorf("a command with an option: got %q", s.Program)
+	}
+}
+
 func TestConsumers(t *testing.T) {
 	got := readConsumers(`root\subscription`, []consumer{
 		{Class: "NTEventLogEventConsumer", Name: "SCM Event Log Consumer"},

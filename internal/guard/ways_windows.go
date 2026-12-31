@@ -198,7 +198,7 @@ func (r *regReader) objects() (out []Start) {
 			continue
 		}
 		r.each(`HKCU\`+classes, func(id string, key registry.Key) {
-			for _, server := range []string{"InprocServer32", "LocalServer32"} {
+			for _, server := range []string{libraryKey, "LocalServer32"} {
 				user := objectIn(key, server)
 				if user.Server == "" {
 					continue

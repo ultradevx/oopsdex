@@ -230,13 +230,18 @@ func readAppInit(key, text string, secure bool, p winPaths) []Start {
 	return out
 }
 
-// object is where a COM object has its file, in a key like InprocServer32.
+// libraryKey is the key of a COM object with a file that other programs load.
+const libraryKey = "InprocServer32"
+
+// object is where a COM object has its file, in libraryKey or a key like it.
 type object struct {
 	Server   string // the file, or a command
 	CodeBase string // for .NET. Then Server is only mscoree.dll, which loads this file
 }
 
-func (o object) file(p winPaths) string {
+// file gives the file of the object. library says that the key only has the path of a file, so all of it is the
+// path: it can have spaces without " around it, and every ending, like .ocx. The other keys have a command.
+func (o object) file(p winPaths, library bool) string {
 	file := p.full(o.Server)
 	if strings.EqualFold(baseName(file), "mscoree.dll") && o.CodeBase != "" {
 		rest, ok := cutFold(o.CodeBase, "file:///")
@@ -245,7 +250,7 @@ func (o object) file(p winPaths) string {
 		}
 		return o.CodeBase
 	}
-	if strings.EqualFold(path.Ext(file), ".dll") {
+	if library || strings.EqualFold(path.Ext(file), ".dll") {
 		return file
 	}
 	return p.full(programOf(o.Server))
@@ -254,7 +259,8 @@ func (o object) file(p winPaths) string {
 // readObject compares a COM object of the user with the one of the computer. Programs that ask for it get
 // the one of the user. It is only interesting if both are there and have different files.
 func readObject(from, id string, user, computer object, p winPaths) (Start, bool) {
-	mine, theirs := user.file(p), computer.file(p)
+	library := strings.HasSuffix(from, `\`+libraryKey)
+	mine, theirs := user.file(p, library), computer.file(p, library)
 	if mine == "" || theirs == "" || strings.EqualFold(mine, theirs) {
 		return Start{}, false
 	}
