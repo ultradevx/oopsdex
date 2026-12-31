@@ -19,6 +19,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
 | `handbook/malware/` | One file per malware family, for the page `malware/` of the website |
+| `handbook/guides/` | Help in steps, for `oopsdex guard`: one folder per system for turning a protection on, and `opened/` for what to do after malware ran |
 | `handbook/guard/` | One file per sign of malware, for `oopsdex guard` |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
@@ -35,6 +36,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
 | `editors/zed/` | The extension for Zed. It gets the program and starts `oopsdex lsp` |
 | `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
+| `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` and `internal/check/` find in a window. It has its own `go.mod`, see its [README](../app/README.md) |
+| `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/` and `handbook/malware/` |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
@@ -45,7 +48,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
-| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
@@ -69,6 +72,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
 | `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
+| `scripts/app-files.sh` | Collects the files of the desktop app for a release. `app.yml` builds and tries them, and `release.yml` publishes them |
 | `packaging/homebrew/` | The formula for Homebrew. `release.yml` sends it with each new version to `ultradevx/homebrew-oopsdex` |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
 | `scripts/winget.sh` | Writes the files for winget on Windows, see [How a new version gets into winget](#how-a-new-version-gets-into-winget) |
@@ -122,7 +126,8 @@ handbook → texts
 5. **No empty folders.** A folder is added together with the first thing in it.
 6. **Few dependencies.** Today there are two, both from the Go team: `golang.org/x/term` reads
    single keys on every system, and `golang.org/x/sys` asks Windows about programs. A new one
-   needs a good reason in its pull request.
+   needs a good reason in its pull request. The desktop app needs Wails for its window. So it has
+   its own `go.mod`, and nobody needs Wails to build or test the rest.
 
 ## How plugins run
 
@@ -616,7 +621,8 @@ It only reads what the system says, without an administrator:
   the tests check the answers of Windows and macOS on Linux too.
 - `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
   come from `handbook/guard/`.
-- `known.go` remembers what somebody knows, with a hash of the program.
+- `known.go` remembers what somebody knows, with a hash of the program. The desktop app in `app/`
+  uses the same file at the same time, so it reads the file again before it writes.
 - `watcher.go` is for `--watch`. It gets each result, and gives back what is new. It looks at
   nothing itself and doesn't print, so another program can use it too.
 
@@ -651,6 +657,104 @@ was found. `tricks_test.go` has files that hide something. If you have ClamAV,
 
 Programs like `clamscan` are started without a shell and with the whole path of the file. So a file name
 can't become a command or an option.
+
+### A scan of many files
+
+`oopsdex guard --scan` calls `QuickScan` or `ScanPlace` in `scan.go`. Both print nothing, tell a function how far they are,
+and end soon after somebody stops their context. An app can use the same functions. The parts are:
+
+- `files.go` goes through a folder. It follows no link, and looks again whether the folder is still the same
+  after it opened it. It leaves out devices, other computers and files that are only in the cloud. If it can't read a
+  folder to the end, nobody may ask about that folder as a whole. `disks.follow` follows a link that somebody chose or
+  that starts a program, one step at a time, and asks at each step whether it leads to another computer.
+  `places_*.go` knows for each system which programs run, and which folders are on another computer. It finds that out
+  without touching them: on Windows, already a look at `\\server\share` sends the name of the user there.
+- `antivirus_many*.go` asks the antivirus program about many files at once, because each start is slow. `clamscan`
+  gets the list on its standard input and answers file by file. If it hangs or ends at a file, Oopsdex starts it again
+  with the files after that one. If it ends at some files in a row, `probe` asks about a small file of Oopsdex: that says
+  whether the files are the problem or the antivirus program. A name with a line break would be two files in the list, so
+  `clam_links.go` makes a link with a simple name for it, in a temporary folder.
+- `antivirus_folder.go` is for Microsoft Defender, which takes one file or one folder. It asks about a folder if
+  that is faster than all files alone. If Defender finds something there, Oopsdex asks again about each file that it names,
+  so the texts are the same as in `--file`. If the names don't fit the number of threats, or if the console can't show a
+  name, no file of that folder counts as scanned until it was asked about alone.
+- `running.go` is for programs whose file was deleted. On Linux, they can still be read while they run. Oopsdex keeps such
+  a file open and gives it to the antivirus program by its number.
+- `result.go` decides what a warning means: malware, an unwanted program, or the test file EICAR. `steps.go` has all
+  texts that say what to do. If the malware runs, the first step is the one of its guide. `TestFirstSteps` compares them.
+- `report.go` has the result. `Part.Missed` says what nobody looked at, and why. `Reason.Open` says whether that
+  means "nobody knows". A new reason must decide that too. "Nothing found" needs `Part.Scanned`, so that a folder without
+  a file never looks like a good result. `missed.go` turns an error of the system into a reason.
+
+For most files, the scan does less than `Examine`: no SHA-256, and no signs in texts that nobody starts. For each finding,
+it calls the whole `Examine` with the answer of the antivirus program, so both say the same. `TestScanPlace` compares them.
+
+### The quarantine
+
+`quarantine.go` moves one file, and only for a `Program` that came from `Examine`: the SHA-256 must still be the same.
+In the quarantine, a file is one file with a line about it and its changed bytes (`quarantine_file.go`). The ending of its
+name says how far a move is, so the next start can end what a crash left in the middle:
+
+| Ending | What it means | What `repair` does |
+| --- | --- | --- |
+| `.part` | Oopsdex still writes it. The real file is at its place | Deletes it |
+| `.copy` | It is complete and checked, but the real file is maybe still there | Deletes it only if the real file is there with the same SHA-256. Otherwise, it stays as `.kept` |
+| `.kept` | It is only here | Nothing |
+| `.back` | It is on its way back | The same as for `.copy` |
+
+The real file is never deleted at its place. Oopsdex first gives it another name in the same folder, `.oopsdex-ID.away`,
+and compares it once more. So if a program puts another file in the place at that moment, that one stays. If the file
+changed, it gets its old name back. For the way back, `.oopsdex-ID.part` is the new file until it is complete. `rename_*.go`
+gives a file a new name without ever overwriting another one. `repair` ends both.
+
+`TestQuarantineCrash` stops at each of these moments. `protected.go` has the folders of the system that nobody may touch.
+
+### New downloads and the history
+
+- `downloads.go` notices when a new program or archive is complete. It is made to run all day: it only asks when the
+  folder changed for the last time, and reads the list of its files after a change, or once a minute. No command uses it
+  yet. It is for an app. A part of a download that nobody finished doesn't keep back the complete file for ever.
+- `history.go` writes one line for each scan and each moved file. A crash can only damage the last line. `data.go` has the
+  lock, so that two programs can write at once.
+
+### The protection of the computer
+
+`Protection` in `protection.go` gives a list of checks with their state, their texts and their guide. An app
+with windows can show them as they are. All checks run at the same time, and each one has 1.5 seconds. What
+isn't there by then is unknown.
+
+- `protection_windows.go`, `protection_darwin.go` and `protection_linux.go` only ask the system. Nothing in
+  them decides.
+- `windows_protection.go`, `macos_protection.go` and `linux_protection.go` decide, on every system, for the
+  tests. The tests of Linux have a whole small computer in a temporary folder.
+- `protection_com_windows.go` speaks with the Security Center of Windows.
+
+**Off is a strong word.** A check may only say it if the system says it. If something is missing or can't be
+read, the state is unknown, and `Reason` says why. No text says that a computer is safe.
+
+On a system that you know, `go test -v -run ProtectionHere ./internal/guard` shows what the checks say there.
+
+The steps come from `handbook/guides/`. On Linux, the folder comes from `/etc/os-release`: for Mint, it looks
+in `linuxmint/`, `ubuntu/`, `debian/` and then `linux/`. So a new system needs only a new folder. A guide can name a
+page of the settings that an app opens. An address can start a program, so only the ones in `settingsPages` of
+`guides.go` work, and the app asks `handbook.SettingsPage` again right before it opens one.
+
+### From a finding to the right steps
+
+A result alone doesn't help somebody who is scared. So each one leads to a guide of `handbook/guides/`:
+
+- **Malware:** `opened.go` chooses what to do for somebody who already opened it. `Program.OpenedGuide` is for one file,
+  and `Report.Opened` for a scan: first for what already runs or starts by itself, then for the kind where every minute
+  counts. `threat_kind.go` in `internal/handbook` finds the kind in a name like `Ransom:Win32/Teerac.A`, also if nobody
+  knows the family. A mere suspicion has no such steps. They would scare people for nothing.
+- **No antivirus program:** `Scan.NoAntivirus` says that there is none, that it is off, or that it has no list yet. Then
+  `AntivirusGuide` in `get_antivirus.go` gives the steps to get one. If the antivirus program only left a file out, these
+  steps wouldn't help, so there are none. macOS has two guides: `antivirus.md` for its own XProtect, which nobody can ask
+  about a file, and `scanner.md` for ClamAV, which Oopsdex can ask.
+
+In `internal/cli`, `guard_task.go` reads the options that do one thing, like `--file` or `--scan`. `guard_guide.go` prints the
+steps and the commands to copy. **A name of a file comes from outside,** so a command only gets it from `shellWord`,
+which puts it in the right quotes, or says that nobody should copy it.
 
 ## How `oopsdex dashboard` works
 

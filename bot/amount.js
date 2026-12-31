@@ -3,13 +3,15 @@
 import { ending } from "./counter.js";
 import { ask, coins, decimalsOf, free, remember, remembered, smallestOf } from "./payments.js";
 
-const LEAST = 25, MOST = 10_000_000; // cents
+const LEAST = 10, MOST = 10_000_000; // cents
 const PLACES = { btc: 8, eth: 9, sol: 8, usdt: 6, usdc: 6 }; // decimals of an amount
 const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many of them, at the end, are for one person
 const MINUTE = 60;
 
-// Nobody can send less than 330 satoshis to an address like ours, and many wallets want 546.
-const SENDABLE = { btc: 600n };
+// Nobody can send less than 330 satoshis to an address like ours, and many wallets want 546. An empty
+// address of Solana can't get less than 0.00089088 SOL: https://solana.com/docs/core/accounts#rent. That
+// number gets lower in some steps, so this one always works.
+const SENDABLE = { btc: 600n, sol: 89_088n };
 
 // If a price isn't between these, something is wrong, and it's better to have none. Look at them again
 // when a coin gets close to one.
@@ -49,8 +51,9 @@ export function tail(units, decimals, coin) {
   return units % step === 0n && ours % 10n !== 0n ? ours % 10n ** BigInt(DIGITS[coin]) : null;
 }
 
-// amountFor returns an amount like "0.993172" for one dollar, or nothing if there is no price. It's never
-// more than what somebody chose, except if that is too small to send or to find.
+// amountFor returns { amount: "0.993172" } for one dollar, or nothing if there is no price. It's never more
+// than what somebody chose, except if that is too small to send or to find. Then it also has "least", so
+// the page can say so.
 export async function amountFor({ coin, network, dollars }, env) {
   const step = 10n ** BigInt(DIGITS[coin]);
   let units = BigInt(cents(dollars)) * 10n ** BigInt(PLACES[coin] - 2); // USDT and USDC are dollars
@@ -61,12 +64,13 @@ export async function amountFor({ coin, network, dollars }, env) {
   }
   // The amounts of this base start here, and end before the next one.
   let base = units / step * step - step;
+  const wanted = base;
   for (const least of [SENDABLE[coin] ?? 0n, BigInt(smallestOf(network, coin)) / 10n ** BigInt(decimalsOf(network, coin) - PLACES[coin])]) {
     if (base < least) base = (least + step - 1n) / step * step;
   }
   // 1 to 9, 11 to 19, and so on: none ends with 0.
   const n = await ending(coin, String(base), Number(step) / 10 * 9, env);
-  return coins(base + BigInt(n + Math.floor(n / 9) + 1), PLACES[coin]);
+  return { amount: coins(base + BigInt(n + Math.floor(n / 9) + 1), PLACES[coin]), least: base > wanted || undefined };
 }
 
 // The price in dollars, without a key:

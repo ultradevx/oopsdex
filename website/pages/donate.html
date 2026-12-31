@@ -96,7 +96,8 @@
 {{end}}</div>
 <div class="field">
 <label for="dollars">Or your own amount</label>
-<div class="dollars" dir="ltr"><span aria-hidden="true">$</span><input id="dollars" type="text" inputmode="decimal" maxlength="8" autocomplete="off" enterkeyhint="next" aria-describedby="odd"></div>
+<small id="from">From ${{$gifts.Least}}</small>
+<div class="dollars" dir="ltr"><span aria-hidden="true">$</span><input id="dollars" type="text" inputmode="decimal" maxlength="8" autocomplete="off" enterkeyhint="next" aria-describedby="from odd" data-least="{{$gifts.Least}}"></div>
 <p class="wrong" id="odd" role="alert"></p>
 </div>
 <button>Next</button>
@@ -118,29 +119,36 @@
 <div class="scan">
 {{range $gifts.Wallets}}<div class="qr" data-qr="{{.ID}}" role="img" aria-label="QR code with the address" hidden><svg viewBox="0 0 33 33"><path d="{{.QR}}"/></svg></div>
 {{end}}<div class="qr" id="filled" role="img" aria-label="QR code with the address and the amount" hidden><svg><path/></svg></div>
-<div class="under"><a id="wallet" hidden>Open in your wallet</a><button type="button" id="simple" hidden>Only the address</button><p id="bare">This code has only the address, so copy the amount too.</p></div>
+<div class="under"><a id="wallet" hidden>Open in your wallet</a><button type="button" id="simple" hidden>Only the address</button></div>
 </div>
-<div class="sum"><h2 id="sum" tabindex="-1"></h2><button type="button" id="much" hidden aria-label="Copy amount"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path d="M7.5 7h9v10.5h-9zM13 7V2.5H3.5v11h4"/></svg><b aria-hidden="true">Copied</b></button></div>
 {{range $coin := $gifts.Coins}}<div data-coin="{{.ID}}" hidden>
-{{if gt (len .Networks) 1}}{{$first := index .Networks 0}}<details class="networks">
-<summary class="net"><img src="{{$root}}coins/{{$first.Icon}}.svg" alt="" width="24" height="24"><b translate="no">{{$first.Name}}</b> <small{{if not $first.LowFee}} hidden{{end}}>low fee</small> <u>Change</u></summary>
+{{if gt (len .Networks) 1}}<details class="networks">
+<summary class="buy"><svg aria-hidden="true"><use/></svg><span><b></b> <small></small></span> <u>Change</u></summary>
 <fieldset>
 <legend>Choose the network</legend>
-{{range $i, $network := .Networks}}<label><input type="radio" name="{{$coin.ID}}" value="{{.ID}}"{{if not $i}} checked{{end}}><img src="{{$root}}coins/{{.Icon}}.svg" alt="" width="28" height="28"><span><b translate="no">{{.Name}}{{with .Standard}} <small>{{.}}</small>{{end}}</b>{{if .LowFee}} <small class="low">low fee</small>{{end}}</span></label>
+<p>Choose the same one in your wallet. On another network, your tea can be lost.</p>
+{{range $i, $network := .Networks}}<label><input type="radio" name="{{$coin.ID}}" value="{{.ID}}"{{if not $i}} checked{{end}}><img src="{{$root}}coins/{{.Icon}}.svg" alt="" width="28" height="28"><span><b translate="no">{{.Name}}</b> <small>{{with .Standard}}<span translate="no">{{.}}</span>{{end}}{{if and .Standard .LowFee}}, {{end}}{{if .LowFee}}<span>low fee</span>{{end}}</small></span></label>
 {{end}}</fieldset>
 </details>
+{{else}}<div class="buy"><svg aria-hidden="true"><use/></svg><span><b></b> <small></small></span></div>
 {{end}}</div>
 {{end}}<p class="fee" id="fee" hidden></p>
+<div class="sum"><img id="token" src="{{$root}}coins/{{$gifts.First}}.svg" alt="" width="34" height="34"><h2 id="sum" tabindex="-1"></h2><button type="button" id="much" hidden aria-label="Copy amount"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path d="M7.5 7h9v10.5h-9zM13 7V2.5H3.5v11h4"/></svg><b aria-hidden="true">Copied</b></button></div>
+<p class="hint" id="hint" hidden></p>
 <div class="address">
-<button type="button" id="copy">Copy address</button>
+<div class="to"><span>To</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}<button type="button" id="all" aria-expanded="false" aria-controls="whole">Show all</button></div>
+<div id="whole" hidden>
 {{range $gifts.Wallets}}<code data-address="{{.ID}}" translate="no" dir="ltr" hidden>{{range .Parts}}<span>{{.}}</span>{{end}}</code>
-{{end}}{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<p data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}"{{if .LowFee}} data-low{{end}}{{with .Token $coin.ID}} data-token="{{.}}"{{end}}{{with .ChainOf $coin.ID}} data-chain="{{.}}"{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}}, and only on {{.Name}}. Something else can be lost.</p>
-{{end}}{{end}}<p id="copied" role="status"></p>
+{{end}}<p>With another coin or network, your tea can be lost.</p>
 </div>
-<p class="exact" id="exact" hidden></p>
+<button type="button" id="copy">Copy address</button>
+</div>
+<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{with .Token $coin.ID}} data-token="{{.}}"{{end}}{{with .ChainOf $coin.ID}} data-chain="{{.}}"{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
+{{end}}{{end}}<span id="exact" hidden></span></p>
+<p class="only" id="copied" role="status"></p>
 <div class="line">
 <p class="waits" id="waits" role="status" hidden></p>
-<button type="button" class="back" id="other" hidden>I sent another amount</button>
+<button type="button" class="back" id="other" hidden>Other amount?</button>
 </div>
 <button type="button" class="back" id="again" hidden></button>
 </div>

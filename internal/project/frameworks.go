@@ -2,17 +2,21 @@ package project
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 )
 
-// frameworks says how to recognize each one: by a name in the file that lists a
-// project's packages. The file can be a pattern, like "*.csproj".
-var frameworks = []struct {
+type framework struct {
 	name string
 	file string
 	text *regexp.Regexp
-}{
+}
+
+// frameworks says how to recognize each one: by a name in the file that lists a
+// project's packages. The file can be a pattern, like "*.csproj".
+var frameworks = []framework{
 	{"Laravel", "composer.json", regexp.MustCompile(`"laravel/framework"`)},
 	{"Symfony", "composer.json", regexp.MustCompile(`"symfony/framework-bundle"`)},
 	{"PHP", "composer.json", nil},
@@ -44,6 +48,21 @@ var frameworks = []struct {
 }
 
 var springBoot = regexp.MustCompile(`org\.springframework\.boot`)
+
+// Is says whether a folder is a project with code: Git is in it, or a file that lists its packages.
+// It only looks at the names in the folder itself.
+func Is(folder string) bool {
+	inside, err := os.ReadDir(folder)
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(inside, func(d fs.DirEntry) bool {
+		return d.Name() == ".git" || d.Type().IsRegular() && slices.ContainsFunc(frameworks, func(f framework) bool {
+			fits, _ := filepath.Match(f.file, d.Name())
+			return fits
+		})
+	})
+}
 
 // Frameworks returns what a project is built with, like "Laravel" and "React".
 func Frameworks(root string, exclude Exclude) ([]string, error) {

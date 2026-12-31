@@ -20,7 +20,7 @@ var busy = []struct {
 	{"wrapped ETH", 30 * time.Minute, Wallet{"arbitrum", "0x82af49447d8a07e3bd95bd0d56f35241523fbab1", []string{"eth"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"ethereum", "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDT", 2 * time.Hour, Wallet{"ethereum", "0x11b815efb8f581194ae79006d24e0d814b7697f6", []string{"eth", "usdt", "usdc"}}},
-	{"Uniswap, USDC", 2 * time.Hour, Wallet{"base", "0xd0b53d9277642d899df5c87a3966a349a798f224", []string{"eth", "usdc"}}},
+	{"Uniswap, USDC", 30 * time.Minute, Wallet{"base", "0xd0b53d9277642d899df5c87a3966a349a798f224", []string{"eth", "usdc"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"arbitrum", "0xc6962004f452be9203591991d15f6b388e09e8d0", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDT", 2 * time.Hour, Wallet{"arbitrum", "0x641c00a822e8b671738d32a431a4fb6074e5c79d", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"polygon", "0xa4d8c89f0c20efbe54cba9e7e7a7e509056228d9", []string{"usdt", "usdc"}}},

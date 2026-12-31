@@ -80,7 +80,7 @@ The page `donate/` thanks for each gift, the newest first. Nobody writes this li
 the build looks for payments to our addresses in public lists of the networks, and goes on from
 `gifts.json`, which the last build put on the website. If a list can't be reached, the old gifts
 stay, the build says so in a warning, and the next one tries it again. Only real coins count, and
-only payments of about 20 cents or more. How it works is in
+only payments of about 8 cents or more. How it works is in
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-thank-you-list-works).
 
 **Names:** the list shows the short address of the sender, or a name:

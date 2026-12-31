@@ -94,7 +94,8 @@ page asks the same worker ([tea.js](tea.js)):
 1. `/tea` gets the name, the coin, the network and the dollars. It answers with an amount like
    0.993172 USDT, and a ticket. The last digits belong to this person only. With Solana, there is also a
    code for the QR code. The wallet writes it into the payment, so we know whose it is even if somebody
-   changes the amount.
+   changes the amount. A tea starts at 10 cents. With Bitcoin nobody can send so little, so then the
+   answer has the smallest amount that works, and the page says so.
 2. `/tea/look` gets the ticket, and looks for a payment with exactly this amount in public lists of the
    networks ([payments.js](payments.js)). The page asks again until it is there.
 3. Only then, Oopsie writes a direct message to the owner of our Discord server:
