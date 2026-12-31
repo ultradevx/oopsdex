@@ -585,6 +585,19 @@ function diagnosticMessage(p) {
   return p.title;
 }
 
+// compilerText is the text of an error from another tool, as the tool prints it, so that
+// the handbook can match it: TypeScript and JavaScript give the number and the message in
+// two parts, and the handbook has them together, like "error TS2322: ...". code can be a
+// number, a string, or an object with the number in value, as some extensions give it.
+function compilerText({ source, code, message }) {
+  const value = code && typeof code === "object" ? code.value : code;
+  const text = String(message || "").trim();
+  if ((source === "ts" || source === "js") && value !== undefined && value !== null && value !== "") {
+    return `error TS${value}: ${text}`;
+  }
+  return text;
+}
+
 // hoverMarkdown is the hover of the problems on one line: the title, the risk, the fix and
 // a link to the page. It is shown without trust and without HTML, so the handbook text
 // can't run commands.
@@ -1370,6 +1383,7 @@ module.exports = {
   certainFixes,
   checkArgs,
   commandsIn,
+  compilerText,
   commentStyle,
   detailsArgs,
   exampleFolder,

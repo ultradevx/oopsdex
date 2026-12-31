@@ -8,7 +8,35 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const Module = require("node:module");
 const o = require("../oopsdex");
+
+// extension.js needs the vscode module, which exists only in VS Code: this is the part it
+// uses at load time and in provideCodeActions.
+const vscodeStub = {
+  CodeAction: class {
+    constructor(title, kind) {
+      this.title = title;
+      this.kind = kind;
+    }
+  },
+  CodeActionKind: { QuickFix: "quickfix" },
+  DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
+  Uri: { from: (x) => x },
+  EventEmitter: class {},
+};
+
+function loadExtension() {
+  const load = Module._load;
+  Module._load = function (request, ...rest) {
+    return request === "vscode" ? vscodeStub : load.call(this, request, ...rest);
+  };
+  try {
+    return require("../extension");
+  } finally {
+    Module._load = load;
+  }
+}
 
 const sample = (name) => fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8");
 
@@ -159,6 +187,32 @@ test("links to the website", () => {
   assert.equal(o.searchLink("\n  Cannot find module 'x' & more\nline 2"),
     "https://oopsdex.ultradevx.dev/errors/?find=Cannot+find+module+%27x%27+%26+more");
   assert.equal(o.searchLink(" "), "https://oopsdex.ultradevx.dev/errors/");
+});
+
+test("an error from TypeScript is explained with its number, as the compiler prints it", () => {
+  const ts = { source: "ts", code: 2322, message: "Type 'string' is not assignable to type 'number'." };
+  assert.equal(o.compilerText(ts), "error TS2322: Type 'string' is not assignable to type 'number'.");
+  assert.equal(o.compilerText({ ...ts, source: "js" }), "error TS2322: Type 'string' is not assignable to type 'number'.");
+  assert.equal(o.compilerText({ ...ts, code: { value: 2322, target: null } }), o.compilerText(ts), "code as an object");
+  assert.equal(o.compilerText({ source: "eslint", code: "no-undef", message: "'x' is not defined." }), "'x' is not defined.");
+});
+
+test("the light bulb offers Explain this error for a TypeScript error, but not for a warning", () => {
+  const ext = loadExtension();
+  const text = "error TS2322: Type 'string' is not assignable to type 'number'.";
+  const error = {
+    source: "ts", code: 2322, message: "Type 'string' is not assignable to type 'number'.", severity: 0,
+    range: { start: { line: 3, character: 0 }, end: { line: 3, character: 5 } },
+  };
+  const doc = { uri: "file:///project/a.ts", fileName: "/project/a.ts", languageId: "typescript", eol: 1, lineCount: 5 };
+  const explainAction = (diagnostics) => (ext.provideCodeActions?.(doc, error.range, { diagnostics }) ?? [])
+    .find((a) => a.title === "Explain this error (Oopsdex)");
+
+  const action = explainAction([error]);
+  assert.ok(action, `no "Explain this error (Oopsdex)" action for the error: ${text}`);
+  assert.deepEqual(action.command, { command: "oopsdex.explain", title: "Explain this error (Oopsdex)", arguments: [text] });
+  assert.deepEqual(action.diagnostics, [error]);
+  assert.equal(explainAction([{ ...error, severity: 1 }]), undefined, "a warning gets no action");
 });
 
 test("the message of a problem is its title; the hover has the risk and the fix as Markdown", () => {
