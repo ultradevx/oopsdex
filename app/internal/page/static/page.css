@@ -248,7 +248,7 @@ section > .link { position: absolute; top: 1px; right: 0; }
 
 /* Rules */
 .levels { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 10px; }
-.levels label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 9px 13px; border: 1px solid var(--edge); border-radius: 5px; }
+.levels label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 10px; align-items: center; align-content: start; padding: 9px 13px; border: 1px solid var(--edge); border-radius: 5px; }
 .levels .q { grid-column: 2; }
 .levels label:hover { background: var(--bar); }
 .levels label:has(:checked) { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
@@ -268,6 +268,7 @@ select:disabled { opacity: 1; color: var(--quiet); background: var(--bar); }
 .save .q { font-size: 13px; }
 #rules-details { flex: 1 1 0; max-height: none; min-height: 104px; }
 #rules-details .acts { align-items: center; }
+#rules-details .stay { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); } /* also with many new folders */
 .under { flex: none; margin-top: 10px; }
 .answer .mark { flex: none; }
 .answer > span { flex: 1; }
@@ -453,6 +454,9 @@ dialog .acts { margin-top: 16px; }
   .content > main:not(.wizard) .panel, .content > main .scroll { flex: none; overflow: visible; }
   .frame { flex: none; max-height: 172px; }
   .details { flex: none; max-height: none; }
+  nav:not([hidden]) + .content > main { overflow: clip; } /* hidden would hold what is sticky */
+  .save { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); }
+  #rules-details { flex: none; overflow: visible; }
   .two { display: block; }
   #kinds { max-height: 130px; margin-bottom: 10px; }
   .wizard .hero { min-height: 0; }

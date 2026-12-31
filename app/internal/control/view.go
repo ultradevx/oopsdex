@@ -137,6 +137,9 @@ func (p *Panel) Rules() (RulesView, error) {
 	if watching {
 		path.Value, path.Mark = "on", "ok"
 	}
+	if v.Path != nil {
+		path.Mark = "bad"
+	}
 	v.Lines = append(v.Lines, path)
 
 	lock, err := s.Number(Lock)
@@ -290,6 +293,9 @@ func remoteLine(facts Facts, n *uint32, err error) Line {
 		}
 		l.choose(fmt.Sprint(*n), names, "")
 	}
+	if facts.Firewall != "" {
+		l.About = strings.Replace(l.About, "on the page Firewall", "in "+facts.Firewall, 1)
+	}
 	if facts.Outside && l.Fixed == "" {
 		l.Fixed = "You use this computer with Remote Desktop right now, so Oopsdex doesn't change it."
 	}
@@ -390,7 +396,7 @@ func (p *Panel) Users() (UsersView, error) {
 
 func (p *Panel) userView(facts Facts, users []User, u User) UserView {
 	shown := p.o.Clean.Text(name(u))
-	v := UserView{ID: p.id("user " + u.SID), Name: shown, Mark: "ok", Can: "Normal programs", Password: "Not known", Last: "Never", Actions: []string{}}
+	v := UserView{ID: p.id("user " + u.SID), Name: shown, Mark: "ok", Can: "Normal programs", Password: "Not known", Last: "Not known", Actions: []string{}}
 	if u.Name != name(u) {
 		v.Account = p.o.Clean.Text(u.Name)
 	}
@@ -400,10 +406,15 @@ func (p *Panel) userView(facts Facts, users []User, u User) UserView {
 	if u.Microsoft {
 		v.Password = "Yes, a Microsoft account"
 	}
-	if u.LastSignIn > 0 {
-		v.Last = p.day(time.Unix(u.LastSignIn, 0))
-	}
 	here := u.SID == facts.Desk
+	switch {
+	case here:
+		v.Last = "Now"
+	case u.LastSignIn > 0:
+		v.Last = p.day(time.Unix(u.LastSignIn, 0))
+	case !u.Enabled:
+		v.Last = "" // most of them are the ones that Windows makes itself
+	}
 	admins := 0
 	for _, o := range users {
 		if canChange(&o) {
@@ -497,7 +508,8 @@ type FirewallView struct {
 	Mark     string        `json:"mark"`
 	Title    string        `json:"title"`
 	Says     string        `json:"says"`
-	Off      bool          `json:"off"` // there is a guide to turn it on
+	Off      bool          `json:"off"`   // there is a guide to turn it on
+	Other    bool          `json:"other"` // another firewall decides, so nobody can block anything here
 	Programs []ProgramView `json:"programs"`
 	Rules    []RuleView    `json:"rules"`
 	Networks []NetworkView `json:"networks"`
@@ -590,7 +602,7 @@ func (p *Panel) Firewall() (FirewallView, error) {
 	if err != nil {
 		return FirewallView{}, err
 	}
-	v := FirewallView{Locked: lockedFor(facts), Programs: []ProgramView{}, Rules: []RuleView{}, Networks: []NetworkView{}, Since: p.since.Local().Format("15:04")}
+	v := FirewallView{Locked: lockedFor(facts), Programs: []ProgramView{}, Rules: []RuleView{}, Networks: []NetworkView{}, Other: facts.Firewall != "", Since: p.since.Local().Format("15:04")}
 	v.Mark, v.Title, v.Says, v.Off = firewallState(facts, networks)
 	if v.Locked == "" && slices.ContainsFunc(networks, func(n Network) bool { return n.Now && n.Policies }) {
 		v.Locked = "Windows ignores new rules here, because somebody else decides about its firewall."
@@ -638,6 +650,13 @@ func (p *Panel) Firewall() (FirewallView, error) {
 		default:
 			one.Says, one.Actions = "Windows has no rule of Oopsdex for it. Normally, Windows lets every program out, and it asks you before somebody outside may begin to talk to a program.", []string{"block", "home"}
 		}
+		switch {
+		case facts.Firewall == "":
+		case mine:
+			one.Mark, one.Says = "ask", "Your rule is in the firewall of Windows, but "+facts.Firewall+" decides now. If this program shouldn't use the internet, block it there."
+		case !protected(facts, program):
+			one.Says = facts.Firewall + " decides if this program may use the internet. You can block it there."
+		}
 		if v.Locked != "" || facts.Firewall != "" {
 			one.Actions = slices.DeleteFunc(one.Actions, func(a string) bool { return v.Locked != "" || a != "allow" })
 		}
@@ -653,12 +672,14 @@ func (p *Panel) Firewall() (FirewallView, error) {
 		return cmp.Or(order(b)-order(a), strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), strings.Compare(a.File, b.File))
 	})
 
+	// Many programs have the same rule again for each network and each protocol. Here, that is one.
+	networksOf := map[RuleView]int{}
 	for _, r := range rules {
 		mine := r.Group == Group
 		if r.Program == "" || !mine && (!r.On || within(r.Program, facts.Windows)) {
 			continue
 		}
-		one := RuleView{Program: p.o.Clean.Text(baseName(r.Program)), File: p.o.Clean.Text(r.Program), Side: "Out", Does: "Allows", Where: where(r.Networks), Mine: mine, Name: p.o.Clean.Text(r.Name)}
+		one := RuleView{Program: p.o.Clean.Text(baseName(r.Program)), File: p.o.Clean.Text(r.Program), Side: "Out", Does: "Allows", Mine: mine, Name: p.o.Clean.Text(r.Name)}
 		if r.Side == In {
 			one.Side = "In"
 		}
@@ -668,7 +689,13 @@ func (p *Panel) Firewall() (FirewallView, error) {
 		if r.Partly {
 			one.Does += " a part"
 		}
-		v.Rules = append(v.Rules, one)
+		if _, there := networksOf[one]; !there {
+			v.Rules = append(v.Rules, one)
+		}
+		networksOf[one] |= r.Networks
+	}
+	for i, one := range v.Rules {
+		v.Rules[i].Where = where(networksOf[one])
 	}
 	slices.SortStableFunc(v.Rules, func(a, b RuleView) int {
 		if a.Mine != b.Mine {
@@ -686,6 +713,9 @@ func (p *Panel) Firewall() (FirewallView, error) {
 		}
 		if n.InOpen || !n.On {
 			one.In = "Everybody can begin to talk to your programs"
+		}
+		if facts.Firewall != "" {
+			one.Mark, one.Does, one.In = "", facts.Firewall, "Not known"
 		}
 		v.Networks = append(v.Networks, one)
 	}

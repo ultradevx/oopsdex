@@ -392,7 +392,9 @@ function protection(v) {
 }
 
 function protectionRows(p) {
-  return p.checks.map((c) => marked(marks[c.state], c.name, upper(c.text) + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
+  // One program can be the antivirus program and the firewall.
+  const name = (c) => c.name + (c.id === "firewall" && p.checks.some((o) => o !== c && o.name === c.name) ? " (firewall)" : "");
+  return p.checks.map((c) => marked(marks[c.state], name(c), upper(c.text) + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
 }
 
 function many(n, what) {

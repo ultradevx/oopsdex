@@ -570,6 +570,15 @@ func TestUsers(t *testing.T) {
 		if u := r.user(t, "Administrator"); len(u.Actions) > 0 {
 			t.Errorf("%+v", u)
 		}
+		// Windows gives no time for some accounts, like the ones of Microsoft. That isn't "never".
+		for i := range computer.users {
+			computer.users[i].LastSignIn = 0
+		}
+		for name, want := range map[string]string{"Sara": "Now", "ali": "Not known"} {
+			if u := r.user(t, name); u.Last != want {
+				t.Errorf("the last sign-in of %s is %q, want %q", name, u.Last, want)
+			}
+		}
 	})
 }
 
@@ -615,8 +624,30 @@ func TestFirewall(t *testing.T) {
 		if err := r.BlockFile(`C:\Games\old.exe`); err == nil || !strings.Contains(err.Error(), "Other Firewall") {
 			t.Errorf("the other firewall is in charge: %v", err)
 		}
-		if g := game(); len(g.Actions) > 0 {
+		if g := game(); len(g.Actions) > 0 || !strings.HasPrefix(g.Says, "Other Firewall decides") {
 			t.Errorf("%+v", g)
+		}
+		v, _ = r.Firewall()
+		if !v.Other || slices.ContainsFunc(v.Networks, func(n NetworkView) bool { return n.Mark != "" || n.Does != "Other Firewall" }) {
+			t.Errorf("Windows doesn't decide here: %+v", v.Networks)
+		}
+		if rules, _ := r.Rules(); strings.Contains(rules.Lines[4].About, "page Firewall") {
+			t.Error(rules.Lines[4].About)
+		}
+	})
+}
+
+// TestSameRules is a program with a rule for each network and each protocol.
+func TestSameRules(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		computer := newPretend()
+		for _, networks := range []int{Work, Work, AtHome, AtHome, Outside, Outside} {
+			computer.rules = append(computer.rules, Rule{Name: "Desk", Program: `C:\Desk\desk.exe`, Side: In, On: true, Networks: networks})
+		}
+		computer.rules = append(computer.rules, Rule{Name: "Desk", Program: `C:\Desk\desk.exe`, Side: Out, On: true, Networks: AtHome})
+		v, err := newRoom(t, computer).Firewall()
+		if err != nil || len(v.Rules) != 2 || v.Rules[0].Where != "Everywhere" || v.Rules[1].Where != "At home" {
+			t.Errorf("%+v %v", v.Rules, err)
 		}
 	})
 }
@@ -680,7 +711,7 @@ func TestPath(t *testing.T) {
 		r.Look()
 		r.Look()
 		v, _ := r.Rules()
-		if len(r.notices) != 1 || r.Summary().Rules != 1 || v.Path == nil || !slices.Equal(v.Path.Added, []string{`C:\Evil`}) {
+		if len(r.notices) != 1 || r.Summary().Rules != 1 || v.Path == nil || v.Lines[1].Mark != "bad" || !slices.Equal(v.Path.Added, []string{`C:\Evil`}) {
 			t.Fatalf("%v %+v", r.notices, v.Path)
 		}
 		r.open() // after a restart, it still knows the old one

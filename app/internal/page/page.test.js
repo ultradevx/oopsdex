@@ -442,6 +442,15 @@ test("a new PATH is on Home and in the menu, and the old one can come back", asy
   assert.deepEqual(p.asked, ["path/back", "path/keep"]);
 });
 
+test("nobody can choose a program to block while another firewall decides", async () => {
+  const p = await opened(views(), "to-firewall");
+  assert.equal(p.$("firewall-choose").hidden, false);
+  p.gives.firewall = () => fires({ other: true });
+  await p.to("to-users");
+  await p.to("to-firewall");
+  assert.equal(p.$("firewall-choose").hidden, true);
+});
+
 test("a user only gets the buttons that are possible, and what takes something away asks first", async () => {
   const p = await opened(views(), "to-users");
   assert.deepEqual(p.rows("users"), ["Fine: Sara | Normal programs | Not known | Never", "Fine: Ali | Normal programs | Not known | Never"]);

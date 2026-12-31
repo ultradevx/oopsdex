@@ -25,7 +25,7 @@ function drawFire() {
     mark(v.mark), make("div", "", make("b", "", v.title), make("p", "", v.says), v.locked ? make("p", "note", v.locked) : null),
     v.off ? button("Show me how to turn it on", "", () => openGuide("guides/windows/firewall")) : null,
   ].filter(Boolean)));
-  $("firewall-choose").hidden = busy || !!v.locked || on !== "allowed";
+  $("firewall-choose").hidden = busy || !!v.locked || v.other || on !== "allowed";
   part("firewall-heads", on, () => {
     const names = { allowed: ["Program", "Out to the internet", "In from outside", "Seen"], made: ["Program", "Rule", "Direction", "Where"], kinds: ["Network", "Firewall", "Who can begin", "Now"] }[on];
     [...$("firewall-table").querySelectorAll("th")].forEach((th, n) => (th.textContent = names[n]));

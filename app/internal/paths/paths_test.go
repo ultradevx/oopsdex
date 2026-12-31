@@ -20,7 +20,7 @@ func TestPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	var paths []string
-	for _, m := range regexp.MustCompile(`(?m)^      - "([^"]+)"$`).FindAllStringSubmatch(string(data), -1) {
+	for _, m := range regexp.MustCompile(`(?m)^      - "([^"]+)"\r?$`).FindAllStringSubmatch(string(data), -1) {
 		paths = append(paths, m[1])
 	}
 	embeds, err := os.ReadFile("../../../handbook/handbook.go")

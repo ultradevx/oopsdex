@@ -135,7 +135,7 @@ function pathNews(p) {
     ...list("New", p.added), ...list("Not there any more", p.gone),
     p.reordered ? make("p", "", "The folders are the same, but in another order. Windows takes the first program that it finds.") : "",
     make("p", "q", "Did you just install something? Then this is probably normal."),
-    make("div", "acts", button("Bring the old one back", "main", () => ask("path/back")), button("Keep the new one", "", () => ask("path/keep"))),
+    make("div", "acts stay", button("Bring the old one back", "main", () => ask("path/back")), button("Keep the new one", "", () => ask("path/keep"))),
   ].filter(Boolean);
 }
 
@@ -148,6 +148,7 @@ function chooseRule(id, value, only) {
 
 $("level-normal").onchange = () => {
   draft = {};
+  ruleNow = "asks"; // the details are about the level then
   chooseRule("asks", "5");
   chooseRule("path", "off");
   chooseRule("lock", "0");
@@ -155,6 +156,7 @@ $("level-normal").onchange = () => {
 };
 $("level-strict").onchange = () => {
   draft = {};
+  ruleNow = "asks";
   chooseRule("asks", "1");
   chooseRule("path", "on");
   chooseRule("lock", "600", "0"); // what somebody has chosen already can stay
