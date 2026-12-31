@@ -711,11 +711,13 @@ func TestPath(t *testing.T) {
 func TestCompany(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		computer := newPretend()
-		computer.facts.Company = "this computer belongs to a school"
 		r := newRoom(t, computer)
+		r.Save(map[string]string{"lock": "600"})
+		synctest.Wait()
+		computer.facts.Company, computer.wrote = "this computer belongs to a school", 0 // since then
 		v, _ := r.Rules()
 		for _, l := range v.Lines {
-			if (l.Fixed == "") != (l.ID == "path") {
+			if (l.Fixed == "") != (l.ID == "path") || l.Undo != "" {
 				t.Errorf("%+v", l)
 			}
 		}
@@ -727,7 +729,9 @@ func TestCompany(t *testing.T) {
 		if u := r.user(t, "ali"); len(u.Actions) > 0 {
 			t.Errorf("%+v", u)
 		}
-		r.Save(map[string]string{"lock": "600"})
+		r.Save(map[string]string{"lock": "300"})
+		synctest.Wait()
+		r.Undo("lock")
 		synctest.Wait()
 		if computer.wrote > 0 {
 			t.Error("it changed something")
