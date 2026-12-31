@@ -153,6 +153,7 @@ type entry struct {
 	Near      []entry
 	Author    *person   // who added it, if we asked GitHub
 	Added     time.Time // when, if we asked Git
+	Changed   time.Time // the last time, if we asked Git
 	matchText []string
 	search    searchItem
 }
@@ -437,7 +438,7 @@ func (s *site) build() (map[string][]byte, error) {
 		up := func(folders string) string { return cmp.Or(strings.Repeat("../", strings.Count(folders, "/")), "./") }
 		p.Home = cmp.Or(p.Root, up(p.Path))
 		p.Root = cmp.Or(p.Root, up(p.Language.Folder()+p.Path))
-		if p.Description != "" { // without one, layout.html tells search engines to skip the page
+		if name != "404.html" {
 			addresses = append(addresses, p.URL)
 		}
 		data, err := render(template, p)
@@ -490,7 +491,6 @@ func (s *site) build() (map[string][]byte, error) {
 			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
 				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
 			donate(translated, l),
-			pay(translated, l),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",
@@ -518,7 +518,11 @@ func (s *site) build() (map[string][]byte, error) {
 		return nil, err
 	}
 
-	files["sitemap.xml"] = sitemap(addresses)
+	changed := map[string]time.Time{}
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		changed[s.URL+e.Path+"/"] = e.Changed
+	}
+	files["sitemap.xml"] = sitemap(addresses, changed)
 	files["robots.txt"] = []byte("User-agent: *\nAllow: /\n\nSitemap: " + s.URL + "sitemap.xml\n")
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
@@ -589,7 +593,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "qr.js", "names.js", "pay.js", "wallet.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "names.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {
@@ -609,18 +613,22 @@ func addVersion(files map[string][]byte) {
 	}
 }
 
-// sitemap lists all pages for search engines.
-func sitemap(addresses []string) []byte {
+// sitemap lists all pages for search engines, with the day of the last change if we know it.
+func sitemap(addresses []string, changed map[string]time.Time) []byte {
 	var out bytes.Buffer
 	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
 		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">` + "\n")
 	for i, a := range addresses {
+		var day string
+		if t := changed[a]; !t.IsZero() {
+			day = "<lastmod>" + t.UTC().Format(time.DateOnly) + "</lastmod>"
+		}
 		a = template.HTMLEscapeString(a)
 		var logo string
 		if i == 0 { // the home page
 			logo = "<image:image><image:loc>" + a + "oopsdex-logo.png</image:loc></image:image>"
 		}
-		fmt.Fprintf(&out, "<url><loc>%s</loc>%s</url>\n", a, logo)
+		fmt.Fprintf(&out, "<url><loc>%s</loc>%s%s</url>\n", a, day, logo)
 	}
 	out.WriteString("</urlset>\n")
 	return out.Bytes()

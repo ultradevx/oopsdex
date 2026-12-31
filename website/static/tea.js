@@ -1,7 +1,7 @@
 // A tea on its way to us. Our bot (bot/tea.js) gives each name its own exact amount, like 0.993172
 // USDT, and looks for a payment with that amount. Until it is there, this script asks again and
 // again. donate.js shows all of it.
-const BOT = "https://oopsdex-mcp.ultradevx.dev/tea";
+const BOT = "https://mcp.oopsdex.com/tea";
 const DAYS = 3 * 24 * 60 * 60; // so long, our bot looks for a payment
 const AGAIN = 20_000; // milliseconds until it asks again
 const MOST = 45; // times, which is 15 minutes while somebody sees the page

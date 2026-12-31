@@ -665,9 +665,17 @@ func hasSign(i *item) bool {
 
 // sameFile says whether two items are about the same file, like one that starts by itself and is
 // online. An item with a sign is about its command: another command of the same program, like of
-// powershell, is something else.
+// powershell, is something else. So is another script of the same program, like of node.
 func (i *item) sameFile(other *item) bool {
-	return i.program() != "" && i.program() == other.program() && !hasSign(i) && !hasSign(other)
+	return i.program() != "" && i.program() == other.program() && i.script() == other.script() && !hasSign(i) && !hasSign(other)
+}
+
+// script is what the program of an item runs. "" also for a connection, which doesn't say it.
+func (i *item) script() string {
+	if i.Start != nil {
+		return i.Start.Script
+	}
+	return ""
 }
 
 func (i *item) program() string {

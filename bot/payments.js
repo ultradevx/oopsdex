@@ -3,7 +3,11 @@
 // contracts and the smallest amounts from there, and the tests of both read the same answers.
 //
 // A payment only counts when it is final. All sources are public, and none of them needs a key:
-//   - portal.sqd.dev: https://docs.sqd.dev/en/portal/overview, for Solana and all networks like Ethereum
+//   - api.mainnet-beta.solana.com: https://solana.com/docs/rpc/http, for Solana, and its limits are in
+//     https://solana.com/docs/references/clusters. solana-rpc.publicnode.com is the same by PublicNode:
+//     https://solana.publicnode.com
+//   - portal.sqd.dev: https://docs.sqd.dev/en/portal/overview, for all networks like Ethereum, and for
+//     Solana when both don't work
 //   - api.trongrid.io: https://developers.tron.network/reference/get-trc20-transaction-info-by-account-address
 //   - mempool.space: https://mempool.space/docs/api/rest, and blockstream.info is the same by Blockstream
 import handbook from "./handbook.json" with { type: "json" };
@@ -15,6 +19,14 @@ const TOGETHER = 20_000; // for all answers of one search
 const PAUSE = 10; // seconds until the next search for the same coin and network
 const HOUR = 60 * 60, KEEP = 3 * 24 * HOUR; // seconds, like all times here
 const PAGES = 12; // answers in one search
+const BUSY = [429, 503, 529]; // the Portal is overloaded, and the next try often works
+const TRIES = 4; // for each question
+const AGAIN = 750; // milliseconds before the second try, and more before the next ones
+const RPC = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"]; // the second one if the first one refuses Cloudflare
+const RPC_PAUSE = 100; // milliseconds between two questions
+const RPC_PAGE = 1000; // the most that getSignaturesForAddress gives at once
+const RPC_MOST = 10; // transactions in one search
+const QUESTIONS = 40; // in one search with several sources, because Cloudflare allows a worker 50 in all
 const SPAN = 500_000; // blocks in one question
 const CACHE = "https://oopsdex-mcp.ultradevx.dev/tea/"; // nobody gets an answer at these addresses
 const TRON_PAGE = 200; // the most that TronGrid gives at once
@@ -30,6 +42,7 @@ const WALLETS = {
 const kind = (network) => (RULES.datasets[network] ? "ethereum" : network);
 const now = () => Math.floor(Date.now() / 1000);
 const fail = (text) => { throw new Error(text); };
+const sleep = (time) => new Promise((done) => { setTimeout(done, time); });
 
 // payments returns { list, done }: the payments with this coin on this network since a time, the
 // oldest first. done is false if the source is busy, or if there is more to read.
@@ -43,9 +56,9 @@ export async function payments(coin, network, since, env) {
   if (known && known.since > since) known = null; // it starts too late
   if (known && known.time > now() - PAUSE) return known;
 
-  if (!(await free(["bitcoin", "tron"].includes(network) ? network : "portal", env))) return { list: known?.list ?? [], done: false };
+  if (!(await free(["bitcoin", "tron", "solana"].includes(network) ? network : "portal", env))) return { list: known?.list ?? [], done: false };
 
-  const s = { network, address, coins: [coin], since: known?.since ?? since, now: now(), own: Object.values(WALLETS), next: known?.next ?? 0, list: [] };
+  const s = { network, address, coins: [coin], since: known?.since ?? since, now: now(), own: Object.values(WALLETS), next: known?.next ?? 0, list: [], free: (source) => free(source, env) };
   let done = true;
   try {
     await search(s);
@@ -78,7 +91,9 @@ export const free = async (source, env) => !env.SOURCE_LIMIT || (await env.SOURC
 
 // search puts the payments into s.list, and into s.next where the next search goes on.
 export async function search(s) {
+  Object.assign(s, { end: Date.now() + TOGETHER, asked: 0 });
   if (s.network === "tron") return readTron(s);
+  if (s.network === "solana") return readSolanas(s);
   if (s.network !== "bitcoin") return readPortal(s);
   try {
     await readBitcoin(s, "https://mempool.space/api/");
@@ -87,16 +102,59 @@ export async function search(s) {
   }
 }
 
-export async function ask(address, question) {
+const MORE = new Error("there is more to read"); // no problem of the source: the next search goes on there
+
+// left counts a question, and returns how many milliseconds are left for its answer.
+function left(s) {
+  const time = s.end - Date.now();
+  if (time <= 0 || s.asked++ >= QUESTIONS) throw MORE;
+  return time;
+}
+
+// readSolanas asks one source after the other. Each one goes on where the last one stopped.
+async function readSolanas(s) {
+  const problems = [];
+  for (const source of RPC) {
+    try {
+      await readRpc(s, source);
+      return;
+    } catch (error) {
+      if (error === MORE) throw error;
+      problems.push(error.message);
+    }
+  }
+  try {
+    if (s.free && !(await s.free("portal"))) fail("portal.sqd.dev has too many questions");
+    await readPortal(s);
+  } catch (error) {
+    fail([...problems, error.message].join(", "));
+  }
+}
+
+// add leaves out what another source or the last search found already.
+const add = (s, found) => s.list.push(...found.filter((one) => !s.list.some(({ id, coin }) => id === one.id && coin === one.coin)));
+
+// ask returns the answer as a text. With blocks, one that takes too long is good too: the Portal writes one
+// block in each line, the oldest first, so the lines that are complete count.
+export async function ask(address, question, wait = WAIT, blocks = false) {
   const response = await fetch(address, {
     method: question ? "POST" : "GET",
     headers: { "User-Agent": "oopsdex-discord-bot", ...(question && { "Content-Type": "application/json" }) },
     body: question && JSON.stringify(question),
-    signal: AbortSignal.timeout(WAIT),
+    signal: AbortSignal.timeout(wait),
   });
   if (response.status === 204) return null; // nothing new
-  if (response.status !== 200) fail(`${new URL(address).host} said ${response.status}`);
-  return response.text();
+  if (response.status !== 200) throw Object.assign(new Error(`${new URL(address).host} said ${response.status}`), { status: response.status });
+  if (!blocks) return response.text();
+  let text = "";
+  const decoder = new TextDecoder();
+  try {
+    for await (const part of response.body) text += decoder.decode(part, { stream: true });
+  } catch (error) {
+    text = text.slice(0, text.lastIndexOf("\n") + 1);
+    if (!text) throw error;
+  }
+  return text;
 }
 
 // A number is one in full. JavaScript can't read larger ones than 9007199254740991 exactly.
@@ -197,8 +255,7 @@ async function readTron(s) {
       if (one.type !== "Transfer" || s.own.includes(one.from)) continue; // an "Approval" only allows a payment
       found.push(...gifts(s, [{ id: one.transaction_id, coin, from: one.from, amount: number(one.value) }], Math.floor(last / 1000)));
     }
-    // The next page has the last moment once more.
-    s.list.push(...found.filter((one) => !s.list.some(({ id }) => id === one.id)));
+    add(s, found); // the next page has the last moment once more
     if (data.length > 0) s.next = last;
     if (data.length < TRON_PAGE) return;
     if (last === first) fail("too many payments at once");
@@ -207,22 +264,137 @@ async function readTron(s) {
   fail("there is more to read");
 }
 
+// readRpc reads the payments with Solana's own JSON-RPC, like readRPC in internal/gifts/rpc.go: see there
+// why each step is needed. s.next means the same as for the Portal, a slot, and every slot before it is done.
+//
+// It doesn't look for an account that we closed after a payment. Only the website does that.
+export async function readRpc(s, source) {
+  let first = true;
+  const call = async (method, ...params) => {
+    if (!first) await sleep(RPC_PAUSE);
+    first = false;
+    const { result, error } = JSON.parse(await ask(source, { jsonrpc: "2.0", id: 1, method, params }, Math.min(WAIT, left(s)))) ?? {};
+    if (error || result == null) fail(`${new URL(source).host} said ${error ? `error ${error.code}` : "nothing"} to ${method}`);
+    return result;
+  };
+  const newest = await call("getSlot", { commitment: "finalized" });
+  if (!(Number.isSafeInteger(newest) && newest > RULES.behind)) fail("the newest slot has no number");
+  const known = newest - RULES.behind; // every computer of this source must know so much
+  const from = s.next; // where this search starts
+
+  const addresses = s.coins.includes("sol") ? [s.address] : [];
+  for (const mint of contracts(s)) {
+    const { context, value } = await call("getTokenAccountsByOwner", s.address, { mint }, { encoding: "jsonParsed", commitment: "finalized", minContextSlot: known });
+    if (!Array.isArray(value) || !(context?.slot >= known)) fail("the list of our accounts isn't complete");
+    for (const { pubkey, account } of value) {
+      const info = account?.data?.parsed?.info;
+      if (info?.mint !== mint || info.owner !== s.address || !new RegExp(RULES.addresses.solana).test(pubkey)) fail("an account with another token, or of somebody else");
+      addresses.push(pubkey);
+    }
+  }
+
+  // complete makes sure that a history ends because there was nothing before, and not because this
+  // server forgot it.
+  let whole = false;
+  const complete = async () => {
+    if (whole) return;
+    const slot = await call("getFirstAvailableBlock");
+    if (!(Number.isSafeInteger(slot) && slot >= 0)) fail("the first slot has no number");
+    if (slot > 0 && from === 0) {
+      const time = await call("getBlockTime", slot);
+      whole = time > 0 && time < s.since;
+    } else whole = slot <= from;
+    if (!whole) fail(`${new URL(source).host} knows nothing before slot ${slot}`);
+  };
+
+  const all = new Map(); // the slots of the transactions, by ID
+  const done = new Set();
+  // read asks for one transaction, and returns our account if it made one: that has nothing before.
+  const read = async (signature, slot) => {
+    if (done.has(signature)) return null;
+    // Without version 1, the answer is only an error for some transactions since September 2026.
+    const one = await call("getTransaction", signature, { commitment: "finalized", encoding: "jsonParsed", maxSupportedTransactionVersion: 1 });
+    const { made, ...block } = blockOf(one, signature, slot, s);
+    add(s, readSolana(block, s));
+    done.add(signature);
+    return made;
+  };
+  const id = new RegExp(RULES.ids.solana);
+  const history = async (address) => {
+    let before, last = Infinity;
+    for (let page = 0; page < PAGES; page++) {
+      const list = await call("getSignaturesForAddress", address, { commitment: "finalized", limit: Math.min(2 ** Math.max(page - 1, 0), RPC_PAGE), minContextSlot: known, ...(before && { before }) });
+      if (!Array.isArray(list)) fail("no list");
+      for (const { signature, slot, blockTime, err, confirmationStatus } of list) {
+        if (!id.test(signature) || !(Number.isSafeInteger(slot) && slot > 0) || err === undefined || confirmationStatus !== "finalized") fail("a transaction in the history isn't complete");
+        if (slot > last) fail("the history has a wrong order");
+        last = slot;
+        if (slot < from || (blockTime != null && blockTime < s.since)) return;
+        if (err === null) all.set(signature, slot); // a failed one is no gift
+      }
+      if (list.length === 0) return complete(); // a page can have less than the limit
+      const oldest = list.at(-1);
+      if (page < 3 && oldest.err === null && (await read(oldest.signature, oldest.slot)) === address) return;
+      before = oldest.signature;
+    }
+    fail("too many payments at once");
+  };
+  for (const address of addresses) await history(address);
+
+  // From the oldest to the newest, so that everything before a problem is done.
+  const end = Math.max(from, known + 1);
+  for (const [signature, slot] of [...all].sort((a, b) => a[1] - b[1])) {
+    s.next = Math.max(from, Math.min(end, slot));
+    if (done.size === RPC_MOST && !done.has(signature)) throw MORE;
+    await read(signature, slot);
+  }
+  s.next = end;
+}
+
+// blockOf writes a transaction of the RPC like the Portal does, so that both follow the same rules.
+function blockOf({ slot, blockTime, meta, transaction }, id, wanted, s) {
+  const { signatures, message } = transaction ?? {};
+  const keys = message?.accountKeys, { err, preBalances, postBalances, preTokenBalances, postTokenBalances } = meta ?? {};
+  if (slot !== wanted || blockTime == null || signatures?.[0] !== id || !Array.isArray(keys) || preBalances?.length !== keys.length || postBalances?.length !== keys.length
+    || !Array.isArray(preTokenBalances) || !Array.isArray(postTokenBalances)) fail("a transaction isn't complete");
+  const signers = keys.filter((one) => one.signer).length;
+  if (!keys.slice(0, signers).every((one) => one.signer)) fail("those who sign a transaction don't come first");
+  for (const { accountIndex, mint, owner, uiTokenAmount } of [...preTokenBalances, ...postTokenBalances]) {
+    if (!keys[accountIndex] || !mint || !owner || uiTokenAmount?.amount == null) fail("a token isn't complete");
+  }
+  // Like in solanaQuery: only our tokens, in our accounts.
+  const ours = postTokenBalances.filter((one) => coinOf(s, one.mint) && one.owner === s.address);
+  const before = ({ accountIndex }) => preTokenBalances.find((one) => one.accountIndex === accountIndex);
+  const made = err === null && ours.find((one) => !before(one) && preBalances[one.accountIndex] === 0);
+  return {
+    made: made ? keys[made.accountIndex].pubkey : null,
+    header: { timestamp: blockTime },
+    transactions: [{ transactionIndex: 0, signatures, accountKeys: keys.map((one) => one.pubkey), numRequiredSignatures: signers, err }],
+    balances: s.coins.includes("sol") ? keys.flatMap(({ pubkey }, i) => (pubkey === s.address ? [{ transactionIndex: 0, account: pubkey, pre: preBalances[i], post: postBalances[i] }] : [])) : [],
+    tokenBalances: ours.map((one) => {
+      const was = before(one), { mint, owner, uiTokenAmount } = one;
+      return { transactionIndex: 0, preMint: was?.mint, postMint: mint, preOwner: was?.owner, postOwner: owner, preAmount: was?.uiTokenAmount.amount, postAmount: uiTokenAmount.amount, postDecimals: uiTokenAmount.decimals };
+    }),
+  };
+}
+
 // readPortal reads the blocks of a network. The Portal only gives final ones, and of those only the
-// ones that fit the question, and the last one that it looked at.
+// ones that fit the question, and the last one that it looked at. What the good answers said stays, also
+// when a later one is an error.
 async function readPortal(s) {
   const portal = `https://portal.sqd.dev/datasets/${s.network === "solana" ? "solana-mainnet" : RULES.datasets[s.network]}`;
   const [query, read] = s.network === "solana" ? [solanaQuery(s), readSolana] : [ethereumQuery(s), readEthereum];
-  const end = Date.now() + TOGETHER;
+  const ask = (path, question) => askAgain(s, portal + path, question);
   if (s.next === 0) {
-    const first = JSON.parse(await ask(`${portal}/timestamps/${s.since}/block`))?.block_number;
+    const first = JSON.parse(await ask(`/timestamps/${s.since}/block`))?.block_number;
     if (!(first > 0)) fail("no block to start with");
     s.next = first;
   }
-  const newest = JSON.parse(await ask(`${portal}/finalized-head`))?.number;
+  const newest = JSON.parse(await ask("/finalized-head"))?.number;
   if (!(newest > 0)) fail("the newest block has no number");
   for (let page = 0; s.next <= newest; page++) {
-    if (page === PAGES || Date.now() > end) fail("there is more to read");
-    const text = await ask(`${portal}/finalized-stream`, { ...query, fromBlock: s.next, toBlock: Math.min(newest, s.next + SPAN - 1) });
+    if (page === PAGES || Date.now() > s.end) throw MORE;
+    const text = await ask("/finalized-stream", { ...query, fromBlock: s.next, toBlock: Math.min(newest, s.next + SPAN - 1) });
     if (text === null) return;
     const found = [];
     let last = s.next - 1;
@@ -234,8 +406,21 @@ async function readPortal(s) {
       found.push(...read(block, s));
     }
     if (last < s.next) fail("an answer without a block");
-    s.list.push(...found);
+    add(s, found);
     s.next = last + 1;
+  }
+}
+
+// askAgain asks the Portal, and tries it again when it is busy, if there is time.
+async function askAgain(s, address, question) {
+  for (let attempt = 1; ; attempt++) {
+    const time = Math.min(WAIT, left(s));
+    try {
+      return await ask(address, question, time, Boolean(question));
+    } catch (error) {
+      if (!(BUSY.includes(error.status) || error.name === "TimeoutError") || attempt === TRIES || Date.now() + attempt * AGAIN > s.end) throw error;
+      await sleep(attempt * AGAIN);
+    }
   }
 }
 

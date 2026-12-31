@@ -12,6 +12,8 @@ on:
       - ".github/codeql.yml"
       - "!examples/**"
       - "!labs/**"
+      - "!**_test.go" # these never run on the computer of a user, and a change with only tests needs no scan
+      - "!**.test.js"
   pull_request:
     paths: *code
   schedule:

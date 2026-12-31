@@ -219,7 +219,7 @@ fix instead of guessing.
 | Claude Code | `claude mcp add oopsdex -- oopsdex mcp` |
 | Codex | `codex mcp add oopsdex -- oopsdex mcp` |
 | Gemini CLI | `gemini mcp add oopsdex oopsdex mcp` |
-| ChatGPT | Add `https://oopsdex-mcp.ultradevx.dev/mcp` as a connector |
+| ChatGPT | Add `https://mcp.oopsdex.com/mcp` as a connector |
 | Cursor, VS Code, Claude Desktop | [Add a few lines, or open one file](docs/ai-tools.md) |
 
 The commands use the program on your computer, so [install it](#install) first. It can check your

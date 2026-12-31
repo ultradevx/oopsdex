@@ -607,6 +607,8 @@
       "Tekrar göster",
     "Somebody":
       "Biri",
+    "See the payment":
+      "Ödemeyi gör",
     "More teas":
       "Diğer çaylar",
     "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
@@ -649,26 +651,8 @@
       "İsimsiz",
     "Change amount or name":
       "Tutarı veya ismi değiştir",
-    "OKX exchange":
-      "OKX borsası",
     "QR code with the address":
       "Adresi içeren QR kodu",
-    "QR code with the address and the amount":
-      "Adresi ve tutarı içeren QR kodu",
-    "QR code":
-      "QR kodu",
-    "Any wallet":
-      "Her cüzdan",
-    "Only the address":
-      "Yalnızca adres",
-    "OKX":
-      "OKX",
-    "Pay with OKX":
-      "OKX ile öde",
-    "OKX Wallet (Web3)":
-      "OKX Wallet (Web3)",
-    "Open in your wallet":
-      "Cüzdanında aç",
     "Change":
       "Değiştir",
     "Choose the network":
@@ -677,14 +661,8 @@
       "Cüzdanında aynı ağı seç. Başka bir ağda çayın kaybolabilir.",
     "low fee":
       "düşük ücret",
-    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
-      "OKX'in bir ücreti ve alt sınırı var. Göndermeden önce ikisine de bak. Çayın çok küçükse daha büyüğünü seç.",
     "Copy amount":
       "Tutarı kopyala",
-    "To":
-      "Alıcı",
-    "Show all":
-      "Tümü",
     "With another coin or network, your tea can be lost.":
       "Başka bir kripto para veya ağla çayın kaybolabilir.",
     "Copy address":
@@ -693,10 +671,6 @@
       "Yalnızca {2} ağında {1}.",
     "Other amount?":
       "Başka tutar mı?",
-    "It opens with the amount filled in.":
-      "Tutar yazılı olarak açılır.",
-    "Your account to buy and sell. We show you 3 short steps.":
-      "Alıp sattığın hesabın. Sana 3 kısa adım gösteririz.",
     "What did you send?":
       "Ne kadar gönderdin?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -707,42 +681,14 @@
       "Ara",
     "Close":
       "Kapat",
-    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
-      "{1} için ücret çayından daha yüksek olabilir. Polygon üzerinde USDT daha ucuz.",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
     "Your tea":
       "Çayın",
     "The smallest amount of {1} that works":
       "Gönderilebilen en küçük {1} tutarı",
     "${1} in {2}, on {3}":
       "{3} ağında {2} ile ${1}",
-    "In OKX: {1}":
-      "OKX'te: {1}",
-    "Choose the network {1} and paste this address:":
-      "{1} ağını seç ve bu adresi yapıştır:",
-    "Choose the network {1}. Scan the code above, or paste this address:":
-      "{1} ağını seç. Yukarıdaki kodu tara veya bu adresi yapıştır:",
-    "OKX can call it “{1}”.":
-      "OKX'te adı “{1}” olabilir.",
-    "“USDC.e” is another coin.":
-      "“USDC.e” başka bir kripto paradır.",
-    "If OKX doesn't have this network, change it here first.":
-      "OKX'te bu ağ yoksa önce onu burada değiştir.",
-    "If OKX doesn't have this network, don't send it.":
-      "OKX'te bu ağ yoksa gönderme.",
-    "After the fee, exactly this has to arrive:":
-      "Ücretten sonra tam olarak bu ulaşmalı:",
-    "QR code that opens OKX":
-      "OKX'i açan QR kodu",
-    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
-      "Tutar hazır. Ödeme OKX Wallet'ten yapılır, borsadaki hesabından değil.",
-    "If your app doesn't fill it in, copy it.":
-      "Uygulaman doldurmazsa kopyala.",
-    "It isn't in the code, so copy it too.":
-      "Kodda yok, bu yüzden onu da kopyala.",
-    "Where is your {1}?":
-      "{1} nerede duruyor?",
-    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
-      "Bu ödeme için OKX Wallet (Web3) açamıyoruz. Geri dön ve adresi kopyala.",
     "Send {1} {2}":
       "{1} {2} gönder",
     "Send ${1} in {2}":
@@ -793,50 +739,6 @@
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
     "The amount is copied.":
       "Tutar kopyalandı.",
-    "Show less":
-      "Daha az",
-    "If no wallet opened, copy the address and the amount.":
-      "Hiçbir cüzdan açılmadıysa adresi ve tutarı kopyala.",
-    "{1} on {2}":
-      "{2} ağında {1}",
-    "It pays from your wallet, not from your account on an exchange.":
-      "Ödeme cüzdanından yapılır, borsadaki hesabından değil.",
-    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
-      "Bu sayfa cüzdanının adresini ancak düğmeye bastıktan sonra görür, hiçbir şey kaydetmez ve göndermez.",
-    "Open in OKX":
-      "OKX'te aç",
-    "Go back to the page where you started, or <1>open the thank-you list</1>.":
-      "Başladığın sayfaya dön ya da <1>teşekkür listesini aç</1>.",
-    "Choose a tea":
-      "Bir çay seç",
-    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
-      "Bu sayfanın cüzdanına sorması için JavaScript gerekiyor. <1>Bütün adreslerimiz burada</1>.",
-    "This link isn't complete, so there is nothing to pay.":
-      "Bu bağlantı eksik, bu yüzden ödenecek bir şey yok.",
-    "We don't take this coin on this network.":
-      "Bu kripto parayı bu ağda kabul etmiyoruz.",
-    "The amount must be a number from {1} to {2}.":
-      "Tutar {1} ile {2} arasında bir sayı olmalı.",
-    "Look in your wallet first. Only try again if the payment isn't there.":
-      "Önce cüzdanına bak. Yalnızca ödeme orada yoksa tekrar dene.",
-    "Pay {1}":
-      "{1} öde",
-    "Sent. Oopsie looks for your tea.":
-      "Gönderildi. Oopsie çayını arıyor.",
-    "This browser has no wallet. Open the page in the OKX app.":
-      "Bu tarayıcıda cüzdan yok. Sayfayı OKX uygulamasında aç.",
-    "Look in your wallet, and say yes or no there.":
-      "Cüzdanına bak ve orada onayla ya da reddet.",
-    "You said no, so nothing was sent.":
-      "Hayır dedin, bu yüzden hiçbir şey gönderilmedi.",
-    "Your wallet has another question open. Answer that one first.":
-      "Cüzdanında açık başka bir soru var. Önce onu yanıtla.",
-    "Your wallet isn't on {1}. Choose it there, and try again.":
-      "Cüzdanın {1} ağında değil. Orada bu ağı seç ve tekrar dene.",
-    "Your wallet doesn't have enough for the tea and the fee.":
-      "Cüzdanında çay ve ücret için yeterli para yok.",
-    "That didn't work, and nothing was sent. Try it again.":
-      "Olmadı ve hiçbir şey gönderilmedi. Tekrar dene.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

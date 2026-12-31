@@ -1,11 +1,6 @@
 package main
 
-import (
-	"cmp"
-	"slices"
-
-	"github.com/ultradevx/oopsdex/internal/gifts"
-)
+import "slices"
 
 // A wallet is a public address for gifts. Whoever changes one gets all the money, so compare each
 // letter with the owner of Oopsdex first. donate_test.go has the same addresses once more: a change
@@ -49,47 +44,18 @@ type network struct {
 	Icon     string // in static/coins/
 	Wallet   string
 	LowFee   bool // sending costs only some cents
-	Chain    int  // the number of a network like Ethereum, from https://chainid.network
-}
-
-// Token is the address of a coin on Solana that isn't SOL. Only there, a link to pay needs it (qr.js).
-func (n network) Token(coin string) string {
-	if n.Wallet != "solana" {
-		return ""
-	}
-	return gifts.Contract(n.ID, coin)
-}
-
-// OKX is the name of the network in the OKX exchange, if people could think that it's another one:
-// https://www.okx.com/en-us/fees/withdrawal-info. For BNB Chain:
-// https://www.okx.com/en-us/help/how-do-i-select-the-correct-network-for-my-crypto-withdrawals-and-deposits
-func (n network) OKX(coin string) string {
-	name := map[string]string{"bnb": "BNB Smart Chain", "arbitrum": "Arbitrum One"}[n.ID]
-	if coin == "usdt" && (n.ID == "arbitrum" || n.ID == "polygon") {
-		return cmp.Or(name, n.Name) + " (USDT0)"
-	}
-	return name
-}
-
-// ChainOf is only for ETH itself. With it, a link says "this many ETH", so it must never be there for a
-// token like USDT.
-func (n network) ChainOf(coin string) int {
-	if coin != "eth" || gifts.Contract(n.ID, coin) != "" {
-		return 0
-	}
-	return n.Chain
 }
 
 var (
-	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false, 0}
-	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum", false, 1}
-	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true, 56}
-	solana   = network{"solana", "Solana", "", "sol", "solana", true, 0}
+	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false}
+	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum", false}
+	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true}
+	solana   = network{"solana", "Solana", "", "sol", "solana", true}
 	// These three have the same addresses as Ethereum too.
-	base     = network{"base", "Base", "", "base", "ethereum", true, 8453}
-	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum", true, 42161}
-	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true, 137}
-	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron", false, 0}
+	base     = network{"base", "Base", "", "base", "ethereum", true}
+	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum", true}
+	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true}
+	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron", false}
 )
 
 // A coin is what people can give, and its networks. The first one is chosen at first, so it has a
@@ -136,16 +102,6 @@ func newGifts(wallets []wallet) giftPage {
 	return g
 }
 
-// Asks returns the decimals of a coin that the page pay/ can ask a wallet for, or 0.
-func (g giftPage) Asks(c coin, n network) int {
-	for _, p := range newPayPage(g.Wallets).Payments {
-		if p.Coin.ID == c.ID && p.Network.ID == n.ID {
-			return p.Decimals()
-		}
-	}
-	return 0
-}
-
 // Stable says that one coin is always worth about one dollar.
 func (c coin) Stable() bool { return c.ID == "usdt" || c.ID == "usdc" }
 
@@ -155,12 +111,13 @@ type drink struct {
 	Cup   string // the names are in donate.html, for the translations
 }
 
-// Least is the smallest amount that somebody can type, in dollars. Our bot has it too (bot/amount.js).
-func (giftPage) Least() string { return "0.10" }
+// Least is the smallest amount that somebody can type, in dollars. OKX sends no USDT below 2, and an exact amount
+// is up to one cent below the dollars, so 2 dollars aren't enough. Our bot would also take less (bot/amount.js).
+func (giftPage) Least() string { return "2.50" }
 
-// Drinks are the choices. The second one is chosen at first.
+// Drinks are the choices. The first one is chosen at first.
 func (giftPage) Drinks() []drink {
-	return []drink{{"0.25", "cup"}, {"1", "tray"}, {"3", "mug"}, {"5", "teapot"}}
+	return []drink{{"2.50", "cup"}, {"5", "tray"}, {"7.50", "mug"}, {"10", "teapot"}}
 }
 
 // Gifts is for the pages.

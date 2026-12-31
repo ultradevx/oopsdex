@@ -39,6 +39,8 @@ func TestAnswersForBot(t *testing.T) {
 	TestBitcoin(t)
 	TestTron(t)
 	TestPortal(t)
+	TestRPC(t)
+	TestRPCRecorded(t)
 	// Some of these tests go through a map, which has no order.
 	slices.SortFunc(answersKept, func(a, b kept) int {
 		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Name, b.Name), slices.Compare(a.Answers, b.Answers))

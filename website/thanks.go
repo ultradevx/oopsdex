@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,6 +83,29 @@ func giftWallets() []payments.Wallet {
 
 // Name is empty if we don't know it.
 func (t tea) Name() string { return cmp.Or(names[t.ID], t.Gift.Name) }
+
+// explorers are public pages that show each payment of a network. The one of Solana is from Solana itself, and the
+// others are the best known ones.
+var explorers = map[string]string{
+	"bitcoin":  "https://mempool.space/tx/",
+	"ethereum": "https://etherscan.io/tx/",
+	"base":     "https://basescan.org/tx/",
+	"arbitrum": "https://arbiscan.io/tx/",
+	"polygon":  "https://polygonscan.com/tx/",
+	"bnb":      "https://bscscan.com/tx/",
+	"solana":   "https://explorer.solana.com/tx/",
+	"tron":     "https://tronscan.org/#/transaction/",
+}
+
+var transactionID = regexp.MustCompile(`^(0x)?[0-9A-Za-z]{64,88}$`)
+
+// Link is where everybody can see that this payment is real. It is empty for a network that we don't know.
+func (t tea) Link() string {
+	if explorers[t.Network] == "" || !transactionID.MatchString(t.ID) {
+		return ""
+	}
+	return explorers[t.Network] + t.ID
+}
 
 // Short is the start and the end of the address, like wallet apps show it.
 func (t tea) Short() string {

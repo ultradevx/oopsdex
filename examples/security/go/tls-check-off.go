@@ -5,6 +5,7 @@
 // Open this file in VS Code with the Oopsdex extension. The InsecureSkipVerify
 // line below is underlined. Move the mouse over it to read why: anyone on the
 // network can pretend to be the server and read or change the data.
+// With "Fix it" (Ctrl+. or Cmd+. on a Mac), Oopsdex changes true to false.
 
 package main
 

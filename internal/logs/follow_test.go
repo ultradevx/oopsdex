@@ -1,6 +1,7 @@
 package logs
 
 import (
+	"bufio"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -237,5 +238,33 @@ func TestFollowUnreadableLog(t *testing.T) {
 	}
 	if _, _, waits, err := follow(t, path, steps...); err == nil || waits != maxFailures {
 		t.Errorf("a problem that stays should end it after %d times, got %d, error %v", maxFailures, waits, err)
+	}
+}
+
+// onePiece gives its text once. Another read would wait forever on a log that is followed.
+type onePiece struct {
+	t    *testing.T
+	text []byte
+}
+
+func (o *onePiece) Read(p []byte) (int, error) {
+	if len(o.text) == 0 {
+		o.t.Fatal("it waits for more text although it has some")
+	}
+	n := copy(p, o.text)
+	o.text = o.text[n:]
+	return n, nil
+}
+
+func TestUTF16GivesWhatIsThere(t *testing.T) {
+	var text []byte
+	for _, r := range "boom\n" {
+		text = binary.LittleEndian.AppendUint16(text, uint16(r))
+	}
+	u := &utf16Reader{src: bufio.NewReader(&onePiece{t, text})}
+	p := make([]byte, 1024)
+	n, err := u.Read(p)
+	if err != nil || string(p[:n]) != "boom\n" {
+		t.Errorf("got %q, %v", p[:n], err)
 	}
 }

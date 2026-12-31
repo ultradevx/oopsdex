@@ -7,18 +7,21 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 )
 
 // If a network has more new blocks than this, for example after some days without a search, the
 // next search goes on from there.
 const (
-	answers = 12      // of one network in one search, at most
-	span    = 500_000 // blocks in one question, at most. The fastest network needs a day for them
+	answers = 100             // of one network in one search, at most. Mostly, one is enough
+	long    = 2 * time.Minute // for them. On a bad day, one has only some hundred blocks
+	span    = 500_000         // blocks in one question, at most. The fastest network needs a day for them
 )
 
 // readPortal reads the blocks of a network with the Portal of SQD. It only gives final blocks, and
 // of those only the ones that fit the question, and the last one that it looked at. next is the
-// block after that one. See https://docs.sqd.dev/en/portal/evm/quickstart.
+// block after that one, also when a later answer is an error. So a bad day of the Portal only makes it
+// slower. See https://docs.sqd.dev/en/portal/evm/quickstart.
 func readPortal(ctx context.Context, r *reader, dataset string, s search, query map[string]any,
 	read func(line []byte, s search) ([]Gift, error)) (out []Gift, next int64, err error) {
 	next = s.next
@@ -43,8 +46,9 @@ func readPortal(ctx context.Context, r *reader, dataset string, s search, query 
 	if newest.Number <= 0 {
 		return nil, next, errors.New("the newest block has no number")
 	}
+	start := time.Now()
 	for range answers {
-		if next > newest.Number {
+		if next > newest.Number || time.Since(start) > long {
 			break
 		}
 		query["fromBlock"], query["toBlock"] = next, min(newest.Number, next+span-1)
