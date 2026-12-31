@@ -418,8 +418,16 @@ chrome.exe (PID 3120)
 
 node.exe (PID 4410)
    C:\Program Files\nodejs\node.exe
-   → 203.0.113.12:5432
+   → 203.0.113.12:5432  probably db.shop.example
 ```
+
+A name behind an address is what the computer knows already, from the `hosts` file and, on Windows,
+from the cache of the DNS client. Oopsdex asks no server. It says "probably", because many websites
+can be behind one address, and another program can have asked for the name. A name never takes a
+warning away. Names are missing:
+
+- on Linux and macOS, except those in the `hosts` file
+- when the cache has forgotten them, or a browser uses its own DNS, like DNS over HTTPS
 
 ### What it can't do
 

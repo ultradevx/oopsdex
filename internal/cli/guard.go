@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -23,6 +24,7 @@ type Computer struct {
 	Connections func() (list []guard.Connection, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
 	Protection  func(ctx context.Context, guides []handbook.Guide) []guard.Check
+	Names       func(addresses []netip.Addr) (names map[netip.Addr][]string, why string)
 
 	// Scan looks at a file or a folder. For a quick scan, place is "".
 	Scan func(ctx context.Context, place string, o guard.ScanOptions) (guard.Report, error)
@@ -81,6 +83,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		if c, err = thisComputer(); err != nil {
 			return 0, err
 		}
+		c.Names = guard.Names // only --connections asks for them
 	}
 	if connections {
 		return exitOK, printConnections(stdout, asJSON, c)
