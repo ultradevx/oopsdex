@@ -1,7 +1,9 @@
 ---
 title: Git won't push because the server has commits you don't have
-match: '\[rejected\] .*\(fetch first\)'
-example: ' ! [rejected]        main -> main (fetch first)'
+match: '\[rejected\] .*\((fetch first|non-fast-forward)\)'
+example:
+  - ' ! [rejected]        main -> main (fetch first)'
+  - ' ! [rejected]        main -> main (non-fast-forward)'
 links: https://git-scm.com/docs/git-push
 ---
 
@@ -17,5 +19,9 @@ last pull. Git won't push, because that would remove those commits from the serv
 3. If Git reports a conflict, edit the file, run `git add <file>` and then
    `git rebase --continue` (or `git commit` after a merge).
 4. To go back, run `git rebase --abort` or `git merge --abort`
+
+5. If you changed commits that you had pushed already,
+   with `git commit --amend` or a rebase, and nobody else uses the branch:
+   `git push --force-with-lease`
 
 Don't use `git push --force` to get past this. It deletes the other commits on the server.
