@@ -303,6 +303,12 @@ folder are one page of the website, like `updates/laravel-13/`.
 - `hits` says where it happens: `an updated app`, `an updated app with the new config files`,
   `a new app`, or several of them. What these three are is different for each framework, so a new
   page needs a text in `updateTexts` in [`website/updates.go`](website/updates.go).
+- `files`, `match`, `except`, `unsafe` and `safe` find the lines in a project that may be hit, so
+  `oopsdex changes` can show them. They work like in [a security check](#adding-a-security-check):
+  `unsafe` has lines that are hit, and `safe` has lines that aren't. Leave out all five if no line of
+  code can show it.
+- `fixed-in`, `fixed` and `fixed-line` are optional: the files, the pattern and an example of a line
+  that is only there after the fix. Then `oopsdex changes` says that the project has it.
 - The first of the `links` is the official upgrade guide.
 - The sections are `What happens`, `Example`, `Fix` with numbered steps, and `Why it changed`. If the
   makers don't say why, write that.

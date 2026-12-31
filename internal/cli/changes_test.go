@@ -23,7 +23,7 @@ func TestChanges(t *testing.T) {
 	code, out, errOut := oopsdex("", "changes", folder)
 	for _, want := range []string{
 		"This project uses Laravel 12.78.0 (api/composer.lock).\nAfter an update to Laravel 13, ", " things work differently without an error.",
-		"Everybody is logged out after the update\n     in an updated app with the new config files\n     oopsdex show logged-out\n",
+		"Everybody is logged out after the update\n     in an updated app with the new config files\n     Oopsdex found no line that looks like it.\n     oopsdex show logged-out\n",
 		"https://oopsdex.ultradevx.dev/updates/laravel-13/",
 	} {
 		if code != exitOK || !strings.Contains(out, want) {
@@ -143,5 +143,46 @@ func TestDoctorExcludesAddresses(t *testing.T) {
 	}
 	if with, without := line(), line("--exclude", "tools/"); strings.Contains(with, "no outside address") || !strings.Contains(without, "no outside address") {
 		t.Errorf("with the folder: %s\nwithout it: %s", with, without)
+	}
+}
+
+func TestChangesShowLines(t *testing.T) {
+	folder := t.TempDir()
+	writeIn(t, folder, "api/composer.lock", strings.Replace(composerLock, "VERSION", "12.1.0", 1))
+	writeIn(t, folder, "api/app/Shop.php", "<?php\n// $q->withTrashed()\n$q->withTrashed()->where('api_key', 'AKIA"+"0123456789ABCDEF');\n")
+	writeIn(t, folder, "old/app/Shop.php", "<?php\n$q->withTrashed();\n") // another app, without a version
+	writeIn(t, folder, "api/routes/web.php", "<?php\n"+strings.Repeat("Route::domain('{shop}.example.com');\n", 7))
+
+	_, out, errOut := oopsdex("", "changes", folder)
+	for _, want := range []string{
+		"     Look at:\n       api/app/Shop.php:3\n         $q->withTrashed()->where('api_key', '",
+		"       api/routes/web.php:6\n", "       and 2 more, see them with --json\n",
+		"Oopsdex found no line that looks like it.",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%q is missing in:\n%s%s", want, out, errOut)
+		}
+	}
+	for _, wrong := range []string{"old/app", "Shop.php:2", "web.php:7", "0123456789ABCDEF"} {
+		if strings.Contains(out, wrong) {
+			t.Errorf("%q is in:\n%s", wrong, out)
+		}
+	}
+	if strings.LastIndex(out, "Look at:") > strings.Index(out, "found no line") {
+		t.Errorf("the changes with a line don't come first:\n%s", out)
+	}
+	if _, out, _ := oopsdex("", "changes", folder, "--exclude", "routes/"); strings.Contains(out, "web.php") {
+		t.Errorf("--exclude:\n%s", out)
+	}
+	writeIn(t, folder, "api/package-lock.json", `{"lockfileVersion": 3, "packages": {"node_modules/tailwindcss": {"version": "4.1.0"}}}`)
+	writeIn(t, folder, "api/index.html", "<a class=\"focus:ring\">\n<a class=\"border\">\n")
+	writeIn(t, folder, "api/app.css", "@theme {\n  --default-ring-color: blue;\n}\n")
+	_, out, _ = oopsdex("", "changes", folder)
+	if !strings.Contains(out, "Your project seems to have the fix: api/app.css:2\n") || strings.Contains(out, "index.html:1") || !strings.Contains(out, "index.html:2") {
+		t.Errorf("a project with a fix:\n%s", out)
+	}
+	_, out, _ = oopsdex("", "changes", folder, "--json")
+	if strings.Count(out, `"file": "api/routes/web.php"`) != 7 || !strings.Contains(out, `"places": []`) || !strings.Contains(out, `"searched": true`) {
+		t.Errorf("--json:\n%s", out)
 	}
 }

@@ -6,6 +6,18 @@ hits:
   - an updated app
   - an updated app with the new config files
   - a new app
+files:
+  - '*.php'
+match:
+  - 'Route::(.*->)?domain\('
+except:
+  - '->fallback\('
+unsafe:
+  - 'Route::domain(''{shop}.example.com'')'
+  - 'Route::middleware(''web'')->domain(''{shop}.example.com'')->group(function () {'
+safe:
+  - 'Route::domain(''{shop}.example.com'')->get(''/{page}'', ShopController::class)->fallback();'
+  - '$url->domain(''example.com'');'
 links: https://laravel.com/docs/13.x/upgrade#domain-route-registration-precedence
 ---
 

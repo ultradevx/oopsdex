@@ -6,6 +6,33 @@ hits:
   - an updated app
   - an updated app with the new config files
   - a new app
+files:
+  - '*.html'
+  - '*.jsx'
+  - '*.tsx'
+  - '*.vue'
+  - '*.svelte'
+  - '*.astro'
+  - '*.php'
+  - '*.erb'
+match:
+  - '["''`\s](opacity-0|invisible|hidden)["''`\s].*hover(/[\w-]+)?:(opacity-100|visible|block|flex|grid|inline)'
+  - 'hover(/[\w-]+)?:(opacity-100|visible|block|flex|grid|inline).*["''`\s](opacity-0|invisible|hidden)["''`\s]'
+except:
+  - 'pointer-(coarse|fine):|no-hover:'
+unsafe:
+  - 'Holiday.jpg <button class="opacity-0 group-hover:opacity-100">Delete</button>'
+  - '<ul className="hidden group-hover/menu:block">'
+  - '<span class="group-hover:visible invisible">'
+safe:
+  - '<button class="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">Delete</button>'
+  - '<a class="opacity-70 hover:opacity-100">'
+  - '<a class="overflow-hidden hover:bg-red-500">'
+fixed-in:
+  - '*.css'
+fixed:
+  - '@custom-variant\s+hover\b'
+fixed-line: '@custom-variant hover (&:hover);'
 links:
   - https://tailwindcss.com/docs/upgrade-guide#hover-styles-on-mobile
   - https://tailwindcss.com/docs/hover-focus-and-other-states

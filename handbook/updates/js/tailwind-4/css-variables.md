@@ -5,6 +5,24 @@ new: Tailwind CSS 4
 hits:
   - an updated app
   - a new app
+files:
+  - '*.html'
+  - '*.jsx'
+  - '*.tsx'
+  - '*.vue'
+  - '*.svelte'
+  - '*.astro'
+  - '*.php'
+  - '*.erb'
+match:
+  - '-\[--[\w-]+\]'
+unsafe:
+  - '<button class="bg-[--brand] px-4">Buy now</button>'
+  - '<aside className="w-[--sidebar]">'
+  - '<p class="text-[--brand]/50">'
+safe:
+  - '<button class="bg-(--brand) px-4">Buy now</button>'
+  - '<button class="bg-[var(--brand)] px-4">Buy now</button>'
 links:
   - https://tailwindcss.com/docs/upgrade-guide#variables-in-arbitrary-values
   - https://tailwindcss.com/docs/styling-with-utility-classes#using-arbitrary-values

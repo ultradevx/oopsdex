@@ -97,8 +97,8 @@ Usage:
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
   oopsdex changes [folder]         what works differently after an update of your framework,
-                                   without an error. For the versions in your project, and it
-                                   sends nothing
+                                   without an error. For the versions in your project, with
+                                   the lines to look at, and it sends nothing
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -312,7 +312,7 @@ func (a App) Run(args []string) int {
 		case "list":
 			code, err = runList(args, entries, checks, services, changes, stdout)
 		case "changes":
-			code, err = runChanges(args, changes, stdout)
+			code, err = runChanges(args, changes, checks, stdout)
 		case "show":
 			code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
 		case "mcp":

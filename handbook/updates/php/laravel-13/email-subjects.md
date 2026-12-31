@@ -6,6 +6,21 @@ hits:
   - an updated app
   - an updated app with the new config files
   - a new app
+files:
+  - '*.json'
+match:
+  - '"(Reset Password Notification|Verify Email Address)"\s*:'
+unsafe:
+  - '"Reset Password Notification": "Passwort zurücksetzen",'
+  - '"Verify Email Address": "E-Mail-Adresse bestätigen"'
+safe:
+  - '"Reset your password": "Passwort zurücksetzen",'
+  - '"Verify your email address": "E-Mail-Adresse bestätigen",'
+fixed-in:
+  - '*.json'
+fixed:
+  - '"Verify your email address"\s*:'
+fixed-line: '"Verify your email address": "E-Mail-Adresse bestätigen",'
 links:
   - https://laravel.com/docs/13.x/upgrade#default-password-reset-subject
   - https://laravel.com/docs/13.x/localization#using-translation-strings-as-keys

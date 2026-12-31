@@ -245,8 +245,15 @@ After an update to Laravel 13, 5 things work differently without an error.
 
    Deleted or hidden rows show up in a list
      in an updated app, an updated app with the new config files, a new app
+     Look at:
+       app/Shop.php:3
+         $query->withTrashed()->where('title', 'like', '%Laravel%');
      oopsdex show nested-scope
 ```
+
+The changes that your code shows signs of come first. Oopsdex looks at one line at a time, so it can
+miss a place, and a line that it shows can be fine. If it sees the fix in your
+project, like in your CSS, it says so and leaves the lines out. `--json` has all lines, and `--exclude` leaves out files and folders.
 
 `oopsdex show` has an example and the fix. Every change ran on real apps with both versions. The
 version comes from a list like `composer.lock` or `package-lock.json`. Nothing leaves your computer.
