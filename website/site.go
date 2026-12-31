@@ -36,6 +36,7 @@ type site struct {
 	Errors   []entry
 	Checks   []entry
 	Updates  []updatePage      // what changes without an error, see updates.go
+	Malware  []kindOfMalware   // every family, see malware.go
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
@@ -207,7 +208,11 @@ func load(files fs.FS, url string) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{files: files, URL: url, checks: checks, Updates: loadUpdates(changes)}
+	families, err := handbook.LoadFamilies(files)
+	if err != nil {
+		return nil, err
+	}
+	s := &site{files: files, URL: url, checks: checks, Updates: loadUpdates(changes), Malware: kindsOfMalware(families)}
 	if s.languages, err = loadLanguages(languageFiles); err != nil {
 		return nil, err
 	}
@@ -467,6 +472,8 @@ func (s *site) build() (map[string][]byte, error) {
 	err = errors.Join(err,
 		add("news/index.html", "news.html", page{Path: "news/", Title: "News", News: newest,
 			Description: "New versions and security problems of the languages and frameworks that you use, and which version fixes them."}),
+		add("malware/index.html", "malware.html", page{Path: "malware/", Title: "Malware, in simple words", SearchTitle: "List of malware: what each one does, in simple words", Hint: "npm, Lumma",
+			Description: fmt.Sprintf("%d families of malware that have a name: what each one does, in one or two sentences.", s.FamilyCount())}),
 		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy",
 			Description: "What Oopsdex knows about you: almost nothing. What the website, the program, the online MCP server and our Discord bot do with what you send."}),
 		// GitHub shows it for every wrong address, so it needs full links.
@@ -614,6 +621,8 @@ var functions = template.FuncMap{
 	"before":    func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
 	"after":     func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
 	"logo":      logo,
+	"anchor":    anchor,
+	"facts":     facts,
 	"date":      date,
 	"checksums": func() string { return newest + "checksums.txt" },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },

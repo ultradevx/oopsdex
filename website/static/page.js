@@ -231,6 +231,7 @@ if (find) {
     if (!words.length) found.replaceChildren();
     else if (sum) found.replaceChildren(t("{1} found", sum));
     else {
+      if (lists.dataset.nothing) return found.replaceChildren(lists.dataset.nothing); // a list without errors
       found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: document.querySelector(".brand").href })), " ",
         ...around(t("You can also <1>tell us about it</1>."), node("a", { href: ADD })));
       showSimilar(find.value);
