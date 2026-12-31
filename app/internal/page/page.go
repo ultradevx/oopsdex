@@ -58,6 +58,7 @@ var links = map[string]string{
 	"tasks":   Website + "contribute/",
 	"report":  "https://github.com/ultradevx/oopsdex/issues/new/choose",
 	"privacy": Website + "privacy/",
+	"donate":  Website + "donate/", // never an address of a wallet: an old version would show an old one
 	"license": "https://github.com/ultradevx/oopsdex/blob/main/LICENSE",
 }
 
@@ -216,6 +217,7 @@ func Handler(p Parts) http.Handler {
 		return nil
 	})
 	do("first/done", func(*http.Request) error { return w.EndFirstStart() })
+	do("first/tea", func(*http.Request) error { return w.TeaShown() })
 	do("downloads", func(r *http.Request) error { return w.SetDownloads(r.FormValue("on") == "true") })
 	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })
 	do("look", func(r *http.Request) error { return w.SetLook(r.FormValue("is")) })

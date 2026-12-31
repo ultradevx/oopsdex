@@ -248,6 +248,12 @@ func TestFirstStart(t *testing.T) {
 	if err := c.watch.EndFirstStart(); err != nil || c.watch.View().First || !c.watch.o.Settings.Asked {
 		t.Errorf("it comes back: %v", err)
 	}
+	if !c.watch.View().Tea {
+		t.Error("the question for a tea was there already")
+	}
+	if err := c.watch.TeaShown(); err != nil || c.watch.View().Tea || !c.watch.o.Settings.Tea {
+		t.Errorf("the question for a tea comes back: %v", err)
+	}
 }
 
 // A sign from the handbook says more than an unusual folder, also if it is older.

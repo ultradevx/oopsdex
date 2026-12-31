@@ -20,6 +20,6 @@ $("look-same").onchange = () => ask("look?is=");
 $("look-light").onchange = () => ask("look?is=light");
 $("look-dark").onchange = () => ask("look?is=dark");
 
-for (const link of ["privacy", "license", "report", "star", "tasks"]) $(link).onclick = () => ask("link?to=" + link);
+for (const link of ["privacy", "license", "report", "star", "tasks", "donate"]) $(link).onclick = () => ask("link?to=" + link);
 
 copier("Copy the link", () => ask("copy"), $("copy"));

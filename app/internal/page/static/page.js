@@ -153,7 +153,7 @@ let page = "home"; // the id of its <main>
 
 function show(name) {
   page = name;
-  $("menu").hidden = name === "first" || (name === "guide" && from === "first"); // back is on the page
+  $("menu").hidden = name === "first" || name === "tea" || (name === "guide" && from === "first"); // back is on the page
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
   for (const b of $("menu").querySelectorAll("button")) {
     if (b.id === "to-" + name) b.setAttribute("aria-current", "page");

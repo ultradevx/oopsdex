@@ -771,6 +771,11 @@ func (w *Watch) EndFirstStart() error {
 	return w.set(func(s *settings.Settings) { s.Asked = true })
 }
 
+// TeaShown is for the moment before the page asks for a tea. So it asks only once, also if the app ends right after it.
+func (w *Watch) TeaShown() error {
+	return w.set(func(s *settings.Settings) { s.Tea = true })
+}
+
 // SetOnlyWarnings turns the notices about new things that are normal off or on.
 func (w *Watch) SetOnlyWarnings(only bool) error {
 	return w.set(func(s *settings.Settings) { s.OnlyWarnings = only })

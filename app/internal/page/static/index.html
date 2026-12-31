@@ -61,6 +61,21 @@
   </footer>
 </main>
 
+<!-- Only once, at the end of the first start, and never while there is something to look at. See first.js. -->
+<main id="tea" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <span class="scene"><img src="oopsie.svg" alt=""><img src="tea.svg" alt=""></span>
+      <div class="says">
+        <h1 id="tea-title" tabindex="-1">Buy Oopsie a tea</h1>
+        <p id="tea-text"></p>
+        <div class="acts" id="tea-acts"></div>
+      </div>
+    </section>
+  </div>
+  <footer><span class="q">I only ask once. You find it in the settings too.</span></footer>
+</main>
+
 <main id="home">
   <div class="scroll">
     <section class="hero">
@@ -215,6 +230,7 @@
         </ul>
         <p class="asked">We never write to you to ask for money, crypto or a password.</p>
       </section>
+      <section class="gift"><h2>Buy Oopsie a tea</h2><p class="q">Oopsdex is free, and we build it in our free time, so a tea helps us.</p><button id="donate">Donate</button></section>
     </div>
   </div>
 </main>

@@ -188,6 +188,9 @@ func TestHandler(t *testing.T) {
 	if view().First {
 		t.Error("the first start comes back")
 	}
+	if get("POST", "/api/first/tea"); view().Tea {
+		t.Error("the question for a tea comes back")
+	}
 	get("POST", "/api/extensions")
 	if v = view(); len(v.Extensions) > 0 || len(v.Known) != 2 {
 		t.Errorf("after the answer about the extensions: %+v", v)
@@ -565,5 +568,26 @@ func TestOopsieIsTheLogo(t *testing.T) {
 	}
 	if oopsie, _ := static.ReadFile("static/oopsie.svg"); !bytes.Equal(oopsie, logo) {
 		t.Error("static/oopsie.svg isn't docs/logo.svg any more")
+	}
+}
+
+// An old version of the app can be on a computer for years, so it has no address of a wallet, and no QR code.
+func TestNoWallet(t *testing.T) {
+	wallet := regexp.MustCompile(`\b(bc1[a-z0-9]{20,}|0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b`)
+	err := fs.WalkDir(static, "static", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || strings.HasPrefix(name, "static/fonts/") {
+			return err
+		}
+		data, err := static.ReadFile(name)
+		if found := wallet.Find(data); found != nil || strings.Contains(strings.ToLower(string(data)), "qr code") {
+			t.Errorf("%s has %q", name, found)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if links["donate"] != "https://oopsdex.ultradevx.dev/donate/" {
+		t.Errorf("the button opens %q", links["donate"])
 	}
 }

@@ -12,6 +12,7 @@ import (
 type Settings struct {
 	Asked   bool   `json:"asked"`             // the first start is over: somebody finished or skipped its steps
 	Startup string `json:"startup,omitempty"` // the file that starts with the computer, if it is on
+	Tea     bool   `json:"tea,omitempty"`     // the question for a tea was there. It comes only once
 	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
 
 	Extensions []string `json:"extensions,omitempty"` // extensions from a file that somebody knows
