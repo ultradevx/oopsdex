@@ -25,4 +25,12 @@ func TestFiles(t *testing.T) {
 	if err != nil || len(checks) == 0 || len(checks) != len(wantChecks) {
 		t.Errorf("got %d checks and %v, want %d", len(checks), err, len(wantChecks))
 	}
+	wantFamilies, err := handbook.LoadFamilies(repository)
+	if err != nil {
+		t.Fatal(err)
+	}
+	families, err := handbook.LoadFamilies(Files)
+	if err != nil || len(families) == 0 || len(families) != len(wantFamilies) {
+		t.Errorf("got %d families and %v, want %d", len(families), err, len(wantFamilies))
+	}
 }
