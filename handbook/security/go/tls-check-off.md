@@ -8,6 +8,15 @@ unsafe:
 safe:
   - 'TLSClientConfig: &tls.Config{RootCAs: pool},'
   - 'InsecureSkipVerify: false,'
+fix:
+  title: Check the certificate again
+  replace: '(InsecureSkipVerify\s*[:=]+\s*)true\b'
+  with: '${1}false'
+  fixed:
+    - unsafe: 'TLSClientConfig: &tls.Config{InsecureSkipVerify: true},'
+      fixed: 'TLSClientConfig: &tls.Config{InsecureSkipVerify: false},'
+    - unsafe: 'config.InsecureSkipVerify = true'
+      fixed: 'config.InsecureSkipVerify = false'
 links: https://pkg.go.dev/crypto/tls#Config
 ---
 
