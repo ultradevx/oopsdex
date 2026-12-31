@@ -6,9 +6,10 @@ const DAY = 24 * 60 * 60 * 1000;
 const KEEP = 7; // days without a new one, then the next start is random again. A ticket is valid for less.
 
 // ending returns a number from 0 to below count, for amounts of this coin that begin with base. Without
-// the counter it's a random one, because a tea must never fail because of that.
+// the counter it's a random one, because a tea must never fail because of that. It isn't a secret: the
+// ticket is what nobody can guess (tea.js).
 export async function ending(coin, base, count, env) {
-  const start = random(count);
+  const start = Math.floor(Math.random() * count);
   let timer;
   try {
     if (!env.COUNTER) throw new Error("the settings don't have it");
@@ -27,12 +28,6 @@ export async function ending(coin, base, count, env) {
   } finally {
     clearTimeout(timer);
   }
-}
-
-// random returns a number from 0 to below n, each one as often as the others.
-function random(n) {
-  const [number] = crypto.getRandomValues(new Uint32Array(1));
-  return number < 2 ** 32 - 2 ** 32 % n ? number % n : random(n);
 }
 
 // Only this worker can reach it. Its name is in wrangler.toml too.

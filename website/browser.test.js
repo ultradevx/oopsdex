@@ -139,9 +139,13 @@ async function drive(path, change, use) {
       },
       clickAt: mouse,
       click: async (selector) => {
-        const [x, y] = await run(`(() => { const all = document.querySelector(${JSON.stringify(selector)}); all.scrollIntoView({ block: "center" });
-          const box = all.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; })()`);
-        await mouse(x, y);
+        const { result: page } = await ask("Runtime.evaluate", { expression: "document" });
+        const { result, exceptionDetails } = await ask("Runtime.callFunctionOn", { objectId: page.objectId, arguments: [{ value: selector }], returnByValue: true, functionDeclaration: `function (selector) {
+          const one = this.querySelector(selector), box = (one.scrollIntoView({ block: "center" }), one.getBoundingClientRect());
+          return [box.left + box.width / 2, box.top + box.height / 2];
+        }` });
+        if (exceptionDetails) throw new Error(`can't click ${selector}: ${exceptionDetails.exception?.description}`);
+        await mouse(...result.value);
       },
     }, path);
   } finally {
