@@ -206,6 +206,12 @@ part "Install it with everything, and update it while it is open" {
   check "it is in the right-click menu" (menu)
   check "the menus of files have it too" (Test-Path -LiteralPath "Registry::HKCU\Software\Classes\*\shell\Oopsdex\command")
   check "its icons are there" ((Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$start\Oopsdex.lnk") -and (Test-Path "$start\Uninstall Oopsdex.lnk"))
+  check "the icons say what it is" ((New-Object -ComObject WScript.Shell).CreateShortcut("$desktop\Oopsdex.lnk").Description -match "Looks for malware")
+  # The same list that the Start menu and the search of Windows use.
+  check "the search finds it" ([bool](until "Windows knows it" 60 { @(Get-StartApps | Where-Object Name -eq "Oopsdex").Count -eq 1 }))
+  check "the window Run finds it" ((Get-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Oopsdex.exe").GetValue("") -eq "$folder\Oopsdex.exe")
+  $entry = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex"
+  check "the settings of Windows say who made it, and where help is" ($entry.Publisher -eq "ultradevx" -and $entry.InstallLocation -eq $folder -and $entry.HelpLink -match "github.com" -and $entry.EstimatedSize -gt 1000)
   check "the program for the terminal works" ((& "$folder\bin\oopsdex.exe" --version) -match "\d")
   check "terminals find it" (([Environment]::GetEnvironmentVariable("Path", "User") -split ";") -contains "$folder\bin")
   Copy-Item "$folder\bin\oopsdex.exe" $terminal
@@ -233,6 +239,25 @@ part "Install it with everything, and update it while it is open" {
   page $setupTitle "A new version" "update-1"
   click $setupTitle "Cancel"
   closed $setupTitle
+
+  # The first versions didn't ask everybody about the icon on the desktop, so an update offers it once. Who said no
+  # isn't asked again.
+  foreach ($answer in $null, "0") {
+    Remove-Item "$desktop\Oopsdex.lnk"
+    if ($answer) { Set-ItemProperty "HKCU:\Software\Oopsdex" Icon $answer } else { Remove-ItemProperty "HKCU:\Software\Oopsdex" Icon }
+    Start-Process $setup
+    page $setupTitle "A new version"
+    click $setupTitle "Next"
+    page $setupTitle "What do you want?"
+    click $setupTitle "Install"
+    page $setupTitle "Oopsdex is ready"
+    click $setupTitle "Open Oopsdex"
+    click $setupTitle "Finish"
+    closed $setupTitle
+    check "the icon is there$(if ($answer) { " only if somebody wants it" })" ((Test-Path "$desktop\Oopsdex.lnk") -eq (-not $answer))
+  }
+  Set-ItemProperty "HKCU:\Software\Oopsdex" Icon "1"
+  Copy-Item "$start\Oopsdex.lnk" "$desktop\Oopsdex.lnk"
 }
 
 part "Update it with the button" {

@@ -13,6 +13,8 @@ XPStyle on
 SetFont "Segoe UI" 9
 !include look.nsh
 !include FileFunc.nsh
+!include WinVer.nsh
+!include x64.nsh
 !insertmacro Look ""
 !insertmacro Look "un."
 
@@ -47,7 +49,9 @@ VIAddVersionKey "CompanyName" "ultradevx"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define APPROVED "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 !define NOTICES "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Oopsdex"
+!define ABOUT "Looks for malware, and watches what is new on your computer"
 !define MENU "“Check with Oopsdex” in the right-click menu"
+!define PATHS "${CURRENT}\App Paths\Oopsdex.exe" ; for "oopsdex" in the window Run (Win+R)
 !define DATA "$LOCALAPPDATA\oopsdex" ; guard.DataFolder
 !define SETTINGS "$APPDATA\oopsdex"
 
@@ -77,6 +81,12 @@ Var C4
 !define UN "" ; the functions of the pages from here on
 
 Function .onInit
+  ${IfNot} ${AtLeastWin10}
+  ${OrIfNot} ${RunningX64}
+    MessageBox MB_OK|MB_ICONINFORMATION "Oopsdex needs Windows 10 or 11 with 64 bits. This computer has an older one, so nothing was installed." /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
   ReadRegStr $Old HKCU "${UNINSTALL}" "DisplayVersion"
   ${If} $Old != "" ; an update keeps everything as it is
     StrCpy $Start 0
@@ -93,6 +103,12 @@ Function .onInit
     ${EndIf}
     ${If} ${FileExists} "$DESKTOP\Oopsdex.lnk"
       StrCpy $Icon 1
+    ${ElseIfNot} ${Silent}
+      ; Did somebody say no to the icon, or did nobody ask yet?
+      ReadRegStr $0 HKCU "Software\Oopsdex" "Icon"
+      ${If} $0 == ""
+        StrCpy $Icon 1
+      ${EndIf}
     ${EndIf}
     ${If} ${FileExists} "$INSTDIR\bin\oopsdex.exe"
       StrCpy $Terminal 1
@@ -253,26 +269,39 @@ Section
     RMDir "$INSTDIR\bin"
   ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Oopsdex.lnk" "$INSTDIR\Oopsdex.exe"
-  CreateShortcut "$SMPROGRAMS\Uninstall Oopsdex.lnk" "$INSTDIR\Uninstall.exe"
+  ; The search of Windows finds what is in the Start menu.
+  CreateShortcut "$SMPROGRAMS\Oopsdex.lnk" "$INSTDIR\Oopsdex.exe" "" "" 0 SW_SHOWNORMAL "" "${ABOUT}"
+  CreateShortcut "$SMPROGRAMS\Uninstall Oopsdex.lnk" "$INSTDIR\Uninstall.exe" "" "" 0 SW_SHOWNORMAL "" "Removes Oopsdex from this computer"
   ${If} $Icon = 1
-    CreateShortcut "$DESKTOP\Oopsdex.lnk" "$INSTDIR\Oopsdex.exe"
+    CreateShortcut "$DESKTOP\Oopsdex.lnk" "$INSTDIR\Oopsdex.exe" "" "" 0 SW_SHOWNORMAL "" "${ABOUT}"
   ${Else}
     Delete "$DESKTOP\Oopsdex.lnk"
   ${EndIf}
 
   WriteRegStr HKCU "Software\Oopsdex" "Folder" "$INSTDIR"
+  ${IfNot} ${Silent}
+    WriteRegStr HKCU "Software\Oopsdex" "Icon" $Icon ; for the next update
+  ${EndIf}
+  WriteRegStr HKCU "${PATHS}" "" "$INSTDIR\Oopsdex.exe"
+  WriteRegStr HKCU "${PATHS}" "Path" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "Oopsdex"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\Oopsdex.exe"
   WriteRegStr HKCU "${UNINSTALL}" "Publisher" "ultradevx"
+  WriteRegStr HKCU "${UNINSTALL}" "Comments" "${ABOUT}"
+  WriteRegStr HKCU "${UNINSTALL}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL}" "URLInfoAbout" "https://oopsdex.com"
+  WriteRegStr HKCU "${UNINSTALL}" "URLUpdateInfo" "https://oopsdex.com/install/"
+  WriteRegStr HKCU "${UNINSTALL}" "HelpLink" "https://github.com/ultradevx/oopsdex/issues/new/choose"
   WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTALL}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL}" "NoRepair" 1
   SectionGetSize 0 $0
   WriteRegDWORD HKCU "${UNINSTALL}" "EstimatedSize" $0
+
+  ; Windows shows the new icons at once.
+  System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'
 
   Delete "${DATA}\READ ME.txt" ; an earlier uninstaller explained the quarantine there
   !insertmacro Word $1 $Start
@@ -552,6 +581,8 @@ Section "Uninstall"
   DeleteRegKey HKCU "${NOTICES}"
   DeleteRegKey HKCU "Software\Oopsdex"
   DeleteRegKey HKCU "${UNINSTALL}"
+  DeleteRegKey HKCU "${PATHS}"
+  !insertmacro DeleteEmpty "${CURRENT}\App Paths"
 
   Delete "$DESKTOP\Oopsdex.lnk"
   Delete "$SMPROGRAMS\Oopsdex.lnk"
