@@ -34,6 +34,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 
 | Check | File | |
 | --- | --- | --- |
+| A container can control Docker, and so the whole computer | [`docker/docker-socket/compose.yaml`](docker/docker-socket/compose.yaml) |  |
 | A Docker container has full control over its computer | [`docker/privileged-container/compose.yaml`](docker/privileged-container/compose.yaml) |  |
 | Everybody in the network can reach the database in Docker | [`docker/open-database-port/compose.yaml`](docker/open-database-port/compose.yaml) |  |
 
