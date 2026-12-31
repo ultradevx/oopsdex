@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -66,13 +67,26 @@ func BrowserExtensions(home, system string) (list []BrowserExtension, unread []s
 			continue // the browser isn't there
 		}
 		for _, p := range profiles {
-			if p.IsDir() && (p.Name() == "Default" || strings.HasPrefix(p.Name(), "Profile ")) {
+			if p.IsDir() && isProfile(filepath.Join(data, p.Name())) {
 				found, bad := profileExtensions(b.name, filepath.Join(data, p.Name()))
 				list, unread = append(list, found...), append(unread, bad...)
 			}
 		}
 	}
 	return list, unread
+}
+
+// isProfile says whether a folder of a browser is a profile. Its name can be anything, because
+// --profile-directory takes every name.
+func isProfile(folder string) bool {
+	name := filepath.Base(folder)
+	return name == "Default" || strings.HasPrefix(name, "Profile ") ||
+		isNormalFile(filepath.Join(folder, "Preferences")) || isNormalFile(filepath.Join(folder, "Secure Preferences"))
+}
+
+func isNormalFile(file string) bool {
+	info, err := os.Stat(file)
+	return err == nil && info.Mode().IsRegular()
 }
 
 type chromiumExtension struct {
@@ -127,6 +141,8 @@ func profileExtensions(browser, profile string) (list []BrowserExtension, unread
 			e := all[id]
 			if json.Unmarshal(raw, &e) == nil {
 				all[id] = e
+			} else if !slices.Contains(unread, file) {
+				unread = append(unread, file) // one is missing in the list, and nobody would know
 			}
 		}
 	}
@@ -141,12 +157,17 @@ func profileExtensions(browser, profile string) (list []BrowserExtension, unread
 			continue // only a rest of one that was removed
 		}
 		folder := filepath.FromSlash(e.Path)
-		if folder != "" && !filepath.IsAbs(folder) {
+		files := folder // where the name can be read
+		switch {
+		case onNetwork(folder, runtime.GOOS == "windows") || networkDrive(folder):
+			files = "" // Windows would connect to the other computer, so the ID and the folder have to be enough
+		case folder != "" && !filepath.IsAbs(folder):
 			folder = filepath.Join(profile, "Extensions", folder)
+			files = folder
 		}
 		manifest := e.Manifest
-		if (manifest == nil || manifest.Name == "" || strings.HasPrefix(manifest.Name, "__MSG_")) && folder != "" {
-			if data, err := readBrowserFile(filepath.Join(folder, "manifest.json")); err == nil {
+		if (manifest == nil || manifest.Name == "" || strings.HasPrefix(manifest.Name, "__MSG_")) && files != "" {
+			if data, err := readBrowserFile(filepath.Join(files, "manifest.json")); err == nil {
 				var read extensionManifest
 				if json.Unmarshal(data, &read) == nil {
 					if manifest != nil && manifest.UpdateURL != "" {
@@ -163,7 +184,7 @@ func profileExtensions(browser, profile string) (list []BrowserExtension, unread
 		if how == "" {
 			continue
 		}
-		name := localName(folder, manifest)
+		name := localName(files, manifest)
 		if name == "" {
 			name = id
 		}

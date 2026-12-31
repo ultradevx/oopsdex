@@ -100,7 +100,8 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
   in all profiles. It is a question, not a warning. Of a profile, it reads only `Preferences`, `Secure
   Preferences`, and the `manifest.json` and translations of an extension, never cookies, passwords or
   the history. Malware can write into these files, so they can lie. An extension from the store isn't
-  listed, which doesn't mean that it is fine. Firefox and Safari are missing.
+  listed, which doesn't mean that it is fine. If an extension is in a folder on another computer, you only
+  see its ID and the folder, because Oopsdex opens nothing there. Firefox and Safari are missing.
 
 ```console
 $ oopsdex guard
@@ -391,7 +392,7 @@ It doesn't see everything:
   Node.js or PowerShell.
 - Without an administrator, it can't see the programs of other users. On Linux, the programs in containers
   are missing too.
-- It looks at the npm packages and the extensions only once, at the start.
+- It looks at the npm packages and the extensions, also those of browsers, only once, at the start.
 
 ### Which program talks to whom?
 

@@ -73,3 +73,65 @@ func TestBrowserExtensions(t *testing.T) {
 		t.Errorf("private things are in the result: %s", out)
 	}
 }
+
+// profileWith makes a browser with one profile, and says which files are opened.
+func profileWith(t *testing.T, profile, settings string) (list []BrowserExtension, unread, opened []string) {
+	t.Helper()
+	home := t.TempDir()
+	folder := filepath.Join(home, ".config", "google-chrome", profile)
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "Preferences"), []byte(`{"extensions":{"settings":`+settings+`}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	real := readBrowserFile
+	defer func() { readBrowserFile = real }()
+	readBrowserFile = func(name string) ([]byte, error) {
+		opened = append(opened, name)
+		return real(name)
+	}
+	list, unread = BrowserExtensions(home, "linux")
+	return list, unread, opened
+}
+
+// Windows connects to another computer as soon as somebody opens a file there.
+func TestBrowserExtensionOnAnotherComputer(t *testing.T) {
+	const folder = `\\203.0.113.24\tools\pdf`
+	quoted, _ := json.Marshal(folder)
+	list, _, opened := profileWith(t, "Default", `{"aaa":{"location":4,"path":`+string(quoted)+`},
+		"bbb":{"location":4,"path":`+string(quoted)+`,"manifest":{"name":"__MSG_name__","default_locale":"en"}}}`)
+	if len(list) != 2 {
+		t.Fatalf("got %+v", list)
+	}
+	for i, id := range []string{"aaa", "bbb"} {
+		if list[i].Name != id || list[i].Folder != folder || list[i].How != FromFolder {
+			t.Errorf("got %+v", list[i])
+		}
+	}
+	for _, file := range opened {
+		if strings.Contains(file, "203.0.113.24") {
+			t.Errorf("it opened %s", file)
+		}
+	}
+}
+
+// One that can't be read is missing in the list, so somebody has to hear about it, once for each file.
+func TestBrowserExtensionBroken(t *testing.T) {
+	list, unread, _ := profileWith(t, "Default", `{"aaa":{"location":"four"},"bbb":[],
+		"ccc":{"location":4,"path":"/code/pdf","manifest":{"name":"Quick PDF"}}}`)
+	if len(list) != 1 || list[0].Name != "Quick PDF" {
+		t.Errorf("the others are gone too: %+v", list)
+	}
+	if len(unread) != 1 || filepath.Base(unread[0]) != "Preferences" {
+		t.Errorf("unread: %q", unread)
+	}
+}
+
+// Chrome takes every name with --profile-directory.
+func TestBrowserProfileWithOtherName(t *testing.T) {
+	list, _, _ := profileWith(t, "Work", `{"aaa":{"location":4,"path":"/code/pdf","manifest":{"name":"Quick PDF"}}}`)
+	if len(list) != 1 || list[0].Profile != "Work" {
+		t.Errorf("got %+v", list)
+	}
+}
