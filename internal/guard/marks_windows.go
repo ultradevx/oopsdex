@@ -140,12 +140,9 @@ func writeMarks(file string, marks map[string][]byte) (missing []string, failed 
 	return missing, failed
 }
 
-// writeRights gives a file its attributes and its rights back, and says what isn't possible. It changes nothing if the
+// writeRights gives a file its owner and its rights back, and says what isn't possible. It changes nothing if the
 // folder gave the file the same rights as before. That is the usual case.
 func writeRights(file string, marks map[string][]byte) (lost []string) {
-	if was, has := marks[attributesMark]; has && !giveAttributes(file, string(was)) {
-		lost = append(lost, "it isn't hidden or encrypted in the same way as before")
-	}
 	was, has := marks[rightsMark]
 	if !has || rightsOf(file) == string(was) {
 		return lost
@@ -175,26 +172,6 @@ func writeRights(file string, marks map[string][]byte) (lost []string) {
 	return lost
 }
 
-func giveAttributes(file, was string) bool {
-	if _, now, err := basicsOf(file); err == nil && now == was {
-		return true
-	}
-	attributes, err := strconv.ParseUint(was, 10, 32)
-	if err != nil {
-		return false
-	}
-	name, err := windows.UTF16PtrFromString(file)
-	if err != nil {
-		return false
-	}
-	if attributes &^= windows.FILE_ATTRIBUTE_ENCRYPTED; attributes == 0 {
-		attributes = windows.FILE_ATTRIBUTE_NORMAL // this means none
-	}
-	windows.SetFileAttributes(name, uint32(attributes))
-	_, now, err := basicsOf(file)
-	return err == nil && now == was
-}
-
 // giveRights writes the rights exactly as they were, also the ones that came from the folder. SetNamedSecurityInfo would
 // take these from the folder of today. All of it needs one handle, because each change can take away the right for the next one.
 func giveRights(file string, before *windows.SECURITY_DESCRIPTOR) {
@@ -222,27 +199,46 @@ func giveRights(file string, before *windows.SECURITY_DESCRIPTOR) {
 	}
 }
 
-// holdCreated gives a file the time back when somebody made it. After the file got its name, somebody has to call give:
-// Windows gives a new name the time of the last file with this name, if that one was there some seconds ago. The file
-// stays open until then, because its rights can forbid to open it for this later.
-func holdCreated(file string, marks map[string][]byte) (give func(file string) bool, done func()) {
-	was, has := marks[createdMark]
-	at, err := time.Parse(time.RFC3339Nano, string(was))
-	if !has || err != nil {
-		return func(string) bool { return !has }, func() {}
+// holdBasics opens a file to give it its attributes back, and the time when somebody made it. After the file has its
+// rights and its name, somebody has to call give, which says what isn't possible. Before that, it would be too early: new
+// rights set the sign that a backup needs the file, and Windows gives a new name the time of the last file with this name,
+// if that one was there some seconds ago. But later is too late to open the file, because its rights can forbid it.
+func holdBasics(file string, marks map[string][]byte) (give func(file string) (lost []string), done func()) {
+	created, attributes := string(marks[createdMark]), string(marks[attributesMark])
+	if created == "" {
+		return func(string) []string { return nil }, func() {}
 	}
-	h, err := openMore(file, windows.FILE_WRITE_ATTRIBUTES)
-	if err != nil {
-		return func(string) bool { return false }, func() {}
-	}
-	created := windows.NsecToFiletime(at.UnixNano())
-	give = func(file string) bool {
-		windows.SetFileTime(h, &created, nil, nil)
-		now, _, err := basicsOf(file)
-		return err == nil && now == string(was)
+	h, errOpen := openMore(file, windows.FILE_WRITE_ATTRIBUTES)
+	give = func(file string) (lost []string) {
+		at, errTime := time.Parse(time.RFC3339Nano, created)
+		flags, errFlags := strconv.ParseUint(attributes, 10, 32)
+		if errOpen == nil && errTime == nil && errFlags == nil {
+			if flags &^= windows.FILE_ATTRIBUTE_ENCRYPTED; flags == 0 {
+				flags = windows.FILE_ATTRIBUTE_NORMAL // this means none. A zero changes nothing
+			}
+			t := windows.NsecToFiletime(at.UnixNano())
+			about := struct { // FILE_BASIC_INFO
+				created, accessed, written, changed int64 // a zero changes nothing
+				attributes                          uint32
+			}{attributes: uint32(flags)}
+			about.created = int64(t.HighDateTime)<<32 | int64(t.LowDateTime)
+			windows.SetFileInformationByHandle(h, windows.FileBasicInfo, (*byte)(unsafe.Pointer(&about)), uint32(unsafe.Sizeof(about)))
+		}
+		nowCreated, nowAttributes, err := basicsOf(file)
+		if err != nil || nowCreated != created {
+			lost = append(lost, "it looks as if somebody made it at another time")
+		}
+		if err != nil || nowAttributes != attributes {
+			lost = append(lost, "it isn't hidden or encrypted in the same way as before")
+		}
+		return lost
 	}
 	give(file)
-	return give, func() { windows.CloseHandle(h) }
+	return give, func() {
+		if errOpen == nil {
+			windows.CloseHandle(h)
+		}
+	}
 }
 
 // openMore opens a file for a change of what isn't its content.

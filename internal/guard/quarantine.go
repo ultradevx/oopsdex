@@ -512,7 +512,7 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	if err := copyOut(ctx, place, helper, k, content); err != nil {
 		return Kept{}, err
 	}
-	giveCreated, done := holdCreated(filepath.Join(place.Name(), helper), k.Marks)
+	giveBasics, done := holdBasics(filepath.Join(place.Name(), helper), k.Marks)
 	defer done()
 	lost, err := dress(place, helper, k)
 	if err != nil {
@@ -531,9 +531,7 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	if err := sumIn(context.WithoutCancel(ctx), place, name, k.SHA256); err != nil {
 		return Kept{}, errors.New("the file is gone again, or it changed. Maybe your antivirus program took it away. It is still in the quarantine too")
 	}
-	if !giveCreated(filepath.Join(place.Name(), name)) {
-		lost = append(lost, "it looks as if somebody made it at another time")
-	}
+	lost = append(lost, giveBasics(filepath.Join(place.Name(), name))...)
 	if len(lost) > 0 {
 		k.Note = "The file is back, but not everything is the same: " + strings.Join(lost, ", and ") + "."
 	}

@@ -88,7 +88,7 @@ func writeRights(file string, marks map[string][]byte) (lost []string) {
 	return lost
 }
 
-// holdCreated is only for Windows.
-func holdCreated(string, map[string][]byte) (give func(string) bool, done func()) {
-	return func(string) bool { return true }, func() {}
+// holdBasics is only for Windows.
+func holdBasics(string, map[string][]byte) (give func(string) []string, done func()) {
+	return func(string) []string { return nil }, func() {}
 }
