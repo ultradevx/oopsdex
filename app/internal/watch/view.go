@@ -7,11 +7,10 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 
+	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/internal/guard"
-	"github.com/ultradevx/oopsdex/internal/redact"
 )
 
 // View is what the pages show, as JSON. Everything in it is plain text.
@@ -490,56 +489,12 @@ func folderOf(program string) string {
 }
 
 const (
-	maxName = 60
-	maxText = 2000
-	// maxRead is how much of the start and of the end of a text clean reads. For a text of 1 MB, it
-	// takes a second to hide the secrets.
-	maxRead = 4000
+	maxName = clean.MostName
+	maxText = clean.MostText
 )
 
-// clean makes text from outside ready for the page: without secrets, without signs that nobody sees or
-// that change the order of the letters, and not too long. The end stays, because it can be the
-// important part, like in "invoice.pdf.exe".
-func (w *Watch) clean(text string, most int) string {
-	text = ends(text)
-	key := fmt.Sprint(most, " ", text)
-	if ready, ok := w.cleaned[key]; ok {
-		return ready
-	}
-	hide := redact.New(w.o.Checks)                                // a new one: it remembers that a private key began
-	hide.Keep = redact.Keep{IPs: true, Emails: true, Users: true} // it's their own computer
-	letters := []rune(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Bidi_Control, unicode.Other_Default_Ignorable_Code_Point) {
-			return '?'
-		}
-		return r
-	}, hide.Line(text)))
-	if len(letters) > most {
-		end := most / 3
-		letters = slices.Concat(letters[:most-1-end], []rune("…"), letters[len(letters)-end:])
-	}
-	if len(w.cleaned) > 5000 {
-		clear(w.cleaned)
-	}
-	w.cleaned[key] = string(letters)
-	return string(letters)
-}
-
-// ends leaves the middle of a very long text out. A word at the cut goes too: half of a secret would
-// not be found.
-func ends(text string) string {
-	if len(text) <= 2*maxRead {
-		return text
-	}
-	start, end := text[:maxRead], text[len(text)-maxRead:]
-	if i := strings.LastIndexByte(start, ' '); i > 0 {
-		start = start[:i]
-	}
-	if i := strings.IndexByte(end, ' '); i >= 0 {
-		end = end[i:]
-	}
-	return strings.ToValidUTF8(start+" … "+end, "")
-}
+// clean makes text from outside ready for the page.
+func (w *Watch) clean(text string, most int) string { return w.o.Clean.Cut(text, most) }
 
 // clock is a time for the page, with the day if it isn't today.
 func (w *Watch) clock(t time.Time) string {

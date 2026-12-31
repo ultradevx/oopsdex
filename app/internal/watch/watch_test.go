@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	files "github.com/ultradevx/oopsdex/handbook"
@@ -64,7 +65,7 @@ func newComputer(t *testing.T) *computer {
 			Connections: func() ([]guard.Connection, []string) { return c.connections, c.unseen },
 			Extensions:  func() []guard.Extension { return c.extensions },
 		},
-		Signs: signs, Checks: checks, Known: c.known, Startup: c, Program: "/opt/oopsdex",
+		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),
 		Notify: func(list ...notice.Notice) {
 			for _, n := range list {

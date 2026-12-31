@@ -21,6 +21,30 @@ function button(text, look, does) {
   return b;
 }
 
+// copier is a button that says for a moment that it copied something, but only if it did.
+function copier(name, copies, b = make("button", "", name)) {
+  b.onclick = async () => {
+    await copies();
+    if (failed) return;
+    b.textContent = $("heard-all").textContent = "Copied";
+    setTimeout(() => {
+      b.textContent = name;
+      $("heard-all").textContent = "";
+    }, 3000);
+  };
+  return b;
+}
+
+// mark is a small picture in front of a line. The words next to it say the same, so nobody has to see it.
+// "ask" means that nobody knows it, which is never the same as "ok".
+const shapes = { ok: ["M4 10.5l4 4 8-9"], bad: ["M10 4v8", "M10 15.6v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
+function mark(name) {
+  const svg = shape("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, "mark " + name);
+  svg.append(...shapes[name].map((d) => shape("path", { d })));
+  return svg;
+}
+const marks = { on: "ok", off: "bad", old: "bad", unknown: "ask" }; // of a protection of the computer
+
 // For a moment after another program comes to the top, the buttons do nothing. The second half of a
 // double click would otherwise be an answer about a program that nobody has read about.
 const calm = 1000;

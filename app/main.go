@@ -18,6 +18,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/ultradevx/oopsdex/app/internal/clean"
+	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
@@ -66,6 +68,11 @@ func run(hidden bool) error {
 	if err != nil {
 		return err
 	}
+	guides, err := handbook.LoadGuides(files.Files)
+	if err != nil {
+		return err
+	}
+	texts := clean.New(checks)
 	program, err := startup.Program()
 	if err != nil {
 		return err
@@ -82,10 +89,12 @@ func run(hidden bool) error {
 	go d.readColors()
 	d.watch = watch.New(watch.Options{
 		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
-		Signs:    signs, Checks: checks, Known: filepath.Join(config, "oopsdex", "guard.json"),
+		Signs:    signs, Clean: texts, Known: filepath.Join(config, "oopsdex", "guard.json"),
 		Settings: saved, Startup: start, Program: program,
 		Notify: d.counter.Add, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
 	})
+
+	helper := help.New(help.Options{Guides: guides, Look: guard.Protection, System: runtime.GOOS, Changed: d.somethingChanged})
 
 	if runtime.GOOS == "linux" && os.Getenv("GSK_RENDERER") == "" {
 		// Draw without the graphics card. For these pages, that is fast enough, and it needs less than
@@ -100,7 +109,7 @@ func run(hidden bool) error {
 		Logger:      slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})),
 		Assets: application.AssetOptions{
 			Handler: page.Handler(page.Parts{
-				Watch: d.watch, Malware: malware.New(files.Files), Version: version, Window: d,
+				Watch: d.watch, Help: helper, Malware: malware.New(files.Files), Version: version, Window: d,
 				Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 			}),
 			DisableLogging: true,

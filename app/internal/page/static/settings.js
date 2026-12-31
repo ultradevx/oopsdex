@@ -20,12 +20,4 @@ $("look-dark").onchange = () => ask("look?is=dark");
 
 for (const link of ["privacy", "license", "report", "star", "tasks"]) $(link).onclick = () => ask("link?to=" + link);
 
-$("copy").onclick = async () => {
-  await ask("copy");
-  if (failed) return;
-  $("copy").textContent = $("copied").textContent = "Copied";
-  setTimeout(() => {
-    $("copy").textContent = "Copy the link";
-    $("copied").textContent = "";
-  }, 3000);
-};
+copier("Copy the link", () => ask("copy"), $("copy"));

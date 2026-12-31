@@ -1,5 +1,5 @@
 // Tests of the pages without a window: "node --test internal/page/". The document here is only as good
-// as page.js, malware.js and settings.js need it. What the pages look like, somebody has to see in the app.
+// as the scripts of the pages need it. What the pages look like, somebody has to see in the app.
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -38,7 +38,7 @@ class Element {
 }
 
 // page opens index.html and its code. Go answers with what is in views, and p.asked is what it is asked.
-// search is the answer to a search on the page Malware.
+// search is the answer to a search on the page Malware, and p.gives has the ones for the other pages.
 function page(view, search = () => null) {
   const html = fs.readFileSync(path.join(__dirname, "static/index.html"), "utf8");
   const root = new Element("root"), ids = {};
@@ -57,7 +57,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], gives: {}, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -68,12 +68,17 @@ function page(view, search = () => null) {
   p.document = document;
   p.listen = {};
   const answer = (ok, data) => ({ ok, json: async () => JSON.parse(JSON.stringify(data)) });
-  const fetch = async (address) => {
+  const fetch = async (address, how) => {
     if (address === "/api/view") return answer(true, p.view);
     if (address.startsWith("/api/malware?")) {
       const asked = Object.fromEntries(new URLSearchParams(address.split("?")[1]));
       p.searched.push(asked);
       return p.fails ? answer(false, p.fails) : answer(true, await search(asked));
+    }
+    const [name, about] = address.replace("/api/", "").split("?");
+    if (p.gives[name] && !how) {
+      const found = p.gives[name](Object.fromEntries(new URLSearchParams(about)));
+      return answer(!found.says, found);
     }
     p.asked.push(address.replace("/api/", ""));
     return p.fails ? answer(false, p.fails) : answer(true, null);
@@ -83,6 +88,7 @@ function page(view, search = () => null) {
     setInterval() {}, clearTimeout() {}, setTimeout: (f) => (p.later = f), // a test calls p.later when the time is over
   });
   for (const [, file] of html.matchAll(/<script src="([a-z]+\.js)" defer>/g)) vm.runInContext(fs.readFileSync(path.join(__dirname, "static", file), "utf8"), context);
+  p.open = async (id) => { vm.runInContext("openGuide", context)(id); await p.settle(); };
   p.settle = () => new Promise((done) => setTimeout(done, 5));
   p.show = async (next) => { p.view = next; p.$("closing").oncancel(); await p.settle(); p.asked.pop(); }; // any question brings the new view
   p.button = (text, where = document.body) => where.querySelectorAll("button").find((b) => b.textContent === text && b.checkVisibility());
@@ -91,7 +97,7 @@ function page(view, search = () => null) {
 
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", ask: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -252,7 +258,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   await p.settle();
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id));
+  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => id !== "to-guide")); // other pages open it
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
     await p.settle();
@@ -460,9 +466,63 @@ test("it says that it copied the link, but only if it did", async () => {
   assert.equal(p.$("problem").hidden, false);
   p.fails = null;
   await p.$("copy").onclick();
-  assert.equal(p.$("copied").textContent, "Copied");
+  assert.equal(p.$("heard-all").textContent, "Copied");
   assert.equal(p.$("copy").textContent, "Copied");
   p.later();
   assert.equal(p.$("copy").textContent, "Copy the link");
   assert.deepEqual(p.asked, ["copy", "copy"]);
+});
+
+// ---- A guide ----
+
+const step = (title, more) => ({ title, text: "Type `ufw` there.", commands: "", link: "", ...more });
+const guideOf = (id, more) => ({ id, title: "Install the updates", why: "Updates close holes.", version: "Windows 11", opens: true, opened: false, check: { id: "updates", name: "Windows Update", state: "old", text: "47 days old", reason: "", guide: id }, steps: [step("Open it"), step("Type this", { commands: "sudo ufw enable", link: "Ubuntu: firewall" })], ...more });
+
+test("a guide shows its steps, and only says which step it means", async () => {
+  const p = page(views());
+  p.gives.guide = ({ id }) => guideOf(id);
+  await p.settle();
+  p.$("to-settings").onclick();
+  await p.open("guides/windows/updates");
+  assert.deepEqual(visible(p), ["guide"]);
+  assert.equal(p.document.activeElement, p.$("guide-title"));
+  assert.match(p.$("guide-steps").textContent, /^1Open itType ufw there\.2Type thisType ufw there\.sudo ufw enableUbuntu: firewallCopy$/);
+  assert.match(p.$("guide-check").textContent, /^Windows Update: 47 days old\.$/);
+  p.button("Open the settings").onclick();
+  await p.settle();
+  p.button("Copy").onclick();
+  await p.settle();
+  p.button("Ubuntu: firewall").onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, ["panel?id=guides%2Fwindows%2Fupdates", "commands?id=guides%2Fwindows%2Fupdates&n=1", "step?id=guides%2Fwindows%2Fupdates&n=1"]);
+  p.button("Back").onclick();
+  assert.deepEqual(visible(p), ["settings"]);
+});
+
+test("Check again shows and says what the computer answers now", async () => {
+  const p = page(views());
+  let state = { state: "old", text: "47 days old" };
+  p.gives.guide = ({ id }) => guideOf(id, { check: { name: "Windows Update", reason: "", ...state } });
+  await p.settle();
+  await p.open("guides/windows/updates");
+  state = { state: "on", text: "it is new" };
+  p.button("Check again").onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, ["protection"]);
+  assert.equal(p.$("guide-check").textContent, "Windows Update: it is new.");
+  assert.equal(p.$("heard-all").textContent, "Windows Update: it is new");
+  assert.equal(p.$("guide-check").querySelector("svg").className, "mark ok");
+});
+
+test("a guide without settings has no button for them, and a wrong one opens nothing", async () => {
+  const p = page(views());
+  p.gives.guide = ({ id }) => (id === "x" ? { says: "Oopsdex doesn't have this guide." } : guideOf(id, { opens: false, opened: true, version: "", check: null }));
+  await p.settle();
+  await p.open("guides/opened/stealer");
+  assert.deepEqual(p.$("guide-acts").querySelectorAll("button").map((b) => b.textContent), ["Back"]);
+  assert.equal(p.$("guide-check").hidden, true);
+  p.$("to-home").onclick();
+  await p.open("x");
+  assert.deepEqual(visible(p), ["home"]);
+  assert.equal(p.$("problem").hidden, false);
 });

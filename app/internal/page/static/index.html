@@ -10,6 +10,7 @@
 <script src="page.js" defer></script>
 <script src="malware.js" defer></script>
 <script src="settings.js" defer></script>
+<script src="guide.js" defer></script>
 <script src="bar.js" type="module"></script>
 </head>
 <body>
@@ -141,8 +142,28 @@
       </section>
     </div>
   </div>
-  <p class="only-heard" id="copied" role="status"></p>
 </main>
+
+<!-- A guide has no button in the menu. Other pages open it, see guide.js. -->
+<main id="guide" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="guide-title" tabindex="-1"></h1>
+        <p id="guide-why"></p>
+        <p class="state" id="guide-check" hidden></p>
+        <div class="acts" id="guide-acts"></div>
+      </div>
+    </section>
+    <div class="lists">
+      <section><h2>Do this, step by step</h2><p class="q" id="guide-version"></p><ol class="do" id="guide-steps"></ol></section>
+    </div>
+  </div>
+</main>
+
+<!-- For screen readers, on every page. -->
+<p class="only-heard" id="heard-all" role="status"></p>
 
 <dialog id="closing" aria-labelledby="closing-title">
   <h2 id="closing-title">Oopsdex stays on</h2>

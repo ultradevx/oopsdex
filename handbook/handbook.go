@@ -1,4 +1,4 @@
-// Package handbook has the signs of malware, the malware with a name and the security checks for the
+// Package handbook has the signs of malware, the guides, the malware with a name and the security checks for the
 // desktop app in app/. That is a module of its own, so it can't get the files from main.go.
 package handbook
 
@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-//go:embed guard malware security
+//go:embed guard guides malware security
 var files embed.FS
 
 // Files has the same names as in the repository, like "handbook/guard/start/hidden-command.md".

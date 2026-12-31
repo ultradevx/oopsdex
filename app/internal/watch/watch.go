@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/internal/guard"
@@ -51,8 +52,8 @@ type Startup interface {
 type Options struct {
 	Computer Computer
 	Signs    []handbook.Sign
-	Checks   []handbook.Check // for hiding secrets
-	Known    string           // the file with what somebody knows, the same as of "oopsdex guard"
+	Clean    *clean.Cleaner
+	Known    string // the file with what somebody knows, the same as of "oopsdex guard"
 	Settings *settings.Settings
 	Startup  Startup
 	Program  string // the file of Oopsdex itself
@@ -76,14 +77,13 @@ type Watch struct {
 	known   *guard.Known
 
 	mu          sync.Mutex
-	cleaned     map[string]string // texts that are ready for the page, see clean
-	names       []string          // what somebody knows
-	knownTime   time.Time         // when the file with that was changed
-	problem     *Problem          // what doesn't work
-	looked      bool              // the first look is over
-	lookedAt    time.Time         // the end of the last look
-	beats       int               // since then
-	late        bool              // it takes too long
+	names       []string  // what somebody knows
+	knownTime   time.Time // when the file with that was changed
+	problem     *Problem  // what doesn't work
+	looked      bool      // the first look is over
+	lookedAt    time.Time // the end of the last look
+	beats       int       // since then
+	late        bool      // it takes too long
 	pausedAt    time.Time
 	pause       time.Duration
 	until       time.Time // no looks until then
@@ -156,7 +156,7 @@ const notRead = "Oopsdex couldn't read the list of programs that you know, so it
 
 // New makes a Watch. Run starts it.
 func New(o Options) *Watch {
-	w := &Watch{o: o, now: time.Now, again: make(chan struct{}, 1), nextID: 1, cleaned: map[string]string{}, ids: map[string]int{}, back: map[string]bool{}, seen: map[string]bool{}}
+	w := &Watch{o: o, now: time.Now, again: make(chan struct{}, 1), nextID: 1, ids: map[string]int{}, back: map[string]bool{}, seen: map[string]bool{}}
 	known, err := guard.OpenKnown(o.Known)
 	if err != nil {
 		w.problem = ProblemOf(notRead, err)

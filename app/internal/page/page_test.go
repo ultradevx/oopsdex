@@ -19,6 +19,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ultradevx/oopsdex/app/internal/clean"
+	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
@@ -40,6 +42,10 @@ func (w *window) OpenFolder(program string) error {
 }
 func (w *window) OpenLink(address string) error {
 	w.did = append(w.did, "link "+address)
+	return w.broken
+}
+func (w *window) OpenPanel(address string) error {
+	w.did = append(w.did, "panel "+address)
 	return w.broken
 }
 func (w *window) Copy(text string) error {
@@ -76,12 +82,20 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 				return []guard.Extension{{ID: "a.b", Version: "1", Editor: "Cursor", FromFile: true}}
 			},
 		},
-		Signs:  signs,
+		Signs: signs, Clean: clean.New(nil),
 		Notify: func(...notice.Notice) {}, Changed: func() {}, Visible: func() bool { return true }, Tray: func() bool { return true },
 	})
+	guides, err := handbook.LoadGuides(files.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	helper := help.New(help.Options{Guides: guides, System: "windows", Changed: func() {}, Look: func(_ context.Context, guides []handbook.Guide) []guard.Check {
+		return []guard.Check{{ID: "updates", Name: "Windows Update", State: guard.StateOld, Text: "47 days old", Guide: handbook.FindGuide(guides, "guides/windows/updates")}}
+	}})
+	helper.Look()
 	win := &window{}
 	extra := http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.Write([]byte("wails")) })
-	h := Handler(Parts{Watch: w, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
+	h := Handler(Parts{Watch: w, Help: helper, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
@@ -217,6 +231,37 @@ func TestMalware(t *testing.T) {
 	}
 }
 
+func TestGuide(t *testing.T) {
+	_, win, get := start(t)
+	var v struct{ Protection help.Protection }
+	_, body, _ := get("GET", "/api/view")
+	decode(t, body, &v)
+	if !v.Protection.Looked || len(v.Protection.Checks) != 1 || v.Protection.Checks[0].Guide != "guides/windows/updates" {
+		t.Errorf("got %+v", v.Protection)
+	}
+	var g help.Guide
+	_, body, _ = get("GET", "/api/guide?id=guides/windows/updates")
+	decode(t, body, &g)
+	if g.Title == "" || !g.Opens || g.Check == nil || strings.Contains(body, "https://") || strings.Contains(body, "ms-settings") {
+		t.Errorf("got %s", body)
+	}
+	get("POST", "/api/panel?id=guides/windows/updates")
+	get("POST", "/api/step?id=guides/windows/updates&n=4")
+	get("POST", "/api/commands?id=guides/debian/antivirus&n=0")
+	if want := []string{"panel ms-settings:windowsupdate", "link https://www.microsoft.com/en-us/windows/extended-security-updates", "copy sudo apt install clamav clamav-freshclam"}; !slices.Equal(win.did, want) {
+		t.Errorf("the window did %q, want %q", win.did, want)
+	}
+	win.did = nil
+	for _, wrong := range []string{"panel", "panel?id=guides/macos/updates", "panel?id=ms-settings:windowsupdate", "step?id=guides/windows/updates&n=0", "step?id=guides/windows/updates&n=-1", "step?id=https://example.org", "commands?id=guides/windows/updates&n=0"} {
+		if code, _, _ := get("POST", "/api/"+wrong); code != http.StatusConflict || len(win.did) > 0 {
+			t.Errorf("%s: %d, and the window did %q", wrong, code, win.did)
+		}
+	}
+	if code, _, _ := get("GET", "/api/guide?id=guides/x/y"); code != http.StatusConflict {
+		t.Errorf("a guide that isn't there: %d", code)
+	}
+}
+
 // The page can't open anything else than the links that Go knows.
 func TestLinks(t *testing.T) {
 	_, win, get := start(t)
@@ -314,7 +359,7 @@ func TestColors(t *testing.T) {
 		t.Error("the dark look of the computer isn't the one of the settings")
 	}
 	for name, look := range map[string]map[string]string{"light": light, "dark": dark} {
-		for _, text := range []string{"text", "quiet", "red"} {
+		for _, text := range []string{"text", "quiet", "red", "green"} {
 			if c := contrast(t, look[text], look["paper"]); c < 4.5 {
 				t.Errorf("%s: --%s has a contrast of %.1f", name, text, c)
 			}

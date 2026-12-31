@@ -17,6 +17,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 //go:embed tray.png
@@ -195,6 +196,15 @@ func (d *desktop) OpenFolder(program string) error { return folder.Show(program)
 
 // OpenLink opens a page in the browser. Package page only gives it addresses with https.
 func (d *desktop) OpenLink(address string) error { return d.app.Browser.OpenURL(address) }
+
+// OpenPanel opens a page of the settings of the computer. Package help only gives it addresses that the handbook knows
+// for this system.
+func (d *desktop) OpenPanel(address string) error {
+	if !handbook.SettingsPage(address, runtime.GOOS) {
+		return errors.New("this isn't a page of the settings")
+	}
+	return d.app.Browser.OpenURL(address)
+}
 
 // Copy puts a text where Ctrl and V find it.
 func (d *desktop) Copy(text string) error {

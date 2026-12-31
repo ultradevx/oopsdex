@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
@@ -25,7 +26,8 @@ var static embed.FS
 // Window is what only the window itself can do.
 type Window interface {
 	OpenFolder(program string) error
-	OpenLink(address string) error // in the browser of the computer
+	OpenLink(address string) error  // in the browser of the computer
+	OpenPanel(address string) error // a page of the settings of the computer
 	Copy(text string) error
 	Dark() bool  // the desktop is dark, but the pages can't know it by themselves
 	Zoom(by int) // 1 makes the text larger, -1 smaller, and 0 normal again
@@ -59,6 +61,7 @@ var links = map[string]string{
 // Parts is what the pages show and use.
 type Parts struct {
 	Watch   *watch.Watch
+	Help    *help.Help
 	Malware *malware.List
 	Version string
 	Window  Window
@@ -79,19 +82,27 @@ func Handler(p Parts) http.Handler {
 		rw.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(rw).Encode(struct {
 			watch.View
-			Colors  string `json:"colors"`
-			Version string `json:"version"`
-		}{w.View(), p.colors(), p.Version})
+			Colors     string          `json:"colors"`
+			Version    string          `json:"version"`
+			Protection help.Protection `json:"protection"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection()})
 	})
-	mux.HandleFunc("GET /api/malware", func(rw http.ResponseWriter, r *http.Request) {
-		found, err := p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
-		if err != nil {
-			failed(rw, err)
-			return
-		}
-		rw.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(rw).Encode(found)
+	// get adds something that the page can read.
+	get := func(what string, f func(r *http.Request) (any, error)) {
+		mux.HandleFunc("GET /api/"+what, func(rw http.ResponseWriter, r *http.Request) {
+			answer, err := f(r)
+			if err != nil {
+				failed(rw, err)
+				return
+			}
+			rw.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(rw).Encode(answer)
+		})
+	}
+	get("malware", func(r *http.Request) (any, error) {
+		return p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
 	})
+	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
 	// do adds something that the page can ask for.
 	do := func(what string, f func(r *http.Request) error) {
 		mux.HandleFunc("POST /api/"+what, func(rw http.ResponseWriter, r *http.Request) {
@@ -137,6 +148,34 @@ func Handler(p Parts) http.Handler {
 		}
 		return open(link)
 	})
+	do("step", func(r *http.Request) error { // of a guide
+		link, err := p.Help.Link(r.FormValue("id"), number(r, "n"))
+		if err != nil {
+			return err
+		}
+		return open(link)
+	})
+	do("panel", func(r *http.Request) error {
+		address, err := p.Help.Settings(r.FormValue("id"))
+		if err != nil {
+			return err
+		}
+		if err := window.OpenPanel(address); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't open the settings. The steps below also lead there.", err)
+		}
+		return nil
+	})
+	do("commands", func(r *http.Request) error {
+		commands, err := p.Help.Commands(r.FormValue("id"), number(r, "n"))
+		if err != nil {
+			return err
+		}
+		if err := window.Copy(commands); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't copy this. You can type it.", err)
+		}
+		return nil
+	})
+	do("protection", func(*http.Request) error { p.Help.Look(); return nil })
 	do("copy", func(*http.Request) error {
 		if err := window.Copy(Website); err != nil {
 			return &watch.Problem{Says: "Oopsdex couldn't copy the link. It is " + Website, Detail: err.Error()}
