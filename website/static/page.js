@@ -1,5 +1,6 @@
 // The box for errors on the start page, and the copy buttons.
 import { explain, prepare } from "./search.js";
+import { pageLinks } from "./pages.js";
 import { around, t } from "./texts.js";
 
 const ADD = "https://github.com/ultradevx/oopsdex/issues/new/choose";
@@ -549,31 +550,6 @@ if (board) {
     return location.pathname + (params.size ? `?${params}` : "");
   };
 
-  // pageLinks makes "Back 1 … 4 5 6 … 18 Next".
-  function pageLinks(last) {
-    const link = (number, text, props = {}) => {
-      const a = node("a", { href: address(number), ...props }, text);
-      a.dataset.page = number;
-      return a;
-    };
-    const links = [];
-    if (page > 1) links.push(link(page - 1, t("Back"), { rel: "prev" }));
-    let before = 0;
-    for (let n = 1; n <= last; n++) {
-      if (n !== 1 && n !== last && Math.abs(n - page) > 1) continue;
-      if (n - before > 1) links.push(node("span", { ariaHidden: "true" }, "…"));
-      const a = link(n, String(n), { ariaLabel: t("Page {1}", n) });
-      if (n === page) {
-        a.setAttribute("aria-current", "page");
-        a.dataset.of = last; // for a phone
-      }
-      links.push(a);
-      before = n;
-    }
-    if (page < last) links.push(link(page + 1, t("Next"), { rel: "next" }));
-    return links;
-  }
-
   function update() {
     // Each button says how many tasks it would show, with the other filters as they are.
     for (const button of buttons) {
@@ -601,7 +577,7 @@ if (board) {
     if (taken) taken.hidden = filtered; // it counts all of them, not only the ones that fit
     empty.hidden = matching.length > 0;
     pages.hidden = last === 1;
-    pages.replaceChildren(...pageLinks(last));
+    pages.replaceChildren(...pageLinks(page, last, address));
   }
 
   function choose(key, value) {

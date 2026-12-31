@@ -347,6 +347,7 @@ func (s *site) addOnline() (err error) {
 	if s.Tasks, err = g.tasks(); err != nil {
 		return err
 	}
+	s.addTeas()
 	return s.addNews()
 }
 
