@@ -153,6 +153,7 @@ type entry struct {
 	Near      []entry
 	Author    *person   // who added it, if we asked GitHub
 	Added     time.Time // when, if we asked Git
+	Changed   time.Time // the last time, if we asked Git
 	matchText []string
 	search    searchItem
 }
@@ -518,7 +519,11 @@ func (s *site) build() (map[string][]byte, error) {
 		return nil, err
 	}
 
-	files["sitemap.xml"] = sitemap(addresses)
+	changed := map[string]time.Time{}
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		changed[s.URL+e.Path+"/"] = e.Changed
+	}
+	files["sitemap.xml"] = sitemap(addresses, changed)
 	files["robots.txt"] = []byte("User-agent: *\nAllow: /\n\nSitemap: " + s.URL + "sitemap.xml\n")
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
@@ -609,18 +614,22 @@ func addVersion(files map[string][]byte) {
 	}
 }
 
-// sitemap lists all pages for search engines.
-func sitemap(addresses []string) []byte {
+// sitemap lists all pages for search engines, with the day of the last change if we know it.
+func sitemap(addresses []string, changed map[string]time.Time) []byte {
 	var out bytes.Buffer
 	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
 		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">` + "\n")
 	for i, a := range addresses {
+		var day string
+		if t := changed[a]; !t.IsZero() {
+			day = "<lastmod>" + t.UTC().Format(time.DateOnly) + "</lastmod>"
+		}
 		a = template.HTMLEscapeString(a)
 		var logo string
 		if i == 0 { // the home page
 			logo = "<image:image><image:loc>" + a + "oopsdex-logo.png</image:loc></image:image>"
 		}
-		fmt.Fprintf(&out, "<url><loc>%s</loc>%s</url>\n", a, logo)
+		fmt.Fprintf(&out, "<url><loc>%s</loc>%s%s</url>\n", a, day, logo)
 	}
 	out.WriteString("</urlset>\n")
 	return out.Bytes()
