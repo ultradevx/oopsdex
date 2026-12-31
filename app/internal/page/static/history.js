@@ -28,7 +28,7 @@ function said(id) {
   });
   part(id + "-problems", v.problems, () => {
     $(id + "-problems").hidden = !v.problems.length;
-    $(id + "-problems").textContent = v.problems.join(" ");
+    $(id + "-problems").replaceChildren(mark("bad"), make("span", "", v.problems.join(" ")));
   });
 }
 

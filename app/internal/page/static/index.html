@@ -34,7 +34,7 @@
 </header>
 
 <!-- Above everything, so that nobody misses it. -->
-<div class="problem" id="problem" role="alert" hidden><p></p><button id="problem-ok">OK</button></div>
+<div class="problem" id="problem" role="alert" hidden><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 16.6H2z"/><path d="M10 8v4"/><path d="M10 14.2v.1"/></svg><p></p><button id="problem-ok">OK</button></div>
 
 <div class="body">
 <!-- Each button is "to-" and the id of its page. See "The pages" in page.js. -->
@@ -139,7 +139,7 @@
   <div class="panel">
     <p class="lead">Nothing can start here. You can bring a file back, or delete it for good.</p>
     <p class="note" id="quarantine-said" role="status" hidden></p>
-    <p class="red" id="quarantine-problems" hidden></p>
+    <p class="red state" id="quarantine-problems" hidden></p>
     <div class="frame"><table id="quarantine-table" role="grid" class="wide4" aria-labelledby="quarantine-title"><thead><tr><th>Name</th><th>From</th><th>Why</th><th>Moved</th></tr></thead><tbody></tbody></table><div class="empty" id="quarantine-empty" hidden></div></div>
     <section class="details" id="quarantine-details" aria-label="Details" hidden></section>
   </div>
@@ -176,7 +176,7 @@
   <div class="panel">
     <div class="tools"><p class="lead" id="history-lead"></p><input class="find" id="history-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
     <p class="note" id="history-said" role="status" hidden></p>
-    <p class="red" id="history-problems" hidden></p>
+    <p class="red state" id="history-problems" hidden></p>
     <div class="frame"><table id="history-table" role="grid" class="wide4" aria-labelledby="history-title"><thead><tr><th>Name</th><th>What</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="history-empty" hidden></div></div>
     <section class="details" id="history-details" aria-label="Details" hidden></section>
     <div class="acts under" id="history-acts"><button id="days-more">Show more</button><button id="history-delete">Delete the history</button></div>

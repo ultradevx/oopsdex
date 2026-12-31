@@ -609,7 +609,7 @@ func TestRemove(t *testing.T) {
 // Text needs a contrast of 4.5 to its background.
 func TestColors(t *testing.T) {
 	css, _ := static.ReadFile("static/page.css")
-	color := regexp.MustCompile(`--([a-z]+): #([0-9a-f]{3,6});`)
+	color := regexp.MustCompile(`--([a-z-]+): (?:#([0-9a-f]{3,6})|var\(--([a-z]+)\));`)
 	read := func(rule string) map[string]string {
 		_, text, ok := strings.Cut(string(css), rule+" {")
 		if !ok {
@@ -618,6 +618,9 @@ func TestColors(t *testing.T) {
 		text, _, _ = strings.Cut(text, "}")
 		all := map[string]string{"look": text}
 		for _, m := range color.FindAllStringSubmatch(text, -1) {
+			if m[3] != "" {
+				m[2] = all[m[3]] // the same as one above it
+			}
 			if len(m[2]) == 3 {
 				m[2] = string([]byte{m[2][0], m[2][0], m[2][1], m[2][1], m[2][2], m[2][2]})
 			}
@@ -631,18 +634,29 @@ func TestColors(t *testing.T) {
 	}
 	for name, look := range map[string]map[string]string{"light": light, "dark": dark} {
 		for _, text := range []string{"text", "quiet", "red", "green"} {
-			if c := contrast(t, look[text], look["paper"]); c < 4.5 {
-				t.Errorf("%s: --%s has a contrast of %.1f", name, text, c)
+			for _, back := range []string{"paper", "stripe", "bar"} { // a row, every second row, and one below the mouse
+				if c := contrast(t, look[text], look[back]); c < 4.5 {
+					t.Errorf("%s: --%s on --%s has a contrast of %.1f", name, text, back, c)
+				}
 			}
 		}
 	}
-	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "orange"}} {
+	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "here"}, {"menu-text", "menu"}, {"menu-quiet", "menu"}, {"menu-text", "menu-over"}, {"menu-on-text", "menu-on"}} {
 		if c := contrast(t, light[pair[0]], light[pair[1]]); c < 4.5 {
 			t.Errorf("%v have a contrast of %.1f", pair, c)
 		}
 	}
 	if c := contrast(t, "ffffff", light["alarm"]); c < 4.5 {
 		t.Errorf("white on --alarm has a contrast of %.1f", c)
+	}
+	// The bright red shows where somebody is: in the menu, at the tabs, and at the steps. It never warns.
+	for _, line := range strings.Split(string(css), "\n") {
+		if strings.Contains(line, "var(--here)") && !strings.HasPrefix(line, "  --") && !strings.HasPrefix(line, ".steps [aria-current]") {
+			t.Errorf("this isn't about where somebody is: %s", line)
+		}
+	}
+	if n := strings.Count(string(css), light["here"]); n != 1 {
+		t.Errorf("page.css has the color --here %d times, and not in one place", n)
 	}
 }
 

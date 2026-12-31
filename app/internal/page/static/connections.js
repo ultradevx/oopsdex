@@ -108,7 +108,8 @@ function map(programs, width) {
       put(address, at(n), to + 18, width - to - 18 - 14);
       labels.push(address);
     });
-    group.append(shape("circle", { cx: from, cy: y, r: 5 }, "dot"));
+    if (p.item) group.append(shape("path", { d: `M${from} ${y - 9}l9.5 16.5h-19z` }, "warning"), shape("path", { d: `M${from} ${y - 3.5}v5.5m0 2.8v.1` }, "bang"));
+    else group.append(shape("circle", { cx: from, cy: y, r: 5 }, "dot"));
     svg.append(group);
     top += height;
   }

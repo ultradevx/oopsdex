@@ -19,6 +19,8 @@ type Downloads struct {
 	files  map[string]*arrival // nil until the first look
 	parts  map[string]*arrival // what browsers still write, like "a.exe.part"
 	open   func(file string) (*os.File, error)
+	// written says whether a program writes to a file.
+	written func(file string) bool
 
 	changed time.Time // when the folder changed before the last list of it
 	listed  time.Time
@@ -70,7 +72,7 @@ func DownloadsFolder() string {
 
 // NewDownloads watches a folder. What is there at the first look isn't new.
 func NewDownloads(folder string) *Downloads {
-	return &Downloads{folder: folder, open: os.Open}
+	return &Downloads{folder: folder, open: os.Open, written: isWritten}
 }
 
 // Watch looks again and again, and gives each new file once. Every few seconds is often enough, and a look
@@ -290,6 +292,6 @@ func (d *Downloads) rests(ctx context.Context, file string, l download, a *arriv
 	if l.app {
 		return true
 	}
-	written, err := patiently(ctx, headLimit, func() (bool, error) { return isWritten(file), nil })
+	written, err := patiently(ctx, headLimit, func() (bool, error) { return d.written(file), nil })
 	return err == nil && !written
 }

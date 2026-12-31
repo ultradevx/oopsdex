@@ -7,7 +7,12 @@
 /* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The bar and the
    menu are dark in both looks. */
 :root {
-  --ink: #0f1118; --side: #181a22; --yellow: #ffcf33; --orange: #ff4b33; --alarm: #c42c19; --pad: 22px;
+  --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --alarm: #c42c19; --pad: 22px;
+  /* The frame, the menu and the tabs. --here is the red of Oopsie, and only shows where somebody is. A warning has --red or
+     --alarm, its triangle, and words. */
+  --frame: var(--ink); --menu: #181a22; --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
+  --menu-on: #2f333f; --menu-on-text: #fff; --menu-on-icon: #fff; --menu-on-mark: inset 3px 0 var(--here);
+  --tab-mark: inset 0 -2px var(--here); --row-mark: none; --frame-mark: none;
   color-scheme: light; --paper: #fff; --text: #16171d; --quiet: #55565e; --line: #d3d5dc; --edge: #b4b7c1; --bar: #f3f4f6; --stripe: #f9fafb; --on: #e2e4ea; --red: #c42c19; --green: #1c7d3d;
 }
 /* data-colors is what somebody chose, and "" is like the computer. The two dark ones are the same. */
@@ -52,7 +57,7 @@ button .ic { width: 15px; height: 15px; }
 summary { width: fit-content; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 /* The bar with the name. Windows draws its own one, and macOS only its three buttons. */
-.bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--ink); color: #fff; }
+.bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); box-shadow: var(--frame-mark); color: #fff; }
 .bar img { width: 17px; }
 .bar.mac { justify-content: center; padding: 0; }
 .controls { --wails-draggable: no-drag; margin-left: auto; display: flex; }
@@ -63,13 +68,14 @@ summary { width: fit-content; max-width: 100%; text-decoration: underline; text-
 .controls svg { width: 11px; height: 11px; stroke: currentColor; fill: none; }
 
 /* The menu */
-nav { flex: none; width: 204px; display: flex; flex-direction: column; gap: 1px; padding: 9px 8px; overflow-y: auto; background: var(--side); color: #c9cad0; }
-nav h2 { font-size: 12px; font-weight: 550; color: #9a9eac; padding: 12px 11px 4px; }
+nav { flex: none; width: 204px; display: flex; flex-direction: column; gap: 1px; padding: 9px 8px; overflow-y: auto; background: var(--menu); color: var(--menu-text); }
+nav h2 { font-size: 12px; font-weight: 550; color: var(--menu-quiet); padding: 12px 11px 4px; }
 nav button { flex: none; gap: 11px; min-height: 33px; padding: 0 11px; border: 0; background: none; font-size: 14px; font-weight: 400; }
 nav button .ic { width: 17px; height: 17px; }
-nav button:hover { background: #242731; color: #fff; }
-nav button:active, nav [aria-current], nav [aria-current]:hover { background: #2f333f; color: #fff; }
-nav [aria-current] { font-weight: 550; box-shadow: inset 3px 0 var(--orange); }
+nav button:hover { background: var(--menu-over); color: #fff; }
+nav button:active, nav [aria-current], nav [aria-current]:hover { background: var(--menu-on); color: var(--menu-on-text); }
+nav [aria-current] { font-weight: 550; box-shadow: var(--menu-on-mark); }
+nav [aria-current] .ic { stroke: var(--menu-on-icon); }
 nav button:focus-visible { outline-color: #fff; outline-offset: -2px; }
 .space { flex: 1; }
 .count > :first-child { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--alarm); color: #fff; font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }
@@ -88,9 +94,10 @@ nav .count { margin-left: auto; }
 #status-scan, #status-antivirus { border-left: 1px solid var(--line); }
 
 /* What doesn't work */
-.problem { flex: none; display: flex; align-items: center; gap: 26px; padding: 9px var(--pad); background: var(--alarm); color: #fff; font-weight: 600; }
+.problem { flex: none; display: flex; align-items: center; gap: 11px; padding: 9px var(--pad); background: var(--alarm); color: #fff; font-weight: 600; }
 .problem p { max-height: 7.3em; overflow-y: auto; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .problem small { display: block; font-size: 13.5px; font-weight: 400; }
+.problem .mark { stroke: #fff; stroke-width: 1.7; }
 .problem button { margin-left: auto; background: none; border-color: #fff; }
 .problem button:focus-visible { outline-color: #fff; }
 
@@ -109,7 +116,7 @@ nav .count { margin-left: auto; }
 .tabs { flex: none; display: flex; gap: 2px; margin: 7px var(--pad) 0; border-bottom: 1px solid var(--line); }
 .tabs button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 0; background: none; font-weight: 400; color: var(--quiet); }
 .tabs button:hover { color: var(--text); }
-.tabs [aria-selected="true"] { color: var(--text); font-weight: 550; box-shadow: inset 0 -2px var(--orange); }
+.tabs [aria-selected="true"] { color: var(--text); font-weight: 550; box-shadow: var(--tab-mark); }
 .tabs button:focus-visible { outline-offset: -3px; }
 .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 11px var(--pad) 14px; }
 .tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 30px; margin-bottom: 10px; }
@@ -141,6 +148,7 @@ th:nth-child(1) { width: 31%; } th:nth-child(2) { width: 22%; } th:nth-child(4) 
 tr:nth-child(even):not(.group) td { background: var(--stripe); }
 tr:not(.group):hover td { background: var(--bar); }
 tr.on td, tr.on:hover td, tr.on:nth-child(even) td { background: var(--on); color: var(--text); }
+tr.on td:first-child { box-shadow: var(--row-mark); }
 tr:focus-visible { outline-offset: -2px; }
 td .name { display: flex; align-items: center; gap: 9px; color: var(--text); }
 td .name b { font-weight: 550; min-width: 0; }
@@ -282,9 +290,10 @@ label.choice .q { display: block; font-weight: 400; }
 .map path { fill: none; stroke: #7d808c; stroke-width: 1.6; }
 .map .dot { fill: #f3f3f5; }
 .map .ring { fill: none; stroke: #f3f3f5; stroke-width: 2; }
-.map .look path { stroke: #ff5f4a; stroke-width: 3; }
-.map .look .dot { fill: #ff5f4a; }
-.map .look .ring { stroke: #ff5f4a; }
+.map .look path { stroke: #ff7a66; stroke-width: 3; }
+.map .look .warning { fill: #ff7a66; stroke: var(--ink); stroke-width: 0; }
+.map .look .bang { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.map .look .ring { stroke: #ff7a66; }
 /* The padding is for the frame around a button that has the keyboard. */
 .map .program, .map .address { position: absolute; transform: translateY(-50%); white-space: nowrap; }
 .map .program { text-align: right; line-height: 1.2; }
@@ -293,7 +302,7 @@ label.choice .q { display: block; font-weight: 400; }
 .map .program b { font-size: 16px; font-weight: 600; }
 .map .program > span, .map .address span { font-size: 14px; color: #a6a8b2; }
 .map .address { margin-left: -6px; padding: 6px; overflow: hidden; text-overflow: ellipsis; user-select: text; -webkit-user-select: text; }
-.map .program.look b, .map .address.look { color: #ff5f4a; }
+.map .program.look b, .map .address.look { color: #ff7a66; }
 .map .program.look > span, .map .address.look span { color: #ff9a8c; }
 .unseen { padding: 0 var(--pad) 18px; color: #c9cad0; }
 .unseen ul, .unseen details { margin-top: 6px; }
@@ -329,7 +338,7 @@ label.choice .q { display: block; font-weight: 400; }
 .steps.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .steps li { border-top: 3px solid #3a3e4a; padding: 9px 8px 0 0; }
 .steps .done { border-color: #fff; }
-.steps [aria-current] { border-color: var(--orange); color: #fff; font-weight: 600; }
+.steps [aria-current] { border-color: var(--here); color: #fff; font-weight: 600; }
 .next { justify-content: space-between; }
 .next > span { color: var(--quiet); }
 .next .acts { margin: 0; align-items: center; }
@@ -356,7 +365,7 @@ dialog .acts { margin-top: 16px; }
 @media (max-width: 880px) {
   :root { --pad: 16px; }
   nav { width: 52px; padding: 8px 6px; }
-  nav h2 { font-size: 0; padding: 0; margin: 6px 8px; border-top: 1px solid #3a3e4a; }
+  nav h2 { font-size: 0; padding: 0; margin: 6px 8px; border-top: 1px solid var(--menu-line); }
   nav .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   nav button { position: relative; padding: 0; justify-content: center; }
   nav .count { position: absolute; top: 0; right: 0; }

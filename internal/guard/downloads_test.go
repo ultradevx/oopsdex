@@ -11,10 +11,18 @@ import (
 	"time"
 )
 
+// downloadsExample watches a folder where nobody has a file open. The antivirus of Windows opens each new one for a
+// moment, and then it isn't complete yet. That is right, but not what these tests are about. See TestDownloadsWritten.
+func downloadsExample(folder string) *Downloads {
+	d := NewDownloads(folder)
+	d.written = func(string) bool { return false }
+	return d
+}
+
 func TestDownloads(t *testing.T) {
 	root := folderExample(t, map[string]string{"d/old.exe": "MZ", "d/grows.exe": "M"})
 	folder := filepath.Join(root, "d")
-	d := NewDownloads(folder)
+	d := downloadsExample(folder)
 	now := time.Now()
 	write := func(name, data string) {
 		t.Helper()
@@ -27,14 +35,6 @@ func TestDownloads(t *testing.T) {
 	}
 	look := func(what string, want ...string) {
 		t.Helper()
-		// The antivirus of Windows opens each new file for a moment. Then it isn't complete yet, which is right,
-		// but not what this test is about.
-		entries, _ := os.ReadDir(folder)
-		for end := time.Now().Add(5 * time.Second); time.Now().Before(end) && slices.ContainsFunc(entries, func(e os.DirEntry) bool {
-			return e.Type().IsRegular() && isWritten(filepath.Join(folder, e.Name()))
-		}); {
-			time.Sleep(20 * time.Millisecond)
-		}
 		now = now.Add(5 * time.Second)
 		files, err := d.look(context.Background(), now, func() disks { return disks{} })
 		var got []string

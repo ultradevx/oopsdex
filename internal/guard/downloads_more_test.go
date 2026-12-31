@@ -21,7 +21,7 @@ func namesOf(files []string) (out []string) {
 // A stopped download can leave its part there for ever. That doesn't keep the complete file back.
 func TestDownloadsOldPart(t *testing.T) {
 	root := folderExample(t, map[string]string{"old.exe.part": "M"})
-	d := NewDownloads(root)
+	d := downloadsExample(root)
 	now := time.Now()
 	look := func(after time.Duration) []string {
 		t.Helper()
@@ -61,7 +61,7 @@ func TestDownloadsOldPart(t *testing.T) {
 // The folder comes later, for example with a USB disk. What was in it before isn't new.
 func TestDownloadsFolderComesLater(t *testing.T) {
 	root := folderExample(t, map[string]string{"disk/old.exe": "MZ"})
-	d := NewDownloads(filepath.Join(root, "downloads"))
+	d := downloadsExample(filepath.Join(root, "downloads"))
 	none := func() disks { return disks{} }
 	time.Sleep(20 * time.Millisecond) // the clock of a disk is a bit slower
 	start := time.Now()
