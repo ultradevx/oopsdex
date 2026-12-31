@@ -4,6 +4,8 @@ files: '*.php'
 match:
   - 'CURLOPT_SSL_VERIFY(PEER|HOST)\s*(,|=>|\]\s*=)\s*(?i:false|0)\b'
   - '[''"]verify_peer(_name)?[''"]\s*(\]\s*=|=>)\s*(?i:false|0)\b'
+  - 'Client\(.*[''"]verify[''"]\s*=>\s*(?i:false)\b'
+  - '\bwithoutVerifying\(\)'
 unsafe:
   - 'curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);'
   - 'curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);'
@@ -11,6 +13,8 @@ unsafe:
   - '$options[CURLOPT_SSL_VERIFYPEER] = false;'
   - '$options = ["ssl" => ["verify_peer" => false, "verify_peer_name" => false]];'
   - '$options["ssl"]["verify_peer"] = false;'
+  - '$client = new GuzzleHttp\Client([''verify'' => false]);'
+  - 'Http::withoutVerifying()->get($url);'
 safe:
   - 'curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);'
   - 'curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);'
