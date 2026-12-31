@@ -346,7 +346,28 @@ func (p page) Texts() (template.JS, error) {
 	return p.Language.scriptTexts(sources...)
 }
 
-// Languages are all languages of the page, for the menu at the top. Most pages are only in English.
+// Menu are the languages in the menu at the top. A page that is only in English leads to the start page of the others, so
+// that the menu is the same on every page.
+func (p page) Menu() []languageLink {
+	if p.Translated {
+		return p.Languages()
+	}
+	var list []languageLink
+	for _, l := range p.Site.languages {
+		list = append(list, languageLink{l, p.Root + l.Folder(), p.Site.URL + l.Folder(), l == p.Language})
+	}
+	return list
+}
+
+// OnlyEnglish is above that menu. Nobody has to translate it, because no translated page has it.
+func (p page) OnlyEnglish() string {
+	if p.Translated {
+		return ""
+	}
+	return "This page is only in English. These open the first page:"
+}
+
+// Languages are all languages of the page. Most pages are only in English.
 func (p page) Languages() []languageLink {
 	if !p.Translated {
 		return nil
@@ -377,13 +398,6 @@ func (p page) names(list string) string {
 		return list
 	}
 	return strings.ReplaceAll(list, " and ", ", ")
-}
-
-// Search says whether the page needs the small search at the top. The start page and the
-// lists have a larger one.
-func (p page) Search() bool {
-	start := p.Path == "" && p.Title != notFound
-	return !start && p.Hint == ""
 }
 
 // SearchData describes the page of an entry for search engines, see https://schema.org: the
