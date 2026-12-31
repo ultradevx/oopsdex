@@ -1,6 +1,6 @@
 ---
 title: Git won't push because the server has commits you don't have
-match: '\[rejected\] .*\((fetch first|non-fast-forward)\)'
+match: '\[rejected\] .*\S \((fetch first|non-fast-forward)\)'
 example:
   - ' ! [rejected]        main -> main (fetch first)'
   - ' ! [rejected]        main -> main (non-fast-forward)'
@@ -9,7 +9,8 @@ links: https://git-scm.com/docs/git-push
 
 ## Cause
 Somebody else pushed to this branch, or you added a file on the website, after your
-last pull. Git won't push, because that would remove those commits from the server.
+last pull. Or you changed commits that you had pushed already. Git won't push, because
+that would remove commits from the server.
 
 ## Fix
 1. Get the new commits, put yours on top and push again:
@@ -19,7 +20,6 @@ last pull. Git won't push, because that would remove those commits from the serv
 3. If Git reports a conflict, edit the file, run `git add <file>` and then
    `git rebase --continue` (or `git commit` after a merge).
 4. To go back, run `git rebase --abort` or `git merge --abort`
-
 5. If you changed commits that you had pushed already,
    with `git commit --amend` or a rebase, and nobody else uses the branch:
    `git push --force-with-lease`
