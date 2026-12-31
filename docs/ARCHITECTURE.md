@@ -72,6 +72,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
 | `Dockerfile` | The image `ghcr.io/ultradevx/oopsdex`. `release.yml` publishes it with `scripts/image.sh` |
 | `scripts/build-packages.sh` | Makes the `.deb` and `.rpm` packages of a release. `scripts/try-packages.sh` installs them in containers |
+| `scripts/app-files.sh` | Collects the files of the desktop app for a release. `app.yml` builds and tries them, and `release.yml` publishes them |
 | `packaging/homebrew/` | The formula for Homebrew. `release.yml` sends it with each new version to `ultradevx/homebrew-oopsdex` |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
 | `scripts/winget.sh` | Writes the files for winget on Windows, see [How a new version gets into winget](#how-a-new-version-gets-into-winget) |

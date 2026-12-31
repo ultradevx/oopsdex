@@ -32,16 +32,16 @@ at a file, it says so: that is never the same as "nothing found".
 - What starts by itself for a short time only stays in the window until you have read it.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 
-There is no release of the app yet. Each run of the workflow **App** on GitHub builds the files for
-Windows, macOS and Linux. They are at the bottom of the page of the run.
+The files are in each [release](https://github.com/ultradevx/oopsdex/releases/latest) after v0.27.0. Each has a
+proof of where it was built, see [Check a download](../docs/check-a-download.md).
 
 | System | File | Good to know |
 | --- | --- | --- |
-| Windows 10 and 11 | `-setup.exe` | Only for your user, without an administrator. Nobody signed it, so Windows warns you first. The window needs [WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703) from Microsoft. Windows 11 has it, and Windows 10 mostly. Without it, Oopsdex only shows notifications |
-| macOS 13 and newer | `.dmg` | Move the app to your Applications folder. Apple doesn't know the maker, so the first start needs a click in the settings: **Privacy & Security > Open Anyway** |
-| Ubuntu 24.04, Debian 13 and newer | `.deb` | |
-| Fedora 40 and newer | `.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
-| Other Linux systems | `.AppImage` | Ubuntu doesn't let an AppImage show this window. It still watches and shows notifications, but take the `.deb` there |
+| Windows 10 and 11 | `Oopsdex-setup.exe` | Only for your user, without an administrator. Nobody signed it, so Windows warns you first. The window needs [WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703) from Microsoft. Windows 11 has it, and Windows 10 mostly. Without it, Oopsdex only shows notifications |
+| macOS 13 and newer | `Oopsdex.dmg` | Move the app to your Applications folder. Apple doesn't know the maker, so the first start needs a click in the settings: **Privacy & Security > Open Anyway** |
+| Ubuntu 24.04, Debian 13 and newer | `oopsdex-app.deb` | |
+| Fedora 40 and newer | `oopsdex-app.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
+| Other Linux systems | `Oopsdex.AppImage` | Ubuntu doesn't let an AppImage show this window. It still watches and shows notifications, but take the `.deb` there |
 
 **Start with the computer** is on the page **Settings** and in the menu of the icon.
 
@@ -55,7 +55,7 @@ It has four steps, and installs nothing except Oopsdex. In the second one, you c
 - The program `oopsdex` for the terminal. New terminals find it.
 
 An update closes the open Oopsdex first. Your choices, settings, history and quarantine stay.
-`Oopsdex-…-setup.exe /S` installs it without a window. Nobody can choose there, so a first
+`Oopsdex-setup.exe /S` installs it without a window. Nobody can choose there, so a first
 installation gets none of the four.
 
 ### Remove it

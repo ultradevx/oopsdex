@@ -1,22 +1,28 @@
 name: App
 
 # Builds and tries the desktop app in the folder app. The files are at the bottom of the page of each
-# run, for 14 days. This publishes nothing.
+# run, for 14 days. This publishes nothing. release.yml uses it too, and publishes the files then.
 on:
   pull_request:
     # The app has more from this repository than only its own folder.
-    paths: ["app/**", "internal/**", "handbook/**", "go.mod", "go.sum", "docs/logo.svg", "website/pages/support.html", "LICENSE", ".github/workflows/app.yml"]
+    paths: ["app/**", "internal/**", "handbook/**", "go.mod", "go.sum", "docs/logo.svg", "website/pages/support.html", "LICENSE", "scripts/app-files.sh", ".github/workflows/app.yml"]
   workflow_dispatch: # "Run workflow" on the page of this workflow
+  workflow_call: # from release.yml
+    inputs:
+      version:
+        description: The version of the release, like v0.1.0
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # never a release
 
 env:
-  VERSION: v0.0.${{ github.run_number }}
+  VERSION: ${{ inputs.version || format('v0.0.{0}', github.run_number) }}
 
 defaults:
   run:
@@ -171,3 +177,24 @@ jobs:
           done
       - name: Uninstall it like somebody in the app
         run: build/try-remove.sh ~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex ~/Applications-Oopsdex.app
+
+  # All files with the names that they have in a release. Only if every system could install, start and
+  # remove its own.
+  files:
+    needs: [linux, windows, try-windows, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{linux,windows,macos}"
+          merge-multiple: true
+          path: files
+      - run: ./scripts/app-files.sh "$VERSION" files
+        working-directory: .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: dist/*
+          retention-days: 14
