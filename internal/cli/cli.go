@@ -1304,8 +1304,9 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	if len(names) != 1 {
 		return 0, errors.New(`give one ID. "oopsdex list" shows them all`)
 	}
-	// The address of the page or the path of the file name the same entry.
-	want := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(names[0], website), "/"), "handbook/")
+	// The address of the page or the path of the file name the same entry. On Windows, a path has "\".
+	want := strings.TrimPrefix(strings.TrimPrefix(names[0], website), "https://oopsdex.ultradevx.dev/") // our old address
+	want = strings.TrimPrefix(strings.TrimPrefix(strings.ReplaceAll(want, `\`, "/"), "/"), "handbook/")
 	want = strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(want, "errors/"), "/"), ".md")
 	// The last part is enough, like "missing-app-key", if only one ID ends with it.
 	var ids []string
