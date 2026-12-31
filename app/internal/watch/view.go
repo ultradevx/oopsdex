@@ -20,7 +20,7 @@ type View struct {
 	Text  string `json:"text"`
 	Note  string `json:"note"` // with an item at the top: why Oopsdex doesn't look right now
 
-	Ask     bool     `json:"ask"`     // the first start: may Oopsdex start with the computer?
+	First   bool     `json:"first"`   // the first start isn't over
 	Closing bool     `json:"closing"` // the window is about to be closed for the first time
 	Startup bool     `json:"startup"` // it starts with the computer
 	Stopped bool     `json:"stopped"` // somebody stopped the looks
@@ -57,7 +57,6 @@ type Line struct {
 // What can be at the top of the page Home.
 const (
 	TopText   = "text"   // only the title and the text
-	TopAsk    = "ask"    // whether Oopsdex may start with the computer
 	TopItem   = "item"   // something that somebody should look at
 	TopAnswer = "answer" // somebody just said that they know a program
 )
@@ -131,7 +130,7 @@ func (w *Watch) View() View {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	v := View{
-		Ask: !w.o.Settings.Asked && !startup, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
+		First: !w.o.Settings.Asked, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
 		OnlyWarnings: w.o.Settings.OnlyWarnings, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
 		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, All: []Looked{}, Known: []Known{},
 		Programs: w.programs(),
@@ -212,10 +211,6 @@ func (w *Watch) headline(v View) (top, title, text string) {
 		return TopItem, "One program wants to stay on your computer", ""
 	case v.Stopped:
 		return TopText, "Paused until " + v.Until, "After that, Oopsdex shows new programs that start by themselves. It doesn't see who was online in the meantime."
-	case v.Ask && v.Tray:
-		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then waits near the clock, and tells you when something is new. You can turn this off again in the settings."
-	case v.Ask:
-		return TopAsk, askTitle, "Oopsdex can start together with your computer. It then runs in the background, and tells you when something is new. You can turn this off again in the settings."
 	}
 	found := "no sign of malware"
 	if w.signs || slices.ContainsFunc(w.connections, func(c guard.Connection) bool { return len(c.Judge()) > 0 }) {
@@ -227,8 +222,6 @@ func (w *Watch) headline(v View) (top, title, text string) {
 	}
 	return TopText, "Oopsdex is watching", text
 }
-
-const askTitle = "Keep watching after a restart?"
 
 // lastLook is for the case that the looks don't end any more.
 func (w *Watch) lastLook() string {

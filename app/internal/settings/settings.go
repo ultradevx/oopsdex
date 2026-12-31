@@ -10,7 +10,7 @@ import (
 
 // Settings is the content of the file.
 type Settings struct {
-	Asked   bool   `json:"asked"`             // somebody answered whether Oopsdex starts with the computer
+	Asked   bool   `json:"asked"`             // the first start is over: somebody finished or skipped its steps
 	Startup string `json:"startup,omitempty"` // the file that starts with the computer, if it is on
 	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
 
@@ -37,8 +37,8 @@ const (
 	Dark  = "dark"
 )
 
-// Open reads the file. If it isn't there or is broken, it is the first start again. That only asks
-// two questions a second time.
+// Open reads the file. If it isn't there or is broken, it is the first start again. That only shows
+// its steps a second time.
 func Open(file string) *Settings {
 	s := &Settings{}
 	if data, err := os.ReadFile(file); err == nil && json.Unmarshal(data, s) != nil {

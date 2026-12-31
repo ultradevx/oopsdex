@@ -160,14 +160,14 @@ func TestHandler(t *testing.T) {
 		}
 	}
 
-	if !view().Ask {
-		t.Error("it doesn't ask at the first start")
+	if !view().First {
+		t.Error("the first start is over already")
 	}
 	ended, end := context.WithCancel(t.Context())
 	end()
 	w.Run(ended) // only the first look
 	v := view()
-	if v.Top != watch.TopItem || !v.Ask || len(v.Items) != 1 {
+	if v.Top != watch.TopItem || !v.First || len(v.Items) != 1 {
 		t.Fatalf("after the first look: %+v", v)
 	}
 	item := fmt.Sprint("?id=", v.Items[0].ID)
@@ -181,8 +181,12 @@ func TestHandler(t *testing.T) {
 	}
 	get("POST", "/api/know"+item)
 	get("POST", "/api/next")
-	if v = view(); v.Top != watch.TopAsk {
+	if v = view(); v.Top != watch.TopText {
 		t.Errorf("after next: %+v", v)
+	}
+	get("POST", "/api/first/done")
+	if view().First {
+		t.Error("the first start comes back")
 	}
 	get("POST", "/api/extensions")
 	if v = view(); len(v.Extensions) > 0 || len(v.Known) != 2 {
@@ -198,7 +202,7 @@ func TestHandler(t *testing.T) {
 		t.Errorf("it hides something that isn't there: %d", code)
 	}
 	get("POST", "/api/startup?on=true")
-	if v := view(); v.Ask || !v.Startup {
+	if v := view(); !v.Startup {
 		t.Errorf("after yes: %+v", v)
 	}
 	get("POST", "/api/stop")

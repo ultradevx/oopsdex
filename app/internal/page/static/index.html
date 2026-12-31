@@ -13,6 +13,7 @@
 <script src="guide.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="history.js" defer></script>
+<script src="first.js" defer></script>
 <script src="bar.js" type="module"></script>
 </head>
 <body>
@@ -39,6 +40,27 @@
 <!-- Above all pages, so that nobody misses it. -->
 <div class="problem" id="problem" role="alert" hidden><p></p><button id="problem-ok">OK</button></div>
 
+<!-- The first start has no menu, see first.js. -->
+<main id="first" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="first-title" tabindex="-1"></h1>
+        <p id="first-text"></p>
+        <p class="state" id="first-found" hidden></p>
+        <div class="acts" id="first-acts"></div>
+      </div>
+    </section>
+    <ol class="steps" id="first-steps" aria-label="Steps"><li>1. Welcome</li><li>2. Your antivirus</li><li>3. Start by itself</li><li>4. First scan</li></ol>
+    <div class="lists"><section class="marked"><ul id="first-rows"></ul></section></div>
+  </div>
+  <footer class="next">
+    <span id="first-note"></span>
+    <div class="acts" id="first-foot"></div>
+  </footer>
+</main>
+
 <main id="home">
   <div class="scroll">
     <section class="hero">
@@ -51,7 +73,6 @@
     </section>
     <div class="lists">
       <section id="more" hidden><h2>Also look at</h2><ul></ul></section>
-      <section id="ask" hidden><h2>Keep watching after a restart?</h2><p class="q">Oopsdex can start together with your computer. You can turn this off again in the settings.</p><div class="acts"></div></section>
       <section id="protection" class="marked"><h2>Protection of this computer</h2><button class="link" id="protection-again">Check again</button><p class="q" id="protection-about">Oopsdex is asking your computer.</p><ul></ul></section>
       <section id="news" hidden><h2>New since Oopsdex started</h2><ul></ul></section>
       <section id="online"><h2>Online right now</h2><button class="link" id="online-net">Show who your computer talks to</button><ul></ul></section>
@@ -180,6 +201,7 @@
           <li><b>Version</b><span class="q" id="version"></span></li>
           <li><b>License</b><span class="q">MIT. Oopsdex is free, and everybody can read its code.</span><button id="license">Read it</button></li>
           <li><b>Tell us what's wrong</b><span class="q">Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.</span><button id="report">Report a problem</button></li>
+          <li><b>First steps</b><span class="q">The welcome, your antivirus, and the first scan.</span><button id="first-again">Show them again</button></li>
         </ul>
       </section>
       <!-- The same words as on the website, see website/pages/support.html. -->

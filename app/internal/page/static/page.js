@@ -43,6 +43,7 @@ function mark(name) {
   svg.append(...shapes[name].map((d) => shape("path", { d })));
   return svg;
 }
+const marked = (sign, name, says, ...more) => make("li", "", mark(sign), make("b", sign === "bad" ? "red" : "", name), make("span", "q", says), ...more);
 const marks = { on: "ok", off: "bad", old: "bad", unknown: "ask" }; // of a protection of the computer
 
 // For a moment after another program comes to the top, the buttons do nothing. The second half of a
@@ -68,6 +69,7 @@ async function refresh() {
   got = mine;
   view = v;
   draw();
+  firstStart();
 }
 
 // ask tells the program what somebody wants. The view comes again after that.
@@ -138,7 +140,7 @@ function fill(e, children) {
   e.replaceChildren(...children);
   if (!inside) return;
   const now = controls(e), next = now.find((c) => c.textContent === before.textContent) || now[0];
-  if (next) next.focus();
+  if (next) next.focus({ preventScroll: true });
   else heading().focus({ preventScroll: true }); // the place on the page stays
 }
 
@@ -151,6 +153,7 @@ let page = "home"; // the id of its <main>
 
 function show(name) {
   page = name;
+  $("menu").hidden = name === "first" || (name === "guide" && from === "first"); // back is on the page
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
   for (const b of $("menu").querySelectorAll("button")) {
     if (b.id === "to-" + name) b.setAttribute("aria-current", "page");
@@ -195,10 +198,6 @@ function draw() {
     $("note").hidden = !v.note;
   });
   part("hero", [v.top, v.stopped, v.text, item, item && v.items.indexOf(item), v.items.length, found, v.scan], () => fill($("hero"), hero(v, item, found)));
-  part("ask", v.ask && v.top !== "ask", () => {
-    $("ask").hidden = !v.ask || v.top === "ask";
-    fill($("ask").querySelector("div"), yesNo());
-  });
   problem();
   const toLook = v.scan.first && !found ? [...others, { ...v.scan.first, short: v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), scan: true }] : others;
   list("more", toLook, (i) => [named(i.name), make("span", "q", i.short), button("Look", "", () => (i.scan ? lookAt(i.id) : choose(i.id)))]);
@@ -228,10 +227,6 @@ function draw() {
   drawPage();
 }
 
-function yesNo() {
-  return [button("Yes, start with the computer", "main", () => ask("startup?on=true")), button("No", "", () => ask("startup?on=false"))];
-}
-
 // answered is for the moment after "I know this program". Until somebody goes on, the next program
 // doesn't take its place.
 function answered(v) {
@@ -256,8 +251,7 @@ function hero(v, item, found) {
   }
   if (!item) {
     const acts = make("div", "acts");
-    if (v.top === "ask") acts.append(...yesNo());
-    else if (v.top === "answer") acts.append(...answered(v));
+    if (v.top === "answer") acts.append(...answered(v));
     else acts.append(...scanButtons(v, "main"), ...(v.stopped ? [button("Watch again", "", () => ask("start"))] : []));
     return [...(runs ? [runs] : v.top === "text" ? [make("p", "", v.scan.last)] : []), make("p", "", v.text), acts];
   }
@@ -344,12 +338,15 @@ function protection(v) {
   part("protection", [v.protection, v.starting, v.scan.downloads], () => {
     const p = v.protection;
     $("protection-about").textContent = p.looked ? p.about : "Oopsdex is asking your computer.";
-    const row = (sign, name, text, ...more) => make("li", "", mark(sign), make("b", sign === "bad" ? "red" : "", name), make("span", "q", text), ...more);
-    const rows = p.checks.map((c) => row(marks[c.state], c.name, c.text + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
-    rows.push(row(v.scan.downloads.mark, "Downloads", v.scan.downloads.text, v.downloads ? null : button("Turn it on", "", () => ask("downloads?on=true"))));
-    rows.push(row(v.starting.mark, "Start of the computer", v.starting.text));
+    const rows = protectionRows(p);
+    rows.push(marked(v.scan.downloads.mark, "Downloads", v.scan.downloads.text, v.downloads ? null : button("Turn it on", "", () => ask("downloads?on=true"))));
+    rows.push(marked(v.starting.mark, "Start of the computer", v.starting.text));
     fill($("protection").querySelector("ul"), rows);
   });
+}
+
+function protectionRows(p) {
+  return p.checks.map((c) => marked(marks[c.state], c.name, c.text + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
 }
 
 function many(n, what) {

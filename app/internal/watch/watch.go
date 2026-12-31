@@ -746,8 +746,7 @@ func (w *Watch) watching() bool {
 	return false
 }
 
-// SetStartup turns the start with the computer on or off. It is also the answer to the question at
-// the first start.
+// SetStartup turns the start with the computer on or off.
 func (w *Watch) SetStartup(on bool) error {
 	defer w.o.Changed()
 	w.mu.Lock()
@@ -757,14 +756,19 @@ func (w *Watch) SetStartup(on bool) error {
 	}
 	w.trusted, w.problem = false, nil
 	s := w.o.Settings
-	s.Asked, s.Startup = true, ""
+	s.Startup = ""
 	if on {
 		s.Startup = w.o.Program
 	}
 	if err := s.Save(); err != nil {
-		return ProblemOf("Oopsdex couldn't save your answer, so it can ask you again.", err)
+		return ProblemOf("Oopsdex changed this, but couldn't save it in its settings.", err)
 	}
 	return nil
+}
+
+// EndFirstStart is for somebody who finished or skipped the steps of the first start. They never come back by themselves.
+func (w *Watch) EndFirstStart() error {
+	return w.set(func(s *settings.Settings) { s.Asked = true })
 }
 
 // SetOnlyWarnings turns the notices about new things that are normal off or on.

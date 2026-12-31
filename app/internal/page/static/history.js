@@ -46,7 +46,7 @@ function drawHistory() {
 function happened(r) {
   const text = make("div", "", r.text);
   if (r.more.length) text.append(more("Show what it found", r.more.map((m) => make("li", "", m))));
-  return make("li", "", mark(r.mark), make("b", "time", r.time), text);
+  return make("li", "", mark(r.mark), make("b", r.mark === "bad" ? "red" : "", r.time), text);
 }
 
 function bringBack(k) {

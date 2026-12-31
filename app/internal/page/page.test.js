@@ -97,31 +97,11 @@ function page(view, search = () => null) {
 }
 
 const views = (more) => ({
-  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", ask: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
+  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
   programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, downloads: true, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" } }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
-
-test("the first start with something to look at shows it, and still asks", async () => {
-  const p = page(views({ top: "item", title: "Look at these 2 programs", text: "", ask: true, items: [item(1, "alpha"), item(2, "beta")] }));
-  await p.settle();
-  assert.match(p.$("hero").textContent, /^1 of 2: alpha starts by itself with the computer\. Why alpha\.Do this:OneTwo/);
-  assert.equal(p.$("ask").hidden, false);
-  p.button("Look").onclick();
-  assert.match(p.$("hero").textContent, /^2 of 2: beta/);
-  p.now += 2000;
-  p.button("Yes, start with the computer").onclick();
-  await p.settle();
-  assert.deepEqual(p.asked, ["startup?on=true"]);
-});
-
-test("the question is at the top when there is nothing to look at", async () => {
-  const p = page(views({ top: "ask", title: "Keep watching after a restart?", text: "Oopsdex can start.", ask: true }));
-  await p.settle();
-  assert.equal(p.$("ask").hidden, true);
-  assert.ok(p.button("Yes, start with the computer", p.$("hero")));
-});
 
 test("a double click is an answer about one program only", async () => {
   const p = page(views({ top: "item", title: "Look at these 2 programs", items: [item(1, "alpha"), item(2, "beta")] }));
@@ -261,7 +241,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   await p.settle();
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => id !== "to-guide")); // other pages open it
+  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !["to-guide", "to-first"].includes(id))); // these open in another way
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
     await p.settle();
@@ -273,7 +253,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
 });
 
 test("every page has one main button at most in its top", async () => {
-  for (const view of [views({ top: "ask", ask: true }), views({ top: "item", ask: true, items: [item(1, "alpha"), item(2, "beta")] }), views({ top: "answer", items: [item(2, "beta")] }), views({ stopped: true })]) {
+  for (const view of [views({ first: true }), views({ top: "item", items: [item(1, "alpha"), item(2, "beta")] }), views({ top: "answer", items: [item(2, "beta")] }), views({ stopped: true })]) {
     const p = page(view, () => found([]));
     await p.settle();
     for (const main of p.document.querySelectorAll("main")) assert.ok(main.querySelectorAll(".hero .main").length <= 1, main.id);
@@ -805,4 +785,92 @@ test("somebody who opened malware finds the guide for its kind", async () => {
   await p.settle();
   assert.deepEqual(visible(p), ["malware"]);
   assert.equal(p.$("search").value, "name"); // the search is still there
+});
+
+// ---- The first start ----
+
+const firstPage = async (more) => {
+  const p = page(views({ first: true, ...more }));
+  await p.settle();
+  p.click = async (text) => { p.now += 2000; p.button(text).onclick(); await p.settle(); };
+  p.step = () => p.$("first-steps").querySelectorAll("li").findIndex((li) => li.values["aria-current"] === "step") + 1;
+  return p;
+};
+
+test("the first start has four steps without a menu, and ends with the scan", async () => {
+  const p = await firstPage({ protection: { looked: true, looking: false, about: "", checks: [{ id: "antivirus", name: "Defender", state: "on", text: "on", reason: "", guide: "" }, { id: "updates", name: "Updates", state: "old", text: "47 days old", reason: "", guide: "guides/windows/updates" }] } });
+  assert.deepEqual(visible(p), ["first"]);
+  assert.equal(p.$("menu").hidden, true);
+  assert.equal(p.$("first-title").textContent, "Hello, I'm Oopsie");
+  assert.equal(p.document.activeElement, p.$("first-title"));
+  await p.click("Start");
+  assert.equal(p.$("first-title").textContent, "Your antivirus is on");
+  assert.deepEqual(p.$("first-rows").querySelectorAll("svg").map((m) => m.className), ["mark ok", "mark bad"]);
+  p.gives.guide = ({ id }) => guideOf(id, { check: null });
+  await p.click("Show me how");
+  assert.deepEqual(visible(p), ["guide"]);
+  assert.equal(p.$("menu").hidden, true);
+  await p.click("Back");
+  assert.deepEqual([...visible(p), p.step()], ["first", 2]);
+  await p.click("Next");
+  await p.click("Yes, start with the computer");
+  assert.equal(p.step(), 4);
+  await p.click("Back");
+  await p.click("No"); // changes nothing
+  assert.deepEqual(p.asked, ["startup?on=true"]);
+  await p.click("Start the scan");
+  assert.deepEqual(p.asked, ["startup?on=true", "first/done", "scan/start"]);
+  assert.deepEqual(visible(p), ["scan"]);
+  assert.equal(p.$("menu").hidden, false);
+});
+
+test("somebody can skip each step, and it doesn't come back by itself", async () => {
+  for (const before of [[], ["Start"], ["Start", "Next"], ["Start", "Next", "No"]]) {
+    const p = await firstPage();
+    for (const text of before) await p.click(text);
+    assert.equal(p.step(), before.length + 1);
+    p.view = views({ first: true }); // Go is slow
+    await p.click("Skip");
+    assert.deepEqual(p.asked, ["first/done"]);
+    assert.deepEqual(visible(p), ["home"]);
+    await p.show(views({ first: true }));
+    assert.deepEqual(visible(p), ["home"]);
+    p.view = views();
+    p.$("to-settings").onclick();
+    await p.settle();
+    await p.click("Show them again");
+    assert.deepEqual([...visible(p), p.step()], ["first", 1]);
+  }
+  const p = page(views());
+  await p.settle();
+  assert.deepEqual(visible(p), ["home"]);
+});
+
+test("the first start never says off for an antivirus that nobody could see", async () => {
+  const says = async (state, looked = true) => {
+    const p = await firstPage({ protection: { looked, looking: !looked, about: "", checks: looked ? [{ id: "antivirus", name: "Antivirus", state, text: state, reason: "", guide: "" }] : [] } });
+    await p.click("Start");
+    return p.$("first-title").textContent;
+  };
+  assert.equal(await says("off"), "No antivirus is on");
+  assert.equal(await says("old"), "Your antivirus needs an update");
+  assert.equal(await says("unknown"), "I can't see your antivirus");
+  assert.equal(await says("", false), "Looking for your antivirus");
+});
+
+test("the first start says that there is something to look at already", async () => {
+  const p = await firstPage({ items: [item(1, "alpha")], top: "item", title: "One program" });
+  assert.match(p.$("first-found").textContent, /^I found something to look at already/);
+  await p.click("Show it now");
+  assert.deepEqual(visible(p), ["home"]);
+});
+
+test("an error keeps the step", async () => {
+  const p = await firstPage();
+  await p.click("Start");
+  await p.click("Next");
+  p.fails = { says: "Oopsdex couldn't change this." };
+  await p.click("Yes, start with the computer");
+  assert.equal(p.step(), 3);
+  assert.equal(p.$("problem").hidden, false);
 });
