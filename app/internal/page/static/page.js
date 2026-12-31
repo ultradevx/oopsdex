@@ -220,6 +220,7 @@ function draw() {
   $("stop").textContent = v.stopped ? "Watch again" : "Stop watching for 1 hour";
   $("quit").hidden = v.tray;
   $("closing-text").textContent = v.stopped ? "It is paused until " + v.until + ". After that, it watches again, also when this window is closed." : "It keeps watching when this window is closed.";
+  if (v.scan.running) $("closing-text").textContent += " The scan goes on too.";
   $("closing-tray").hidden = !v.tray;
   $("closing-none").hidden = v.tray;
   if (v.closing && !$("closing").open) $("closing").showModal();

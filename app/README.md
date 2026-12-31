@@ -1,21 +1,29 @@
 # Oopsdex for the desktop
 
-This app watches what is new on your computer, and tells you when you should look at something:
+This app looks for malware on your computer, and explains in simple words what to do.
 
-- a program that starts by itself now, with the signs of malware from [`handbook/guard/`](../handbook/guard)
-- a program in an unusual place, like your downloads, that talks to the internet
-- which program talks to which address right now
-- extensions of your code editor that came from a file, and not from its store, also new ones
-
-It is the same as [`oopsdex guard --watch`](../docs/commands.md#signs-of-malware), with a window, an
-icon near the clock and notifications. It only reads. It never blocks or deletes anything, and it
-sends nothing. It knows a few signs of malware, so it doesn't replace an antivirus program.
-
-- **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
-  command or its file changes. You can undo it, and all of them are in the list **Programs that you
-  know**.
+- **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
+  extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
+  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs.
+- **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
+- It **watches** what is new: a program that starts by itself now, a program in an unusual place that talks
+  to the internet, and extensions that came from a file. These are the signs of
+  [`oopsdex guard --watch`](../docs/commands.md#signs-of-malware), from [`handbook/guard/`](../handbook/guard).
+- **Home** shows the protection of the computer: antivirus, firewall, updates and more. **Show me how** opens a
+  guide with steps, from [`handbook/guides/`](../handbook/guides).
+- **Connections** shows which program talks to which address right now.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
+- **History** has the scans, the files in the quarantine, and what you know.
+
+It only reads, and it sends nothing. It moves, brings back or deletes a file only when you click on a button for
+exactly this file. It works together with an antivirus program, and doesn't replace one. If nobody could look
+at a file, it says so: that is never the same as "nothing found".
+
+- **Move it away** puts a file into the quarantine, where it can't start. **Undo** brings it back.
+- **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
+  command or its file changes. You can undo it, and all of them are on the page **History**.
+- The first start has four steps. You can skip them, and the settings can show them again.
 - **Settings** has the notices (all, or only warnings) and the look (like the computer, light or dark).
 - What starts by itself for a short time only stays in the window until you have read it.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
@@ -78,6 +86,9 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | --- | --- |
 | `../internal/guard/` | Looks at the computer. The program for the terminal uses it too, with the same file for **I know this program** |
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
+| `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
+| `internal/help/` | The guides, and the protection of the computer |
+| `internal/clean/` | Makes names and texts from outside ready for a page: no control characters, no letters that turn the direction, and not too long |
 | `internal/malware/` | Searches in the list of malware for the page **Malware** |
 | `internal/page/` | The pages in plain HTML, CSS and JavaScript, and the answers to what they ask |
 | `internal/notice/` | Shows at most one notification per minute, and counts the others. If the system can't show one, it tries again later |
@@ -97,6 +108,10 @@ nobody needs Wails to build `oopsdex` for the terminal.
   so the app makes a new window each time. It asks for what it shows with `GET /api/view`, and Go
   calls `refresh()` in the page when something is new.
 - **Nothing here opens a port.** `/api/` only exists inside the window.
+- **The page never gives Go the path of a file.** Each finding and each file in the quarantine has a number or an
+  ID. A new path only comes from the window of the system where somebody chooses a file, or from a drop.
+- **A scan belongs to Go, and not to the page.** It goes on when somebody opens another page or closes the
+  window. Only one runs at a time, and the end of the app stops it, together with the antivirus program.
 - **The page never gives Go an address.** It only says which link it means. Go knows the address,
   from its own short list or from the handbook, and opens it in the browser.
 - **To add a page**, add a button `to-<name>` and a part `<name>` to `index.html`, and
@@ -105,7 +120,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
   `textContent`, and the page has a Content-Security-Policy that allows only its own files. Secrets
   in commands are hidden with `internal/redact` before the page gets them.
 
-We measured it on Ubuntu 24.04 with about 300 running programs, for 3 minutes each time:
+Before the page **Scan** was there, we measured it on Ubuntu 24.04 with about 300 running programs, for 3 minutes each time:
 
 | | Memory only for Oopsdex | Processor |
 | --- | --- | --- |
@@ -119,6 +134,7 @@ the hidden app.
 ## What it doesn't do
 
 - It shows addresses, not names like `github.com`. To find the name, it would have to ask the internet.
+- It doesn't look for bugs in your code. `oopsdex check` does that.
 - It doesn't look at the install scripts of npm packages. `oopsdex guard` does that.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of your browser, and not at programs that run without the internet

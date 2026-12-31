@@ -874,3 +874,11 @@ test("an error keeps the step", async () => {
   assert.equal(p.step(), 3);
   assert.equal(p.$("problem").hidden, false);
 });
+
+test("the question at the end says that a scan goes on", async () => {
+  const p = page(views({ closing: true, scan: summary({ running: true, now: "Looking at your downloads" }) }));
+  await p.settle();
+  assert.match(p.$("closing-text").textContent, /The scan goes on too\.$/);
+  await p.show(views({ closing: true }));
+  assert.doesNotMatch(p.$("closing-text").textContent, /scan/);
+});
