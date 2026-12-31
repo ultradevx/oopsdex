@@ -3,6 +3,7 @@
 // Open this file in VS Code with the Oopsdex extension. The
 // ServerCertificateCustomValidationCallback line below is underlined. Move the
 // mouse over it to read why: anyone on the network can pretend to be the server.
+// With "Fix it" (Ctrl+. or Cmd+. on a Mac), Oopsdex sets the callback to null, so .NET checks again.
 
 using System;
 using System.Net.Http;

@@ -13,6 +13,15 @@ unsafe:
 safe:
   - 'var client = new HttpClient();'
   - 'handler.ServerCertificateCustomValidationCallback = CheckCompanyCertificate;'
+fix:
+  title: Check the certificate again
+  replace: '(Certificate(Custom)?ValidationCallback\s*=\s*)((\([^()]*\)|\w+)\s*=>\s*true|(HttpClientHandler\.)?DangerousAcceptAnyServerCertificateValidator)\s*;'
+  with: '${1}null;'
+  fixed:
+    - unsafe: 'handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;'
+      fixed: 'handler.ServerCertificateCustomValidationCallback = null;'
+    - unsafe: 'handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;'
+      fixed: 'handler.ServerCertificateCustomValidationCallback = null;'
 links: https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclienthandler.servercertificatecustomvalidationcallback
 ---
 
