@@ -129,7 +129,7 @@ async function lookUp(text, typing) {
   };
 }
 
-// The search at the top of the other pages works like the box on the start page.
+// The search at the top works like the box on the start page.
 const quick = document.querySelector(".quick");
 if (quick) {
   const text = quick.querySelector("textarea");
@@ -175,7 +175,6 @@ if (quick) {
   quick.addEventListener("focusout", (event) => {
     if (event.relatedTarget && !quick.contains(event.relatedTarget)) hits.hidden = true;
   });
-  quick.hidden = false;
 }
 
 // The languages and "More" close after a click next to them, and with Escape.
