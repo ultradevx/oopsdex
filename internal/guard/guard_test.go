@@ -193,6 +193,25 @@ func TestKnown(t *testing.T) {
 	if other, err = OpenKnown(file); err != nil || !other.Has(f) || !other.Has(mine) {
 		t.Errorf("one of them took away what the other one added: %v", err)
 	}
+
+	if names := other.Names(); !reflect.DeepEqual(names, []string{"Run", "esbuild"}) { // Run is there twice
+		t.Errorf("got the names %q", names)
+	}
+	if err := other.Remove(mine); err != nil || other.Has(mine) || !other.Has(f) {
+		t.Errorf("one that somebody took back is still known: %v", err)
+	}
+	if err := other.RemoveName("Run"); err != nil || len(other.Names()) > 0 {
+		t.Errorf("got %q after taking all back, %v", other.Names(), err)
+	}
+	if again, err := OpenKnown(file); err != nil || again.Has(f) {
+		t.Errorf("it comes back: %v", err)
+	}
+	if err := os.Mkdir(file+".part", 0o700); err != nil { // now it can't write any more
+		t.Fatal(err)
+	}
+	if err := other.Add(mine); err == nil || other.Has(mine) {
+		t.Errorf("it couldn't save this one, and knows it anyway: %v", err)
+	}
 	os.WriteFile(file, []byte("{"), 0o600)
 	if _, err := OpenKnown(file); err == nil {
 		t.Error("a broken file gives no error")

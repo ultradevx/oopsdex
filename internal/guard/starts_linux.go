@@ -1,10 +1,12 @@
 package guard
 
 import (
+	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // Starts gives the programs that Linux starts by itself: with the desktop, with systemd and with
@@ -21,8 +23,10 @@ func Starts() (starts []Start, unread []string) {
 	for _, folder := range []string{filepath.Join(config, "systemd/user"), filepath.Join(home, ".local/share/systemd/user"), "/etc/systemd/user", "/etc/systemd/system"} {
 		r.units(folder)
 	}
-	if out, err := exec.Command("crontab", "-l").Output(); err == nil {
+	if out, err := output(nil, "crontab", "-l"); err == nil {
 		r.cron("crontab", out, false)
+	} else if err == errSlow {
+		r.unread = append(r.unread, "crontab")
 	}
 	r.cronFile("/etc/crontab")
 	files, _ := filepath.Glob("/etc/cron.d/*")
@@ -37,12 +41,24 @@ type unixReader struct {
 	unread []string
 }
 
+// maxStart is the largest file that is read. The real ones have a few lines.
+const maxStart = 1 << 20
+
+// read reads only normal files. Somebody can put a pipe there, which never answers, or a link to
+// /dev/zero, which never ends.
 func (r *unixReader) read(file string) []byte {
-	data, err := os.ReadFile(file)
-	if os.IsPermission(err) {
+	data, err := project.ReadFile(file, maxStart)
+	if err != nil && !errors.Is(err, os.ErrNotExist) && !isOff(file) {
 		r.unread = append(r.unread, file)
 	}
 	return data
+}
+
+// isOff says whether a file is a link to /dev/null. This is how systemd turns a service off.
+func isOff(file string) bool {
+	info, err := os.Stat(file)
+	null, err2 := os.Stat(os.DevNull)
+	return err == nil && err2 == nil && os.SameFile(info, null)
 }
 
 func (r *unixReader) add(name, command, from string) {

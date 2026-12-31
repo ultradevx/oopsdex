@@ -134,7 +134,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		fmt.Fprintf(stdout, "\nIt left out %s that you know.\n", counted(len(skipped), "finding", "findings"))
 	}
 	if len(unread) > 0 {
-		fmt.Fprintf(stdout, "\nIt couldn't read these, because they need an administrator:\n")
+		fmt.Fprintf(stdout, "\nIt couldn't read these. Mostly, they need an administrator:\n")
 		for _, u := range unread {
 			fmt.Fprintf(stdout, "   %s\n", printable(u))
 		}

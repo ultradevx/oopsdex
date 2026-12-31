@@ -65,10 +65,10 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 	switch place := placeOf(s.Program); {
 	case place == placeTemporary:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
-			Why: "It starts from a folder for temporary files. An installed program is never there, but malware often is."})
+			Why: "It starts from a folder for temporary files. Installed programs are normally not in this folder, but malware often is."})
 	case place == placeDownloads:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
-			Why: "It starts from your downloads. An installed program is somewhere else."})
+			Why: "It starts from your downloads. Installed programs are normally not in this folder."})
 	case place == placeUser && s.Signed == Unsigned:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "Nobody signed it, so its maker isn't confirmed, and it is in a folder where every program can put files. Small tools and your own programs can be like this too."})
@@ -76,7 +76,9 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 	return out
 }
 
-const doUnknown = "Do you know this program, and did you install it yourself? Then that is normal. If not, scan the file with your antivirus program before you do anything else."
+// To know that they started it themselves is not enough: most people start such malware themselves,
+// because it looks like a game or a tool.
+const doUnknown = "Did you get it from the website of its maker? Then it is probably normal. " + scanFirst
 
 type place int
 

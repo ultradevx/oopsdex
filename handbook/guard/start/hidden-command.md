@@ -22,4 +22,9 @@ more from somewhere. A good program has no reason to hide what it starts.
 ## What to do
 1. Don't delete anything yet, and don't type a password on this computer.
 2. Scan the whole computer with your antivirus program, like Microsoft Defender on Windows.
-3. If it finds something, change your passwords from another device, and end all sessions there.
+3. If it finds something, change your passwords from another device. In each account, also choose to
+   sign out on all devices.
+4. If it finds nothing, or you have no antivirus program, it can still be malware. Turn this entry
+   off in the list of programs that start by themselves. On Windows, that is in the Task Manager,
+   under `Startup apps`. On a Mac, it is in the settings, under `Login Items`. Let somebody look at
+   it who knows computers well, before you start the computer again.

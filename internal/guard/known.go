@@ -10,6 +10,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // Known has what somebody already looked at and knows. It is one file in the settings of the user.
@@ -48,13 +49,42 @@ func (k *Known) Has(f Finding) bool { _, ok := k.list[f.key()]; return ok }
 
 // Add remembers findings, together with what is in the file by now.
 func (k *Known) Add(findings ...Finding) error {
+	return k.change(func(list map[string]string) {
+		for _, f := range findings {
+			list[f.key()] = f.Name()
+		}
+	})
+}
+
+// Remove takes findings back.
+func (k *Known) Remove(findings ...Finding) error {
+	return k.change(func(list map[string]string) {
+		for _, f := range findings {
+			delete(list, f.key())
+		}
+	})
+}
+
+// RemoveName takes everything back that has this name.
+func (k *Known) RemoveName(name string) error {
+	return k.change(func(list map[string]string) {
+		maps.DeleteFunc(list, func(_, n string) bool { return n == name })
+	})
+}
+
+// Names gives the names of everything that somebody knows, each of them once.
+func (k *Known) Names() []string {
+	return slices.Compact(slices.Sorted(maps.Values(k.list)))
+}
+
+// change writes the file. If that fails, nothing has changed.
+func (k *Known) change(f func(list map[string]string)) error {
 	if err := k.Reload(); err != nil {
 		return err
 	}
-	for _, f := range findings {
-		k.list[f.key()] = f.Name()
-	}
-	data, err := json.MarshalIndent(k.list, "", "  ")
+	list := maps.Clone(k.list)
+	f(list)
+	data, err := json.MarshalIndent(list, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -66,7 +96,11 @@ func (k *Known) Add(findings ...Finding) error {
 	if err := os.WriteFile(part, append(data, '\n'), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(part, k.file)
+	if err := os.Rename(part, k.file); err != nil {
+		return err
+	}
+	k.list = list
+	return nil
 }
 
 // Name is what somebody types to say that they know it.
@@ -79,6 +113,9 @@ func (f Finding) Name() string {
 	}
 	return f.Start.Name
 }
+
+// maxHash is how much of a program is read. Somebody can make a file that seems to have a million GB.
+const maxHash = 1 << 30
 
 // key changes when the command changes, or the content of the program. So malware that takes the place
 // of a known program is found again.
@@ -96,10 +133,13 @@ func (f Finding) key() string {
 		program = f.Start.Program
 		fmt.Fprintf(h, "start\x00%s\x00%s\x00%s\x00", f.Start.Name, f.Start.From, f.Start.Command)
 	}
-	if info, err := os.Stat(program); err == nil && info.Mode().IsRegular() {
+	if info, err := stat(program); err == nil && info.Mode().IsRegular() {
 		if file, err := os.Open(program); err == nil {
 			defer file.Close()
-			io.Copy(h, file)
+			io.Copy(h, io.LimitReader(file, maxHash))
+			if info.Size() > maxHash {
+				fmt.Fprint(h, info.Size(), info.ModTime().UnixNano())
+			}
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil))

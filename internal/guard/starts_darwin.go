@@ -4,10 +4,14 @@ import (
 	"bytes"
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/project"
 )
+
+// maxStart is the largest file that is read. The real ones have a few lines.
+const maxStart = 1 << 20
 
 // Starts gives the programs that macOS starts by itself, except the ones of macOS. unread has the
 // places that need an administrator.
@@ -16,9 +20,9 @@ func Starts() (starts []Start, unread []string) {
 	for _, folder := range []string{filepath.Join(home, "Library/LaunchAgents"), "/Library/LaunchAgents", "/Library/LaunchDaemons"} {
 		files, _ := filepath.Glob(filepath.Join(folder, "*.plist"))
 		for _, f := range files {
-			data, err := os.ReadFile(f)
+			data, err := project.ReadFile(f, maxStart) // no pipe, which never answers
 			if bytes.HasPrefix(data, []byte("bplist")) {
-				data, err = exec.Command("plutil", "-convert", "xml1", "-o", "-", f).Output()
+				data, err = output(nil, "plutil", "-convert", "xml1", "-o", "-", f)
 			}
 			if err != nil {
 				unread = append(unread, f)
@@ -34,12 +38,14 @@ func Starts() (starts []Start, unread []string) {
 			starts = append(starts, Start{Name: label, Command: strings.Join(command, " "), Program: command[0], From: f, Signed: signedOnce(command[0], signed)})
 		}
 	}
-	if out, err := exec.Command("crontab", "-l").Output(); err == nil {
+	if out, err := output(nil, "crontab", "-l"); err == nil {
 		for _, command := range readCron(out, false) {
 			if w := words(command); len(w) > 0 {
 				starts = append(starts, Start{Name: baseName(w[0]), Command: command, Program: w[0], From: "crontab", Signed: signedOnce(w[0], signed)})
 			}
 		}
+	} else if err == errSlow {
+		unread = append(unread, "crontab")
 	}
 	return starts, unread
 }
@@ -47,9 +53,14 @@ func Starts() (starts []Start, unread []string) {
 // signed asks macOS who signed a program. A program that is only signed for this computer has no
 // maker, so it counts as unsigned.
 func signed(program string) Signed {
-	if info, err := os.Stat(program); err != nil || info.IsDir() {
+	if info, err := stat(program); err != nil || info.IsDir() {
 		return Unknown
 	}
-	s, _ := codesigned(context.Background(), program)
+	ctx, stop := context.WithTimeout(context.Background(), longest)
+	defer stop()
+	s, _ := codesigned(ctx, program)
+	if ctx.Err() != nil {
+		return Unknown // it was too slow, which says nothing about the program
+	}
 	return s
 }
