@@ -9,7 +9,7 @@ try() {
   visit /posts
 }
 
-fix_1_2() {
+fix_2_3() {
   mv app/controllers/post_controller.rb app/controllers/posts_controller.rb
   bin/rails zeitwerk:check
 }
