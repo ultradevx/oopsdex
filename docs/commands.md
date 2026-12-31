@@ -140,6 +140,7 @@ After that, it says what to do, with the commands for it.
 - **Who made it:** the name in the signature, on Windows and macOS. Linux has no signatures for programs.
   Oopsdex uses no internet, so it can't see whether somebody took a signature back. Criminals sometimes
   sign malware with a certificate that they stole.
+  Many files of Windows have their signature in a catalog of Windows and not inside, and count too.
 - **Where it came from:** the browser saves the address with the file on Windows and macOS. On Linux, only
   a few programs do, like `curl --xattr`.
 - **Which malware it is:** Oopsdex knows no viruses itself. It asks Microsoft Defender on Windows, and
