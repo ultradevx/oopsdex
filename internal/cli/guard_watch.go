@@ -131,7 +131,7 @@ func printConnections(w io.Writer, asJSON bool, c *Computer) error {
 	if len(programs) == 0 {
 		fmt.Fprintln(w, "Oopsdex sees no program with an open connection right now.")
 	} else {
-		fmt.Fprintf(w, "%s right now:\n", counted(len(programs), "program has an open connection", "programs have open connections"))
+		fmt.Fprintf(w, "%s right now:\n", count(len(programs), "program has an open connection", "programs have open connections"))
 	}
 	for _, t := range programs {
 		var pids []int

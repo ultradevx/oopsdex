@@ -14,9 +14,9 @@ type nameRecord struct {
 	Address netip.Addr
 }
 
-// namesOf gives the names that belong to the addresses in the list, in the order of the alphabet. Names
+// namesFor gives the names that belong to the addresses in the list, in the order of the alphabet. Names
 // of other addresses are left out, because they say which websites somebody visited.
-func namesOf(addresses []netip.Addr, records []nameRecord) map[netip.Addr][]string {
+func namesFor(addresses []netip.Addr, records []nameRecord) map[netip.Addr][]string {
 	wanted := map[netip.Addr]netip.Addr{} // without "::ffff:" → as asked
 	for _, a := range addresses {
 		wanted[a.Unmap()] = a

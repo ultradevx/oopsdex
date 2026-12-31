@@ -16,7 +16,7 @@ jq -n --arg version "${version#v}" --arg tag "$version" --arg sha "$sha" '{
   description: "Finds security problems in your code, and explains errors with the cause and the fix.",
   version: $version,
   repository: { url: "https://github.com/ultradevx/oopsdex", source: "github" },
-  websiteUrl: "https://oopsdex.ultradevx.dev/",
+  websiteUrl: "https://oopsdex.com/",
   icons: [{
     src: "https://raw.githubusercontent.com/ultradevx/oopsdex/main/.claude-plugin/icon.png",
     mimeType: "image/png",

@@ -3,6 +3,7 @@
 // Open this file in VS Code with the Oopsdex extension. The
 // danger_accept_invalid_certs line below is underlined. Move the mouse over it to
 // read why. Anyone on the network can pretend to be the server.
+// With "Fix it" (Ctrl+. or Cmd+. on a Mac), Oopsdex changes true to false.
 
 use reqwest::Client;
 

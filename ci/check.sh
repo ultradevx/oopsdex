@@ -104,7 +104,7 @@ bitbucket() {
 show_in_bitbucket() {
   # Without "result", Bitbucket calls it neither failed nor passed.
   jq --arg version "$version" --arg fail "$fail" '{
-    title: "Oopsdex", report_type: "SECURITY", reporter: "Oopsdex \($version)", link: "https://oopsdex.ultradevx.dev",
+    title: "Oopsdex", report_type: "SECURITY", reporter: "Oopsdex \($version)", link: "https://oopsdex.com",
     details: (if length == 0 then "No known problems. That does not prove the project is secure: Oopsdex only finds the patterns in its handbook."
       else "These lines can be a security problem. If a line is fine, add a comment to it: oopsdex:ignore and the reason." end),
     data: [{title: "Possible problems", type: "NUMBER", value: length}]

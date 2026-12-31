@@ -34,8 +34,8 @@ func Names(addresses []netip.Addr) (names map[netip.Addr][]string, why string) {
 	if err == nil {
 		var cached []nameRecord
 		if cached, err = parseDNSCache(out); err == nil {
-			return namesOf(addresses, append(records, cached...)), ""
+			return namesFor(addresses, append(records, cached...)), ""
 		}
 	}
-	return namesOf(addresses, records), "Windows didn't show which names it looked up lately, so only the hosts file was read."
+	return namesFor(addresses, records), "Windows didn't show which names it looked up lately, so only the hosts file was read."
 }

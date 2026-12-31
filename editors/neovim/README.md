@@ -2,14 +2,14 @@
 
 Explains an error where you see it: in a file, in the quickfix list, or in the terminal inside
 Neovim. A small window shows the cause and the fix from the
-[Oopsdex handbook](https://oopsdex.ultradevx.dev/).
+[Oopsdex handbook](https://oopsdex.com/).
 
 It only starts the program `oopsdex` on your computer. Nothing is sent anywhere.
 
 ## Install
 
 You need Neovim 0.10 or newer, and the program:
-[install Oopsdex](https://oopsdex.ultradevx.dev/install/).
+[install Oopsdex](https://oopsdex.com/install/).
 
 With [lazy.nvim](https://lazy.folke.io), add this to your plugins:
 

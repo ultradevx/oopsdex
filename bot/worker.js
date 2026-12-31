@@ -1,5 +1,6 @@
 // Oopsie, our Discord bot. It runs on Cloudflare Workers: Discord sends each command
-// as a web request, and the answer goes back in the response. Nothing about people is saved. Our
+// as a web request, and the answer goes back in the response. Nothing about people is saved, except the
+// name of somebody who wants to buy us a tea, for some days (queue.js). Our
 // GitHub App (github.js), the online MCP server (mcp.js) and the names for the thank-you list (tea.js)
 // are here too.
 import handbook from "./handbook.json" with { type: "json" };
@@ -9,7 +10,7 @@ import { bytes } from "./hex.js";
 import { GLAMA, serve as serveMCP } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
-import { decide, lost, receive as receiveTea } from "./tea.js";
+import { decide, lost, receive as receiveTea, sweep } from "./tea.js";
 import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { welcomeAll } from "./welcome.js";
 
@@ -18,7 +19,7 @@ const { errors, checks, similar } = ready;
 const explainText = (text) => explained({ ...explain(text, errors), similar: similar(text) });
 
 // AI tools show an icon next to our server, and look for it at the address of the server.
-const WEBSITE = "https://oopsdex.ultradevx.dev/";
+const WEBSITE = "https://oopsdex.com/";
 const ICONS = { "/favicon.ico": "favicon.ico", "/icon.png": "icon.png" };
 const PAGE = `<!DOCTYPE html>
 <html lang="en">
@@ -53,7 +54,7 @@ export default {
     }
     let reply;
     try {
-      reply = await respond(JSON.parse(body), env.DISCORD_BOT_TOKEN, env.WEBSITE_KEY);
+      reply = await respond(JSON.parse(body), env, (work) => context?.waitUntil(work));
     } catch (error) {
       // The name says enough. The message could contain what somebody pasted.
       console.error("Failed to answer:", error.name);
@@ -64,12 +65,21 @@ export default {
 
   // Every minute, and once more every hour. Without the token and the key, Oopsie still
   // answers the other commands.
-  async scheduled({ cron }, env) {
+  async scheduled({ cron, scheduledTime }, env) {
     if (cron === EVERY_HOUR) {
       if (env.WEBSITE_KEY) await updateAll(env);
       return;
     }
-    if (env.DISCORD_BOT_TOKEN) await welcomeAll(env.DISCORD_BOT_TOKEN);
+    if (!env.DISCORD_BOT_TOKEN) return;
+    // Every ten minutes, it looks at the teas too. A problem there doesn't stop the welcome.
+    const teas = new Date(scheduledTime).getUTCMinutes() % 10 === 5 && sweep(env).catch((error) => {
+      console.error("Failed to look at the teas:", error.message); // the next time tries it again
+    });
+    try {
+      await welcomeAll(env.DISCORD_BOT_TOKEN);
+    } finally {
+      await teas; // a problem with the welcome doesn't stop the teas either
+    }
   },
 };
 
@@ -95,10 +105,11 @@ async function fromDiscord(request, body, publicKey) {
 
 const PING = 1, COMMAND = 2, BUTTON = 3, FORM = 5;
 
-export async function respond(interaction, token, websiteKey) {
+export async function respond(interaction, env = {}, later = () => {}) {
+  const token = env.DISCORD_BOT_TOKEN;
   const { type, data, member } = interaction;
   if (type === PING) return { type: 1 };
-  if (type === BUTTON && data.custom_id.startsWith("tea-")) return decide(interaction, token, websiteKey);
+  if ([BUTTON, FORM].includes(type) && data.custom_id.startsWith("tea-")) return decide(interaction, env, later);
   const roles = { [COMMAND]: { news: toggleNews }, [BUTTON]: { news: toggleNews, roles: openWindow }, [FORM]: { roles: save } }[type];
   const action = roles?.[type === COMMAND ? data.name : data.custom_id];
   if (action) {

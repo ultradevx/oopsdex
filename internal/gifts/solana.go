@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math/big"
+	"regexp"
 	"slices"
 )
 
@@ -68,6 +69,21 @@ func (t solanaTransaction) from() string {
 	return ""
 }
 
+// codeOf is how a code of our bot looks. The QR code of the page donate/ has it as the "reference" of
+// Solana Pay: a wallet that knows this standard writes it into the payment, next to the accounts. So we
+// see whose QR code it was, also when somebody changed the amount. It has 32 bytes, like every address
+// there, but nobody owns it.
+const codeOf = `^tea` + base58 + `{40}$`
+
+var codes = regexp.MustCompile(codeOf)
+
+func (t solanaTransaction) code() string {
+	if i := slices.IndexFunc(t.Accounts[t.Signers:], codes.MatchString); i >= 0 {
+		return t.Accounts[t.Signers+i]
+	}
+	return ""
+}
+
 func readSolana(line []byte, s search) ([]Gift, error) {
 	var block solanaBlock
 	if err := json.Unmarshal(line, &block); err != nil {
@@ -103,7 +119,7 @@ func readSolana(line []byte, s search) ([]Gift, error) {
 		if err != nil {
 			return err
 		}
-		paid = append(paid, payment{t.IDs[0], coin, t.from(), new(big.Int).Sub(is, was)})
+		paid = append(paid, payment{t.IDs[0], coin, t.from(), new(big.Int).Sub(is, was), t.code()})
 		return nil
 	}
 	for _, b := range block.Balances {

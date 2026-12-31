@@ -46,17 +46,14 @@ const computer = navigator.userAgentData?.platform ?? navigator.platform;
 const own = /^Win/.test(computer) ? "windows" : /^mac/i.test(computer) && navigator.maxTouchPoints < 2 ? "macos"
   : /^Linux (x86|aarch)|^Linux$/.test(computer) && !/Android/.test(navigator.userAgent) ? "linux" : "";
 
-// On the start page, its link becomes a download.
-const get = document.querySelector(`.get [data-system="${own}"]`);
-if (get) {
-  const next = document.querySelector(".next");
-  next.querySelector("a").href = get.href;
-  next.hidden = false;
-  get.href = get.dataset.file;
-  get.querySelector("span").prepend(`${t("Download for")} `);
-  get.querySelector("span").append(node("small", {}, get.dataset.label));
-  get.classList.add("own");
-  get.parentElement.prepend(get);
+// The start page shows the buttons for this computer, and the list of files marks the one for it.
+if (own) {
+  for (const get of document.querySelectorAll(".get")) get.hidden = get.dataset.system !== own;
+  const file = document.querySelector(`.files [data-system="${own}"]`);
+  if (file) {
+    document.querySelector(".files .own").classList.remove("own");
+    file.classList.add("own");
+  }
 }
 
 // The install page shows one system. A link like install/#macos chooses it.
@@ -129,7 +126,7 @@ async function lookUp(text, typing) {
   };
 }
 
-// The search at the top of the other pages works like the box on the start page.
+// The search at the top works like the box on the start page.
 const quick = document.querySelector(".quick");
 if (quick) {
   const text = quick.querySelector("textarea");
@@ -175,7 +172,6 @@ if (quick) {
   quick.addEventListener("focusout", (event) => {
     if (event.relatedTarget && !quick.contains(event.relatedTarget)) hits.hidden = true;
   });
-  quick.hidden = false;
 }
 
 // The languages and "More" close after a click next to them, and with Escape.
@@ -457,7 +453,7 @@ if (form) {
   const toBox = () => {
     if (location.hash === "#error") text.focus({ preventScroll: true });
   };
-  document.querySelector('.ask a[href="#error"]').addEventListener("click", (event) => {
+  document.querySelector('.home a[href="#error"]').addEventListener("click", (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
     event.preventDefault(); // the browser would take the focus away again
     location.hash = "error";

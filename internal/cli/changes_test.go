@@ -24,7 +24,7 @@ func TestChanges(t *testing.T) {
 	for _, want := range []string{
 		"This project uses Laravel 12.78.0 (api/composer.lock).\nAfter an update to Laravel 13, ", " things work differently without an error.",
 		"Everybody is logged out after the update\n     in an updated app with the new config files\n     Oopsdex found no line that looks like it.\n     oopsdex show logged-out\n",
-		"https://oopsdex.ultradevx.dev/updates/laravel-13/",
+		"https://oopsdex.com/updates/laravel-13/",
 	} {
 		if code != exitOK || !strings.Contains(out, want) {
 			t.Errorf("exit code %d, %q is missing in:\n%s%s", code, want, out, errOut)
@@ -123,7 +123,7 @@ func TestListAndToolsKnowUpdates(t *testing.T) {
 		t.Errorf("search_handbook:\n%s", text)
 	}
 	text, data, failed := callTool(t, dir, "get_entry", map[string]string{"id": "logged-out"})
-	if failed || !strings.Contains(text, "From Laravel 12 to Laravel 13") || data["page"] != "https://oopsdex.ultradevx.dev/updates/laravel-13/#logged-out" {
+	if failed || !strings.Contains(text, "From Laravel 12 to Laravel 13") || data["page"] != "https://oopsdex.com/updates/laravel-13/#logged-out" {
 		t.Errorf("get_entry: %v\n%s", data["page"], text)
 	}
 }

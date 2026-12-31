@@ -35,6 +35,19 @@ permissions:
 concurrency: website${{ github.event_name == 'issues' && !contains(github.event.issue.labels.*.name, 'help wanted') && '-not-a-task' || '' }}
 
 jobs:
+  # At the same time as the build, because each of them takes some minutes. Nothing is published if one of them fails.
+  test:
+    if: >- # not in forks, and not for an issue that isn't a task
+      github.repository == 'ultradevx/oopsdex'
+      && (github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'help wanted'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./website ./internal/news ./internal/gifts ./internal/discord
+
   build:
     if: >- # not in forks, and not for an issue that isn't a task
       github.repository == 'ultradevx/oopsdex'
@@ -47,7 +60,6 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go test ./website ./internal/news ./internal/gifts ./internal/discord
       # Only for a moment when our own website doesn't answer: nobody else has the names in it.
       - name: Get the last thank-you list
         uses: actions/cache/restore@v6
@@ -77,7 +89,7 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write

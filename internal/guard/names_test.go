@@ -31,7 +31,7 @@ func TestNames(t *testing.T) {
 		ask[1]: {"db.shop.example"},
 		ask[2]: {"nas", "nas.home"},
 	}
-	if got := namesOf(ask, records); !maps.EqualFunc(got, want, slices.Equal[[]string]) {
+	if got := namesFor(ask, records); !maps.EqualFunc(got, want, slices.Equal[[]string]) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

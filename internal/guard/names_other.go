@@ -14,5 +14,5 @@ func Names(addresses []netip.Addr) (names map[netip.Addr][]string, why string) {
 	if hosts, err := project.ReadFile("/etc/hosts", 1<<20); err == nil {
 		records = parseHosts(string(hosts))
 	}
-	return namesOf(addresses, records), "On this system, the names come only from the hosts file. Oopsdex asks no server for them."
+	return namesFor(addresses, records), "On this system, the names come only from the hosts file. Oopsdex asks no server for them."
 }

@@ -215,7 +215,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Every website may use this Rust API from a browser | [`rust/cors-allows-every-website.rs`](rust/cors-allows-every-website.rs) |  |
 | Rust code skips a safety check | [`rust/unchecked-access.rs`](rust/unchecked-access.rs) |  |
 | A Rust variable is put directly into an SQL query (rusqlite) | [`rust/sql-injection.rusqlite.rs`](rust/sql-injection.rusqlite.rs) |  |
-| Rust doesn't check who it is talking to | [`rust/tls-check-off.rs`](rust/tls-check-off.rs) |  |
+| Rust doesn't check who it is talking to | [`rust/tls-check-off.rs`](rust/tls-check-off.rs) | Fix it |
 | Rust runs a command through a shell | [`rust/shell-command.rs`](rust/shell-command.rs) |  |
 | Rust saves passwords with md5 or sha1 | [`rust/password-with-md5.rs`](rust/password-with-md5.rs) |  |
 | Tauri app doesn't limit which scripts can run | [`rust/tauri/no-content-security-policy/tauri.conf.json`](rust/tauri/no-content-security-policy/tauri.conf.json) |  |

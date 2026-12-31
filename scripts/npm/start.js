@@ -11,7 +11,7 @@ try {
   program = require.resolve(`oopsdex-${system}/oopsdex${windows ? ".exe" : ""}`);
 } catch {
   console.error(`The package oopsdex-${system} isn't installed. Maybe npm left out the optional packages (--omit=optional),
-or there is no Oopsdex for this system yet. Other ways to install it: https://oopsdex.ultradevx.dev/install/`);
+or there is no Oopsdex for this system yet. Other ways to install it: https://oopsdex.com/install/`);
   process.exit(2);
 }
 

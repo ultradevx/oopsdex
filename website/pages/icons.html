@@ -17,6 +17,9 @@
 <g fill="#16171d" clip-path="url(#inside)"><g class="lid"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/></g><g class="lid small"><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g></g>
 <path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0L4 92H44L26 168L104 66H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
 </svg>{{end}}
+{{define "app-files"}}<ul class="files">
+{{range .Apps}}<li data-system="{{.System}}"{{if eq .ID "exe"}} class="own"{{end}}>{{template "icon" .System}}<p><strong id="for-{{.ID}}">{{text .Name}}</strong><small>{{text .Kind}}</small></p><a class="button" id="get-{{.ID}}" aria-labelledby="get-{{.ID}} for-{{.ID}}" href="{{.URL}}">Download</a></li>
+{{end}}</ul>{{end}}
 {{define "task-row"}}<li data-level="{{.Level}}" data-kind="{{.Kind}}"><a href="{{.Link}}">
 <span class="effort {{.Level}}" role="img" aria-label="{{level .Level}}"><i></i><i></i><i></i>{{if eq .Level "expert"}}<i></i>{{end}}</span>
 <span class="what"><strong{{english}}>{{.Title}}</strong>{{with .Why}}<span class="why"{{english}}>{{.}}</span>{{end}}
