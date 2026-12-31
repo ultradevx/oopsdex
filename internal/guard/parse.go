@@ -237,7 +237,7 @@ func readTasks(data []byte) []Start {
 				}
 				command = strings.TrimSpace(command + " " + e.Arguments)
 				out = append(out, Start{Name: id[strings.LastIndex(id, `\`)+1:], From: "Task Scheduler: " + id,
-					Command: command, Program: program, Script: scriptOf(windowsCommand(command))})
+					Command: command, Program: program, Script: scriptOf(append([]string{program}, windowsArguments(e.Arguments)...))})
 			}
 		}
 	}

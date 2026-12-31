@@ -219,12 +219,28 @@ func powerShellScript(args []string) string {
 
 func isPowerShellFile(word string) bool { return strings.EqualFold(path.Ext(word), ".ps1") }
 
+// runsScripts says whether scriptOf knows how this program reads its arguments.
+func runsScripts(program string) bool {
+	name := runnerName(program)
+	_, ok := runners[name]
+	return ok || slices.Contains([]string{"wscript", "cscript", "powershell", "pwsh"}, name)
+}
+
 // windowsCommand splits a command of Windows. The path of the program often has spaces, see programOf.
 func windowsCommand(command string) []string {
 	command = strings.TrimSpace(command)
 	program := programOf(command)
 	if program == "" {
 		return nil
+	}
+	// In "node C:\a.js", the ending belongs to the script and not to the program. After a folder, this is only
+	// sure if another path begins: "C:\Python 3\app.exe" is one path, because it has no second ":".
+	for i := range program {
+		if first := program[:i]; program[i] == ' ' && !strings.HasPrefix(command, `"`) && runsScripts(first) &&
+			(!strings.ContainsAny(first, `\/`) || strings.ContainsAny(program[i:], `:"`)) {
+			program = first
+			break
+		}
 	}
 	rest := strings.TrimPrefix(strings.TrimPrefix(command, `"`)[len(program):], `"`)
 	return append([]string{program}, windowsArguments(rest)...)

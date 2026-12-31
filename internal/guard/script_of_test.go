@@ -84,9 +84,18 @@ func TestScriptOf(t *testing.T) {
 		`wscript.exe //B //E:jscript "C:\a b\x.txt" /y`:      `C:\a b\x.txt`,
 		`C:\Windows\System32\cscript.exe //nologo C:\a.vbs`:  `C:\a.vbs`,
 		`javaw -jar C:\app.jar`:                              `C:\app.jar`,
-		`C:\Tools\app.exe C:\Tools\a.js`:                     ``,
-		`"`:                                                  ``,
-		``:                                                   ``,
+		// Without ".exe", the ending belongs to the script or to what comes after it
+		`node C:\shop\a.js`:                         `C:\shop\a.js`,
+		`node C:\my shop\a.js`:                      `C:\my`, // Node.js reads it like this too, without " around it
+		`node "C:\my shop\a.js"`:                    `C:\my shop\a.js`,
+		`node a.js`:                                 `a.js`,
+		`C:\Program Files\nodejs\node C:\shop\a.js`: `C:\shop\a.js`,
+		`wscript //B C:\a.vbs`:                      `C:\a.vbs`,
+		`python C:\Temp\a.py --out C:\x.exe`:        `C:\Temp\a.py`,
+		`C:\Python 3\App\app.exe C:\a.js`:           ``,
+		`C:\Tools\app.exe C:\Tools\a.js`:            ``,
+		`"`:                                         ``,
+		``:                                          ``,
 	} {
 		if got := scriptOf(windowsCommand(command)); got != want {
 			t.Errorf("%s: got %q, want %q", command, got, want)

@@ -99,6 +99,26 @@ func TestReadTasks(t *testing.T) {
 	}
 }
 
+// Most tasks have the program and its arguments in two places. Then nobody has to guess where the program ends.
+func TestTaskWithScript(t *testing.T) {
+	const script = `C:\Users\Sara\AppData\Local\Temp\agent.js`
+	for program, arguments := range map[string]string{
+		"node":                               script,
+		`C:\Program Files\nodejs\node`:       "--no-warnings " + script,
+		`"C:\Program Files\nodejs\node.exe"`: `"` + script + `" --out C:\x.exe`,
+		"wscript":                            "//B " + script,
+	} {
+		got := readTasks([]byte(`<Task><Actions><Exec><Command>` + program + `</Command><Arguments>` + arguments + `</Arguments></Exec></Actions></Task>`))
+		if len(got) != 1 || got[0].Script != script {
+			t.Errorf("%s: got %+v", program, got)
+			continue
+		}
+		if found := got[0].Judge(nil); len(found) != 1 || !strings.HasPrefix(found[0].Why, "It runs a script from a folder for temporary files") {
+			t.Errorf("%s: no warning, got %+v", program, found)
+		}
+	}
+}
+
 func TestJudgeStart(t *testing.T) {
 	signs, err := handbook.LoadSigns(os.DirFS("../.."))
 	if err != nil {

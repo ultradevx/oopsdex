@@ -72,7 +72,9 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(s.Program); err == nil {
 				s.Program = full
 			}
-			s.Script = scriptOf(windowsCommand(s.Command)) // again, because %TEMP% has its value only now
+			if full, err := registry.ExpandString(s.Script); err == nil { // like %TEMP%
+				s.Script = full
+			}
 			starts = append(starts, s)
 		}
 	} else {
