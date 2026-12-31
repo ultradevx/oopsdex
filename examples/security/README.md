@@ -178,6 +178,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Django view accepts forms sent from other websites | [`python/django/csrf-exempt.py`](python/django/csrf-exempt.py) |  |
 | A Python page prints a variable without escaping it (XSS) | [`python/unescaped-output.py`](python/unescaped-output.py) |  |
 | A Python variable is put directly into an SQL query | [`python/sql-injection.py`](python/sql-injection.py) |  |
+| A Python variable is put directly into an SQL query (Django) | [`python/sql-injection.django.py`](python/sql-injection.django.py) |  |
 | A Python variable is put directly into an SQL query (FastAPI) | [`python/sql-injection.fastapi.py`](python/sql-injection.fastapi.py) |  |
 | A Python variable is put into a system command | [`python/shell-command.py`](python/shell-command.py) |  |
 | A Python variable is put into a system command (FastAPI) | [`python/shell-command.fastapi.py`](python/shell-command.fastapi.py) |  |
