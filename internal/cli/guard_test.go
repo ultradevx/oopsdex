@@ -67,3 +67,44 @@ func TestGuard(t *testing.T) {
 		}
 	}
 }
+
+// The text of a finding tells people to type --trust with its name, so that has to work for a line in the
+// hosts file too.
+func TestGuardSettings(t *testing.T) {
+	shop, settings := t.TempDir(), t.TempDir()
+	line := "203.0.113.24 www.example.com"
+	computer := &Computer{Home: settings, Known: filepath.Join(settings, "guard.json"),
+		Starts: func() ([]guard.Start, []string) { return nil, nil },
+		Settings: func() ([]guard.Finding, []string) {
+			return []guard.Finding{{Setting: &guard.Setting{Name: "www.example.com", File: "hosts", Line: 7, Text: line}, Why: "This line sends it away.", Do: "Delete it."}}, []string{"another hosts file"}
+		}}
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		app := App{Handbook: os.DirFS("../.."), Computer: computer, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}
+		return app.Run(append([]string{"guard", shop}, args...)), out.String() + errOut.String()
+	}
+	for _, step := range []struct {
+		args  []string
+		code  int
+		wants []string
+	}{
+		{nil, exitProblem, []string{"The hosts file changes where www.example.com leads", line, "Line 7 of hosts", "oopsdex guard --trust ", "   another hosts file\n"}},
+		{[]string{"--json"}, exitProblem, []string{`"about": "setting"`, `"line": 7`}},
+		{[]string{"--trust", "www.example.com"}, exitOK, []string{"leaves out www.example.com from now on. If the line changes, you see it again."}},
+		{nil, exitOK, []string{"It left out 1 finding that you know."}},
+	} {
+		code, out := run(step.args...)
+		if code != step.code {
+			t.Errorf("%q: exit code %d, want %d", step.args, code, step.code)
+		}
+		for _, want := range step.wants {
+			if !strings.Contains(out, want) {
+				t.Errorf("%q: %q is missing in:\n%s", step.args, want, out)
+			}
+		}
+	}
+	line = "203.0.113.25 www.example.com"
+	if code, out := run(); code != exitProblem || !strings.Contains(out, line) {
+		t.Errorf("the line changed: exit code %d\n%s", code, out)
+	}
+}

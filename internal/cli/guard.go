@@ -19,6 +19,7 @@ import (
 // Computer is what guard looks at outside of the project. Tests have their own one.
 type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
+	Settings    func() (found []guard.Finding, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
 	Protection  func(ctx context.Context, guides []handbook.Guide) []guard.Check
@@ -50,7 +51,7 @@ func thisComputer() (*Computer, error) {
 		}
 		return guard.ScanPlace(ctx, place, o)
 	}
-	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
+	return &Computer{Starts: guard.Starts, Settings: guard.Settings, Connections: guard.Connections, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
 		Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data}, nil
 }
 
@@ -101,6 +102,10 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	}
 	for _, s := range scripts {
 		found = append(found, s.Judge(signs)...)
+	}
+	if c.Settings != nil { // before --trust, which has to find the line that somebody knows
+		settings, unreadSettings := c.Settings()
+		found, unread = append(found, settings...), append(unread, unreadSettings...)
 	}
 	if trust {
 		return trustIn(name, found, known, stdout)
@@ -169,6 +174,10 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	dashboard.Rule(w)
 	command, where, program, script := "", "", "", ""
 	switch {
+	case f.Setting != nil:
+		s := f.Setting
+		title += "The hosts file changes where " + printable(s.Name) + " leads"
+		command, where = s.Text, fmt.Sprintf("Line %d of %s", s.Line, printable(s.File))
 	case f.Start != nil:
 		s := f.Start
 		title += printable(s.Name) + " starts by itself"
@@ -259,7 +268,11 @@ func trustIn(name string, found []guard.Finding, known *guard.Known, stdout io.W
 	if err := known.Add(mine...); err != nil {
 		return 0, err
 	}
-	fmt.Fprintf(stdout, "Oopsdex leaves out %s from now on. If its command or its file changes, you see it again.\n", printable(mine[0].Name()))
+	changes := "its command or its file changes"
+	if mine[0].Setting != nil {
+		changes = "the line changes"
+	}
+	fmt.Fprintf(stdout, "Oopsdex leaves out %s from now on. If %s, you see it again.\n", printable(mine[0].Name()), changes)
 	return exitOK, nil
 }
 
@@ -278,7 +291,7 @@ type jsonGuard struct {
 }
 
 type jsonSign struct {
-	About   string `json:"about"` // "start" or "install"
+	About   string `json:"about"` // "start", "install" or "setting"
 	ID      string `json:"id,omitempty"`
 	Name    string `json:"name"`
 	Command string `json:"command"`
@@ -287,6 +300,7 @@ type jsonSign struct {
 	From    string `json:"from"`
 	Why     string `json:"why"`
 	Do      string `json:"what_to_do"`
+	Line    int    `json:"line,omitempty"`
 }
 
 type jsonExtension struct {
@@ -312,7 +326,9 @@ func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
 	if f.Sign != nil {
 		j.ID = f.Sign.ID
 	}
-	if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
+	if s := f.Setting; s != nil {
+		j.About, j.Command, j.From, j.Line = "setting", hide.Line(s.Text), s.File, s.Line
+	} else if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
 		j.About, j.Command, j.Program, j.Script, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, hide.Line(s.Script), s.From
 	} else {
 		j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File

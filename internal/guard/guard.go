@@ -43,7 +43,8 @@ type Script struct {
 
 // Finding is something that somebody should look at.
 type Finding struct {
-	Start      *Start // one of the three is set
+	Setting    *Setting
+	Start      *Start // one of the four is set
 	Script     *Script
 	Connection *Connection
 	Sign       *handbook.Sign // from the handbook. nil if it is one of the signs below
