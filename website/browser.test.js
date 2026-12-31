@@ -473,7 +473,8 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
       }
     }
     await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
-  const formats = { Bitcoin: /^(bc1|1|3)/, Ethereum: /^0x[0-9a-fA-F]{40}$/, "BNB Chain": /^0x[0-9a-fA-F]{40}$/, Solana: /^[1-9A-HJ-NP-Za-km-z]{43,44}$/, Tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/ };
+  const ethereum = /^0x[0-9a-fA-F]{40}$/; // the same address on all of these
+  const formats = { Bitcoin: /^(bc1|1|3)/, Ethereum: ethereum, "BNB Chain": ethereum, Base: ethereum, Arbitrum: ethereum, Polygon: ethereum, Solana: /^[1-9A-HJ-NP-Za-km-z]{43,44}$/, Tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/ };
   assert.ok(seen.length >= 5, JSON.stringify(seen));
   for (const { coin, titles, codes, pictures, copied, happy } of seen) {
     const [, short, network] = titles[0].match(/^Send (\w+) on (.+)$/);

@@ -170,7 +170,7 @@ func TestDonatePage(t *testing.T) {
 	wallets = examples
 	_, files := buildSite(t)
 	for _, folder := range []string{"", "ckb/"} {
-		page := string(files[folder+"donate/index.html"])
+		page := strings.ReplaceAll(string(files[folder+"donate/index.html"]), "\r\n", "\n") // Git on Windows changes the line ends
 		for _, w := range examples {
 			code, err := qr(w.Address)
 			if err != nil {
