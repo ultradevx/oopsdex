@@ -67,6 +67,8 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .quick .hits { position: absolute; z-index: 5; top: calc(100% + 10px); inset-inline-end: 0; width: min(560px, 90vw); padding: 16px 20px; border-radius: 18px; box-shadow: 0 0 0 2px #4a4f60, 0 18px 50px #000; background: #1e212c; }
 .quick .hits ul:not(:empty) { margin: 8px -10px -6px; }
 @media (hover: none) { .quick kbd { display: none; } }
+/* Here the menu leaves little room, and "Search" is more important than the key for it. */
+@media (min-width: 1240px) and (max-width: 1345px) { .quick kbd { display: none; } }
 .languages { position: relative; flex: none; }
 .languages summary { display: grid; place-items: center; width: 46px; height: 46px; margin: 0; padding: 0; border-radius: 14px; cursor: pointer; list-style: none; }
 .languages summary::-webkit-details-marker { display: none; }
