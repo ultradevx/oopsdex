@@ -91,6 +91,11 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
 - **Extensions of your editor** that came from a file and not from the store.
+- **Extensions of Chrome, Edge and Brave** that didn't come from the store, or that a policy installed,
+  in all profiles. It is a question, not a warning. Of a profile, it reads only `Preferences`, `Secure
+  Preferences`, and the `manifest.json` and translations of an extension, never cookies, passwords or
+  the history. Malware can write into these files, so they can lie. An extension from the store isn't
+  listed, which doesn't mean that it is fine. Firefox and Safari are missing.
 
 ```console
 $ oopsdex guard

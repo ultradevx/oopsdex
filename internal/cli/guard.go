@@ -105,6 +105,8 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		}
 	}
 
+	browsers, unreadBrowsers := guard.BrowserExtensions(c.Home, runtime.GOOS)
+
 	hide := redact.New(checks)
 	hide.Keep = redact.Keep{IPs: true, Emails: true, Users: true} // it's their own computer
 	code := exitOK
@@ -112,7 +114,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		code = exitProblem
 	}
 	if asJSON {
-		return code, guardJSON(stdout, hide, open, files, unread, len(starts), count, len(scripts), len(extensions))
+		return code, guardJSON(stdout, hide, open, files, browsers, unreadBrowsers, unread, len(starts), count, len(scripts), len(extensions))
 	}
 	fmt.Fprintf(stdout, "Oopsdex looked at %s, %s and %s.\n", counted(len(starts), "program that starts by itself", "programs that start by themselves"),
 		counted(count, "npm package", "npm packages"), counted(len(extensions), "editor extension", "editor extensions"))
@@ -130,6 +132,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 			fmt.Fprintf(stdout, "   %s %s (%s)\n", printable(e.ID), printable(e.Version), e.Editor)
 		}
 	}
+	printBrowserExtensions(stdout, browsers, unreadBrowsers)
 	if len(skipped) > 0 {
 		fmt.Fprintf(stdout, "\nIt left out %s that you know.\n", counted(len(skipped), "finding", "findings"))
 	}
@@ -253,6 +256,8 @@ type jsonGuard struct {
 	Findings []jsonSign      `json:"findings"`
 	Files    []jsonExtension `json:"extensions_from_a_file"`
 	Unread   []string        `json:"unread"`
+	Browsers []jsonBrowser   `json:"browser_extensions"`
+	NotRead  []string        `json:"browser_files_not_read"`
 	Looked   struct {
 		Starts     int `json:"starts"`
 		Packages   int `json:"packages"`
@@ -278,8 +283,12 @@ type jsonExtension struct {
 	Editor  string `json:"editor"`
 }
 
-func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files []guard.Extension, unread []string, starts, packages, scripts, extensions int) error {
+func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files []guard.Extension, browsers []guard.BrowserExtension, notRead, unread []string, starts, packages, scripts, extensions int) error {
 	out := jsonGuard{Findings: []jsonSign{}, Files: []jsonExtension{}, Unread: append([]string{}, unread...)}
+	out.Browsers, out.NotRead = []jsonBrowser{}, append([]string{}, notRead...)
+	for _, e := range browsers {
+		out.Browsers = append(out.Browsers, jsonBrowser(e))
+	}
 	out.Looked.Starts, out.Looked.Packages, out.Looked.Scripts, out.Looked.Extensions = starts, packages, scripts, extensions
 	for _, f := range found {
 		j := jsonSign{Name: f.Name(), Why: f.Why, Do: f.Do}
