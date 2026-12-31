@@ -1,7 +1,7 @@
 # Oopsdex for Zed
 
 Shows possible security problems in your code while you write, with the risk and the fix from the
-[Oopsdex handbook](https://oopsdex.ultradevx.dev/security/). A password or key in the code is one
+[Oopsdex handbook](https://oopsdex.com/security/). A password or key in the code is one
 of them.
 
 Your code stays on your computer. The extension starts the language server `oopsdex lsp`, which
@@ -55,7 +55,7 @@ To turn it off for one language, for example Python:
 ## In Zed's assistant
 
 The assistant can look up errors in the handbook and check your project, with the
-[MCP server](../../docs/ai-tools.md) of Oopsdex. [Install Oopsdex](https://oopsdex.ultradevx.dev/install/)
+[MCP server](../../docs/ai-tools.md) of Oopsdex. [Install Oopsdex](https://oopsdex.com/install/)
 first, and add this to the settings of Zed:
 
 ```json

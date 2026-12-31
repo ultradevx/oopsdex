@@ -3,7 +3,7 @@
 import { markdown, node } from "./markdown.js";
 import { explain, prepare } from "./search.js";
 
-const WEBSITE = "https://oopsdex.ultradevx.dev/";
+const WEBSITE = "https://oopsdex.com/";
 const text = document.querySelector("#text");
 const answer = document.querySelector("#answer");
 

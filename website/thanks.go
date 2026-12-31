@@ -29,7 +29,7 @@ var ours = map[string]bool{}
 // lastGifts is where the gifts of the last build are. The next one continues from there. website.yml
 // keeps a copy in savedGifts.
 const (
-	lastGifts  = "https://oopsdex.ultradevx.dev/gifts.json"
+	lastGifts  = "https://oopsdex.com/gifts.json"
 	savedGifts = "gifts.json"
 )
 

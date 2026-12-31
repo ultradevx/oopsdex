@@ -545,7 +545,7 @@ never the same twice. Releases and new tasks come from `scripts/discord.sh`.
 
 ## How the check on the website works
 
-The page [check/](https://oopsdex.ultradevx.dev/check/) runs `internal/check` and
+The page [check/](https://oopsdex.com/check/) runs `internal/check` and
 `internal/packages` in the browser. Nothing is written twice, so a new security check is there
 a few minutes after the merge. It finds the same as in the terminal, if people open the main
 folder of a project: a browser can't see a `.git` or `.gitignore` in a folder above.

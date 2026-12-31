@@ -586,7 +586,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
 test("makes QR codes of every size", () => {
   for (const [letters, size, want] of [[106, 37, "99eb62bc703a5bcc"], [107, 41, "7b88162e1adbdfd5"], [134, 41, "55fdeead5f052a68"], [135, 45, "3ca2d7b1e6ec9b79"], [154, 45, "b17fd0160081c8e9"],
     [155, 49, "5bedb4551be62f01"], [192, 49, "380d2ec75dfecfb3"], [193, 53, "ed39f492eb0d9f32"], [230, 53, "0ce80f7e2770a9c2"]]) {
-    const code = qr("https://oopsdex.ultradevx.dev/?".padEnd(letters, "aB3"));
+    const code = qr("https://oopsdex.com/?".padEnd(letters, "aB3"));
     assert.deepEqual([code.size, createHash("sha256").update(code.path).digest("hex").slice(0, 16)], [size, want], `${letters} letters`);
   }
   assert.throws(() => qr("x".repeat(231)), /too many/);
@@ -1047,7 +1047,7 @@ test("everybody can use the pages", { skip, concurrency: 3 }, async (t) => {
       await fetch("/told", { method: "POST", body: JSON.stringify({ problems, dark: matchMedia("(prefers-color-scheme: dark)").matches }) });`;
     const seen = await visit(page, (name, data) => (name !== page.replace("?example", "") ? data : data
       .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
-      .replaceAll('"https://oopsdex.ultradevx.dev/', '"/') // the page for wrong addresses has full links, also to its style
+      .replaceAll('"https://oopsdex.com/', '"/') // the page for wrong addresses has full links, also to its style
       .replace("</body>", () => `<script>${axe}</script><script type="module">${script}</script></body>`)),
     [`--blink-settings=preferredColorScheme=${dark ? 0 : 1}`]);
     assert.deepEqual(seen, { problems: [], dark });

@@ -400,7 +400,7 @@ test("reads the payments like the website does", async (t) => {
   assert.ok(Object.values(kinds).length === 5 && Object.values(kinds).every((n) => n > 5), JSON.stringify(kinds));
 });
 
-const OWNER = "7", DM = "555", SITE = "oopsdex.ultradevx.dev";
+const OWNER = "7", DM = "555", SITE = "oopsdex.com";
 const PORTAL = "portal.sqd.dev", COINBASE = "api.coinbase.com", KRAKEN = "api.kraken.com";
 const WALLET = { bitcoin: "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf", solana: "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE",
   tron: "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS", ethereum: "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5" };
@@ -523,7 +523,7 @@ function teaWorld(t) {
     const response = await worker.fetch(new Request(`https://oopsie.test${path}`, {
       method, headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.9" }, ...(method === "POST" && { body: typeof data === "string" ? data : JSON.stringify(data) }),
     }), { ...env, ...settings });
-    assert.equal(response.headers.get("Access-Control-Allow-Origin"), `https://${SITE}`);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin === "https://oopsdex.ultradevx.dev" ? origin : `https://${SITE}`);
     const text = await response.text();
     return { status: response.status, ...(text && JSON.parse(text)) };
   };
@@ -1135,6 +1135,7 @@ test("takes only a real name from our own website", async (t) => {
   assert.equal(await status(good), 200);
   for (const path of ["/tea", "/tea/look"]) {
     assert.equal((await world.send(path, good, { origin: "https://evil.example" })).status, 403);
+    assert.notEqual((await world.send(path, good, { origin: "https://oopsdex.ultradevx.dev" })).status, 403, "our old address");
     assert.equal((await world.send(path, good, { method: "GET" })).status, 405);
     assert.equal((await world.send(path, good, { method: "OPTIONS" })).status, 204);
     assert.equal((await world.send(path, good, { DISCORD_BOT_TOKEN: undefined })).status, 503);
@@ -1396,7 +1397,7 @@ test("the MCP tools explain, search, show and check", async () => {
   assert.equal(explained.structuredContent.found, true);
   assert.equal(explained.structuredContent.findings[0].id, "errors/js/npm/eresolve");
   assert.match(explained.content[0].text, /^❌ npm packages need different versions/);
-  assert.match(explained.content[0].text, /Page: https:\/\/oopsdex\.ultradevx\.dev\/errors\/js\/npm\/eresolve\//);
+  assert.match(explained.content[0].text, /Page: https:\/\/oopsdex\.com\/errors\/js\/npm\/eresolve\//);
 
   const unknown = await tool("explain_error", { text: "Error: the flux capacitor is out of plutonium" });
   assert.equal(unknown.structuredContent.found, false);
@@ -1494,7 +1495,7 @@ test("the server has the icon of Oopsdex", async (t) => {
   const asked = t.mock.method(globalThis, "fetch", async () => new Response("picture"));
   for (const path of [icon, "/favicon.ico"]) {
     assert.equal(await (await worker.fetch(new Request("https://bot.example" + path), {})).text(), "picture", path);
-    const file = asked.mock.calls.at(-1).arguments[0].replace("https://oopsdex.ultradevx.dev/", "../website/static/");
+    const file = asked.mock.calls.at(-1).arguments[0].replace("https://oopsdex.com/", "../website/static/");
     assert.ok(existsSync(new URL(file, import.meta.url)), `${file} is missing`);
   }
 });
@@ -1592,7 +1593,7 @@ test("explains a failed run in one comment", async (t) => {
 
   const [[method, path, body], ...others] = await run({ jobs: 9 });
   assert.deepEqual([method, path, others], ["POST", "/repos/shop/app/issues/2/comments", []]);
-  assert.ok(body.startsWith(mark) && body.includes("[This error on the Oopsdex website](https://oopsdex.ultradevx.dev/errors/js/npm/eresolve/)"), body);
+  assert.ok(body.startsWith(mark) && body.includes("[This error on the Oopsdex website](https://oopsdex.com/errors/js/npm/eresolve/)"), body);
   assert.ok(body.includes("[`test 5`](https://github.com/shop/app/job/5), step `Run npm ci @team`") && !body.includes("test 6"), body);
   assert.equal(body.match(/^### /gm).length, 1, "only the error of the failed step, and once");
   for (const secret of ["ghs_", "token=", "ana", "2002", "error code"]) assert.ok(!body.includes(secret), `${secret} is from the log`);

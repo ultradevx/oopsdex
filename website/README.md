@@ -1,6 +1,6 @@
 # The website
 
-**https://oopsdex.ultradevx.dev/**
+**https://oopsdex.com/**
 
 It checks a project for security problems in the browser, and has a box to paste an error or open
 a log file. There is one page for each security check and each error in the [handbook](../handbook).
@@ -19,7 +19,7 @@ go test ./website
 
 After a change, stop it with Ctrl+C and start it again.
 
-The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their own tests.
+The page [check/](https://oopsdex.com/check/) and the lists have their own tests.
 They need Node.js 24 or newer, and Chrome:
 
 ```sh
@@ -32,7 +32,7 @@ One of them checks the pages with [axe-core](https://github.com/dequelabs/axe-co
 everybody can use them: with a keyboard, with a screen reader, or without seeing well. For a new
 kind of page, add it to `PAGES` in `browser.test.js`.
 
-The pages are also in other languages, like [Kurdish](https://oopsdex.ultradevx.dev/ckb/). Write
+The pages are also in other languages, like [Kurdish](https://oopsdex.com/ckb/). Write
 every new text in English, as you would without them: the build finds the texts by itself, also
 `t("…")` in the scripts. Until somebody translates a new text, it is in English on every page. How
 to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website).
@@ -47,8 +47,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `languages.go` | Finds the texts of the pages, and replaces them with those of another language |
 | `languages/` | One file for each other language |
 | `near.go` | Finds the similar errors for the end of each page |
-| `malware.go` | The page [malware/](https://oopsdex.ultradevx.dev/malware/), from the files in `handbook/malware/` |
-| `news.go` | Sorts the [news](https://oopsdex.ultradevx.dev/news/). [internal/news](../internal/news) finds them |
+| `malware.go` | The page [malware/](https://oopsdex.com/malware/), from the files in `handbook/malware/` |
+| `news.go` | Sorts the [news](https://oopsdex.com/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
@@ -99,7 +99,7 @@ The exact amount makes it very likely that the name is right, but it's no proof.
 you click. How it works is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
 
 **Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
-ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and
+ID of the payment from [gifts.json](https://oopsdex.com/gifts.json) into the first field, and
 write the new name into the second one. If that stays empty, the name goes away. Wait with this until
 Oopsie says that the list shows the name, or it can come back. If a newer run cancels yours, start it
 again.

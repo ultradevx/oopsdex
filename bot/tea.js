@@ -19,7 +19,7 @@ import { DONE, ENOUGH, OPEN, SHOWN, VALID, likely, matches, queue, slack } from 
 import { say } from "./reply.js";
 import { updateWebsite } from "./website.js";
 
-const SITE = "https://oopsdex.ultradevx.dev";
+const SITE = "https://oopsdex.com";
 const LARGEST = 2000; // bytes of a request
 const HOUR = 60 * 60, DAY = 24 * HOUR; // seconds, like all times here
 const PATIENCE = 10 * 60; // so long, we only look for the exact amount
@@ -39,11 +39,13 @@ const NETWORKS = {
 };
 
 // Only our own website may send names. Other programs can pretend to be it, but no other website.
+// The second address is our old one. It leads to the new one since January 2027, and can go away then.
+const OURS = [SITE, "https://oopsdex.ultradevx.dev"];
 const CORS = {
-  "Access-Control-Allow-Origin": SITE,
   "Access-Control-Allow-Methods": "POST",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
+  Vary: "Origin",
 };
 
 const seconds = (time) => Math.floor(new Date(time).getTime() / 1000);
@@ -63,10 +65,12 @@ const seconds = (time) => Math.floor(new Date(time).getTime() / 1000);
 // Both can answer 400 for a wrong request, 403 for another website, 405, 429 if this person asks too
 // often, and 503 if a source is busy. 502 means that Discord or our website doesn't answer.
 export async function receive(request, env) {
-  const answer = (status, body) => new Response(body && JSON.stringify(body), { status, headers: { ...CORS, ...(body && { "Content-Type": "application/json" }) } });
+  const origin = OURS.find((one) => one === request.headers.get("Origin"));
+  const headers = { ...CORS, "Access-Control-Allow-Origin": origin ?? SITE };
+  const answer = (status, body) => new Response(body && JSON.stringify(body), { status, headers: { ...headers, ...(body && { "Content-Type": "application/json" }) } });
   if (request.method === "OPTIONS") return answer(204);
   if (request.method !== "POST") return answer(405);
-  if (request.headers.get("Origin") !== SITE) return answer(403);
+  if (!origin) return answer(403);
   const secret = env.DISCORD_BOT_TOKEN;
   if (!secret) return answer(503);
   // Only the settings of Cloudflare have this limit, so it is missing in the tests.

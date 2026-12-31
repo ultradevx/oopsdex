@@ -43,7 +43,7 @@ if [ "$has" = 0 ]; then
       | (map(.points) | max) as $most | map(select(.points == $most)) | sort_by(.number)
       | if length == 0 then empty else .[$number % length].number end')
   if [ -n "$next" ]; then
-    text+=$'\n\n'"Would you like to do another one? This task is free, and similar to yours:"$'\n\n'"- #$next"$'\n\n'"Write \`/take\` there, and it's yours. Or [choose another one](https://oopsdex.ultradevx.dev/contribute/)."
+    text+=$'\n\n'"Would you like to do another one? This task is free, and similar to yours:"$'\n\n'"- #$next"$'\n\n'"Write \`/take\` there, and it's yours. Or [choose another one](https://oopsdex.com/contribute/)."
   fi
 fi
 
