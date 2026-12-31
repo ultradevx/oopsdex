@@ -1153,7 +1153,15 @@ test("the two ways to pay with OKX fit on every screen, and the steps follow the
     };\nconst BOT`);
   await drive("/donate/", change, async ({ run, until, size, go, still, press, click, touch }) => {
     await still();
-    const $ = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+    const unsafeCharMap = {
+      "<": "\\u003C",
+      ">": "\\u003E",
+      "/": "\\u002F",
+      "\\u2028": "\\u2028",
+      "\\u2029": "\\u2029"
+    };
+    const escapeUnsafeChars = (str) => str.replace(/[<>/\u2028\u2029]/g, (ch) => unsafeCharMap[ch]);
+    const $ = (selector) => `document.querySelector(${escapeUnsafeChars(JSON.stringify(selector))})`;
     const settled = () => until(`!${$("#send")}.classList.contains("busy") && ${$("#other")}.hidden === false`);
     const look = () => run(`(() => {
       const box = (el) => el.getBoundingClientRect(), roll = ${$("#roll")}, sheet = box(${$("#pay")}), seen = (el) => el.checkVisibility();
