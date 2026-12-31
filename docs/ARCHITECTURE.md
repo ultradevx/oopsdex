@@ -44,7 +44,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
-| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts and editor extensions |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions and open connections |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
@@ -115,8 +115,9 @@ handbook → texts
 4. **Say only what we know.** Oopsdex reports a "possible problem". It never says
    that an app is secure.
 5. **No empty folders.** A folder is added together with the first thing in it.
-6. **Few dependencies.** Today there is one: `golang.org/x/term` from the Go team, which
-   reads single keys on every system. A new one needs a good reason in its pull request.
+6. **Few dependencies.** Today there are two, both from the Go team: `golang.org/x/term` reads
+   single keys on every system, and `golang.org/x/sys` asks Windows about programs. A new one
+   needs a good reason in its pull request.
 
 ## How plugins run
 
@@ -540,6 +541,25 @@ With a command (`oopsdex watch -- npm run dev`), it starts the app and watches i
 Encrypted requests stay encrypted. To read them, people would have to trust a certificate
 of ours, and a mistake there could make their computer less safe. The app's own output and
 exit code stay as they are; Oopsdex writes to the error output.
+
+## How `oopsdex guard` works
+
+It only reads what the system says, without an administrator:
+
+- `starts_*.go` finds the programs that start by themselves, and `connections_*.go` the open
+  connections with their programs. There is one file for each system. What they can't read is
+  in a second list, so that nobody thinks that it was fine.
+- `parse.go` and `parse_connections.go` read what the systems answer. They run everywhere, so
+  the tests check the answers of Windows and macOS on Linux too.
+- `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
+  come from `handbook/guard/`.
+- `known.go` remembers what somebody knows, with a hash of the program.
+- `watcher.go` is for `--watch`. It gets each result, and gives back what is new. It looks at
+  nothing itself and doesn't print, so another program can use it too.
+
+`--watch` never forgets what it has seen while it runs. Sometimes a system can't answer for a
+moment, and then nothing is new when it answers again. It asks for the signature of a file only
+once, because that takes long, and again when the file changes.
 
 ## How `oopsdex dashboard` works
 

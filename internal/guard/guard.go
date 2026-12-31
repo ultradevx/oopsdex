@@ -1,6 +1,7 @@
 // Package guard looks for signs of malware that steals passwords and keys: in the programs that
 // start by themselves with the computer, in the packages of a project that run something when they are
-// installed, and in the extensions of the editor. It only reads, and sends nothing.
+// installed, in the extensions of the editor, and in the open connections. It only reads, and sends
+// nothing.
 //
 // It isn't an antivirus program. It knows no viruses, only what they typically do.
 package guard
@@ -41,11 +42,12 @@ type Script struct {
 
 // Finding is something that somebody should look at.
 type Finding struct {
-	Start  *Start // one of the two is set
-	Script *Script
-	Sign   *handbook.Sign // from the handbook. nil if it is one of the signs below
-	Why    string         // in one sentence
-	Do     string         // what to do now
+	Start      *Start // one of the three is set
+	Script     *Script
+	Connection *Connection
+	Sign       *handbook.Sign // from the handbook. nil if it is one of the signs below
+	Why        string         // in one sentence
+	Do         string         // what to do now
 }
 
 // Judge says why somebody should look at a program that starts by itself. Most programs have no
@@ -107,6 +109,8 @@ func placeOf(program string) place {
 	switch {
 	case p == "":
 		return placeOther
+	case has("/apptranslocation/"): // macOS shows an app there that somebody starts from the downloads
+		return placeDownloads
 	case has("/appdata/local/temp/", ":/windows/temp/", ":/temp/"), starts("/tmp/", "/private/tmp/", "/var/tmp/", "/dev/shm/", "/private/var/folders/", "/var/folders/"):
 		return placeTemporary
 	case has("/users/", "/home/") && has("/downloads/"):

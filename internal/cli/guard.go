@@ -18,9 +18,10 @@ import (
 
 // Computer is what guard looks at outside of the project. Tests have their own one.
 type Computer struct {
-	Starts func() (starts []guard.Start, unread []string)
-	Home   string // the folder of the user, with the extensions of the editors
-	Known  string // the file with what somebody knows
+	Starts      func() (starts []guard.Start, unread []string)
+	Connections func() (list []guard.Connection, unread []string)
+	Home        string // the folder of the user, with the extensions of the editors
+	Known       string // the file with what somebody knows
 }
 
 func thisComputer() (*Computer, error) {
@@ -32,11 +33,12 @@ func thisComputer() (*Computer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Computer{Starts: guard.Starts, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
+	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
 }
 
-// runGuard looks once for signs of malware. It only reads, and sends nothing.
-func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbook.Check, stdout io.Writer) (int, error) {
+// runGuard looks for signs of malware: once, or with --watch until somebody ends it. It only reads, and
+// sends nothing.
+func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbook.Check, wait func() bool, stdout, stderr io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
@@ -45,14 +47,24 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	if err != nil {
 		return 0, err
 	}
+	var watching, connections bool
+	args = takeFlags(args, map[string]*bool{"--watch": &watching, "--connections": &connections})
 	folder, asJSON, err := folderAndJSON("guard", args)
-	if err != nil {
+	switch {
+	case err != nil:
 		return 0, err
+	case trust && (watching || connections) || watching && connections:
+		return 0, errors.New("--trust, --watch and --connections don't work together. Use one of them")
+	case watching && asJSON:
+		return 0, errors.New("--watch can't print JSON, because it has no end. Use one of the two")
 	}
 	if c == nil {
 		if c, err = thisComputer(); err != nil {
 			return 0, err
 		}
+	}
+	if connections {
+		return exitOK, printConnections(stdout, asJSON, c)
 	}
 	known, err := guard.OpenKnown(c.Known)
 	if err != nil {
@@ -108,7 +120,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		fmt.Fprintf(stdout, "Look at %s:\n", counted(len(open), "of them", "of them"))
 	}
 	for _, f := range open {
-		printFinding(stdout, hide, f)
+		printFinding(stdout, hide, "", f)
 	}
 	if len(files) > 0 {
 		fmt.Fprintf(stdout, "\nThese extensions came from a file, and not from the store of the editor. Do you know them?\n")
@@ -125,37 +137,58 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 			fmt.Fprintf(stdout, "   %s\n", printable(u))
 		}
 	}
+	if watching {
+		watcher := guard.NewWatcher(signs, known)
+		watcher.LookAtStarts(starts, unread) // its findings are above
+		return watchComputer(c, watcher, hide, wait, stdout, stderr), nil
+	}
 	return code, nil
 }
 
-func printFinding(w io.Writer, hide *redact.Redactor, f guard.Finding) {
+// printFinding says why somebody should look at something, and what to do. title comes before the
+// title of the finding. others are more signs of the same thing.
+func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Finding, others ...guard.Finding) {
 	fmt.Fprintln(w)
 	dashboard.Rule(w)
-	title, command, where := "", "", ""
-	if s := f.Start; s != nil {
-		title, command, where = printable(s.Name)+" starts by itself", s.Command, "Started by "+printable(s.From)
-	} else {
+	command, where, program := "", "", ""
+	switch {
+	case f.Start != nil:
+		s := f.Start
+		title += printable(s.Name) + " starts by itself"
+		command, where, program = s.Command, "Started by "+printable(s.From), s.Program
+	case f.Script != nil:
 		s := f.Script
-		title, command = printable(s.Package+" "+s.Version)+" runs something when it is installed", s.Command
-		where = fmt.Sprintf("%s in %s", printable(s.When), printable(s.File))
+		title += printable(s.Package+" "+s.Version) + " runs something when it is installed"
+		command, where = s.Command, fmt.Sprintf("%s in %s", printable(s.When), printable(s.File))
+	default:
+		c := f.Connection
+		title += fmt.Sprintf("%s talks to %s", printable(c.Name), c.Remote)
+		command, where, program = c.Program, fmt.Sprintf("Running as PID %d", c.PID), c.Program
 	}
 	if f.Sign != nil {
-		title += ": " + strings.ToLower(f.Sign.Title[:1]) + f.Sign.Title[1:]
+		title += ": " + titleInside(f.Sign.Title)
 	}
 	fmt.Fprintln(w, title)
 	dashboard.Quote(w, "   ", printable(hide.Line(command)))
-	fmt.Fprintf(w, "   %s\n\n", where)
+	fmt.Fprintf(w, "   %s\n", where)
+	for _, o := range others {
+		fmt.Fprintf(w, "   It also has this sign: %s\n", titleInside(o.Sign.Title))
+	}
+	fmt.Fprintln(w)
 	dashboard.Heading(w, "Why")
 	printText(w, f.Why)
 	fmt.Fprintln(w)
 	dashboard.Heading(w, "What to do")
 	printText(w, f.Do)
-	if s := f.Start; s != nil && runtime.GOOS == "windows" && s.Program != "" {
-		dashboard.Command(w, `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File '`+strings.ReplaceAll(printable(s.Program), "'", "''")+`'`)
+	if runtime.GOOS == "windows" && program != "" {
+		dashboard.Command(w, `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File '`+strings.ReplaceAll(printable(program), "'", "''")+`'`)
 	}
 	fmt.Fprintln(w, "\n   If you know it, Oopsdex leaves it out until it changes:")
 	dashboard.Command(w, `oopsdex guard --trust "`+printable(f.Name())+`"`)
 }
+
+// titleInside is the title of a sign for the middle of a sentence.
+func titleInside(title string) string { return strings.ToLower(title[:1]) + title[1:] }
 
 func printText(w io.Writer, text string) {
 	if !dashboard.Markdown(w, text) {
@@ -187,6 +220,11 @@ func trustIn(name string, found []guard.Finding, known *guard.Known, stdout io.W
 	var mine []guard.Finding
 	for _, f := range found {
 		if strings.EqualFold(f.Name(), name) {
+			mine = append(mine, f)
+		}
+	}
+	if len(mine) == 0 {
+		if f, ok := guard.ProgramFinding(name); ok { // --watch gives the path of a program
 			mine = append(mine, f)
 		}
 	}
@@ -246,7 +284,7 @@ func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files 
 		if f.Sign != nil {
 			j.ID = f.Sign.ID
 		}
-		if s := f.Start; s != nil {
+		if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
 			j.About, j.Command, j.Program, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, s.From
 		} else {
 			j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File

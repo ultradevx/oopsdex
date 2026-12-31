@@ -30,13 +30,13 @@ func Starts() (starts []Start, unread []string) {
 			if label == "" {
 				label = strings.TrimSuffix(filepath.Base(f), ".plist")
 			}
-			starts = append(starts, Start{Name: label, Command: strings.Join(command, " "), Program: command[0], From: f, Signed: signed(command[0])})
+			starts = append(starts, Start{Name: label, Command: strings.Join(command, " "), Program: command[0], From: f, Signed: signedOnce(command[0], signed)})
 		}
 	}
 	if out, err := exec.Command("crontab", "-l").Output(); err == nil {
 		for _, command := range readCron(out, false) {
 			if w := words(command); len(w) > 0 {
-				starts = append(starts, Start{Name: baseName(w[0]), Command: command, Program: w[0], From: "crontab", Signed: signed(w[0])})
+				starts = append(starts, Start{Name: baseName(w[0]), Command: command, Program: w[0], From: "crontab", Signed: signedOnce(w[0], signed)})
 			}
 		}
 	}
