@@ -19,6 +19,7 @@ type linuxComputer struct {
 	home string
 	now  time.Time
 	run  func(ctx context.Context, program string, args ...string) string // "" if it isn't there
+	find func(program string) string                                      // its path, or "". It is the same search as for a scan
 }
 
 const linuxLookMost = 14 * 24 * time.Hour // Debian and Ubuntu look for updates every day
@@ -120,7 +121,11 @@ func (l linuxComputer) antivirus(ctx context.Context) answer {
 		}
 		return unknown("It is on this computer, but it doesn't say without an administrator whether it is on.").of(s.name)
 	}
-	if !slices.ContainsFunc([]string{"/usr/bin/clamscan", "/usr/bin/clamdscan", "/usr/local/bin/clamscan", "/usr/local/bin/clamdscan"}, l.has) {
+	clam := l.find("clamscan")
+	if clam == "" {
+		clam = l.find("clamdscan")
+	}
+	if clam == "" {
 		return answer{state: StateUnknown, text: "Oopsdex found none", reason: "Linux has none of its own. Oopsdex knows ClamAV and some others. If you have another one, look there."}
 	}
 	const onlyAsked = "It only looks at a file when somebody asks it."
@@ -128,6 +133,9 @@ func (l linuxComputer) antivirus(ctx context.Context) answer {
 	switch {
 	case list.IsZero() && l.has("/var/lib/clamav/daily.cvd"), list.IsZero() && l.has("/var/lib/clamav/daily.cld"):
 		return unknown("Oopsdex can't read how old its list is.").of(clamName)
+	case list.IsZero() && !slices.Contains([]string{"/usr/bin", "/bin"}, filepath.Dir(clam)):
+		// Only the one of the system surely has its list in /var/lib/clamav.
+		return unknown("It is on this computer, but Oopsdex can't see where its list is, and how old.").of(clamName)
 	case list.IsZero():
 		return old("it has no list of malware yet", "Without a list, it finds nothing.").of(clamName)
 	case l.now.Sub(list) > listMost:

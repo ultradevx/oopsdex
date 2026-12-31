@@ -8,11 +8,7 @@ import (
 )
 
 func protectionLooks() ([]look, []string) {
-	home, _ := os.UserHomeDir()
-	if real, err := filepath.EvalSymlinks(home); err == nil {
-		home = real
-	}
-	l := linuxComputer{root: "/", home: home, now: time.Now(), run: runLinux}
+	l := thisLinux()
 	return []look{
 		{"antivirus", "Antivirus program", l.antivirus},
 		{"firewall", "Firewall", l.firewall},
@@ -20,6 +16,14 @@ func protectionLooks() ([]look, []string) {
 		{"disk", "Disk encryption", l.disk},
 		{"login", "Login", l.login},
 	}, l.kinds()
+}
+
+func thisLinux() linuxComputer {
+	home, _ := os.UserHomeDir()
+	if real, err := filepath.EvalSymlinks(home); err == nil {
+		home = real
+	}
+	return linuxComputer{root: "/", home: home, now: time.Now(), run: runLinux, find: installed}
 }
 
 // runLinux only takes programs from the folders of the system, never from a folder that somebody put in PATH.
