@@ -61,6 +61,10 @@
       "por {1}",
     "New":
       "Nova",
+    "1 open task":
+      "1 tarefa aberta",
+    "{1} open tasks":
+      "{1} tarefas abertas",
     "Is your code safe?":
       "Seu código é seguro?",
     "Find passwords, risky code and packages with known problems.":
@@ -209,18 +213,18 @@
       "Nenhum erro conhecido em {1}, mas estes são parecidos:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Nenhum erro conhecido em {1}. Se houver um e você resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
-    "Back":
-      "Voltar",
-    "Page {1}":
-      "Página {1}",
-    "Next":
-      "Próxima",
     "{1} fits these filters":
       "{1} corresponde a estes filtros",
     "{1} fit these filters":
       "{1} correspondem a estes filtros",
     ", {1} to {2} here":
       ", {1} a {2} aqui",
+    "Back":
+      "Voltar",
+    "Page {1}":
+      "Página {1}",
+    "Next":
+      "Próxima",
     "It stopped. Load this page again, or try another browser.":
       "A página parou. Recarregue-a ou tente outro navegador.",
     "Read {1} lines. No error in them stopped anything.":
@@ -447,10 +451,6 @@
       "Adicionar uma solução",
     "Translate the website":
       "Traduzir o site",
-    "1 open task":
-      "1 tarefa aberta",
-    "{1} open tasks":
-      "{1} tarefas abertas",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "Nenhuma tarefa aberta corresponde a todos estes filtros. Tente outro ou <1>pergunte no Discord</1> o que você pode fazer.",
     "More tasks":
@@ -497,6 +497,10 @@
       "<strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong> Se alguém fizer isso em nosso nome, avise a gente <1>no Discord</1>.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "O Oopsdex é gratuito. Se ele ajudou você, retribua com Bitcoin, Ethereum, Solana, USDT ou USDC.",
+    "1 tea":
+      "1 chá",
+    "{1} teas":
+      "{1} chás",
     "Buy Oopsie a tea":
       "Pague um chá para o Oopsie",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
@@ -515,6 +519,18 @@
       "Copiar endereço",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
+    "Thank you":
+      "Obrigado",
+    "{1} so far. The newest is at the top.":
+      "{1} até agora. O mais recente fica no topo.",
+    "Somebody":
+      "Alguém",
+    "More teas":
+      "Mais chás",
+    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
+      "Quer seu nome aqui? <1>Avise a gente no Discord</1>. Sem um nome, mostramos o endereço curto.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Ninguém pagou um chá ainda. O primeiro fica com o primeiro lugar desta lista.",
     "What your tea helps with":
       "Com o que o seu chá ajuda",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":

@@ -629,11 +629,11 @@ main > .near { padding-block: 4px 56px; }
 .scene { position: relative; height: 176px; max-width: 940px; margin: 12px auto 0; scroll-margin-top: 12px; }
 .scene svg { position: absolute; }
 .oopsie { bottom: -3px; left: 50%; height: 100%; transform: translateX(-50%); }
-.tea { bottom: -6px; right: 5%; height: 88%; }
+.tea { bottom: -8px; right: 5%; height: 96%; }
 .sugar { bottom: -2px; left: 9%; height: 34%; fill: #fff; stroke: #0f1118; stroke-width: 4; stroke-linejoin: round; }
 .eyes { transform: translate(var(--look, 0), 6px); transition: transform .25s ease-out; }
 .lids { transition: transform .4s cubic-bezier(.34, 1.5, .64, 1); }
-.tea .level { transform: translateY(var(--empty, 120px)); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
+.tea .level { transform: translateY(var(--empty, 44px)); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
 .steam path { opacity: 0; transition: opacity .6s; }
 .happy .oopsie { animation: hop .55s ease-out; }
 .happy .eyes { transform: none; }
@@ -681,7 +681,25 @@ main > .near { padding-block: 4px 56px; }
 .address p { grid-area: note; margin: 0; font-size: 16.5px; line-height: 1.4; color: #dfe0e6; }
 .address:has(#copied:not(:empty)) div p { display: none; }
 .treat noscript { display: block; max-width: 940px; margin: 20px auto 0; }
-main > .helps { padding-block: 40px 52px; }
+.below { max-width: 980px; margin: auto; padding: 44px 20px 56px; }
+.thanks { scroll-margin-top: 20px; }
+.thanks > svg { position: absolute; }
+.below h2 { display: flex; align-items: center; gap: 12px; font-size: clamp(28px, 3.4vw, 36px); letter-spacing: -.02em; }
+.below p { margin: 6px 0 0; }
+.heart { fill: #ffcf33; stroke: #0f1118; stroke-width: 2.4; stroke-linejoin: round; }
+.teas { margin: 22px 0 0; padding: 0; list-style: none; border: 2px solid var(--line); border-radius: 24px; overflow: hidden; }
+.teas li { display: grid; grid-template: "coin who much cup" "coin when much cup" / 52px 1fr auto auto; column-gap: 18px; align-items: center; padding: 14px 24px; }
+.teas li:not(:first-child) { border-top: 1px solid color-mix(in srgb, var(--line) 22%, var(--page)); }
+.teas li[hidden] { display: none; }
+.teas img { grid-area: coin; }
+.cup { grid-area: cup; }
+.who { grid-area: who; align-self: end; justify-self: start; min-width: 0; overflow-wrap: anywhere; font-size: 19px; font-weight: 600; line-height: 1.3; }
+.when { grid-area: when; align-self: start; font-size: 16px; color: var(--quiet); }
+.much { grid-area: much; font-size: 26px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.much small { font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.thanks .pages { margin-top: 20px; }
+.below .quiet { margin-top: 20px; font-size: 16.5px; color: var(--quiet); }
+.helps { margin-top: 48px; }
 .helps h2 { margin-bottom: 14px; }
 .helps p { max-width: 70ch; margin: 24px 0 0; }
 .helps p + p { margin-top: 10px; }
@@ -703,6 +721,12 @@ main > .helps { padding-block: 40px 52px; }
   .networks div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .networks label { min-height: 50px; padding: 7px 8px; border-radius: 16px; font-size: 16px; line-height: 1.15; }
   .networks small { display: block; font-size: 14px; }
+  .teas li { grid-template: "coin who much" "coin when much" / 52px 1fr auto; column-gap: 12px; padding: 13px 14px; }
+  .cup { display: none; }
+  .much { font-size: 21px; }
+  .much small { font-size: 15px; }
+  .who { font-size: 17.5px; }
+  .when { font-size: 15px; }
   .address { grid-template: "title" "code" "copy" "note" "qr" / 1fr; gap: 10px; }
   .address h2, .address code, .address button { margin-inline-start: 0; }
   .address code { font-size: 18.5px; }

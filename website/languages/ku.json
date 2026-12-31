@@ -61,6 +61,10 @@
       "ji aliyê {1}",
     "New":
       "Nû",
+    "1 open task":
+      "1 karê vekirî",
+    "{1} open tasks":
+      "{1} karên vekirî",
     "Is your code safe?":
       "Koda te ewle ye?",
     "Find passwords, risky code and packages with known problems.":
@@ -209,18 +213,18 @@
       "Di {1} de çewtiyeke naskirî nehat dîtin, lê ev dişibin wê:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Di {1} de çewtiyeke naskirî nehat dîtin. Heke çewtiyek tê de hebe û tu wê çareser bikî, ji kerema xwe <1>ji me re bibêje çawa</1>, da ku kesê din wê li vir bibîne.",
-    "Back":
-      "Paş",
-    "Page {1}":
-      "Rûpel {1}",
-    "Next":
-      "Pêş",
     "{1} fits these filters":
       "{1} li van parzûnan tê",
     "{1} fit these filters":
       "{1} li van parzûnan tên",
     ", {1} to {2} here":
       ", li vir {1} heta {2}",
+    "Back":
+      "Paş",
+    "Page {1}":
+      "Rûpel {1}",
+    "Next":
+      "Pêş",
     "It stopped. Load this page again, or try another browser.":
       "Sekinî. Vê rûpelê dîsa bar bike, an gerokeke din biceribîne.",
     "Read {1} lines. No error in them stopped anything.":
@@ -447,10 +451,6 @@
       "Çareseriyekê lê zêde bike",
     "Translate the website":
       "Malperê wergerîne",
-    "1 open task":
-      "1 karê vekirî",
-    "{1} open tasks":
-      "{1} karên vekirî",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "Tu karê vekirî li hemû van parzûnan nayê. Yekî din biceribîne, an <1>li Discordê ji me bipirse</1> ku tu dikarî çi bikî.",
     "More tasks":
@@ -497,6 +497,10 @@
       "<strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong> Heke kesek bi navê me vê bike, ji kerema xwe <1>li ser Discordê</1> ji me re bêje.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex belaş e. Heke alîkariya te kir, bi Bitcoin, Ethereum, Solana, USDT an USDC piştgiriyê bide me.",
+    "1 tea":
+      "1 çay",
+    "{1} teas":
+      "{1} çay",
     "Buy Oopsie a tea":
       "Ji Oopsie re çayekê bikire",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
@@ -515,6 +519,18 @@
       "Navnîşanê kopî bike",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Ji bo hilbijartina koînê JavaScript pêwîst e. Ev hemû navnîşanên me ne:",
+    "Thank you":
+      "Spas",
+    "{1} so far. The newest is at the top.":
+      "Heta niha {1}. Ya herî nû li jor e.",
+    "Somebody":
+      "Kesek",
+    "More teas":
+      "Çayên din",
+    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
+      "Tu dixwazî navê te li vir be? <1>Li ser Discordê ji me re bêje</1>. Heke nav tune be, em navnîşana kurt nîşan didin.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Hê kesî çayek nekirîye. Yê yekem di vê lîsteyê de cihê yekem digire.",
     "What your tea helps with":
       "Çaya te alîkariya çi dike",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":

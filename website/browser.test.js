@@ -484,6 +484,33 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
   }
 });
 
+test("the thank-you list of donate/ has pages", { skip }, async () => {
+  // The website of a test has no gifts, so this one gets its own 12, without any address.
+  const template = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "donate.html"), "utf8");
+  const [nav] = template.match(/<nav class="pages" id="pages".*<\/nav>/);
+  const list = `<ul class="teas">${Array.from({ length: 12 }, (_, i) => `<li>Tea ${i + 1}</li>`).join("")}</ul>${nav}`;
+  const steps = await visit("/donate/?page=2", (name, data) => name !== "/donate/" ? data : withoutPolicy(data)
+    .replace(/<p>Nobody bought a tea yet[^<]*<\/p>/, list)
+    .replace("</body>", `<script type="module">
+      const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
+      const say = () => ({ address: location.search + location.hash, focus: document.activeElement.textContent,
+        teas: [...document.querySelectorAll(".teas li")].filter((li) => li.checkVisibility()).map((li) => li.textContent.slice(4)),
+        pages: [...document.querySelectorAll("#pages:not([hidden]) > *")].map((el) => el.textContent + (el.ariaCurrent ? "*" : "")).join(" ") });
+      const steps = [];
+      while (!document.querySelector("#pages a") || document.readyState !== "complete") await wait(); // before that, Chrome takes the focus away once more
+      steps.push(say());
+      document.querySelector('#pages [rel="next"]').click(); await wait(); steps.push(say());
+      history.back(); await wait(); await wait(); steps.push(say());
+      document.querySelector('#pages [rel="prev"]').click(); await wait(); steps.push(say());
+      await fetch("/told", { method: "POST", body: JSON.stringify(steps) });
+    </script></body>`));
+  const [second, third, back, first] = steps;
+  assert.deepEqual([second.teas, second.pages], [["6", "7", "8", "9", "10"], "Back 1 2* 3 Next"]);
+  assert.deepEqual([third.teas, third.pages, third.address, third.focus], [["11", "12"], "Back 1 2 3*", "?page=3#thanks", "3"]);
+  assert.deepEqual([back.teas, back.address], [second.teas, "?page=2"]);
+  assert.deepEqual([first.teas, first.pages, first.address], [["1", "2", "3", "4", "5"], "1* 2 3 Next", "#thanks"]);
+});
+
 // axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see
 // well: https://github.com/dequelabs/axe-core. It can't find everything, so also try a new page
 // yourself, with only the Tab key.

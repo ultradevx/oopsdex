@@ -62,6 +62,10 @@
       "لەلایەن {1}",
     "New":
       "نوێ",
+    "1 open task":
+      "1 ئەرکی کراوە",
+    "{1} open tasks":
+      "{1} ئەرکی کراوە",
     "Is your code safe?":
       "کۆدەکەت پارێزراوە؟",
     "Find passwords, risky code and packages with known problems.":
@@ -210,18 +214,18 @@
       "هیچ هەڵەیەکی ناسراو لە {1} نەدۆزرایەوە، بەڵام ئەمانە لێکچوون:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "هیچ هەڵەیەکی ناسراو لە {1} نەدۆزرایەوە. ئەگەر هەڵەیەکی تێدایە و چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
-    "Back":
-      "پێشوو",
-    "Page {1}":
-      "لاپەڕەی {1}",
-    "Next":
-      "دواتر",
     "{1} fits these filters":
       "{1} لەگەڵ ئەم فلتەرانە دەگونجێت",
     "{1} fit these filters":
       "{1} لەگەڵ ئەم فلتەرانە دەگونجێن",
     ", {1} to {2} here":
       "، لێرە {1} تا {2}",
+    "Back":
+      "پێشوو",
+    "Page {1}":
+      "لاپەڕەی {1}",
+    "Next":
+      "دواتر",
     "It stopped. Load this page again, or try another browser.":
       "وەستا. ئەم لاپەڕەیە دووبارە باربکەرەوە، یان وێبگەڕێکی تر تاقی بکەرەوە.",
     "Read {1} lines. No error in them stopped anything.":
@@ -448,10 +452,6 @@
       "چارەسەرێک زیاد بکە",
     "Translate the website":
       "وەرگێڕانی ماڵپەڕەکە",
-    "1 open task":
-      "1 ئەرکی کراوە",
-    "{1} open tasks":
-      "{1} ئەرکی کراوە",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "هیچ ئەرکێکی کراوە لەگەڵ هەموو ئەم فلتەرانە ناگونجێت. یەکێکی تر تاقی بکەرەوە، یان <1>لە Discord لێمان بپرسە</1> دەتوانیت چی بکەیت.",
     "More tasks":
@@ -498,6 +498,10 @@
       "<strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong> ئەگەر کەسێک بە ناوی ئێمەوە وای کرد، تکایە <1>لە Discord</1> پێمان بڵێ.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex بێبەرامبەرە. ئەگەر یارمەتی دایت، بە Bitcoin، Ethereum، Solana، USDT یان USDC پشتگیریمان بکە.",
+    "1 tea":
+      "1 چای",
+    "{1} teas":
+      "{1} چای",
     "Buy Oopsie a tea":
       "چایەک بۆ Oopsie بکڕە",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
@@ -516,6 +520,18 @@
       "ناونیشانەکە کۆپی بکە",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "هەڵبژاردنی دراو پێویستی بە JavaScript هەیە. ئەمانە هەموو ناونیشانەکانمانن:",
+    "Thank you":
+      "سوپاس",
+    "{1} so far. The newest is at the top.":
+      "تا ئێستا {1}. نوێترینیان لە سەرەوەیە.",
+    "Somebody":
+      "کەسێک",
+    "More teas":
+      "چایی زیاتر",
+    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
+      "دەتەوێت ناوت لێرە بێت؟ <1>لە Discord پێمان بڵێ</1>. ئەگەر ناو نەبێت، ناونیشانە کورتەکە پیشان دەدەین.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "هێشتا کەس چایەکی نەکڕیوە. یەکەم کەس شوێنی یەکەم لەم لیستەیەدا وەردەگرێت.",
     "What your tea helps with":
       "چایەکەت یارمەتی چی دەدات",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":

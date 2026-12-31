@@ -1,5 +1,6 @@
 // The page donate/: shows the address of the coin and network that somebody chose, and copies it.
 // Oopsie looks at the choice, and the glass of tea gets full. Every address is already in the page.
+import { pageLinks } from "./pages.js";
 import { t } from "./texts.js";
 
 const [scene, form, button, copied] = ["scene", "gift", "copy", "copied"].map((id) => document.getElementById(id));
@@ -32,7 +33,7 @@ function look(input) {
 form.addEventListener("change", ({ target }) => {
   show();
   look(target);
-  scene.style.setProperty("--empty", target.name === "coin" ? "95px" : "65px");
+  scene.style.setProperty("--empty", target.name === "coin" ? "34px" : "22px");
 });
 form.addEventListener("submit", (event) => event.preventDefault());
 
@@ -55,3 +56,28 @@ button.addEventListener("click", async () => {
 
 show();
 look(chosen("coin"));
+
+// The thank-you list, five at a time. Without this script, all of it is shown.
+const pages = document.getElementById("pages");
+if (pages) {
+  const teas = [...document.querySelectorAll(".teas li")];
+  const last = Math.ceil(teas.length / 5);
+  const address = (number) => number > 1 ? `?page=${number}#thanks` : "?#thanks";
+  const turn = () => {
+    const page = Math.min(last, Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1));
+    teas.forEach((tea, i) => { tea.hidden = Math.floor(i / 5) + 1 !== page; });
+    pages.hidden = last === 1;
+    pages.replaceChildren(...pageLinks(page, last, address));
+  };
+  pages.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
+    event.preventDefault();
+    history.pushState(null, "", link.href);
+    turn();
+    pages.querySelector("[aria-current]").focus({ preventScroll: true });
+    document.getElementById("thanks").scrollIntoView();
+  });
+  addEventListener("popstate", turn);
+  turn();
+}

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	payments "github.com/ultradevx/oopsdex/internal/gifts"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/packages"
@@ -41,6 +42,8 @@ type site struct {
 	People   []person          // everybody who helped, if we asked GitHub
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
 	News     *news.News        // if we asked for them
+	Teas     []tea             // the gifts, the newest first, if we asked the networks
+	gifts    *payments.Gifts   // the same with what the next search needs
 	Today    string            // the day of the build, like 2026-12-17
 	Changed  string            // the day of the newest change in the handbook, if we asked Git
 	Feed     bool              // whether there is a feed of the newest entries, see handbookFeed
@@ -332,7 +335,7 @@ func (p page) Texts() (template.JS, error) {
 		return "", nil
 	}
 	var sources [][]byte
-	for _, name := range strings.Fields("page.js " + p.Script) {
+	for _, name := range strings.Fields("page.js pages.js " + p.Script) {
 		data, err := staticFiles.ReadFile("static/" + name)
 		if err != nil {
 			return "", err
@@ -444,6 +447,11 @@ func (s *site) build() (map[string][]byte, error) {
 			return nil, err
 		}
 		if files["news/feed.xml"], err = s.newsFeed(sum); err != nil {
+			return nil, err
+		}
+	}
+	if s.gifts != nil {
+		if files["gifts.json"], err = json.Marshal(s.gifts); err != nil {
 			return nil, err
 		}
 	}

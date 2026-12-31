@@ -1,0 +1,144 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	payments "github.com/ultradevx/oopsdex/internal/gifts"
+)
+
+// TestGiftWallets checks that each coin on the page donate/ also gets into the thank-you list.
+func TestGiftWallets(t *testing.T) {
+	list := giftWallets()
+	n := 0
+	for _, w := range list {
+		for _, c := range w.Coins {
+			n++
+			if !payments.Knows(w.Network, c) {
+				t.Errorf("%s on %s has no source in internal/gifts", c, w.Network)
+			}
+		}
+		if i := slices.IndexFunc(wallets, func(one wallet) bool { return one.Address == w.Address }); i < 0 {
+			t.Errorf("%s has an unknown address: %s", w.Network, w.Address)
+		}
+	}
+	want := 0
+	for _, c := range coins {
+		want += len(c.Networks)
+	}
+	if n != want || len(list) != 8 {
+		t.Errorf("got %d coins on %d networks, want %d: %+v", n, len(list), want, list)
+	}
+}
+
+// TestThanksPage builds the page without gifts, and with some.
+func TestThanksPage(t *testing.T) {
+	before := names
+	t.Cleanup(func() { names, ours = before, map[string]bool{} })
+	ours = map[string]bool{"our-own": true}
+	names = map[string]string{"with-a-name": "Sara <3"}
+
+	s, files := buildSite(t)
+	if page := string(files["donate/index.html"]); !strings.Contains(page, "Nobody bought a tea yet") || strings.Contains(page, `class="teas"`) || strings.Contains(page, `id="pages"`) {
+		t.Error("without a gift, the page must say it")
+	}
+	if files["gifts.json"] != nil {
+		t.Error("without -online, there must be no gifts.json")
+	}
+	s.setTeas(&payments.Gifts{List: []payments.Gift{}, Next: map[string]int64{"tron": 5}})
+	empty, err := s.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(empty["donate/index.html"]), "Nobody bought a tea yet") || string(empty["gifts.json"]) != `{"gifts":[],"next":{"tron":5}}` {
+		t.Errorf("before the first gift, gifts.json is %s", empty["gifts.json"])
+	}
+
+	day := time.Date(2025, 12, 25, 23, 30, 0, 0, time.UTC)
+	found := &payments.Gifts{Next: map[string]int64{"tron": 6}, List: []payments.Gift{
+		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day},
+		{ID: "b", Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day},
+		{ID: "c", Coin: "btc", Network: "bitcoin", Amount: "0.0001", Time: day},
+		{ID: "d", Coin: "doge", Network: "dogecoin", Amount: "5", From: "a coin that we don't take any more", Time: day},
+		{ID: "our-own", Coin: "sol", Network: "solana", Amount: "77", Time: day},
+		{ID: "e", Coin: "usdt", Network: "tron", Amount: "25", From: "<script>alert(1)</script>", Time: day},
+	}}
+	s.setTeas(found)
+	files, err = s.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for folder, want := range map[string][]string{
+		"": {"4 teas so far.",
+			`<b class="who">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
+			`<b class="who" translate="no" dir="ltr">0x3f0…a91c</b>`, "25 December 2025, Base<", "0.002 <small>ETH</small>",
+			`<b class="who">Somebody</b>`, "25 December 2025<", "0.0001 <small>BTC</small>",
+			"&lt;scri…ipt&gt;</b>", "25 December 2025, Tron<", "25 <small>USDT</small>",
+			`<nav class="pages" id="pages" aria-label="More teas" hidden>`},
+		"tr/": {"Şu ana kadar 4 çay.", "Sara &lt;3", ">Biri</b>"},
+	} {
+		page := string(files[folder+"donate/index.html"])
+		_, rest, _ := strings.Cut(page, `id="thanks"`)
+		for _, part := range want { // in this order
+			_, after, ok := strings.Cut(rest, part)
+			if !ok {
+				t.Fatalf("%sdonate/ has no %q, or not in this place:\n%s", folder, part, rest[:min(len(rest), 3000)])
+			}
+			rest = after
+		}
+		for _, not := range []string{"Nobody bought", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "alert(1)", "any more", "77 <"} {
+			if strings.Contains(page, not) {
+				t.Errorf("%sdonate/ has %q", folder, not)
+			}
+		}
+		if n := strings.Count(page, "<svg class=\"cup\""); n != 4 {
+			t.Errorf("%sdonate/ shows %d gifts, want 4", folder, n)
+		}
+	}
+	// The next build needs everything, also what the page doesn't show.
+	var saved payments.Gifts
+	if err := json.Unmarshal(files["gifts.json"], &saved); err != nil || len(saved.List) != 6 || saved.Next["tron"] != 6 || saved.List[0] != found.List[0] {
+		t.Errorf("gifts.json isn't complete: %v %s", err, files["gifts.json"])
+	}
+}
+
+// TestNames finds a name that can never show up, because its key isn't a transaction ID.
+func TestNames(t *testing.T) {
+	id := regexp.MustCompile(`^(0x[0-9a-f]{64}|[0-9a-f]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$`)
+	for key, name := range names {
+		if !id.MatchString(key) || strings.TrimSpace(name) == "" {
+			t.Errorf("%q for %q isn't right: use the transaction ID from gifts.json", key, name)
+		}
+	}
+	for key := range ours {
+		if !id.MatchString(key) {
+			t.Errorf("%q isn't a transaction ID", key)
+		}
+	}
+}
+
+// TestPageLinks checks that the texts of static/pages.js are translated on the page that uses it.
+func TestPageLinks(t *testing.T) {
+	_, files := buildSite(t)
+	source, err := os.ReadFile("static/pages.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts := scriptText.FindAllSubmatch(source, -1)
+	if len(texts) != 3 {
+		t.Fatalf("pages.js has %d texts", len(texts))
+	}
+	for _, m := range texts {
+		for _, page := range []string{"tr/donate/index.html", "tr/contribute/index.html"} {
+			if !strings.Contains(string(files[page]), fmt.Sprintf(`"%s":`, m[1])) {
+				t.Errorf("%s has no translation of %q", page, m[1])
+			}
+		}
+	}
+}

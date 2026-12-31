@@ -58,7 +58,7 @@ type coin struct {
 
 var coins = []coin{
 	{"btc", "BTC", "Bitcoin", []network{bitcoin}},
-	{"eth", "ETH", "Ethereum", []network{ethereum}},
+	{"eth", "ETH", "Ethereum", []network{ethereum, base, arbitrum}},
 	{"sol", "SOL", "Solana", []network{solana}},
 	{"usdt", "USDT", "Tether", []network{tron, ethereum, bnbChain, solana, arbitrum, polygon}},
 	{"usdc", "USDC", "USD Coin", []network{solana, ethereum, base, arbitrum, polygon, bnbChain}},

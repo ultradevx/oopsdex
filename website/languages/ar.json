@@ -62,6 +62,10 @@
       "بواسطة {1}",
     "New":
       "جديدة",
+    "1 open task":
+      "مهمة مفتوحة واحدة",
+    "{1} open tasks":
+      "المهام المفتوحة: {1}",
     "Is your code safe?":
       "هل شيفرتك آمنة؟",
     "Find passwords, risky code and packages with known problems.":
@@ -210,18 +214,18 @@
       "لم نجد خطأ معروفًا في {1}، لكن هذه تبدو مشابهة:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "لم نجد خطأ معروفًا في {1}. إذا كان فيه خطأ وحللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
-    "Back":
-      "السابق",
-    "Page {1}":
-      "الصفحة {1}",
-    "Next":
-      "التالي",
     "{1} fits these filters":
       "{1} حسب هذه المرشحات",
     "{1} fit these filters":
       "{1} حسب هذه المرشحات",
     ", {1} to {2} here":
       "، المعروض هنا من {1} إلى {2}",
+    "Back":
+      "السابق",
+    "Page {1}":
+      "الصفحة {1}",
+    "Next":
+      "التالي",
     "It stopped. Load this page again, or try another browser.":
       "توقف العمل. أعد تحميل هذه الصفحة، أو جرّب متصفحًا آخر.",
     "Read {1} lines. No error in them stopped anything.":
@@ -448,10 +452,6 @@
       "إضافة حل",
     "Translate the website":
       "ترجمة الموقع",
-    "1 open task":
-      "مهمة مفتوحة واحدة",
-    "{1} open tasks":
-      "المهام المفتوحة: {1}",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "لا توجد مهمة مفتوحة تناسب كل هذه المرشحات. جرّب مرشحًا آخر، أو <1>اسألنا على Discord</1> عما يمكنك فعله.",
     "More tasks":
@@ -498,6 +498,10 @@
       "<strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong> إذا فعل شخص ذلك باسمنا، فأخبرنا من فضلك <1>على Discord</1>.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex مجاني. إذا ساعدك، فادعمنا بـ Bitcoin أو Ethereum أو Solana أو USDT أو USDC.",
+    "1 tea":
+      "كأس شاي واحدة",
+    "{1} teas":
+      "عدد كؤوس الشاي: {1}",
     "Buy Oopsie a tea":
       "اشترِ لـ Oopsie كأس شاي",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
@@ -516,6 +520,18 @@
       "انسخ العنوان",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
+    "Thank you":
+      "شكرًا لكم",
+    "{1} so far. The newest is at the top.":
+      "{1} حتى الآن. الأحدث في الأعلى.",
+    "Somebody":
+      "شخص ما",
+    "More teas":
+      "المزيد من كؤوس الشاي",
+    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
+      "هل تريد أن يظهر اسمك هنا؟ <1>أخبرنا على Discord</1>. بدون اسم، نعرض العنوان المختصر.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "لم يشترِ أحد شايًا بعد. أول شخص يحصل على المكان الأول في هذه القائمة.",
     "What your tea helps with":
       "بماذا يساعد شايك",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":

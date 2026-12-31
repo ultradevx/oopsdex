@@ -189,7 +189,7 @@ var (
 	control = regexp.MustCompile(`^\{\{-?\s*(?:(?:if|else|end|range|with|define|template|block)\b|/\*|\$\w+\s*:?=)`)
 	// Nobody translates code, drawings or data.
 	untouched = regexp.MustCompile(`^<(/?)(pre|script|style|svg)[\s>]`)
-	counted   = regexp.MustCompile(`\{\{count \S+ "([^"]+)" "([^"]+)"\}\}`)
+	counted   = regexp.MustCompile(`\{\{count (?:\([^)]*\)|\S+) "([^"]+)" "([^"]+)"\}\}`)
 	attribute = regexp.MustCompile(`(\s(?:alt|aria-label|placeholder|data-one|data-many)=")((?:\{\{.*?\}\}|[^"])+)"`)
 )
 
@@ -371,8 +371,8 @@ func write(out *strings.Builder, list []token) {
 
 var scriptText = regexp.MustCompile(`\bt\(\s*"((?:[^"\\]|\\.)+)"`)
 
-// scriptTexts gives the translations that the scripts need: page.js on every page, and one more on
-// some pages. They ask for them with t("a text in English").
+// scriptTexts gives the translations that the scripts need: page.js with pages.js on every page, and
+// one more on some pages. They ask for them with t("a text in English").
 func (l *locale) scriptTexts(sources ...[]byte) (template.JS, error) {
 	texts := map[string]string{}
 	for _, source := range sources {

@@ -61,6 +61,10 @@
       "(açan: {1})",
     "New":
       "Yeni",
+    "1 open task":
+      "1 açık görev",
+    "{1} open tasks":
+      "{1} açık görev",
     "Is your code safe?":
       "Kodun güvenli mi?",
     "Find passwords, risky code and packages with known problems.":
@@ -209,18 +213,18 @@
       "{1} içinde bilinen bir hata bulunamadı ama bunlara benziyor:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "{1} içinde bilinen bir hata bulunamadı. Bir hata varsa ve çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
-    "Back":
-      "Geri",
-    "Page {1}":
-      "Sayfa {1}",
-    "Next":
-      "İleri",
     "{1} fits these filters":
       "Bu filtrelere uyan: {1}",
     "{1} fit these filters":
       "Bu filtrelere uyan: {1}",
     ", {1} to {2} here":
       ", burada {1}–{2} arası",
+    "Back":
+      "Geri",
+    "Page {1}":
+      "Sayfa {1}",
+    "Next":
+      "İleri",
     "It stopped. Load this page again, or try another browser.":
       "İşlem durdu. Sayfayı yeniden yükle ya da başka bir tarayıcı dene.",
     "Read {1} lines. No error in them stopped anything.":
@@ -447,10 +451,6 @@
       "Çözüm ekle",
     "Translate the website":
       "Siteyi çevir",
-    "1 open task":
-      "1 açık görev",
-    "{1} open tasks":
-      "{1} açık görev",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "Bu filtrelerin hepsine uyan açık görev yok. Başka bir filtre dene ya da ne yapabileceğini <1>Discord'da bize sor</1>.",
     "More tasks":
@@ -497,6 +497,10 @@
       "<strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong> Biri bunu bizim adımıza yaparsa lütfen bize <1>Discord'da</1> haber ver.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex ücretsiz. Sana yardımcı olduysa Bitcoin, Ethereum, Solana, USDT ya da USDC ile destek ol.",
+    "1 tea":
+      "1 çay",
+    "{1} teas":
+      "{1} çay",
     "Buy Oopsie a tea":
       "Oopsie'ye bir çay ısmarla",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
@@ -515,6 +519,18 @@
       "Adresi kopyala",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
+    "Thank you":
+      "Teşekkürler",
+    "{1} so far. The newest is at the top.":
+      "Şu ana kadar {1}. En yenisi en üstte.",
+    "Somebody":
+      "Biri",
+    "More teas":
+      "Diğer çaylar",
+    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
+      "Adının burada görünmesini ister misin? <1>Discord'da bize söyle</1>. İsim yoksa kısa adresi gösteririz.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Henüz kimse çay ısmarlamadı. İlk çay bu listede ilk sırayı alır.",
     "What your tea helps with":
       "Çayın neye yardım ediyor",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
