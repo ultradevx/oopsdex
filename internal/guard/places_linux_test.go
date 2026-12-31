@@ -2,8 +2,6 @@ package guard
 
 import (
 	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -46,31 +44,13 @@ func TestUserFolder(t *testing.T) {
 	}
 }
 
-// A copy of "sleep" runs, and then its file goes away, like in an update.
+// A program runs, and then its file goes away, like in an update.
 func TestRunning(t *testing.T) {
-	sleep, err := exec.LookPath("sleep")
-	if err != nil {
-		t.Skip(err)
-	}
-	sleep, _ = filepath.EvalSymlinks(sleep)
-	data, err := os.ReadFile(sleep)
-	if err != nil {
-		t.Skip(err)
-	}
-	file := filepath.Join(folderExample(t, nil), "my program")
-	if err := os.WriteFile(file, data, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	program := exec.Command(file, "60")
-	program.Args[0] = "sleep"
-	if err := program.Start(); err != nil {
-		t.Skip(err)
-	}
-	defer func() { program.Process.Kill(); program.Wait() }()
+	file, pid := startExample(t, "my program")
 	mine := func() process {
 		for range 100 { // it needs a moment to start
 			list, _ := running()
-			if i := slices.IndexFunc(list, func(p process) bool { return p.pid == program.Process.Pid && strings.HasPrefix(p.file, file) }); i >= 0 {
+			if i := slices.IndexFunc(list, func(p process) bool { return p.pid == pid && strings.HasPrefix(p.file, file) }); i >= 0 {
 				return list[i]
 			}
 			time.Sleep(10 * time.Millisecond)
