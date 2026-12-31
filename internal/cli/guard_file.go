@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -55,6 +54,10 @@ func runGuardFile(file string, args []string, c *Computer, book fs.FS, signs []h
 	if err != nil {
 		return 0, err
 	}
+	guides, err := handbook.LoadGuides(book)
+	if err != nil {
+		return 0, err
+	}
 	if c == nil {
 		if c, err = thisComputer(); err != nil {
 			return 0, err
@@ -81,13 +84,15 @@ func runGuardFile(file string, args []string, c *Computer, book fs.FS, signs []h
 		code = exitProblem
 	}
 	if asJSON {
-		return code, programJSON(stdout, hide, p)
+		return code, programJSON(stdout, hide, p, p.OpenedGuide(families, guides))
 	}
-	printProgram(stdout, hide, p)
+	printProgram(stdout, hide, p, p.OpenedGuide(families, guides))
 	return code, nil
 }
 
-func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program) {
+// printProgram shows what Examine found. opened are the steps for somebody who already started it, if it is
+// malware.
+func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program, opened *handbook.Guide) {
 	fmt.Fprintf(w, "%s is %s, %s.\n", printable(p.Name), p.What(), sizeText(p.Size))
 	if p.Link != "" {
 		fmt.Fprintf(w, "   Leads to: %s\n", printable(p.File))
@@ -133,6 +138,9 @@ func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program) {
 	fmt.Fprintln(w)
 	dashboard.Heading(w, "What to do")
 	printText(w, p.Do())
+	if opened != nil {
+		printGuide(w, opened)
+	}
 	fmt.Fprintln(w, "\n"+promise(runtime.GOOS))
 }
 
@@ -191,7 +199,8 @@ type jsonProgram struct {
 		Problem string       `json:"problem,omitempty"`
 		Threats []jsonThreat `json:"threats"`
 	} `json:"antivirus"`
-	Unread []string `json:"unread"`
+	Unread []string   `json:"unread"`
+	Opened *jsonGuide `json:"opened,omitempty"` // only for malware: the steps for somebody who already started it
 }
 
 type jsonWarning struct {
@@ -215,7 +224,7 @@ type jsonFamily struct {
 	Links []string `json:"links"`
 }
 
-func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
+func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program, opened *handbook.Guide) error {
 	family := func(f *handbook.Family) *jsonFamily {
 		if f == nil {
 			return nil
@@ -224,7 +233,7 @@ func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
 	}
 	out := jsonProgram{File: p.File, Link: p.Link, Name: p.Name, Size: p.Size, Main: p.Main, SHA256: p.SHA256, Gone: p.Gone, Kind: string(p.Kind), Type: p.Type,
 		Signed: map[guard.Signed]string{guard.Valid: "valid", guard.Unsigned: "unsigned", guard.Unknown: "unknown"}[p.Signed], Signer: p.Signer,
-		Result: p.Result(), About: p.About(), Do: p.Do(), Warnings: []jsonWarning{}, Unread: append([]string{}, p.Unread...)}
+		Result: p.Result(), About: p.About(), Do: p.Do(), Warnings: []jsonWarning{}, Unread: append([]string{}, p.Unread...), Opened: guideJSON(opened)}
 	out.Origin.Internet, out.Origin.URL, out.Origin.Page, out.Origin.App = p.Origin.Internet, hide.Line(p.Origin.URL), hide.Line(p.Origin.Page), p.Origin.App
 	out.Antivirus.Name, out.Antivirus.Looked, out.Antivirus.Partly, out.Antivirus.Problem, out.Antivirus.Threats = p.Scan.By, p.Scan.Looked, p.Scan.Partly, p.Scan.Problem, []jsonThreat{}
 	for _, warning := range p.Warnings {
@@ -233,8 +242,5 @@ func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
 	for _, t := range p.Scan.Threats {
 		out.Antivirus.Threats = append(out.Antivirus.Threats, jsonThreat{t.Name, family(t.Family)})
 	}
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(out)
+	return writeJSON(w, out)
 }

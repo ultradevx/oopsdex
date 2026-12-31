@@ -1,0 +1,21 @@
+---
+title: Install a program that finds malware
+version: Linux
+links:
+  - https://docs.clamav.net/manual/Installing/Packages.html
+---
+
+## Why it matters
+Linux has no antivirus program of its own. ClamAV is free and finds known malware, but only when you ask it to look.
+
+## Steps
+1. **Install ClamAV.** Look for the package clamav in the software center of your Linux. The page of ClamAV has the command for each kind of Linux.
+   [ClamAV: install it](https://docs.clamav.net/manual/Installing/Packages.html)
+2. **Get its list.** This gets the list of known malware. The first time takes a few minutes.
+   ```sh
+   sudo freshclam
+   ```
+3. **Look at your downloads.** This only looks. It changes nothing. It can take a while.
+   ```sh
+   clamscan --infected --recursive ~/Downloads
+   ```

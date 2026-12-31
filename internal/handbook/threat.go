@@ -38,6 +38,7 @@ func (f *Family) names() []string { return append([]string{f.Title}, f.Names...)
 type threat struct {
 	systems []string // where it runs, in the words of Family.Systems. nil = it doesn't say
 	ransom  bool
+	about   []string // the words that say where it runs and what kind it is
 	words   []string // what can be the name of the family
 }
 
@@ -76,6 +77,7 @@ func readThreat(text string) threat {
 		if systems, ok := threatSystems[part]; ok && t.systems == nil {
 			t.systems = systems
 		}
+		t.about = append(t.about, part)
 		if part == "ransom" || part == "ransomware" || part == "trojan-ransom" {
 			t.ransom = true
 		}

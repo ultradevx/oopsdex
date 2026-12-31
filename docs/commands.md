@@ -24,6 +24,8 @@ oopsdex redact app.log --output safe.log     # the log without its secrets, to s
 
 oopsdex guard                                # signs of malware on your computer and in your npm packages
 oopsdex guard --file setup.exe               # look at a program before you start it
+oopsdex guard --protection                   # is your antivirus program on? And firewall, updates, disk and login?
+oopsdex guard --opened stealer               # you already opened malware: what to do now, step by step
 oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
 
@@ -344,6 +346,69 @@ result, and the exit code is 2.
 
 Oopsdex itself sends nothing. Your antivirus program works as you set it up: Microsoft Defender can ask
 Microsoft about a file, and macOS can ask Apple.
+
+### Is this computer protected?
+
+`oopsdex guard --protection` looks at what your computer does to protect itself, in less than two seconds:
+
+```console
+$ oopsdex guard --protection
+Protection of this computer
+
+✓ Microsoft Defender: on, its list is from today
+✓ Firewall: on
+! Windows updates: the last one is 47 days old
+     Windows gets new ones every month.
+✓ Disk encryption: on
+? Login: Oopsdex can't see it
+     Windows doesn't tell other programs whether your account has a password. Try it: press the Windows key and L.
+     oopsdex guard --protection login
+
+1 thing needs you. There is 1 thing that Oopsdex can't see.
+```
+
+For everything that is off or old, the steps to turn it on follow, with the names of the buttons in your
+system. `oopsdex guard --protection firewall` shows only one thing, and always its steps. The things are
+`antivirus`, `firewall`, `updates`, `disk` and `login`, and on macOS also `apps` (Gatekeeper) and `system`
+(System Integrity Protection).
+
+| State | Sign | What it means |
+| --- | --- | --- |
+| `on` | ✓ | It is there and works. |
+| `off` | ! | It is certainly off. |
+| `old` | ! | It is there, but too old, or it waits for something, like a restart. |
+| `unknown` | ? | Oopsdex couldn't see it, and says why. **This doesn't mean that it is off.** |
+
+The exit code is 0 if all of it is on, and otherwise 1. What each system can say without an administrator:
+
+- **Windows:** the Security Center of Windows knows every antivirus program that is registered there, not only
+  Microsoft Defender. Windows Server has no Security Center, so there the antivirus program is unknown.
+- **macOS:** XProtect, Gatekeeper, FileVault, the firewall, the updates and System Integrity Protection.
+  Another antivirus program isn't shown.
+- **Linux:** ClamAV and some programs of companies, ufw and firewalld, the automatic updates of Debian, Ubuntu
+  and Fedora, and LUKS. Only an administrator can read the rules of nftables, so these are unknown.
+
+It only looks. It changes no setting, and it sends nothing. If all of it is on, that makes it harder for malware.
+It doesn't prove that there is none.
+
+### You already opened it
+
+If malware already ran, deleting the file isn't enough. `oopsdex guard --opened` says what to do now, in the
+right order, for each kind of malware:
+
+```console
+$ oopsdex guard --opened stealer
+   What to do after a password stealer ran:
+     A stealer copies passwords, cookies and wallets within a few minutes, and then often deletes itself. ...
+
+     1. Take another device. Use your phone or another computer for the next steps. ...
+```
+
+The kinds are `stealer`, `package`, `ransomware`, `remote`, `loader`, `bank`, `phone`, `miner`, `worm`, `wiper`,
+`server`, `hidden` and `factory`. You can also use the name that your antivirus program shows, like
+`oopsdex guard --opened "Trojan:Win32/LummaStealer.CCJB!MTB"`. If Oopsdex doesn't know what it does, you get the
+steps that are right for every kind. `oopsdex guard --file` shows these steps too if a file is malware, and
+`--json` has them in `opened`.
 
 ### Watch for new ones
 

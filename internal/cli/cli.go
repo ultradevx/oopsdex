@@ -112,7 +112,16 @@ Usage:
   oopsdex guard --trust <name>     you know this one: leave it out until it changes
   oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
                                    where it came from, and which malware your antivirus program
-                                   finds in it. It never starts the file
+                                   finds in it. It never starts the file. For malware, it also
+                                   shows what to do if you already opened it
+  oopsdex guard --protection       is the antivirus program of this computer on and new? And the
+                                   firewall, the updates, the disk encryption and the login? It
+                                   only looks, and shows step by step how to turn on what is off
+  oopsdex guard --protection firewall
+                                   only this one, always with its steps
+  oopsdex guard --opened <kind>    you already opened malware: what to do now, step by step. The
+                                   kind is like stealer or ransomware, or the name that your
+                                   antivirus program shows. Without it, you see all kinds
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -164,7 +173,9 @@ Exit codes:
   guard     0 = no sign found, 1 = there is something to look at
             with --file: 0 = nothing found, 1 = malware, a reason to be careful, or not scanned
             by an antivirus program
-            with --watch, --connections or --trust: 0 = done
+            with --protection: 0 = all of it is on, 1 = something is off or old, or Oopsdex
+            can't see it
+            with --watch, --connections, --opened or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -341,6 +352,12 @@ func (a App) Run(args []string) int {
 				err = wrong
 			} else if ok {
 				code, err = runGuardFile(file, rest, a.Computer, a.Handbook, signs, checks, stdout, stderr)
+			} else if kind, rest, ok, wrong := takeOpened(args); wrong != nil {
+				err = wrong
+			} else if ok {
+				code, err = runGuardOpened(kind, rest, a.Handbook, stdout)
+			} else if slices.Contains(args, "--protection") {
+				code, err = runGuardProtection(args, a.Computer, a.Handbook, stdout)
 			} else {
 				code, err = runGuard(args, a.Computer, signs, checks, a.Wait, stdout, stderr)
 			}

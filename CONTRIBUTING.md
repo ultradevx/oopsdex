@@ -488,6 +488,39 @@ with cracked software and fake emails, and the stolen data is sold to other crim
 
 Never add a file, a sample or an address of real malware.
 
+## Adding a guide
+
+`oopsdex guard --protection` and our app show help in steps: how to turn a protection on, and what to do after
+malware ran. Each guide is a small file in [`handbook/guides/`](handbook/guides). You don't need Go for it.
+The systems change their buttons often, so **correcting a guide is as good as adding one.**
+
+- For a protection, the folder is the system, and the name is the thing, like `windows/firewall.md`. The things
+  are `antivirus`, `firewall`, `updates`, `disk` and `login`, and on macOS `apps` and `system`.
+- For Linux, the folder is the `ID` in `/etc/os-release`, like `arch/`. A guide in `linux/` is for all the
+  others.
+- In `opened/`, the name is the kind of malware, like `stealer.md`.
+
+Copy [`_template.md`](handbook/guides/_template.md). A step looks like this:
+
+```markdown
+2. **Turn it on.** Below Microsoft Defender Firewall, turn the switch on.
+   [Microsoft: the firewall](https://support.microsoft.com/...)
+```
+
+- **A short title in bold,** then one to three short sentences. The reader is scared and knows nothing about
+  computers. Tell them one thing to do in each step.
+- **Use the real names of the buttons,** in English, as the newest version of the system shows them. Write that
+  version in `version`. Try the steps yourself if you can.
+- Commands go into a ` ```sh ` block. The link is the last line of the step, and it can be left out.
+- `links` says where the steps come from. Take the official page of the maker, or of an office like CISA or NCSC.
+- `opens` is a page of the settings that our app can open, in quotes. New addresses must also be in the list
+  `settingsPages` in [`internal/handbook/guides.go`](internal/handbook/guides.go), because an address can start
+  a program.
+- **Never promise that a computer is safe now.** Nobody can know that.
+
+Then `go test -run TestHandbook ./internal/handbook` says what is missing, and
+`go run . guard --opened stealer` shows it.
+
 ## Adding a list of packages
 
 `oopsdex packages` reads files like `composer.lock`. Yours is missing, for example the one of
