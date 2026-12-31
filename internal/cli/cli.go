@@ -661,8 +661,8 @@ type source struct {
 	report explain.Report
 }
 
-// explainInput reads a file, standard input ("-"), or, if the user gave a
-// single argument that has spaces and isn't a file, the text itself.
+// explainInput reads a file, standard input ("-"), or, if the user gave a single argument
+// that isn't a file or a path, the text itself.
 func explainInput(in string, only bool, entries []handbook.Entry, stdin io.Reader, stderr io.Writer) (source, error) {
 	if in == "-" {
 		if f, ok := stdin.(*os.File); ok && isTerminal(f) {
@@ -679,13 +679,18 @@ func explainInput(in string, only bool, entries []handbook.Entry, stdin io.Reade
 			return source{report: report}, err
 		}
 		if errors.Is(err, os.ErrNotExist) {
-			// A single word can be an error code or a search. A path means a file.
-			if only && !strings.ContainsAny(in, `/\`) && filepath.Ext(in) == "" {
+			// A single word can be an error code or a search. A path means a file. A word with a dot
+			// is most often a file too, so it only counts if the handbook knows exactly this error,
+			// like java.lang.NullPointerException.
+			if only && !strings.ContainsAny(in, `/\`) {
 				report, err := explain.Text(in, entries)
-				if err != nil || len(report.Findings) > 0 {
+				word := filepath.Ext(in) == ""
+				if err != nil || len(report.Findings) > 0 || word && len(report.Unknown)+len(report.Similar) > 0 {
 					return source{report: report}, err
 				}
-				return source{}, fmt.Errorf("there is no file called %q, and no entry about it", in)
+				if word {
+					return source{}, fmt.Errorf("there is no file called %q, and no entry about it", in)
+				}
 			}
 			return source{}, fmt.Errorf("there is no file called %q. To explain an error message, put all of it in quotes", in)
 		}
