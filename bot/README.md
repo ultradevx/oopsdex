@@ -42,7 +42,7 @@ Actions and not in the worker below:
 It works without any setup, but then the comments come from `github-actions`. To give Oopsie its own
 name and picture, once:
 
-1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsie+of+Oopsdex&url=https%3A%2F%2Foopsdex.ultradevx.dev&description=Helps+people+who+contribute+to+Oopsdex&public=false&webhook_active=false&issues=write&pull_requests=write&contents=read).
+1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsie+of+Oopsdex&url=https%3A%2F%2Foopsdex.com&description=Helps+people+who+contribute+to+Oopsdex&public=false&webhook_active=false&issues=write&pull_requests=write&contents=read).
    This link fills in the form: the permissions **Issues** and **Pull requests** (read and write) and
    **Contents** (read), and no webhook.
 2. Copy its **Client ID** into the repository variable `OOPSIE_CLIENT_ID`.
@@ -61,7 +61,7 @@ only has text of the handbook, never a line of the log.
 
 To set it up, once:
 
-1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsdex&url=https%3A%2F%2Foopsdex.ultradevx.dev&description=Explains+failed+runs+in+the+pull+request%2C+with+the+cause+and+the+fix&public=true&webhook_active=true&webhook_url=https%3A%2F%2Foopsie.oopsdex.workers.dev%2Fgithub&events%5B%5D=workflow_run&actions=read&pull_requests=write).
+1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsdex&url=https%3A%2F%2Foopsdex.com&description=Explains+failed+runs+in+the+pull+request%2C+with+the+cause+and+the+fix&public=true&webhook_active=true&webhook_url=https%3A%2F%2Foopsie.oopsdex.workers.dev%2Fgithub&events%5B%5D=workflow_run&actions=read&pull_requests=write).
    This link fills in the form: **Actions** (read), **Pull requests** (read and write), the event
    **Workflow run**, and the address of the worker. Choose a long random text as the **Webhook secret**,
    for example from `openssl rand -hex 32`.
@@ -88,7 +88,7 @@ checks that.
 
 ## Names for the thank-you list
 
-On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who buys a tea can write a name first. The
+On the page [donate/](https://oopsdex.com/donate/), somebody who buys a tea can write a name first. The
 page asks the same worker ([tea.js](tea.js)):
 
 1. `/tea` gets the name, the coin, the network and the dollars. It answers with an amount like

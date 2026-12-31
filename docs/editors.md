@@ -6,7 +6,7 @@
 their line while you write, with the risk and the fix. It works in every editor that knows the
 [Language Server Protocol](https://microsoft.github.io/language-server-protocol/) (LSP).
 
-[Install Oopsdex](https://oopsdex.ultradevx.dev/install/) first. Then add it to your editor:
+[Install Oopsdex](https://oopsdex.com/install/) first. Then add it to your editor:
 
 - [Neovim](#neovim)
 - [Helix](#helix)

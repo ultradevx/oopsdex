@@ -1,14 +1,14 @@
 <idea-plugin>
     <id>dev.ultradevx.oopsdex</id>
     <name>Oopsdex</name>
-    <vendor url="https://oopsdex.ultradevx.dev">UltradevX</vendor>
+    <vendor url="https://oopsdex.com">UltradevX</vendor>
     <description><![CDATA[
         <p>Select an error in the editor, the console or the terminal, right-click it and choose
         <b>Explain with Oopsdex</b>. A window shows the cause and the fix.</p>
-        <p>The answers come from the <a href="https://oopsdex.ultradevx.dev">Oopsdex handbook</a>, which
+        <p>The answers come from the <a href="https://oopsdex.com">Oopsdex handbook</a>, which
         developers write and review. It works offline: your errors never leave your computer.</p>
         <p>The plugin uses the free program <code>oopsdex</code>.
-        <a href="https://oopsdex.ultradevx.dev/install/">Install it</a> first.</p>
+        <a href="https://oopsdex.com/install/">Install it</a> first.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

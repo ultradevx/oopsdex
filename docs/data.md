@@ -8,9 +8,9 @@ own program, website, bot or editor. It is free, and you need no account and no 
 
 | File | What it is |
 | --- | --- |
-| [`oopsdex.json`](https://oopsdex.ultradevx.dev/data/oopsdex.json) | The data, about 1.5 MB, or 0.3 MB when your program asks for it with gzip |
-| [`oopsdex.json.sha256`](https://oopsdex.ultradevx.dev/data/oopsdex.json.sha256) | Its checksum. It is small, so you can also ask it whether the data is new |
-| [`oopsdex.schema.json`](https://oopsdex.ultradevx.dev/data/oopsdex.schema.json) | Its rules, as [JSON Schema](https://json-schema.org) |
+| [`oopsdex.json`](https://oopsdex.com/data/oopsdex.json) | The data, about 1.5 MB, or 0.3 MB when your program asks for it with gzip |
+| [`oopsdex.json.sha256`](https://oopsdex.com/data/oopsdex.json.sha256) | Its checksum. It is small, so you can also ask it whether the data is new |
+| [`oopsdex.schema.json`](https://oopsdex.com/data/oopsdex.schema.json) | Its rules, as [JSON Schema](https://json-schema.org) |
 
 The website is built again after each merge. Other websites can load the files in a browser too,
 because GitHub Pages allows it (`access-control-allow-origin: *`). Each release after v0.26.0 also has
@@ -29,7 +29,7 @@ This is one of them:
   "topics": [
     "Go"
   ],
-  "link": "https://oopsdex.ultradevx.dev/errors/go/missing-go-sum-entry/",
+  "link": "https://oopsdex.com/errors/go/missing-go-sum-entry/",
   "source": "https://github.com/ultradevx/oopsdex/blob/main/handbook/errors/go/missing-go-sum-entry.md",
   "patterns": [
     "missing go\\.sum entry for "
@@ -101,10 +101,10 @@ This is one of them:
 In a terminal, with [jq](https://jqlang.org). On macOS, write `shasum -a 256` instead of `sha256sum`:
 
 ```sh
-curl -fsS https://oopsdex.ultradevx.dev/data/oopsdex.json -o oopsdex.json
+curl -fsS https://oopsdex.com/data/oopsdex.json -o oopsdex.json
 
 # Is the download complete?
-curl -fsS https://oopsdex.ultradevx.dev/data/oopsdex.json.sha256 | sha256sum --check
+curl -fsS https://oopsdex.com/data/oopsdex.json.sha256 | sha256sum --check
 
 # The steps of one fix, and how often each one was tested.
 jq -r '.entries[] | select(.id == "errors/go/missing-go-sum-entry")
@@ -121,7 +121,7 @@ oopsdex.json: OK
 In JavaScript, find the entry for a line of a log:
 
 ```js
-const data = await (await fetch("https://oopsdex.ultradevx.dev/data/oopsdex.json")).json();
+const data = await (await fetch("https://oopsdex.com/data/oopsdex.json")).json();
 const line = 'main.go:4:2: missing go.sum entry for module providing package golang.org/x/text';
 
 for (const entry of data.entries) {
@@ -133,7 +133,7 @@ for (const entry of data.entries) {
 ```
 
 ```text
-go.sum doesn't list a package you use https://oopsdex.ultradevx.dev/errors/go/missing-go-sum-entry/
+go.sum doesn't list a package you use https://oopsdex.com/errors/go/missing-go-sum-entry/
 ```
 
 In Python, find what worked with Laravel 13:
@@ -142,7 +142,7 @@ In Python, find what worked with Laravel 13:
 import json
 from urllib.request import urlopen
 
-with urlopen("https://oopsdex.ultradevx.dev/data/oopsdex.json") as file:
+with urlopen("https://oopsdex.com/data/oopsdex.json") as file:
     data = json.load(file)
 
 # Every step that worked in a test with Laravel 13.

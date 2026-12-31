@@ -24,7 +24,7 @@ const version = tag.slice(1);
 const about = {
   version,
   license: "MIT",
-  homepage: "https://oopsdex.ultradevx.dev/",
+  homepage: "https://oopsdex.com/",
   repository: { type: "git", url: "git+https://github.com/ultradevx/oopsdex.git" },
   bugs: "https://github.com/ultradevx/oopsdex/issues",
 };

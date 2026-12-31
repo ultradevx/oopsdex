@@ -74,16 +74,16 @@ class PageTest {
         for (part in listOf(
             "<h2>A &lt;script&gt;</h2><p><code>&lt;img&gt;<br>2</code></p><h3>Cause</h3><p>Why</p><h3>Fix</h3><p>How</p>",
             "<a href=\"https://a.test/?a=1&amp;b=2\">",
-            "<a href=\"https://oopsdex.ultradevx.dev/security/js/xss/\">",
-            "<a href=\"https://oopsdex.ultradevx.dev/errors/node/npm/enoent/\">",
+            "<a href=\"https://oopsdex.com/security/js/xss/\">",
+            "<a href=\"https://oopsdex.com/errors/node/npm/enoent/\">",
         )) {
             assertTrue(part, part in page)
         }
         val unknown = html(Answer.Unknown("\n<b>odd</b> & new\nsecond"))
         // The error isn't in the address, because an address goes over the internet.
-        assertTrue(unknown, "<a href=\"https://oopsdex.ultradevx.dev/errors/\">" in unknown)
+        assertTrue(unknown, "<a href=\"https://oopsdex.com/errors/\">" in unknown)
         assertFalse(unknown, "odd" in unknown.substringAfter("</code>"))
         assertFalse(unknown, "<b>odd" in unknown)
-        assertTrue("oopsdex.ultradevx.dev/install/" in html(Answer.NotInstalled))
+        assertTrue("oopsdex.com/install/" in html(Answer.NotInstalled))
     }
 }

@@ -1047,7 +1047,7 @@ test("everybody can use the pages", { skip, concurrency: 3 }, async (t) => {
       await fetch("/told", { method: "POST", body: JSON.stringify({ problems, dark: matchMedia("(prefers-color-scheme: dark)").matches }) });`;
     const seen = await visit(page, (name, data) => (name !== page.replace("?example", "") ? data : data
       .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
-      .replaceAll('"https://oopsdex.ultradevx.dev/', '"/') // the page for wrong addresses has full links, also to its style
+      .replaceAll('"https://oopsdex.com/', '"/') // the page for wrong addresses has full links, also to its style
       .replace("</body>", () => `<script>${axe}</script><script type="module">${script}</script></body>`)),
     [`--blink-settings=preferredColorScheme=${dark ? 0 : 1}`]);
     assert.deepEqual(seen, { problems: [], dark });

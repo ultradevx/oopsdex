@@ -30,7 +30,7 @@ For YAML files of Kubernetes, Docker Compose and GitHub Actions, the checks know
 is in the file. So `privileged: true` is only reported where it really is about a container. If
 Oopsdex can't read such a file, for example a template of Helm, it says so.
 
-**[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
+**[Do the same in your browser](https://oopsdex.com/check/)**, without installing
 anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
 
 ![The page shows an AWS key in the code, with the key hidden, the risk and the fix](check.png)

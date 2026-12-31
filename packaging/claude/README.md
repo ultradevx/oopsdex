@@ -29,7 +29,7 @@ For example:
 - "npm install stops with `npm error code ERESOLVE`. What is wrong?"
 
 In Claude Code, the skills also run the failing command, check your whole project and make the
-fix. For that, they use the [Oopsdex program](https://oopsdex.ultradevx.dev/install/) if it is
+fix. For that, they use the [Oopsdex program](https://oopsdex.com/install/) if it is
 installed. They don't install it without asking.
 
 Oopsdex doesn't find everything. "Nothing found" doesn't mean that your code is secure.
@@ -46,7 +46,7 @@ Oopsdex doesn't find everything. "Nothing found" doesn't mean that your code is 
   test the new file.
 
 The plugin has no hooks and no code that runs by itself. More in our
-[privacy policy](https://oopsdex.ultradevx.dev/privacy/).
+[privacy policy](https://oopsdex.com/privacy/).
 
 ## Something doesn't work?
 
