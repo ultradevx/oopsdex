@@ -1,14 +1,15 @@
 // Says what somebody has to send for a tea. The last digits belong to this person only, so Oopsie
 // can see later whose payment it is (tea.js).
-import { ask, coins, free, remember, remembered } from "./payments.js";
+import { ending } from "./counter.js";
+import { ask, coins, decimalsOf, free, remember, remembered, smallestOf } from "./payments.js";
 
 const LEAST = 25, MOST = 10_000_000; // cents
-const PLACES = { btc: 8, eth: 8, sol: 6, usdt: 4, usdc: 4 }; // decimals of an amount
+const PLACES = { btc: 8, eth: 9, sol: 8, usdt: 6, usdc: 6 }; // decimals of an amount
+const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many of them, at the end, are for one person
 const MINUTE = 60;
 
-// Nobody can send less than 330 satoshis to an address like ours, and many wallets want 546. Up to 99
-// go away again.
-const SENDABLE = { btc: 700n };
+// Nobody can send less than 330 satoshis to an address like ours, and many wallets want 546.
+const SENDABLE = { btc: 600n };
 
 // If a price isn't between these, something is wrong, and it's better to have none. Look at them again
 // when a coin gets close to one.
@@ -22,11 +23,17 @@ export function cents(dollars) {
   return n >= LEAST && n <= MOST ? n : null;
 }
 
-// round returns what people send who don't type the last two digits: for "0.9931" that is "0.99" or "1".
-export const round = (amount, coin) => {
-  const least = whole(amount, PLACES[coin]) / 100n * 100n;
-  return [least, least + 100n].map((units) => coins(units, PLACES[coin]));
-};
+// isShort says whether somebody left out some of the last digits, or rounded them: for "0.993172" that is
+// "0.99", "1", "0.9932" and so on. None of our amounts looks like that, because they never end with 0.
+export function isShort(units, decimals, amount, coin) {
+  const ours = whole(amount, decimals);
+  for (let i = 1, step = 10n ** BigInt(decimals - PLACES[coin]); i <= DIGITS[coin]; i++) {
+    step *= 10n;
+    const least = ours / step * step;
+    if (units === least || units === least + step) return true;
+  }
+  return false;
+}
 
 // whole returns the amount in the smallest unit of something with so many decimals.
 export const whole = (amount, decimals) => {
@@ -34,31 +41,32 @@ export const whole = (amount, decimals) => {
   return BigInt(before + part.padEnd(decimals, "0"));
 };
 
-// tail returns the last two digits, or nothing if the amount has more digits than ours have.
+// tail returns the last digits, which belong to one person. If no ticket can have this amount, it returns
+// nothing.
 export function tail(units, decimals, coin) {
   const step = 10n ** BigInt(decimals - PLACES[coin]);
-  return units % step === 0n ? units / step % 100n : null;
+  const ours = units / step;
+  return units % step === 0n && ours % 10n !== 0n ? ours % 10n ** BigInt(DIGITS[coin]) : null;
 }
 
-// amountFor returns an amount like "0.9931" for one dollar, or nothing if there is no price. It's never
-// more than what somebody chose, except for the smallest amounts of Bitcoin.
-export async function amountFor(coin, dollars, env) {
-  let units = BigInt(cents(dollars)) * 100n; // USDT and USDC are dollars
+// amountFor returns an amount like "0.993172" for one dollar, or nothing if there is no price. It's never
+// more than what somebody chose, except if that is too small to send or to find.
+export async function amountFor({ coin, network, dollars }, env) {
+  const step = 10n ** BigInt(DIGITS[coin]);
+  let units = BigInt(cents(dollars)) * 10n ** BigInt(PLACES[coin] - 2); // USDT and USDC are dollars
   if (SENSIBLE[coin]) {
     const price = await priceOf(coin, env);
     if (!price) return null;
-    // Down to one that ends with 00. The price has 8 decimals here.
-    const [top, bottom] = [BigInt(cents(dollars)) * 10n ** BigInt(PLACES[coin] + 8), 100n * whole(price, 8)];
-    units = top / (bottom * 100n) * 100n;
-    if (units < SENDABLE[coin]) units = SENDABLE[coin];
+    units = units * 10n ** 8n / whole(price, 8);
   }
-  return coins(units - 100n + BigInt(1 + random(99)), PLACES[coin]);
-}
-
-// random returns a number from 0 to below n, each one as often as the others.
-function random(n) {
-  const [byte] = crypto.getRandomValues(new Uint8Array(1));
-  return byte < 256 - 256 % n ? byte % n : random(n);
+  // The amounts of this base start here, and end before the next one.
+  let base = units / step * step - step;
+  for (const least of [SENDABLE[coin] ?? 0n, BigInt(smallestOf(network, coin)) / 10n ** BigInt(decimalsOf(network, coin) - PLACES[coin])]) {
+    if (base < least) base = (least + step - 1n) / step * step;
+  }
+  // 1 to 9, 11 to 19, and so on: none ends with 0.
+  const n = await ending(coin, String(base), Number(step) / 10 * 9, env);
+  return coins(base + BigInt(n + Math.floor(n / 9) + 1), PLACES[coin]);
 }
 
 // The price in dollars, without a key:
