@@ -13,6 +13,7 @@ links:
 ## Cause
 A name with a capital letter, like `PostsController`, is a class or a module. Rails looks
 for it in a file with the same name in small letters, and didn't find it there.
+In a script without Rails, nothing has loaded the file with this name yet.
 
 ## Fix
 1. In a script without Rails, load what you use at the top, like `require "json"` or
