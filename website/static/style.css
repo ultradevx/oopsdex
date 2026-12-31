@@ -7,8 +7,7 @@
 
 :root {
   --page: #fff; --ink: #0f1118; --quiet: #55565e; --line: #0f1118;
-  --accent: #c42c19; --code: #0f1118; --good: #1c7a45;
-  --soft: #eceef3; --money: #107542;
+  --accent: #c42c19; --code: #0f1118; --good: #1c7a45; --money: #107542;
   /* How hard a task is: the bars, then the text of its label. */
   --easy: #1c9a52; --medium: #b88a00; --hard: #d93a24;
   --easy-ink: #1c7a45; --medium-ink: #8a6100; --hard-ink: #c42c19;
@@ -27,8 +26,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-look="light"]) {
     --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
-    --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e;
-    --soft: #1b1e29; --money: #4ade80;
+    --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e; --money: #4ade80;
     --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
     --easy-ink: #7ee8a0; --medium-ink: #ffdf73; --hard-ink: #ff9a8c;
     --expert: #b98cff; --expert-ink: #d4b8ff;
@@ -41,7 +39,7 @@
 }
 :root[data-look="dark"] {
   --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
-  --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e;
+  --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e; --money: #4ade80;
   --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
   --easy-ink: #7ee8a0; --medium-ink: #ffdf73; --hard-ink: #ff9a8c;
   --expert: #b98cff; --expert-ink: #d4b8ff;
@@ -899,7 +897,7 @@ summary.buy::-webkit-details-marker { display: none; }
 #far { color: var(--quiet); }
 /* Each tea has its own box. A long amount, or a narrow screen, puts the money below the name. */
 .teas { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
-.teas li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 14px 22px 14px 14px; border-radius: 18px; background: var(--soft); }
+.teas li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 14px 22px 14px 14px; border-radius: 18px; background: var(--box); }
 [dir="rtl"] .teas li { padding: 14px 14px 14px 22px; }
 .teas[hidden], .teas li[hidden] { display: none; }
 .teas p { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--quiet); }
