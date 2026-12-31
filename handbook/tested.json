@@ -1798,6 +1798,28 @@
    "mark": "43f164e3"
   }
  ],
+ "python/argument-missing": [
+  {
+   "steps": [
+    1
+   ],
+   "date": "2026-12-31",
+   "with": [
+    "Python 3.13.18"
+   ],
+   "mark": "e822b6cf"
+  },
+  {
+   "steps": [
+    3
+   ],
+   "date": "2026-12-31",
+   "with": [
+    "Python 3.13.18"
+   ],
+   "mark": "ddbac897"
+  }
+ ],
  "python/cannot-import-name": [
   {
    "steps": [
