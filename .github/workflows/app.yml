@@ -125,7 +125,6 @@ jobs:
           name: windows-only-for-pictures
           path: app/look
       - name: Install it, start it, update it and remove it
-        continue-on-error: true
         shell: pwsh
         run: build/windows/try.ps1 pictures
       - uses: actions/upload-artifact@v7

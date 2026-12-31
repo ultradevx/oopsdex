@@ -78,6 +78,9 @@ settings and the history, and with `--known` the list of programs.
 
 If you delete the app without this, the entry for the start stays, but it starts nothing.
 
+Windows itself keeps short notes about each program that somebody started, like its name and the time. The uninstaller
+does not touch them.
+
 ## Build it
 
 You need Go, and on Linux also GTK and WebKit:
