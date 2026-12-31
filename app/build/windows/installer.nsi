@@ -41,6 +41,7 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT License"
 
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex"
+!define CURRENT "Software\Microsoft\Windows\CurrentVersion"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define APPROVED "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 !define NOTICES "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Oopsdex"
@@ -461,6 +462,33 @@ FunctionEnd
   DeleteRegKey /ifnosubkeys /ifnovalues HKCU "${key}"
 !macroend
 
+; DeleteOwn <key> <key below or ""> <name> looks at each key in the first one, and deletes the ones where that value is
+; the path of Oopsdex.exe, with or without quotes and something after it.
+!macro DeleteOwn key below name
+  StrCpy $0 0
+  ${Do}
+    EnumRegKey $1 HKCU "${key}" $0
+    ${If} $1 == ""
+      ${ExitDo}
+    ${EndIf}
+    ReadRegStr $2 HKCU "${key}\$1${below}" "${name}"
+    StrCpy $3 $2 1
+    ${If} $3 == '"'
+      StrCpy $2 $2 "" 1
+    ${EndIf}
+    StrLen $3 "$INSTDIR\Oopsdex.exe"
+    StrCpy $2 $2 $3
+    ${If} $2 == "$INSTDIR\Oopsdex.exe"
+      ClearErrors
+      DeleteRegKey HKCU "${key}\$1"
+      ${IfNot} ${Errors}
+        ${Continue} ; the next one has the same number now
+      ${EndIf}
+    ${EndIf}
+    IntOp $0 $0 + 1
+  ${Loop}
+!macroend
+
 Section "Uninstall"
   SetDetailsPrint none
   SetAutoClose true ; go on to the last page
@@ -497,9 +525,17 @@ Section "Uninstall"
   ; What Windows needs for the notifications
   ReadRegStr $0 HKCU "Software\Classes\AppUserModelId\Oopsdex" "CustomActivator"
   ${If} $0 != ""
-    DeleteRegKey HKCU "Software\Classes\CLSID\$0"
     Delete "$TEMP\Oopsdex$0.png"
   ${EndIf}
+  SetRegView 64 ; otherwise Windows shows this program another CLSID, the one for programs with 32 bits
+  !insertmacro DeleteOwn "Software\Classes\CLSID" "\LocalServer32" ""
+  !insertmacro DeleteEmpty "Software\Classes\CLSID"
+  SetRegView 32
+  DeleteRegKey HKCU "${CURRENT}\PushNotifications\Backup\Oopsdex"
+  ; What Windows remembers about the icon near the clock, and about the notice that a new program starts with it
+  !insertmacro DeleteOwn "Control Panel\NotifyIconSettings" "" "ExecutablePath"
+  DeleteRegValue HKCU "${CURRENT}\RunNotification" "StartupTNotiOopsdex"
+  !insertmacro DeleteEmpty "${CURRENT}\RunNotification"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\Oopsdex"
   !insertmacro DeleteEmpty "Software\Classes\AppUserModelId"
   DeleteRegKey HKCU "${NOTICES}"
@@ -514,6 +550,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Oopsdex.exe"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
+  RMDir "$LOCALAPPDATA\Programs" ; only if it is empty
 
   ${If} ${Silent}
   ${AndIf} $Kept != 0

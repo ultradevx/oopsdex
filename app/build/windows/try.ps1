@@ -139,7 +139,7 @@ function closed($title) { until "'$title' closes" 30 { [Win]::Window($title) -eq
 
 # state is everything that must be the same again at the end. Windows writes its own notes about each program that
 # somebody starts. Their places are in $notes. The start with Windows is below Explorer too, so it has its own line.
-$notes = "FeatureUsage|MuiCache|AppCompatFlags|UserAssist|\\Explorer\\|ActivityDataModel|BagMRU|TypedPaths"
+$notes = "FeatureUsage|MuiCache|AppCompatFlags|UserAssist|\\Explorer\\|ActivityDataModel|BagMRU|TypedPaths|UFH\\SHC"
 function state {
   $out = @()
   foreach ($line in (reg query HKCU /s /f oopsdex 2> $null)) {
@@ -283,7 +283,7 @@ part "Install and remove it without a window" {
     Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait
     check "it ends after --quit" ($app.WaitForExit(10000))
   }
-  $three = keep "three.exe"
+  keep "three.exe" | Out-Null
   $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--hidden" -PassThru
   Start-Sleep 5
   silent "$folder\Uninstall.exe"
@@ -305,7 +305,7 @@ part "Install it again, and bring the file back" {
   page $goneTitle "Oopsdex is gone"
   click $goneTitle "Finish"
   closed $goneTitle
-  check "the file is back" ((Get-Content $three) -eq "this is three.exe")
+  check "the file is back" ((Get-Content (Join-Path $work "three.exe")) -eq "this is three.exe")
   same "everything is like before" $before
 }
 
