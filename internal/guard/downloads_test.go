@@ -24,17 +24,35 @@ func TestDownloads(t *testing.T) {
 	folder := filepath.Join(root, "d")
 	d := downloadsExample(folder)
 	now := time.Now()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	write := func(name, data string) {
 		t.Helper()
 		file := filepath.Join(folder, name)
-		os.MkdirAll(filepath.Dir(file), 0o700)
-		if err := os.WriteFile(file, []byte(data), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		os.Chtimes(file, now, now)
+		must(os.MkdirAll(filepath.Dir(file), 0o700))
+		must(os.WriteFile(file, []byte(data), 0o600))
+		must(os.Chtimes(file, now, now))
 	}
+	var before []string
 	look := func(what string, want ...string) {
 		t.Helper()
+		// The clock of this test is far ahead of the one of the disk. On Windows, two changes of the folder can get the
+		// same time from the disk, and here they would be many seconds apart. So the folder gets its time from this test
+		// too, but only if a name came or went: a disk does the same. See TestDownloadsSameTime.
+		var names []string
+		entries, err := os.ReadDir(folder)
+		must(err)
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		if !slices.Equal(names, before) {
+			must(os.Chtimes(folder, now, now))
+			before = names
+		}
 		now = now.Add(5 * time.Second)
 		files, err := d.look(context.Background(), now, func() disks { return disks{} })
 		var got []string
@@ -52,7 +70,7 @@ func TestDownloads(t *testing.T) {
 	write("grows.exe", "MZ and more")
 	look("one more comes, and one changed")
 	look("it is complete", "grows.exe")
-	os.Rename(filepath.Join(folder, "setup.exe.crdownload"), filepath.Join(folder, "setup.exe"))
+	must(os.Rename(filepath.Join(folder, "setup.exe.crdownload"), filepath.Join(folder, "setup.exe")))
 	look("the browser is finished")
 	look("two looks later", "setup.exe")
 	look("only once")
@@ -63,7 +81,7 @@ func TestDownloads(t *testing.T) {
 	write("a.exe", "MZ")
 	look("firefox, for a moment")
 	look("firefox, for a moment")
-	os.Remove(filepath.Join(folder, "a.exe.part"))
+	must(os.Remove(filepath.Join(folder, "a.exe.part")))
 	look("firefox is finished", "a.exe")
 
 	for size := range 3 {
@@ -85,18 +103,51 @@ func TestDownloads(t *testing.T) {
 	look("the app is complete", "Tool.app")
 
 	// The same file comes back, for example from the quarantine.
-	was, _ := os.Stat(filepath.Join(folder, "setup.exe"))
-	os.Rename(filepath.Join(folder, "setup.exe"), filepath.Join(root, "away.exe"))
+	was, err := os.Stat(filepath.Join(folder, "setup.exe"))
+	must(err)
+	must(os.Rename(filepath.Join(folder, "setup.exe"), filepath.Join(root, "away.exe")))
 	look("it is gone")
-	os.Rename(filepath.Join(root, "away.exe"), filepath.Join(folder, "setup.exe"))
+	must(os.Rename(filepath.Join(root, "away.exe"), filepath.Join(folder, "setup.exe")))
 	look("it comes back")
 	look("it comes back")
-	os.Remove(filepath.Join(folder, "setup.exe"))
+	must(os.Remove(filepath.Join(folder, "setup.exe")))
 	look("it is gone again")
 	write("setup.exe", "MZ") // somebody downloads it again
 	look("a new one")
-	if is, _ := os.Stat(filepath.Join(folder, "setup.exe")); !is.ModTime().Equal(was.ModTime()) {
-		look("a new one is complete", "setup.exe")
+	is, err := os.Stat(filepath.Join(folder, "setup.exe"))
+	must(err)
+	if is.ModTime().Equal(was.ModTime()) {
+		t.Fatal("the new one needs another time, or it is the same file again")
+	}
+	look("a new one is complete", "setup.exe")
+}
+
+// The clock of a disk goes in steps, so a file can come right after a look without a new time of the folder. Look must
+// find it anyway, and not only with the next list a minute later.
+func TestDownloadsSameTime(t *testing.T) {
+	root := folderExample(t, map[string]string{"old.exe": "MZ"})
+	d := downloadsExample(root)
+	changed := time.Now().Truncate(time.Second)
+	look := func(after time.Duration) []string {
+		t.Helper()
+		if err := os.Chtimes(root, changed, changed); err != nil {
+			t.Fatal(err)
+		}
+		files, err := d.look(context.Background(), changed.Add(after), func() disks { return disks{} })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return namesOf(files)
+	}
+	look(time.Second)
+	if err := os.WriteFile(filepath.Join(root, "new.exe"), []byte("MZ"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := look(6 * time.Second); len(got) > 0 {
+		t.Errorf("it could still grow: %q", got)
+	}
+	if got := look(11 * time.Second); !slices.Equal(got, []string{"new.exe"}) {
+		t.Errorf("a new file in the same step of the clock: %q", got)
 	}
 }
 
