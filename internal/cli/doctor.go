@@ -120,7 +120,7 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	code := exitOK
 	if slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status == statusProblem }) {
 		code = exitProblem
-	} else if !slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status != statusSkipped }) {
+	} else if foundNothing(lines) {
 		code = exitFailure
 
 	}
@@ -444,6 +444,12 @@ func nonNil(list []string) []string {
 	return list
 }
 
+// foundNothing says whether every look at the project was left out. The line about Oopsdex itself
+// doesn't count, because it isn't about the project.
+func foundNothing(lines []doctorLine) bool {
+	return !slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Area != "Oopsdex" && l.Status != statusSkipped })
+}
+
 var doctorIcons = map[string]string{statusOK: "✓", statusWarning: "!", statusProblem: "✗", statusSkipped: "–"}
 
 func printDoctorMarkdown(w io.Writer, title string, lines []doctorLine) {
@@ -494,7 +500,7 @@ func printDoctor(w io.Writer, title string, lines []doctorLine) {
 	}
 	fmt.Fprintln(w)
 	switch {
-	case count[statusSkipped] == len(lines):
+	case foundNothing(lines):
 		fmt.Fprintln(w, "Oopsdex found nothing to look at here. Is this the folder of your project?")
 	case count[statusProblem]+count[statusWarning] == 0:
 		fmt.Fprintln(w, "Everything that Oopsdex can look at is fine.")
