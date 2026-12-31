@@ -25,7 +25,11 @@ func TestBuiltInHandbook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := len(onDisk) + len(checks) + len(services)
+	changes, err := handbook.LoadChanges(os.DirFS("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := len(onDisk) + len(checks) + len(services) + len(changes)
 	var out bytes.Buffer
 	app := cli.App{Handbook: handbookFiles, Stdout: &out, Stderr: &out}
 	if code := app.Run([]string{"list"}); code != 0 {

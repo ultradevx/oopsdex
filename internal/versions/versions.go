@@ -40,6 +40,20 @@ var (
 	number  = regexp.MustCompile(`^v?(\d+(?:\.\d+)*)$`)
 )
 
+// Products are the names that Read and Installed can give.
+func Products() []string {
+	var out []string
+	for _, names := range []map[string]string{files, tools, images} {
+		for _, name := range names {
+			if !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // Read finds the versions that the files of a project name. A setting like "lts/*" or
 // ">=20" says no version, so it is left out.
 func Read(root string, exclude project.Exclude) ([]Version, error) {

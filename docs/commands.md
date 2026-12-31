@@ -22,6 +22,7 @@ oopsdex cause ci.log                         # the first real error in a long lo
 gh run view --log-failed | oopsdex cause     # the same for a failed run on GitHub
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
+oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
 
 oopsdex check                                # possible security problems in this folder
@@ -231,6 +232,24 @@ Before it there are 2 lines that look like errors but didn't stop anything (firs
 Did it choose the wrong line? [Open an issue](https://github.com/ultradevx/oopsdex/issues/new/choose) with a
 few lines of the log. Most tools need only
 [one new line in a file](../CONTRIBUTING.md#teaching-oopsdex-a-new-log), and no Go.
+
+## What an update changes
+
+After a big update of a framework, some things work differently, and no error says so. `oopsdex changes`
+reads which version your project uses, and shows what to look at before you update, or after it:
+
+```console
+$ oopsdex changes
+This project uses Laravel 12.78.0 (composer.lock).
+After an update to Laravel 13, 5 things work differently without an error.
+
+   Deleted or hidden rows show up in a list
+     in an updated app, an updated app with the new config files, a new app
+     oopsdex show nested-scope
+```
+
+`oopsdex show` has an example and the fix. Every change ran on real apps with both versions. The
+version comes from a list like `composer.lock` or `package-lock.json`. Nothing leaves your computer.
 
 ## Everything at once
 

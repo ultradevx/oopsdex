@@ -84,22 +84,42 @@ func label(text string, indent, columns int) []line {
 	return out
 }
 
-// inline gives `code` its own color. Without colors the marks stay, because
-// then nothing else shows where a command starts and ends.
+// inline gives `code` its own color. Without colors these marks stay, because
+// then nothing else shows where a command starts and ends. The stars of **bold** words go.
 func inline(text string, color bool) line {
-	if !color {
-		return line{{text, plain}}
+	parts := strings.Split(text, "`")
+	stars := 0
+	for i := 0; i < len(parts); i += 2 {
+		stars += strings.Count(parts[i], "**")
 	}
 	var out line
-	for i, part := range strings.Split(text, "`") {
-		if part == "" {
+	bold := false
+	for i, part := range parts {
+		if i%2 == 1 {
+			if !color {
+				out = append(out, span{"`" + part, plain})
+				if i < len(parts)-1 {
+					out = append(out, span{"`", plain})
+				}
+			} else if part != "" {
+				out = append(out, span{part, code})
+			}
 			continue
 		}
-		s := plain
-		if i%2 == 1 {
-			s = code
+		words := []string{part}
+		if stars%2 == 0 { // otherwise one of them means something else, like in C
+			words = strings.Split(part, "**")
 		}
-		out = append(out, span{part, s})
+		for j, w := range words {
+			if j > 0 {
+				bold = !bold
+			}
+			if w != "" && bold {
+				out = append(out, span{w, strong})
+			} else if w != "" {
+				out = append(out, span{w, plain})
+			}
+		}
 	}
 	return out
 }

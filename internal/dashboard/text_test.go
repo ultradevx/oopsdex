@@ -73,6 +73,18 @@ func TestMarkdown(t *testing.T) {
 	if got := lines(markdown("run `a`", 26, false)); got != "run `a`" {
 		t.Errorf("without colors, the marks must stay: %q", got)
 	}
+	for _, tt := range [][2]string{
+		{"Open **Project > Settings** or **`a.b`**.", "Open Project > Settings or a.b."},
+		{"Use `**/*.md` and **this**", "Use **/*.md and this"},
+		{"char **names = x", "char **names = x"},
+	} {
+		if got := lines(markdown(tt[0], 80, true)); got != tt[1] {
+			t.Errorf("%q: got %q, want %q", tt[0], got, tt[1])
+		}
+	}
+	if got := lines(markdown("Use `**/*.md` and **this**, `x", 80, false)); got != "Use `**/*.md` and this, `x" {
+		t.Errorf("without colors, only the stars go: %q", got)
+	}
 }
 
 // A label is a line of its own below its step, and one color says the same as its sign.

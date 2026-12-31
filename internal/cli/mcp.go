@@ -41,7 +41,7 @@ const mcpInstructions = `Oopsdex is a handbook of errors and security problems, 
 // runMCP lets AI tools use the handbook through the Model Context Protocol. It only reads, and
 // only files in the folder of the project: the one it gets, or the one where it starts. Only
 // check_packages uses the internet.
-func runMCP(args []string, version string, book fs.FS, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func runMCP(args []string, version string, book fs.FS, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, advisories packages.Sources, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	root, err := projectFolder("mcp", args)
 	if err != nil {
 		return 0, err
@@ -67,7 +67,7 @@ func runMCP(args []string, version string, book fs.FS, entries []handbook.Entry,
 	if err != nil {
 		return 0, err
 	}
-	t := mcpTools{root: root, know: know, entries: entries, checks: checks, services: services, advisories: advisories}
+	t := mcpTools{root: root, know: know, entries: entries, checks: checks, services: services, changes: changes, advisories: advisories}
 	server := mcp.Server{Name: "oopsdex", Version: version, Instructions: mcpInstructions, Tools: t.list()}
 	return exitOK, server.Serve(stdin, stdout)
 }
@@ -78,6 +78,7 @@ type mcpTools struct {
 	entries    []handbook.Entry
 	checks     []handbook.Check
 	services   []handbook.Service
+	changes    []handbook.Change
 	advisories packages.Sources // where check_packages asks
 }
 
@@ -137,7 +138,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "search_handbook",
 			Title: "Search the handbook",
-			Description: "Searches the handbook of errors, security checks and services with a few words, like \"laravel csrf\" or \"python circular import\". " +
+			Description: "Searches the handbook of errors, security checks, services and updates (what works differently after an update, like Laravel 13, without an error) with a few words, like \"laravel csrf\" or \"python circular import\". " +
 				"Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
 			Input:    schema(map[string]any{"query": text("A few words, like the name of a framework and of the problem.")}, "query"),
 			ReadOnly: true,
@@ -146,7 +147,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:        "get_entry",
 			Title:       "Get a handbook entry",
-			Description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix, for a service what it is. The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
+			Description: "Returns one entry of the handbook: for an error its cause and fix, for a security check its risk and fix, for a service what it is, for an update what works differently now and the fix. The ID comes from search_handbook or explain_error. The last part of an ID is enough if only one entry ends with it.",
 			Input:       schema(map[string]any{"id": text(`The ID, like "php/laravel/missing-app-key" or "security/js/predictable-token".`)}, "id"),
 			ReadOnly:    true,
 			Call:        t.get,
@@ -442,6 +443,9 @@ func (t mcpTools) search(data json.RawMessage) mcp.Result {
 	for _, s := range t.services {
 		add(searchHit{ID: s.ID, Kind: "service", Title: s.Title, score: score(s.ID, s.Title, s.About+" "+strings.Join(s.Hosts, " "))})
 	}
+	for _, c := range t.changes {
+		add(searchHit{ID: c.ID, Kind: "update", Title: c.Title, Page: website + c.Page(), score: score(c.ID, c.Title, c.New+" "+c.Happens)})
+	}
 	slices.SortStableFunc(hits, func(a, b searchHit) int { return b.score - a.score })
 	hits = hits[:min(len(hits), maxHits)]
 
@@ -465,10 +469,10 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 		return mcp.Failed("Give the ID of an entry. search_handbook finds them.")
 	}
 	var text, asJSON bytes.Buffer
-	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, nil, nil, &text); err != nil {
+	if _, err := runShow([]string{a.ID}, t.entries, t.checks, t.services, t.changes, nil, &text); err != nil {
 		return mcp.Failed("%v. search_handbook finds the IDs.", strings.Replace(err.Error(), `"oopsdex list" shows them all`, "search_handbook finds them", 1))
 	}
-	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, nil, nil, &asJSON)
+	runShow([]string{a.ID, "--json"}, t.entries, t.checks, t.services, t.changes, nil, &asJSON)
 	var entry map[string]any
 	if err := json.Unmarshal(asJSON.Bytes(), &entry); err != nil {
 		return mcp.Failed("%v", err)
@@ -477,6 +481,8 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 		entry["page"] = website + "errors/" + id + "/"
 	} else if entry["kind"] == "security" {
 		entry["page"] = website + id + "/"
+	} else if i := slices.IndexFunc(t.changes, func(c handbook.Change) bool { return c.ID == id }); i >= 0 {
+		entry["page"] = website + t.changes[i].Page()
 	}
 	return mcp.Result{Text: strings.TrimSpace(text.String()), Structured: entry}
 }

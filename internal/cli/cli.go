@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -95,6 +96,9 @@ Usage:
                                    explain each one once. Ctrl+C ends it
   oopsdex dashboard [folder]       errors and security problems in one terminal screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
+  oopsdex changes [folder]         what works differently after an update of your framework,
+                                   without an error. For the versions in your project, and it
+                                   sends nothing
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -127,8 +131,9 @@ Outage check (needs internet):
 
 Options:
   --json                           print the result of explain, cause, check, watch,
-                                   packages, doctor, list or show as JSON. run prints it to standard error,
-                                   after the output of the command, and only if that fails
+                                   packages, doctor, changes, list or show as JSON. run prints it to
+                                   standard error, after the output of the command, and only if
+                                   that fails
   --version, --help
 
 Exit codes:
@@ -141,6 +146,7 @@ Exit codes:
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
             with --docker: 0 = explained, 1 = no known error found
+  changes   0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -257,7 +263,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "list", "show", "mcp", "lsp", "__complete":
+	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "changes", "list", "show", "mcp", "lsp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -267,6 +273,10 @@ func (a App) Run(args []string) int {
 			return fail(err)
 		}
 		services, err := handbook.LoadServices(a.Handbook)
+		if err != nil {
+			return fail(err)
+		}
+		changes, err := handbook.LoadChanges(a.Handbook)
 		if err != nil {
 			return fail(err)
 		}
@@ -300,14 +310,13 @@ func (a App) Run(args []string) int {
 		case "dashboard":
 			code, err = runDashboard(args, entries, checks, stdin, stdout)
 		case "list":
-			code, err = runList(args, entries, checks, services, stdout)
+			code, err = runList(args, entries, checks, services, changes, stdout)
+		case "changes":
+			code, err = runChanges(args, changes, stdout)
 		case "show":
-			var changes []handbook.Change
-			if changes, err = handbook.LoadChanges(a.Handbook); err == nil {
-				code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
-			}
+			code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
 		case "mcp":
-			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, a.Advisories, stdin, stdout, stderr)
+			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, changes, a.Advisories, stdin, stdout, stderr)
 		case "lsp":
 			code, err = runLSP(args, a.Program.Version, checks, stdin, stdout, stderr)
 		case "__complete":
@@ -320,6 +329,9 @@ func (a App) Run(args []string) int {
 			}
 			for _, s := range services {
 				ids = append(ids, s.ID)
+			}
+			for _, c := range changes {
+				ids = append(ids, c.ID)
 			}
 			for _, found := range complete(args, ids) {
 				fmt.Fprintln(stdout, found)
@@ -1146,7 +1158,10 @@ func readPort(text string) (int, error) {
 	return port, nil
 }
 
-func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, stdout io.Writer) (int, error) {
+// updateNumber is the number in the folder of an update, like the one in updates/php/laravel-13/.
+var updateNumber = regexp.MustCompile(`-[0-9.]+/`)
+
+func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, stdout io.Writer) (int, error) {
 	asJSON := false
 	prefix := ""
 	for _, arg := range args {
@@ -1164,7 +1179,9 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	count := 0
 	var rows []jsonShow
 	list := func(id, title, kind, about string) {
-		if prefix != "" && !strings.Contains("/"+id+"/", "/"+prefix+"/") {
+		// "laravel" also means the updates of Laravel, which are in a folder like laravel-13.
+		names := "/" + id + "/" + updateNumber.ReplaceAllString(id, "/") + "/"
+		if prefix != "" && !strings.Contains(names, "/"+prefix+"/") {
 			return
 		}
 		count++
@@ -1185,6 +1202,9 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	}
 	for _, s := range services {
 		list(s.ID, s.Title, "service", s.About)
+	}
+	for _, c := range changes {
+		list(c.ID, c.Title, "update", "")
 	}
 	if count == 0 {
 		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", prefix)

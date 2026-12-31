@@ -19,7 +19,7 @@ go test ./website
 After a change, stop it with Ctrl+C and start it again.
 
 The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their own tests.
-They need Node.js 22 or newer, and Chrome:
+They need Node.js 24 or newer, and Chrome:
 
 ```sh
 npm ci --prefix website   # only axe-core, which the website itself doesn't use
