@@ -969,6 +969,7 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 	if err != nil {
 		return 0, err
 	}
+	packages.Uses(folder, results)
 	if asJSON {
 		err = printPackagesJSON(stdout, results)
 	} else {

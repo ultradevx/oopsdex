@@ -89,6 +89,9 @@ func printPackage(w io.Writer, r packages.Result, all string) {
 			break
 		}
 		fmt.Fprintf(w, "     %-8s  %s\n               %s\n", p.Severity, shorten(printable(p.Title), maxTitle), printable(p.Link))
+		if line := useLine(r.Ecosystem, p); line != "" {
+			fmt.Fprintf(w, "               %s\n", line)
+		}
 	}
 	fmt.Fprintln(w)
 	dashboard.Heading(w, "Fix")
@@ -103,6 +106,40 @@ func printPackage(w io.Writer, r packages.Result, all string) {
 		}
 	}
 	fmt.Fprintln(w)
+}
+
+// useLine says whether the code of a Go project imports the package with a problem. "Not known" must
+// never sound as if everything were fine.
+func useLine(ecosystem string, p packages.Problem) string {
+	if ecosystem != "Go" {
+		return ""
+	}
+	names := printable(strings.Join(p.Imports, ", "))
+	switch {
+	case p.Use == packages.Imported && p.Through != "":
+		return fmt.Sprintf("Your code imports it through %s: %s", printable(p.Through), printable(p.UsedAt))
+	case p.Use == packages.Imported:
+		return "Your code imports it: " + printable(p.UsedAt)
+	case p.Use == packages.NotImported:
+		return fmt.Sprintf("Your code doesn't import the package with this problem (%s)", names)
+	case len(p.Imports) == 0:
+		return "Not known whether your code uses it: the list doesn't name the package"
+	}
+	return "Not known whether your code uses it: not all of its code could be read"
+}
+
+// useName is how --json says it.
+func useName(ecosystem string, u packages.Use) string {
+	if ecosystem != "Go" {
+		return ""
+	}
+	switch u {
+	case packages.Imported:
+		return "imported"
+	case packages.NotImported:
+		return "not_imported"
+	}
+	return "unknown"
 }
 
 // shorten cuts a text between two words.
@@ -134,6 +171,8 @@ type jsonPackageProblem struct {
 	UpdateTo  string   `json:"update_to,omitempty"`  // without all problems of the package that have a fix
 	NewerThan string   `json:"newer_than,omitempty"` // instead of update_to, if only the last bad version is known
 	Link      string   `json:"link"`
+	Use       string   `json:"use,omitempty"`     // Go: imported, not_imported or unknown
+	UsedAt    string   `json:"used_at,omitempty"` // the line of the project that leads to it
 }
 
 func printPackagesJSON(w io.Writer, results []packages.Result) error {
@@ -155,6 +194,7 @@ func packageProblems(results []packages.Result) []jsonPackageProblem {
 				Package: r.Name, Version: r.Version, Ecosystem: r.Ecosystem, Files: r.Files,
 				ID: p.ID, Aliases: p.Aliases, Title: p.Title, Severity: p.Severity.String(),
 				Malicious: p.Malicious, FixedIn: p.Fixed, UpdateTo: r.UpdateTo, NewerThan: r.Above, Link: p.Link,
+				Use: useName(r.Ecosystem, p.Use), UsedAt: p.UsedAt,
 			})
 		}
 	}
