@@ -633,12 +633,12 @@ main > .near { padding-block: 4px 56px; }
 .sugar { bottom: -2px; left: 9%; height: 34%; fill: #fff; stroke: #0f1118; stroke-width: 4; stroke-linejoin: round; }
 .eyes { transform: translate(var(--look, 0), 6px); transition: transform .25s ease-out; }
 .lids { transition: transform .4s cubic-bezier(.34, 1.5, .64, 1); }
-.level { transform: translateY(var(--empty, 120px)); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
+.tea .level { transform: translateY(var(--empty, 120px)); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
 .steam path { opacity: 0; transition: opacity .6s; }
 .happy .oopsie { animation: hop .55s ease-out; }
 .happy .eyes { transform: none; }
 .happy .lids { transform: translateY(-70px); }
-.happy .level { transform: none; }
+.happy .tea .level { transform: none; }
 .happy .steam path { opacity: 1; animation: steam 2.4s ease-in-out infinite; }
 .happy .steam path + path { animation-delay: .5s; }
 @keyframes hop { 40% { transform: translate(-50%, -16px); } }
