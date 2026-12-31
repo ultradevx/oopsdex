@@ -167,7 +167,9 @@ if (quick) {
     }
   });
   addEventListener("pointerdown", (event) => {
-    if (!quick.contains(event.target)) hits.hidden = true;
+    if (quick.contains(event.target)) return;
+    hits.hidden = true;
+    text.blur(); // not every phone does it, and there the open field covers the row at the top
   });
   quick.addEventListener("focusout", (event) => {
     if (event.relatedTarget && !quick.contains(event.relatedTarget)) hits.hidden = true;

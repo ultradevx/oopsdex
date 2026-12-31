@@ -12,9 +12,9 @@
 <g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
 <g class="eye"><circle cx="162" cy="258" r="44" fill="#16171d"/><circle cx="177" cy="242" r="14" fill="#fff"/></g>
 <g class="eye small"><circle cx="336" cy="282" r="31" fill="#16171d"/><circle cx="346" cy="271" r="10" fill="#fff"/></g>
-<!-- The eyelids move with the result, but never over the red frame. -->
+<!-- The eyelids move with the result, but never over the red frame or the gap. -->
 <clipPath id="inside"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath>
-<g fill="#16171d" clip-path="url(#inside)"><g class="lid"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/></g><g class="lid small"><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g></g>
+<g class="cut"><g fill="#16171d" clip-path="url(#inside)"><g class="lid"><rect x="68" y="134" width="188" height="54" transform="rotate(5 162 232)"/></g><g class="lid small"><rect x="268" y="192" width="136" height="42" transform="rotate(-7 336 264)"/></g></g></g>
 <path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0L4 92H44L26 168L104 66H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
 </svg>{{end}}
 {{define "app-files"}}<ul class="files">
