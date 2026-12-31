@@ -5,12 +5,12 @@ import { clean, fits } from "./names.js";
 import { pageLinks } from "./pages.js";
 import { payLink, qr } from "./qr.js";
 import { also, forget, order, tea, watch } from "./tea.js";
-import { t } from "./texts.js";
+import { around, t } from "./texts.js";
 import { allowed, okxLink } from "./wallet.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, app, hint, token, all, whole, tabs, okx, roll, differs, real, unit, off, done, thanked, arrived, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "app", "hint", "token", "all", "whole", "tabs", "okx", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
-const steps = [amount, ask, send, differs, done];
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, app, hint, token, all, whole, tabs, okx, roll, differs, real, unit, off, done, thanked, arrived, yours, back, byhand, kinds, web3, exchange, pays, guide, mind, pick, whose, withdraw, unable] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "app", "hint", "token", "all", "whole", "tabs", "okx", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours", "back", "byhand", "kinds", "web3", "exchange", "pays", "guide", "mind", "pick", "whose", "withdraw", "unable"].map((id) => document.getElementById(id));
+const steps = [amount, ask, send, pick, differs, done];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
 const { least } = dollars.dataset; // nobody can give less
 const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many at the end are for one person, like in bot/amount.js
@@ -19,15 +19,18 @@ const apart = (text) => `\u2068${text}\u2069`;
 const TAPS = ["solana", "bitcoin"]; // only these links also open a wallet on the same phone
 // On an iPhone or iPad, Safari shows an error if no app knows the link, and the page can't ask before.
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /^Mac/.test(navigator.platform));
-// OKX can't ask for a payment on Solana or Tron from our page, so its tab goes to this network.
+const heading = (one) => [...one.querySelectorAll("h2")].find((title) => !title.hidden);
+const onPhone = () => matchMedia("(pointer: coarse)").matches; // nobody can scan their own phone
+// OKX Wallet can't ask for a payment on Solana or Tron from our page, so its button goes to this network.
 const forWallet = (coin) => send.querySelector(`input[name="${coin}"][value="polygon"]`);
-if (matchMedia("(pointer: coarse)").matches) { // on a phone, the button for OKX is there at once
+if (onPhone()) { // so the button for OKX Wallet works at once
   for (const coin of ["usdt", "usdc"]) forWallet(coin).checked = true;
 }
 let address, timer, toCopy;
 let name = ""; // for the list, or nothing
-// Which QR code somebody wants: "any" has the amount if that is possible, "address" never has it, and "okx" opens
-// our page pay/ in the OKX app.
+// How somebody wants to pay. The QR code of "any" has the amount if that is possible, and the one of "address"
+// never has it. "okx" opens our page pay/ in OKX Wallet. "exchange" is for money in an account of the OKX
+// exchange: no page can ask that for a payment, so it shows the steps by hand.
 let way = "any";
 
 // show puts the coin, its network and its address into the last step, and returns what somebody
@@ -50,6 +53,7 @@ function show() {
   fee.hidden = "low" in pay.dataset || price >= 5;
   fee.textContent = t("The fee for {1} can be higher than your tea. USDT on Polygon costs less.", short);
   say(copied, "");
+  explain(way === "exchange" && !tea?.sent, short, pay);
   scene.classList.remove("happy");
   return { short, price, pay, stable: "stable" in coin.dataset, wish: { name, coin: coin.value, network: pay.dataset.pay.split(" ")[1], dollars: String(price) } };
 }
@@ -63,6 +67,39 @@ function drink(short, price, network, more = false) {
   box.querySelector("b").textContent = Number(tea.value) === price ? tea.parentElement.querySelector("b").textContent : t("Your tea");
   box.querySelector("small").textContent = more ? t("The smallest amount of {1} that works", short)
     : t("${1} in {2}, on {3}", Number.isInteger(price) ? price : price.toFixed(2), short, network);
+}
+
+// explain shows the steps for the OKX exchange, always for the coin and the network that are chosen now. The
+// address and the amount are only once in the page, so the steps can't show other ones: they move into the steps.
+function explain(on, short, pay) {
+  const [first, second, third] = guide.children, [box, large] = [where.parentElement, sum.parentElement];
+  if (guide.contains(box) !== on) {
+    if (on) second.append(box), third.append(large), mind.before(fee); // the amount stays higher up
+    else hint.before(large), hint.after(box), guide.before(fee);
+  }
+  guide.hidden = mind.hidden = !on;
+  const phone = on && onPhone(); // there, no QR code and no tab says where somebody is
+  byhand.hidden = !phone;
+  send.querySelector(".scan").hidden = phone;
+  back.title = back.ariaLabel = phone ? t("Back") : t("Change amount or name");
+  if (!send.hidden) dialog.setAttribute("aria-labelledby", heading(send).id);
+  if (!on) return;
+  const { name, okx: called } = pay.dataset, [coin, network] = pay.dataset.pay.split(" ");
+  const fill = (line, text, value) => {
+    const strong = document.createElement("b");
+    strong.dir = "ltr";
+    strong.translate = false;
+    line.replaceChildren(...around(text.replace("{1}", () => `<1>${value}</1>`), strong));
+  };
+  // The names of the buttons in OKX: https://www.okx.com/en-us/help/how-do-i-make-a-crypto-withdrawal-app
+  fill(first.firstElementChild, t("In OKX: {1}", "{1}"), `Assets > Withdraw > ${short} > On-\u2060chain`);
+  fill(second.firstElementChild, onPhone() ? t("Choose the network {1} and paste this address:", "{1}") : t("Choose the network {1}. Scan the code above, or paste this address:", "{1}"), name);
+  second.querySelector("small").textContent = [
+    called && t("OKX can call it “{1}”.", apart(called)),
+    coin === "usdc" && ["arbitrum", "polygon"].includes(network) && t("“USDC.e” is another coin."), // OKX has both on Polygon
+    chosen(coin) ? t("If OKX doesn't have this network, change it here first.") : t("If OKX doesn't have this network, don't send it."),
+  ].filter(Boolean).join(" ");
+  third.firstElementChild.textContent = t("After the fee, exactly this has to arrive:");
 }
 
 // title says in the last step what to send. An exact amount is large, with a button that copies it.
@@ -82,21 +119,26 @@ function title(text, amount, short, own = false) {
 
 // picture shows the QR code. If there is a safe link with the amount (qr.js), it is the code of that
 // link, and somebody can still choose the code with only the address. For networks like Ethereum, another
-// code opens the page pay/ in the OKX app. That one asks the wallet for the amount, also for USDT.
+// code opens the page pay/ in OKX Wallet. That one asks the wallet for the amount, also for USDT. The code for
+// an exchange has only the address, because it can't read a link.
 function picture({ dataset: { pay, wallet: kind, chain, token, decimals } }, amount, code) {
   const link = amount ? payLink({ wallet: kind, address, amount, chain, token, code }) : null;
   const [coin, network] = pay.split(" ");
   const asks = amount && decimals && allowed(coin, amount, Number(decimals)) !== null;
   const page = asks ? okxLink(`${okx.dataset.page}/#${network}-${coin}-${amount}`) : null;
-  const phone = matchMedia("(pointer: coarse)").matches; // nobody can scan their own phone
+  const phone = onPhone();
   const other = !page && amount && network !== "polygon" && forWallet(coin) && allowed(coin, amount, 6) !== null;
   simple.hidden = !link;
-  app.hidden = phone || !(page || other);
+  app.hidden = phone;
   tabs.hidden = simple.hidden && app.hidden;
   if ((way === "okx" && (phone || !page)) || (way === "address" && !link)) way = "any";
-  [...tabs.children].forEach((tab) => { tab.ariaPressed = String((tab.id === "app" ? "okx" : tab.id === "simple" ? "address" : "any") === way); });
+  [...tabs.children].forEach((tab) => { tab.ariaPressed = String(tab === app ? ["okx", "exchange"].includes(way) : (tab === simple ? "address" : "any") === way); });
+  kinds.hidden = phone || app.ariaPressed === "false";
+  web3.hidden = !(page || other);
+  web3.ariaPressed = String(way === "okx");
+  exchange.ariaPressed = String(way === "exchange");
   const opens = way === "okx";
-  const whole = opens ? page : way === "address" ? null : link;
+  const whole = opens ? page : way === "any" ? link : null;
   for (const box of send.querySelectorAll("[data-qr]")) box.hidden = Boolean(whole) || box.dataset.qr !== kind;
   filled.hidden = !whole;
   if (whole) {
@@ -106,7 +148,10 @@ function picture({ dataset: { pay, wallet: kind, chain, token, decimals } }, amo
     filled.querySelector("path").setAttribute("d", path);
   }
   // Somebody has to copy the amount if the code doesn't have it, or if an app doesn't read it.
-  say(hint, !amount ? "" : opens ? t("The amount is there already. This pays from your OKX Wallet, not from the exchange.") : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
+  say(hint, !amount || way === "exchange" ? "" : opens ? t("The amount is there already. This pays from your OKX Wallet, not from the exchange.") : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
+  pays.hidden = !phone;
+  whose.textContent = t("Where is your {1}?", coin.toUpperCase());
+  say(unable, page ? "" : t("We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it."));
   // Without a wallet, a tap on the first link does nothing, and the other one shows where to get OKX.
   for (const [button, to] of [[wallet, TAPS.includes(kind) && !apple() && link], [okx, page]]) {
     button.hidden = !to || !phone;
@@ -159,6 +204,7 @@ async function prepare() {
     title(t("You sent {1} {2}", tea.sent, short));
     say(exact, t("You don't have to send anything again."));
   } else {
+    explain(way === "exchange", short, pay);
     drink(short, price, pay.dataset.name, tea.least);
     title(t("Send {1} {2}", tea.amount, short), tea.amount, short, true);
     say(exact, t("The last digits are yours, {1}.", apart(name)));
@@ -237,7 +283,7 @@ function open() {
 function step(next) {
   for (const one of steps) one.hidden = one !== next;
   if (next !== done) dialog.classList.remove("happy");
-  dialog.setAttribute("aria-labelledby", next.querySelector("h2").id);
+  dialog.setAttribute("aria-labelledby", heading(next).id);
   roll.scrollTop = 0;
   if (dialog.open) start();
 }
@@ -247,7 +293,7 @@ function start() {
   if (!amount.hidden) (chosen("teas") ?? dollars).focus();
   else if (!ask.hidden) nick.focus();
   else if (!differs.hidden) real.focus();
-  else steps.find((one) => !one.hidden).querySelector("h2").focus();
+  else heading(steps.find((one) => !one.hidden)).focus();
 }
 
 amount.addEventListener("change", ({ target }) => {
@@ -347,11 +393,29 @@ all.addEventListener("click", () => {
 });
 tabs.addEventListener("click", ({ target }) => {
   if (target === tabs) return;
-  way = target === app ? "okx" : target === simple ? "address" : "any";
-  const [coin, network] = send.querySelector("[data-pay]:not([hidden])").dataset.pay.split(" ");
-  if (target === app && ["solana", "tron"].includes(network)) forWallet(coin).checked = true;
+  // The wallet comes first, but only where it works: the network never changes just because of this tab.
+  way = target === app ? (unable.hidden ? "okx" : "exchange") : target === simple ? "address" : "any";
   prepare();
 });
+web3.addEventListener("click", () => {
+  way = "okx";
+  const [coin] = send.querySelector("[data-pay]:not([hidden])").dataset.pay.split(" ");
+  if (!unable.hidden) forWallet(coin).checked = true;
+  prepare();
+});
+exchange.addEventListener("click", () => {
+  way = "exchange";
+  prepare();
+});
+// On a phone, the two ways of OKX have their own step.
+pays.addEventListener("click", () => step(pick));
+for (const [button, next] of [[withdraw, "exchange"], [document.getElementById("unpick"), "any"]]) {
+  button.addEventListener("click", () => {
+    way = next;
+    prepare();
+    step(send);
+  });
+}
 wallet.addEventListener("click", () => {
   setTimeout(() => {
     copied.classList.remove("unseen");
@@ -365,8 +429,8 @@ differs.addEventListener("submit", (event) => {
   const sent = plain(real.value).replace(/\.$/, "");
   if (!/^\d{1,9}(\.\d{1,9})?$/.test(sent) || !Number(sent)) return missed(t("Please write only a number, like 10."));
   also(sent);
-  step(send);
   prepare();
+  step(send);
 });
 real.addEventListener("input", () => missed(""));
 
@@ -376,7 +440,8 @@ function missed(text) {
   if (text) real.focus();
 }
 document.getElementById("return").addEventListener("click", () => step(send));
-document.getElementById("back").addEventListener("click", () => {
+back.addEventListener("click", () => {
+  if (!byhand.hidden) return step(pick);
   if (tea?.sent) also(); // maybe it was a mistake, and the exact amount is needed again
   step(amount);
 });

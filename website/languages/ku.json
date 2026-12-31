@@ -649,6 +649,8 @@
       "Bê nav",
     "Change amount or name":
       "Mîqdar an navî biguherîne",
+    "OKX exchange":
+      "Borsa OKX",
     "QR code with the address":
       "Koda QR ya navnîşanê",
     "QR code with the address and the amount":
@@ -659,10 +661,12 @@
       "Her cizdan",
     "Only the address":
       "Tenê navnîşan",
-    "OKX Wallet":
-      "OKX Wallet",
-    "Pay in OKX Wallet":
-      "Di OKX Wallet de bide",
+    "OKX":
+      "OKX",
+    "Pay with OKX":
+      "Bi OKX bide",
+    "OKX Wallet (Web3)":
+      "OKX Wallet (Web3)",
     "Open in your wallet":
       "Di cizdanê xwe de veke",
     "Change":
@@ -673,6 +677,8 @@
       "Di cizdanê xwe de heman torê hilbijêre. Li ser toreke din, çaya te dikare winda bibe.",
     "low fee":
       "xerca kêm",
+    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
+      "Li OKX xerc û mîqdara herî kêm hene. Berî şandinê li herduyan binêre. Heke çaya te pir biçûk be, yeke mezintir hilbijêre.",
     "Copy amount":
       "Mîqdarê kopî bike",
     "To":
@@ -687,6 +693,10 @@
       "Tenê {1} li ser {2}.",
     "Other amount?":
       "Mîqdareke din?",
+    "It opens with the amount filled in.":
+      "Ew vedibe û mîqdar tê de nivîsandî ye.",
+    "Your account to buy and sell. We show you 3 short steps.":
+      "Hesabê te ji bo kirîn û firotinê. Em 3 gavên kurt nîşanî te didin.",
     "What did you send?":
       "Te çiqas şand?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -705,6 +715,22 @@
       "Mîqdara herî kêm a {1} ku dibe",
     "${1} in {2}, on {3}":
       "${1} bi {2}, li ser {3}",
+    "In OKX: {1}":
+      "Di OKX de: {1}",
+    "Choose the network {1} and paste this address:":
+      "Tora {1} hilbijêre û vê navnîşanê deyne:",
+    "Choose the network {1}. Scan the code above, or paste this address:":
+      "Tora {1} hilbijêre. Koda li jor bixwîne, an vê navnîşanê deyne:",
+    "OKX can call it “{1}”.":
+      "Di OKX de navê wê dikare “{1}” be.",
+    "“USDC.e” is another coin.":
+      "“USDC.e” koîneke din e.",
+    "If OKX doesn't have this network, change it here first.":
+      "Heke ev tor li OKX tune be, pêşî li vir biguherîne.",
+    "If OKX doesn't have this network, don't send it.":
+      "Heke ev tor li OKX tune be, neşîne.",
+    "After the fee, exactly this has to arrive:":
+      "Piştî xercê, divê tam ev bigihîje:",
     "QR code that opens OKX":
       "Koda QR ku OKX vedike",
     "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
@@ -713,6 +739,10 @@
       "Heke sepana te nenivîse, kopî bike.",
     "It isn't in the code, so copy it too.":
       "Di kodê de tune ye, loma wê jî kopî bike.",
+    "Where is your {1}?":
+      "{1} yên te li ku ne?",
+    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
+      "Ji bo vê dayînê em nikarin OKX Wallet (Web3) vekin. Vegere û navnîşanê kopî bike.",
     "Send {1} {2}":
       "{1} {2} bişîne",
     "Send ${1} in {2}":

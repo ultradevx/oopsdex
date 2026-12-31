@@ -141,6 +141,7 @@ async function drive(path, change, use) {
         await ask("Input.dispatchKeyEvent", { type: "keyDown", ...event });
         await ask("Input.dispatchKeyEvent", { type: "keyUp", ...event });
       },
+      touch: (enabled) => ask("Emulation.setTouchEmulationEnabled", { enabled }), // like a phone
       clickAt: mouse,
       click: async (selector) => {
         const { result: page } = await ask("Runtime.evaluate", { expression: "document" });
@@ -597,8 +598,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     assert.equal(note, !coin.startsWith("usd") ? "" : name === "Solana" ? "If your app doesn't fill it in, copy it." : "It isn't in the code, so copy it too.");
     const [start, end] = part.split("…");
     assert.ok(copied.startsWith(start) && copied.endsWith(end) && start.replace(/^(0x|bc1p|T)/, "").length >= 6 && end.length >= 6, part);
-    const okx = coin.startsWith("usd"); // the two tabs, only with an exact amount
-    assert.deepEqual(buttons, ["back", ...(okx ? [""] : []), ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(okx ? ["app"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
+    assert.deepEqual(buttons, ["back", "", ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), "app", ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[name], `${short} on ${name}`);
     assert.equal(fee, ["Bitcoin", "Ethereum", "Tron"].includes(name), `the fee of ${short} on ${name}`);
@@ -626,6 +626,16 @@ test("a link to pay is exact, or there is none", () => {
   assert.equal(payLink({ wallet: "tron", address: "T", amount: "1" }), null);
   assert.equal(payLink({ wallet: "solana", address: "A", amount: "0.5", code: "tea&amount=9" }), "solana:A?amount=0.5");
 });
+
+// Each network, with our address, its short form, and how the OKX exchange calls the network if that is different.
+// donate_test.go has the same addresses.
+const NETWORKS = {
+  bitcoin: ["Bitcoin", "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf", "bc1pc5zwwn…3q4dgf"],
+  ...Object.fromEntries([["ethereum", "Ethereum"], ["bnb", "BNB Chain", "BNB Smart Chain"], ["base", "Base"], ["arbitrum", "Arbitrum", "Arbitrum One"], ["polygon", "Polygon"]]
+    .map(([id, name, called]) => [id, [name, "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5", "0xa99dae…b799a5", called]])),
+  solana: ["Solana", "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE", "DVR8Wc…XAgdcE"],
+  tron: ["Tron", "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS", "TFXz9hV…NWAVgS"],
+};
 
 // People send money to what a wallet reads there, so each link is written out here once more.
 test("the QR code has the amount too, where that is safe", { skip }, async () => {
@@ -677,28 +687,49 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             // On a computer, the second tab has the code for the same link.
             phone.matches = false;
             await prepare();
-            const [any, , app] = tabs.children, state = () => [any.ariaPressed, app.ariaPressed].join();
-            const now = () => ({ tabs: !app.hidden, state: state(), path: path(), note: hint.textContent, label: send.querySelector(".qr:not([hidden])").ariaLabel, only: !simple.hidden, links: [okx, wallet].filter((link) => !link.hidden || link.hasAttribute("href")).length });
+            const [any, , app] = tabs.children, state = () => [any, app, web3, exchange].map((one) => one.checkVisibility() ? one.ariaPressed : "-").join();
+            const now = () => ({ state: state(), path: path(), note: hint.textContent, label: send.querySelector(".qr:not([hidden])").ariaLabel, only: !simple.hidden, links: [okx, wallet].filter((link) => !link.hidden || link.hasAttribute("href")).length });
             one.computer = now();
             const ready = async (network) => { for (let i = 0; who && i < 100 && (send.classList.contains("busy") || tea?.ticket !== coin.value + network); i++) await wait(10); await wait(); };
-            if (!app.hidden && !one.okx) { // the tab for OKX goes to a network that it knows
-              app.click();
+            app.click();
+            await wait();
+            one.app = now();
+            // The steps for the OKX exchange, with everything that somebody can read or copy there
+            const guided = () => ({ state: state(), network: chosen(coin.value)?.value, lines: [...guide.querySelectorAll("p, small")].filter((line) => line.checkVisibility() && line.parentElement.localName === "li").map((line) => line.textContent.replace(/[\u2060\u2066-\u2069]/g, "")),
+              addresses: [...guide.querySelectorAll("[data-address]:not([hidden])")].map((code) => code.textContent), short: [...guide.querySelectorAll("[data-short]:not([hidden])")].map((code) => code.textContent), sum: guide.querySelector("#sum").ariaLabel ?? guide.querySelector("#sum").textContent, copies: [address, toCopy ?? null],
+              path: send.querySelector(".scan").checkVisibility() ? path() : "", hint: hint.textContent, mind: mind.checkVisibility() });
+            exchange.click();
+            await wait();
+            one.byhand = guided();
+            if (!web3.hidden && !one.okx) { // the button for the wallet goes to a network that it knows
+              web3.click();
               await ready("polygon");
-              one.moved = [document.querySelector('[name="' + coin.value + '"]:checked').value, state(), note()];
-              function note() { return hint.textContent; }
+              one.moved = [chosen(coin.value).value, state(), hint.textContent];
+              exchange.click(); // and the steps are for that one now
+              await wait();
+              one.after = guided();
               network.click();
               await ready(network.value);
-              one.returned = JSON.stringify(now()) === JSON.stringify(one.computer);
-            } else if (!app.hidden) {
-              app.click();
-              await wait();
-              one.app = now();
-              any.click();
-              await wait();
-              one.any = now();
+              one.changed = guided();
             }
+            any.click();
+            await wait();
+            one.any = now();
+            // On a phone, the button leads to the same two ways.
             phone.matches = true;
             await prepare();
+            const at = () => [steps.find((one) => !one.hidden).id, document.activeElement.id, dialog.getAttribute("aria-labelledby"), back.ariaLabel];
+            pays.click();
+            one.pick = [...at(), okx.hidden ? null : okx.getAttribute("href"), whose.textContent, unable.textContent];
+            withdraw.click();
+            await wait();
+            one.phone = guided();
+            one.at = at();
+            back.click();
+            one.at.push(steps.find((one) => !one.hidden).id);
+            document.getElementById("unpick").click();
+            await wait();
+            one.left = [steps.find((one) => !one.hidden).id, guide.checkVisibility(), guide.querySelectorAll("div").length, path() === one.path, hint.textContent === one.note];
             if (simple.hidden) continue;
             simple.click();
             await wait();
@@ -727,7 +758,7 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     "Sara usdc solana": `solana:${solana}?amount=0.993172&spl-token=${usdc}&reference=${code}`,
   };
   const pages = [];
-  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any, apple, moved, returned }] of Object.entries(seen)) {
+  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any, apple, moved, after, changed, byhand, pick, phone, at, left, address }] of Object.entries(seen)) {
     assert.deepEqual(apple, [true, true, true, true], `${what}: no link that shows an error on an iPhone`);
     const want = links[what];
     assert.equal(path, want ? qr(want).path : plain, what);
@@ -741,17 +772,40 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     const [, who, coin, network] = /^(Sara )?(\w+) ?(\w+)?$/.exec(what);
     const asks = ["ethereum", "bnb", "base", "arbitrum", "polygon"].includes(network) && (Boolean(who) || coin !== "eth");
     const always = /usd/.test(what); // also on Solana and Tron
-    assert.deepEqual([moved, returned], always && !asks ? [["polygon", "false,true", "The amount is there already. This pays from your OKX Wallet, not from the exchange."], true] : [undefined, undefined], what);
-    assert.deepEqual([tabs, computer.tabs, computer.state, computer.path === path, computer.links], [false, asks || always, "true,false", true, 0], what);
-    if (!asks) {
-      assert.deepEqual([okx, app], [null, undefined], what);
+    const paid = "The amount is there already. This pays from your OKX Wallet, not from the exchange.";
+    assert.deepEqual(moved, always && !asks ? ["polygon", "false,true,true,false", paid] : undefined, what);
+    assert.deepEqual([tabs, computer.state, computer.path === path, computer.links, any], [false, "true,false,-,-", true, 0, computer], what);
+
+    // The steps for the OKX exchange: people type and paste what they read there, so everything has to be for
+    // the same coin and network, also after a change.
+    const sent = !who ? (always ? "1" : null) : { btc: "0.00001063", eth: "0.000331172", sol: "0.00823172" }[coin] ?? "0.993172";
+    const steps = (on, { scan, state, code }) => {
+      const [name, to, start, called] = NETWORKS[on];
+      const other = on === "polygon" && coin === "usdt" ? "Polygon (USDT0)" : on === "arbitrum" && coin === "usdt" ? "Arbitrum One (USDT0)" : called;
+      return { state, ...(network && { network: on }), lines: [`In OKX: Assets > Withdraw > ${coin.toUpperCase()} > On-chain`, scan ? `Choose the network ${name}. Scan the code above, or paste this address:` : `Choose the network ${name} and paste this address:`,
+        [other && `OKX can call it “${other}”.`, coin === "usdc" && ["polygon", "arbitrum"].includes(on) && "“USDC.e” is another coin.", network ? "If OKX doesn't have this network, change it here first." : "If OKX doesn't have this network, don't send it."].filter(Boolean).join(" "),
+        "After the fee, exactly this has to arrive:"], addresses: [to], short: [start], sum: sent ? `Send ${sent} ${coin.toUpperCase()}` : `Send $1 in ${coin.toUpperCase()}`, copies: [to, sent], path: code, hint: "", mind: true };
+    };
+    const on = network ?? { btc: "bitcoin", sol: "solana" }[coin];
+    const wanted = steps(on, { scan: true, state: asks || always ? "false,true,false,true" : "false,true,-,true", code: plain });
+    assert.equal(address, NETWORKS[on][1], what);
+    assert.deepEqual(byhand, wanted, what);
+    if (always && !asks) {
+      assert.deepEqual(after, steps("polygon", { scan: true, state: wanted.state, code: seen["eth base"].plain }), what);
+      assert.deepEqual(changed, wanted, what);
+    } else assert.deepEqual([after, changed], [undefined, undefined], what);
+    assert.deepEqual(phone, steps(on, { scan: false, state: "-,-,-,-", code: "" }), what);
+    assert.deepEqual(pick, ["pick", "picks", "picks", "Change amount or name", okx, `Where is your ${coin.toUpperCase()}?`, asks ? "" : "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it."], what);
+    assert.deepEqual(at, ["send", "byhand", "byhand", "Back", "pick"], what);
+    assert.deepEqual(left, ["send", false, 0, true, true], what);
+    if (!asks) { // the tab doesn't change the network, and shows what works
+      assert.deepEqual([okx, app.state, app.path], [null, wanted.state, plain], what);
       continue;
     }
     const page = `https://oopsdex.com/pay/#${network}-${coin}-${!who ? "1" : coin === "eth" ? "0.000331172" : "0.993172"}`;
     assert.equal(okx, okxLink(page), what);
     assert.equal(new URL(new URL(okx).searchParams.get("deeplink")).searchParams.get("dappUrl"), page);
-    assert.deepEqual(app, { tabs: true, state: "false,true", path: qr(okx).path, note: "The amount is there already. This pays from your OKX Wallet, not from the exchange.", label: "QR code that opens OKX", only: Boolean(want), links: 0 }, what);
-    assert.deepEqual(any, computer, what);
+    assert.deepEqual(app, { state: "false,true,true,false", path: qr(okx).path, note: paid, label: "QR code that opens OKX", only: Boolean(want), links: 0 }, what);
     pages.push([page, `${page.split("-").at(-1)} ${coin.toUpperCase()}`]);
   }
 
@@ -1086,6 +1140,106 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
         }
       }
     }
+  });
+});
+
+test("the two ways to pay with OKX fit on every screen, and the steps follow the network", { skip }, async () => {
+  const change = (name, data) => name !== "/tea.js" ? data : data.replace("const BOT", `
+    const real = fetch;
+    globalThis.fetch = async (url, options) => {
+      if (!url.startsWith("https://oopsdex-mcp.ultradevx.dev/tea")) return real(url, options);
+      if (url.endsWith("/look")) return new Response(null, { status: 202 });
+      return Response.json({ amount: { usdt: "0.248859", usdc: "0.248871" }[JSON.parse(options.body).coin], ticket: "x" });
+    };\nconst BOT`);
+  await drive("/donate/", change, async ({ run, until, size, go, still, press, click, touch }) => {
+    await still();
+    const unsafeCharMap = {
+      "<": "\\u003C",
+      ">": "\\u003E",
+      "/": "\\u002F",
+      "\\u2028": "\\u2028",
+      "\\u2029": "\\u2029"
+    };
+    const escapeUnsafeChars = (str) => str.replace(/[<>/\u2028\u2029]/g, (ch) => unsafeCharMap[ch]);
+    const $ = (selector) => `document.querySelector(${escapeUnsafeChars(JSON.stringify(selector))})`;
+    const settled = () => until(`!${$("#send")}.classList.contains("busy") && ${$("#other")}.hidden === false`);
+    const look = () => run(`(() => {
+      const box = (el) => el.getBoundingClientRect(), roll = ${$("#roll")}, sheet = box(${$("#pay")}), seen = (el) => el.checkVisibility();
+      const all = [...document.querySelectorAll("#pay button, #pay a, #pay summary")].filter(seen), line = ${$("#send .line")};
+      const end = seen(line) && getComputedStyle(line).position === "sticky" ? box(line).top : box(roll).bottom;
+      return { small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44 || el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.textContent), sideways: roll.scrollWidth > roll.clientWidth || document.documentElement.scrollWidth > innerWidth,
+        inside: sheet.left >= 0 && sheet.right <= innerWidth && sheet.top >= 0 && sheet.bottom <= innerHeight,
+        hidden: innerHeight < 700 ? 0 : [...document.querySelectorAll("#send .qr, #copy, #sum, #much, #tabs, #kinds, .kind")].filter((el) => seen(el) && (box(el).bottom > end || box(el).top < box(roll).top)).map((el) => el.id || el.className).length };
+    })()`);
+    const fits = { small: [], sideways: false, inside: true, hidden: 0 };
+    const guided = () => run(`(() => {
+      const seen = (what) => [...document.querySelectorAll("#guide " + what)].filter((el) => el.checkVisibility()).map((el) => el.textContent.replace(/[\u2060\u2066-\u2069]/g, ""));
+      return [seen("li > p b"), [...document.querySelectorAll("#guide [data-address]:not([hidden])")].map((el) => el.textContent), seen("#sum"), getComputedStyle(${$("#guide b")}).direction];
+    })()`);
+    for (const [width, height, phone] of [[320, 568, true], [360, 640, true], [390, 664, true], [390, 844, true], [320, 568], [1366, 800]]) {
+      await size(width, height);
+      await touch(Boolean(phone));
+      for (const path of ["/donate/", "/ckb/donate/", "/ar/donate/", "/ku/donate/", "/pt-br/donate/", "/tr/donate/"]) {
+        const where = `${path} ${width}x${height}${phone ? " phone" : ""}`;
+        await go("/404.html");
+        await until('location.pathname === "/404.html"');
+        await run("localStorage.clear()");
+        await go(path);
+        await until(`location.pathname === "${path}" && document.readyState === "complete" && document.fonts.status === "loaded"`);
+        assert.equal(await run('matchMedia("(pointer: coarse)").matches'), Boolean(phone), where);
+        await run(`${$("#gift > button")}.click(), ${$("#amount")}.requestSubmit(), ${$("#nick")}.value = "Sara", ${$("#ask")}.requestSubmit()`);
+        await settled();
+        assert.deepEqual(await look(), fits, where);
+        if (phone && height > 620) { // on Solana, there are the most buttons
+          await run(`${$('[name="usdt"][value="solana"]')}.click()`);
+          await settled();
+          assert.deepEqual([await look(), await run(`["pays", "wallet", "simple"].every((id) => document.getElementById(id).checkVisibility()) && ${$("#copy")}.getBoundingClientRect().bottom <= ${$("#roll")}.getBoundingClientRect().bottom`)], [fits, true], `${where} solana`);
+          await run(`${$('[name="usdt"][value="polygon"]')}.click()`);
+          await settled();
+        }
+        if (phone) {
+          // Only with the keyboard: into the two ways, and to the steps
+          await run(`${$("#pays")}.focus()`);
+          await press("Enter");
+          assert.deepEqual(await look(), fits, `${where} the two ways`);
+          assert.deepEqual(await run(`[${$("#okx")}.href, document.activeElement.id]`), [okxLink(`https://oopsdex.com${path.replace("donate/", "pay/")}#polygon-usdt-0.248859`), "picks"], where);
+          await press("Tab");
+          assert.equal(await run("document.activeElement.id"), "okx");
+          await press("Tab");
+          assert.equal(await run("document.activeElement.id"), "withdraw");
+          await press("Enter");
+          assert.equal(await run("document.activeElement.id"), "byhand");
+        } else {
+          await run(`${$('[name="usdt"][value="polygon"]')}.click()`);
+          await settled();
+          await click("#app");
+          assert.deepEqual([await look(), await run(`["web3", "exchange"].map((id) => document.getElementById(id).ariaPressed)`)], [fits, ["true", "false"]], `${where} the wallet`);
+          await run(`${$("#exchange")}.focus()`);
+          await press("Enter");
+          assert.deepEqual(await run(`[document.activeElement.id, ...["web3", "exchange"].map((id) => document.getElementById(id).ariaPressed)]`), ["exchange", "false", "true"], where);
+        }
+        assert.deepEqual(await look(), fits, `${where} the steps`);
+        // Every other network, chosen while the steps are open
+        const want = (short, on, sum) => [[`Assets > Withdraw > ${short} > On-chain`, NETWORKS[on][0]], [NETWORKS[on][1]], [sum], "ltr"];
+        assert.deepEqual(await guided(), want("USDT", "polygon", "0.248859"), where);
+        for (const on of ["solana", "tron", "bnb", "ethereum", "arbitrum"]) {
+          await run(`${$('[data-coin="usdt"] summary')}.click(), ${$(`[name="usdt"][value="${on}"]`)}.click(), ${$('[data-coin="usdt"] details')}.open = false`);
+          await settled();
+          assert.deepEqual(await guided(), want("USDT", on, "0.248859"), `${where} ${on}`);
+          assert.deepEqual(await look(), fits, `${where} ${on}`);
+        }
+        // And another coin
+        await run(`${$("#pay")}.close(), ${$('[name="coin"][value="usdc"]')}.click(), ${$("#gift > button")}.click()`);
+        await until(`${$("#sum")}.textContent === "0.248871"`);
+        const first = phone ? "polygon" : "solana";
+        assert.deepEqual(await guided(), want("USDC", first, "0.248871"), where);
+        assert.equal(await run(`${$("#pay")}.getAttribute("aria-labelledby")`), phone ? "byhand" : "sum", where);
+        // Who sent another amount doesn't see the steps anymore.
+        await run(`${$("#other")}.click(), ${$("#real")}.value = "3", ${$("#differs")}.requestSubmit()`);
+        assert.deepEqual([await run(`${$("#guide")}.checkVisibility() || ${$("#mind")}.checkVisibility() || ${$("#copy")}.checkVisibility()`), await run("document.activeElement.id"), await run(`${$("#pay")}.getAttribute("aria-labelledby")`)], [false, "sum", "sum"], where);
+      }
+    }
+    await touch(false);
   });
 });
 

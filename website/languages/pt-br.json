@@ -649,6 +649,8 @@
       "Sem nome",
     "Change amount or name":
       "Trocar valor ou nome",
+    "OKX exchange":
+      "Corretora OKX",
     "QR code with the address":
       "Código QR com o endereço",
     "QR code with the address and the amount":
@@ -659,10 +661,12 @@
       "Qualquer carteira",
     "Only the address":
       "Só o endereço",
-    "OKX Wallet":
-      "OKX Wallet",
-    "Pay in OKX Wallet":
-      "Pagar na OKX Wallet",
+    "OKX":
+      "OKX",
+    "Pay with OKX":
+      "Pagar com OKX",
+    "OKX Wallet (Web3)":
+      "OKX Wallet (Web3)",
     "Open in your wallet":
       "Abrir na sua carteira",
     "Change":
@@ -673,6 +677,8 @@
       "Escolha a mesma rede na sua carteira. Em outra rede, o seu chá pode se perder.",
     "low fee":
       "taxa baixa",
+    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
+      "A OKX tem uma taxa e um mínimo. Veja os dois antes de enviar. Se o seu chá for pequeno demais, escolha um maior.",
     "Copy amount":
       "Copiar valor",
     "To":
@@ -687,6 +693,10 @@
       "Somente {1} na rede {2}.",
     "Other amount?":
       "Outro valor?",
+    "It opens with the amount filled in.":
+      "Ela abre com o valor preenchido.",
+    "Your account to buy and sell. We show you 3 short steps.":
+      "Sua conta para comprar e vender. Mostramos 3 passos curtos.",
     "What did you send?":
       "Quanto você enviou?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -705,6 +715,22 @@
       "O menor valor em {1} que funciona",
     "${1} in {2}, on {3}":
       "${1} em {2}, na rede {3}",
+    "In OKX: {1}":
+      "Na OKX: {1}",
+    "Choose the network {1} and paste this address:":
+      "Escolha a rede {1} e cole este endereço:",
+    "Choose the network {1}. Scan the code above, or paste this address:":
+      "Escolha a rede {1}. Escaneie o código ou cole este endereço:",
+    "OKX can call it “{1}”.":
+      "Na OKX, ela pode se chamar “{1}”.",
+    "“USDC.e” is another coin.":
+      "“USDC.e” é outra moeda.",
+    "If OKX doesn't have this network, change it here first.":
+      "Se a OKX não tiver esta rede, troque aqui primeiro.",
+    "If OKX doesn't have this network, don't send it.":
+      "Se a OKX não tiver esta rede, não envie.",
+    "After the fee, exactly this has to arrive:":
+      "Depois da taxa, deve chegar exatamente isto:",
     "QR code that opens OKX":
       "Código QR que abre a OKX",
     "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
@@ -713,6 +739,10 @@
       "Se o aplicativo não preencher, copie.",
     "It isn't in the code, so copy it too.":
       "Não está no código, então copie também.",
+    "Where is your {1}?":
+      "Onde está o seu {1}?",
+    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
+      "Não conseguimos abrir a sua OKX Wallet (Web3) para este pagamento. Volte e copie o endereço para ela.",
     "Send {1} {2}":
       "Envie {1} {2}",
     "Send ${1} in {2}":

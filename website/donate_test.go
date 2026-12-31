@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -216,7 +217,13 @@ func TestDonatePage(t *testing.T) {
 				if n.LowFee {
 					low = " data-low"
 				}
-				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s%s%s%s`, c.ID, n.ID, n.Wallet, n.Name, low, token, chain, asks); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
+				// In the OKX exchange, these networks have another name.
+				okx := map[string]string{"bnb": "BNB Smart Chain", "arbitrum": "Arbitrum One", "arbitrum usdt": "Arbitrum One (USDT0)", "polygon usdt": "Polygon (USDT0)"}
+				called := cmp.Or(okx[n.ID+" "+c.ID], okx[n.ID])
+				if called != "" {
+					called = fmt.Sprintf(` data-okx="%s"`, called)
+				}
+				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s%s%s%s%s`, c.ID, n.ID, n.Wallet, n.Name, low, token, chain, called, asks); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
 					t.Errorf("%sdonate/ has other links for %s on %s, not %s", folder, c.Short, n.Name, want)
 				}
 				if files["coins/"+n.Icon+".svg"] == nil || files["coins/"+c.ID+".svg"] == nil {
