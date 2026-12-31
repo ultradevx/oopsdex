@@ -42,7 +42,7 @@ connections() {
 
 online="packages scan serve status update"
 failed=0
-for command in $("$program" __complete "") "guard --file"; do
+for command in $("$program" __complete "") "guard --file" "guard --connections"; do
   input=/dev/null
   case "$command" in
   cause | explain) arguments=(app.log) works="database" ;;
@@ -53,6 +53,7 @@ for command in $("$program" __complete "") "guard --file"; do
   doctor) arguments=(--offline) works="SQL" ;;
   guard) arguments=() works="look" ;;
   "guard --file") arguments=(install.sh) works="downloads a program" ;;
+  "guard --connections") arguments=() works="open connection" ;;
   help) arguments=() works="explain" ;;
   list) arguments=() works="laravel" ;;
   lsp) arguments=() input=editor.txt works="capabilities" ;;

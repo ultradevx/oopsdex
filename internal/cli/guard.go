@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -22,6 +23,7 @@ type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
+	Names       func(addresses []netip.Addr) (names map[netip.Addr][]string, why string)
 	Home        string // the folder of the user, with the extensions of the editors
 	Known       string // the file with what somebody knows
 }
@@ -35,7 +37,7 @@ func thisComputer() (*Computer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
+	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Names: guard.Names, Examine: guard.Examine, Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json")}, nil
 }
 
 // runGuard looks for signs of malware: once, or with --watch until somebody ends it. It only reads, and
