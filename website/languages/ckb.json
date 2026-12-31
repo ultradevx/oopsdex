@@ -589,7 +589,7 @@
     "Thank you, {1}!":
       "سوپاس، {1}!",
     "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
-      "{1}ـەکەت گەیشت. کاتێک سەیری دەکەین، ناوت لە تەنیشتی لە لیستەکەدا دەردەکەوێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
+      "پارەکەت گەیشت: {1}. کاتێک سەیری دەکەین، ناوت لە تەنیشتی لە لیستەکەدا دەردەکەوێت. لەوانەیە چەند کاتژمێرێک بخایەنێت.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

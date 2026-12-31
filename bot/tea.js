@@ -65,9 +65,8 @@ export async function receive(request, env) {
   const tea = text && read(text, now);
   if (!tea) return answer(400);
 
-  const first = Math.max(tea.since - (tea.coin === "btc" ? BLOCK : CLOCK), now - NEWEST);
-  const { list, done } = await payments(tea.coin, tea.network, first, env);
-  const fitting = list.filter((payment) => payment.time >= first);
+  const { list, done } = await payments(tea.coin, tea.network, earliest(tea, now), env);
+  const fitting = list.filter((payment) => matches(payment, tea, now));
   try {
     const payment = fitting.length > 0 && await tell(tea, fitting, env.DISCORD_BOT_TOKEN);
     if (payment) return answer(200, { amount: payment.amount, coin: payment.coin });
@@ -78,6 +77,12 @@ export async function receive(request, env) {
     return answer(502);
   }
 }
+
+// earliest is the time of the oldest payment that this request can mean.
+const earliest = (tea, now) => Math.max(tea.since - (tea.coin === "btc" ? BLOCK : CLOCK), now - NEWEST);
+
+// matches says whether a payment can be the one of this request. Only this function decides that.
+const matches = (payment, tea, now) => payment.coin === tea.coin && payment.network === tea.network && payment.time >= earliest(tea, now);
 
 // sender is a code for the IP address, so that not even the limit has the address itself.
 async function sender(request, secret) {

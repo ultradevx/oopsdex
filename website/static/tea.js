@@ -108,9 +108,7 @@ function start() {
   if (!fits(name)) return say(t("Please use only letters, numbers and simple signs, and no link."));
   say("");
   round = { left: MOST };
-  add.textContent = t("Waiting for your tea…");
-  add.ariaDisabled = "true";
-  waits.textContent = t("It can take some minutes. You can close this window, but keep the page open.");
+  showWaiting(t("It can take some minutes. You can close this window, but keep the page open."));
   keep({ asked: true });
   look(round, name);
 }
@@ -118,10 +116,15 @@ function start() {
 function stop(why = "") {
   clearTimeout(round?.timer);
   round = null;
-  add.textContent = t("Add my name");
-  add.ariaDisabled = null;
-  waits.textContent = why;
+  showWaiting(why);
   if (tea) showBox();
+}
+
+// showWaiting shows whether questions are running, with a text below the button.
+function showWaiting(why) {
+  add.textContent = round ? t("Waiting for your tea…") : t("Add my name");
+  add.ariaDisabled = round ? "true" : null;
+  waits.textContent = why;
 }
 
 // look asks our bot once whether the payment is there.
