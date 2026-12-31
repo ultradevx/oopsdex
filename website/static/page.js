@@ -177,9 +177,15 @@ if (quick) {
   quick.hidden = false;
 }
 
-// The menu of the languages closes after a click next to it.
-const languages = document.querySelector(".languages");
-if (languages) addEventListener("pointerdown", (event) => { if (!languages.contains(event.target)) languages.open = false; });
+// The languages and "More" close after a click next to them, and with Escape.
+for (const list of document.querySelectorAll("header details")) {
+  addEventListener("pointerdown", (event) => { if (!list.contains(event.target)) list.open = false; });
+  list.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !list.open) return;
+    list.open = false;
+    list.querySelector("summary").focus();
+  });
+}
 
 // The key / jumps into the search of every page.
 addEventListener("keydown", (event) => {
