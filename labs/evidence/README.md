@@ -1,6 +1,6 @@
 # What is tested
 
-166 of 571 entries have a test on a real app. Of their 2204 steps in total, 280 ran in a test. Each
+167 of 571 entries have a test on a real app. Of their 2204 steps in total, 282 ran in a test. Each
 page shows the commands, the real output and the versions. The other steps come from
 experience or the official docs. `go run ./labs/index` writes this file.
 
@@ -356,7 +356,7 @@ experience or the official docs. `go run ./labs/index` writes this file.
 | Not tested yet | | powershell/null-array | PowerShell can't index into an empty variable |
 | Not tested yet | | powershell/null-valued-expression | PowerShell can't call a method on an empty value |
 | Not tested yet | | python/address-in-use | Another program already uses this port (Python) |
-| Not tested yet | | python/argument-missing | Python call is missing an argument |
+| ✓ [Test](python/argument-missing.md) | 1 and 3 of 3 | python/argument-missing | Python call is missing an argument |
 | ✓ [Test](python/cannot-import-name.md) | 3 of 5 | python/cannot-import-name | This Python module doesn't have the name that you import |
 | Not tested yet | | python/celery/broker | Celery can't connect to its broker |
 | ✓ [Test](python/circular-import.md) | 1 and 2 of 4 | python/circular-import | Two Python files import each other |
