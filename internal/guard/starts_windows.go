@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,8 +121,14 @@ func signature(program string) (signed Signed, maker string) {
 	}
 	data.StateAction = windows.WTD_STATEACTION_CLOSE
 	windows.WinVerifyTrustEx(windows.InvalidHWND, &windows.WINTRUST_ACTION_GENERIC_VERIFY_V2, data)
-	if err != nil {
-		return Unsigned, ""
+	switch {
+	case err == nil:
+		return Valid, maker
+	case errors.Is(err, windows.Errno(windows.TRUST_E_NOSIGNATURE)):
+		// Only a file without a signature inside is looked up. A broken one stays broken.
+		if maker, found := catalogSignature(program); found {
+			return Valid, maker
+		}
 	}
-	return Valid, maker
+	return Unsigned, ""
 }
