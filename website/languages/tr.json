@@ -1,10 +1,10 @@
 {
   "name": "Türkçe",
   "texts": {
-    "Oopsdex: check your computer and your code":
-      "Oopsdex: bilgisayarını ve kodunu kontrol et",
-    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
-      "Programlarını, indirdiklerini ve kodunu kontrol eden ve bulduklarını basit sözlerle açıklayan ücretsiz bir uygulama. Windows, macOS ve Linux için. Ya da bir hata yapıştır ve nasıl çözüleceğini gör.",
+    "Oopsdex: free malware check for Windows, macOS and Linux":
+      "Oopsdex: Windows, macOS ve Linux için ücretsiz zararlı yazılım kontrolü",
+    "A free app that looks for malware in your programs and downloads, checks your code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "Programlarında ve indirdiklerinde zararlı yazılım arayan, kodunu kontrol eden ve bulduklarını basit sözlerle açıklayan ücretsiz bir uygulama. Windows, macOS ve Linux için. Ya da bir hata yapıştır ve nasıl çözüleceğini gör.",
     "Skip to the content":
       "İçeriğe geç",
     "Oopsdex":

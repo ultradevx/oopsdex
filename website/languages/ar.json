@@ -2,10 +2,10 @@
   "name": "العربية",
   "rightToLeft": true,
   "texts": {
-    "Oopsdex: check your computer and your code":
-      "Oopsdex: افحص حاسوبك وشيفرتك",
-    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
-      "تطبيق مجاني يفحص برامجك وتنزيلاتك وشيفرتك، ويشرح ما يجده بكلمات بسيطة. لأنظمة Windows وmacOS وLinux. أو الصق خطأً وانظر كيف تحلّه.",
+    "Oopsdex: free malware check for Windows, macOS and Linux":
+      "Oopsdex: فحص مجاني للبرمجيات الخبيثة على Windows وmacOS وLinux",
+    "A free app that looks for malware in your programs and downloads, checks your code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "تطبيق مجاني يبحث عن البرمجيات الخبيثة في برامجك وتنزيلاتك، ويفحص شيفرتك، ويشرح ما يجده بكلمات بسيطة. لأنظمة Windows وmacOS وLinux. أو الصق خطأً وانظر كيف تحلّه.",
     "Skip to the content":
       "انتقل إلى المحتوى",
     "Oopsdex":
