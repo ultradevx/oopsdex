@@ -3,6 +3,7 @@ package guard
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -26,6 +27,37 @@ func OnThisComputer(program string) bool {
 	info, err := stat(program)
 	return err == nil && info.Mode().IsRegular()
 }
+
+// FolderOnThisComputer gives the real place of a folder, without the links that lead there. It is an error if this isn't
+// a folder, or if it is on another computer.
+func FolderOnThisComputer(folder string) (string, error) {
+	away := func(err error) error {
+		if errors.Is(err, errNetwork) {
+			return errFolderAway
+		}
+		return err
+	}
+	if _, err := stat(folder); err != nil {
+		return "", away(err)
+	}
+	real, err := filepath.EvalSymlinks(folder)
+	if err != nil {
+		return "", err
+	}
+	info, err := stat(real)
+	if err != nil {
+		return "", away(err)
+	}
+	if !info.IsDir() {
+		return "", errNoFolder
+	}
+	return filepath.Abs(real)
+}
+
+var (
+	errNoFolder   = errors.New("this isn't a folder")
+	errFolderAway = errors.New("this folder is on another computer, and Oopsdex only reads what is on this one")
+)
 
 // onNetwork says whether a path like \\203.0.113.24\share\x.exe leads to another computer.
 func onNetwork(file string, windows bool) bool {

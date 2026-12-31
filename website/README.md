@@ -54,6 +54,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `markdown.go` | Turns the text of an entry into HTML |
 | `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
+| `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
+| `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -70,6 +72,32 @@ same way, and only asks two public lists about packages after a click. How it wo
 way: no tracking, and no files from other websites. That's why the pictures of the contributors are
 copied when the website is built.
 
+## The thank-you list
+
+The page `donate/` thanks for each gift, the newest first. Nobody writes this list: with `-online`,
+the build looks for payments to our addresses in public lists of the networks, and goes on from
+`gifts.json`, which the last build put on the website. If a list can't be reached, the old gifts
+stay, the build says so in a warning, and the next one tries it again. Only real coins count, and
+only payments of about one dollar or more. How it works is in
+[ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-thank-you-list-works).
+
+**Add a name:** the list shows the short address of the sender. If somebody asks us for their name,
+let them tell you the transaction ID of their payment. It must be in
+[gifts.json](https://oopsdex.ultradevx.dev/gifts.json), with the same amount and time. Then add one
+line to `names` in `thanks.go`, exactly with that ID:
+
+```go
+var names = map[string]string{
+	"0x5c50…the whole ID": "Sara",
+}
+```
+
+Everybody can see that ID, so also ask for something that only the sender knows before you believe
+it, for example a second small payment. Never add a name that nobody asked for.
+
+**Hide a payment:** our own money, like a move between our wallets, is no gift. Add its transaction ID to
+`ours` in `thanks.go`.
+
 ## Publish it
 
 After a merge, [website.yml](../.github/workflows/website.yml) publishes it on GitHub Pages. It also
@@ -82,4 +110,9 @@ The fonts are [Rubik](static/fonts/rubik-LICENSE.txt),
 [JetBrains Mono](static/fonts/jetbrains-mono-LICENSE.txt), and
 [Noto Kufi Arabic](static/fonts/noto-kufi-arabic-LICENSE.txt) for Kurdish and Arabic, with only the
 letters that we need. All are under the SIL Open Font License.
+
+The coins in `static/coins/` are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0),
+and Arbitrum and Polygon from [web3icons](https://github.com/0xa3k5/web3icons), under the MIT License.
+The names and logos belong to their owners.
+
 Most flags in `static/flags/` are from [flag-icons](https://github.com/lipis/flag-icons), under the MIT License.

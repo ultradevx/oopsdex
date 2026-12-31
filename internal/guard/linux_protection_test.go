@@ -5,6 +5,7 @@ package guard
 import (
 	"context"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -38,6 +39,13 @@ func fakeLinux(t *testing.T, files, programs map[string]string) linuxComputer {
 	}
 	return linuxComputer{root: root, home: "/home/kim", now: testNow, run: func(_ context.Context, program string, args ...string) string {
 		return programs[strings.Join(append([]string{program}, args...), " ")]
+	}, find: func(program string) string {
+		for name := range files {
+			if path.Base(name) == program {
+				return "/" + name
+			}
+		}
+		return ""
 	}}
 }
 
@@ -73,6 +81,9 @@ func TestLinuxAntivirus(t *testing.T) {
 		{name: "new list", files: clam("31 Dec 2026 09-26 +0000"), state: StateOn, text: "ClamAV: it is ready, its list is from today. It only looks"},
 		{name: "old list", files: clam("01 Dec 2026 09-26 +0000"), state: StateOld, text: "30 days old"},
 		{name: "no list", files: map[string]string{"usr/bin/clamscan": ""}, state: StateOld, text: "no list"},
+		{name: "only the program for the service", files: map[string]string{"usr/bin/clamdscan": ""}, state: StateOld, text: "no list"},
+		{name: "in another place", files: map[string]string{"opt/local/bin/clamscan": ""}, state: StateUnknown, text: "ClamAV: Oopsdex can't see it. It is on this computer, but Oopsdex can't see where its list is"},
+		{name: "in another place, with a list", files: map[string]string{"home/kim/tools/clamscan": "", "var/lib/clamav/daily.cld": clam("31 Dec 2026 09-26 +0000")["var/lib/clamav/daily.cld"]}, state: StateOn, text: "its list is from today"},
 		{name: "a list that nobody can read", files: clam("yesterday"), state: StateUnknown, text: "can't read"},
 		{name: "a list from the future", files: clam("01 Dec 2036 09-26 +0000"), state: StateUnknown, text: "can't read"},
 		{name: "another one that runs", files: map[string]string{"opt/CrowdStrike/": ""}, programs: map[string]string{"systemctl is-active falcon-sensor": "active\n"}, state: StateOn, text: "CrowdStrike Falcon: it runs"},

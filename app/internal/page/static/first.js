@@ -1,5 +1,5 @@
 // The first start, in four steps. It has no menu, and "Skip" is on each step. When somebody has finished or skipped it, it
-// never comes back by itself. The settings can show it again.
+// never comes back by itself. The settings can show it again. After the last step, it asks once for a tea.
 "use strict";
 
 let stepNow = 0; // the step that somebody sees
@@ -40,7 +40,7 @@ const steps = [
     text: "I look at what starts by itself, the programs that run, your downloads and your desktop. This only reads, and sends nothing.",
     acts: view.scan.running
       ? [button("Show the scan", "main", () => endFirst("scan"))]
-      : [button("Start the scan", "main", firstScan), button("Not now", "", () => endFirst("home"))],
+      : [button("Start the scan", "main", firstScan), button("Not now", "", () => endFirst("home", true))],
     rows: [
       marked("ok", "Keep working", "it takes some minutes, and goes on when you close the window"),
       marked("ok", "If I find something", "I explain it, and you decide what happens to the file"),
@@ -67,7 +67,7 @@ pages.first = () => {
   const s = steps[stepNow]();
   part("first-title", s.title, () => ($("first-title").textContent = s.title));
   part("first-text", s.text, () => ($("first-text").textContent = s.text));
-  const found = view.items.length + view.scan.count;
+  const found = toLookAt();
   part("first-found", found, () => {
     $("first-found").hidden = !found;
     $("first-found").replaceChildren(found === 1 ? "I found something to look at already. " : "I found " + found + " things to look at already. ", button("Show it now", "link", () => endFirst("home")));
@@ -110,14 +110,45 @@ async function startsByItself(on) {
   if (!failed && page === "first") toStep(3);
 }
 
-async function endFirst(to) {
+// asks says that somebody was at the last step, so the question for a tea may come.
+async function endFirst(to, asks) {
   if (view.first) await ask("first/done");
-  go(to);
+  if (!asks || !(await askForTea(to))) go(to);
 }
 
 async function firstScan() {
   if (view.first) await ask("first/done");
-  await begin("scan/start");
+  await ask("scan/start");
+  if (!failed && !(await askForTea("scan"))) go("scan");
 }
+
+// ---- A tea ----
+
+let afterTea = "home"; // the page that comes next
+const toLookAt = () => view.items.length + view.scan.count;
+
+// askForTea comes once in the life of the app. It is never there while there is something to look at: malware asks for
+// money next to a warning, and nobody should mix them up.
+async function askForTea(to) {
+  if (!view.tea || toLookAt() || failed) return false;
+  await ask("first/tea"); // before the page, so that it never comes a second time
+  if (failed || toLookAt()) return false;
+  afterTea = to;
+  go("tea");
+  return true;
+}
+
+pages.tea = () => {
+  if (toLookAt()) { // the scan has found something
+    calmUntil = performance.now() + calm;
+    return go(afterTea);
+  }
+  part("tea", view.scan.running, () => {
+    $("tea-text").textContent = (view.scan.running ? "The scan is running. " : "") + "Oopsdex is free, and we build it in our free time. If you want, the next tea can be from you. Nothing depends on it.";
+  });
+  part("tea-acts", afterTea, () => fill($("tea-acts"), [
+    button("Donate", "main", async () => { await ask("link?to=donate"); go(afterTea); }), button("Not now", "", () => go(afterTea)),
+  ]));
+};
 
 $("first-again").onclick = () => toStep(0);

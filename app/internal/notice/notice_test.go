@@ -210,3 +210,30 @@ func TestManyAtOnce(t *testing.T) {
 		t.Errorf("got %d more notifications in the same minute", len(all))
 	}
 }
+
+// The summary of the week is no new thing on the computer. It comes after the others, with its own words.
+func TestAlone(t *testing.T) {
+	c, clock, shown := newCounter()
+	c.Add(Notice{Title: "first"})
+	c.Add(Notice{Title: "summary", Alone: true}, Notice{Title: "a"}, Notice{Title: "b"})
+	clock.pass(Pause)
+	if got := shown(); got != "first, 2 new things on your computer" {
+		t.Errorf("got %q", got)
+	}
+	clock.pass(Pause)
+	if got := shown(); got != "summary" {
+		t.Errorf("got %q", got)
+	}
+	if clock.pass(Pause); shown() != "" {
+		t.Error("it comes twice")
+	}
+	works := c.show
+	c.show = func(Notice) error { return errors.New("the system doesn't answer") }
+	c.Add(Notice{Title: "x", Alone: true}, Notice{Title: "y", Alone: true})
+	c.show = works
+	clock.pass(Pause)
+	clock.pass(Pause)
+	if got := shown(); got != "x, y" {
+		t.Errorf("got %q", got)
+	}
+}

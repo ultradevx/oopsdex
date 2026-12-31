@@ -17,6 +17,7 @@ type Notice struct {
 	Title string
 	Text  string
 	Look  bool // it is about a sign of malware, not only something new
+	Alone bool // it is never counted together with others, and lets them go first
 }
 
 // Counter gets each event and shows it, or counts it for later. It never waits for the system: that
@@ -99,7 +100,8 @@ func (c *Counter) flush() {
 		c.mu.Unlock()
 		return
 	}
-	c.waiting, c.last, c.showing = nil, c.now(), true
+	notices, rest := next(notices)
+	c.waiting, c.last, c.showing = rest, c.now(), true
 	c.mu.Unlock()
 	c.apart(func() {
 		err := c.show(together(notices))
@@ -113,6 +115,21 @@ func (c *Counter) flush() {
 		c.mu.Unlock()
 		c.plan()
 	})
+}
+
+// next gives the notices for one notification, and the ones that wait for the next one.
+func next(waiting []Notice) (now, rest []Notice) {
+	for _, n := range waiting {
+		if n.Alone {
+			rest = append(rest, n)
+		} else {
+			now = append(now, n)
+		}
+	}
+	if len(now) == 0 {
+		return rest[:1:1], rest[1:] // whoever adds to the first one must not write over the others
+	}
+	return now, rest
 }
 
 // together makes one notification of several. A sign of malware must not get lost between new things

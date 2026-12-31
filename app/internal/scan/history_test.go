@@ -2,8 +2,11 @@ package scan
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/guard"
@@ -91,10 +94,69 @@ func TestWeek(t *testing.T) {
 	c := newComputer(t, Engine{})
 	fine := guard.Record{What: guard.WhatScan, Time: time.Now(), Result: guard.NothingFound, Antivirus: defender}
 	gap := guard.Record{What: guard.WhatScan, Time: time.Now(), Result: guard.NotScanned, Open: 4}
-	if got := c.week([]guard.Record{fine}, 1); got != "In the last seven days, Oopsdex looked at this computer 1 time. It found nothing. New malware is often unknown for some days. 1 file is in the quarantine." {
+	if got, looked := c.week([]guard.Record{fine}, 1); !looked || got != "In the last seven days, Oopsdex looked at this computer 1 time. It found nothing. New malware is often unknown for some days. 1 file is in the quarantine." {
 		t.Errorf("got %q", got)
 	}
-	if got := c.week([]guard.Record{fine, gap}, 0); !strings.Contains(got, "In what it could look at, it found nothing. Nobody could look at 4 files.") {
+	test := guard.Record{What: guard.WhatDownload, Time: time.Now(), Result: guard.TestFile, Antivirus: defender, Findings: 1}
+	if got, _ := c.week([]guard.Record{fine, test}, 0); !strings.HasSuffix(got, "at 1 new download. It only found a harmless test file.") {
 		t.Errorf("got %q", got)
 	}
+	if got, _ := c.week([]guard.Record{fine, gap}, 0); !strings.Contains(got, "In what it could look at, it found nothing. Nobody could look at 4 files.") {
+		t.Errorf("got %q", got)
+	}
+}
+
+// The notice has the same words as the page History, and comes only at a good moment.
+func TestWatchWeek(t *testing.T) {
+	c := newComputer(t, Engine{})
+	synctest.Test(t, func(t *testing.T) {
+		c.o.Engine = quickly(guard.Report{Antivirus: defender, Parts: downloads(guard.Part{Total: 1, Done: 1, Scanned: 1})})
+		var over, visible atomic.Bool
+		over.Store(true)
+		says := make(chan string, 9)
+		c.o.WeekIsOver, c.o.Visible = over.Load, visible.Load
+		c.o.SayWeek = func(text string) { says <- text; over.Store(false) }
+		want := func(what string, want ...string) {
+			t.Helper()
+			later(3 * weekPause)
+			var said []string
+			for len(says) > 0 {
+				said = append(said, <-says)
+			}
+			if !slices.Equal(said, want) {
+				t.Errorf("%s: got %q, want %q", what, said, want)
+			}
+		}
+		go c.WatchWeek()
+		later(weekPause - time.Second)
+		if len(says) > 0 {
+			t.Errorf("right after the start: %q", <-says)
+		}
+		want("nothing happened", "") // the next one is a week later
+		want("the week isn't over")
+
+		c.Quick()
+		synctest.Wait()
+		over.Store(true)
+		visible.Store(true)
+		want("somebody looks at the window")
+		visible.Store(false)
+		c.mu.Lock()
+		c.running = &run{}
+		c.mu.Unlock()
+		want("a scan runs")
+		c.mu.Lock()
+		c.running = nil
+		c.mu.Unlock()
+		week := c.History(1).Week
+		if want("a good moment", week); !strings.HasPrefix(week, "In the last seven days, Oopsdex looked at this computer 1 time.") {
+			t.Errorf("got %q", week)
+		}
+		later(8 * 24 * time.Hour)
+		over.Store(true)
+		want("only old scans", "")
+		over.Store(true)
+		c.End()
+		want("after the end")
+	})
 }

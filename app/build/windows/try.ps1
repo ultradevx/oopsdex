@@ -13,6 +13,7 @@ $start = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
 $desktop = [Environment]::GetFolderPath("Desktop")
 $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 $work = Join-Path ([IO.Path]::GetTempPath()) "try-setup"
+$terminal = Join-Path $work "terminal.exe"
 New-Item -ItemType Directory -Force $Pictures, $work | Out-Null
 
 Add-Type -AssemblyName System.Drawing
@@ -35,6 +36,31 @@ public static class Win {
   static List<IntPtr> All(IntPtr of) { var l = new List<IntPtr>(); Each e = (w, p) => { if (IsWindowVisible(w)) l.Add(w); return true; }; if (of == IntPtr.Zero) EnumWindows(e, of); else EnumChildWindows(of, e, IntPtr.Zero); return l; }
   public static string Text(IntPtr w) { var s = new StringBuilder(2000); SendMessage(w, 0x0D, (IntPtr)2000, s); return s.ToString(); }
   public static IntPtr Window(string title) { foreach (var w in All(IntPtr.Zero)) { var s = new StringBuilder(500); GetWindowText(w, s, 500); if (s.ToString() == title) return w; } return IntPtr.Zero; }
+  public static List<string> Texts() { // what somebody can read in the windows
+    var l = new List<string>();
+    foreach (var w in All(IntPtr.Zero)) {
+      var s = new StringBuilder(500); GetWindowText(w, s, 500); var t = s.ToString();
+      if (!t.Contains("Oopsdex")) continue;
+      l.Add("window: " + t); foreach (var c in All(w)) if (Text(c) != "") l.Add("    " + Text(c));
+    }
+    return l;
+  }
+  [DllImport("user32")] static extern bool GetWindowRect(IntPtr w, out Rect r);
+  [DllImport("user32")] static extern IntPtr GetParent(IntPtr w);
+  public static List<string> Wrong(IntPtr of) { // the parts that are outside of the window, or on top of each other
+    var l = new List<string>(); var parts = All(of); Rect a, b;
+    foreach (var w in parts) {
+      if (Text(w) == "") continue;
+      GetWindowRect(GetParent(w), out b); GetWindowRect(w, out a);
+      if (a.L < b.L || a.T < b.T || a.R > b.R || a.B > b.B) l.Add("outside: " + Text(w));
+      foreach (var x in parts) {
+        if (x == w || Text(x) == "" || GetParent(x) != GetParent(w)) continue;
+        GetWindowRect(x, out b);
+        if (a.L < b.R && b.L < a.R && a.T < b.B && b.T < a.B) l.Add("on top of each other: " + Text(w) + " / " + Text(x));
+      }
+    }
+    return l;
+  }
   public static IntPtr Part(IntPtr of, string text) { foreach (var w in All(of)) if (Text(w).Replace("&", "").StartsWith(text)) return w; return IntPtr.Zero; }
 }
 '@
@@ -48,13 +74,25 @@ function check($what, $ok) {
   $script:failed += $what
 }
 
-trap { # something never came, so the picture shows what is there
-  Write-Host "$_ $($_.ScriptStackTrace)"
-  if ($failed) { Write-Host "Before that: $($failed -join ', ')" }
+# part is one part of the test. If something never comes, it shows what is there, and the next part starts from nothing.
+function part($name, $does) {
+  Write-Host "`n---- $name ----"
+  try { & $does } catch {
+    Write-Host "It stops here: $_ $($_.ScriptStackTrace)"
+    $script:failed += "$name ($_)"
+    [Win]::Texts() | ForEach-Object { Write-Host "  $_" }
+    Get-Process Oopsdex, Un_*, Au_, *-setup, 100, 150, 200 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  it runs: $($_.Path)" }
+    screen ($name -replace "[^\w]+", "-")
+    Get-Process Un_*, Au_, *-setup, 100, 150, 200 -ErrorAction SilentlyContinue | Stop-Process -Force
+    if (Test-Path "$folder\Uninstall.exe") { Start-Process "$folder\Uninstall.exe" -ArgumentList "/S", "_?=$folder" -Wait }
+    foreach ($place in $folder, $data, $settings) { Remove-Item -Recurse -Force $place -ErrorAction SilentlyContinue }
+  }
+}
+
+function screen($name) {
   $b = New-Object Drawing.Bitmap ([Win]::GetSystemMetrics(0)), ([Win]::GetSystemMetrics(1))
   [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-  $b.Save((Join-Path $Pictures "it-stopped-here.png"))
-  exit 1
+  $b.Save((Join-Path $Pictures "it-stopped-$name.png"))
 }
 
 function until($what, $seconds, $is) {
@@ -65,7 +103,11 @@ function until($what, $seconds, $is) {
 # page waits for a page of the window with this text, and saves a picture of it.
 function page($title, $text, $picture) {
   $w = until "the page '$text'" 60 { $w = [Win]::Window($title); if ($w -ne 0 -and [Win]::Part($w, $text) -ne 0) { $w } }
-  if ($picture) { Start-Sleep -Milliseconds 700; picture $w $picture }
+  Start-Sleep -Milliseconds 500
+  $wrong = [Win]::Wrong($w)
+  check "everything has its place on the page '$text'" ($wrong.Count -eq 0)
+  $wrong | ForEach-Object { Write-Host "  $_" }
+  if ($picture) { picture $w $picture }
 }
 
 function picture($w, $name) {
@@ -96,8 +138,7 @@ function click($title, $text) {
 function closed($title) { until "'$title' closes" 30 { [Win]::Window($title) -eq 0 } | Out-Null }
 
 # state is everything that must be the same again at the end. Windows writes its own notes about each program that
-# somebody starts. Their places are in $notes. The start
-# with Windows is below Explorer too, so it has its own line.
+# somebody starts. Their places are in $notes. The start with Windows is below Explorer too, so it has its own line.
 $notes = "FeatureUsage|MuiCache|AppCompatFlags|UserAssist|\\Explorer\\|ActivityDataModel|BagMRU|TypedPaths"
 function state {
   $out = @()
@@ -146,148 +187,153 @@ $setupTitle, $goneTitle = "Oopsdex Setup", "Uninstall Oopsdex"
 if (-not (Test-Path $run)) { New-Item $run | Out-Null }
 $before = @(state)
 
-Write-Host "`n---- Install it with everything ----"
-Start-Process $setup
-page $setupTitle "Welcome" "install-1"
-click $setupTitle "Next"
-page $setupTitle "What do you want?" "install-2"
-click $setupTitle "Also the program for the terminal"
-click $setupTitle "Install"
-page $setupTitle "Oopsdex is ready" "install-4"
-click $setupTitle "Finish"
-closed $setupTitle
-$app = until "Oopsdex opens" 30 { Get-Process Oopsdex -ErrorAction SilentlyContinue }
-$window = until "its window comes" 30 { $w = [Win]::Window("Oopsdex"); if ($w -ne 0) { $w } }
-Start-Sleep 8
-picture $window "install-5-first-start"
-check "it starts with the computer" (starts)
-check "it is in the right-click menu" (menu)
-check "the menus of files have it too" (Test-Path -LiteralPath "Registry::HKCU\Software\Classes\*\shell\Oopsdex\command")
-check "its icons are there" ((Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$start\Oopsdex.lnk") -and (Test-Path "$start\Uninstall Oopsdex.lnk"))
-check "the program for the terminal works" ((& "$folder\bin\oopsdex.exe" --version) -match "\d")
-check "terminals find it" (([Environment]::GetEnvironmentVariable("Path", "User") -split ";") -contains "$folder\bin")
-$terminal = Join-Path $work "terminal.exe"
-Copy-Item "$folder\bin\oopsdex.exe" $terminal
-
-Write-Host "`n---- Check with Oopsdex ----"
-$file = Join-Path $work "a file to check.txt"
-Set-Content $file "hello"
-Start-Process "$folder\Oopsdex.exe" -ArgumentList "--check", "`"$file`""
-until "it is in the history" 60 { (Get-Content "$data\history.jsonl" -ErrorAction SilentlyContinue) -match "a file to check" } | Out-Null
-check "only one Oopsdex runs" (@(Get-Process Oopsdex).Count -eq 1)
-
-Write-Host "`n---- Update it while it is open ----"
-keep "one.exe" | Out-Null
-keep "two.exe" | Out-Null
-Set-Content "$settings\app.json" '{"asked": true, "told": true, "look": "dark"}'
-Set-Content "$settings\guard.json" "{}"
-$files = "$settings\app.json", "$settings\guard.json", "$data\history.jsonl"
-$was = ($files + (Get-ChildItem "$data\quarantine\*.kept").FullName | Get-FileHash).Hash
-silent $setup
-check "the open one ended" ($app.WaitForExit(1000))
-check "the settings, the history and the quarantine are the same" (-not (Compare-Object $was ($files + (Get-ChildItem "$data\quarantine\*.kept").FullName | Get-FileHash).Hash))
-check "the choices are the same" ((starts) -and (menu) -and (Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$folder\bin\oopsdex.exe"))
-check "it isn't in the PATH twice" (@([Environment]::GetEnvironmentVariable("Path", "User") -split ";" -eq "$folder\bin").Count -eq 1)
-Start-Process $setup
-page $setupTitle "A new version" "update-1"
-click $setupTitle "Cancel"
-closed $setupTitle
-
-Write-Host "`n---- Remove it, but a file can't go back ----"
-Set-Content (Join-Path $work "one.exe") "another file"
-$app = Start-Process "$folder\Oopsdex.exe" -PassThru
-until "its window comes" 30 { [Win]::Window("Oopsdex") -ne 0 } | Out-Null
-Start-Sleep 5
-Start-Process "$folder\Uninstall.exe"
-page $goneTitle "Remove Oopsdex?" "uninstall-1"
-click $goneTitle "Next"
-page $goneTitle "2 files are in the quarantine" "uninstall-2"
-click $goneTitle "Bring back"
-click $goneTitle "Uninstall"
-$ask = until "the question comes" 60 { $w = [Win]::Window("Uninstall Oopsdex"); $q = [Win]::Window("Oopsdex Uninstall"); foreach ($x in $q, $w) { if ($x -ne 0 -and [Win]::Part($x, "No") -ne 0) { $x; break } } }
-picture $ask "uninstall-2-a-file-can-not-go-back"
-[Win]::PostMessage([Win]::Part($ask, "No"), 0xF5, 0, 0) | Out-Null
-closed $goneTitle
-check "the open one ended" ($app.WaitForExit(1000))
-check "Oopsdex is still installed" ((Test-Path "$folder\Oopsdex.exe") -and (starts) -and (Test-Path "$settings\app.json"))
-check "one file is back, and one isn't" ((Test-Path (Join-Path $work "two.exe")) -and (kept) -eq 1)
-check "the other file is the same" ((Get-Content (Join-Path $work "one.exe")) -eq "another file")
-
-Write-Host "`n---- Remove everything ----"
-Start-Process "$folder\Uninstall.exe"
-page $goneTitle "Remove Oopsdex?"
-click $goneTitle "Next"
-page $goneTitle "1 file is in the quarantine"
-click $goneTitle "Also delete the list"
-click $goneTitle "Uninstall"
-page $goneTitle "Oopsdex is gone" "uninstall-3"
-check "nothing is left, says the page" ([Win]::Part([Win]::Window($goneTitle), "Nothing of it is left") -ne 0)
-click $goneTitle "Finish"
-closed $goneTitle
-same "everything is like before" $before
-
-Write-Host "`n---- Install and remove it without a window ----"
-silent $setup
-check "it is installed" ((Test-Path "$folder\Oopsdex.exe") -and (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex"))
-check "it adds nothing that nobody chose" (-not (starts) -and -not (menu) -and -not (Test-Path "$desktop\Oopsdex.lnk") -and -not (Test-Path "$folder\bin"))
-foreach ($how in "--hidden", "--window") {
-  $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList $how -PassThru
-  if ($how -eq "--window") { # somebody clicks again while the window comes. If that stops the app, --quit does nothing
-    foreach ($again in 1..4) { Start-Sleep -Milliseconds 400; Start-Process "$folder\Oopsdex.exe" }
-  }
-  Start-Sleep 15
-  check "it still runs after $how" (-not $app.HasExited)
-  Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait
-  check "it ends after --quit" ($app.WaitForExit(10000))
-}
-$three = keep "three.exe"
-$app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--hidden" -PassThru
-Start-Sleep 5
-silent "$folder\Uninstall.exe"
-check "the open one ended by itself" ($app.WaitForExit(1000))
-check "the file is still in the quarantine, and a text explains it" ((kept) -eq 1 -and (Get-Content "$data\READ ME.txt" -Raw) -match "1 file is still in its quarantine")
-$left = @(state) | Where-Object { $_ -notlike "$data*" }
-check "nothing else is left" (-not (Compare-Object ($before | Where-Object { $_ -notlike "$data*" }) $left))
-check "nothing else is in that folder" (-not (Compare-Object @("READ ME.txt", "lock", "quarantine") (Get-ChildItem $data).Name | Where-Object InputObject -ne "lock"))
-
-Write-Host "`n---- Install it again, and bring the file back ----"
-silent $setup
-check "the text is gone" (-not (Test-Path "$data\READ ME.txt"))
-Start-Process "$start\Uninstall Oopsdex.lnk"
-page $goneTitle "Remove Oopsdex?"
-click $goneTitle "Next"
-page $goneTitle "1 file is in the quarantine"
-click $goneTitle "Bring back"
-click $goneTitle "Uninstall"
-page $goneTitle "Oopsdex is gone"
-click $goneTitle "Finish"
-closed $goneTitle
-check "the file is back" ((Get-Content $three) -eq "this is three.exe")
-same "everything is like before" $before
-
-Write-Host "`n---- Each page, also with larger text ----"
-foreach ($scale in 100, 150, 200) {
-  Start-Process (Get-Item "look\$scale.exe").FullName
-  page $setupTitle "Welcome" "install-1-at-$scale"
+part "Install it with everything, and update it while it is open" {
+  Start-Process $setup
+  page $setupTitle "Welcome" "install-1"
   click $setupTitle "Next"
-  page $setupTitle "What do you want?" "install-2-at-$scale"
+  page $setupTitle "What do you want?" "install-2"
+  click $setupTitle "Also the program for the terminal"
   click $setupTitle "Install"
-  page $setupTitle "Installing" "install-3-at-$scale"
-  page $setupTitle "Oopsdex is ready" "install-4-at-$scale"
-  click $setupTitle "Open Oopsdex"
+  page $setupTitle "Oopsdex is ready" "install-4"
   click $setupTitle "Finish"
   closed $setupTitle
-  keep "four.exe" | Out-Null
+  $app = until "Oopsdex opens" 30 { Get-Process Oopsdex -ErrorAction SilentlyContinue }
+  $window = until "its window comes" 30 { $w = [Win]::Window("Oopsdex"); if ($w -ne 0) { $w } }
+  Start-Sleep 8
+  picture $window "install-5-first-start"
+  check "it starts with the computer" (starts)
+  check "it is in the right-click menu" (menu)
+  check "the menus of files have it too" (Test-Path -LiteralPath "Registry::HKCU\Software\Classes\*\shell\Oopsdex\command")
+  check "its icons are there" ((Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$start\Oopsdex.lnk") -and (Test-Path "$start\Uninstall Oopsdex.lnk"))
+  check "the program for the terminal works" ((& "$folder\bin\oopsdex.exe" --version) -match "\d")
+  check "terminals find it" (([Environment]::GetEnvironmentVariable("Path", "User") -split ";") -contains "$folder\bin")
+  Copy-Item "$folder\bin\oopsdex.exe" $terminal
+
+  # Check with Oopsdex
+  $file = Join-Path $work "a file to check.txt"
+  Set-Content $file "hello"
+  Start-Process "$folder\Oopsdex.exe" -ArgumentList "--check", "`"$file`""
+  until "it is in the history" 60 { (Get-Content "$data\history.jsonl" -ErrorAction SilentlyContinue) -match "a file to check" } | Out-Null
+  check "only one Oopsdex runs" (@(Get-Process Oopsdex).Count -eq 1)
+
+  # Update it while it is open
+  keep "one.exe" | Out-Null
+  keep "two.exe" | Out-Null
+  Set-Content "$settings\app.json" '{"asked": true, "told": true, "look": "dark"}'
+  Set-Content "$settings\guard.json" "{}"
+  $files = "$settings\app.json", "$settings\guard.json", "$data\history.jsonl"
+  $was = ($files + (Get-ChildItem "$data\quarantine\*.kept").FullName | Get-FileHash).Hash
+  silent $setup
+  check "the open one ended" ($app.WaitForExit(1000))
+  check "the settings, the history and the quarantine are the same" (-not (Compare-Object $was ($files + (Get-ChildItem "$data\quarantine\*.kept").FullName | Get-FileHash).Hash))
+  check "the choices are the same" ((starts) -and (menu) -and (Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$folder\bin\oopsdex.exe"))
+  check "it isn't in the PATH twice" (@([Environment]::GetEnvironmentVariable("Path", "User") -split ";" -eq "$folder\bin").Count -eq 1)
+  Start-Process $setup
+  page $setupTitle "A new version" "update-1"
+  click $setupTitle "Cancel"
+  closed $setupTitle
+}
+
+part "Remove it, but a file can't go back" {
+  Set-Content (Join-Path $work "one.exe") "another file"
+  $app = Start-Process "$folder\Oopsdex.exe" -PassThru
+  until "its window comes" 30 { [Win]::Window("Oopsdex") -ne 0 } | Out-Null
+  Start-Sleep 5
   Start-Process "$folder\Uninstall.exe"
-  page $goneTitle "Remove Oopsdex?" "uninstall-1-at-$scale"
+  page $goneTitle "Remove Oopsdex?" "uninstall-1"
   click $goneTitle "Next"
-  page $goneTitle "1 file is in the quarantine" "uninstall-2-at-$scale"
+  page $goneTitle "2 files are in the quarantine" "uninstall-2"
+  click $goneTitle "Bring back"
   click $goneTitle "Uninstall"
-  page $goneTitle "Removing" "uninstall-2-removing-at-$scale"
-  page $goneTitle "Oopsdex is gone" "uninstall-3-at-$scale"
+  $ask = until "the question comes" 60 { $w = [Win]::Window("Uninstall Oopsdex"); $q = [Win]::Window("Oopsdex Uninstall"); foreach ($x in $q, $w) { if ($x -ne 0 -and [Win]::Part($x, "No") -ne 0) { $x; break } } }
+  picture $ask "uninstall-2-a-file-can-not-go-back"
+  [Win]::PostMessage([Win]::Part($ask, "No"), 0xF5, 0, 0) | Out-Null
+  closed $goneTitle
+  check "the open one ended" ($app.WaitForExit(1000))
+  check "Oopsdex is still installed" ((Test-Path "$folder\Oopsdex.exe") -and (starts) -and (Test-Path "$settings\app.json"))
+  check "one file is back, and one isn't" ((Test-Path (Join-Path $work "two.exe")) -and (kept) -eq 1)
+  check "the other file is the same" ((Get-Content (Join-Path $work "one.exe")) -eq "another file")
+}
+
+part "Remove everything" {
+  Start-Process "$folder\Uninstall.exe"
+  page $goneTitle "Remove Oopsdex?"
+  click $goneTitle "Next"
+  page $goneTitle "1 file is in the quarantine"
+  click $goneTitle "Also delete the list"
+  click $goneTitle "Uninstall"
+  page $goneTitle "Oopsdex is gone" "uninstall-3"
+  check "nothing is left, says the page" ([Win]::Part([Win]::Window($goneTitle), "Nothing of it is left") -ne 0)
   click $goneTitle "Finish"
   closed $goneTitle
+  same "everything is like before" $before
 }
-same "everything is like before" $before
+
+part "Install and remove it without a window" {
+  silent $setup
+  check "it is installed" ((Test-Path "$folder\Oopsdex.exe") -and (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex"))
+  check "it adds nothing that nobody chose" (-not (starts) -and -not (menu) -and -not (Test-Path "$desktop\Oopsdex.lnk") -and -not (Test-Path "$folder\bin"))
+  foreach ($how in "--hidden", "--window") {
+    $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList $how -PassThru
+    if ($how -eq "--window") { # somebody clicks again while the window comes. If that stops the app, --quit does nothing
+      foreach ($again in 1..4) { Start-Sleep -Milliseconds 400; Start-Process "$folder\Oopsdex.exe" }
+    }
+    Start-Sleep 15
+    check "it still runs after $how" (-not $app.HasExited)
+    Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait
+    check "it ends after --quit" ($app.WaitForExit(10000))
+  }
+  $three = keep "three.exe"
+  $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--hidden" -PassThru
+  Start-Sleep 5
+  silent "$folder\Uninstall.exe"
+  check "the open one ended by itself" ($app.WaitForExit(1000))
+  check "the file is still in the quarantine, and a text explains it" ((kept) -eq 1 -and (Get-Content "$data\READ ME.txt" -Raw) -match "1 file is still in its quarantine")
+  $left = @(state) | Where-Object { $_ -notlike "$data*" }
+  check "nothing else is left" (-not (Compare-Object ($before | Where-Object { $_ -notlike "$data*" }) $left))
+  check "nothing else is in that folder" (-not (Compare-Object @("READ ME.txt", "lock", "quarantine") (Get-ChildItem $data).Name | Where-Object InputObject -ne "lock"))
+}
+
+part "Install it again, and bring the file back" {
+  silent $setup
+  check "the text is gone" (-not (Test-Path "$data\READ ME.txt"))
+  Start-Process "$start\Uninstall Oopsdex.lnk"
+  page $goneTitle "Remove Oopsdex?"
+  click $goneTitle "Next"
+  page $goneTitle "1 file is in the quarantine"
+  click $goneTitle "Bring back"
+  click $goneTitle "Uninstall"
+  page $goneTitle "Oopsdex is gone"
+  click $goneTitle "Finish"
+  closed $goneTitle
+  check "the file is back" ((Get-Content $three) -eq "this is three.exe")
+  same "everything is like before" $before
+}
+
+part "Each page, also with larger text" {
+  foreach ($scale in 100, 150, 200) {
+    Start-Process (Get-Item "look\$scale.exe").FullName
+    page $setupTitle "Welcome" "install-1-at-$scale"
+    click $setupTitle "Next"
+    page $setupTitle "What do you want?" "install-2-at-$scale"
+    click $setupTitle "Install"
+    page $setupTitle "Installing" "install-3-at-$scale"
+    page $setupTitle "Oopsdex is ready" "install-4-at-$scale"
+    click $setupTitle "Open Oopsdex"
+    click $setupTitle "Finish"
+    closed $setupTitle
+    keep "four.exe" | Out-Null
+    Start-Process "$folder\Uninstall.exe"
+    page $goneTitle "Remove Oopsdex?" "uninstall-1-at-$scale"
+    click $goneTitle "Next"
+    page $goneTitle "1 file is in the quarantine" "uninstall-2-at-$scale"
+    click $goneTitle "Uninstall"
+    page $goneTitle "Removing" "uninstall-2-removing-at-$scale"
+    page $goneTitle "Oopsdex is gone" "uninstall-3-at-$scale"
+    click $goneTitle "Finish"
+    closed $goneTitle
+  }
+  same "everything is like before" $before
+}
 
 if ($failed) { throw "$($failed.Count) of the checks failed: $($failed -join ', ')" }

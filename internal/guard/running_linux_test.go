@@ -1,22 +1,33 @@
 package guard
 
 import (
+	"bufio"
 	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
-// startExample starts a copy of "sleep" from a new file.
+// TestWaits is the program that startExample starts. It does nothing for a minute.
+func TestWaits(t *testing.T) {
+	if os.Getenv("OOPSDEX_TEST_WAITS") == "" {
+		t.Skip("only for startExample")
+	}
+	os.Stdout.WriteString("ready\n")
+	time.Sleep(time.Minute)
+}
+
+// startExample starts a copy of this test program from a new file, because "sleep" is no program of its own on every Linux.
 func startExample(t *testing.T, name string) (file string, pid int) {
 	t.Helper()
-	sleep, err := exec.LookPath("sleep")
+	own, err := os.Executable()
 	if err != nil {
 		t.Skip(err)
 	}
-	data, err := os.ReadFile(sleep)
+	data, err := os.ReadFile(own)
 	if err != nil {
 		t.Skip(err)
 	}
@@ -24,12 +35,19 @@ func startExample(t *testing.T, name string) (file string, pid int) {
 	if err := os.WriteFile(file, data, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	program := exec.Command(file, "60")
-	program.Args[0] = "sleep"
+	program := exec.Command(file, "-test.run=^TestWaits$")
+	program.Env = append(os.Environ(), "OOPSDEX_TEST_WAITS=1")
+	out, err := program.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := program.Start(); err != nil {
 		t.Skip(err)
 	}
 	t.Cleanup(func() { program.Process.Kill(); program.Wait() })
+	if line, err := bufio.NewReader(out).ReadString('\n'); line != "ready\n" {
+		t.Fatalf("the example doesn't run: %q %v", line, err)
+	}
 	return file, program.Process.Pid
 }
 

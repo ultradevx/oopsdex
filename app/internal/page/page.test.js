@@ -14,6 +14,7 @@ class Element {
     this.tabIndex = ["button", "input", "summary"].includes(tag) ? 0 : -1;
   }
   setAttribute(name, value) { this.values[name] = value; if (name === "class") this.className = value; }
+  getAttribute(name) { return name in this.values ? this.values[name] : null; }
   removeAttribute(name) { delete this.values[name]; }
   scrollIntoView() {}
   put(c) { if (c instanceof Element) c.parent = this; return c; }
@@ -58,7 +59,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check your code" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -97,8 +98,8 @@ function page(view, search = () => null) {
 }
 
 const views = (more) => ({
-  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, downloads: true, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" } }, ...more,
+  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" } }, code: { asks: "", project: "", running: false }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -241,7 +242,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   await p.settle();
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !["to-guide", "to-first", "to-remove"].includes(id))); // these open in another way
+  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !["to-guide", "to-first", "to-tea", "to-code", "to-remove"].includes(id))); // these open in another way
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
     await p.settle();
@@ -407,12 +408,12 @@ test("the arrows open the next malware, and Tab leaves the list", async () => {
 // ---- Settings ----
 
 test("the settings show what is chosen, and only say what changes", async () => {
-  const p = page(views({ startup: true, onlyWarnings: true, look: "dark", colors: "dark" }));
+  const p = page(views({ startup: true, onlyWarnings: true, weekly: true, look: "dark", colors: "dark" }));
   await p.settle();
   assert.equal(p.document.documentElement.dataset.colors, "dark");
   p.$("to-settings").onclick();
-  const on = () => ["startup", "notices-all", "notices-warnings", "look-same", "look-light", "look-dark"].filter((id) => p.$(id).checked);
-  assert.deepEqual(on(), ["startup", "notices-warnings", "look-dark"]);
+  const on = () => ["startup", "weekly", "notices-all", "notices-warnings", "look-same", "look-light", "look-dark"].filter((id) => p.$(id).checked);
+  assert.deepEqual(on(), ["startup", "weekly", "notices-warnings", "look-dark"]);
   assert.equal(p.$("version").textContent, "1.2.3");
   p.view = views({ look: "light", colors: "light" });
   p.$("look-light").onchange();
@@ -425,18 +426,36 @@ test("the settings show what is chosen, and only say what changes", async () => 
   await p.settle();
   p.$("startup").onchange({ target: { checked: true } });
   await p.settle();
-  assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true"]);
+  p.$("weekly").onchange({ target: { checked: true } });
+  await p.settle();
+  assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true", "weekly?on=true"]);
+});
+
+test("the settings have everything that somebody can choose, and what Oopsdex sends", async () => {
+  const p = page(views());
+  await p.settle();
+  p.$("to-settings").onclick();
+  const seen = p.$("settings").textContent;
+  for (const says of ["Start with the computer", "Check new downloads", "NoticesAll new thingsOnly warnings", "LookLike the computerLightDark", "weekly summary as a notice", "What Oopsdex sends", "Nothing. It has no account", "Version1.2.3", "License", "Tell us what's wrong"]) assert.ok(seen.includes(says), says);
+  const choices = p.$("settings").querySelectorAll("input");
+  assert.deepEqual(choices.filter((c) => c.checked).map((c) => c.id), ["downloads", "notices-all", "look-same"]); // the summary is off at first
+  for (const c of choices) assert.equal(c.parent.tag, "label", c.id); // so a click on the words works, and a screen reader says them
+  for (const text of ["Read our privacy page", "Read it", "Report a problem"]) {
+    p.button(text, p.$("settings")).onclick();
+    await p.settle();
+  }
+  assert.deepEqual(p.asked, ["link?to=privacy", "link?to=license", "link?to=report"]);
 });
 
 test("a link is only a name", async () => {
   const p = page(views());
   await p.settle();
   p.$("to-settings").onclick();
-  for (const id of ["privacy", "license", "report", "star", "tasks"]) {
+  for (const id of ["privacy", "license", "report", "star", "tasks", "donate"]) {
     p.$(id).onclick();
     await p.settle();
   }
-  assert.deepEqual(p.asked, ["link?to=privacy", "link?to=license", "link?to=report", "link?to=star", "link?to=tasks"]);
+  assert.deepEqual(p.asked, ["link?to=privacy", "link?to=license", "link?to=report", "link?to=star", "link?to=tasks", "link?to=donate"]);
 });
 
 test("it says that it copied the link, but only if it did", async () => {
@@ -533,7 +552,7 @@ async function scanPage(answer) {
   p.next = async (answer) => { p.scan = answer; await p.show(p.view); await p.settle(); p.now += 2000; };
   p.click = async (text) => { p.button(text).onclick(); await p.settle(); p.now += 2000; };
   p.sign = () => { const m = p.$("scan-hero").querySelector("svg"); return m && m.className; };
-  p.buttons = () => p.$("scan").querySelectorAll("button").filter((b) => b.checkVisibility()).map((b) => b.textContent);
+  p.buttons = () => p.$("scan").querySelectorAll("button").filter((b) => b.checkVisibility() && !p.$("scan-code").contains(b)).map((b) => b.textContent);
   return p;
 }
 
@@ -645,6 +664,121 @@ test("a new scan and a chosen file", async () => {
   const p = await scanPage(scanned());
   for (const b of ["Scan this computer", "Check a file", "Check a folder"]) await p.click(b);
   assert.deepEqual(p.asked, ["scan/start", "scan/choose?what=file", "scan/choose?what=folder"]);
+});
+
+// ---- Check your code ----
+
+const checked = (more) => ({ state: "done", title: "2 possible problems in your code", text: "Oopsdex read 9 files of shop.", mark: "", percent: -1, file: "", stopping: false, findings: [], more: 0, missed: [], left: [], ...more });
+const place = (id, more) => ({ id, file: "api/orders.js", line: id, text: 'db.query("SELECT " + id)', from: 0, fixed: "", ...more });
+const risky = (id, places, more) => ({
+  id, title: "SQL injection", risk: "Somebody can read `users`.", places, count: places.length, fine: ['db.query("SELECT ?", [id])'], links: ["owasp.org"],
+  fix: [{ kind: "text", text: "First.", number: "", in: false }, { kind: "step", text: "Use `?`.", number: "1", in: false }, { kind: "code", text: "a\n  b", number: "", in: true }, { kind: "item", text: "A list", number: "", in: true }, { kind: "step", text: "Test it.", number: "2", in: false }], ...more,
+});
+
+// codePage opens the page about the code with this answer of Go.
+async function codePage(answer) {
+  const p = page(views({ code: { asks: "", project: "shop", running: false } }));
+  p.answer = answer;
+  p.gives.code = (about) => { p.most = about.most; return p.answer; };
+  await p.settle();
+  p.$("to-scan").onclick();
+  await p.settle();
+  p.now += 2000;
+  p.click = async (text, where) => { p.button(text, where).onclick(); await p.settle(); };
+  await p.click("Show the result of shop");
+  return p;
+}
+
+test("the page Scan leads to the code, and the menu stays at Scan", async () => {
+  const p = await codePage(checked({ findings: [risky(1, [place(4)])] }));
+  assert.deepEqual(visible(p), ["code"]);
+  assert.equal(p.$("to-scan").values["aria-current"], "page");
+  assert.equal(p.document.activeElement, p.$("code-title"));
+  p.$("to-scan").onclick();
+  await p.settle();
+  assert.match(p.$("scan-code").textContent, /For developers/);
+  await p.click("Choose a project");
+  assert.deepEqual(p.asked, ["code/choose"]);
+});
+
+test("a problem shows its line, its risk and its fix, and only says which place it means", async () => {
+  const p = await codePage(checked({ findings: [risky(1, [place(4, { from: 2, fixed: "db.query(q, [id])" })])] }));
+  const row = p.$("code-found").querySelector("li");
+  assert.match(row.textContent, /^SQL injection api\/orders\.js, line 4/);
+  assert.match(row.textContent, /4db\.query\("SELECT " \+ id\)A visitor can choose the value\. It comes from line 2\.Somebody can read users\./);
+  const fix = row.querySelector(".fix");
+  assert.equal(fix.checkVisibility(), false);
+  const shows = p.button("Show me the fix");
+  assert.equal(shows.values["aria-expanded"], "false");
+  shows.onclick();
+  assert.equal(fix.checkVisibility(), true);
+  assert.deepEqual([shows.textContent, shows.values["aria-expanded"]], ["Hide the fix", "true"]);
+  assert.equal(fix.textContent, 'You can change this line to:db.query(q, [id])First.1Use ?.a\n  bA list2Test it.Code without this problem looks like this:db.query("SELECT ?", [id])Read more on owasp.org');
+  await p.click("Show the file");
+  await p.click("Read more on owasp.org");
+  assert.deepEqual(p.asked, ["code/folder?id=4", "code/link?id=1&n=0"]);
+  assert.equal(p.button("Show the file").values["aria-label"], "Show the file api/orders.js, line 4");
+  assert.equal(p.$("code-found").querySelector(".fix").checkVisibility(), true); // it stays open
+});
+
+test("code from outside never becomes a part of the page", async () => {
+  const p = await codePage(checked({ findings: [risky(1, [place(4, { text: "<img src=x onerror=alert(1)>", file: "<b>.js" })])] }));
+  assert.equal(p.$("code-found").querySelectorAll("img").length, 0);
+  assert.match(p.$("code-found").textContent, /<b>\.js, line 4.*<img src=x onerror=alert\(1\)>/);
+});
+
+test("many places and many problems come in parts", async () => {
+  const p = await codePage(checked({ more: 30, findings: [risky(1, [place(1), place(2), place(3)], { count: 60 })] }));
+  p.gives["code/places"] = ({ id, from }) => (id === "1" ? Array.from({ length: Math.min(50, 60 - from) }, (_, n) => place(Number(from) + n + 1)) : { says: "gone" });
+  const places = () => p.$("code-found").querySelectorAll(".places li").length;
+  assert.equal(places(), 3);
+  await p.click("Show more places. 57 are left");
+  assert.equal(places(), 53);
+  assert.equal(p.document.activeElement.values["aria-label"], "Show the file api/orders.js, line 4"); // the first new one
+  await p.click("Show more places. 7 are left");
+  assert.equal(places(), 60);
+  assert.doesNotMatch(p.$("code-found").textContent, /are left/);
+  assert.equal(p.most, "20");
+  await p.click("Show 20 more problems of 30");
+  assert.equal(p.most, "40");
+});
+
+test("while it reads, it shows where it is, and somebody can stop it", async () => {
+  const p = await codePage(checked({ state: "running", title: "Reading shop", percent: 40, file: "api/orders.js" }));
+  assert.equal(p.$("code-bar").checkVisibility(), true);
+  assert.equal(p.$("code-bar").values["aria-valuenow"], 40);
+  assert.match(p.$("code-hero").textContent, /api\/orders\.js/);
+  await p.click("Stop");
+  assert.deepEqual(p.asked, ["code/stop"]);
+  p.answer = checked({ title: "No known problem in what Oopsdex could read", mark: "ask", missed: [{ where: "Large files", count: "1 file", why: "Too big.", files: ["huge.js"], more: 0 }], left: [{ where: "Tests", count: "2 files", why: "On purpose.", files: ["a", "b"], more: 0 }] });
+  p.later();
+  await p.settle();
+  assert.equal(p.$("code-bar").hidden, true);
+  assert.equal(p.$("code-hero").querySelector("svg").className, "mark ask"); // no tick with a gap
+  assert.match(p.$("code-missed").textContent, /couldn't read.*Large files.*1 file.*Too big/);
+  assert.match(p.$("code-left").textContent, /left out on purpose \(1\).*Tests/);
+  await p.click("Check again");
+  await p.click("Another project");
+  assert.deepEqual(p.asked, ["code/stop", "code/again", "code/choose"]);
+});
+
+test("a project that somebody dropped is a question first", async () => {
+  const asks = views({ code: { asks: "shop", project: "", running: false } });
+  for (const [text, is, opens] of [["Look for malware", "malware", "scan"], ["Check the code", "code", "code"], ["Cancel", "no", "home"], ["", "no", "home"]]) {
+    const p = page(views());
+    await p.settle();
+    await p.show(asks);
+    assert.equal(p.$("which").open, true);
+    assert.equal(p.$("which-title").textContent, "shop is a project with code");
+    p.now += 2000;
+    p.view = views();
+    if (text) p.button(text, p.$("which")).onclick();
+    else p.$("which").oncancel(); // the Esc key
+    await p.settle();
+    assert.deepEqual(p.asked, ["code/answer?is=" + is]);
+    assert.deepEqual(visible(p), [opens]);
+    assert.equal(p.$("which").open, false);
+  }
 });
 
 // ---- The page Home, with the scan ----
@@ -959,4 +1093,55 @@ test("the line for the right-click menu is only there where the system has one",
     p.$("to-settings").onclick();
     assert.deepEqual([p.$("menu-line").hidden, p.$("right-click").checked], [hidden, checked]);
   }
+});
+
+test("Oopsie asks once for a tea, after the last step, and Not now ends it for good", async () => {
+  const last = async (more) => {
+    const p = await firstPage({ tea: true, ...more });
+    for (const text of ["Start", "Next", "No"]) await p.click(text);
+    return p;
+  };
+  for (const [first, then, asks] of [["Start the scan", "scan", ["first/done", "scan/start", "first/tea"]], ["Not now", "home", ["first/done", "first/tea"]]]) {
+    let p = await last();
+    await p.click(first);
+    assert.deepEqual(p.asked, asks);
+    assert.deepEqual(visible(p), ["tea"]);
+    assert.equal(p.$("menu").hidden, true);
+    assert.deepEqual(p.$("tea").querySelectorAll("button").map((b) => b.textContent), ["Donate", "Not now"]);
+    p.view = views();
+    await p.click("Not now");
+    assert.deepEqual(p.asked, asks); // it opens nothing
+    assert.deepEqual(visible(p), [then]);
+    p.$("to-settings").onclick(); // also not with the steps again
+    await p.settle();
+    await p.click("Show them again");
+    for (const text of ["Start", "Next", "No", "Not now"]) await p.click(text);
+    assert.deepEqual(visible(p), ["home"]);
+
+    p = await last();
+    await p.click(first);
+    await p.click("Donate");
+    assert.deepEqual(p.asked, [...asks, "link?to=donate"]);
+    assert.deepEqual(visible(p), [then]);
+  }
+  const p = await firstPage({ tea: true }); // somebody who skips the steps wants no question
+  await p.click("Skip");
+  assert.deepEqual([...visible(p), ...p.asked], ["home", "first/done"]);
+});
+
+test("nobody asks for a tea next to a finding", async () => {
+  for (const more of [{ items: [item(1, "alpha")] }, { scan: summary({ count: 1, first: malware(7) }) }]) {
+    const p = await firstPage({ tea: true, ...more });
+    for (const text of ["Start", "Next", "No", "Not now"]) await p.click(text);
+    assert.deepEqual([...visible(p), ...p.asked], ["home", "first/done"]);
+  }
+  // The scan finds something while the question is there.
+  const p = await firstPage({ tea: true });
+  for (const text of ["Start", "Next", "No", "Start the scan"]) await p.click(text);
+  assert.deepEqual(visible(p), ["tea"]);
+  p.gives.scan = () => scanned({ title: "x", mark: "malware", findings: [malware(7)] });
+  await p.show(views({ scan: summary({ count: 1, first: malware(7) }) }));
+  assert.deepEqual(visible(p), ["scan"]);
+  assert.equal(p.$("scan-title").textContent, "Lumma Stealer is in your downloads");
+  assert.equal(p.$("tea").checkVisibility(), false);
 });

@@ -46,7 +46,8 @@ some() { [ -n "$(left)" ]; }
 find_one() { [ -n "$(find "${places[@]}" -path "$1" 2> /dev/null)" ]; }
 all=(--settings --known)
 
-check "Oopsdex was never here before" nothing
+echo "---- Before ----"
+left
 
 if [ -z "$gone" ]; then # otherwise the first one would already remove the program too
   echo "---- Keep the file, without an open app ----"

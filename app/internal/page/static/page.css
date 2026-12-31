@@ -147,6 +147,18 @@ b.long span:last-child { flex: none; }
 .next .acts { margin: 0; align-items: center; }
 .next .link { margin-right: 9px; }
 
+#tea { background: var(--ink); }
+#tea .scroll { display: flex; }
+#tea .hero { margin: auto; padding-top: 28px; }
+#tea .hero p { max-width: 44ch; }
+#tea footer { border-color: #2e313c; }
+#tea footer .q { margin: auto; color: #a9acb8; }
+.scene { flex: none; display: flex; align-items: end; }
+.scene img { width: 176px; }
+.scene img + img { width: 118px; margin: 0 0 -10px -20px; }
+.gift button { position: absolute; top: 0; right: 0; padding: 4px 11px; }
+.gift .q { padding-right: 110px; }
+
 /* History */
 .lists .keeps ul { grid-template-columns: fit-content(36%) minmax(0, 1fr) auto; }
 .keeps .does { max-width: none; flex-wrap: nowrap; }
@@ -177,6 +189,33 @@ b.long span:last-child { flex: none; }
 .drop { padding: 18px; border: 2px dashed var(--line); border-radius: 12px; color: var(--quiet); text-align: center; }
 .file-drop-target-active .drop { border-color: var(--text); color: var(--text); }
 .file-drop-target-active .hero { box-shadow: inset 0 0 0 4px var(--yellow); }
+
+/* Check your code */
+.tag { display: inline-block; margin-top: 3px; padding: 1px 9px; border: 1px solid var(--line); border-radius: 10px; color: var(--quiet); font-size: 13px; }
+#scan-code h2 { display: inline-block; margin-right: 11px; }
+#scan-code .q, #code-found > .q { max-width: 64ch; margin-top: 4px; }
+.lists .problems, .lists .places { display: block; margin-top: 0; }
+.lists .problems > li { display: block; padding: 16px 0 18px; }
+.lists .problems > li *, .lists .places li * { text-align: left; }
+.lists .problems > li:first-child { padding-top: 0; }
+.problems h3 { font-size: 16px; font-weight: 600; }
+.problems h3 .q { font-size: 14px; font-weight: 400; margin-left: 5px; }
+.problems p { max-width: 72ch; margin-top: 8px; }
+.problems .box { margin-top: 9px; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: #f2f2f4; white-space: pre-wrap; tab-size: 4; font-size: 13px; }
+.problems .at { color: #a9acb8; margin-right: 14px; user-select: none; -webkit-user-select: none; }
+.lists .places { margin-top: 10px; }
+.lists .places li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 11px 0; border-top: 1px solid var(--line); border-bottom: 0; }
+.places b { flex: 1; min-width: 0; font-weight: 400; white-space: normal; }
+.places div { flex: 0 0 100%; min-width: 0; }
+.problems .places + .link { padding: 4px 0; }
+.fix { margin-top: 12px; padding: 2px 18px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.fix .do { margin: 0; }
+.fix .do li { grid-template-columns: 28px minmax(0, 1fr); padding: 12px 0 0; border: 0; }
+.fix .do p { margin-top: 5px; }
+.fix .do p:first-child { margin-top: 3px; }
+.fix .do p + p { margin-top: 5px; }
+.fix .item { margin-top: 5px; padding-left: 15px; position: relative; overflow-wrap: anywhere; }
+.fix .item::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--quiet); }
 
 /* Numbered steps */
 .do { list-style: none; padding: 0; margin-top: 8px; }
@@ -277,6 +316,8 @@ dialog h2 { overflow-wrap: anywhere; }
   :root { --side: 26px; }
   .hero { gap: 24px; }
   .hero > img { width: 116px; }
+  .scene img { width: 140px; }
+  .scene img + img { width: 94px; }
   .hero.small > img { width: 88px; }
   .lists b { min-width: 150px; }
   footer { gap: 6px 14px; }
@@ -297,6 +338,10 @@ dialog h2 { overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   :root { --side: 18px; }
   .hero > img, .hero.small > img { width: 72px; }
+  .scene img { width: 60px; }
+  .scene img + img { width: 42px; margin: 0 0 -4px -8px; }
+  .gift button { position: static; margin-top: 10px; }
+  .gift .q { padding: 0; }
   .hero { align-items: flex-start; }
   #first .hero, #remove .hero { min-height: 0; }
   .steps li:not([aria-current]) { font-size: 0; } /* a screen reader still says them */
@@ -337,6 +382,7 @@ dialog h2 { overflow-wrap: anywhere; }
   main { flex: none; min-height: auto; }
   .scroll { flex: none; overflow: visible; }
   .bar { position: sticky; top: 0; z-index: 1; }
+  #tea { flex: 1 0 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

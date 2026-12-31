@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go test ./website ./internal/news ./internal/discord
+      - run: go test ./website ./internal/news ./internal/gifts ./internal/discord
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}

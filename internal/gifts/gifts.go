@@ -1,0 +1,280 @@
+// Package gifts finds the gifts that people sent to the public addresses of Oopsdex. The page
+// donate/ of the website thanks for them, see website/thanks.go.
+//
+// It works like internal/news: nothing is saved in the repository. The gifts are published as
+// gifts.json on the website, and the next search continues from there. It only reads public
+// lists of payments, and none of them needs an account or a key.
+package gifts
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	most    = 200              // gifts in the list. Older ones leave it
+	allTime = 60 * time.Second // for all sources together
+)
+
+// Gift is one payment.
+type Gift struct {
+	ID      string    `json:"id"`      // of the transaction, on its network
+	Coin    string    `json:"coin"`    // like "usdc"
+	Network string    `json:"network"` // like "solana"
+	Amount  string    `json:"amount"`  // like "10" or "0.05"
+	From    string    `json:"from"`    // the address of the sender, or empty if it isn't clear
+	Time    time.Time `json:"time"`
+}
+
+// Gifts is everything that we know.
+type Gifts struct {
+	List []Gift           `json:"gifts"` // the newest first
+	Next map[string]int64 `json:"next"`  // where to go on in each network: a block, or a time for Tron
+}
+
+// Wallet is one of our addresses on one network, and the coins that the page offers there.
+type Wallet struct {
+	Network, Address string
+	Coins            []string
+}
+
+// Find reads the gifts that were published last, and adds what is new since then. If a source
+// can't be reached or says something unexpected, its old gifts stay, the next search tries the
+// same part again, and warnings say so. Payments before the day since aren't gifts.
+func Find(published string, wallets []Wallet, since, now time.Time) (*Gifts, []error) {
+	ctx, stop := context.WithTimeout(context.Background(), allTime)
+	defer stop()
+	source := func(address string, pause, most time.Duration) *reader {
+		return &reader{address: address, pause: pause, again: 3 * time.Second, most: most}
+	}
+	return find(ctx, wallets, since.UTC(), now.UTC(), sources{
+		last:    source(published, 0, 10*time.Second),
+		portal:  source("https://portal.sqd.dev/datasets/", 600*time.Millisecond, 25*time.Second), // it allows 20 questions in 10 seconds
+		tron:    source("https://api.trongrid.io/", time.Second, 10*time.Second),
+		bitcoin: source("https://mempool.space/api/", time.Second, 10*time.Second),
+		more:    source("https://blockstream.info/api/", time.Second, 10*time.Second),
+	})
+}
+
+// sources say where the payments come from. Their documentation:
+//
+//   - last: our own website
+//   - portal: https://docs.sqd.dev/en/portal/overview, for Solana and all networks like Ethereum
+//   - tron: https://developers.tron.network/reference/get-trc20-transaction-info-by-account-address
+//   - bitcoin: https://mempool.space/docs/api/rest, and more is the same by Blockstream:
+//     https://github.com/Blockstream/esplora/blob/master/API.md
+type sources struct{ last, portal, tron, bitcoin, more *reader }
+
+// A search is what a source needs to know.
+type search struct {
+	Wallet
+	next       int64           // where the last search ended. 0 the first time
+	since, now time.Time       // payments before since or after now can't be gifts
+	own        map[string]bool // all of our addresses
+}
+
+func find(ctx context.Context, wallets []Wallet, since, now time.Time, from sources) (*Gifts, []error) {
+	var warnings []error
+	g, err := load(ctx, from.last)
+	if err != nil {
+		// All payments are public, so the search can start from the first day again.
+		warnings = append(warnings, fmt.Errorf("the last gifts: %w", err))
+	}
+
+	own := map[string]bool{}
+	for _, w := range wallets {
+		own[plain(w.Network, w.Address)] = true
+	}
+	found := make([][]Gift, len(wallets))
+	next := make([]int64, len(wallets))
+	errs := make([]error, len(wallets))
+	var searches sync.WaitGroup
+	for i, w := range wallets {
+		w.Address = plain(w.Network, w.Address)
+		searches.Go(func() {
+			found[i], next[i], errs[i] = from.search(ctx, search{w, g.Next[w.Network], since, now, own})
+		})
+	}
+	searches.Wait()
+	for i, w := range wallets {
+		// Also after an error, everything before it is right.
+		g.add(found[i])
+		if next[i] > g.Next[w.Network] {
+			g.Next[w.Network] = next[i]
+		}
+		if errs[i] != nil {
+			warnings = append(warnings, fmt.Errorf("%s: %w", w.Network, errs[i]))
+		}
+	}
+	return g, warnings
+}
+
+// load reads the gifts that are on the website now. The first time, there is nothing yet.
+func load(ctx context.Context, r *reader) (*Gifts, error) {
+	empty := func() *Gifts { return &Gifts{List: []Gift{}, Next: map[string]int64{}} }
+	data, err := r.get(ctx, "")
+	if err == errNotThere {
+		return empty(), nil
+	}
+	g := empty()
+	if err == nil {
+		err = json.Unmarshal(data, g)
+	}
+	if err == nil && (g.List == nil || g.Next == nil) {
+		err = errors.New("the file isn't complete")
+	}
+	if err != nil {
+		return empty(), err
+	}
+	return g, nil
+}
+
+func (from sources) search(ctx context.Context, s search) ([]Gift, int64, error) {
+	for _, c := range s.Coins {
+		if !Knows(s.Network, c) {
+			return nil, 0, fmt.Errorf("no source for %s", c)
+		}
+	}
+	switch s.Network {
+	case "bitcoin":
+		list, next, err := readBitcoin(ctx, from.bitcoin, s)
+		if err != nil {
+			var second error
+			if list, next, second = readBitcoin(ctx, from.more, s); second != nil {
+				return nil, 0, errors.Join(err, second)
+			}
+		}
+		return list, next, nil
+	case "tron":
+		return readTron(ctx, from.tron, s)
+	case "solana":
+		return readPortal(ctx, from.portal, "solana-mainnet", s, solanaQuery(s), readSolana)
+	}
+	return readPortal(ctx, from.portal, datasets[s.Network], s, ethereumQuery(s), readEthereum)
+}
+
+// add puts new gifts into the list. One that is already there stays as it is.
+func (g *Gifts) add(list []Gift) {
+	for _, n := range list {
+		same := func(old Gift) bool { return old.Network == n.Network && old.ID == n.ID && old.Coin == n.Coin }
+		if !slices.ContainsFunc(g.List, same) {
+			g.List = append(g.List, n)
+		}
+	}
+	slices.SortStableFunc(g.List, func(a, b Gift) int {
+		return cmp.Or(b.Time.Compare(a.Time), cmp.Compare(a.Network, b.Network), cmp.Compare(a.ID, b.ID), cmp.Compare(a.Coin, b.Coin))
+	})
+	g.List = g.List[:min(len(g.List), most)]
+}
+
+// A payment is what a source found. One transaction can pay the same coin several times, for
+// example to two accounts of the same wallet: that is one gift.
+type payment struct {
+	id, coin, from string
+	amount         *big.Int // in the smallest unit of the coin
+}
+
+// sum adds the payments of the same transaction and coin. The first one says who sent it.
+func sum(list []payment) []payment {
+	var out []payment
+	for _, p := range list {
+		i := slices.IndexFunc(out, func(o payment) bool { return o.id == p.id && o.coin == p.coin })
+		if i < 0 {
+			p.amount = new(big.Int).Set(p.amount)
+			out = append(out, p)
+			continue
+		}
+		out[i].amount.Add(out[i].amount, p.amount)
+	}
+	return out
+}
+
+// gifts checks the payments of one moment. Very small ones aren't gifts, but mostly spam.
+func (s search) gifts(list []payment, unix int64) ([]Gift, error) {
+	list = sum(list)
+	if len(list) == 0 {
+		return nil, nil
+	}
+	at := time.Unix(unix, 0).UTC()
+	// The clocks of the networks are a bit different. A time in milliseconds is found here too.
+	if at.After(s.now.Add(2*time.Hour)) || at.Before(s.since.AddDate(-1, 0, 0)) {
+		return nil, fmt.Errorf("a payment has a wrong time: %d", unix)
+	}
+	if at.Before(s.since) {
+		return nil, nil
+	}
+	var out []Gift
+	for _, p := range list {
+		if !ids[kind(s.Network)].MatchString(p.id) {
+			return nil, fmt.Errorf("a transaction has a wrong id: %.100q", p.id)
+		}
+		decimals := tokens[s.Network][p.coin].decimals
+		if p.amount.Cmp(smallest(p.coin, decimals)) < 0 {
+			continue
+		}
+		if !addresses[kind(s.Network)].MatchString(p.from) || p.from == nobody {
+			p.from = ""
+		}
+		out = append(out, Gift{ID: p.id, Coin: p.coin, Network: s.Network, Amount: amount(p.amount, decimals), From: p.from, Time: at})
+	}
+	return out, nil
+}
+
+// amount writes a number of the smallest units as coins, with at most 6 decimals. It cuts the
+// others, so that the page never shows more than somebody sent.
+func amount(n *big.Int, decimals int) string {
+	whole, rest := new(big.Int).QuoRem(n, power(decimals), new(big.Int))
+	part := fmt.Sprintf("%0*s", decimals, rest)
+	part = strings.TrimRight(part[:min(len(part), 6)], "0")
+	if part == "" {
+		return whole.String()
+	}
+	return whole.String() + "." + part
+}
+
+func power(n int) *big.Int { return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil) }
+
+// kind is how the addresses of a network look: all networks like Ethereum have the same ones.
+func kind(network string) string {
+	if datasets[network] != "" {
+		return "ethereum"
+	}
+	return network
+}
+
+const base58 = `[1-9A-HJ-NP-Za-km-z]`
+
+var (
+	addresses = map[string]*regexp.Regexp{
+		"bitcoin":  regexp.MustCompile(`^(bc1[02-9ac-hj-np-z]{11,71}|[13]` + base58 + `{25,34})$`),
+		"ethereum": regexp.MustCompile(`^0x[0-9a-f]{40}$`),
+		"solana":   regexp.MustCompile(`^` + base58 + `{32,44}$`),
+		"tron":     regexp.MustCompile(`^T` + base58 + `{33}$`),
+	}
+	ids = map[string]*regexp.Regexp{
+		"bitcoin":  regexp.MustCompile(`^[0-9a-f]{64}$`),
+		"ethereum": regexp.MustCompile(`^0x[0-9a-f]{64}$`),
+		"solana":   regexp.MustCompile(`^` + base58 + `{64,88}$`),
+		"tron":     regexp.MustCompile(`^[0-9a-f]{64}$`),
+	}
+)
+
+// nobody sends new coins, for example when somebody moves them here from another network.
+const nobody = "0x0000000000000000000000000000000000000000"
+
+// plain writes an address of Ethereum in small letters, because capital letters mean the same there.
+func plain(network, address string) string {
+	if kind(network) == "ethereum" {
+		return strings.ToLower(address)
+	}
+	return address
+}

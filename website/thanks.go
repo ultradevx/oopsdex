@@ -1,0 +1,100 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"slices"
+	"time"
+
+	payments "github.com/ultradevx/oopsdex/internal/gifts"
+)
+
+// A tea is a gift that somebody sent to one of the wallets. The page donate/ thanks for it.
+type tea payments.Gift
+
+// names are the names of people who asked us to show them, by the ID of their payment: the
+// transaction ID, exactly like in gifts.json on the website.
+// Without a name, the page shows the short address. Never add one that nobody asked for.
+var names = map[string]string{}
+
+// ours are payments that aren't gifts, by the same ID, for example when we move our own money. The
+// page doesn't show them. They stay in gifts.json, because everybody can see each payment anyway.
+var ours = map[string]bool{}
+
+// lastGifts is where the gifts of the last build are. The next one continues from there.
+const lastGifts = "https://oopsdex.ultradevx.dev/gifts.json"
+
+// firstDay is the day when the page donate/ went online. What came before that is no gift.
+var firstDay = time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
+
+// addTeas looks for new gifts. If that doesn't work, the page has only the old ones: the thank-you
+// list is no reason to stop a build.
+func (s *site) addTeas() {
+	found, warnings := payments.Find(lastGifts, giftWallets(), firstDay, time.Now())
+	for _, w := range warnings {
+		fmt.Fprintln(os.Stderr, "Warning: the list of gifts is not complete:", w)
+	}
+	s.setTeas(found)
+}
+
+func (s *site) setTeas(found *payments.Gifts) {
+	s.gifts, s.Teas = found, nil
+	for _, g := range found.List {
+		if t := tea(g); t.Unit() != "" && !ours[t.ID] { // we could stop taking a coin one day
+			s.Teas = append(s.Teas, t)
+		}
+	}
+}
+
+// giftWallets are our addresses on each network, with the coins that the page donate/ offers there.
+func giftWallets() []payments.Wallet {
+	var list []payments.Wallet
+	g := newGifts(wallets)
+	for _, c := range g.Coins {
+		for _, n := range c.Networks {
+			i := slices.IndexFunc(list, func(w payments.Wallet) bool { return w.Network == n.ID })
+			if i < 0 {
+				w := g.Wallets[slices.IndexFunc(g.Wallets, func(w wallet) bool { return w.ID == n.Wallet })]
+				i, list = len(list), append(list, payments.Wallet{Network: n.ID, Address: w.Address})
+			}
+			list[i].Coins = append(list[i].Coins, c.ID)
+		}
+	}
+	return list
+}
+
+// Name is empty if we don't know it.
+func (t tea) Name() string { return names[t.ID] }
+
+// Short is the start and the end of the address, like wallet apps show it.
+func (t tea) Short() string {
+	if len(t.From) < 12 {
+		return t.From
+	}
+	return t.From[:5] + "\u2026" + t.From[len(t.From)-4:]
+}
+
+// Unit is like "USDC".
+func (t tea) Unit() string {
+	for _, c := range coins {
+		if c.ID == t.Coin {
+			return c.Short
+		}
+	}
+	return ""
+}
+
+// On is the name of the network, if the coin has more than one.
+func (t tea) On() string {
+	for _, c := range coins {
+		if c.ID != t.Coin || len(c.Networks) == 1 {
+			continue
+		}
+		for _, n := range c.Networks {
+			if n.ID == t.Network {
+				return n.Name
+			}
+		}
+	}
+	return ""
+}

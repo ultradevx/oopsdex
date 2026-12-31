@@ -88,8 +88,10 @@ func (p Program) doAway(system string) Step {
 		return only("The file isn't there any more. Maybe your antivirus program took it away. Then leave it there.")
 	case errors.Is(err, ErrIsApp):
 		return only("Don't open it. Put the app into the trash, and empty the trash.")
-	case !errors.Is(err, ErrSystemFile):
+	case errors.Is(err, ErrUnread):
 		return only("Don't open it. Oopsdex can't read this file, so let your antivirus program remove it.")
+	case !errors.Is(err, ErrSystemFile):
+		return only("Don't open it. Oopsdex can't see for sure where this file is, so let your antivirus program remove it.")
 	case system == "windows":
 		return only("This file belongs to Windows. Don't delete it yourself: open Windows Security, and let it repair the file.")
 	case system == "linux":

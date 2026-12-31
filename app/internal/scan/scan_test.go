@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -46,7 +47,11 @@ func newComputer(t *testing.T, engine Engine) *computer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &computer{folder: t.TempDir(), visible: true}
+	folder, err := filepath.EvalSymlinks(t.TempDir()) // macOS has its temporary files behind a link
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &computer{folder: folder, visible: true}
 	c.Scan = New(Options{
 		Engine: engine, Families: families, Guides: guides, Clean: clean.New(nil), System: "windows",
 		Home: c.folder, Data: filepath.Join(c.folder, "data"), Known: filepath.Join(c.folder, "guard.json"),
@@ -102,9 +107,17 @@ func copyOf(r guard.Report) guard.Report {
 
 const defender = "Microsoft Defender"
 
+// homeFile gives a usual path on this system. Without its drive, it is no whole path on Windows.
+func homeFile(name string) string {
+	if runtime.GOOS == "windows" {
+		return `C:\Users\sara\` + name
+	}
+	return "/home/sara/" + name
+}
+
 // file makes what the engine says about a file.
 func file(name string, warnings int, threats ...string) guard.Found {
-	p := &guard.Program{File: filepath.Join(string(filepath.Separator), "home", "sara", name), Name: name, SHA256: strings.Repeat("ab", 32), Kind: guard.KindWindowsProgram, Scan: guard.Scan{By: defender, Looked: true, Found: len(threats) > 0}}
+	p := &guard.Program{File: homeFile(name), Name: name, SHA256: strings.Repeat("ab", 32), Kind: guard.KindWindowsProgram, Scan: guard.Scan{By: defender, Looked: true, Found: len(threats) > 0}}
 	for _, one := range threats {
 		p.Scan.Threats = append(p.Scan.Threats, guard.Threat{Name: one})
 	}

@@ -21,6 +21,7 @@ type View struct {
 	Note  string `json:"note"` // with an item at the top: why Oopsdex doesn't look right now
 
 	First   bool     `json:"first"`   // the first start isn't over
+	Tea     bool     `json:"tea"`     // nobody has seen the question for a tea
 	Closing bool     `json:"closing"` // the window is about to be closed for the first time
 	Startup bool     `json:"startup"` // it starts with the computer
 	Stopped bool     `json:"stopped"` // somebody stopped the looks
@@ -29,6 +30,7 @@ type View struct {
 	Problem *Problem `json:"problem,omitempty"`
 
 	OnlyWarnings bool   `json:"onlyWarnings"` // no notices about new things that are normal
+	Weekly       bool   `json:"weekly"`       // a notice with a summary, once a week
 	Downloads    bool   `json:"downloads"`    // a look at new downloads
 	Look         string `json:"look"`         // the colors of the pages, see settings.Settings
 
@@ -130,8 +132,8 @@ func (w *Watch) View() View {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	v := View{
-		First: !w.o.Settings.Asked, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
-		OnlyWarnings: w.o.Settings.OnlyWarnings, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
+		First: !w.o.Settings.Asked, Tea: !w.o.Settings.Tea, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
+		OnlyWarnings: w.o.Settings.OnlyWarnings, Weekly: w.o.Settings.Weekly, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
 		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, All: []Looked{}, Known: []Known{},
 		Programs: w.programs(),
 	}

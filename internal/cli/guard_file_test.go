@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -48,7 +49,7 @@ func TestGuardFile(t *testing.T) {
 	}
 
 	token := "ghp_" + strings.Repeat("a1B2", 9)
-	program = guard.Program{File: "/home/sara/invoice\u202efdp.exe", Name: "invoice\u202efdp.exe", Size: 1234567, SHA256: strings.Repeat("ab", 32), Kind: guard.KindWindowsProgram,
+	program = guard.Program{File: filepath.Join(homeOfTest(), "invoice\u202efdp.exe"), Name: "invoice\u202efdp.exe", Size: 1234567, SHA256: strings.Repeat("ab", 32), Kind: guard.KindWindowsProgram,
 		Signed: guard.Unsigned, Origin: guard.Origin{Internet: true, URL: "https://203.0.113.24/a.exe?token=" + token},
 		Warnings: []guard.Warning{{ID: "turned-name", Title: "It hides its real name", Why: "Its real ending is .exe."}},
 		Scan: guard.Scan{By: "Microsoft Defender", Looked: true, Found: true,

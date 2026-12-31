@@ -2,6 +2,7 @@ package guard
 
 import (
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -43,7 +44,7 @@ func TestFirstSteps(t *testing.T) {
 			word = "offline"
 		}
 		guide := handbook.OpenedGuide(guides, k.ID)
-		ran := Program{Name: "a.exe", File: "/home/a.exe", SHA256: "x", Scan: Scan{By: "Test", Looked: true, Found: true, Threats: []Threat{{Name: "x", Family: &handbook.Family{ID: "malware/" + k.ID + "/x"}}}}}
+		ran := Program{Name: "a.exe", File: homeFile("a.exe"), SHA256: "x", Scan: Scan{By: "Test", Looked: true, Found: true, Threats: []Threat{{Name: "x", Family: &handbook.Family{ID: "malware/" + k.ID + "/x"}}}}}
 		kept := about(ran, ownInfo(t))
 		kept.Running = true
 		var firstTwo string
@@ -67,6 +68,27 @@ func TestFirstSteps(t *testing.T) {
 	}
 }
 
+// homeFile gives a usual path on this system.
+func homeFile(name string) string {
+	if runtime.GOOS == "windows" {
+		return `C:\Users\sara\` + name
+	}
+	return "/home/sara/" + name
+}
+
+// What Oopsdex says about a file that it doesn't move has to be the real reason.
+func TestDoAway(t *testing.T) {
+	usual := Program{File: homeFile("a.exe"), SHA256: "x"}
+	unread, odd := usual, usual
+	unread.SHA256, odd.File = "", "a.exe"
+	system := Program{File: map[bool]string{true: `C:\Windows\a.exe`, false: "/usr/bin/a"}[runtime.GOOS == "windows"], SHA256: "x"}
+	for want, p := range map[string]Program{"Move it into the quarantine": usual, "can't read this file": unread, "can't see for sure where this file is": odd, "Don't delete it yourself": system} {
+		if got := p.doAway(runtime.GOOS); !strings.Contains(got.Text, want) {
+			t.Errorf("%s: %q isn't in %q", p.File, want, got.Text)
+		}
+	}
+}
+
 func ownInfo(t *testing.T) os.FileInfo {
 	t.Helper()
 	info, err := os.Stat("steps_test.go")
@@ -77,7 +99,7 @@ func ownInfo(t *testing.T) os.FileInfo {
 }
 
 func TestDoubt(t *testing.T) {
-	malware := Program{File: "/home/a", SHA256: "x", Scan: Scan{By: "Test", Looked: true, Found: true}}
+	malware := Program{File: homeFile("a"), SHA256: "x", Scan: Scan{By: "Test", Looked: true, Found: true}}
 	kept := about(malware, ownInfo(t))
 	kept.Running = true
 	for _, steps := range []string{malware.Do(), malware.DoRan(nil), kept.Do()} {

@@ -36,7 +36,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `editors/neovim/` | The plugin for Neovim. It starts `oopsdex explain` and shows the answer in a small window |
 | `editors/zed/` | The extension for Zed. It gets the program and starts `oopsdex lsp` |
 | `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
-| `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` finds in a window. It has its own `go.mod`, see its [README](../app/README.md) |
+| `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` and `internal/check/` find in a window. It has its own `go.mod`, see its [README](../app/README.md) |
 | `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/` and `handbook/malware/` |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
@@ -66,6 +66,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
 | `internal/outage/` | Checks whether services like GitHub or npm are down |
 | `internal/news/` | Finds new versions and security problems for the page `news/` of the website |
+| `internal/gifts/` | Finds the gifts for the thank-you list on the page `donate/` of the website |
 | `internal/discord/` | Keeps the lists in our Discord server up to date, and tells about important news |
 | `internal/update/` | Finds out whether this copy of Oopsdex is old |
 | `packaging/aur/` | The package `oopsdex-bin` for Arch Linux. `release.yml` gives each new version to the AUR |
@@ -443,6 +444,27 @@ can't be reached, the old news stay, and the next run continues from there. With
   CVE list: many other products have "laravel" or "angular" in their name.
 - **We only say which version to install if it comes from the list of versions,** never from a
   security record. Some records name versions that only paying customers get.
+
+## How the thank-you list works
+
+`internal/gifts` looks for gifts to our addresses in `website/donate.go`, in the same way as for the
+news: it reads `gifts.json` from our own website, adds what is new, and the website publishes it
+again. Without an old `gifts.json`, it starts with the day when the page went online.
+
+| Network | Where the payments come from |
+| --- | --- |
+| Bitcoin | [mempool.space](https://mempool.space/docs/api/rest), or [Blockstream](https://github.com/Blockstream/esplora/blob/master/API.md) if it doesn't work |
+| Solana, Ethereum, Base, Arbitrum, Polygon, BNB Chain | The public [Portal of SQD](https://docs.sqd.dev/en/portal/overview) |
+| Tron | [TronGrid](https://developers.tron.network/reference/get-trc20-transaction-info-by-account-address) |
+
+- **None of them needs an account or a key.** They only get our public addresses. All of them
+  together have one minute.
+- **The contract decides whether a coin is real,** never its name: everybody can make a token with
+  the name USDT. [`coins.go`](../internal/gifts/coins.go) has the contracts, and the official pages
+  that they come from.
+- **If something in an answer is unexpected, nothing of it gets into the list.** The build warns, and
+  the next one reads the same part again.
+- **We never show a text from the sender,** like a memo.
 
 ## How the data for other tools is made
 

@@ -62,7 +62,7 @@ function drawScan() {
     fill($("scan-hero"), f ? foundHero(f, strong, runs) : scanHero(v));
   });
   $("scan-bar").hidden = !runs || !!f;
-  if (runs && !f) bar(v.percent);
+  if (runs && !f) bar($("scan-bar"), v.percent);
 
   part("scan-why", f && [f.reasons, f.result], () => {
     const rest = f ? f.reasons.slice(f.result === "look" ? 1 : 0) : [];
@@ -92,11 +92,16 @@ function drawScan() {
     fill($("scan-parts").querySelector("ul"), v.parts.map((p) => make("li", "", mark(p.mark), make("b", "", p.title), make("span", "q", p.text))));
   });
   list("scan-extensions", v.extensions, (e) => [named(e.name), make("span", "q", e.editor)]);
-  part("scan-left", v.left, () => again($("scan-left"), v.left.length ? [more("What it left out on purpose (" + v.left.length + ")", v.left.map((m) => make("li", "", ...missed(m))))] : []));
+  part("code-last", [view.code.running, view.code.project], () => {
+    $("code-last").hidden = !view.code.project;
+    $("code-last").textContent = (view.code.running ? "Show the check of " : "Show the result of ") + view.code.project;
+  });
+  part("scan-left", v.left, () => again($("scan-left"), leftOut(v.left)));
 }
 
-function bar(percent) {
-  const b = $("scan-bar");
+const leftOut = (left) => (left.length ? [more("What it left out on purpose (" + left.length + ")", left.map((m) => make("li", "", ...missed(m))))] : []);
+
+function bar(b, percent) {
   b.className = percent < 0 ? "progress unknown" : "progress";
   b.firstElementChild.style.width = percent < 0 ? "" : percent + "%";
   if (percent < 0) b.removeAttribute("aria-valuenow");

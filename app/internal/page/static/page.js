@@ -153,10 +153,10 @@ let page = "home"; // the id of its <main>
 
 function show(name) {
   page = name;
-  $("menu").hidden = name === "first" || name === "remove" || (name === "guide" && from === "first"); // back is on the page
+  $("menu").hidden = name === "first" || name === "tea" || name === "remove" || (name === "guide" && from === "first"); // back is on the page
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
   for (const b of $("menu").querySelectorAll("button")) {
-    if (b.id === "to-" + name) b.setAttribute("aria-current", "page");
+    if (b.id === "to-" + (name === "code" ? "scan" : name)) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   }
   document.querySelector("#" + name + " .scroll").scrollTop = 0;
@@ -225,6 +225,7 @@ function draw() {
   $("closing-none").hidden = v.tray;
   if (v.closing && !$("closing").open) $("closing").showModal();
   if (!v.closing && $("closing").open) $("closing").close();
+  askWhich(v.code);
   drawPage();
 }
 
@@ -495,7 +496,7 @@ function controls(e) {
 
 // After the last button, WebKit on Linux would give the keyboard to nobody, and it wouldn't come back.
 function tab(e) {
-  const all = controls([$("closing"), $("sure")].find((d) => d.open) || document.body);
+  const all = controls([$("closing"), $("sure"), $("which")].find((d) => d.open) || document.body);
   const now = document.activeElement;
   const at = all.indexOf(now);
   if (!all.length || (at >= 0 && all[at + (e.shiftKey ? -1 : 1)])) return; // the system does it

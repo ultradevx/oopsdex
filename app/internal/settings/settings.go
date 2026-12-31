@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Settings is the content of the file.
 type Settings struct {
 	Asked   bool   `json:"asked"`             // the first start is over: somebody finished or skipped its steps
 	Startup string `json:"startup,omitempty"` // the file that starts with the computer, if it is on
+	Tea     bool   `json:"tea,omitempty"`     // the question for a tea was there. It comes only once
 	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
 
 	Extensions []string `json:"extensions,omitempty"` // extensions from a file that somebody knows
@@ -21,6 +23,9 @@ type Settings struct {
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
 	NoDownloads  bool   `json:"noDownloads,omitempty"`  // no look at new downloads
 	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
+
+	Weekly   bool      `json:"weekly,omitempty"`  // a notice with a summary, once a week
+	WeekFrom time.Time `json:"weekFrom,omitzero"` // when the last one was, or when somebody turned it on
 
 	file string
 }

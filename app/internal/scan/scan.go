@@ -49,8 +49,11 @@ type Options struct {
 	Changed func()      // the pages show something old now
 	Visible func() bool // somebody has the window open
 
-	Downloads func() bool             // somebody wants a look at new downloads
-	Paused    func() bool             // somebody stopped the looks for a while
+	Downloads  func() bool       // somebody wants a look at new downloads
+	Paused     func() bool       // somebody stopped the looks for a while
+	WeekIsOver func() bool       // it is time for the summary of the week
+	SayWeek    func(text string) // shows it. "" if there is nothing to say
+
 	Antivirus func() (on, known bool) // whether there is an antivirus program that works
 }
 
@@ -588,17 +591,7 @@ func (f *finding) hasFolder() bool {
 }
 
 // sentence makes a sentence of an error: the ones of the engine are written for the user, but begin small.
-func sentence(err error) string {
-	text := []rune(strings.TrimSpace(err.Error()))
-	if len(text) == 0 {
-		return ""
-	}
-	out := strings.ToUpper(string(text[:1])) + string(text[1:])
-	if !strings.HasSuffix(out, ".") {
-		out += "."
-	}
-	return out
-}
+func sentence(err error) string { return clean.Sentence(err.Error()) }
 
 func problemOf(says string, err error) *watch.Problem {
 	return watch.ProblemOf(says, errors.New(sentence(err)))

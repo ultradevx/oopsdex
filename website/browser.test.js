@@ -452,13 +452,72 @@ test("the box and its buttons are in sight on a low screen, and the page grows o
   }
 });
 
+// People send money to what this page shows and copies, so it must be the address of the chosen network.
+test("the page donate/ shows and copies the right address", { skip }, async () => {
+  const seen = await visit("/donate/", (name, data) => (name !== "/donate.js" ? data : `
+    let saved = "";
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { saved = text; } } });
+    ${data}
+    const seen = [];
+    const shown = (all) => [...form.querySelectorAll(all)].filter((part) => part.checkVisibility());
+    for (const coin of form.querySelectorAll('[name="coin"]')) {
+      coin.click();
+      const networks = shown(".networks input");
+      for (const network of networks.length ? networks : [null]) {
+        network?.click();
+        button.click();
+        await new Promise((done) => setTimeout(done));
+        const [titles, codes, pictures] = [shown("h2"), shown("code"), shown(".qr")];
+        seen.push({ coin: coin.value, network: network?.value, titles: titles.map((title) => title.textContent),
+          codes: codes.map((code) => code.textContent), pictures: pictures.length, copied: saved, happy: scene.classList.contains("happy") });
+      }
+    }
+    await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
+  const ethereum = /^0x[0-9a-fA-F]{40}$/; // the same address on all of these
+  const formats = { Bitcoin: /^(bc1|1|3)/, Ethereum: ethereum, "BNB Chain": ethereum, Base: ethereum, Arbitrum: ethereum, Polygon: ethereum, Solana: /^[1-9A-HJ-NP-Za-km-z]{43,44}$/, Tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/ };
+  assert.ok(seen.length >= 5, JSON.stringify(seen));
+  for (const { coin, titles, codes, pictures, copied, happy } of seen) {
+    const [, short, network] = titles[0].match(/^Send (\w+) on (.+)$/);
+    assert.deepEqual([titles.length, codes.length, pictures, happy, short], [1, 1, 1, true, coin.toUpperCase()]);
+    assert.equal(copied, codes[0]);
+    assert.match(copied, formats[network], `${short} on ${network}`);
+  }
+});
+
+test("the thank-you list of donate/ has pages", { skip }, async () => {
+  // The website of a test has no gifts, so this one gets its own 12, without any address.
+  const template = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "donate.html"), "utf8");
+  const [nav] = template.match(/<nav class="pages" id="pages".*<\/nav>/);
+  const list = `<ul class="teas">${Array.from({ length: 12 }, (_, i) => `<li>Tea ${i + 1}</li>`).join("")}</ul>${nav}`;
+  const steps = await visit("/donate/?page=2", (name, data) => name !== "/donate/" ? data : withoutPolicy(data)
+    .replace(/<p>Nobody bought a tea yet[^<]*<\/p>/, list)
+    .replace("</body>", `<script type="module">
+      const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
+      const say = () => ({ address: location.search + location.hash, focus: document.activeElement.textContent,
+        teas: [...document.querySelectorAll(".teas li")].filter((li) => li.checkVisibility()).map((li) => li.textContent.slice(4)),
+        pages: [...document.querySelectorAll("#pages:not([hidden]) > *")].map((el) => el.textContent + (el.ariaCurrent ? "*" : "")).join(" ") });
+      const steps = [];
+      while (!document.querySelector("#pages a") || document.readyState !== "complete") await wait(); // before that, Chrome takes the focus away once more
+      steps.push(say());
+      document.querySelector('#pages [rel="next"]').click(); await wait(); steps.push(say());
+      history.back(); await wait(); await wait(); steps.push(say());
+      document.querySelector('#pages [rel="prev"]').click(); await wait(); steps.push(say());
+      await fetch("/told", { method: "POST", body: JSON.stringify(steps) });
+    </script></body>`));
+  const [second, third, back, first] = steps;
+  assert.deepEqual([second.teas, second.pages], [["6", "7", "8", "9", "10"], "Back 1 2* 3 Next"]);
+  assert.deepEqual([third.teas, third.pages, third.address, third.focus], [["11", "12"], "Back 1 2 3*", "?page=3#thanks", "3"]);
+  assert.deepEqual([back.teas, back.address], [second.teas, "?page=2"]);
+  assert.deepEqual([first.teas, first.pages, first.address], [["1", "2", "3", "4", "5"], "1* 2 3 Next", "#thanks"]);
+});
+
 // axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see
 // well: https://github.com/dequelabs/axe-core. It can't find everything, so also try a new page
 // yourself, with only the Tab key.
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
   "/malware/": "true",
-  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/privacy/": "true", "/404.html": "true",
+  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
   // With the first error of a long log

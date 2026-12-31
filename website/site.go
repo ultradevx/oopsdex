@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	payments "github.com/ultradevx/oopsdex/internal/gifts"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/packages"
@@ -41,6 +42,8 @@ type site struct {
 	People   []person          // everybody who helped, if we asked GitHub
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
 	News     *news.News        // if we asked for them
+	Teas     []tea             // the gifts, the newest first, if we asked the networks
+	gifts    *payments.Gifts   // the same with what the next search needs
 	Today    string            // the day of the build, like 2026-12-17
 	Changed  string            // the day of the newest change in the handbook, if we asked Git
 	Feed     bool              // whether there is a feed of the newest entries, see handbookFeed
@@ -332,7 +335,7 @@ func (p page) Texts() (template.JS, error) {
 		return "", nil
 	}
 	var sources [][]byte
-	for _, name := range strings.Fields("page.js " + p.Script) {
+	for _, name := range strings.Fields("page.js pages.js " + p.Script) {
 		data, err := staticFiles.ReadFile("static/" + name)
 		if err != nil {
 			return "", err
@@ -447,6 +450,11 @@ func (s *site) build() (map[string][]byte, error) {
 			return nil, err
 		}
 	}
+	if s.gifts != nil {
+		if files["gifts.json"], err = json.Marshal(s.gifts); err != nil {
+			return nil, err
+		}
+	}
 	for _, l := range s.languages {
 		translated := func(name, template string, p page) error {
 			p.Language, p.Translated = l, true
@@ -465,6 +473,7 @@ func (s *site) build() (map[string][]byte, error) {
 				Description: l.text("Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.")}),
 			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
 				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
+			donate(translated, l),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",
