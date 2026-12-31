@@ -58,10 +58,10 @@ type coin struct {
 
 var coins = []coin{
 	{"btc", "BTC", "Bitcoin", []network{bitcoin}},
-	{"eth", "ETH", "Ethereum", []network{ethereum, base, arbitrum}},
+	{"eth", "ETH", "Ethereum", []network{base, arbitrum, ethereum}},
 	{"sol", "SOL", "Solana", []network{solana}},
-	{"usdt", "USDT", "Tether", []network{tron, ethereum, bnbChain, solana, arbitrum, polygon}},
-	{"usdc", "USDC", "USD Coin", []network{solana, ethereum, base, arbitrum, polygon, bnbChain}},
+	{"usdt", "USDT", "Tether", []network{solana, tron, bnbChain, ethereum, arbitrum, polygon}},
+	{"usdc", "USDC", "USD Coin", []network{solana, base, bnbChain, ethereum, arbitrum, polygon}},
 }
 
 // gifts are the wallets and coins of the page donate/. It only exists if there is an address.

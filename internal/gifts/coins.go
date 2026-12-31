@@ -59,9 +59,9 @@ func Knows(network, coin string) bool {
 	return ok
 }
 
-// least is what a payment must have at least, in millionths of a coin. It was about one dollar in
-// December 2026.
-var least = map[string]int64{"btc": 10, "eth": 300, "sol": 5_000, "usdt": 1_000_000, "usdc": 1_000_000}
+// least is what a payment must have at least, in millionths of a coin. A tea starts at 25 cents
+// (website/donate.go), and this was about 20 in December 2026, because some exchanges keep a part.
+var least = map[string]int64{"btc": 2, "eth": 60, "sol": 1_000, "usdt": 200_000, "usdc": 200_000}
 
 // smallest is the same in the smallest unit of the coin.
 func smallest(coin string, decimals int) *big.Int {
