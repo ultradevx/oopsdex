@@ -92,7 +92,7 @@
 <form id="amount" novalidate>
 <h2 id="how" tabindex="-1">Which tea?</h2>
 <div class="sets" role="radiogroup" aria-labelledby="how">
-{{range $i, $tea := $gifts.Drinks}}<label><input type="radio" name="teas" value="{{.Price}}"{{if eq $i 1}} checked{{end}}><svg aria-hidden="true"><use href="#{{.Cup}}"/></svg><b>{{if eq .Cup "cup"}}Small tea{{else if eq .Cup "tray"}}4 teas{{else if eq .Cup "mug"}}Mug{{else}}Teapot{{end}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
+{{range $i, $tea := $gifts.Drinks}}<label><input type="radio" name="teas" value="{{.Price}}"{{if not $i}} checked{{end}}><svg aria-hidden="true"><use href="#{{.Cup}}"/></svg><b>{{if eq .Cup "cup"}}Small tea{{else if eq .Cup "tray"}}4 teas{{else if eq .Cup "mug"}}Mug{{else}}Teapot{{end}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
 {{end}}</div>
 <div class="field">
 <label for="dollars">Or your own amount</label>

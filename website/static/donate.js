@@ -328,11 +328,11 @@ if (tea) {
     if (choice.value === tea.coin || (choice.name === tea.coin && choice.value === tea.network)) choice.click();
   }
   price = Number(tea.dollars);
-  for (const choice of amount.elements.teas) choice.checked = choice.value === tea.dollars;
+  for (const choice of amount.elements.teas) choice.checked = Number(choice.value) === price;
   step(send);
   prepare();
 }
-const fill = () => { dollars.value ||= Number.isNaN(price) ? (chosen("teas") ?? amount.elements.teas[1]).value : String(price); };
+const fill = () => { dollars.value ||= Number.isNaN(price) ? (chosen("teas") ?? amount.elements.teas[0]).value : String(price); };
 fill();
 addEventListener("pageshow", ({ persisted }) => {
   if (persisted) fill();

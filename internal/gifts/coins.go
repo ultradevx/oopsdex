@@ -62,9 +62,6 @@ func Knows(network, coin string) bool {
 // Contract returns the address of a token, or nothing if the coin is the network's own one.
 func Contract(network, coin string) string { return tokens[network][coin].contract }
 
-// Decimals says how many digits a coin has after the dot. The same coin can have others on another network.
-func Decimals(network, coin string) int { return tokens[network][coin].decimals }
-
 // least is what a payment must have at least, in millionths of a coin. A tea starts at 10 cents
 // (website/donate.go), and our bot asks for a little less. The three with a price are lower, because
 // their price can go up.

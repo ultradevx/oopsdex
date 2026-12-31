@@ -587,8 +587,8 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
   for (const { coin, title, tea, of, network, only, short: [part, ...parts], codes, pictures, copied, fee, buttons } of seen) {
     const short = coin.toUpperCase();
     const name = network ?? { btc: "Bitcoin", sol: "Solana" }[coin];
-    assert.equal(title, coin.startsWith("usd") ? `Send 1 ${short}` : `Send $1 in ${short}`);
-    assert.deepEqual([tea, of], [["4 teas"], [`$1 in ${short}, on ${name}`]]);
+    assert.equal(title, coin.startsWith("usd") ? `Send 2.5 ${short}` : `Send $2.5 in ${short}`);
+    assert.deepEqual([tea, of], [["Small tea"], [`$2.50 in ${short}, on ${name}`]]);
     assert.deepEqual([codes.length, pictures, parts], [1, 1, []], "exactly one address");
     assert.match(only.join(" "), /^Compare it after you paste it/);
     const [start, end] = part.split("…");
@@ -608,10 +608,10 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
     const without = document.getElementById("without");
     form.querySelector("button").click();
     seen.first = [...now(), dollars.value];
-    amount.querySelector('[value="5"]').click();
+    amount.querySelector('[value="10"]').click();
     seen.pot = dollars.value;
-    for (const text of ["", "ten", "-5", "1e3", "0.09", "1.234"]) { write(text); seen[text] = [now()[1], odd.textContent, now()[2]]; }
-    for (const text of ["3", "0.25", "0.1", "0,99", "4", "12,5", "\u0661\u0662", "\u06f1\u06f2", "$ 20"]) {
+    for (const text of ["", "ten", "-5", "1e3", "2.49", "3.234"]) { write(text); seen[text] = [now()[1], odd.textContent, now()[2]]; }
+    for (const text of ["7.50", "2.50", "2.6", "4,99", "5", "12,5", "\u0661\u0662", "\u06f1\u06f2", "$ 20"]) {
       step(amount);
       write(text);
       without.click();
@@ -635,10 +635,10 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
     await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
   const number = ["amount", "Please write only a number, like 10.", "dollars"];
   assert.deepEqual(seen, {
-    first: [true, "amount", "1", "1"], pot: "5",
-    "": number, ten: number, "-5": number, "1e3": number, 0.09: ["amount", "Please write at least 0.10.", "dollars"], 1.234: number,
-    3: ["Send 3 USDT", "3", "Mug $3 in USDT, on Solana Change", "#mug"], 0.25: ["Send 0.25 USDT", "0.25", "Small tea $0.25 in USDT, on Solana Change", "#cup"], 0.1: ["Send 0.1 USDT", null, "Your tea $0.10 in USDT, on Solana Change", "#cup"],
-    "0,99": ["Send 0.99 USDT", null, "Your tea $0.99 in USDT, on Solana Change", "#cup"], 4: ["Send 4 USDT", null, "Your tea $4 in USDT, on Solana Change", "#mug"], "12,5": ["Send 12.5 USDT", null, "Your tea $12.50 in USDT, on Solana Change", "#teapot"],
+    first: [true, "amount", "2.50", "2.50"], pot: "10",
+    "": number, ten: number, "-5": number, "1e3": number, 2.49: ["amount", "Please write at least 2.50.", "dollars"], 3.234: number,
+    "7.50": ["Send 7.5 USDT", "7.50", "Mug $7.50 in USDT, on Solana Change", "#mug"], "2.50": ["Send 2.5 USDT", "2.50", "Small tea $2.50 in USDT, on Solana Change", "#cup"], 2.6: ["Send 2.6 USDT", null, "Your tea $2.60 in USDT, on Solana Change", "#cup"],
+    "4,99": ["Send 4.99 USDT", null, "Your tea $4.99 in USDT, on Solana Change", "#cup"], 5: ["Send 5 USDT", "5", "4 teas $5 in USDT, on Solana Change", "#tray"], "12,5": ["Send 12.5 USDT", null, "Your tea $12.50 in USDT, on Solana Change", "#teapot"],
     "\u0661\u0662": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "\u06f1\u06f2": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "$ 20": ["Send 20 USDT", null, "Your tea $20 in USDT, on Solana Change", "#teapot"],
     closed: [false, "Continue to pay"], again: [true, "send", "sum", "Send 20 USDT"], back: [true, "amount", "dollars", "$ 20"], safari: ["Send 20 USDT", "20"],
   });
@@ -687,7 +687,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
       if (works === 0) throw new TypeError("Failed to fetch");
       if (!url.endsWith("/look")) return works === 503 ? new Response(null, { status: 503 }) : Response.json({ amount: (wish.dollars - 0.006828).toFixed(6), ticket: "ticket of " + wish.name + " " + wish.network });
       if (works !== 200 && works !== 201) return new Response(null, { status: works });
-      return Response.json({ amount: works === 200 ? "0.993172" : "0.9", coin: "usdt", sure: works === 200 });
+      return Response.json({ amount: works === 200 ? "2.493172" : "0.9", coin: "usdt", sure: works === 200 });
     };`;
   // The page asks every 0.2 seconds here, and only 8 times.
   const page = (name, data) => {
@@ -744,17 +744,17 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await until(`${$("#again")}.checkVisibility()`);
     assert.match(await text("#exact"), /^We can't give Sara an exact amount/);
-    assert.deepEqual([await sum(), await sees("#waits"), await stored()], ["Send 1 USDT", false, null]);
+    assert.deepEqual([await sum(), await sees("#waits"), await stored()], ["Send 2.5 USDT", false, null]);
 
     // The exact amount
     await works(202);
     await click("#again");
     await until(`${$("#other")}.checkVisibility()`);
-    assert.deepEqual([await sum(), await text("#sum"), await text("#sum em"), await text(".only"), await text("#waits")], ["Send 0.993172 USDT", "0.993172", "3172", "Only USDT on Solana. The last digits are yours, Sara.", "Waiting for your tea"]);
-    assert.deepEqual((await run("asked")).slice(1, 3), [{ name: "Sara", coin: "usdt", network: "solana", dollars: "1" }, { ticket: "ticket of Sara solana" }]);
+    assert.deepEqual([await sum(), await text("#sum"), await text("#sum em"), await text(".only"), await text("#waits")], ["Send 2.493172 USDT", "2.493172", "3172", "Only USDT on Solana. The last digits are yours, Sara.", "Waiting for your tea"]);
+    assert.deepEqual((await run("asked")).slice(1, 3), [{ name: "Sara", coin: "usdt", network: "solana", dollars: "2.5" }, { ticket: "ticket of Sara solana" }]);
     await click("#much");
     const says = `getComputedStyle(${$("#much b")}).visibility`;
-    assert.deepEqual([await run("copied"), await run(`${$("#much")}.ariaLabel`), await run(says), await text("#much b"), await text("#copied"), await text("#copy span")], ["0.993172", "Copy amount", "visible", "Copied", "The amount is copied.", "Copy address"]);
+    assert.deepEqual([await run("copied"), await run(`${$("#much")}.ariaLabel`), await run(says), await text("#much b"), await text("#copied"), await text("#copy span")], ["2.493172", "Copy amount", "visible", "Copied", "The amount is copied.", "Copy address"]);
     await click("#copy");
     assert.deepEqual([await text("#copy span"), await run(says)], ["Copied", "hidden"]);
     assert.match(await run("copied"), /^[1-9A-HJ-NP-Za-km-z]{43,44}$/);
@@ -790,10 +790,10 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
 
     // After a reload, everything is still there, and the box shows it again.
     await ready("/donate/");
-    assert.deepEqual([await text("#yours h3"), await text("#yours p")], ["Your tea, Sara", "We look for 0.993172 USDT."]);
+    assert.deepEqual([await text("#yours h3"), await text("#yours p")], ["Your tea, Sara", "We look for 2.493172 USDT."]);
     const before = await run("asked.length");
     await click("#yours button");
-    assert.deepEqual([await sum(), await text('[data-coin="usdt"] .buy small'), await run("asked.findLast(({ name }) => name).network")], ["Send 0.993172 USDT", "$1 in USDT, on Tron", "tron"]);
+    assert.deepEqual([await sum(), await text('[data-coin="usdt"] .buy small'), await run("asked.findLast(({ name }) => name).network")], ["Send 2.493172 USDT", "$2.50 in USDT, on Tron", "tron"]);
 
     // Who sent another amount says which one, and nobody has to pay twice.
     await click("#other");
@@ -818,14 +818,14 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await until(`${$("#copy")}.checkVisibility()`);
     await until("asked.length && !asked.at(-1).sent");
-    assert.deepEqual([await sum(), (await run("asked")).at(-1)], ["Send 0.993172 USDT", { ticket: "ticket of Sara tron" }]);
+    assert.deepEqual([await sum(), (await run("asked")).at(-1)], ["Send 2.493172 USDT", { ticket: "ticket of Sara tron" }]);
 
     // It arrives.
     await works(200);
     await until(`${$("#done")}.checkVisibility()`);
     assert.ok(await run("asked.length") > before);
     assert.deepEqual([await text("#thanked"), await focus(), await stored()], ["Thank you, Sara!", "thanked", null]);
-    assert.match(await text("#arrived"), /^Your 0\.993172 USDT arrived\. Your name comes next to it/);
+    assert.match(await text("#arrived"), /^Your 2\.493172 USDT arrived\. Your name comes next to it/);
     assert.equal(await run(`${$("#scene")}.classList.contains("happy")`), true);
     await click("#done button");
     assert.deepEqual([await run(`${$("#pay")}.open`), await sees("#yours")], [false, false]);
@@ -852,7 +852,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await click("#without");
     await new Promise((done) => setTimeout(done, 300));
-    assert.deepEqual([await sum(), await sees("#other"), await sees("#much"), await run("asked.length")], ["Send 1 USDT", false, true, quiet]);
+    assert.deepEqual([await sum(), await sees("#other"), await sees("#much"), await run("asked.length")], ["Send 2.5 USDT", false, true, quiet]);
 
     // After 3 days, or when our bot says so, it is forgotten.
     const old = (days) => run(`localStorage.setItem("tea", JSON.stringify({ name: "Old", coin: "usdc", network: "base", dollars: "3", amount: "2.993172", ticket: "x", since: Math.floor(Date.now() / 1000) - ${days} * 86400 }))`);
@@ -969,7 +969,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
       await wait();
       await fetch("/told", { method: "POST", body: JSON.stringify({ title: sum.ariaLabel, names, others: blocked.length }) });`;
   });
-  assert.deepEqual(seen, { title: "Send 1 USDT", names: [], others: 2 }, "the rule of the page allows only the addresses for the names");
+  assert.deepEqual(seen, { title: "Send 2.5 USDT", names: [], others: 2 }, "the rule of the page allows only the addresses for the names");
 });
 
 // axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see

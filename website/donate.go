@@ -111,12 +111,13 @@ type drink struct {
 	Cup   string // the names are in donate.html, for the translations
 }
 
-// Least is the smallest amount that somebody can type, in dollars. Our bot has it too (bot/amount.js).
-func (giftPage) Least() string { return "0.10" }
+// Least is the smallest amount that somebody can type, in dollars. OKX sends no USDT below 2, and an exact amount
+// is up to one cent below the dollars, so 2 dollars aren't enough. Our bot would also take less (bot/amount.js).
+func (giftPage) Least() string { return "2.50" }
 
-// Drinks are the choices. The second one is chosen at first.
+// Drinks are the choices. The first one is chosen at first.
 func (giftPage) Drinks() []drink {
-	return []drink{{"0.25", "cup"}, {"1", "tray"}, {"3", "mug"}, {"5", "teapot"}}
+	return []drink{{"2.50", "cup"}, {"5", "tray"}, {"7.50", "mug"}, {"10", "teapot"}}
 }
 
 // Gifts is for the pages.
