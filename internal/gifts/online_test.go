@@ -20,12 +20,12 @@ var busy = []struct {
 	{"wrapped ETH", 30 * time.Minute, Wallet{"arbitrum", "0x82af49447d8a07e3bd95bd0d56f35241523fbab1", []string{"eth"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"ethereum", "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDT", 2 * time.Hour, Wallet{"ethereum", "0x11b815efb8f581194ae79006d24e0d814b7697f6", []string{"eth", "usdt", "usdc"}}},
-	{"Uniswap, USDC", 2 * time.Hour, Wallet{"base", "0xd0b53d9277642d899df5c87a3966a349a798f224", []string{"eth", "usdc"}}},
+	{"Uniswap, USDC", 30 * time.Minute, Wallet{"base", "0xd0b53d9277642d899df5c87a3966a349a798f224", []string{"eth", "usdc"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"arbitrum", "0xc6962004f452be9203591991d15f6b388e09e8d0", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDT", 2 * time.Hour, Wallet{"arbitrum", "0x641c00a822e8b671738d32a431a4fb6074e5c79d", []string{"eth", "usdt", "usdc"}}},
 	{"Uniswap, USDC", 2 * time.Hour, Wallet{"polygon", "0xa4d8c89f0c20efbe54cba9e7e7a7e509056228d9", []string{"usdt", "usdc"}}},
 	{"PancakeSwap, USDT", 30 * time.Minute, Wallet{"bnb", "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae", []string{"usdt", "usdc"}}},
-	{"Raydium", 2 * time.Minute, Wallet{"solana", "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1", []string{"sol", "usdt", "usdc"}}},
+	{"Raydium", 30 * time.Second, Wallet{"solana", "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1", []string{"sol", "usdt", "usdc"}}},
 	{"Jito", 2 * time.Minute, Wallet{"solana", "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5", []string{"sol", "usdt", "usdc"}}},
 	{"Tether", 60 * 24 * time.Hour, Wallet{"tron", "TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs", []string{"usdt"}}},
 	{"an exchange", 60 * 24 * time.Hour, Wallet{"tron", "TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G", []string{"usdt"}}},
@@ -42,7 +42,7 @@ func TestOnline(t *testing.T) {
 			w, now := b.Wallet, time.Now()
 			since := now.Add(-b.enough)
 			// The first address isn't there, like before our first build.
-			g, warnings := Find("https://oopsdex.ultradevx.dev/no-gifts.json", "", []Wallet{w}, since, now)
+			g, warnings := Find("https://oopsdex.com/no-gifts.json", "", []Wallet{w}, since, now)
 			for _, err := range warnings {
 				if text := err.Error(); strings.Contains(text, ": 429 ") || strings.Contains(text, ": 5") {
 					t.Skip("the source is busy, which says nothing about its answers:", err)

@@ -24,7 +24,27 @@ permissions:
 concurrency: release
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version
+        run: ./scripts/check-version.sh "$VERSION"
+
+  # The desktop app for Windows, macOS and Linux. It is also installed, started and removed on each of
+  # them, so a release with a broken app never comes out.
+  app:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/app.yml
+    with:
+      version: ${{ inputs.version || github.ref_name }}
+
   release:
+    needs: app
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version || github.ref_name }}
@@ -32,8 +52,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # all commits, because oopsdex.json has the date of the newest change
-      - name: Check the version
-        run: ./scripts/check-version.sh "$VERSION"
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -57,6 +75,14 @@ jobs:
         run: ./scripts/build-browser.sh "$VERSION"
       - name: Write the handbook as data for other tools
         run: ./scripts/build-data.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+          path: app-files
+      - name: Add the desktop app
+        run: |
+          (cd app-files && sha256sum *) >> dist/checksums.txt
+          mv app-files/* dist/
       # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
       # nobody can change that together with a file. docs/check-a-download.md says how to check it.
       # Before publishing, so a release without it never comes out.

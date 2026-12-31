@@ -2,7 +2,7 @@ package dev.ultradevx.oopsdex
 
 import com.intellij.openapi.util.text.StringUtil.escapeXmlEntities as escape
 
-const val WEBSITE = "https://oopsdex.ultradevx.dev/"
+const val WEBSITE = "https://oopsdex.com/"
 private const val NEW_ENTRY = "https://github.com/ultradevx/oopsdex/issues/new/choose"
 
 private val listMark = Regex("^( *)([0-9]+\\.|-) ")

@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { go: { patterns: ["*"] } }
+  - package-ecosystem: gomod # the desktop app
+    directory: /app
+    schedule: { interval: monthly }
+    groups: { app: { patterns: ["*"] } }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

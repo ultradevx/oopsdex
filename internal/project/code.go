@@ -2,6 +2,7 @@ package project
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"io/fs"
@@ -52,9 +53,9 @@ type Line struct {
 // out. First, it asks reads about each file. Names are relative to the project and use "/".
 func ReadCode(root string, exclude Exclude, reads func(name string) bool, line func(Line)) (Code, error) {
 	var code Code
-	err := exclude.walkCode(root, reads, func(name string) {
+	err := exclude.walkCode(context.Background(), root, reads, func(name string) {
 		code.Unread = append(code.Unread, name)
-	}, func(name, file string) {
+	}, func(string, Why) {}, func(name, file string) {
 		f, err := os.Open(file)
 		if err != nil {
 			code.Unread = append(code.Unread, name)
@@ -68,19 +69,34 @@ func ReadCode(root string, exclude Exclude, reads func(name string) bool, line f
 	return code, err
 }
 
-// List gives the names of the files that ReadCode would open, in the order in which it
-// reads them, and the files and folders that it couldn't look at.
-func List(root string, exclude Exclude, reads func(name string) bool) (names, unread []string, err error) {
-	err = exclude.walkCode(root, reads, func(name string) {
+// Why says why a file or folder isn't read.
+type Why string
+
+const (
+	WhyPackages  Why = "packages"  // a folder with installed packages or build results, or the one of Git
+	WhyTests     Why = "tests"     // a folder or a file
+	WhyGenerated Why = "generated" // a tool wrote the file, judging by its path
+	WhyOther     Why = "other"     // nobody asked for this kind of file
+	WhyLink      Why = "link"      // it leads to another place, or isn't a normal file
+	WhyBig       Why = "big"       // larger than MaxFile
+)
+
+// List gives the names of the files that ReadCode would open, in the order in which it reads them, and the files and
+// folders that it couldn't look at. left gets what isn't read on purpose. If ctx ends, List ends too, with its error.
+func List(ctx context.Context, root string, exclude Exclude, reads func(name string) bool, left func(name string, why Why)) (names, unread []string, err error) {
+	err = exclude.walkCode(ctx, root, reads, func(name string) {
 		unread = append(unread, name)
-	}, func(name, _ string) {
+	}, left, func(name, _ string) {
 		names = append(names, name)
 	})
 	return names, unread, err
 }
 
-func (exclude Exclude) walkCode(root string, reads func(name string) bool, unread func(name string), found func(name, file string)) error {
+func (exclude Exclude) walkCode(ctx context.Context, root string, reads func(name string) bool, unread func(name string), left func(name string, why Why), found func(name, file string)) error {
 	return exclude.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		name, _ := filepath.Rel(root, file)
 		name = filepath.ToSlash(name)
 		if err != nil {
@@ -91,15 +107,34 @@ func (exclude Exclude) walkCode(root string, reads func(name string) bool, unrea
 			return nil
 		}
 		if d.IsDir() {
-			if file != root && (SkipDir(d.Name()) || IsTestDir(d.Name())) {
+			switch {
+			case file == root:
+				return nil
+			case SkipDir(d.Name()):
+				left(name, WhyPackages)
+				return filepath.SkipDir
+			case IsTestDir(d.Name()):
+				left(name, WhyTests)
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() || IsTestFile(d.Name()) || IsGenerated(name) || !reads(name) {
+		switch {
+		case !d.Type().IsRegular():
+			left(name, WhyLink)
+			return nil
+		case IsTestFile(d.Name()):
+			left(name, WhyTests)
+			return nil
+		case IsGenerated(name):
+			left(name, WhyGenerated)
+			return nil
+		case !reads(name):
+			left(name, WhyOther)
 			return nil
 		}
 		if info, err := d.Info(); err == nil && info.Size() > MaxFile {
+			left(name, WhyBig)
 			return nil
 		}
 		found(name, file)

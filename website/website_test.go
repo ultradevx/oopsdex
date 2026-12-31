@@ -225,7 +225,8 @@ func checkTags(t *testing.T, name, html string) {
 	}
 }
 
-// TestSitemap checks that search engines find every page, and only pages that exist.
+// TestSitemap checks that search engines find every page, and only pages that exist. The page pay/ is only for
+// people with a link from donate/.
 func TestSitemap(t *testing.T) {
 	_, files := buildSite(t)
 	var list struct {
@@ -236,7 +237,7 @@ func TestSitemap(t *testing.T) {
 	}
 	pages := map[string]bool{}
 	for name := range files {
-		if path.Base(name) == "index.html" {
+		if path.Base(name) == "index.html" && !strings.HasSuffix(name, "pay/index.html") {
 			pages[testURL+strings.TrimSuffix(name, "index.html")] = true
 		}
 	}
@@ -319,6 +320,8 @@ func TestFileVersion(t *testing.T) {
 			want = []string{"style.css", "page.js"}
 		case name == "page.js":
 			want = []string{"search.js", "search.json", "log.js"}
+		case name == "pay.js":
+			want = []string{"texts.js", "wallet.js"}
 		case name == "check/report.js":
 			want = []string{"files.js", "program.js"}
 		case name == "check/log.js":
@@ -434,10 +437,20 @@ func TestDownloads(t *testing.T) {
 	if start := `tmp=$(mktemp) &amp;&amp; curl -fL -o &#34;$tmp&#34; `; strings.Count(page, start) != 4 || strings.Contains(page, "/tmp/") {
 		t.Error("the commands for macOS and Linux must download to a new file")
 	}
+	for _, app := range appFiles {
+		for _, name := range []string{"index.html", "install/index.html"} {
+			if !strings.Contains(string(files[name]), `<a class="button" id="get-`+app.ID+`" aria-labelledby="get-`+app.ID+` for-`+app.ID+`" href="`+app.URL()+`">`) {
+				t.Errorf("%s has no button for %s", name, app.File)
+			}
+		}
+		if !slices.ContainsFunc(systems, func(s system) bool { return s.ID == app.System }) {
+			t.Errorf("%s is for %q, which isn't a system", app.File, app.System)
+		}
+	}
 	// page.js and style.css know the systems by their names.
 	for _, system := range systems {
-		if !strings.Contains(string(files["index.html"]), `data-file="`+system.Files[0].URL()+`"`) {
-			t.Errorf("the start page has no download for %s", system.Name)
+		if !strings.Contains(string(files["index.html"]), `<p class="get" data-system="`+system.ID+`"`) {
+			t.Errorf("the start page has no buttons for %s", system.Name)
 		}
 		for _, name := range []string{"page.js", "style.css"} {
 			if !strings.Contains(string(files[name]), `"`+system.ID+`"`) {
@@ -485,19 +498,19 @@ func TestNear(t *testing.T) {
 	}
 }
 
-// TestSearch checks that every page has exactly one search.
+// TestSearch checks that the search at the top is on every page, and that a page has at most one larger one.
 func TestSearch(t *testing.T) {
 	_, files := buildSite(t)
 	for name, data := range files {
 		if path.Ext(name) != ".html" {
 			continue
 		}
-		count := 0
-		for _, id := range []string{"quick", "find", "text"} {
-			count += strings.Count(string(data), ` id="`+id+`"`)
+		count := func(id string) int { return strings.Count(string(data), ` id="`+id+`"`) }
+		if n := count("quick"); n != 1 {
+			t.Errorf("%s has %d searches at the top, want 1", name, n)
 		}
-		if count != 1 {
-			t.Errorf("%s has %d searches, want 1", name, count)
+		if n := count("find") + count("text"); n > 1 {
+			t.Errorf("%s has %d large searches", name, n)
 		}
 	}
 }

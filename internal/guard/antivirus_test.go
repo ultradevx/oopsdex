@@ -62,10 +62,8 @@ func TestReadClam(t *testing.T) {
 	}{
 		"nothing":                   {"/a/setup.exe", "", 0, looked, ""},
 		"found":                     {"/a/setup.exe", "/a/setup.exe: Win.Malware.Lumma-10012345-0 FOUND\n", 1, found, "Win.Malware.Lumma-10012345-0"},
-		"an app":                    {"/a/A.app", "/a/A.app/b: X.Y-1 FOUND\n/a/A.app/c: X.Y-1 FOUND\n/a/A.app/d: e: X.Z-1 FOUND\n", 1, found, "X.Y-1 X.Z-1"},
 		"too big":                   {"/a/setup.exe", "/a/setup.exe: Heuristics.Limits.Exceeded.MaxFileSize FOUND\n", 1, partly, ""},
 		"too big, with an error":    {"/a/setup.exe", "/a/setup.exe: Heuristics.Limits.Exceeded.MaxFileSize FOUND\n", 2, partly, ""},
-		"both":                      {"/a", "/a/a: Heuristics.Limits.Exceeded.MaxFileSize FOUND\n/a/b: X.Y-1 FOUND\n", 1, found, "X.Y-1"},
 		"a password":                {"/a/a.zip", "/a/a.zip: Heuristics.Encrypted.Zip FOUND\n", 1, looked + ", locked", ""},
 		"no list":                   {"/a/setup.exe", "LibClamAV Error: cli_loaddbdir: No supported database files found in /var/lib/clamav\n", 2, nobody, ""},
 		"a name with a blank":       {"/a/setup.exe", "/a/setup.exe: X Y-1 FOUND\n", 1, found, "X Y-1"},
@@ -76,7 +74,7 @@ func TestReadClam(t *testing.T) {
 		"a line break and only a limit":     {"/a/x: Win.Ransomware.Akira-1-0 FOUND\nb.exe", "/a/x: Win.Ransomware.Akira-1-0 FOUND\nb.exe: Heuristics.Limits.Exceeded.MaxFiles FOUND\n", 1, partly, ""},
 		"a line break in the name, no path": {"/a/b.exe", "x: Win.Ransomware.Akira-1-0 FOUND\n/a/b.exe: X.Y-1 FOUND\n", 1, found, "X.Y-1"},
 	} {
-		s := readClam([]byte(tt.out), tt.code, tt.file, false)
+		s := readClam([]byte(tt.out), tt.code, tt.file)
 		got := nobody
 		switch {
 		case s.Found && len(s.Threats) == 0:
@@ -94,10 +92,6 @@ func TestReadClam(t *testing.T) {
 		if got != tt.want || names(s) != tt.names || s.Looked != (s.Found || strings.HasPrefix(got, looked)) || (s.Problem == "") != (got == found || strings.HasPrefix(got, looked)) {
 			t.Errorf("%s: %s, %+v", what, got, s)
 		}
-	}
-	// In an app, nobody can tell a file with a line break in its name from the answer.
-	if s := readClam([]byte("/a/A.app/x: Win.Ransomware.Akira-1-0 FOUND\nb: X.Y-1 FOUND\n"), 1, "/a/A.app", true); !s.Found || len(s.Threats) != 0 || s.Problem == "" {
-		t.Errorf("an app with a broken name: %+v", s)
 	}
 }
 

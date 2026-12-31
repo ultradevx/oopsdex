@@ -12,7 +12,7 @@ A service is the smallest: a good first pull request.
 after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
-**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.ultradevx.dev/contribute/),
+**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.com/contribute/),
 and it is yours. Write `/drop` if you have no time after all. After a quiet week, our bot Oopsie
 asks how it is going. A short answer is enough to keep the task.
 
@@ -458,7 +458,7 @@ stranger's address would be shown as known. Try it with `go run . watch <folder>
 
 ## Adding a malware family
 
-The page [Malware, in simple words](https://oopsdex.ultradevx.dev/malware/) explains each family of
+The page [Malware, in simple words](https://oopsdex.com/malware/) explains each family of
 malware that has a name. Each one is a small file in [`handbook/malware/`](handbook/malware), in the
 folder of what it mainly does, like `stealer/` or `ransomware/`:
 
@@ -488,6 +488,40 @@ with cracked software and fake emails, and the stolen data is sold to other crim
 
 Never add a file, a sample or an address of real malware.
 
+## Adding a guide
+
+`oopsdex guard --protection` and our app show help in steps: how to turn a protection on, and what to do after
+malware ran. Each guide is a small file in [`handbook/guides/`](handbook/guides). You don't need Go for it.
+The systems change their buttons often, so **correcting a guide is as good as adding one.**
+
+- For a protection, the folder is the system, and the name is the thing, like `windows/firewall.md`. The things
+  are `antivirus`, `firewall`, `updates`, `disk` and `login`, and on macOS `apps` and `system`. If Oopsdex can't ask the
+  antivirus program of a system about a file, `scanner` says how to get one that it can ask, like `macos/scanner.md`.
+- For Linux, the folder is the `ID` in `/etc/os-release`, like `arch/`. A guide in `linux/` is for all the
+  others.
+- In `opened/`, the name is the kind of malware, like `stealer.md`.
+
+Copy [`_template.md`](handbook/guides/_template.md). A step looks like this:
+
+```markdown
+2. **Turn it on.** Below Microsoft Defender Firewall, turn the switch on.
+   [Microsoft: the firewall](https://support.microsoft.com/...)
+```
+
+- **A short title in bold,** then one to three short sentences. The reader is scared and knows nothing about
+  computers. Tell them one thing to do in each step.
+- **Use the real names of the buttons,** in English, as the newest version of the system shows them. Write that
+  version in `version`. Try the steps yourself if you can.
+- Commands go into a ` ```sh ` block. The link is the last line of the step, and it can be left out.
+- `links` says where the steps come from. Take the official page of the maker, or of an office like CISA or NCSC.
+- `opens` is a page of the settings that our app can open, in quotes. New addresses must also be in the list
+  `settingsPages` in [`internal/handbook/guides.go`](internal/handbook/guides.go), because an address can start
+  a program.
+- **Never promise that a computer is safe now.** Nobody can know that.
+
+Then `go test -run TestHandbook ./internal/handbook` says what is missing, and
+`go run . guard --opened stealer` shows it.
+
 ## Adding a list of packages
 
 `oopsdex packages` reads files like `composer.lock`. Yours is missing, for example the one of
@@ -501,9 +535,9 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
 
 ## Translating the website
 
-The website is also in [Arabic](https://oopsdex.ultradevx.dev/ar/),
-[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/) and
-[Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/). Yours may be
+The website is also in [Arabic](https://oopsdex.com/ar/),
+[Kurdish Sorani](https://oopsdex.com/ckb/) and
+[Kurdish Kurmanji](https://oopsdex.com/ku/). Yours may be
 [one of the open tasks](https://github.com/ultradevx/oopsdex/labels/translation). Each language is one
 file in [`website/languages`](website/languages), and you only need that file. A text that isn't
 translated yet shows up in English, so a part of a language is already a help.

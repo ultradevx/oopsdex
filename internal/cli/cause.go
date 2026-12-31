@@ -73,7 +73,7 @@ func runCause(args []string, book fs.FS, entries []handbook.Entry, checks []hand
 		code = exitNothing
 	}
 	if asJSON {
-		return code, printHandbookJSON(stdout, causeJSON(r))
+		return code, writeJSON(stdout, causeJSON(r))
 	}
 	printCause(stdout, r)
 	return code, nil

@@ -18,7 +18,7 @@
 <meta property="og:image" content="{{if $.Entry.Path}}{{$.URL}}share.png{{else}}{{$.Site.URL}}preview.png{{end}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: {{if $.Entry.Path}}{{$.Entry.Title}}{{else}}Is your code safe?{{end}}">
+<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: {{if $.Entry.Path}}{{$.Entry.Title}}{{else}}Is your computer hiding something?{{end}}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f1118">
 {{else}}<meta name="robots" content="noindex">
@@ -67,19 +67,20 @@
 </ul>
 </details>
 </nav>
-{{if .Search}}<!-- method="dialog" never sends the text anywhere. page.js shows the search. -->
-<form method="dialog" class="quick" role="search" hidden>
+<!-- The same on every page, so that nothing jumps. method="dialog" never sends the text anywhere. -->
+<form method="dialog" class="quick" role="search">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg>
 <textarea id="quick" rows="1" aria-label="Search security and errors, or paste an error" placeholder="Search" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><kbd>/</kbd>
 <div class="hits" hidden><p role="status"></p><ul></ul></div>
 </form>
-{{end}}{{with .Languages}}<details class="languages">
+<details class="languages">
 <summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg></summary>
 <ul>
-{{range .}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
+{{with .OnlyEnglish}}<li class="only">{{.}}</li>
+{{end}}{{range .Menu}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
 {{end}}</ul>
 </details>
-{{end}}<a class="download" href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Download</a>
+<a class="download" href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Download</a>
 <button type="button" class="menu" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M3 17h18"/></svg></button>
 </div>
 </header>

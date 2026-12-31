@@ -1,7 +1,7 @@
 # Made by scripts/homebrew.sh in https://github.com/ultradevx/oopsdex. Please change it there.
 class Oopsdex < Formula
   desc "Finds possible security problems and signs of malware, and explains errors"
-  homepage "https://oopsdex.ultradevx.dev"
+  homepage "https://oopsdex.com"
   license "MIT"
 
   on_macos do
