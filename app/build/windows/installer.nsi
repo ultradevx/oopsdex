@@ -18,6 +18,11 @@ SetFont "Segoe UI" 9
 Name "Oopsdex"
 Caption "Oopsdex Setup"
 UninstallCaption "Uninstall Oopsdex"
+; Without these, NSIS adds words like ": Completed" to the names of the windows.
+SubCaption 3 " "
+SubCaption 4 " "
+UninstallSubCaption 1 " "
+UninstallSubCaption 2 " "
 OutFile "${OUT}"
 Icon "icon.ico"
 UninstallIcon "icon.ico"
@@ -27,7 +32,7 @@ InstallDirRegKey HKCU "Software\Oopsdex" "Folder"
 BrandingText " "
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
-AutoCloseWindow true
+AutoCloseWindow true ; only for the installer, see SetAutoClose
 
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Oopsdex"
@@ -458,6 +463,7 @@ FunctionEnd
 
 Section "Uninstall"
   SetDetailsPrint none
+  SetAutoClose true ; go on to the last page
   !ifdef TRY_DPI
     Sleep 3000
   !endif

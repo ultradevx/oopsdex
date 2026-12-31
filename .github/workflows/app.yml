@@ -73,7 +73,6 @@ jobs:
           sudo apt-get remove -qq -y oopsdex-app > /dev/null
           [ ! -e ~/.config/autostart/oopsdex-app.desktop ]
       - name: Uninstall it like somebody in the app
-        continue-on-error: true
         run: |
           sudo apt-get install -qq -y ./dist/*.deb > /dev/null
           remove() { xvfb-run --auto-servernum dbus-run-session -- build/try-remove.sh "$@"; }
@@ -116,9 +115,7 @@ jobs:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
       - run: go vet ./...
-        continue-on-error: true
       - run: go test ./...
-        continue-on-error: true
       - uses: actions/download-artifact@v8
         with:
           name: windows
@@ -148,9 +145,7 @@ jobs:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
       - run: go vet ./...
-        continue-on-error: true
       - run: go test ./...
-        continue-on-error: true
       - run: build/macos.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
@@ -176,5 +171,4 @@ jobs:
             if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
           done
       - name: Uninstall it like somebody in the app
-        continue-on-error: true
         run: build/try-remove.sh ~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex ~/Applications-Oopsdex.app

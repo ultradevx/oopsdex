@@ -35,7 +35,7 @@ public static class Win {
   [StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
   static List<IntPtr> All(IntPtr of) { var l = new List<IntPtr>(); Each e = (w, p) => { if (IsWindowVisible(w)) l.Add(w); return true; }; if (of == IntPtr.Zero) EnumWindows(e, of); else EnumChildWindows(of, e, IntPtr.Zero); return l; }
   public static string Text(IntPtr w) { var s = new StringBuilder(2000); SendMessage(w, 0x0D, (IntPtr)2000, s); return s.ToString(); }
-  public static IntPtr Window(string title) { foreach (var w in All(IntPtr.Zero)) { var s = new StringBuilder(500); GetWindowText(w, s, 500); if (s.ToString() == title) return w; } return IntPtr.Zero; }
+  public static IntPtr Window(string title) { foreach (var w in All(IntPtr.Zero)) { var s = new StringBuilder(500); GetWindowText(w, s, 500); if (s.ToString().Trim() == title) return w; } return IntPtr.Zero; }
   public static List<string> Texts() { // what somebody can read in the windows
     var l = new List<string>();
     foreach (var w in All(IntPtr.Zero)) {
@@ -81,9 +81,9 @@ function part($name, $does) {
     Write-Host "It stops here: $_ $($_.ScriptStackTrace)"
     $script:failed += "$name ($_)"
     [Win]::Texts() | ForEach-Object { Write-Host "  $_" }
-    Get-Process Oopsdex, Un_*, Au_, *-setup, 100, 150, 200 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  it runs: $($_.Path)" }
+    Get-Process Oopsdex, Un, Un_*, Au_, *-setup, 100, 150, 200 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  it runs: $($_.Path)" }
     screen ($name -replace "[^\w]+", "-")
-    Get-Process Un_*, Au_, *-setup, 100, 150, 200 -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process Un, Un_*, Au_, *-setup, 100, 150, 200 -ErrorAction SilentlyContinue | Stop-Process -Force
     if (Test-Path "$folder\Uninstall.exe") { Start-Process "$folder\Uninstall.exe" -ArgumentList "/S", "_?=$folder" -Wait }
     foreach ($place in $folder, $data, $settings) { Remove-Item -Recurse -Force $place -ErrorAction SilentlyContinue }
   }
@@ -161,8 +161,8 @@ function state {
   $out | Sort-Object -Unique
 }
 
-function same($what, $before) {
-  $diff = Compare-Object $before @(state)
+function same($what, $before, $except = "nothing") {
+  $diff = Compare-Object $before @(state) | Where-Object InputObject -notlike "$except*"
   $diff | ForEach-Object { Write-Host "  $($_.SideIndicator) $($_.InputObject)" }
   check $what (-not $diff)
 }
@@ -180,7 +180,7 @@ function starts { (Get-Item $run -ErrorAction SilentlyContinue).Property -contai
 function menu { Test-Path "Registry::HKCU\Software\Classes\Directory\shell\Oopsdex\command" }
 function silent($program) { # the uninstaller copies itself and goes on, so nobody can wait for its first part
   Start-Process $program -ArgumentList "/S" -Wait
-  if ($program -like "*Uninstall.exe") { until "the uninstaller ends" 60 { -not (Get-Process Un_*, Au_ -ErrorAction SilentlyContinue) -and -not (Test-Path $folder) } | Out-Null }
+  if ($program -like "*Uninstall.exe") { until "the uninstaller ends" 60 { -not (Get-Process Un, Un_*, Au_ -ErrorAction SilentlyContinue) -and -not (Test-Path $folder) } | Out-Null }
 }
 
 $setupTitle, $goneTitle = "Oopsdex Setup", "Uninstall Oopsdex"
@@ -289,8 +289,7 @@ part "Install and remove it without a window" {
   silent "$folder\Uninstall.exe"
   check "the open one ended by itself" ($app.WaitForExit(1000))
   check "the file is still in the quarantine, and a text explains it" ((kept) -eq 1 -and (Get-Content "$data\READ ME.txt" -Raw) -match "1 file is still in its quarantine")
-  $left = @(state) | Where-Object { $_ -notlike "$data*" }
-  check "nothing else is left" (-not (Compare-Object ($before | Where-Object { $_ -notlike "$data*" }) $left))
+  same "nothing else is left" $before $data
   check "nothing else is in that folder" (-not (Compare-Object @("READ ME.txt", "lock", "quarantine") (Get-ChildItem $data).Name | Where-Object InputObject -ne "lock"))
 }
 
