@@ -550,34 +550,50 @@
       "إبريق شاي",
     "Or your own amount":
       "أو مبلغ من اختيارك",
+    "From ${1}":
+      "من ⁦${1}⁩",
     "Your name on the list":
       "اسمك في القائمة",
-    "We thank you with this name when your tea arrives.":
-      "نشكرك بهذا الاسم عندما يصل الشاي.",
+    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "نشكرك بهذا الاسم عندما يصل شايك. نحتفظ به حتى 4 أيام، لنجد شايك أيضًا إذا أرسلت مبلغًا آخر.",
     "Name":
       "الاسم",
     "Your name or nickname":
       "اسمك أو لقبك",
     "Without a name":
       "بدون اسم",
-    "low fee":
-      "رسوم منخفضة",
+    "Change amount or name":
+      "غيّر المبلغ أو الاسم",
+    "QR code with the address":
+      "رمز QR يحتوي على العنوان",
+    "QR code with the address and the amount":
+      "رمز QR يحتوي على العنوان والمبلغ",
+    "Open in your wallet":
+      "افتح في محفظتك",
+    "Only the address":
+      "العنوان فقط",
     "Change":
       "تغيير",
     "Choose the network":
       "اختر الشبكة",
-    "QR code with the address":
-      "رمز QR يحتوي على العنوان",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
-    "I sent another amount":
-      "أرسلتُ مبلغًا آخر",
-    "Copy address":
-      "انسخ العنوان",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "اختر الشبكة نفسها في محفظتك. على شبكة أخرى قد يضيع شايك.",
+    "low fee":
+      "رسوم منخفضة",
     "Copy amount":
       "انسخ المبلغ",
-    "Change amount or name":
-      "غيّر المبلغ أو الاسم",
+    "To":
+      "إلى",
+    "Show all":
+      "اعرض الكل",
+    "With another coin or network, your tea can be lost.":
+      "مع عملة أو شبكة أخرى قد يضيع شايك.",
+    "Copy address":
+      "انسخ العنوان",
+    "Only {1} on {2}.":
+      "‏{1} فقط على {2}.",
+    "Other amount?":
+      "مبلغ آخر؟",
     "What did you send?":
       "كم أرسلت؟",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -590,6 +606,18 @@
       "إغلاق",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
       "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Solana أرخص.",
+    "Your tea":
+      "شايك",
+    "The smallest amount of {1} that works":
+      "أصغر مبلغ ممكن من {1}",
+    "${1} in {2}, on {3}":
+      "⁦${1}⁩ من {2}، على {3}",
+    "With the amount":
+      "مع المبلغ",
+    "If your app doesn't fill it in, copy it.":
+      "إذا لم يملأه تطبيقك، فانسخه.",
+    "It isn't in the code, so copy it too.":
+      "ليس في الرمز، لذلك انسخه أيضًا.",
     "Send {1} {2}":
       "أرسل ⁦{1} {2}⁩",
     "Send ${1} in {2}":
@@ -604,14 +632,14 @@
       "أرسلتَ {1} {2}",
     "You don't have to send anything again.":
       "لا تحتاج إلى إرسال أي شيء مرة أخرى.",
-    "Send exactly this amount. Its last digits are only for {1}.":
-      "أرسل هذا المبلغ بالضبط. أرقامه الأخيرة مخصصة لـ {1} فقط.",
+    "The last digits are yours, {1}.":
+      "الأرقام الأخيرة لك يا {1}.",
     "Looking for {1}…":
       "نبحث عن {1}…",
-    "Waiting for your tea…":
-      "ننتظر الشاي…",
-    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
-      "لم يصل بعد. نحتفظ بمبلغك 3 أيام، فيمكنك العودة لاحقًا.",
+    "Waiting for your tea":
+      "ننتظر الشاي",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "لم يصل بعد. يمكنك إغلاق هذه الصفحة، لأننا نبحث عنه لمدة 3 أيام.",
     "Look again":
       "ابحث مجددًا",
     "Thank you, {1}!":
@@ -638,6 +666,12 @@
       "لم يسمح متصفحك بذلك. حدّده وانسخه.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
+    "The amount is copied.":
+      "نُسخ المبلغ.",
+    "Show less":
+      "اعرض أقل",
+    "If no wallet opened, copy the address and the amount.":
+      "إذا لم تُفتح أي محفظة، فانسخ العنوان والمبلغ.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

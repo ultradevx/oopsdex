@@ -3,7 +3,7 @@
 # Failed runs, explained in the pull request
 
 When a workflow of GitHub Actions fails in a pull request, our GitHub App reads the end of the
-failed step. If the [handbook](https://oopsdex.ultradevx.dev/) knows the error, it writes one
+failed step. If the [handbook](https://oopsdex.com/) knows the error, it writes one
 comment with the cause and the fix. If not, it says nothing.
 
 Your project needs no workflow and no settings for it.

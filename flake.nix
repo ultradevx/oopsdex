@@ -38,7 +38,7 @@
 
             meta = {
               description = "Finds possible security problems and signs of malware, and explains errors";
-              homepage = "https://oopsdex.ultradevx.dev";
+              homepage = "https://oopsdex.com";
               license = lib.licenses.mit;
               mainProgram = "oopsdex";
             };

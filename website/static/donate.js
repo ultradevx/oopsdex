@@ -3,18 +3,22 @@
 // for the payment. Oopsie looks at the coin, and the glass of tea gets full when it arrives.
 import { clean, fits } from "./names.js";
 import { pageLinks } from "./pages.js";
+import { payLink, qr } from "./qr.js";
 import { also, forget, order, tea, watch } from "./tea.js";
 import { t } from "./texts.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, differs, real, unit, off, done, thanked, arrived, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, hint, token, all, whole, roll, differs, real, unit, off, done, thanked, arrived, yours] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "hint", "token", "all", "whole", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
 const steps = [amount, ask, send, differs, done];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
-const least = amount.elements.teas[0].value; // nobody can give less
+const { least } = dollars.dataset; // nobody can give less
+const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many at the end are for one person, like in bot/amount.js
 // The invisible signs keep a name or an amount in its place in a language from right to left.
 const apart = (text) => `\u2068${text}\u2069`;
-let address, timer;
+const TAPS = ["solana", "bitcoin"]; // only these links also open a wallet on the same phone
+let address, timer, toCopy;
 let name = ""; // for the list, or nothing
+let onlyAddress = false; // whether somebody wants the QR code without the amount
 
 // show puts the coin, its network and its address into the last step, and returns what somebody
 // wants to send.
@@ -25,21 +29,68 @@ function show() {
   const pay = pays.find((box) => box.dataset.pay === `${coin.value} ${network}`) ?? pays.find((box) => box.dataset.pay.startsWith(`${coin.value} `));
   for (const box of pays) box.hidden = box !== pay;
   for (const box of send.querySelectorAll("[data-coin]")) box.hidden = box.dataset.coin !== coin.value;
-  for (const box of send.querySelectorAll("[data-address]")) {
-    box.hidden = box.dataset.address !== pay.dataset.wallet;
-    if (!box.hidden) address = box.querySelector("code").textContent;
+  for (const code of send.querySelectorAll("[data-address]")) {
+    code.hidden = code.dataset.address !== pay.dataset.wallet;
+    if (!code.hidden) address = code.textContent;
   }
+  for (const part of send.querySelectorAll("[data-short]")) part.hidden = part.dataset.short !== pay.dataset.wallet;
   const short = coin.parentElement.textContent.trim();
   const price = read(dollars.value);
+  token.src = coin.parentElement.querySelector("img").src;
   fee.hidden = "low" in pay.dataset || price >= 5;
   fee.textContent = t("The fee for {1} can be higher than your tea. USDT on Solana costs less.", short);
   say(copied, "");
   scene.classList.remove("happy");
-  return { coin, short, price, wish: { name, coin: coin.value, network: pay.dataset.pay.split(" ")[1], dollars: String(price) } };
+  return { short, price, pay, stable: "stable" in coin.dataset, wish: { name, coin: coin.value, network: pay.dataset.pay.split(" ")[1], dollars: String(price) } };
 }
 
-// title is the line at the top of the last step.
-const title = (coin, text) => sum.replaceChildren(coin.parentElement.querySelector("img").cloneNode(), text);
+// drink shows the chosen tea in the last step. For another amount, it is the largest tea that fits. With
+// "more", our bot had to ask for more dollars than that, because the coin can't be sent in such small parts.
+function drink(short, price, network, more = false) {
+  const box = send.querySelector("[data-coin]:not([hidden]) .buy");
+  const teas = [...amount.elements.teas], tea = teas.findLast((one) => Number(one.value) <= price) ?? teas[0];
+  box.querySelector("use").setAttribute("href", tea.parentElement.querySelector("use").getAttribute("href"));
+  box.querySelector("b").textContent = Number(tea.value) === price ? tea.parentElement.querySelector("b").textContent : t("Your tea");
+  box.querySelector("small").textContent = more ? t("The smallest amount of {1} that works", short)
+    : t("${1} in {2}, on {3}", Number.isInteger(price) ? price : price.toFixed(2), short, network);
+}
+
+// title says in the last step what to send. An exact amount is large, with a button that copies it.
+function title(text, amount, short, own = false) {
+  toCopy = amount;
+  much.hidden = !amount;
+  sum.ariaLabel = amount ? text : null;
+  if (!amount) return sum.replaceChildren(text);
+  // The line below the last digits shows which ones are only for this person.
+  const mine = amount.length - (own ? DIGITS[short.toLowerCase()] : 0);
+  const [number, digits] = [document.createElement("b"), document.createElement("em")];
+  digits.textContent = amount.slice(mine);
+  number.append(amount.slice(0, mine), ...(own ? [digits] : []));
+  number.classList.toggle("long", amount.length > 9);
+  sum.replaceChildren(number);
+}
+
+// picture shows the QR code. If there is a safe link with the amount (qr.js), it is the code of that
+// link, and somebody can still choose the code with only the address.
+function picture({ dataset: { wallet: kind, chain, token } }, amount, code) {
+  const link = amount ? payLink({ wallet: kind, address, amount, chain, token, code }) : null;
+  const whole = link && !onlyAddress;
+  for (const box of send.querySelectorAll("[data-qr]")) box.hidden = Boolean(whole) || box.dataset.qr !== kind;
+  filled.hidden = !whole;
+  if (whole) {
+    const { size, path } = qr(link);
+    filled.firstElementChild.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    filled.querySelector("path").setAttribute("d", path);
+  }
+  simple.hidden = !link;
+  simple.textContent = onlyAddress ? t("With the amount") : t("Only the address");
+  // Somebody has to copy the amount if the code doesn't have it, or if an app doesn't read it.
+  say(hint, !amount ? "" : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
+  // Nobody can scan their own phone. Without a wallet, a tap on this link does nothing.
+  wallet.hidden = !link || !TAPS.includes(kind) || !matchMedia("(pointer: coarse)").matches;
+  if (wallet.hidden) wallet.removeAttribute("href");
+  else wallet.href = link;
+}
 
 function say(line, text) {
   line.textContent = text;
@@ -48,49 +99,58 @@ function say(line, text) {
 
 // prepare fills the last step. A name needs an exact amount from our bot, which can take a moment.
 async function prepare() {
-  const { coin, short, price, wish } = show();
-  const round = "stable" in coin.dataset ? t("Send {1} {2}", price, short) : t("Send ${1} in {2}", price, short);
-  much.hidden = again.hidden = other.hidden = true;
+  const { short, price, pay, stable, wish } = show();
+  drink(short, price, pay.dataset.name);
+  // Without a name, a dollar is one coin, or our page doesn't know how much it is.
+  const round = (text = "") => {
+    if (stable) title(t("Send {1} {2}", price, short), String(price), short);
+    else title(t("Send ${1} in {2}", price, short));
+    say(exact, text);
+    picture(pay, stable && String(price));
+  };
+  again.hidden = other.hidden = true;
   unit.textContent = short;
   send.classList.remove("sent");
-  say(exact, "");
-  say(waits, "");
+  for (const line of [exact, waits, hint]) say(line, "");
   if (!name) {
     forget();
     showBox();
-    return title(coin, round);
+    return round();
   }
-  if (!tea) title(coin, t("One moment…"));
+  // After a change, the old amount and its code must not stay next to the new address.
+  const answer = order(wish);
+  if (!tea) title(t("One moment…"));
   send.classList.toggle("busy", !tea);
-  const works = await order(wish);
+  const works = await answer;
   if (works === undefined) return;
   send.classList.remove("busy");
   showBox();
   if (!works) {
-    title(coin, round);
-    say(exact, t("We can't give {1} an exact amount right now. Try it again, or send it without a name.", apart(name)));
+    round(t("We can't give {1} an exact amount right now. Try it again, or send it without a name.", apart(name)));
     again.textContent = t("Try again");
     again.hidden = false;
     return;
   }
   if (tea.sent) {
     send.classList.add("sent");
-    title(coin, t("You sent {1} {2}", tea.sent, short));
+    title(t("You sent {1} {2}", tea.sent, short));
     say(exact, t("You don't have to send anything again."));
   } else {
-    title(coin, t("Send {1} {2}", tea.amount, short));
-    say(exact, t("Send exactly this amount. Its last digits are only for {1}.", apart(name)));
+    drink(short, price, pay.dataset.name, tea.least);
+    title(t("Send {1} {2}", tea.amount, short), tea.amount, short, true);
+    say(exact, t("The last digits are yours, {1}.", apart(name)));
+    picture(pay, tea.amount, tea.code);
   }
-  much.hidden = other.hidden = false;
+  other.hidden = false;
   watch(tell);
 }
 
 // tell shows how the search for the payment goes, in the window and in the box on the page.
 function tell(state, gift) {
   again.hidden = state !== "later";
-  if (state === "waiting") say(waits, tea.sent ? t("Looking for {1}…", apart(`${tea.sent} ${tea.coin.toUpperCase()}`)) : t("Waiting for your tea…"));
+  if (state === "waiting") say(waits, tea.sent ? t("Looking for {1}…", apart(`${tea.sent} ${tea.coin.toUpperCase()}`)) : t("Waiting for your tea"));
   if (state === "later") {
-    say(waits, t("It isn't here yet. We keep your amount for 3 days, so you can come back later."));
+    say(waits, t("It isn't here yet. You can close this page, because we look for it for 3 days."));
     again.textContent = t("Look again");
   }
   waits.classList.toggle("now", state === "waiting");
@@ -102,6 +162,7 @@ function tell(state, gift) {
       ? t("Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.", what)
       : t("{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.", what);
     scene.classList.add("happy");
+    dialog.classList.add("happy");
     step(done);
   }
   showBox(state === "here" && !dialog.open);
@@ -152,8 +213,9 @@ function open() {
 
 function step(next) {
   for (const one of steps) one.hidden = one !== next;
+  if (next !== done) dialog.classList.remove("happy");
   dialog.setAttribute("aria-labelledby", next.querySelector("h2").id);
-  dialog.scrollTop = 0;
+  roll.scrollTop = 0;
   if (dialog.open) start();
 }
 
@@ -216,12 +278,7 @@ function unfit(text) {
   if (text) nick.focus();
 }
 
-send.addEventListener("change", ({ target }) => {
-  const [box, picked] = [target.closest("details"), target.parentElement];
-  const line = box.querySelector("summary");
-  line.querySelector("img").src = picked.querySelector("img").src;
-  line.querySelector("b").textContent = picked.querySelector("b").firstChild.textContent;
-  line.querySelector("small").hidden = !picked.querySelector(".low");
+send.addEventListener("change", () => {
   if (dialog.open) prepare();
 });
 // The arrow keys go from one network to the next, so only a click or Enter closes the list.
@@ -236,24 +293,45 @@ send.addEventListener("keydown", (event) => {
 });
 
 // copy saves a text, and its button says so for some seconds.
+const where = document.getElementById("copy");
 async function copy(button, text, hint) {
   clearTimeout(timer);
   reset();
   try {
     await navigator.clipboard.writeText(text);
   } catch {
+    if (button === where && whole.hidden) all.click(); // nobody can select the short one
+    copied.classList.remove("unseen");
     return say(copied, t("Your browser didn't allow it. Select it and copy it."));
   }
-  button.textContent = t("Copied");
+  if (button === where) where.textContent = t("Copied");
+  else much.classList.add("done");
   say(copied, hint);
+  copied.classList.toggle("unseen", button === much); // the button says it, and this is for a screen reader
   timer = setTimeout(reset, 4000);
 }
-const [where, reset] = [document.getElementById("copy"), () => {
+function reset() {
   where.textContent = t("Copy address");
-  much.textContent = t("Copy amount");
-}];
+  much.classList.remove("done");
+}
 where.addEventListener("click", () => copy(where, address, t("Compare it after you paste it, because some malware changes a copied address.")));
-much.addEventListener("click", () => copy(much, tea.amount, ""));
+much.addEventListener("click", () => copy(much, toCopy, t("The amount is copied.")));
+// The whole address stays open for the next network.
+all.addEventListener("click", () => {
+  whole.hidden = !whole.hidden;
+  all.ariaExpanded = String(!whole.hidden);
+  all.textContent = whole.hidden ? t("Show all") : t("Show less");
+});
+simple.addEventListener("click", () => {
+  onlyAddress = !onlyAddress;
+  prepare();
+});
+wallet.addEventListener("click", () => {
+  setTimeout(() => {
+    copied.classList.remove("unseen");
+    if (!document.hidden) say(copied, t("If no wallet opened, copy the address and the amount."));
+  }, 1500);
+});
 again.addEventListener("click", prepare);
 other.addEventListener("click", () => step(differs));
 differs.addEventListener("submit", (event) => {

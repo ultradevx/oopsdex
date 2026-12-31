@@ -107,7 +107,7 @@ const tests = [
     assert.equal(problem.severity, vscode.DiagnosticSeverity.Warning);
     assert.equal(problem.message, "Text is run as Python code");
     assert.equal(problem.code.value, "security/python/eval");
-    assert.equal(problem.code.target.toString(true), "https://oopsdex.ultradevx.dev/security/python/eval/");
+    assert.equal(problem.code.target.toString(true), "https://oopsdex.com/security/python/eval/");
 
     const doc = await vscode.workspace.openTextDocument(uri);
     await vscode.window.showTextDocument(doc);
@@ -118,7 +118,7 @@ const tests = [
     assert.match(hover, /\*\*Text is run as Python code\*\*/);
     assert.match(hover, /\*\*Risk:\*\* Whoever controls the text/);
     assert.match(hover, /\*\*Fix:\*\*\n\n1\. To read data, use `json\.loads\(text\)`/);
-    assert.match(hover, /\[Open the page on the website\]\(https:\/\/oopsdex\.ultradevx\.dev\/security\/python\/eval\/\)/);
+    assert.match(hover, /\[Open the page on the website\]\(https:\/\/oopsdex\.com\/security\/python\/eval\/\)/);
 
     // The short message at the end of the line, and the number in the status bar.
     const ext = await api();

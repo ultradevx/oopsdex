@@ -134,6 +134,7 @@ func git(ctx context.Context, folder string, env []string, args ...string) ([]by
 	// The user's own settings still count. Their core.fsmonitor would start a program that
 	// goes on watching our empty folder.
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", folder, "--no-pager", "--literal-pathspecs", "-c", "core.fsmonitor="}, args...)...)
+	hideWindow(cmd)
 	cmd.Env = append(slices.DeleteFunc(os.Environ(), places.MatchString),
 		"GIT_OPTIONAL_LOCKS=0", // it changes nothing in the project, not even the index
 		"GIT_NO_LAZY_FETCH=1",  // it asks no server for missing objects

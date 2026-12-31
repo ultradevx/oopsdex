@@ -22,11 +22,13 @@
 <p><a href="{{.Root}}share/">Share a log</a> hides the secrets of a log in your browser. Its rule blocks every other website, so the log can't leave your device.</p>
 
 <p>Payments with crypto are public. The thank-you list on <a href="{{.Root}}donate/">Donate</a> shows those to our addresses, with the short address of the sender. It only shows a name if the person asked us for it.</p>
-<p>If you type a name there, the page sends it with the coin, the network and the amount to our server on Cloudflare, and nothing else. The answer is an exact amount for this name. Our server doesn't save the name: it only counts the amounts that it gave out, so that two people don't get the same one. While the page is open, it asks for 15 minutes at most whether that amount arrived, or another one if you say that you sent another. To find it, our server asks public lists of payments, and tells them only our own address. When the payment is there, the name and the payment go over Discord to us. Cloudflare sees the IP address, like every web host, but we don't keep it. Your browser keeps the name and the amount until the payment is there, for 3 days at most. Without a name, the page sends nothing.</p>
+<p>If you type a name there, the page sends it with the coin, the network and the amount to our server on Cloudflare. The answer is an exact amount for this name. While the page is open, it asks for 15 minutes at most whether that amount arrived. Your browser keeps the name and the amount until the payment is there, for 3 days at most. Without a name, the page sends nothing.</p>
+<p>Our server saves the name, the coin, the network, the amount and the time, and the amount that you typed if you say that you sent another one. It needs them if you close the page, or if another amount arrives. It deletes them after 4 days, or earlier if we say yes to your name. Cloudflare can still have a backup for up to 30 days.</p>
+<p>To find a payment, our server asks public lists, and tells them only our own address. When a payment comes, the names that can belong to it go over Discord to us, and we decide which one is right. These messages stay on Discord. Our server also keeps a list of the payments, with the coin, the network, the amount, the time and the ID, but without a name or an address: until we answered, and then until the payment is 30 days old. Cloudflare sees the IP address, like every web host, but we don't keep it.</p>
 <p>After we say yes, everybody can see the name on the list. Do you want it to go away? Tell us on <a href="https://discord.gg/KgAMnmDbje">Discord</a>, and we take it off the list. A public log of that update on GitHub can still have it for up to 90 days.</p>
 
 <h2>The program</h2>
-<p>Oopsdex works on your computer, without the internet. It sends nothing about you or your project, and it has no telemetry. It only goes online for these commands, and only when you run them:</p>
+<p>Oopsdex works on your computer, without the internet. It sends nothing about you or your project, and it has no telemetry. The program for the terminal only goes online for these commands, and only when you run them:</p>
 <ul>
 <li><code>oopsdex update</code> asks GitHub for the newest version.</li>
 <li><code>oopsdex check --online</code> downloads our list of news from this website, and sends nothing.</li>
@@ -34,6 +36,7 @@
 <li><code>oopsdex status</code>, <code>scan</code> and <code>serve</code> ask the public status pages of cloud services whether they are down. They send nothing about your project.</li>
 <li><code>oopsdex doctor</code> does the same as the four above, together. With <code>--offline</code>, it doesn't go online at all.</li>
 </ul>
+<p>The app for the desktop asks GitHub once a day which version is the newest. This question has nothing in it about you or your computer. If you click on <strong>Update</strong>, it downloads the new version from GitHub. You can turn the question off in the settings of the app, and then it doesn't go online at all. A click on a link in the app opens it in your browser.</p>
 <p>What <code>oopsdex watch</code> and the dashboard show stays on your computer, in memory, and secrets are hidden before anything is kept.</p>
 
 <h2>The online MCP server</h2>
@@ -41,7 +44,7 @@
 <p>Don't send passwords or keys anyway. For your own files, <a href="{{.Root}}install/#ai">the program</a> is better: there, nothing leaves your computer.</p>
 
 <h2>Our Discord bot</h2>
-<p>Oopsie runs on the same server. When you use a command like <code>/explain</code>, it gets what you typed, answers and forgets it. It keeps nothing. It also brings us the names for the thank-you list, as messages on Discord. Discord itself keeps the messages and roles of its servers: see <a href="https://discord.com/privacy">Discord's privacy policy</a>.</p>
+<p>Oopsie runs on the same server. When you use a command like <code>/explain</code>, it gets what you typed, answers and forgets it. It keeps nothing of that. It also brings us the names for the thank-you list, as messages on Discord. Discord itself keeps the messages and roles of its servers: see <a href="https://discord.com/privacy">Discord's privacy policy</a>.</p>
 
 <h2>Changes</h2>
 <p>This page is part of the project, so <a href="https://github.com/ultradevx/oopsdex/commits/main/website/pages/privacy.html">every change is public on GitHub</a>. Last changed on 31 December 2026.</p>

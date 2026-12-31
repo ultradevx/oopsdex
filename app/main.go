@@ -1,0 +1,228 @@
+// Oopsdex is a small app that watches what is new on the computer: programs that start by themselves,
+// and programs in unusual places that talk to the internet. It scans files, and moves or deletes one only after a click.
+// It sends nothing about the user. The only question that goes out is the one for a new version, see internal/newer.
+//
+// This file connects the parts. What the app knows is in internal/watch, and the pages are in
+// internal/page. See README.md.
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"testing/fstest"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"github.com/ultradevx/oopsdex/app/internal/clean"
+	"github.com/ultradevx/oopsdex/app/internal/code"
+	"github.com/ultradevx/oopsdex/app/internal/help"
+	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/newer"
+	"github.com/ultradevx/oopsdex/app/internal/notice"
+	"github.com/ultradevx/oopsdex/app/internal/page"
+	"github.com/ultradevx/oopsdex/app/internal/remove"
+	"github.com/ultradevx/oopsdex/app/internal/scan"
+	"github.com/ultradevx/oopsdex/app/internal/settings"
+	"github.com/ultradevx/oopsdex/app/internal/startup"
+	"github.com/ultradevx/oopsdex/app/internal/watch"
+	files "github.com/ultradevx/oopsdex/handbook"
+	"github.com/ultradevx/oopsdex/internal/guard"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/update"
+)
+
+// version is set when the installers are built (see build).
+var version = "dev"
+
+// id is the name of the app for the system. It is also in build/Info.plist.
+const id = "dev.ultradevx.oopsdex"
+
+// Arguments. The system starts the app with startup.Hidden, and the uninstaller with quit.
+const quit = "--quit"
+
+func main() {
+	if slices.Contains(os.Args[1:], "--version") {
+		fmt.Println(version)
+		return
+	}
+	if code, done := handleSetup(os.Args[1:]); done {
+		os.Exit(code)
+	}
+	if err := run(slices.Contains(os.Args[1:], startup.Hidden)); err != nil {
+		fmt.Fprintln(os.Stderr, "oopsdex:", err)
+		os.Exit(1)
+	}
+}
+
+func run(hidden bool) error {
+	places, err := findFolders()
+	if err != nil {
+		return err
+	}
+	home, data := places.home, places.data
+	signs, err := handbook.LoadSigns(files.Files)
+	if err != nil {
+		return err
+	}
+	checks, err := handbook.LoadChecks(files.Files)
+	if err != nil {
+		return err
+	}
+	guides, err := handbook.LoadGuides(files.Files)
+	if err != nil {
+		return err
+	}
+	families, err := handbook.LoadFamilies(files.Files)
+	if err != nil {
+		return err
+	}
+	texts := clean.New(checks)
+	program, err := startup.Program()
+	if err != nil {
+		return err
+	}
+	start, err := startup.New()
+	if err != nil {
+		return err
+	}
+	saved := settings.Open(filepath.Join(places.config, "app.json"))
+
+	d := &desktop{changed: make(chan struct{}, 1), noWindow: noWindow}
+	d.counter = notice.NewCounter(d.notifier.show)
+	d.notifier.ready, d.notifier.open = d.counter.Ready, d.openHome
+	go d.readColors()
+	var scanner *scan.Scan
+	d.watch = watch.New(watch.Options{
+		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
+		Signs:    signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
+		Settings: saved, Startup: start, Program: program,
+		Notify: d.counter.Add, Knows: func(name string) { scanner.Knows(name) }, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
+	})
+
+	helper := help.New(help.Options{Guides: guides, Look: guard.Protection, System: runtime.GOOS, Changed: d.somethingChanged})
+
+	scanner = scan.New(scan.Options{
+		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace, Arrivals: arrivals},
+		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(places.config, "guard.json"), System: runtime.GOOS,
+		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,
+		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, WeekIsOver: d.watch.WeekIsOver, SayWeek: d.watch.SayWeek, Antivirus: helper.Antivirus,
+	})
+	defer scanner.End()
+	d.remover = remove.New(remove.Options{
+		Config: places.config, Data: data, Web: places.web(), Program: remove.Find(runtime.GOOS, program), Startup: start,
+		Stop:  func() { scanner.End(); d.watch.Stop(365 * 24 * time.Hour) },
+		Trash: moveToTrash, Rest: endWindow, Last: sweepLater,
+	})
+	defer d.remover.Sweep()
+	updater := newer.NewUpdater(newer.Options{
+		Version: version, Releases: update.Releases, Program: remove.Find(runtime.GOOS, program), Folder: filepath.Join(data, remove.Downloaded), Memory: d.watch,
+		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
+	})
+	d.parts = page.Parts{
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Remove: d.remover, Update: updater, Menu: rightClick{program}, Version: version, Window: d,
+		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
+	}
+
+	if runtime.GOOS == "linux" && os.Getenv("GSK_RENDERER") == "" {
+		// Draw without the graphics card. For these pages, that is fast enough, and it needs less than
+		// half of the memory.
+		os.Setenv("GSK_RENDERER", "cairo")
+	}
+	d.app = application.New(application.Options{
+		Name:        "Oopsdex",
+		Description: "Shows what is new on your computer",
+		Icon:        icon,
+		Services:    []application.Service{application.NewService(&d.notifier)},
+		Logger:      slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})),
+		Assets: application.AssetOptions{
+			Handler:        page.Handler(d.parts),
+			DisableLogging: true,
+		},
+		OnShutdown: scanner.End,
+		// Closing the window doesn't end the app.
+		Mac:     application.MacOptions{ActivationPolicy: application.ActivationPolicyAccessory},
+		Windows: windowsOptions(),
+		Linux:   application.LinuxOptions{DisableQuitOnLastWindowClosed: true, ApplicationID: id, ProgramName: "Oopsdex"},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: id,
+			OnSecondInstanceLaunch: func(second application.SecondInstanceData) {
+				switch {
+				case slices.Contains(second.Args, quit):
+					d.Quit()
+				case removeWanted(second.Args):
+					go d.remove(second.Args)
+				case fileToCheck(second.Args, second.WorkingDir) != "":
+					go d.check(fileToCheck(second.Args, second.WorkingDir))
+				case !slices.Contains(second.Args, startup.Hidden):
+					go d.open()
+				}
+			},
+		},
+	})
+	if slices.Contains(os.Args[1:], quit) {
+		return nil // nothing was running
+	}
+	if removeWanted(os.Args[1:]) {
+		return d.removeAll(os.Args[1:])
+	}
+	if err := start.Follow(saved.Startup); err == nil && start.On() && saved.Startup != program {
+		saved.Startup = program
+		saved.Save()
+	}
+	d.addTray()
+	if runtime.GOOS == "darwin" {
+		// Otherwise there is no Cmd+C and Cmd+W. The menu for the size of the text is missing, because
+		// the page does that, see page.js.
+		d.app.Menu.Set(application.NewMenu().AddRole(application.AppMenu).AddRole(application.FileMenu).AddRole(application.EditMenu).AddRole(application.WindowMenu))
+		// macOS doesn't start a second one, it tells the first one.
+		d.app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) { go d.open() })
+	}
+	d.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		d.started()
+		folder, _ := os.Getwd()
+		if file := fileToCheck(os.Args[1:], folder); file != "" {
+			go d.check(file)
+		}
+	})
+	d.app.Event.OnApplicationEvent(events.Common.ThemeChanged, func(*application.ApplicationEvent) { go d.readColors() })
+	if !hidden {
+		d.open()
+	}
+	ctx, end := context.WithCancel(context.Background())
+	defer end()
+	go d.keepUpToDate(ctx)
+	go d.watch.Run(ctx)
+	go scanner.WatchDownloads()
+	go scanner.WatchWeek()
+	go updater.Run(ctx)
+	return d.app.Run()
+}
+
+func arrivals() scan.Arrivals {
+	folder := guard.DownloadsFolder()
+	if folder == "" {
+		return nil
+	}
+	return guard.NewDownloads(folder)
+}
+
+// windowsOptions keeps the data of the window next to the app, where the uninstaller removes it. The
+// window is a part of Microsoft Edge. It only shows our own files, so it needs none of what Edge
+// does in the background.
+func windowsOptions() application.WindowsOptions {
+	o := application.WindowsOptions{
+		DisableQuitOnLastWindowClosed: true,
+		AdditionalBrowserArgs:         []string{"--disable-background-networking", "--disable-component-update", "--disable-domain-reliability", "--disable-sync", "--no-pings"},
+	}
+	if folder := os.Getenv("LOCALAPPDATA"); folder != "" {
+		o.WebviewUserDataPath = filepath.Join(folder, "Oopsdex", "WebView2")
+	}
+	return o
+}

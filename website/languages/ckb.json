@@ -550,34 +550,50 @@
       "قۆری چا",
     "Or your own amount":
       "یان بڕێک کە خۆت دەتەوێت",
+    "From ${1}":
+      "لانیکەم ⁦${1}⁩",
     "Your name on the list":
       "ناوت لە لیستەکەدا",
-    "We thank you with this name when your tea arrives.":
-      "کاتێک چایەکەت گەیشت، بەم ناوە سوپاست دەکەین.",
+    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "کاتێک چایەکەت دەگات، بەم ناوە سوپاست دەکەین. تا 4 ڕۆژ هەڵیدەگرین، بۆ ئەوەی ئەگەر بڕێکی تریشت نارد چایەکەت بدۆزینەوە.",
     "Name":
       "ناو",
     "Your name or nickname":
       "ناوت یان نازناوت",
     "Without a name":
       "بەبێ ناو",
-    "low fee":
-      "کرێی کەم",
+    "Change amount or name":
+      "بڕەکە یان ناوەکە بگۆڕە",
+    "QR code with the address":
+      "کۆدی QR ی ناونیشانەکە",
+    "QR code with the address and the amount":
+      "کۆدی QR ی ناونیشان و بڕەکە",
+    "Open in your wallet":
+      "لە جزدان بیکەرەوە",
+    "Only the address":
+      "تەنها ناونیشانەکە",
     "Change":
       "گۆڕین",
     "Choose the network":
       "تۆڕەکە هەڵبژێرە",
-    "QR code with the address":
-      "کۆدی QR ی ناونیشانەکە",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "تەنها {1}، و تەنها لەسەر {2}. هەر شتێکی تر لەوانەیە ون بێت.",
-    "I sent another amount":
-      "بڕێکی ترم نارد",
-    "Copy address":
-      "ناونیشانەکە کۆپی بکە",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "هەمان تۆڕ لە جزدانەکەتدا هەڵبژێرە. لەسەر تۆڕێکی تر، لەوانەیە چایەکەت ون بێت.",
+    "low fee":
+      "کرێی کەم",
     "Copy amount":
       "بڕەکە کۆپی بکە",
-    "Change amount or name":
-      "بڕەکە یان ناوەکە بگۆڕە",
+    "To":
+      "بۆ",
+    "Show all":
+      "هەمووی",
+    "With another coin or network, your tea can be lost.":
+      "بە دراوێک یان تۆڕێکی تر، لەوانەیە چایەکەت ون بێت.",
+    "Copy address":
+      "ناونیشانەکە کۆپی بکە",
+    "Only {1} on {2}.":
+      "تەنها {1} لەسەر {2}.",
+    "Other amount?":
+      "بڕێکی تر؟",
     "What did you send?":
       "چەندت نارد؟",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -590,6 +606,18 @@
       "دایبخە",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
       "کرێی {1} لەوانەیە لە چایەکەت زیاتر بێت. USDT لەسەر Solana کەمتری تێدەچێت.",
+    "Your tea":
+      "چایەکەت",
+    "The smallest amount of {1} that works":
+      "کەمترین بڕی {1} کە دەکرێت",
+    "${1} in {2}, on {3}":
+      "⁦${1}⁩ بە {2}، لەسەر {3}",
+    "With the amount":
+      "لەگەڵ بڕەکە",
+    "If your app doesn't fill it in, copy it.":
+      "ئەگەر خۆی پڕ نەبوو، کۆپی بکە.",
+    "It isn't in the code, so copy it too.":
+      "لە کۆدەکەدا نییە، بۆیە ئەویش کۆپی بکە.",
     "Send {1} {2}":
       "⁦{1} {2}⁩ بنێرە",
     "Send ${1} in {2}":
@@ -604,14 +632,14 @@
       "{1} {2}ت نارد",
     "You don't have to send anything again.":
       "پێویست ناکات هیچ شتێک دووبارە بنێریت.",
-    "Send exactly this amount. Its last digits are only for {1}.":
-      "ڕێک ئەم بڕە بنێرە. ژمارەکانی کۆتایی تەنها بۆ {1}ن.",
+    "The last digits are yours, {1}.":
+      "ژمارەکانی کۆتایی هی تۆن، {1}.",
     "Looking for {1}…":
       "بەدوای {1}دا دەگەڕێین…",
-    "Waiting for your tea…":
-      "چاوەڕێی چایەکەتین…",
-    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
-      "هێشتا نەگەیشتووە. بڕەکەت 3 ڕۆژ دەپارێزین، کەواتە دەتوانیت دواتر بگەڕێیتەوە.",
+    "Waiting for your tea":
+      "چاوەڕێی چایەکەتین",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "هێشتا نەگەیشتووە. دەتوانیت ئەم پەڕەیە دابخەیت، چونکە 3 ڕۆژ بەدوایدا دەگەڕێین.",
     "Look again":
       "دووبارە بگەڕێ",
     "Thank you, {1}!":
@@ -638,6 +666,12 @@
       "وێبگەڕەکەت ڕێگەی نەدا. دیاری بکە و کۆپی بکە.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
+    "The amount is copied.":
+      "بڕەکە کۆپی کرا.",
+    "Show less":
+      "کەمتر",
+    "If no wallet opened, copy the address and the amount.":
+      "ئەگەر هیچ جزدانێک نەکرایەوە، ناونیشانەکە و بڕەکە کۆپی بکە.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

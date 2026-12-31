@@ -126,6 +126,15 @@ func bech32(text string) error {
 	return nil
 }
 
+// TestShort looks at the short addresses: six letters at both ends, without those that all have.
+func TestShort(t *testing.T) {
+	for i, want := range []string{"bc1qar0srr…wf5mdq", "0x5aAeb6…1BeAed", "Tokenk…3VQ5DA", "TR7NHqj…gjLj6t"} {
+		if got := examples[i].Short(); got != want {
+			t.Errorf("%s is %s, want %s", examples[i].Address, got, want)
+		}
+	}
+}
+
 // TestQR compares our QR codes with those of another program, the package qrcode for Python.
 func TestQR(t *testing.T) {
 	for text, want := range map[string]string{
@@ -179,7 +188,7 @@ func TestDonatePage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, part := range []string{`d="` + code + `"`, "<span>" + strings.Join(w.Parts(), "</span><span>") + "</span>", w.Address + "</code></li>"} {
+			for _, part := range []string{`d="` + code + `"`, "<span>" + strings.Join(w.Parts(), "</span><span>") + "</span>", w.Address + "</code></li>", ">" + w.Short() + "</b>"} {
 				if strings.Count(page, part) != 1 {
 					t.Errorf("%sdonate/ doesn't have the address of %s exactly once: %q", folder, w.ID, part)
 				}
@@ -189,6 +198,21 @@ func TestDonatePage(t *testing.T) {
 			for _, n := range c.Networks {
 				if !strings.Contains(page, fmt.Sprintf(`data-pay="%s %s" data-wallet="%s"`, c.ID, n.ID, n.Wallet)) {
 					t.Errorf("%sdonate/ has no %s on %s", folder, c.Short, n.Name)
+				}
+				// With one of these two, a wallet can fill in the amount. The wrong one could send the money away.
+				token, chain := "", ""
+				if c.Stable() && n.ID == "solana" {
+					token = fmt.Sprintf(` data-token="%s"`, map[string]string{"usdt": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "usdc": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"}[c.ID])
+				}
+				if c.ID == "eth" {
+					chain = fmt.Sprintf(` data-chain="%d"`, map[string]int{"ethereum": 1, "base": 8453, "arbitrum": 42161}[n.ID])
+				}
+				low := ""
+				if n.LowFee {
+					low = " data-low"
+				}
+				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s%s%s`, c.ID, n.ID, n.Wallet, n.Name, low, token, chain); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
+					t.Errorf("%sdonate/ has other links for %s on %s, not %s", folder, c.Short, n.Name, want)
 				}
 				if files["coins/"+n.Icon+".svg"] == nil || files["coins/"+c.ID+".svg"] == nil {
 					t.Errorf("%s on %s has no picture", c.Short, n.Name)

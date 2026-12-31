@@ -120,6 +120,29 @@ func TestFamilyFor(t *testing.T) {
 	}
 }
 
+func TestFamiliesFor(t *testing.T) {
+	families, err := LoadFamilies(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for threat, want := range map[string]string{
+		"Trojan:Win32/LummaStealer.A!MTB":  "Lumma Stealer",
+		"Ransom:Win32/Lockbit.AA!MTB":      "LockBit 2.0, LockBit 3.0",
+		"Win.Ransomware.Lockbit-9945112-0": "LockBit 2.0, LockBit 3.0",
+		"Trojan:AndroidOS/Agent.AO!MTB":    "", // so many programs have this name that Agent Smith would be a guess
+		"Trojan:Win32/Royal.A":             "",
+		"":                                 "",
+	} {
+		var got []string
+		for _, f := range FamiliesFor(families, threat) {
+			got = append(got, f.Title)
+		}
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s: got %q, want %q", threat, got, want)
+		}
+	}
+}
+
 // TestFamilyForNeverAnother tries the names of all families in the shape of Microsoft: each one finds
 // its own family or none.
 func TestFamilyForNeverAnother(t *testing.T) {

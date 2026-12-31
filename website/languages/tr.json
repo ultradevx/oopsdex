@@ -549,34 +549,50 @@
       "Çaydanlık",
     "Or your own amount":
       "Ya da kendi tutarın",
+    "From ${1}":
+      "En az ${1}",
     "Your name on the list":
       "Listede adın",
-    "We thank you with this name when your tea arrives.":
-      "Çayın ulaştığında sana bu isimle teşekkür ederiz.",
+    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Çayın ulaştığında sana bu isimle teşekkür ederiz. İsmi en fazla 4 gün saklıyoruz, böylece başka bir tutar göndersen de çayını buluruz.",
     "Name":
       "Ad",
     "Your name or nickname":
       "Adın ya da takma adın",
     "Without a name":
       "İsimsiz",
-    "low fee":
-      "düşük ücret",
+    "Change amount or name":
+      "Tutarı veya ismi değiştir",
+    "QR code with the address":
+      "Adresi içeren QR kodu",
+    "QR code with the address and the amount":
+      "Adresi ve tutarı içeren QR kodu",
+    "Open in your wallet":
+      "Cüzdanında aç",
+    "Only the address":
+      "Yalnızca adres",
     "Change":
       "Değiştir",
     "Choose the network":
       "Ağı seç",
-    "QR code with the address":
-      "Adresi içeren QR kodu",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Yalnızca {1} ve yalnızca {2} ağında. Başka bir şey kaybolabilir.",
-    "I sent another amount":
-      "Başka bir tutar gönderdim",
-    "Copy address":
-      "Adresi kopyala",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "Cüzdanında aynı ağı seç. Başka bir ağda çayın kaybolabilir.",
+    "low fee":
+      "düşük ücret",
     "Copy amount":
       "Tutarı kopyala",
-    "Change amount or name":
-      "Tutarı veya ismi değiştir",
+    "To":
+      "Alıcı",
+    "Show all":
+      "Tümü",
+    "With another coin or network, your tea can be lost.":
+      "Başka bir kripto para veya ağla çayın kaybolabilir.",
+    "Copy address":
+      "Adresi kopyala",
+    "Only {1} on {2}.":
+      "Yalnızca {2} ağında {1}.",
+    "Other amount?":
+      "Başka tutar mı?",
     "What did you send?":
       "Ne kadar gönderdin?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -589,6 +605,18 @@
       "Kapat",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
       "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
+    "Your tea":
+      "Çayın",
+    "The smallest amount of {1} that works":
+      "Gönderilebilen en küçük {1} tutarı",
+    "${1} in {2}, on {3}":
+      "{3} ağında {2} ile ${1}",
+    "With the amount":
+      "Tutarla birlikte",
+    "If your app doesn't fill it in, copy it.":
+      "Uygulaman doldurmazsa kopyala.",
+    "It isn't in the code, so copy it too.":
+      "Kodda yok, bu yüzden onu da kopyala.",
     "Send {1} {2}":
       "{1} {2} gönder",
     "Send ${1} in {2}":
@@ -603,14 +631,14 @@
       "{1} {2} gönderdin",
     "You don't have to send anything again.":
       "Tekrar bir şey göndermene gerek yok.",
-    "Send exactly this amount. Its last digits are only for {1}.":
-      "Tam olarak bu tutarı gönder. Son rakamları yalnızca {1} için.",
+    "The last digits are yours, {1}.":
+      "Son rakamlar senin, {1}.",
     "Looking for {1}…":
       "{1} aranıyor…",
-    "Waiting for your tea…":
-      "Çayını bekliyoruz…",
-    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
-      "Henüz gelmedi. Tutarını 3 gün saklıyoruz, yani daha sonra geri gelebilirsin.",
+    "Waiting for your tea":
+      "Çayını bekliyoruz",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Henüz gelmedi. Bu sayfayı kapatabilirsin, çünkü 3 gün boyunca arıyoruz.",
     "Look again":
       "Tekrar bak",
     "Thank you, {1}!":
@@ -637,6 +665,12 @@
       "Tarayıcın izin vermedi. Seçip kopyala.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
+    "The amount is copied.":
+      "Tutar kopyalandı.",
+    "Show less":
+      "Daha az",
+    "If no wallet opened, copy the address and the amount.":
+      "Hiçbir cüzdan açılmadıysa adresi ve tutarı kopyala.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

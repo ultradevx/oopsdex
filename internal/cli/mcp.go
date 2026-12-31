@@ -27,7 +27,7 @@ import (
 )
 
 // The website has a page for each error and security check.
-const website = "https://oopsdex.ultradevx.dev/"
+const website = "https://oopsdex.com/"
 
 const mcpInstructions = `Oopsdex is a handbook of security problems and errors, written and reviewed by developers.
 - Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.

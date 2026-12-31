@@ -2,7 +2,6 @@ package guard
 
 import (
 	"net/netip"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -20,6 +19,10 @@ type Connection struct {
 	Signed  Signed         // only looked up for a program in a folder of the user
 }
 
+// Behind is how an entry in the unread list of Connections begins if the system doesn't say which
+// program has a connection. The address comes after it. Only Linux gives such ones.
+const Behind = "the program that talks to "
+
 // outside says whether an address is not this computer itself.
 func outside(to netip.AddrPort) bool {
 	return to.Port() != 0 && !to.Addr().IsLoopback() && !to.Addr().IsUnspecified()
@@ -31,27 +34,26 @@ func (c Connection) Judge() []Finding {
 	f := Finding{Connection: &c}
 	switch place := placeOf(c.Program); {
 	case place == placeTemporary:
-		f.Why = "It runs from a folder for temporary files, and has an open connection. Installed programs are somewhere else, but malware is often there."
-		f.Do = "Is it an installer, an update, or something that you just built, like with `go run`? Then that is normal. If you don't know it, " + scanFirst
+		f.Why = "It runs from a folder for temporary files, and had an open connection. Installed programs are normally not in this folder, but malware often is."
+		f.Do = "Is it something that you just built, like with `go run`, or an installer from the website of its maker? Then it is probably normal. " + scanFirst
 	case place == placeDownloads:
-		f.Why = "It runs from your downloads, and has an open connection. Installed programs are somewhere else."
-		f.Do = "Did you start it yourself, and do you know who made it? Then that is normal. If not, " + scanFirst
+		f.Why = "It runs from your downloads, and had an open connection. Installed programs are normally not in this folder."
+		f.Do = doUnknown
 	case place == placeUser && c.Signed == Unsigned:
-		f.Why = "It has an open connection. Nobody signed it, so its maker isn't confirmed, and every program can put files into its folder. Many tools for developers and your own programs are like this too."
-		f.Do = "Did you install or build it yourself? Then that is normal. If not, " + scanFirst
+		f.Why = "It had an open connection. Nobody signed it, so its maker isn't confirmed, and every program can put files into its folder. Many tools for developers and your own programs are like this too."
+		f.Do = "Did you build it yourself, or get it from the website of its maker? Then it is probably normal. " + scanFirst
 	default:
 		return nil
 	}
 	return []Finding{f}
 }
 
-const scanFirst = "scan the file with your antivirus program before you do anything else."
+const scanFirst = "If you aren't sure, scan the file with your antivirus program first."
 
 // ProgramFinding gives the finding for a program in an unusual place without looking for its
 // connection, which can be closed already when somebody says that they know the program.
 func ProgramFinding(file string) (Finding, bool) {
-	info, err := os.Stat(file)
-	if err != nil || !info.Mode().IsRegular() || !filepath.IsAbs(file) || placeOf(file) == placeOther {
+	if !filepath.IsAbs(file) || !OnThisComputer(file) || placeOf(file) == placeOther {
 		return Finding{}, false
 	}
 	return Finding{Connection: &Connection{Program: file, Name: baseName(file)}}, true
@@ -84,7 +86,7 @@ type fileVersion struct {
 
 // signedOnce asks for the signature of a file, but not again until the file changes.
 func signedOnce(program string, ask func(string) Signed) Signed {
-	info, err := os.Stat(program)
+	info, err := stat(program)
 	if err != nil {
 		return Unknown
 	}

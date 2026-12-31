@@ -2,7 +2,7 @@ package guard
 
 import (
 	"fmt"
-	"os"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -96,6 +96,14 @@ func (w *Watcher) LookAtConnections(connections []Connection) []Event {
 	return events
 }
 
+// Forget lets a program with a finding be new once more, by the name of the finding. It is for
+// somebody who doesn't want to leave it out any more.
+func (w *Watcher) Forget(name string) {
+	finding := "finding\x00" + name + "\x00"
+	delete(w.seen, "connection\x00"+Connection{Program: name}.id())
+	maps.DeleteFunc(w.seen, func(key string, _ bool) bool { return strings.HasPrefix(key, finding) })
+}
+
 // first says whether something is seen for the first time, and remembers it.
 func (w *Watcher) first(parts ...string) bool {
 	key := strings.Join(parts, "\x00")
@@ -126,7 +134,7 @@ func versionOf(program string) string {
 	if !filepath.IsAbs(program) {
 		return "" // it would be another file in the folder of Oopsdex
 	}
-	info, err := os.Stat(program)
+	info, err := stat(program)
 	if err != nil {
 		return ""
 	}

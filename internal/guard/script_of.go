@@ -227,12 +227,12 @@ func windowsCommand(command string) []string {
 		return nil
 	}
 	rest := strings.TrimPrefix(strings.TrimPrefix(command, `"`)[len(program):], `"`)
-	return append([]string{program}, windowsWords(rest)...)
+	return append([]string{program}, windowsArguments(rest)...)
 }
 
-// windowsWords splits the arguments of a Windows program. There, \ is a part of a path, and only " can hold
+// windowsArguments splits the arguments of a Windows program. There, \ is a part of a path, and only " can hold
 // a word with spaces together.
-func windowsWords(text string) []string {
+func windowsArguments(text string) []string {
 	var out []string
 	var word strings.Builder
 	quoted, open := false, false

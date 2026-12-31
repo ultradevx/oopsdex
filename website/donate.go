@@ -1,6 +1,10 @@
 package main
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/ultradevx/oopsdex/internal/gifts"
+)
 
 // A wallet is a public address for gifts. Whoever changes one gets all the money, so compare each
 // letter with the owner of Oopsdex first. donate_test.go has the same addresses once more: a change
@@ -27,6 +31,13 @@ func (w wallet) Parts() []string {
 	return parts
 }
 
+// Short is what people compare at first: six letters from both ends. Those that all addresses of a kind
+// have at the start don't count. With fewer letters, a wrong address that looks the same is easy to make.
+func (w wallet) Short() string {
+	start := 6 + map[string]int{"bitcoin": len("bc1p"), "ethereum": len("0x"), "tron": len("T")}[w.ID]
+	return w.Address[:start] + "…" + w.Address[len(w.Address)-6:]
+}
+
 // QR is the path of the QR code.
 func (w wallet) QR() (string, error) { return qr(w.Address) }
 
@@ -37,18 +48,36 @@ type network struct {
 	Icon     string // in static/coins/
 	Wallet   string
 	LowFee   bool // sending costs only some cents
+	Chain    int  // the number of a network like Ethereum, from https://chainid.network, if it has ETH
+}
+
+// Token is the address of a coin on Solana that isn't SOL. Only there, a link to pay needs it (qr.js).
+func (n network) Token(coin string) string {
+	if n.Wallet != "solana" {
+		return ""
+	}
+	return gifts.Contract(n.ID, coin)
+}
+
+// ChainOf is only for ETH itself. With it, a link says "this many ETH", so it must never be there for a
+// token like USDT.
+func (n network) ChainOf(coin string) int {
+	if coin != "eth" || gifts.Contract(n.ID, coin) != "" {
+		return 0
+	}
+	return n.Chain
 }
 
 var (
-	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false}
-	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum", false}
-	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true}
-	solana   = network{"solana", "Solana", "", "sol", "solana", true}
+	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false, 0}
+	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum", false, 1}
+	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true, 0}
+	solana   = network{"solana", "Solana", "", "sol", "solana", true, 0}
 	// These three have the same addresses as Ethereum too.
-	base     = network{"base", "Base", "", "base", "ethereum", true}
-	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum", true}
-	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true}
-	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron", false}
+	base     = network{"base", "Base", "", "base", "ethereum", true, 8453}
+	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum", true, 42161}
+	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true, 0}
+	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron", false, 0}
 )
 
 // A coin is what people can give, and its networks. The first one is chosen at first, so it has a
@@ -66,15 +95,15 @@ var coins = []coin{
 	{"usdc", "USDC", "USD Coin", []network{solana, base, bnbChain, ethereum, arbitrum, polygon}},
 }
 
-// gifts are the wallets and coins of the page donate/. It only exists if there is an address.
-type gifts struct {
+// giftPage has the wallets and coins of the page donate/. It only exists if there is an address.
+type giftPage struct {
 	Wallets []wallet
 	Coins   []coin
 	First   string // the coin that the page shows at first
 }
 
-func newGifts(wallets []wallet) gifts {
-	var g gifts
+func newGifts(wallets []wallet) giftPage {
+	var g giftPage
 	for _, w := range wallets {
 		if w.Address != "" {
 			g.Wallets = append(g.Wallets, w)
@@ -104,14 +133,16 @@ type drink struct {
 	Cup   string // the names are in donate.html, for the translations
 }
 
-// Drinks are the choices. Nobody can give less than the first one, and the second one is chosen
-// at first.
-func (gifts) Drinks() []drink {
+// Least is the smallest amount that somebody can type, in dollars. Our bot has it too (bot/amount.js).
+func (giftPage) Least() string { return "0.10" }
+
+// Drinks are the choices. The second one is chosen at first.
+func (giftPage) Drinks() []drink {
 	return []drink{{"0.25", "cup"}, {"1", "tray"}, {"3", "mug"}, {"5", "teapot"}}
 }
 
 // Gifts is for the pages.
-func (*site) Gifts() gifts { return newGifts(wallets) }
+func (*site) Gifts() giftPage { return newGifts(wallets) }
 
 // donate adds the page donate/, if there is an address.
 func donate(translated func(name, template string, p page) error, l *locale) error {

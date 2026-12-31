@@ -31,6 +31,18 @@ func programOf(command string) string {
 	return program
 }
 
+// windowsWords splits a Windows command. There, a \ is only a part of a path.
+func windowsWords(command string) (out []string) {
+	for i, part := range strings.Split(command, `"`) {
+		if i%2 == 1 { // between two "
+			out = append(out, part)
+		} else {
+			out = append(out, strings.Fields(part)...)
+		}
+	}
+	return out
+}
+
 // words splits the command of a Unix system. It knows '…' and "…", but starts no program for it.
 func words(command string) []string {
 	var out []string

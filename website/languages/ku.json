@@ -549,34 +549,50 @@
       "Çaydank",
     "Or your own amount":
       "An jî mîqdara xwe binivîse",
+    "From ${1}":
+      "Herî kêm ${1}",
     "Your name on the list":
       "Navê te di lîsteyê de",
-    "We thank you with this name when your tea arrives.":
-      "Dema çaya te gihîşt, em bi vî navî spasiya te dikin.",
+    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Dema çaya te bigihîje, em bi vî navî spasiya te dikin. Em wî heta 4 rojan diparêzin, da ku çaya te bibînin heke te mîqdareke din şandibe jî.",
     "Name":
       "Nav",
     "Your name or nickname":
       "Navê te an bernavkê te",
     "Without a name":
       "Bê nav",
-    "low fee":
-      "xerca kêm",
+    "Change amount or name":
+      "Mîqdar an navî biguherîne",
+    "QR code with the address":
+      "Koda QR ya navnîşanê",
+    "QR code with the address and the amount":
+      "Koda QR ya navnîşan û mîqdarê",
+    "Open in your wallet":
+      "Di cizdanê xwe de veke",
+    "Only the address":
+      "Tenê navnîşan",
     "Change":
       "Biguherîne",
     "Choose the network":
       "Torê hilbijêre",
-    "QR code with the address":
-      "Koda QR ya navnîşanê",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Tenê {1}, û tenê li ser {2}. Tiştekî din dikare winda bibe.",
-    "I sent another amount":
-      "Min mîqdareke din şand",
-    "Copy address":
-      "Navnîşanê kopî bike",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "Di cizdanê xwe de heman torê hilbijêre. Li ser toreke din, çaya te dikare winda bibe.",
+    "low fee":
+      "xerca kêm",
     "Copy amount":
       "Mîqdarê kopî bike",
-    "Change amount or name":
-      "Mîqdar an navî biguherîne",
+    "To":
+      "Ji bo",
+    "Show all":
+      "Hemû",
+    "With another coin or network, your tea can be lost.":
+      "Bi koîneke an toreke din, çaya te dikare winda bibe.",
+    "Copy address":
+      "Navnîşanê kopî bike",
+    "Only {1} on {2}.":
+      "Tenê {1} li ser {2}.",
+    "Other amount?":
+      "Mîqdareke din?",
     "What did you send?":
       "Te çiqas şand?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -589,6 +605,18 @@
       "Bigire",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
       "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Solana erzantir e.",
+    "Your tea":
+      "Çaya te",
+    "The smallest amount of {1} that works":
+      "Mîqdara herî kêm a {1} ku dibe",
+    "${1} in {2}, on {3}":
+      "${1} bi {2}, li ser {3}",
+    "With the amount":
+      "Bi mîqdarê re",
+    "If your app doesn't fill it in, copy it.":
+      "Heke sepana te nenivîse, kopî bike.",
+    "It isn't in the code, so copy it too.":
+      "Di kodê de tune ye, loma wê jî kopî bike.",
     "Send {1} {2}":
       "{1} {2} bişîne",
     "Send ${1} in {2}":
@@ -603,14 +631,14 @@
       "Te {1} {2} şand",
     "You don't have to send anything again.":
       "Ne hewce ye ku tu tiştekî dîsa bişînî.",
-    "Send exactly this amount. Its last digits are only for {1}.":
-      "Tam vê mîqdarê bişîne. Hejmarên dawî tenê ji bo {1} ne.",
+    "The last digits are yours, {1}.":
+      "Reqemên dawî yên te ne, {1}.",
     "Looking for {1}…":
       "Em li {1} digerin…",
-    "Waiting for your tea…":
-      "Li benda çaya te ne…",
-    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
-      "Hê negihîştiye. Em mîqdara te 3 rojan diparêzin, ji ber vê yekê tu dikarî paşê vegerî.",
+    "Waiting for your tea":
+      "Li benda çaya te ne",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Hê negihîştiye. Tu dikarî vê rûpelê bigirî, ji ber ku em 3 rojan lê digerin.",
     "Look again":
       "Dîsa lê bigere",
     "Thank you, {1}!":
@@ -637,6 +665,12 @@
       "Geroka te destûr neda. Hilbijêre û kopî bike.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
+    "The amount is copied.":
+      "Mîqdar hat kopîkirin.",
+    "Show less":
+      "Kêmtir",
+    "If no wallet opened, copy the address and the amount.":
+      "Heke tu cizdan venebû, navnîşan û mîqdarê kopî bike.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
