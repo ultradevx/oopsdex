@@ -649,26 +649,8 @@
       "Sem nome",
     "Change amount or name":
       "Trocar valor ou nome",
-    "OKX exchange":
-      "Corretora OKX",
     "QR code with the address":
       "Código QR com o endereço",
-    "QR code with the address and the amount":
-      "Código QR com o endereço e o valor",
-    "QR code":
-      "Código QR",
-    "Any wallet":
-      "Qualquer carteira",
-    "Only the address":
-      "Só o endereço",
-    "OKX":
-      "OKX",
-    "Pay with OKX":
-      "Pagar com OKX",
-    "OKX Wallet (Web3)":
-      "OKX Wallet (Web3)",
-    "Open in your wallet":
-      "Abrir na sua carteira",
     "Change":
       "Trocar",
     "Choose the network":
@@ -677,14 +659,8 @@
       "Escolha a mesma rede na sua carteira. Em outra rede, o seu chá pode se perder.",
     "low fee":
       "taxa baixa",
-    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
-      "A OKX tem uma taxa e um mínimo. Veja os dois antes de enviar. Se o seu chá for pequeno demais, escolha um maior.",
     "Copy amount":
       "Copiar valor",
-    "To":
-      "Para",
-    "Show all":
-      "Ver tudo",
     "With another coin or network, your tea can be lost.":
       "Com outra moeda ou rede, o seu chá pode se perder.",
     "Copy address":
@@ -693,10 +669,6 @@
       "Somente {1} na rede {2}.",
     "Other amount?":
       "Outro valor?",
-    "It opens with the amount filled in.":
-      "Ela abre com o valor preenchido.",
-    "Your account to buy and sell. We show you 3 short steps.":
-      "Sua conta para comprar e vender. Mostramos 3 passos curtos.",
     "What did you send?":
       "Quanto você enviou?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -707,42 +679,14 @@
       "Procurar",
     "Close":
       "Fechar",
-    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
-      "A taxa de {1} pode ser maior que o seu chá. USDT na Polygon custa menos.",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "A taxa de {1} pode ser maior que o seu chá. USDT na Solana custa menos.",
     "Your tea":
       "Seu chá",
     "The smallest amount of {1} that works":
       "O menor valor em {1} que funciona",
     "${1} in {2}, on {3}":
       "${1} em {2}, na rede {3}",
-    "In OKX: {1}":
-      "Na OKX: {1}",
-    "Choose the network {1} and paste this address:":
-      "Escolha a rede {1} e cole este endereço:",
-    "Choose the network {1}. Scan the code above, or paste this address:":
-      "Escolha a rede {1}. Escaneie o código ou cole este endereço:",
-    "OKX can call it “{1}”.":
-      "Na OKX, ela pode se chamar “{1}”.",
-    "“USDC.e” is another coin.":
-      "“USDC.e” é outra moeda.",
-    "If OKX doesn't have this network, change it here first.":
-      "Se a OKX não tiver esta rede, troque aqui primeiro.",
-    "If OKX doesn't have this network, don't send it.":
-      "Se a OKX não tiver esta rede, não envie.",
-    "After the fee, exactly this has to arrive:":
-      "Depois da taxa, deve chegar exatamente isto:",
-    "QR code that opens OKX":
-      "Código QR que abre a OKX",
-    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
-      "O valor já está lá. Sai da sua OKX Wallet, não da corretora.",
-    "If your app doesn't fill it in, copy it.":
-      "Se o aplicativo não preencher, copie.",
-    "It isn't in the code, so copy it too.":
-      "Não está no código, então copie também.",
-    "Where is your {1}?":
-      "Onde está o seu {1}?",
-    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
-      "Não conseguimos abrir a sua OKX Wallet (Web3) para este pagamento. Volte e copie o endereço para ela.",
     "Send {1} {2}":
       "Envie {1} {2}",
     "Send ${1} in {2}":
@@ -793,50 +737,6 @@
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
     "The amount is copied.":
       "O valor foi copiado.",
-    "Show less":
-      "Ver menos",
-    "If no wallet opened, copy the address and the amount.":
-      "Se nenhuma carteira abriu, copie o endereço e o valor.",
-    "{1} on {2}":
-      "{1} na rede {2}",
-    "It pays from your wallet, not from your account on an exchange.":
-      "Sai da sua carteira, não da sua conta em uma corretora.",
-    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
-      "Esta página só vê o endereço da sua carteira depois que você aperta o botão, e não salva nem envia nada.",
-    "Open in OKX":
-      "Abrir na OKX",
-    "Go back to the page where you started, or <1>open the thank-you list</1>.":
-      "Volte para a página onde você começou, ou <1>abra a lista de agradecimentos</1>.",
-    "Choose a tea":
-      "Escolher um chá",
-    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
-      "Esta página precisa de JavaScript para falar com a sua carteira. <1>Aqui estão todos os nossos endereços</1>.",
-    "This link isn't complete, so there is nothing to pay.":
-      "Este link está incompleto, então não há nada para pagar.",
-    "We don't take this coin on this network.":
-      "Não aceitamos esta moeda nesta rede.",
-    "The amount must be a number from {1} to {2}.":
-      "O valor precisa ser um número de {1} a {2}.",
-    "Look in your wallet first. Only try again if the payment isn't there.":
-      "Olhe primeiro na sua carteira. Só tente de novo se o pagamento não estiver lá.",
-    "Pay {1}":
-      "Pagar {1}",
-    "Sent. Oopsie looks for your tea.":
-      "Enviado. O Oopsie procura o seu chá.",
-    "This browser has no wallet. Open the page in the OKX app.":
-      "Este navegador não tem carteira. Abra a página no app da OKX.",
-    "Look in your wallet, and say yes or no there.":
-      "Olhe na sua carteira e diga sim ou não lá.",
-    "You said no, so nothing was sent.":
-      "Você disse não, então nada foi enviado.",
-    "Your wallet has another question open. Answer that one first.":
-      "A sua carteira tem outra pergunta aberta. Responda essa primeiro.",
-    "Your wallet isn't on {1}. Choose it there, and try again.":
-      "A sua carteira não está na rede {1}. Escolha essa rede lá e tente de novo.",
-    "Your wallet doesn't have enough for the tea and the fee.":
-      "A sua carteira não tem o suficiente para o chá e a taxa.",
-    "That didn't work, and nothing was sent. Try it again.":
-      "Não deu certo, e nada foi enviado. Tente de novo.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
