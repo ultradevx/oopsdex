@@ -1,0 +1,70 @@
+{{define "main"}}{{$gifts := .Site.Gifts}}{{$root := .Root}}
+<section class="treat">
+<h1>Buy Oopsie a tea</h1>
+<p class="lead">Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.</p>
+<!-- donate.js moves the eyes, fills the glass, and shows the address of the coin -->
+<div class="scene" id="scene" aria-hidden="true">
+<svg class="sugar" viewBox="0 0 120 80"><rect x="6" y="38" width="50" height="40" rx="7"/><rect x="60" y="38" width="50" height="40" rx="7"/><rect x="32" y="2" width="50" height="40" rx="7" transform="rotate(-7 57 22)"/></svg>
+<svg class="oopsie" viewBox="10 6 492 332">
+<defs><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M0 0h512v512H0z"/><path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" stroke="#000" stroke-width="38" stroke-linejoin="round"/></mask>
+<clipPath id="inner"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath></defs>
+<g mask="url(#gap)"><rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/><rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/></g>
+<g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
+<g class="eyes"><circle cx="162" cy="250" r="44" fill="#16171d"/><circle cx="177" cy="234" r="14" fill="#fff"/><circle cx="336" cy="276" r="31" fill="#16171d"/><circle cx="346" cy="265" r="10" fill="#fff"/></g>
+<g clip-path="url(#inner)"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g>
+<path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
+</svg>
+<svg class="tea" viewBox="0 40 340 400">
+<defs><clipPath id="glass"><path d="M80 104C82 160 114 178 114 212 114 240 70 258 70 318 70 370 104 394 170 394 236 394 270 370 270 318 270 258 226 240 226 212 226 178 258 160 260 104Z"/></clipPath></defs>
+<g class="steam" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"><path d="M145 92c-14-14 12-24 0-42"/><path d="M190 92c-14-14 12-24 0-42"/></g>
+<ellipse cx="170" cy="412" rx="158" ry="26" fill="#c9cad1"/><ellipse cx="170" cy="404" rx="158" ry="26" fill="#fff"/><ellipse cx="170" cy="400" rx="96" ry="13" fill="#c9cad1"/>
+<g clip-path="url(#glass)"><path fill="#2c303e" d="M0 0h340v460H0z"/><g class="level"><path fill="#d9341f" d="M0 132h340v430H0z"/><path fill="#ff6a50" d="M0 132h340v11H0z"/></g></g>
+<path d="M80 104C82 160 114 178 114 212 114 240 70 258 70 318 70 370 104 394 170 394 236 394 270 370 270 318 270 258 226 240 226 212 226 178 258 160 260 104Z" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+<path d="M100 126C104 160 126 180 131 206" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="7" stroke-linecap="round"/>
+</svg>
+</div>
+<form class="gift" id="gift">
+<div class="hands" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<fieldset>
+<legend>Choose your coin</legend>
+<div class="coins">
+{{range $gifts.Coins}}<label><input type="radio" name="coin" value="{{.ID}}"{{if eq .ID $gifts.First}} checked{{end}}><img src="{{$root}}coins/{{.ID}}.svg" alt="" width="42" height="42"><span translate="no"><b>{{.Short}}</b> <small>{{.Name}}</small></span></label>
+{{end}}</div>
+</fieldset>
+{{range $coin := $gifts.Coins}}{{if gt (len .Networks) 1}}<fieldset class="networks" data-coin="{{.ID}}"{{if ne .ID $gifts.First}} hidden{{end}}>
+<legend>Choose the network</legend>
+<div>
+{{range $i, $network := .Networks}}<label><input type="radio" name="{{$coin.ID}}" value="{{.ID}}"{{if not $i}} checked{{end}}><img src="{{$root}}coins/{{.Icon}}.svg" alt="" width="28" height="28"><span translate="no">{{.Name}}{{with .Standard}} <small>{{.}}</small>{{end}}</span></label>
+{{end}}</div>
+</fieldset>
+{{end}}{{end}}<div class="address">
+{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<div data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}"{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>
+<h2>Send {{$coin.Short}} on {{.Name}}</h2>
+<p>Only {{$coin.Short}}, and only on {{.Name}}. Something else can be lost.</p>
+</div>
+{{end}}{{end}}{{range $gifts.Wallets}}<div data-address="{{.ID}}" hidden>
+<div class="qr" role="img" aria-label="QR code with the address"><svg viewBox="-3 -3 39 39"><path fill="#fff" d="M-3-3h39v39H-3z"/><path fill="#0f1118" d="{{.QR}}"/></svg></div>
+<code translate="no" dir="ltr">{{range .Parts}}<span>{{.}}</span>{{end}}</code>
+</div>
+{{end}}<button type="button" id="copy">Copy address</button>
+<p id="copied" role="status"></p>
+</div>
+</form>
+<noscript>
+<p>Choosing a coin needs JavaScript. These are all our addresses:</p>
+<ul translate="no">
+{{range $gifts.Wallets}}<li>{{.Name}}: <code dir="ltr">{{.Address}}</code></li>
+{{end}}</ul>
+</noscript>
+</section>
+<div class="wide helps">
+<h2>What your tea helps with</h2>
+<ul class="uses">
+<li><strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.</li>
+<li><strong>Tests on real computers</strong> So a new version works on yours too.</li>
+<li><strong>Time</strong> For new errors, security checks and languages.</li>
+</ul>
+<p>A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong></p>
+<p>No crypto? <a href="{{.Home}}support/">A star or a friend helps us too</a>.</p>
+</div>
+{{end}}

@@ -464,6 +464,12 @@
       "كيف تساعد Oopsdex: نجمة، أو صديق، أو بلاغ، أو ترجمة، أو مهمة.",
     "Oopsdex is free. This is what helps us, and most of it takes a minute.":
       "Oopsdex مجاني. هذا ما يساعدنا، ومعظمه لا يستغرق سوى دقيقة.",
+    "Donate to Oopsdex":
+      "تبرّع لـ Oopsdex",
+    "Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.":
+      "ادعمنا بالعملات الرقمية، مثل Bitcoin أو Solana أو USDT. المبالغ الصغيرة تساعد أيضًا.",
+    "Donate":
+      "تبرّع",
     "Give it a star":
       "امنحه نجمة",
     "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
@@ -490,6 +496,44 @@
       "بعضها يستغرق عشر دقائق، وبعضها للخبراء. نساعدك في أول طلب سحب لك.",
     "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
       "<strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong> إذا فعل شخص ذلك باسمنا، فأخبرنا من فضلك <1>على Discord</1>.",
+    "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
+      "Oopsdex مجاني. إذا ساعدك، فادعمنا بـ Bitcoin أو Ethereum أو Solana أو USDT أو USDC.",
+    "Buy Oopsie a tea":
+      "اشترِ لـ Oopsie كأس شاي",
+    "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
+      "Oopsdex مجاني، ونبنيه في وقت فراغنا. إذا ساعدك، فليكن الشاي القادم منك.",
+    "Choose your coin":
+      "اختر العملة",
+    "Choose the network":
+      "اختر الشبكة",
+    "Send {1} on {2}":
+      "أرسل {1} على شبكة {2}",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
+    "QR code with the address":
+      "رمز QR يحتوي على العنوان",
+    "Copy address":
+      "انسخ العنوان",
+    "Choosing a coin needs JavaScript. These are all our addresses:":
+      "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
+    "What your tea helps with":
+      "بماذا يساعد شايك",
+    "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
+      "<strong>تحذيرات أقل</strong> يحذّر Windows وmacOS من برنامج بلا توقيع مدفوع.",
+    "<strong>Tests on real computers</strong> So a new version works on yours too.":
+      "<strong>اختبارات على أجهزة حقيقية</strong> لكي يعمل الإصدار الجديد على جهازك أيضًا.",
+    "<strong>Time</strong> For new errors, security checks and languages.":
+      "<strong>الوقت</strong> لأخطاء وفحوصات أمان ولغات جديدة.",
+    "A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong>":
+      "الهدية هدية: لا تحصل على شيء إضافي مقابلها، ولا يمكننا إعادتها. المدفوعات بالعملات الرقمية علنية. <strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong>",
+    "No crypto? <1>A star or a friend helps us too</1>.":
+      "لا تملك عملات رقمية؟ <1>نجمة أو صديق يساعدنا أيضًا</1>.",
+    "Your browser didn't allow it. Select the address and copy it.":
+      "لم يسمح متصفحك بذلك. حدّد العنوان وانسخه.",
+    "Copied. Thank you!":
+      "تم النسخ. شكرًا لك!",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

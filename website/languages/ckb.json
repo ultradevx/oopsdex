@@ -464,6 +464,12 @@
       "چۆن یارمەتی Oopsdex بدەیت: ئەستێرەیەک، هاوڕێیەک، ڕاپۆرتێک، وەرگێڕانێک یان ئەرکێک.",
     "Oopsdex is free. This is what helps us, and most of it takes a minute.":
       "Oopsdex بەخۆڕاییە. ئەمانە یارمەتیمان دەدەن، و زۆربەیان تەنها خولەکێکیان دەوێت.",
+    "Donate to Oopsdex":
+      "بەخشین بۆ Oopsdex",
+    "Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.":
+      "بە کریپتۆ پشتگیریمان بکە، وەک Bitcoin، Solana یان USDT. بڕی کەمیش یارمەتیدەرە.",
+    "Donate":
+      "بەخشین",
     "Give it a star":
       "ئەستێرەیەکی پێ بدە",
     "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
@@ -490,6 +496,44 @@
       "هەندێکیان دە خولەکیان دەوێت، و هەندێکیان بۆ شارەزایانن. بۆ یەکەم pull request یارمەتیت دەدەین.",
     "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
       "<strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong> ئەگەر کەسێک بە ناوی ئێمەوە وای کرد، تکایە <1>لە Discord</1> پێمان بڵێ.",
+    "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
+      "Oopsdex بێبەرامبەرە. ئەگەر یارمەتی دایت، بە Bitcoin، Ethereum، Solana، USDT یان USDC پشتگیریمان بکە.",
+    "Buy Oopsie a tea":
+      "چایەک بۆ Oopsie بکڕە",
+    "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
+      "Oopsdex بێبەرامبەرە و لە کاتی بەتاڵماندا دروستی دەکەین. ئەگەر یارمەتی دایت، با چایی داهاتوو لەسەر تۆ بێت.",
+    "Choose your coin":
+      "دراوەکەت هەڵبژێرە",
+    "Choose the network":
+      "تۆڕەکە هەڵبژێرە",
+    "Send {1} on {2}":
+      "{1} لەسەر تۆڕی {2} بنێرە",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "تەنها {1}، و تەنها لەسەر {2}. هەر شتێکی تر لەوانەیە ون بێت.",
+    "QR code with the address":
+      "کۆدی QR ی ناونیشانەکە",
+    "Copy address":
+      "ناونیشانەکە کۆپی بکە",
+    "Choosing a coin needs JavaScript. These are all our addresses:":
+      "هەڵبژاردنی دراو پێویستی بە JavaScript هەیە. ئەمانە هەموو ناونیشانەکانمانن:",
+    "What your tea helps with":
+      "چایەکەت یارمەتی چی دەدات",
+    "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
+      "<strong>ئاگاداری کەمتر</strong> Windows و macOS ئاگادارت دەکەنەوە لە بەرنامەیەک کە واژۆی پارەداری نییە.",
+    "<strong>Tests on real computers</strong> So a new version works on yours too.":
+      "<strong>تاقیکردنەوە لەسەر کۆمپیوتەری ڕاستەقینە</strong> بۆ ئەوەی وەشانی نوێ لەسەر هی تۆش کار بکات.",
+    "<strong>Time</strong> For new errors, security checks and languages.":
+      "<strong>کات</strong> بۆ هەڵە و پشکنینی ئاسایش و زمانی نوێ.",
+    "A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong>":
+      "دیاری دیارییە: هیچ شتێکی زیادەی بۆ وەرناگریت و ناتوانین بیگەڕێنینەوە. پارەدان بە کریپتۆ ئاشکرایە. <strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong>",
+    "No crypto? <1>A star or a friend helps us too</1>.":
+      "کریپتۆت نییە؟ <1>ئەستێرەیەک یان هاوڕێیەکیش یارمەتیمان دەدات</1>.",
+    "Your browser didn't allow it. Select the address and copy it.":
+      "وێبگەڕەکەت ڕێگەی نەدا. ناونیشانەکە دیاری بکە و کۆپی بکە.",
+    "Copied. Thank you!":
+      "کۆپی کرا. سوپاس!",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

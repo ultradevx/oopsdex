@@ -452,13 +452,44 @@ test("the box and its buttons are in sight on a low screen, and the page grows o
   }
 });
 
+// People send money to what this page shows and copies, so it must be the address of the chosen network.
+test("the page donate/ shows and copies the right address", { skip }, async () => {
+  const seen = await visit("/donate/", (name, data) => (name !== "/donate.js" ? data : `
+    let saved = "";
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { saved = text; } } });
+    ${data}
+    const seen = [];
+    const shown = (all) => [...form.querySelectorAll(all)].filter((part) => part.checkVisibility());
+    for (const coin of form.querySelectorAll('[name="coin"]')) {
+      coin.click();
+      const networks = shown(".networks input");
+      for (const network of networks.length ? networks : [null]) {
+        network?.click();
+        button.click();
+        await new Promise((done) => setTimeout(done));
+        const [titles, codes, pictures] = [shown("h2"), shown("code"), shown(".qr")];
+        seen.push({ coin: coin.value, network: network?.value, titles: titles.map((title) => title.textContent),
+          codes: codes.map((code) => code.textContent), pictures: pictures.length, copied: saved, happy: scene.classList.contains("happy") });
+      }
+    }
+    await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
+  const formats = { Bitcoin: /^(bc1|1|3)/, Ethereum: /^0x[0-9a-fA-F]{40}$/, "BNB Chain": /^0x[0-9a-fA-F]{40}$/, Solana: /^[1-9A-HJ-NP-Za-km-z]{43,44}$/, Tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/ };
+  assert.ok(seen.length >= 5, JSON.stringify(seen));
+  for (const { coin, titles, codes, pictures, copied, happy } of seen) {
+    const [, short, network] = titles[0].match(/^Send (\w+) on (.+)$/);
+    assert.deepEqual([titles.length, codes.length, pictures, happy, short], [1, 1, 1, true, coin.toUpperCase()]);
+    assert.equal(copied, codes[0]);
+    assert.match(copied, formats[network], `${short} on ${network}`);
+  }
+});
+
 // axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see
 // well: https://github.com/dequelabs/axe-core. It can't find everything, so also try a new page
 // yourself, with only the Tab key.
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
   "/malware/": "true",
-  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/privacy/": "true", "/404.html": "true",
+  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
   // With the first error of a long log

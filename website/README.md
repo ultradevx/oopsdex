@@ -54,6 +54,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `markdown.go` | Turns the text of an entry into HTML |
 | `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
+| `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -82,4 +83,8 @@ The fonts are [Rubik](static/fonts/rubik-LICENSE.txt),
 [JetBrains Mono](static/fonts/jetbrains-mono-LICENSE.txt), and
 [Noto Kufi Arabic](static/fonts/noto-kufi-arabic-LICENSE.txt) for Kurdish and Arabic, with only the
 letters that we need. All are under the SIL Open Font License.
+
+The coins in `static/coins/` are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0).
+The names and logos belong to their owners.
+
 Most flags in `static/flags/` are from [flag-icons](https://github.com/lipis/flag-icons), under the MIT License.

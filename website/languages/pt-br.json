@@ -463,6 +463,12 @@
       "Como ajudar o Oopsdex: uma estrela, um amigo, um aviso, uma tradução ou uma tarefa.",
     "Oopsdex is free. This is what helps us, and most of it takes a minute.":
       "O Oopsdex é gratuito. É isto que nos ajuda, e quase tudo leva só um minuto.",
+    "Donate to Oopsdex":
+      "Doe para o Oopsdex",
+    "Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.":
+      "Retribua com criptomoedas, como Bitcoin, Solana ou USDT. Valores pequenos também ajudam.",
+    "Donate":
+      "Doar",
     "Give it a star":
       "Dê uma estrela",
     "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
@@ -489,6 +495,44 @@
       "Algumas levam dez minutos, e outras são para especialistas. Ajudamos você com o seu primeiro pull request.",
     "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
       "<strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong> Se alguém fizer isso em nosso nome, avise a gente <1>no Discord</1>.",
+    "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
+      "O Oopsdex é gratuito. Se ele ajudou você, retribua com Bitcoin, Ethereum, Solana, USDT ou USDC.",
+    "Buy Oopsie a tea":
+      "Pague um chá para o Oopsie",
+    "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
+      "O Oopsdex é gratuito, e nós o fazemos no nosso tempo livre. Se ele ajudou você, o próximo chá pode ser por sua conta.",
+    "Choose your coin":
+      "Escolha a moeda",
+    "Choose the network":
+      "Escolha a rede",
+    "Send {1} on {2}":
+      "Envie {1} na rede {2}",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "Somente {1}, e somente na rede {2}. Qualquer outra coisa pode se perder.",
+    "QR code with the address":
+      "Código QR com o endereço",
+    "Copy address":
+      "Copiar endereço",
+    "Choosing a coin needs JavaScript. These are all our addresses:":
+      "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
+    "What your tea helps with":
+      "Com o que o seu chá ajuda",
+    "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
+      "<strong>Menos avisos</strong> O Windows e o macOS avisam sobre um programa sem assinatura paga.",
+    "<strong>Tests on real computers</strong> So a new version works on yours too.":
+      "<strong>Testes em computadores reais</strong> Para que uma nova versão funcione no seu também.",
+    "<strong>Time</strong> For new errors, security checks and languages.":
+      "<strong>Tempo</strong> Para novos erros, verificações de segurança e idiomas.",
+    "A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong>":
+      "Um presente é um presente: você não recebe nada extra por ele, e não podemos devolvê-lo. Pagamentos com criptomoedas são públicos. <strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong>",
+    "No crypto? <1>A star or a friend helps us too</1>.":
+      "Não tem criptomoedas? <1>Uma estrela ou um amigo também ajuda</1>.",
+    "Your browser didn't allow it. Select the address and copy it.":
+      "Seu navegador não permitiu. Selecione o endereço e copie.",
+    "Copied. Thank you!":
+      "Copiado. Obrigado!",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

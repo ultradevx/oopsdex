@@ -465,6 +465,7 @@ func (s *site) build() (map[string][]byte, error) {
 				Description: l.text("Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.")}),
 			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
 				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
+			donate(translated, l),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",

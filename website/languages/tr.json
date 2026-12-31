@@ -463,6 +463,12 @@
       "Oopsdex'e nasıl yardım edilir: bir yıldız, bir arkadaş, bir bildirim, bir çeviri ya da bir görev.",
     "Oopsdex is free. This is what helps us, and most of it takes a minute.":
       "Oopsdex ücretsiz. Bize bunlar yardımcı oluyor; çoğu yalnızca bir dakika sürüyor.",
+    "Donate to Oopsdex":
+      "Oopsdex'e bağış yap",
+    "Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.":
+      "Bitcoin, Solana ya da USDT gibi kriptolarla destek ol. Küçük miktarlar da işe yarar.",
+    "Donate":
+      "Bağış yap",
     "Give it a star":
       "Bir yıldız ver",
     "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
@@ -489,6 +495,44 @@
       "Bazıları on dakika sürer, bazıları uzmanlar içindir. İlk pull request'inde sana yardım ederiz.",
     "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
       "<strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong> Biri bunu bizim adımıza yaparsa lütfen bize <1>Discord'da</1> haber ver.",
+    "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
+      "Oopsdex ücretsiz. Sana yardımcı olduysa Bitcoin, Ethereum, Solana, USDT ya da USDC ile destek ol.",
+    "Buy Oopsie a tea":
+      "Oopsie'ye bir çay ısmarla",
+    "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
+      "Oopsdex ücretsiz ve onu boş zamanımızda geliştiriyoruz. Sana yardımcı olduysa bir sonraki çay senden olsun.",
+    "Choose your coin":
+      "Kripto paranı seç",
+    "Choose the network":
+      "Ağı seç",
+    "Send {1} on {2}":
+      "{2} ağında {1} gönder",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "Yalnızca {1} ve yalnızca {2} ağında. Başka bir şey kaybolabilir.",
+    "QR code with the address":
+      "Adresi içeren QR kodu",
+    "Copy address":
+      "Adresi kopyala",
+    "Choosing a coin needs JavaScript. These are all our addresses:":
+      "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
+    "What your tea helps with":
+      "Çayın neye yardım ediyor",
+    "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
+      "<strong>Daha az uyarı</strong> Windows ve macOS, ücretli imzası olmayan bir program için uyarır.",
+    "<strong>Tests on real computers</strong> So a new version works on yours too.":
+      "<strong>Gerçek bilgisayarlarda testler</strong> Yeni sürüm seninkinde de çalışsın diye.",
+    "<strong>Time</strong> For new errors, security checks and languages.":
+      "<strong>Zaman</strong> Yeni hatalar, güvenlik kontrolleri ve diller için.",
+    "A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong>":
+      "Hediye hediyedir: karşılığında fazladan bir şey almazsın ve onu geri gönderemeyiz. Kripto ödemeleri herkese açıktır. <strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong>",
+    "No crypto? <1>A star or a friend helps us too</1>.":
+      "Kripton yok mu? <1>Bir yıldız ya da bir arkadaş da bize yardımcı olur</1>.",
+    "Your browser didn't allow it. Select the address and copy it.":
+      "Tarayıcın izin vermedi. Adresi seçip kopyala.",
+    "Copied. Thank you!":
+      "Kopyalandı. Teşekkürler!",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
