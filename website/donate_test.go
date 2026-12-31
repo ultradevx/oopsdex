@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -162,6 +163,8 @@ func TestQR(t *testing.T) {
 	}
 }
 
+var hiddenPay = regexp.MustCompile(`data-pay="[^>]* hidden>`)
+
 // TestDonatePage builds the page with addresses, with only one, and with none.
 func TestDonatePage(t *testing.T) {
 	before := wallets
@@ -192,7 +195,7 @@ func TestDonatePage(t *testing.T) {
 				}
 			}
 		}
-		if n := strings.Count(page, "data-pay=") - strings.Count(page, `hidden>`+"\n<h2>"); n != 1 {
+		if n := strings.Count(page, "data-pay=") - len(hiddenPay.FindAllString(page, -1)); n != 1 {
 			t.Errorf("%sdonate/ shows %d addresses at first, not one", folder, n)
 		}
 	}
@@ -200,9 +203,17 @@ func TestDonatePage(t *testing.T) {
 		t.Error("support/ doesn't lead to donate/")
 	}
 
+	// The page chooses the first network for people who don't know them.
+	for _, c := range coins {
+		cheap := slices.ContainsFunc(c.Networks, func(n network) bool { return n.LowFee })
+		if cheap && !c.Networks[0].LowFee {
+			t.Errorf("%s starts with %s, and other networks cost less", c.Short, c.Networks[0].Name)
+		}
+	}
+
 	wallets = examples[2:3]
 	g := newGifts(wallets)
-	if len(g.Coins) != 3 || g.First != "sol" || len(g.Coins[1].Networks) != 1 {
+	if len(g.Coins) != 3 || g.First != "usdt" || len(g.Coins[1].Networks) != 1 {
 		t.Errorf("with only Solana, the page has %+v", g)
 	}
 

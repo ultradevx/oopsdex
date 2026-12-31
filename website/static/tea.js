@@ -10,7 +10,7 @@ export const seconds = () => Math.floor(Date.now() / 1000);
 
 const [dialog, ask, input, count, wrong, done, thanked, yours] =
   ["name", "ask", "nick", "count", "wrong", "done", "thanked", "yours"].map((id) => document.getElementById(id));
-const add = ask.querySelector("button");
+const add = ask.querySelector("button:not([type])");
 let busy = false;
 let sent = ""; // the tea that got its name since the page was opened
 
@@ -108,6 +108,10 @@ ask.addEventListener("submit", async (event) => {
   add.textContent = t("Add my name");
 });
 
+document.getElementById("without").addEventListener("click", () => {
+  keep(null);
+  dialog.close();
+});
 dialog.querySelector(".close").addEventListener("click", () => dialog.close());
 yours.querySelector("button").addEventListener("click", open);
 dialog.addEventListener("close", () => {

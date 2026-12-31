@@ -505,20 +505,10 @@
       "Oopsie'ye bir çay ısmarla",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex ücretsiz ve onu boş zamanımızda geliştiriyoruz. Sana yardımcı olduysa bir sonraki çay senden olsun.",
-    "Choose your coin":
-      "Kripto paranı seç",
-    "Choose the network":
-      "Ağı seç",
-    "Send {1} on {2}":
-      "{2} ağında {1} gönder",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Yalnızca {1} ve yalnızca {2} ağında. Başka bir şey kaybolabilir.",
-    "QR code with the address":
-      "Adresi içeren QR kodu",
-    "Copy address":
-      "Adresi kopyala",
-    "I sent it":
-      "Gönderdim",
+    "Pay with":
+      "Şununla öde",
+    "Continue to pay":
+      "Ödemeye geç",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
     "Thank you":
@@ -551,6 +541,28 @@
       "Hediye hediyedir: karşılığında fazladan bir şey almazsın ve onu geri gönderemeyiz. Kripto ödemeleri herkese açıktır. <strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Kripton yok mu? <1>Bir yıldız ya da bir arkadaş da bize yardımcı olur</1>.",
+    "How many teas?":
+      "Kaç çay?",
+    "Or your own amount":
+      "Ya da kendi tutarın",
+    "low fee":
+      "düşük ücret",
+    "Change":
+      "Değiştir",
+    "Choose the network":
+      "Ağı seç",
+    "QR code with the address":
+      "Adresi içeren QR kodu",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "Yalnızca {1} ve yalnızca {2} ağında. Başka bir şey kaybolabilir.",
+    "Copy address":
+      "Adresi kopyala",
+    "I sent it":
+      "Gönderdim",
+    "Another amount":
+      "Başka bir tutar",
+    "Close":
+      "Kapat",
     "Your name on the list":
       "Listede adın",
     "Thank you for the tea! We find your payment ourselves.":
@@ -559,14 +571,22 @@
       "Ad",
     "Your name or nickname":
       "Adın ya da takma adın",
+    "Without a name":
+      "İsimsiz",
     "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
       "Ödeme ulaşınca ve biz ona bakınca adın çayının yanında görünür. Bu birkaç saat sürebilir.",
-    "Close":
-      "Kapat",
+    "Send {1} {2}":
+      "{1} {2} gönder",
+    "Send ${1} in {2}":
+      "${1} değerinde {2} gönder",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
+    "Please write only a number, like 10.":
+      "Lütfen yalnızca bir sayı yaz, örneğin 10.",
+    "Please write at least {1}.":
+      "Lütfen en az {1} yaz.",
     "Your browser didn't allow it. Select the address and copy it.":
       "Tarayıcın izin vermedi. Adresi seçip kopyala.",
-    "Copied. Thank you!":
-      "Kopyalandı. Teşekkürler!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
     "You can do it today or later.":

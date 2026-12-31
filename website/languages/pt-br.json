@@ -505,20 +505,10 @@
       "Pague um chá para o Oopsie",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "O Oopsdex é gratuito, e nós o fazemos no nosso tempo livre. Se ele ajudou você, o próximo chá pode ser por sua conta.",
-    "Choose your coin":
-      "Escolha a moeda",
-    "Choose the network":
-      "Escolha a rede",
-    "Send {1} on {2}":
-      "Envie {1} na rede {2}",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Somente {1}, e somente na rede {2}. Qualquer outra coisa pode se perder.",
-    "QR code with the address":
-      "Código QR com o endereço",
-    "Copy address":
-      "Copiar endereço",
-    "I sent it":
-      "Já enviei",
+    "Pay with":
+      "Pagar com",
+    "Continue to pay":
+      "Continuar para o pagamento",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
     "Thank you":
@@ -551,6 +541,28 @@
       "Um presente é um presente: você não recebe nada extra por ele, e não podemos devolvê-lo. Pagamentos com criptomoedas são públicos. <strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Não tem criptomoedas? <1>Uma estrela ou um amigo também ajuda</1>.",
+    "How many teas?":
+      "Quantos chás?",
+    "Or your own amount":
+      "Ou o valor que você quiser",
+    "low fee":
+      "taxa baixa",
+    "Change":
+      "Trocar",
+    "Choose the network":
+      "Escolha a rede",
+    "QR code with the address":
+      "Código QR com o endereço",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "Somente {1}, e somente na rede {2}. Qualquer outra coisa pode se perder.",
+    "Copy address":
+      "Copiar endereço",
+    "I sent it":
+      "Já enviei",
+    "Another amount":
+      "Outro valor",
+    "Close":
+      "Fechar",
     "Your name on the list":
       "Seu nome na lista",
     "Thank you for the tea! We find your payment ourselves.":
@@ -559,14 +571,22 @@
       "Nome",
     "Your name or nickname":
       "Seu nome ou apelido",
+    "Without a name":
+      "Sem nome",
     "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
       "Seu nome aparece ao lado do seu chá quando o pagamento chegar e nós o conferirmos. Isso pode levar algumas horas.",
-    "Close":
-      "Fechar",
+    "Send {1} {2}":
+      "Envie {1} {2}",
+    "Send ${1} in {2}":
+      "Envie ${1} em {2}",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "A taxa de {1} pode ser maior que o seu chá. USDT na Solana custa menos.",
+    "Please write only a number, like 10.":
+      "Escreva só um número, como 10.",
+    "Please write at least {1}.":
+      "Escreva pelo menos {1}.",
     "Your browser didn't allow it. Select the address and copy it.":
       "Seu navegador não permitiu. Selecione o endereço e copie.",
-    "Copied. Thank you!":
-      "Copiado. Obrigado!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
     "You can do it today or later.":

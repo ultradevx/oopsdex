@@ -539,29 +539,65 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { saved = text; } } });
     ${data}
     const seen = [];
-    const shown = (all) => [...form.querySelectorAll(all)].filter((part) => part.checkVisibility());
+    const shown = (all) => [...dialog.querySelectorAll(all)].filter((part) => part.checkVisibility());
     for (const coin of form.querySelectorAll('[name="coin"]')) {
       coin.click();
-      const networks = shown(".networks input");
+      form.querySelector("button").click();
+      if (send.hidden) amount.requestSubmit();
+      const networks = [...send.querySelectorAll('[name="' + coin.value + '"]')];
       for (const network of networks.length ? networks : [null]) {
         network?.click();
-        button.click();
+        copy.click();
         await new Promise((done) => setTimeout(done));
-        const [titles, codes, pictures] = [shown("h2"), shown("code"), shown(".qr")];
-        seen.push({ coin: coin.value, network: network?.value, titles: titles.map((title) => title.textContent),
-          codes: codes.map((code) => code.textContent), pictures: pictures.length, copied: saved, happy: scene.classList.contains("happy") });
+        const [codes, pictures] = [shown("code"), shown(".qr")];
+        seen.push({ coin: coin.value, title: sum.textContent, network: shown(".net b")[0].textContent.trim(), only: [...send.querySelectorAll("[data-pay]:not([hidden])")].map((part) => part.textContent),
+          lines: shown(".net").length, codes: codes.map((code) => code.textContent), pictures: pictures.length, copied: saved, happy: scene.classList.contains("happy") });
       }
+      dialog.close();
     }
     await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
   const ethereum = /^0x[0-9a-fA-F]{40}$/; // the same address on all of these
   const formats = { Bitcoin: /^(bc1|1|3)/, Ethereum: ethereum, "BNB Chain": ethereum, Base: ethereum, Arbitrum: ethereum, Polygon: ethereum, Solana: /^[1-9A-HJ-NP-Za-km-z]{43,44}$/, Tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/ };
-  assert.ok(seen.length >= 5, JSON.stringify(seen));
-  for (const { coin, titles, codes, pictures, copied, happy } of seen) {
-    const [, short, network] = titles[0].match(/^Send (\w+) on (.+)$/);
-    assert.deepEqual([titles.length, codes.length, pictures, happy, short], [1, 1, 1, true, coin.toUpperCase()]);
+  assert.equal(seen.length, 17, JSON.stringify(seen));
+  for (const { coin, title, network, only, lines, codes, pictures, copied, happy } of seen) {
+    const short = coin.toUpperCase();
+    assert.equal(title, coin.startsWith("usd") ? `Send 0.75 ${short}` : `Send $0.75 in ${short}`);
+    assert.deepEqual([only, lines, codes.length, pictures, happy], [[`Only ${short}, and only on ${network}. Something else can be lost.`], 1, 1, 1, true]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[network], `${short} on ${network}`);
   }
+});
+
+test("the window of donate/ asks for the amount, and keeps it", { skip }, async () => {
+  const seen = await visit("/donate/", (name, data) => (name !== "/donate.js" ? data : data + `
+    const seen = {};
+    const write = (text) => { dollars.value = text; dollars.dispatchEvent(new Event("input", { bubbles: true })); amount.requestSubmit(); };
+    const now = () => [dialog.open, send.hidden ? odd.textContent : sum.textContent, document.activeElement.id || document.activeElement.value];
+    form.querySelector("button").click();
+    seen.first = [...now(), dollars.value];
+    amount.querySelector('[value="1.25"]').click();
+    seen.five = dollars.value;
+    for (const text of ["", "ten", "-5", "1e3", "0.2", "1.234"]) { write(text); seen[text] = now(); }
+    write("0.75");
+    seen.three = [sum.textContent, chosen("teas").value];
+    for (const text of ["12,5", "\u0661\u0662", "\u06f1\u06f2", "$ 20"]) { step(amount); write(text); seen[text] = [sum.textContent, chosen("teas")?.value]; }
+    dialog.querySelector(".close").click();
+    seen.closed = dialog.open;
+    form.querySelector("button").click();
+    seen.again = now();
+    document.getElementById("back").click();
+    seen.back = [amount.checkVisibility(), send.checkVisibility(), document.activeElement.id, dollars.value];
+    amount.requestSubmit();
+    document.getElementById("sent").click();
+    seen.name = [dialog.open, last.open, document.activeElement.id];
+    await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
+  const number = [true, "Please write only a number, like 10.", "dollars"];
+  assert.deepEqual(seen, {
+    first: [true, "", "0.75", "0.75"], five: "1.25",
+    "": number, ten: number, "-5": number, "1e3": number, 0.2: [true, "Please write at least 0.25.", "dollars"], 1.234: number,
+    three: ["Send 0.75 USDT", "0.75"], "12,5": ["Send 12.5 USDT", null], "\u0661\u0662": ["Send 12 USDT", null], "\u06f1\u06f2": ["Send 12 USDT", null], "$ 20": ["Send 20 USDT", null],
+    closed: false, again: [true, "Send 20 USDT", "sum"], back: [true, false, "how", "$ 20"], name: [false, true, "nick"],
+  });
 });
 
 test("the thank-you list of donate/ has pages", { skip }, async () => {
@@ -621,19 +657,31 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     assert.equal(await box(), false, "before a copy, nobody is asked");
 
     // Copy the address, twice: the button stays.
+    const pay = async () => {
+      await click("#gift button");
+      if (await run(`${$("#amount")}.checkVisibility()`)) await click("#amount button");
+    };
+    const sent = async () => {
+      await pay();
+      await click("#sent");
+    };
     await click('label:has([value="usdc"])');
+    await pay();
     await click("#copy");
+    await click("#pay .close");
     await until(`${$("#yours")}.checkVisibility()`);
     const first = await run('JSON.parse(localStorage.getItem("tea"))');
     assert.deepEqual([first.coin, first.network, first.name], ["usdc", "solana", ""]);
     await run('localStorage.setItem("tea", JSON.stringify({ ...JSON.parse(localStorage.getItem("tea")), since: JSON.parse(localStorage.getItem("tea")).since - 500 }))');
     await ready("/donate/");
+    await pay();
     await click("#copy");
     assert.equal(await run('JSON.parse(localStorage.getItem("tea")).since'), first.since - 500, "the time of the first copy counts");
+    await click("#pay .close");
 
     // The window: the cursor is in the field, an empty name and a link aren't sent.
-    const before = await run(`${$("#sent")}.scrollIntoView({ block: "center" }), scrollY`);
-    await click("#sent");
+    const before = await run("scrollY");
+    await sent();
     assert.deepEqual([await isOpen(), await run("document.activeElement.id"), await text("#count"), await run("scrollY")], [true, "nick", "0 of 30", before]);
     await press("Enter");
     assert.deepEqual([await isOpen(), await text("#wrong"), await run(`${$("#nick")}.ariaInvalid`)], [true, "Please write a name, or close this.", "true"]);
@@ -650,7 +698,8 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     await clickAt(5, 5);
     assert.equal(await isOpen(), true, "a click beside the window closed it");
     await press("Escape");
-    assert.deepEqual([await isOpen(), await run("document.activeElement.id"), await run("scrollY")], [false, "sent", before]);
+    assert.deepEqual([await isOpen(), await run("document.activeElement.id"), await run("scrollY")], [false, "", before]);
+    assert.equal(await run("document.activeElement.textContent"), "Continue to pay");
 
     // After a reload, the coin, the network and the name are still there.
     await ready("/donate/");
@@ -676,7 +725,7 @@ test("the window for a name on the thank-you list", { skip }, async () => {
       await press("Tab");
       stops.push(await run("document.activeElement.ariaLabel ?? document.activeElement.textContent"));
     }
-    assert.deepEqual(stops, ["Add my name", "Close"]);
+    assert.deepEqual(stops, ["Add my name", "Without a name"]);
     await press("Tab", 8);
     await run("globalThis.works = 204");
     await press("Enter");
@@ -689,7 +738,7 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     assert.deepEqual([await isOpen(), await box(), await run('localStorage.getItem("tea")')], [false, false, null]);
 
     // It was sent once. The button says thanks again, until there is another tea.
-    await click("#sent");
+    await sent();
     assert.deepEqual([await isOpen(), await run(`${$("#done")}.checkVisibility()`), await run(`${$("#ask")}.checkVisibility()`)], [true, true, false]);
     await press("Escape");
     assert.equal((await run("asked")).length, 3);
@@ -697,7 +746,7 @@ test("the window for a name on the thank-you list", { skip }, async () => {
     assert.equal(await box(), false);
 
     // Without a copy, for example after a scan of the code: the page was opened before the payment.
-    await click("#sent");
+    await sent();
     await type("Ana");
     await run("globalThis.works = 204");
     await press("Enter");
@@ -716,10 +765,10 @@ test("the window for a name on the thank-you list", { skip }, async () => {
       for (const [width, height] of [[320, 568], [390, 740], [1366, 800]]) {
         await size(width, height);
         await ready(path);
-        await click("#sent");
+        await sent();
         await press("Enter");
         const seen = await run(`(() => {
-          const window = ${$("#name")}.getBoundingClientRect(), all = [...document.querySelectorAll("#ask button, #nick, .close, #yours button, #sent")].filter((el) => el.checkVisibility());
+          const window = ${$("#name")}.getBoundingClientRect(), all = [...document.querySelectorAll("#ask button, #nick, #name .close, #yours button")].filter((el) => el.checkVisibility());
           return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: ${$("#name")}.scrollHeight > ${$("#name")}.clientHeight,
             wide: document.documentElement.scrollWidth > innerWidth, small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44).map((el) => el.outerHTML), count: all.length };
         })()`);
@@ -739,6 +788,7 @@ test("the window for a name works in a browser that keeps nothing", { skip }, as
     }
     return name !== "/donate.js" ? data : `${data}
       const wait = () => new Promise((done) => setTimeout(done, 50));
+      form.querySelector("button").click();
       document.getElementById("sent").click();
       const field = document.getElementById("nick");
       field.value = "Sara";

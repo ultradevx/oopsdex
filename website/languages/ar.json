@@ -506,20 +506,10 @@
       "اشترِ لـ Oopsie كأس شاي",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex مجاني، ونبنيه في وقت فراغنا. إذا ساعدك، فليكن الشاي القادم منك.",
-    "Choose your coin":
-      "اختر العملة",
-    "Choose the network":
-      "اختر الشبكة",
-    "Send {1} on {2}":
-      "أرسل {1} على شبكة {2}",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
-    "QR code with the address":
-      "رمز QR يحتوي على العنوان",
-    "Copy address":
-      "انسخ العنوان",
-    "I sent it":
-      "أرسلتُه",
+    "Pay with":
+      "ادفع بـ",
+    "Continue to pay":
+      "تابع إلى الدفع",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
     "Thank you":
@@ -552,6 +542,28 @@
       "الهدية هدية: لا تحصل على شيء إضافي مقابلها، ولا يمكننا إعادتها. المدفوعات بالعملات الرقمية علنية. <strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "لا تملك عملات رقمية؟ <1>نجمة أو صديق يساعدنا أيضًا</1>.",
+    "How many teas?":
+      "كم كأس شاي؟",
+    "Or your own amount":
+      "أو مبلغ من اختيارك",
+    "low fee":
+      "رسوم منخفضة",
+    "Change":
+      "تغيير",
+    "Choose the network":
+      "اختر الشبكة",
+    "QR code with the address":
+      "رمز QR يحتوي على العنوان",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
+    "Copy address":
+      "انسخ العنوان",
+    "I sent it":
+      "أرسلتُه",
+    "Another amount":
+      "مبلغ آخر",
+    "Close":
+      "إغلاق",
     "Your name on the list":
       "اسمك في القائمة",
     "Thank you for the tea! We find your payment ourselves.":
@@ -560,14 +572,22 @@
       "الاسم",
     "Your name or nickname":
       "اسمك أو لقبك",
+    "Without a name":
+      "بدون اسم",
     "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
       "سيظهر اسمك بجانب شايك بعد وصول الدفعة ومراجعتنا لها. قد يستغرق ذلك بضع ساعات.",
-    "Close":
-      "إغلاق",
+    "Send {1} {2}":
+      "أرسل ⁦{1} {2}⁩",
+    "Send ${1} in {2}":
+      "أرسل ما قيمته ⁦${1}⁩ من {2}",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Solana أرخص.",
+    "Please write only a number, like 10.":
+      "اكتب رقمًا فقط من فضلك، مثل 10.",
+    "Please write at least {1}.":
+      "اكتب {1} على الأقل من فضلك.",
     "Your browser didn't allow it. Select the address and copy it.":
       "لم يسمح متصفحك بذلك. حدّد العنوان وانسخه.",
-    "Copied. Thank you!":
-      "تم النسخ. شكرًا لك!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
     "You can do it today or later.":

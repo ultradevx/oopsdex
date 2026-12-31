@@ -505,20 +505,10 @@
       "Ji Oopsie re çayekê bikire",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex belaş e û em wê di dema xwe ya vala de çêdikin. Heke alîkariya te kir, bila çaya din ji te be.",
-    "Choose your coin":
-      "Koîna xwe hilbijêre",
-    "Choose the network":
-      "Torê hilbijêre",
-    "Send {1} on {2}":
-      "{1} li ser tora {2} bişîne",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Tenê {1}, û tenê li ser {2}. Tiştekî din dikare winda bibe.",
-    "QR code with the address":
-      "Koda QR ya navnîşanê",
-    "Copy address":
-      "Navnîşanê kopî bike",
-    "I sent it":
-      "Min şand",
+    "Pay with":
+      "Bi vê bide",
+    "Continue to pay":
+      "Ber bi dayînê ve",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Ji bo hilbijartina koînê JavaScript pêwîst e. Ev hemû navnîşanên me ne:",
     "Thank you":
@@ -551,6 +541,28 @@
       "Diyarî diyarî ye: tu ji bo wê tiştekî zêde nastînî, û em nikarin wê vegerînin. Dayînên bi krîptoyê ji her kesî re xuya ne. <strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Krîptoya te tune? <1>Stêrkek an hevalek jî alîkariya me dike</1>.",
+    "How many teas?":
+      "Çend çay?",
+    "Or your own amount":
+      "An jî mîqdara xwe binivîse",
+    "low fee":
+      "xerca kêm",
+    "Change":
+      "Biguherîne",
+    "Choose the network":
+      "Torê hilbijêre",
+    "QR code with the address":
+      "Koda QR ya navnîşanê",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "Tenê {1}, û tenê li ser {2}. Tiştekî din dikare winda bibe.",
+    "Copy address":
+      "Navnîşanê kopî bike",
+    "I sent it":
+      "Min şand",
+    "Another amount":
+      "Mîqdareke din",
+    "Close":
+      "Bigire",
     "Your name on the list":
       "Navê te di lîsteyê de",
     "Thank you for the tea! We find your payment ourselves.":
@@ -559,14 +571,22 @@
       "Nav",
     "Your name or nickname":
       "Navê te an bernavkê te",
+    "Without a name":
+      "Bê nav",
     "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
       "Dema ku pere bigihîje û em lê binêrin, navê te li kêleka çaya te xuya dibe. Dibe ku çend saetan bikişîne.",
-    "Close":
-      "Bigire",
+    "Send {1} {2}":
+      "{1} {2} bişîne",
+    "Send ${1} in {2}":
+      "Bi nirxê ${1} {2} bişîne",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Solana erzantir e.",
+    "Please write only a number, like 10.":
+      "Ji kerema xwe tenê hejmarekê binivîse, wek 10.",
+    "Please write at least {1}.":
+      "Ji kerema xwe herî kêm {1} binivîse.",
     "Your browser didn't allow it. Select the address and copy it.":
       "Geroka te destûr neda. Navnîşanê hilbijêre û kopî bike.",
-    "Copied. Thank you!":
-      "Hat kopîkirin. Spas!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
     "You can do it today or later.":
