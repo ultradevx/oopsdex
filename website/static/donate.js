@@ -17,6 +17,8 @@ const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many at the e
 // The invisible signs keep a name or an amount in its place in a language from right to left.
 const apart = (text) => `\u2068${text}\u2069`;
 const TAPS = ["solana", "bitcoin"]; // only these links also open a wallet on the same phone
+// On an iPhone or iPad, Safari shows an error if no app knows the link, and the page can't ask before.
+const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /^Mac/.test(navigator.platform));
 let address, timer, toCopy;
 let name = ""; // for the list, or nothing
 let onlyAddress = false; // whether somebody wants the QR code without the amount
@@ -98,7 +100,7 @@ function picture({ dataset: { pay, wallet: kind, chain, token, decimals } }, amo
   // Somebody has to copy the amount if the code doesn't have it, or if an app doesn't read it.
   say(hint, !amount ? "" : app ? t("OKX has the amount already. You only say yes.") : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
   // Without a wallet, a tap on the first link does nothing, and the other one shows where to get OKX.
-  for (const [button, to] of [[wallet, TAPS.includes(kind) && link], [okx, page]]) {
+  for (const [button, to] of [[wallet, TAPS.includes(kind) && !apple() && link], [okx, page]]) {
     button.hidden = !to || !phone;
     if (button.hidden) button.removeAttribute("href");
     else button.href = to;

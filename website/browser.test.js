@@ -649,6 +649,16 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             await wait();
             const one = seen[[who, coin.value, network?.value].filter(Boolean).join(" ")] = { path: path(), label: send.querySelector(".qr:not([hidden])").ariaLabel, plain: send.querySelector('[data-qr="' + pay().dataset.wallet + '"] path').getAttribute("d"),
               address, link: wallet.getAttribute("href"), note: hint.textContent, only: simple.hidden ? "" : simple.textContent, okx: okx.getAttribute("href"), tabs: !tabs.hidden };
+            // Safari on an iPhone shows an error for a link that no app knows. An iPad says that it is a Mac.
+            one.apple = [];
+            for (const [name, value] of [["userAgent", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)"], ["platform", "MacIntel"]]) {
+              Object.defineProperty(navigator, name, { value, configurable: true });
+              if (name === "platform") Object.defineProperty(navigator, "maxTouchPoints", { value: 5, configurable: true });
+              await prepare();
+              one.apple.push(wallet.hidden && !wallet.hasAttribute("href"), okx.getAttribute("href") === one.okx);
+              delete navigator[name];
+              delete navigator.maxTouchPoints;
+            }
             // On a computer, the second tab has the code for the same link.
             phone.matches = false;
             await prepare();
@@ -693,7 +703,8 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     "Sara usdc solana": `solana:${solana}?amount=0.993172&spl-token=${usdc}&reference=${code}`,
   };
   const pages = [];
-  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any }] of Object.entries(seen)) {
+  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any, apple }] of Object.entries(seen)) {
+    assert.deepEqual(apple, [true, true, true, true], `${what}: no link that shows an error on an iPhone`);
     const want = links[what];
     assert.equal(path, want ? qr(want).path : plain, what);
     assert.equal(label, want ? "QR code with the address and the amount" : "QR code with the address", what);
