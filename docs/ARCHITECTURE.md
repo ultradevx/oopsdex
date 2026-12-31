@@ -45,7 +45,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
-| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions and open connections |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
@@ -84,6 +84,7 @@ main → cli ─→ dashboard → explain, check, project, requests
            ├→ cause     → explain, handbook, logs, redact
            ├→ check     → handbook, logs, plugin, project
            ├→ watch     → handbook, project
+           ├→ guard     → handbook, logs, project
            ├→ packages  → project
            ├→ versions  → project
            ├→ mcp
@@ -563,6 +564,27 @@ It only reads what the system says, without an administrator:
 `--watch` never forgets what it has seen while it runs. Sometimes a system can't answer for a
 moment, and then nothing is new when it answers again. It asks for the signature of a file only
 once, because that takes long, and again when the file changes.
+
+### A program before it starts
+
+`oopsdex guard --file` calls `Examine` in `examine.go`. It gives back what it found and prints nothing, so
+an app with windows can use it too. The parts are:
+
+- `kind.go` finds out what the file is from its first bytes. `pretend.go` compares that with its name.
+- `script_signs.go` looks for the signs of `handbook/guard/` in each line of a script.
+- `examine_*.go` asks the system who made the file and where it came from. `origin.go` and
+  `parse_signer.go` read the answers, on every system, for the tests.
+- `antivirus.go` reads what Microsoft Defender and ClamAV print. The names of threats are found by their
+  shape, because the words around them are in the language of Windows. "Nobody looked" and "nothing found"
+  are two different answers: without its limits set, ClamAV says nothing about a file that is too big for it.
+- `threat.go` in `internal/handbook` turns a name like `Trojan:Win32/LummaStealer.CCJB!MTB` into a family of
+  `handbook/malware/`. Many names are short or normal words that other malware has too, like "Snake" or
+  "Royal". These only count if the kind of malware fits as well. No family is better than a wrong one.
+- `start_plan.go` says how an app may start the program after that. It starts nothing. With known malware,
+  there is only Windows Sandbox, without a network, or no way at all.
+
+Programs like `clamscan` are started without a shell and with the whole path of the file. So a file name
+can't become a command or an option.
 
 ## How `oopsdex dashboard` works
 

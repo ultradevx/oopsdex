@@ -3,6 +3,7 @@
 package guard
 
 import (
+	"context"
 	"os"
 	"runtime"
 	"testing"
@@ -22,5 +23,15 @@ func TestSigned(t *testing.T) {
 	}
 	if got := signed(mine + "-missing"); got != Unknown {
 		t.Errorf("a missing file: got %v", got)
+	}
+}
+
+func TestSigner(t *testing.T) {
+	theirs, kind := `C:\Windows\explorer.exe`, KindWindowsProgram
+	if runtime.GOOS == "darwin" {
+		theirs, kind = "/bin/ls", KindMacProgram
+	}
+	if signed, maker := signer(context.Background(), theirs, kind); signed != Valid || maker == "" {
+		t.Errorf("%s: got %v, %q, want its maker", theirs, signed, maker)
 	}
 }

@@ -23,6 +23,7 @@ gh run view --log-failed | oopsdex cause     # the same for a failed run on GitH
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
 oopsdex guard                                # signs of malware on your computer and in your npm packages
+oopsdex guard --file setup.exe               # look at a program before you start it
 oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
 
@@ -285,6 +286,54 @@ evil 1.0.1 runs something when it is installed: it looks at your passwords or ke
 Below each one, it says why, and what to do. If you know it, `oopsdex guard --trust "evil"` leaves it out
 until its command or its file changes.
 
+### Before you start a program
+
+Somebody sent you a program, or you downloaded one. `oopsdex guard --file` looks at it first, and says
+which malware it is if your antivirus program knows it. It never starts the file:
+
+```console
+$ oopsdex guard --file invoice.pdf.exe
+invoice.pdf.exe is a Windows program, 1.2 MB.
+   Made by:  Nobody knows. It has no valid signature: nobody signed it, or somebody changed it after that.
+   From:     https://203.0.113.24/files/invoice.pdf.exe
+   SHA-256:  2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae
+
+Microsoft Defender knows this file, and warns about it.
+
+   Trojan:Win32/LummaStealer.CCJB!MTB
+   This is Lumma Stealer, which is explained in our handbook:
+     Steals passwords, cookies and crypto wallet data from your browsers and takes screenshots. ...
+
+! It pretends to be another kind of file
+     Its name has two endings: .pdf and .exe. ...
+```
+
+- **What it is:** from the first bytes of the file, not from its name. A program with the name `photo.jpg`
+  is still a program.
+- **Who made it:** the name in the signature, on Windows and macOS. Linux has no signatures for programs.
+- **Where it came from:** the browser saves the address with the file on Windows and macOS. On Linux, only
+  a few programs do, like `curl --xattr`.
+- **Which malware it is:** Oopsdex knows no viruses itself. It asks Microsoft Defender on Windows, and
+  [ClamAV](https://www.clamav.net) on macOS and Linux, if it is installed. Then it explains the name that
+  they give. They only look: Oopsdex tells them not to delete anything.
+- **Other warnings:** a name that hides what the file is, a script that loads and runs something from the
+  internet, a download that nobody signed, or an archive with a password. On macOS, also an app that macOS
+  itself doesn't accept.
+
+There are three results. In `--json`, they are in `result`:
+
+| Result | What it means |
+| --- | --- |
+| `malware` | Your antivirus program knows the file, and warns about it. Don't start it. |
+| `look` | There is a reason to be careful. |
+| `nothing found` | There was no sign. **This doesn't prove that the file is fine**, because new malware is often unknown for some days. |
+
+If nobody could ask an antivirus program, Oopsdex says so. That isn't the same as "nothing found": in
+`--json`, `antivirus.looked` is then `false`.
+
+Oopsdex itself sends nothing. Your antivirus program works as you set it up: Microsoft Defender can ask
+Microsoft about a file, and macOS can ask Apple.
+
 ### Watch for new ones
 
 `oopsdex guard --watch` does the same, and then stays open until you press Ctrl+C. It looks at the open
@@ -342,8 +391,8 @@ node.exe (PID 4410)
 ### What it can't do
 
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
-runs. It blocks nothing and ends no program. So keep your antivirus program on. It never deletes or
-changes anything, and nothing leaves your computer. `oopsdex packages` asks OSV.dev whether a package is known as malware.
+runs. Only `--file` asks the antivirus program that you have. It blocks nothing and ends no program. So
+keep your antivirus program on. It never deletes or changes anything, and it sends nothing. `oopsdex packages` asks OSV.dev whether a package is known as malware.
 
 ## Everything at once
 

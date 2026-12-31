@@ -2,6 +2,7 @@ package guard
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,12 +50,6 @@ func signed(program string) Signed {
 	if info, err := os.Stat(program); err != nil || info.IsDir() {
 		return Unknown
 	}
-	if exec.Command("codesign", "--verify", program).Run() != nil {
-		return Unsigned
-	}
-	about, _ := exec.Command("codesign", "-dvv", program).CombinedOutput()
-	if bytes.Contains(about, []byte("\nAuthority=")) {
-		return Valid
-	}
-	return Unsigned
+	s, _ := codesigned(context.Background(), program)
+	return s
 }

@@ -1,7 +1,7 @@
 // Package guard looks for signs of malware that steals passwords and keys: in the programs that
 // start by themselves with the computer, in the packages of a project that run something when they are
-// installed, in the extensions of the editor, and in the open connections. It only reads, and sends
-// nothing.
+// installed, in the extensions of the editor, in the open connections, and in a program that somebody
+// wants to start. It only reads, and sends nothing.
 //
 // It isn't an antivirus program. It knows no viruses, only what they typically do.
 package guard

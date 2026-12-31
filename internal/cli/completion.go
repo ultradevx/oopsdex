@@ -12,7 +12,7 @@ import (
 // commands are all commands with their own options, for the Tab key.
 var commands = map[string][]string{
 	"explain": {"--json", "--follow", "--clipboard"}, "cause": {"--json", "--clipboard"}, "check": {"--json", "--online", "--staged", "--since", "--fix", "--dry-run", "--force", "--sarif", "--no-cache", "--plugin"}, "watch": {"--json", "--docker"}, "dashboard": {"--app"},
-	"packages": {"--json", "--offline-db", "--download-db"}, "run": {"--json", "--log", "--watch"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--markdown", "--offline"}, "list": {"--json"}, "changes": {"--json"}, "guard": {"--json", "--trust", "--watch", "--connections"}, "mcp": nil, "lsp": {"--exclude"}, "show": {"--json", "--open"}, "update": {"--install"}, "status": nil, "scan": nil, "serve": nil,
+	"packages": {"--json", "--offline-db", "--download-db"}, "run": {"--json", "--log", "--watch"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--markdown", "--offline"}, "list": {"--json"}, "changes": {"--json"}, "guard": {"--json", "--file", "--trust", "--watch", "--connections"}, "mcp": nil, "lsp": {"--exclude"}, "show": {"--json", "--open"}, "update": {"--install"}, "status": nil, "scan": nil, "serve": nil,
 	"completion": nil, "help": {"--all"}, "version": nil,
 	"hook": nil,
 }

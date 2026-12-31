@@ -1,0 +1,170 @@
+package handbook
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// FamilyFor finds the family that an antivirus program means with a name like
+// "Trojan:Win32/LummaStealer.CCJB!MTB" or "Win.Malware.Lumma-10012345-0". It gives nil if it isn't
+// sure, because no family is better than a wrong one.
+func FamilyFor(families []Family, threat string) *Family {
+	threat = strings.TrimSpace(threat)
+	for i := range families {
+		for _, name := range families[i].names() {
+			if strings.ContainsAny(name, "./") && strings.EqualFold(name, threat) { // like "Trojan-SMS.AndroidOS.Agent.ao"
+				return &families[i]
+			}
+		}
+	}
+	t := readThreat(threat)
+	var found *Family
+	for _, word := range t.words {
+		f := t.family(families, word)
+		if f != nil && found != nil && f != found {
+			return nil
+		}
+		if f != nil {
+			found = f
+		}
+	}
+	return found
+}
+
+func (f *Family) names() []string { return append([]string{f.Title}, f.Names...) }
+
+// threat is what the name of an antivirus program says.
+type threat struct {
+	systems []string // where it runs, in the words of Family.Systems. nil = it doesn't say
+	ransom  bool
+	words   []string // what can be the name of the family
+}
+
+// microsoftThreat is the shape of names like "Trojan:Win32/LummaStealer.CCJB!MTB". Only the part after /
+// is the family. What comes after it are variants, which can be any word.
+var microsoftThreat = regexp.MustCompile(`^([A-Za-z]+):([A-Za-z0-9]+)/([^.!:/\s]+)`)
+
+// threatEnd is the number of a signature and where it comes from, like in "Win.Malware.Lumma-10012345-0".
+var threatEnd = regexp.MustCompile(`(?i)(-\d+)*(\.unofficial)?$`)
+
+// threatSystems are the short names of systems in the names of threats.
+var threatSystems = map[string][]string{
+	"win": windowsFamily, "win32": windowsFamily, "win64": windowsFamily, "winnt": windowsFamily, "w32": windowsFamily, "w64": windowsFamily, "msil": windowsFamily,
+	"linux": linuxFamily, "unix": linuxFamily, "elf": linuxFamily,
+	"macos": {"macOS"}, "osx": {"macOS"}, "mac": {"macOS"},
+	"andr": {"Android"}, "android": {"Android"}, "androidos": {"Android"},
+	"ios": {"iOS"}, "iphoneos": {"iOS"},
+}
+
+var (
+	windowsFamily = []string{"Windows", "Servers", "Machines"}
+	linuxFamily   = []string{"Linux", "Servers", "Devices"}
+)
+
+func readThreat(text string) threat {
+	var t threat
+	var about []string
+	if m := microsoftThreat.FindStringSubmatch(text); m != nil {
+		about, t.words = m[1:3], m[3:]
+	} else {
+		about = strings.FieldsFunc(threatEnd.ReplaceAllString(text, ""), func(r rune) bool { return strings.ContainsRune(".:/!@ ", r) })
+		t.words = about
+	}
+	for _, part := range about {
+		part = strings.ToLower(part)
+		if systems, ok := threatSystems[part]; ok && t.systems == nil {
+			t.systems = systems
+		}
+		if part == "ransom" || part == "ransomware" || part == "trojan-ransom" {
+			t.ransom = true
+		}
+	}
+	return t
+}
+
+// family finds the one family with this name. First the whole name counts, then without the words
+// that only say what kind of malware it is.
+func (t threat) family(families []Family, word string) *Family {
+	for _, key := range []string{letters(word), letters(kindAtEnd.ReplaceAllString(word, ""))} {
+		for _, form := range []func(string) string{wholeName, shortName} {
+			var found []*Family
+			for i := range families {
+				f := &families[i]
+				if slices.ContainsFunc(f.names(), func(name string) bool { return key != "" && form(name) == key }) && t.fits(f, key) {
+					found = append(found, f)
+				}
+			}
+			if len(found) == 1 {
+				return found[0]
+			}
+			if len(found) > 1 {
+				return nil
+			}
+		}
+	}
+	return nil
+}
+
+// fits says whether a family with the right name can be the one that the threat means. Different
+// malware often has the same name.
+func (t threat) fits(f *Family, key string) bool {
+	if t.systems != nil && !slices.ContainsFunc(f.Systems, func(s string) bool { return slices.Contains(t.systems, s) }) {
+		return false
+	}
+	kind := f.Kind()
+	if t.ransom && !slices.Contains([]string{"ransomware", "wiper", "worm", "phone"}, kind) {
+		return false
+	}
+	if !isGeneral(key) {
+		return true
+	}
+	onPhone := slices.Contains(t.systems, "Android") || slices.Contains(t.systems, "iOS")
+	return t.ransom && kind == "ransomware" || onPhone && kind == "phone" && key != "spyagent"
+}
+
+var (
+	kindAtStart = regexp.MustCompile(`(?i)^((trojan|trojan-sms|backdoor|osx|macos|win32|w32|msil|android|androidos|linux|apt|bkdr|pe|tspy)[./_]|the )+`)
+	systemAtEnd = regexp.MustCompile(`(?i) for \w+$`)
+	kindInName  = regexp.MustCompile(`(?i)[ _-](stealer|rat|ransomware|backdoor|botnet)$`)
+	kindAtEnd   = regexp.MustCompile(`(?i)[ _-]?(stealer|rat|ransomware|ransom|crypt)$`) // here nothing has to be between the words, like in LummaStealer
+	notLetters  = regexp.MustCompile(`[^a-z0-9]`)
+	digits      = regexp.MustCompile(`[0-9]`)
+)
+
+func letters(name string) string { return notLetters.ReplaceAllString(strings.ToLower(name), "") }
+
+// wholeName is a name without spaces and signs. A name with a variant, like "Diskcoder.C", would find
+// every variant, so it gives "".
+func wholeName(name string) string {
+	if strings.ContainsAny(name, "./") {
+		return ""
+	}
+	return letters(name)
+}
+
+// shortName is also without the words that only say what kind it is, like "lumma" for Lumma Stealer.
+func shortName(name string) string {
+	return wholeName(kindInName.ReplaceAllString(systemAtEnd.ReplaceAllString(kindAtStart.ReplaceAllString(name, ""), ""), ""))
+}
+
+// isGeneral says whether a name is so short or so common that other malware can have it too. It
+// then only counts if the kind of malware is right as well.
+func isGeneral(key string) bool {
+	return len(digits.ReplaceAllString(key, "")) <= 3 || slices.Contains(generalNames, key)
+}
+
+var generalNames = strings.Fields(`
+	action agenda agent akira anchor andromeda anubis apostle appleseed aurora auto autoit avenger
+	backspace biscuit bookworm boombox bread briar calendar cannon canopy carbon cardinal caterpillar
+	cerberus chameleon chaos charger chopstick circles crashpad crimson crutch cuba cuckoo darkmatter
+	deadeye deadwood dendroid denis disco dnssystem driftwood dropshot dustpan elise elmer embargo emissary
+	epic exodus explosive ferocious flame flamer flipside flytrap gazer generic gentlemen get2 godfather
+	goldeneye griffon gtalk haymaker hdoor helminth hildegard hornbill httpclient httpdump insomnia james
+	joker judy justforfun kaba kevin linfo lookback lowball lucifer lurid machete mandrake mango maze
+	medusa meta meteor milan mori mosquito nebulae netc netui nightclub ninja octopus oopsie osinfo oxide
+	pacemaker page pallas pandora pegasus peppy photo pipedream play plead powerless prestige proton
+	pteranodon raindrop ramsay reaver remotecmd reptile revenge ricinus riptide rover royal samurai
+	sardonic scorpion shark simbad skid snake sofacy solar soldier soundbite spaceship spark speakup spica
+	spyagent sunspot supernova tangelo teardrop terracotta textmate trailblazer trinity triton troll
+	uppercut vermin viper warzone windshield winmm wiper woody zlib`)

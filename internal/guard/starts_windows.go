@@ -87,14 +87,20 @@ func Starts() (starts []Start, unread []string) {
 	return starts, unread
 }
 
-// signed asks Windows whether the signature in a program is right. It doesn't use the network.
 func signed(program string) Signed {
+	s, _ := signature(program)
+	return s
+}
+
+// signature asks Windows whether the signature in a program is right, and who made it. It doesn't use
+// the network.
+func signature(program string) (signed Signed, maker string) {
 	if info, err := os.Stat(program); err != nil || info.IsDir() {
-		return Unknown
+		return Unknown, ""
 	}
 	name, err := windows.UTF16PtrFromString(program)
 	if err != nil {
-		return Unknown
+		return Unknown, ""
 	}
 	data := &windows.WinTrustData{
 		Size:             uint32(unsafe.Sizeof(windows.WinTrustData{})),
@@ -109,10 +115,13 @@ func signed(program string) Signed {
 		}),
 	}
 	err = windows.WinVerifyTrustEx(windows.InvalidHWND, &windows.WINTRUST_ACTION_GENERIC_VERIFY_V2, data)
+	if err == nil {
+		maker = makerOf(data.StateData)
+	}
 	data.StateAction = windows.WTD_STATEACTION_CLOSE
 	windows.WinVerifyTrustEx(windows.InvalidHWND, &windows.WINTRUST_ACTION_GENERIC_VERIFY_V2, data)
 	if err != nil {
-		return Unsigned
+		return Unsigned, ""
 	}
-	return Valid
+	return Valid, maker
 }

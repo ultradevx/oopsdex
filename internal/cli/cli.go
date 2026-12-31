@@ -110,6 +110,9 @@ Usage:
   oopsdex guard --connections      which programs have an open connection right now, and to which
                                    addresses
   oopsdex guard --trust <name>     you know this one: leave it out until it changes
+  oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
+                                   where it came from, and which malware your antivirus program
+                                   finds in it. It never starts the file
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -159,6 +162,7 @@ Exit codes:
             with --docker: 0 = explained, 1 = no known error found
   changes   0 = done
   guard     0 = no sign found, 1 = there is something to look at
+            with --file: 0 = nothing found, 1 = malware, or a reason to be careful
             with --watch, --connections or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
@@ -329,7 +333,14 @@ func (a App) Run(args []string) int {
 			code, err = runChanges(args, changes, checks, stdout)
 		case "guard":
 			var signs []handbook.Sign
-			if signs, err = handbook.LoadSigns(a.Handbook); err == nil {
+			if signs, err = handbook.LoadSigns(a.Handbook); err != nil {
+				break
+			}
+			if file, rest, ok, wrong := takeProgram(args); wrong != nil {
+				err = wrong
+			} else if ok {
+				code, err = runGuardFile(file, rest, a.Computer, a.Handbook, signs, checks, stdout, stderr)
+			} else {
 				code, err = runGuard(args, a.Computer, signs, checks, a.Wait, stdout, stderr)
 			}
 		case "show":
