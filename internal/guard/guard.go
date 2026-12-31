@@ -18,6 +18,7 @@ type Start struct {
 	Name    string // like "OneDrive"
 	Command string // the whole command
 	Program string // the file that is started, if the command says it
+	Script  string // the script that Program runs, if it is something like Node.js or Python
 	From    string // what starts it, like a file or a place in the Windows registry
 	Signed  Signed
 }
@@ -69,6 +70,12 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 	case place == placeDownloads:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "It starts from your downloads. An installed program is somewhere else."})
+	case placeOf(s.Script) == placeTemporary:
+		out = append(out, Finding{Start: &s, Do: doUnknownScript,
+			Why: "It runs a script from a folder for temporary files. An installed program is never there, but malware often is."})
+	case placeOf(s.Script) == placeDownloads:
+		out = append(out, Finding{Start: &s, Do: doUnknownScript,
+			Why: "It runs a script from your downloads. An installed program is somewhere else."})
 	case place == placeUser && s.Signed == Unsigned:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "Nobody signed it, so its maker isn't confirmed, and it is in a folder where every program can put files. Small tools and your own programs can be like this too."})
@@ -77,6 +84,8 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 }
 
 const doUnknown = "Do you know this program, and did you install it yourself? Then everything is fine. If not, scan the file with your antivirus program before you do anything else."
+
+const doUnknownScript = "Do you know this script, and did you set it up yourself? Then everything is fine. If not, scan the file of the script with your antivirus program before you do anything else."
 
 type place int
 

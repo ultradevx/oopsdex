@@ -46,7 +46,7 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(command); err == nil {
 				command = full
 			}
-			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), From: from})
+			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), Script: scriptOf(windowsCommand(command)), From: from})
 		}
 		key.Close()
 	}
@@ -73,6 +73,7 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(s.Program); err == nil {
 				s.Program = full
 			}
+			s.Script = scriptOf(windowsCommand(s.Command)) // again, because %TEMP% has its value only now
 			starts = append(starts, s)
 		}
 	} else {

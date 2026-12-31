@@ -18,6 +18,8 @@ func TestProgramOf(t *testing.T) {
 		`C:\Tools\app.exe`:                        `C:\Tools\app.exe`,
 		`C:\my.exe.folder\App.EXE /x`:             `C:\my.exe.folder\App.EXE`,
 		`rundll32 a.dll,Start`:                    `rundll32`,
+		`C:\İİİ\My App\app.exe`:                   `C:\İİİ\My App\app.exe`,
+		`C:\İ\My App\app.exe --hidden`:            `C:\İ\My App\app.exe`,
 		``:                                        ``,
 	} {
 		if got := programOf(command); got != want {

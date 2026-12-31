@@ -194,8 +194,9 @@ its file changes.
 It doesn't see everything:
 
 - A connection that is open for less than 5 seconds can be missing.
-- It sees which file runs. If a script runs in Python, Node.js or PowerShell, it only sees Python,
-  Node.js or PowerShell.
+- In the open connections, it sees which file runs. If a script runs in Python, Node.js or PowerShell, it
+  only sees Python, Node.js or PowerShell. For the programs that start by themselves, it shows the script
+  too, but not one inside of another command, like in `sh -c "node agent.js"` or `cmd /c`.
 - Without an administrator, it can't see the programs of other users. On Linux, the programs in containers
   are missing too.
 - It looks at the npm packages and the extensions only once, at the start.
