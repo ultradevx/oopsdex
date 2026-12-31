@@ -63,29 +63,44 @@ type Wallet struct {
 func Find(published, saved string, wallets []Wallet, since, now time.Time) (*Gifts, []error) {
 	ctx, stop := context.WithTimeout(context.Background(), allTime)
 	defer stop()
+	return find(ctx, wallets, since.UTC(), now.UTC(), online(published, saved))
+}
+
+// online are the real sources.
+func online(published, saved string) sources {
 	source := func(address string, pause, most time.Duration) *reader {
 		return &reader{address: address, pause: pause, again: 8 * time.Second, most: most}
 	}
-	return find(ctx, wallets, since.UTC(), now.UTC(), sources{
+	// It allows 20 questions in 10 seconds. When it is overloaded, the next try often works.
+	portal := source("https://portal.sqd.dev/datasets/", time.Second, 25*time.Second)
+	portal.again, portal.tries = 3*time.Second, 5
+	// It allows 10 to 40 questions of the same kind in 10 seconds, and the Portal helps when it is busy.
+	rpc := source("https://api.mainnet-beta.solana.com", 1500*time.Millisecond, 25*time.Second)
+	rpc.again, rpc.tries, rpc.leave = 3*time.Second, 2, true
+	return sources{
 		saved:   saved,
 		last:    source(published, 0, 10*time.Second),
-		portal:  source("https://portal.sqd.dev/datasets/", time.Second, 25*time.Second), // it allows 20 questions in 10 seconds
+		rpc:     rpc,
+		portal:  portal,
 		tron:    source("https://api.trongrid.io/", time.Second, 10*time.Second),
 		bitcoin: source("https://mempool.space/api/", time.Second, 10*time.Second),
 		more:    source("https://blockstream.info/api/", time.Second, 10*time.Second),
-	})
+	}
 }
 
 // sources say where the payments come from. Their documentation:
 //
 //   - last: our own website
-//   - portal: https://docs.sqd.dev/en/portal/overview, for Solana and all networks like Ethereum
+//   - rpc: https://solana.com/docs/rpc/http, for Solana, with the limits in
+//     https://solana.com/docs/references/clusters
+//   - portal: https://docs.sqd.dev/en/portal/overview, for all networks like Ethereum, and for Solana
+//     when the RPC doesn't work
 //   - tron: https://developers.tron.network/reference/get-trc20-transaction-info-by-account-address
 //   - bitcoin: https://mempool.space/docs/api/rest, and more is the same by Blockstream:
 //     https://github.com/Blockstream/esplora/blob/master/API.md
 type sources struct {
-	saved                             string
-	last, portal, tron, bitcoin, more *reader
+	saved                                  string
+	last, rpc, portal, tron, bitcoin, more *reader
 }
 
 // A search is what a source needs to know.
@@ -188,7 +203,16 @@ func (from sources) search(ctx context.Context, s search) ([]Gift, int64, error)
 	case "tron":
 		return readTron(ctx, from.tron, s)
 	case "solana":
-		return readPortal(ctx, from.portal, "solana-mainnet", s, solanaQuery(s), readSolana)
+		list, next, err := readRPC(ctx, from.rpc, s)
+		if err == nil {
+			return list, next, nil
+		}
+		s.next = next // the Portal goes on where the RPC stopped
+		more, after, second := readPortal(ctx, from.portal, "solana-mainnet", s, solanaQuery(s), readSolana)
+		if second != nil {
+			second = errors.Join(err, second)
+		}
+		return append(list, more...), max(next, after), second
 	}
 	return readPortal(ctx, from.portal, datasets[s.Network], s, ethereumQuery(s), readEthereum)
 }

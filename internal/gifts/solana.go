@@ -34,22 +34,26 @@ type solanaBlock struct {
 		Time int64 `json:"timestamp"`
 	} `json:"header"`
 	Transactions []solanaTransaction `json:"transactions"`
-	Balances     []struct {
-		Index   *int    `json:"transactionIndex"`
-		Account string  `json:"account"`
-		Before  integer `json:"pre"`
-		After   integer `json:"post"`
-	} `json:"balances"`
-	Tokens []struct {
-		Index       *int     `json:"transactionIndex"`
-		MintBefore  string   `json:"preMint"` // a new account has nothing before
-		Mint        string   `json:"postMint"`
-		OwnerBefore string   `json:"preOwner"`
-		Owner       string   `json:"postOwner"`
-		Before      *integer `json:"preAmount"`
-		After       *integer `json:"postAmount"`
-		Decimals    *int     `json:"postDecimals"`
-	} `json:"tokenBalances"`
+	Balances     []solanaBalance     `json:"balances"`
+	Tokens       []solanaToken       `json:"tokenBalances"`
+}
+
+type solanaBalance struct {
+	Index   *int    `json:"transactionIndex"`
+	Account string  `json:"account"`
+	Before  integer `json:"pre"`
+	After   integer `json:"post"`
+}
+
+type solanaToken struct {
+	Index       *int     `json:"transactionIndex"`
+	MintBefore  string   `json:"preMint"` // a new account has nothing before
+	Mint        string   `json:"postMint"`
+	OwnerBefore string   `json:"preOwner"`
+	Owner       string   `json:"postOwner"`
+	Before      *integer `json:"preAmount"`
+	After       *integer `json:"postAmount"`
+	Decimals    *int     `json:"postDecimals"`
 }
 
 type solanaTransaction struct {
@@ -89,6 +93,11 @@ func readSolana(line []byte, s search) ([]Gift, error) {
 	if err := json.Unmarshal(line, &block); err != nil {
 		return nil, err
 	}
+	return block.gifts(s)
+}
+
+// gifts reads a block of the Portal, or a transaction of the RPC, see history.block.
+func (block solanaBlock) gifts(s search) ([]Gift, error) {
 	all := map[int]solanaTransaction{}
 	for _, t := range block.Transactions {
 		if t.Index == nil || len(t.IDs) == 0 || t.Signers < 1 || len(t.Accounts) < t.Signers || t.Error == nil {

@@ -641,7 +641,7 @@ func TestPagePolicy(t *testing.T) {
 	if strings.Contains(startPolicy, "http") || !strings.Contains(startPolicy, "connect-src 'self';") {
 		t.Errorf("the start page can reach other websites: %s", startPolicy)
 	}
-	const bot = "https://oopsdex-mcp.ultradevx.dev/tea"
+	const bot = "https://mcp.oopsdex.com/tea"
 	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}

@@ -66,7 +66,7 @@ func TestThanksPage(t *testing.T) {
 	day := time.Date(2025, 12, 25, 23, 30, 0, 0, time.UTC)
 	found := &payments.Gifts{Next: map[string]int64{"tron": 6}, List: []payments.Gift{
 		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "Not this one"},
-		{ID: "b", Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day},
+		{ID: "0x" + strings.Repeat("a1", 32), Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day},
 		{ID: "c", Coin: "btc", Network: "bitcoin", Amount: "0.0001", Time: day},
 		{ID: "d", Coin: "doge", Network: "dogecoin", Amount: "5", From: "a coin that we don't take any more", Time: day},
 		{ID: "our-own", Coin: "sol", Network: "solana", Amount: "77", Time: day},
@@ -81,7 +81,7 @@ func TestThanksPage(t *testing.T) {
 	for folder, want := range map[string][]string{
 		"": {"5 teas so far.",
 			`<b class="who" dir="auto">Sara &lt;3</b>`, "25 December 2025, Solana<", "10 <small>USDC</small>",
-			`<b class="who" translate="no" dir="ltr">0x3f0…a91c</b>`, "25 December 2025, Base<", "0.002 <small>ETH</small>",
+			`<b class="who" translate="no" dir="ltr">0x3f0…a91c</b>`, `25 December 2025, Base <a href="https://basescan.org/tx/0x` + strings.Repeat("a1", 32) + `" rel="noopener">See the payment</a><`, "0.002 <small>ETH</small>",
 			`<b class="who">Somebody</b>`, "25 December 2025<", "0.0001 <small>BTC</small>",
 			"&lt;scri…ipt&gt;</b>", "25 December 2025, Tron<", "25 <small>USDT</small>",
 			`<b class="who" dir="auto">سارا</b>`, "0.5 <small>SOL</small>",
@@ -110,6 +110,22 @@ func TestThanksPage(t *testing.T) {
 	var saved payments.Gifts
 	if err := json.Unmarshal(files["gifts.json"], &saved); err != nil || len(saved.List) != 7 || saved.Next["tron"] != 6 || saved.List[0] != found.List[0] {
 		t.Errorf("gifts.json isn't complete: %v %s", err, files["gifts.json"])
+	}
+}
+
+// TestExplorers checks that each network has a page for its payments, and that nothing else gets into such a link.
+func TestExplorers(t *testing.T) {
+	id := strings.Repeat("a1", 32)
+	for _, w := range giftWallets() {
+		one := tea{payments.Gift{Network: w.Network, ID: "0x" + id}}
+		if link := one.Link(); !strings.HasPrefix(link, "https://") || !strings.HasSuffix(link, "/0x"+id) {
+			t.Errorf("a payment on %s has the link %q", w.Network, link)
+		}
+	}
+	for _, one := range []payments.Gift{{Network: "solana", ID: "with-a-name"}, {Network: "solana", ID: id + "?a=b"}, {Network: "solana", ID: "../" + id}, {Network: "dogecoin", ID: id}} {
+		if link := (tea{one}).Link(); link != "" {
+			t.Errorf("%q on %s has the link %q", one.ID, one.Network, link)
+		}
 	}
 }
 

@@ -11,6 +11,7 @@ type Rules struct {
 	Nobody    string                         `json:"nobody"`
 	Code      string                         `json:"code"`   // see codeOf
 	Blocks    int                            `json:"blocks"` // see readBitcoin
+	Behind    int                            `json:"behind"` // see readRPC
 }
 
 // A CoinRule is a coin on one network.
@@ -22,7 +23,7 @@ type CoinRule struct {
 
 // TheRules returns the rules of this package.
 func TheRules() Rules {
-	r := Rules{map[string]map[string]CoinRule{}, datasets, map[string]string{}, map[string]string{}, transfer, nobody, codeOf, blocks}
+	r := Rules{map[string]map[string]CoinRule{}, datasets, map[string]string{}, map[string]string{}, transfer, nobody, codeOf, blocks, behind}
 	for network, coins := range tokens {
 		r.Coins[network] = map[string]CoinRule{}
 		for coin, t := range coins {
