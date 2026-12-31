@@ -68,7 +68,7 @@ func readTron(ctx context.Context, r *reader, s search) (out []Gift, next int64,
 			if err != nil {
 				return out, next, err
 			}
-			gifts, err := s.gifts([]payment{{p.ID, coin, p.From, value}}, p.Time/1000)
+			gifts, err := s.gifts([]payment{{p.ID, coin, p.From, value, ""}}, p.Time/1000)
 			if err != nil {
 				return out, next, err
 			}

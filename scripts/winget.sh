@@ -71,7 +71,7 @@ Publisher: ultradevx
 PublisherUrl: https://github.com/ultradevx
 PublisherSupportUrl: https://github.com/ultradevx/oopsdex/issues
 PackageName: Oopsdex
-PackageUrl: https://oopsdex.ultradevx.dev/
+PackageUrl: https://oopsdex.com/
 License: MIT
 LicenseUrl: https://github.com/ultradevx/oopsdex/blob/main/LICENSE
 ShortDescription: Finds possible security problems in your code and signs of malware on your computer. Explains errors, and how to fix them. Checks your code offline.

@@ -1,10 +1,10 @@
 {
   "name": "Kurdî (Kurmancî)",
   "texts": {
-    "Oopsdex: check your code for security problems":
-      "Oopsdex: koda xwe ji bo pirsgirêkên ewlehiyê kontrol bike",
-    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
-      "Şîfreyan, koda bi rîsk, pakêtên bi pirsgirêkên naskirî û nîşanên malwareyê bibîne. An çewtiyekê pêve bike û bibîne ku çawa tê çareserkirin. Belaş û çavkaniya vekirî ye.",
+    "Oopsdex: check your computer and your code":
+      "Oopsdex: komputer û koda xwe kontrol bike",
+    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "Sepaneke belaş ku bername, daxistin û koda te kontrol dike û tiştên ku dibîne bi peyvên hêsan rave dike. Ji bo Windows, macOS û Linux. An çewtiyekê pêve bike û bibîne ka çawa çareser dibe.",
     "Skip to the content":
       "Here naverokê",
     "Oopsdex":
@@ -65,18 +65,50 @@
       "1 karê vekirî",
     "{1} open tasks":
       "{1} karên vekirî",
-    "Is your code safe?":
-      "Koda te ewle ye?",
-    "Find passwords, risky code and packages with known problems.":
-      "Şîfreyan, koda bi rîsk û pakêtên bi pirsgirêkên naskirî bibîne.",
-    "Check your project":
-      "Projeya xwe kontrol bike",
-    "Look up malware":
-      "Lîsteya malwareyan",
-    "Or <1>paste an error</1>.":
-      "An <1>çewtiyekê pêve bike</1>.",
-    "Your code stays in your browser.":
-      "Koda te di geroka te de dimîne.",
+    "Is your computer hiding something?":
+      "Komputera te tiştekî vedişêre?",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "Oopsdex bername, daxistin û koda te kontrol dike û tiştên ku dibîne bi peyvên hêsan rave dike.",
+    "Download for {1}":
+      "Ji bo {1} daxîne",
+    "Free and open source. No account. It never collects your data.":
+      "Belaş û çavkanî vekirî. Bêyî hesab. Qet daneyên te kom nake.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "Tenê kontroleke bilez dixwazî? <1>Koda xwe li vir kontrol bike</1> an <2>çewtiyekê pêve bike</2>",
+    "The window of the Oopsdex app":
+      "Paceya sepana Oopsdex",
+    "Desktop app":
+      "Sepana komputerê",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "Ji bo her kesî. Komputera te dişopîne, pelan dikole û alîkariya te dike.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "Windows û macOS berî destpêka yekem ji te dipirsin, ji ber ku pelên me hîn bê îmzeya bi pere ne. <1>Li vir bibîne ka li çi bitikînî</1>",
+    "Tools for developers":
+      "Amûr ji bo pêşdebiran",
+    "They check your code and explain errors, right where you work.":
+      "Ew koda te kontrol dikin û çewtiyan rave dikin, li cihê ku tu lê dixebitî.",
+    "Terminal":
+      "Termînal",
+    "One program: <code>oopsdex check</code>":
+      "Bernameyek: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "Dema ku tu dinivîsî pirsgirêkan nîşan dide",
+    "Your AI tool":
+      "Amûra te ya AI",
+    "Claude, Codex, Cursor and more":
+      "Claude, Codex, Cursor û yên din",
+    "Add it":
+      "Lê zêde bike",
+    "In the browser":
+      "Di gerokê de",
+    "Check a project without installing":
+      "Projeyekê bêyî sazkirinê kontrol bike",
+    "Open":
+      "Veke",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "Tu pêşdebir î? Herduyan bistîne. Sazkera Windowsê dikare bernameya termînalê jî lê zêde bike.",
     "Or did you get an error?":
       "An çewtiyek derket?",
     "Paste it, and see what it means and how to fix it.":
@@ -99,24 +131,12 @@
       "An li yekê binêre: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
     "Share a log without its secrets":
       "Logekê bêyî razên wê parve bike",
-    "Use it in your terminal":
-      "Di termînala xwe de bi kar bîne",
-    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
-      "Oopsdex bernameyeke biçûk a belaş e jî. Pirsgirêkên ewlehiyê di koda te de dibîne û çewtiyan rave dike, bêyî înternetê jî.",
-    "After the download, <1>install it with one command</1>.":
-      "Piştî daxistinê, <1>bi yek fermanê saz bike</1>.",
-    "Then run this in the folder of your project:":
-      "Paşê vê di peldanka projeya xwe de bixebitîne:",
-    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "<1>{1} kontrolên ewlehiyê</1> tê de hene ku koda bi rîsk nîşan didin û çawa bi ewlehî tê nivîsandin.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "Ew di amûra te ya AI de jî dixebite, wek Claude, Codex, Cursor an VS Code: <1>bi yek gavê lê zêde bike</1>.",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex projeyeke biçûk kontrol dike û SQL injectionekê di src/orders.js de dibîne, bi rîsk û çareseriyê re.",
     "Look for signs of malware":
       "Li nîşanên malwareyê bigere",
     "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
       "Ev li bernameyên ku li komputera te bi xwe dest pê dikin, li pakêtên te yên npm û li pêvekên edîtora te dinêre.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "Sepana komputerê jî li wan digere. Di termînalê de, vê bixebitîne:",
     "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
       "Tu navekî dizanî, wek Lumma? <1>Bibîne ku ew çi dike</1>, di lîsteya me ya {1} malbatan de.",
     "Look at a program before you start it":
@@ -125,6 +145,18 @@
       "Ew çi ye, kê çêkiriye û ji ku hatiye? Oopsdex li ser wê ji Microsoft Defender jî dipirse, an li macOS û Linuxê ji ClamAV, heke hebe. Ew pelê qet naxebitîne.",
     "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
       "Oopsdex ne bernameyeke antîvîrusê ye. Heke tiştekî nebîne, ev îspat nake ku her tişt baş e.",
+    "Use it in your terminal":
+      "Di termînala xwe de bi kar bîne",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex bernameyeke biçûk a belaş e jî. Pirsgirêkên ewlehiyê di koda te de dibîne û çewtiyan rave dike, bêyî înternetê jî.",
+    "Then run this in the folder of your project:":
+      "Paşê vê di peldanka projeya xwe de bixebitîne:",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "<1>{1} kontrolên ewlehiyê</1> tê de hene ku koda bi rîsk nîşan didin û çawa bi ewlehî tê nivîsandin.",
+    "Install it with one command":
+      "Bi yek fermanê saz bike",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex projeyeke biçûk kontrol dike û SQL injectionekê di src/orders.js de dibîne, bi rîsk û çareseriyê re.",
     "Paste an error into the terminal":
       "Çewtiyekê di termînalê de pêve bike",
     "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
@@ -167,8 +199,6 @@
       "Hat kopîkirin",
     "Not allowed":
       "Destûr tune",
-    "Download for":
-      "Daxîne ji bo",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Çewtî nehatin barkirin. Girêdana xwe kontrol bike û dîsa biceribîne.",
     "Found it:":
@@ -243,10 +273,32 @@
       "Wateya wê ev e:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex hîn vê çewtiyê nas nake, lê ew a yekem e di vê logê de. Heke tu wê çareser bikî, ji kerema xwe <1>ji me re bibêje çawa</1>, da ku kesê din wê li vir bibîne.",
-    "Most computers":
-      "Piraniya komputeran",
-    "Apple chip (M1 or newer)":
-      "Çîpa Apple (M1 an nûtir)",
+    "macOS and Linux":
+      "macOS û Linux",
+    "Windows and Linux":
+      "Windows û Linux",
+    "Windows and macOS":
+      "Windows û macOS",
+    "Windows 10 and 11":
+      "Windows 10 û 11",
+    ".exe installer":
+      "sazkera .exe",
+    "macOS 13 and newer":
+      "macOS 13 û nûtir",
+    ".dmg, for Apple and Intel chips":
+      ".dmg, ji bo çîpên Apple û Intel",
+    "Ubuntu and Debian":
+      "Ubuntu û Debian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      ".deb, ji Ubuntu 24.04 û Debian 13 pê ve",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      "pakêta .rpm",
+    "Other Linux":
+      "Linuxên din",
+    ".AppImage, without installing":
+      ".AppImage, bêyî sazkirinê",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} çewtî, bi peyvên hêsan hatine ravekirin: sedem û çareserî.",
     "Check your project with all of them":
@@ -269,12 +321,46 @@
       "{1} pirsgirêkên ewlehiyê di kodê de: rîsk, û çawa bi ewlehî tê nivîsandin.",
     "Install Oopsdex":
       "Oopsdexê saz bike",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "Oopsdexê ji bo Windows, macOS an Linux daxîne, an bi yek fermanê saz bike. Belaş û çavkaniya vekirî ye.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "Sepana Oopsdex ji bo Windows, macOS an Linux daxîne, an wê li termînal, VS Code û amûra xwe ya AI zêde bike. Belaş û çavkanî vekirî.",
     "Free, for Windows, macOS and Linux.":
       "Belaş, ji bo Windows, macOS û Linux.",
     "The newest version is {1}.":
       "Guhertoya herî nû {1} e.",
+    "The files for Windows and Linux are made for Intel and AMD chips.":
+      "Pelên Windows û Linuxê ji bo çîpên Intel û AMD hatine çêkirin.",
+    "The first start":
+      "Destpêka yekem",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "Pelên me hîn bê îmzeya bi pere ne. Loma Windows û macOS nizanin kê ew çêkirine, û pêşî ji te dipirsin.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "<code>Oopsdex-setup.exe</code> veke.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "Heke Windows hişyariyekê nîşan bide, <strong>More info</strong> hilbijêre, paşê <strong>Run anyway</strong>.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "Tiştê ku tu dixwazî hilbijêre, wek destpêkirina bi komputerê re an bernameya termînalê.",
+    "It installs only for you, so you don't need an administrator.":
+      "Tenê ji bo te tê sazkirin, loma rêveber ne pêwîst e.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "<code>Oopsdex.dmg</code> veke û sepanê bibe peldanka Applications.",
+    "Open the app. macOS blocks it the first time.":
+      "Sepanê veke. macOS cara yekem wê asteng dike.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "System Settings veke, paşê <strong>Privacy & Security</strong>, û <strong>Open Anyway</strong> hilbijêre.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "Rêza ji bo pelê xwe di termînalekê de pêve bike:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "Li Ubuntuyê .deb bistîne, ji ber ku Ubuntu nahêle AppImage vê paceyê nîşan bide. Li Fedorayê, GNOME îkonan li kêleka saetê nîşan nade: ji bo ku paceyê dîsa vekî, Oopsdexê dîsa bide destpêkirin.",
+    "For the terminal":
+      "Ji bo termînalê",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "Bernameyeke biçûk ji bo pêşdebiran. Koda te kontrol dike, çewtiyan rave dike û li nîşanên malwareyê digere.",
     "Your computer":
       "Komputera te",
     "Download and install":
@@ -373,8 +459,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "Vê wek <code>.cursor/mcp.json</code> di projeya xwe de tomar bike:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "Vê wek <code>.vscode/mcp.json</code> di projeya xwe de tomar bike:",
     "Claude Desktop":
@@ -387,16 +471,18 @@
       "An vê bi xwe li <code>claude_desktop_config.json</code> zêde bike, bi peldanka projeya xwe re:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "Heke amûra te ya AI <code>oopsdex</code> nebîne, riya wê ya tevahî di <code>command</code> de binivîse. Amûr tiştê ku Oopsdex vedigerîne ji modela xwe ya AI re dişîne. <1>Bêtir li ser amûrên AI</1>",
+    "Most computers":
+      "Piraniya komputeran",
     "ARM computers":
       "Komputerên ARM",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "Oopsdex hîn ne îmzekirî ye, loma dibe ku Windows cara yekem te hişyar bike. More info hilbijêre, paşê Run anyway.",
+    "Apple chip (M1 or newer)":
+      "Çîpa Apple (M1 an nûtir)",
     "Intel chip":
       "Çîpa Intel",
-    "Terminal":
-      "Termînal",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "Oopsdex hîn ne îmzekirî ye, loma dibe ku macOS cara yekem wê asteng bike. Di System Settings de, di bin Privacy & Security de destûrê bidê.",
     "a terminal":
@@ -549,34 +635,68 @@
       "Çaydank",
     "Or your own amount":
       "An jî mîqdara xwe binivîse",
+    "From ${1}":
+      "Herî kêm ${1}",
     "Your name on the list":
       "Navê te di lîsteyê de",
-    "We thank you with this name when your tea arrives.":
-      "Dema çaya te gihîşt, em bi vî navî spasiya te dikin.",
+    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Dema çaya te bigihîje, em bi vî navî spasiya te dikin. Em wî heta 4 rojan diparêzin, da ku çaya te bibînin heke te mîqdareke din şandibe jî.",
     "Name":
       "Nav",
     "Your name or nickname":
       "Navê te an bernavkê te",
     "Without a name":
       "Bê nav",
-    "low fee":
-      "xerca kêm",
+    "Change amount or name":
+      "Mîqdar an navî biguherîne",
+    "OKX exchange":
+      "Borsa OKX",
+    "QR code with the address":
+      "Koda QR ya navnîşanê",
+    "QR code with the address and the amount":
+      "Koda QR ya navnîşan û mîqdarê",
+    "QR code":
+      "Koda QR",
+    "Any wallet":
+      "Her cizdan",
+    "Only the address":
+      "Tenê navnîşan",
+    "OKX":
+      "OKX",
+    "Pay with OKX":
+      "Bi OKX bide",
+    "OKX Wallet (Web3)":
+      "OKX Wallet (Web3)",
+    "Open in your wallet":
+      "Di cizdanê xwe de veke",
     "Change":
       "Biguherîne",
     "Choose the network":
       "Torê hilbijêre",
-    "QR code with the address":
-      "Koda QR ya navnîşanê",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Tenê {1}, û tenê li ser {2}. Tiştekî din dikare winda bibe.",
-    "I sent another amount":
-      "Min mîqdareke din şand",
-    "Copy address":
-      "Navnîşanê kopî bike",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "Di cizdanê xwe de heman torê hilbijêre. Li ser toreke din, çaya te dikare winda bibe.",
+    "low fee":
+      "xerca kêm",
+    "OKX has a fee and a minimum. Look at both before you send. If your tea is too small, choose a larger one.":
+      "Li OKX xerc û mîqdara herî kêm hene. Berî şandinê li herduyan binêre. Heke çaya te pir biçûk be, yeke mezintir hilbijêre.",
     "Copy amount":
       "Mîqdarê kopî bike",
-    "Change amount or name":
-      "Mîqdar an navî biguherîne",
+    "To":
+      "Ji bo",
+    "Show all":
+      "Hemû",
+    "With another coin or network, your tea can be lost.":
+      "Bi koîneke an toreke din, çaya te dikare winda bibe.",
+    "Copy address":
+      "Navnîşanê kopî bike",
+    "Only {1} on {2}.":
+      "Tenê {1} li ser {2}.",
+    "Other amount?":
+      "Mîqdareke din?",
+    "It opens with the amount filled in.":
+      "Ew vedibe û mîqdar tê de nivîsandî ye.",
+    "Your account to buy and sell. We show you 3 short steps.":
+      "Hesabê te ji bo kirîn û firotinê. Em 3 gavên kurt nîşanî te didin.",
     "What did you send?":
       "Te çiqas şand?",
     "Write the amount that your wallet or exchange shows. We look for it.":
@@ -587,8 +707,42 @@
       "Lê bigere",
     "Close":
       "Bigire",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Solana erzantir e.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Polygon erzantir e.",
+    "Your tea":
+      "Çaya te",
+    "The smallest amount of {1} that works":
+      "Mîqdara herî kêm a {1} ku dibe",
+    "${1} in {2}, on {3}":
+      "${1} bi {2}, li ser {3}",
+    "In OKX: {1}":
+      "Di OKX de: {1}",
+    "Choose the network {1} and paste this address:":
+      "Tora {1} hilbijêre û vê navnîşanê deyne:",
+    "Choose the network {1}. Scan the code above, or paste this address:":
+      "Tora {1} hilbijêre. Koda li jor bixwîne, an vê navnîşanê deyne:",
+    "OKX can call it “{1}”.":
+      "Di OKX de navê wê dikare “{1}” be.",
+    "“USDC.e” is another coin.":
+      "“USDC.e” koîneke din e.",
+    "If OKX doesn't have this network, change it here first.":
+      "Heke ev tor li OKX tune be, pêşî li vir biguherîne.",
+    "If OKX doesn't have this network, don't send it.":
+      "Heke ev tor li OKX tune be, neşîne.",
+    "After the fee, exactly this has to arrive:":
+      "Piştî xercê, divê tam ev bigihîje:",
+    "QR code that opens OKX":
+      "Koda QR ku OKX vedike",
+    "The amount is there already. This pays from your OKX Wallet, not from the exchange.":
+      "Mîqdar jixwe li wir e. Pere ji OKX Wallet diçe, ne ji hesabê te yê borseyê.",
+    "If your app doesn't fill it in, copy it.":
+      "Heke sepana te nenivîse, kopî bike.",
+    "It isn't in the code, so copy it too.":
+      "Di kodê de tune ye, loma wê jî kopî bike.",
+    "Where is your {1}?":
+      "{1} yên te li ku ne?",
+    "We can't open your OKX Wallet (Web3) for this payment. Go back and copy the address for it.":
+      "Ji bo vê dayînê em nikarin OKX Wallet (Web3) vekin. Vegere û navnîşanê kopî bike.",
     "Send {1} {2}":
       "{1} {2} bişîne",
     "Send ${1} in {2}":
@@ -603,14 +757,14 @@
       "Te {1} {2} şand",
     "You don't have to send anything again.":
       "Ne hewce ye ku tu tiştekî dîsa bişînî.",
-    "Send exactly this amount. Its last digits are only for {1}.":
-      "Tam vê mîqdarê bişîne. Hejmarên dawî tenê ji bo {1} ne.",
+    "The last digits are yours, {1}.":
+      "Reqemên dawî yên te ne, {1}.",
     "Looking for {1}…":
       "Em li {1} digerin…",
-    "Waiting for your tea…":
-      "Li benda çaya te ne…",
-    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
-      "Hê negihîştiye. Em mîqdara te 3 rojan diparêzin, ji ber vê yekê tu dikarî paşê vegerî.",
+    "Waiting for your tea":
+      "Li benda çaya te ne",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Hê negihîştiye. Tu dikarî vê rûpelê bigirî, ji ber ku em 3 rojan lê digerin.",
     "Look again":
       "Dîsa lê bigere",
     "Thank you, {1}!":
@@ -637,6 +791,52 @@
       "Geroka te destûr neda. Hilbijêre û kopî bike.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
+    "The amount is copied.":
+      "Mîqdar hat kopîkirin.",
+    "Show less":
+      "Kêmtir",
+    "If no wallet opened, copy the address and the amount.":
+      "Heke tu cizdan venebû, navnîşan û mîqdarê kopî bike.",
+    "{1} on {2}":
+      "{1} li ser {2}",
+    "It pays from your wallet, not from your account on an exchange.":
+      "Pere ji cizdanê te diçe, ne ji hesabê te yê li borseyekê.",
+    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
+      "Ev rûpel navnîşana cizdanê te tenê piştî ku tu bişkokê bitikînî dibîne, û tiştekî tomar nake û naşîne.",
+    "Open in OKX":
+      "Di OKX de veke",
+    "Go back to the page where you started, or <1>open the thank-you list</1>.":
+      "Vegere rûpela ku te lê dest pê kir, an <1>lîsteya spasiyê veke</1>.",
+    "Choose a tea":
+      "Çayekê hilbijêre",
+    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
+      "Ji bo ku ev rûpel ji cizdanê te bipirse, JavaScript pêwîst e. <1>Hemû navnîşanên me li vir in</1>.",
+    "This link isn't complete, so there is nothing to pay.":
+      "Ev girêdan ne temam e, loma tiştek tune ku were dayîn.",
+    "We don't take this coin on this network.":
+      "Em vê koînê li ser vê torê nagirin.",
+    "The amount must be a number from {1} to {2}.":
+      "Divê mîqdar hejmarek ji {1} heta {2} be.",
+    "Look in your wallet first. Only try again if the payment isn't there.":
+      "Pêşî li cizdanê xwe binêre. Tenê heke dayîn ne li wir be, dîsa biceribîne.",
+    "Pay {1}":
+      "{1} bide",
+    "Sent. Oopsie looks for your tea.":
+      "Hat şandin. Oopsie li çaya te digere.",
+    "This browser has no wallet. Open the page in the OKX app.":
+      "Di vê gerokê de cizdan tune. Rûpelê di sepana OKX de veke.",
+    "Look in your wallet, and say yes or no there.":
+      "Li cizdanê xwe binêre, û li wir bêje erê an na.",
+    "You said no, so nothing was sent.":
+      "Te got na, loma tiştek nehat şandin.",
+    "Your wallet has another question open. Answer that one first.":
+      "Di cizdanê te de pirseke din vekirî ye. Pêşî bersiva wê bide.",
+    "Your wallet isn't on {1}. Choose it there, and try again.":
+      "Cizdanê te ne li ser {1} ye. Li wir wê hilbijêre, û dîsa biceribîne.",
+    "Your wallet doesn't have enough for the tea and the fee.":
+      "Di cizdanê te de ji bo çayê û xercê têra xwe pere tune.",
+    "That didn't work, and nothing was sent. Try it again.":
+      "Bi ser neket, û tiştek nehat şandin. Dîsa biceribîne.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -693,6 +893,8 @@
       "Projeya xwe ji bo pirsgirêkên ewlehiyê kontrol bike",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "Peldankekê, ZIPekê an peleke lock veke û şîfre, koda bi rîsk û pakêtên bi pirsgirêkên naskirî bibîne. Koda te li ser cîhaza te dimîne.",
+    "Check your project":
+      "Projeya xwe kontrol bike",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "Şîfreyên di koda te de, rêzên bi rîsk, û pakêtên bi pirsgirêkên ewlehiyê yên naskirî dibîne.",
     "Your code stays on this device.":

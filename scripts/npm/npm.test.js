@@ -27,6 +27,12 @@ test("npm installs Oopsdex and starts it, without install scripts", () => {
     }).trim().split("\n");
     assert.deepEqual(names, [`oopsdex-${go}-${process.arch}`, "oopsdex"]);
 
+    // npm blocks a security tool that doesn't say so, and also a later version that leaves it out.
+    for (const name of names) {
+      const { contentPolicy, scripts } = JSON.parse(fs.readFileSync(path.join(work, "packages", name, "package.json"), "utf8"));
+      assert.deepEqual([contentPolicy, scripts], [{ class: "dual-use" }, undefined], name);
+    }
+
     const app = path.join(work, "app");
     fs.mkdirSync(app);
     fs.writeFileSync(path.join(app, "package.json"), '{ "name": "app", "private": true }');
@@ -35,6 +41,10 @@ test("npm installs Oopsdex and starts it, without install scripts", () => {
       return `../packages/${name}-1.2.3.tgz`;
     });
     npm(["install", "--ignore-scripts", "--no-audit", "--no-fund", "--silent", ...files], app);
+
+    for (const name of names) {
+      assert.match(fs.readFileSync(path.join(app, "node_modules", name, "DISCLOSURE"), "utf8"), /^Oopsdex is a security tool/, name);
+    }
 
     const run = (...args) => spawnSync("npx", ["--no-install", "oopsdex", ...args], { cwd: app, encoding: "utf8", shell: windows });
     assert.match(run("version").stdout, /^oopsdex v1\.2\.3/);
@@ -56,7 +66,7 @@ test("npm installs Oopsdex and starts it, without install scripts", () => {
 
 // The real npm reads the folders here, as it reads "a/b" as a repository on GitHub. It only
 // packs them: the npm and the curl in front of it make sure that nothing is published.
-test("publish.sh gives npm the folders, and leaves out what npm already has", { skip: windows }, () => {
+test("publish.sh gives npm the folders, publishes nothing directly, and leaves out what npm already has", { skip: windows }, () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "oopsdex npm "));
   try {
     for (const name of ["first", "second", "third"]) {
@@ -67,10 +77,10 @@ test("publish.sh gives npm the folders, and leaves out what npm already has", { 
     const real = execFileSync("which", ["npm"], { encoding: "utf8" }).trim();
     fs.mkdirSync(path.join(work, "bin"));
     fs.writeFileSync(path.join(work, "bin/npm"), `#!/usr/bin/env bash
-[ "$1" = publish ] || exit 1
-echo "options: \${*:3}"
+[ "$1 $2" = "stage publish" ] || exit 1
+echo "options: \${*:4}"
 cat # like a program that asks something
-exec "${real}" pack --dry-run --silent "$2"
+exec "${real}" pack --dry-run --silent "$3"
 `, { mode: 0o755 });
     fs.writeFileSync(path.join(work, "bin/curl"), `#!/usr/bin/env bash
 case "$*" in */second/1.2.3) printf 200 ;; *) printf 404 ;; esac

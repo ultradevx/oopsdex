@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en" data-colors="">
+<head>
+<meta charset="utf-8">
+<!-- Only the files next to this one. Nothing from the internet, and no code or style inside the page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width">
+<title>Oopsdex</title>
+<link rel="stylesheet" href="page.css">
+<script src="page.js" defer></script>
+<script src="table.js" defer></script>
+<script src="connections.js" defer></script>
+<script src="starts.js" defer></script>
+<script src="malware.js" defer></script>
+<script src="settings.js" defer></script>
+<script src="update.js" defer></script>
+<script src="guide.js" defer></script>
+<script src="scan.js" defer></script>
+<script src="code.js" defer></script>
+<script src="history.js" defer></script>
+<script src="first.js" defer></script>
+<script src="remove.js" defer></script>
+<script src="bar.js" type="module"></script>
+</head>
+<body>
+
+<header class="bar" id="bar" hidden>
+  <img src="oopsie.svg" alt="">Oopsdex
+  <span class="controls" id="controls" hidden>
+    <button id="minimise" aria-label="Minimize"><svg viewBox="0 0 11 11"><path d="M0 5.5h11"/></svg></button>
+    <button id="maximise" aria-label="Maximize"><svg viewBox="0 0 11 11"><rect x=".5" y=".5" width="10" height="10"/></svg></button>
+    <button id="close" aria-label="Close"><svg viewBox="0 0 11 11"><path d="M.5.5l10 10M10.5.5l-10 10"/></svg></button>
+  </span>
+</header>
+
+<!-- Above everything, so that nobody misses it. -->
+<div class="problem" id="problem" role="alert" hidden><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 16.6H2z"/><path d="M10 8v4"/><path d="M10 14.2v.1"/></svg><p></p><button id="problem-ok">OK</button></div>
+
+<div class="body">
+<!-- Each button is "to-" and the id of its page. See "The pages" in page.js. -->
+<nav id="menu" aria-label="Pages">
+    <button id="to-home" title="Home" aria-current="page"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9l7-6 7 6v8h-5v-5H8v5H3z"/></svg><span class="name">Home</span></button>
+    <h2>Protection</h2>
+    <button id="to-scan" title="Scan"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M5 10h10"/></svg><span class="name">Scan</span><span class="count" id="count-scan" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+    <button id="to-quarantine" title="Quarantine"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14v11H3zM3 6l2-3h10l2 3M8 10h4"/></svg><span class="name">Quarantine</span></button>
+    <button id="to-starts" title="Starts by itself"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7M6 5.5a6 6 0 1 0 8 0"/></svg><span class="name">Starts by itself</span><span class="count" id="count-starts" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+    <button id="to-net" title="Connections"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 14h12M8 3L4 6l4 3M12 11l4 3-4 3"/></svg><span class="name">Connections</span><span class="count" id="count-net" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+    <button id="to-history" title="History"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v5l3 2M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14"/></svg><span class="name">History</span></button>
+    <h2>Tools</h2>
+    <button id="to-code" title="Your code"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"/></svg><span class="name">Your code</span></button>
+    <button id="to-malware" title="Malware"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h9a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z M8 7h5M8 10h5"/></svg><span class="name">Malware</span></button>
+    <span class="space"></span>
+    <button id="to-support" title="Buy Oopsie a tea"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8h9v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM14 9h1.5a2 2 0 0 1 0 4H14M8 3v2M11 3v2"/></svg><span class="name">Buy Oopsie a tea</span></button>
+    <button id="to-settings" title="Settings"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h7M15 6h1M4 14h1M9 14h7M13 4v4M7 12v4"/></svg><span class="name">Settings</span></button>
+</nav>
+<div class="content">
+<svg class="bolt" viewBox="0 0 40 52" aria-hidden="true"><path d="M24 2l11 2-9 16 11 3L12 50l6-19-13-3z"/></svg>
+
+<!-- The first start has no menu, see first.js. -->
+<main id="first" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="first-title" tabindex="-1"></h1>
+        <p id="first-text"></p>
+        <p class="state" id="first-found" hidden></p>
+        <div class="acts" id="first-acts"></div>
+      </div>
+    </section>
+    <ol class="steps" id="first-steps" aria-label="Steps"><li>1. Welcome</li><li>2. Your antivirus</li><li>3. Start by itself</li><li>4. First scan</li></ol>
+    <div class="lists"><section class="marked"><ul id="first-rows"></ul></section></div>
+  </div>
+  <footer class="next">
+    <span id="first-note"></span>
+    <div class="acts" id="first-foot"></div>
+  </footer>
+</main>
+
+<!-- Only once, at the end of the first start, and never while there is something to look at. See first.js. -->
+<main id="tea" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <span class="scene"><img src="oopsie.svg" alt=""><img src="tea.svg" alt=""></span>
+      <div class="says">
+        <h1 id="tea-title" tabindex="-1">Buy Oopsie a tea</h1>
+        <p id="tea-text"></p>
+        <div class="acts" id="tea-acts"></div>
+      </div>
+    </section>
+  </div>
+  <footer><span class="q">I only ask once. You find it in the menu too.</span></footer>
+</main>
+
+<main id="home">
+  <h1 class="only-heard" id="home-title" tabindex="-1">Home</h1>
+  <div class="scroll page">
+    <section class="hero" id="summary">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <p class="note" id="note" hidden></p>
+        <h2 id="title" aria-live="polite">Oopsdex is looking at your computer</h2>
+        <div id="hero"></div>
+      </div>
+      <div class="acts" id="hero-acts"></div>
+    </section>
+    <section class="hero update" id="home-update" hidden></section>
+    <section id="more" hidden><h2>Also look at</h2><ul class="lines"></ul></section>
+    <div class="cols">
+      <section id="protection"><h2>Protection</h2><button class="link" id="protection-again">Check again</button><p class="q" id="protection-about">Oopsdex is asking your computer.</p><ul class="lines marked"></ul></section>
+      <section id="today"><h2 id="today-title">Today</h2>
+    <div class="frame"><table id="today-table" role="grid" class="wide4" aria-labelledby="today-title"><thead><tr><th>Name</th><th>What</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="today-empty" hidden></div></div>
+      </section>
+    </div>
+    <details class="limits"><summary>What Oopsdex doesn't see</summary><p>What a program sends, very short connections, the extensions of your browser, and other programs that run without the internet. It only knows a few signs of malware, so keep your antivirus program on.</p></details>
+  </div>
+</main>
+
+<!-- data-file-drop-target is a word of Wails: somebody can drop a file or a folder there. -->
+<main id="scan" data-file-drop-target hidden>
+  <h1 id="scan-title" tabindex="-1">Scan</h1>
+  <div class="tabs" id="scan-tabs" role="tablist" aria-labelledby="scan-title"><button role="tab" id="tab-computer" aria-selected="true">This computer<span class="count" id="count-computer" hidden><span></span><span class="only-heard"> to look at</span></span></button><button role="tab" id="tab-files" aria-selected="false">Files and folders<span class="count" id="count-files" hidden><span></span><span class="only-heard"> to look at</span></span></button><button role="tab" id="tab-downloads" aria-selected="false">New downloads<span class="count" id="count-downloads" hidden><span></span><span class="only-heard"> to look at</span></span></button></div>
+  <div class="panel">
+    <div class="tools" id="scan-tools">
+      <button class="main" id="scan-now"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg>Scan now</button>
+      <button id="scan-file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5zM12 3v4h3"/></svg>Check a file</button>
+      <button id="scan-folder"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5l2 2h7v9H3z"/></svg>Check a folder</button>
+      <label class="choice" id="scan-new" hidden><input type="checkbox" id="scan-downloads"><span>Check each new download</span></label>
+      <input class="find" id="scan-find" type="search" maxlength="200" placeholder="Search the results" aria-label="Search the results" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="result" id="scan-result"></div>
+    <div class="progress" id="scan-bar" role="progressbar" aria-labelledby="scan-title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
+    <div class="frame"><table id="scan-table" role="grid" class="wide4" aria-labelledby="scan-title"><thead><tr><th>Name</th><th>Where</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="scan-empty" hidden></div></div>
+    <section class="details" id="scan-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="quarantine" hidden>
+  <h1 id="quarantine-title" tabindex="-1">Quarantine</h1>
+  <div class="panel">
+    <p class="lead">Nothing can start here. You can bring a file back, or delete it for good.</p>
+    <p class="note" id="quarantine-said" role="status" hidden></p>
+    <p class="red state" id="quarantine-problems" hidden></p>
+    <div class="frame"><table id="quarantine-table" role="grid" class="wide4" aria-labelledby="quarantine-title"><thead><tr><th>Name</th><th>From</th><th>Why</th><th>Moved</th></tr></thead><tbody></tbody></table><div class="empty" id="quarantine-empty" hidden></div></div>
+    <section class="details" id="quarantine-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="starts" hidden>
+  <h1 id="starts-title" tabindex="-1">Starts by itself</h1>
+  <div class="tabs" id="starts-tabs" role="tablist" aria-labelledby="starts-title"><button role="tab" id="tab-programs" aria-selected="true">Programs</button><button role="tab" id="tab-editors" aria-selected="false">Editor extensions<span class="count" id="count-editors" hidden><span></span><span class="only-heard"> to look at</span></span></button><button role="tab" id="tab-unread" aria-selected="false">Not readable</button></div>
+  <div class="panel">
+    <div class="tools"><p class="lead" id="starts-lead"></p><input class="find" id="starts-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="answer" id="starts-answer" role="status" hidden></div>
+    <div class="frame"><table id="starts-table" role="grid" class="wide4" aria-labelledby="starts-title"><thead><tr><th>Name</th><th>Started by</th><th>Status</th><th>Signed</th></tr></thead><tbody></tbody></table><div class="empty" id="starts-empty" hidden></div></div>
+    <section class="details" id="starts-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="net" hidden>
+  <h1 id="net-title" tabindex="-1">Connections</h1>
+  <div class="tabs" id="net-tabs" role="tablist" aria-labelledby="net-title"><button role="tab" id="tab-list" aria-selected="true">Programs</button><button role="tab" id="tab-map" aria-selected="false">Map</button></div>
+  <div class="panel" id="net-list">
+    <div class="tools"><p class="lead" id="net-lead"></p><input class="find" id="net-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="answer" id="net-answer" role="status" hidden></div>
+    <div class="frame"><table id="net-table" role="grid" class="wide4" aria-labelledby="net-title"><thead><tr><th>Program</th><th>Talks to</th><th>Status</th><th>How many</th></tr></thead><tbody></tbody></table><div class="empty" id="net-empty" hidden></div></div>
+    <section class="details" id="net-details" aria-label="Details" hidden></section>
+  </div>
+  <div class="panel dark" id="net-map" hidden>
+    <div class="scroll"><div class="map" id="map"></div><div class="unseen" id="unseen"></div></div>
+  </div>
+</main>
+
+<main id="history" hidden>
+  <h1 id="history-title" tabindex="-1">History</h1>
+  <div class="tabs" id="history-tabs" role="tablist" aria-labelledby="history-title"><button role="tab" id="tab-happened" aria-selected="true">What happened</button><button role="tab" id="tab-known" aria-selected="false">What you know</button></div>
+  <div class="panel">
+    <div class="tools"><p class="lead" id="history-lead"></p><input class="find" id="history-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <p class="note" id="history-said" role="status" hidden></p>
+    <p class="red state" id="history-problems" hidden></p>
+    <div class="frame"><table id="history-table" role="grid" class="wide4" aria-labelledby="history-title"><thead><tr><th>Name</th><th>What</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="history-empty" hidden></div></div>
+    <section class="details" id="history-details" aria-label="Details" hidden></section>
+    <div class="acts under" id="history-acts"><button id="days-more">Show more</button><button id="history-delete">Delete the history</button></div>
+  </div>
+</main>
+
+<main id="code" data-file-drop-target hidden>
+  <h1 id="code-title" tabindex="-1">Your code</h1>
+  <div class="panel">
+    <div class="tools">
+      <button class="main" id="code-choose"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5l2 2h7v9H3z"/></svg>Choose a project</button>
+      <button id="code-again" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4"/></svg>Check again</button>
+      <button id="code-stop" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6h8v8H6z"/></svg>Stop</button>
+      <input class="find" id="code-find" type="search" maxlength="200" placeholder="Search the problems" aria-label="Search the problems" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="result" id="code-result"></div>
+    <div class="progress" id="code-bar" role="progressbar" aria-labelledby="code-title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
+    <div class="frame"><table id="code-table" role="grid" class="wide3" aria-labelledby="code-title"><thead><tr><th>Problem</th><th>Where</th><th>Places</th></tr></thead><tbody></tbody></table><div class="empty" id="code-empty" hidden></div></div>
+    <section class="details" id="code-details" aria-label="Details" hidden></section>
+    <div class="acts under"><button id="code-more" hidden></button></div>
+  </div>
+</main>
+
+<main id="malware" hidden>
+  <h1 id="malware-title" tabindex="-1">Malware</h1>
+  <div class="panel">
+    <div class="tools"><p class="lead">Did your antivirus show you a name? Search for it here.</p><input class="find" id="search" type="search" maxlength="200" placeholder="Search a name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="The name of the malware"></div>
+    <p class="only-heard" id="heard" role="status"></p>
+    <div class="two">
+      <ul id="kinds" role="listbox" aria-label="What it does"></ul>
+      <div class="right">
+        <h2 id="found-title"></h2>
+        <p class="q" id="nothing" hidden>Oopsdex knows malware that has a name of its own. Antivirus programs also use names that many kinds of malware share, like Agent or Wacatac. So do what your antivirus program says, even if you find nothing here.</p>
+    <div class="frame"><table id="malware-table" role="grid" class="wide2" aria-labelledby="malware-title"><thead><tr><th>Name</th><th>What it does</th></tr></thead><tbody></tbody></table><div class="empty" id="malware-empty" hidden></div></div>
+        <section class="details" id="malware-details" aria-label="Details" hidden></section>
+        <div class="acts under"><button id="most" hidden>Show more</button></div>
+      </div>
+    </div>
+    <details class="limits" id="source"><summary>Where this list comes from</summary><p></p></details>
+  </div>
+</main>
+
+<main id="support" hidden>
+  <h1 id="support-title" tabindex="-1">Buy Oopsie a tea</h1>
+  <div class="scroll page">
+    <section class="hero"><span class="scene"><img src="oopsie.svg" alt=""><img src="tea.svg" alt=""></span><div class="says"><h2>The next tea can be from you</h2><p>Oopsdex is free, and we build it in our free time, so a tea helps us.</p></div><div class="acts"><button class="main" id="donate">Donate</button></div></section>
+    <p class="asked">We never write to you to ask for money, crypto or a password.</p>
+    <!-- The same words as on the website, see website/pages/support.html. -->
+    <section>
+      <h2>It also helps us</h2>
+      <ul class="lines" id="helps">
+        <li><b>Give it a star</b><span class="q">A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.</span><button id="star">Open GitHub</button></li>
+        <li><b>Tell a friend</b><span class="q">Do you know somebody who writes code, or who downloads a lot of programs? Send them this link. <code>oopsdex.com</code></span><button id="copy">Copy the link</button></li>
+        <li><b>Take a task</b><span class="q">Some take ten minutes, and some are for experts. We help you with your first pull request.</span><button id="tasks">See all open tasks</button></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<main id="settings" hidden>
+  <h1 id="settings-title" tabindex="-1">Settings</h1>
+  <div class="tabs" id="settings-tabs" role="tablist" aria-labelledby="settings-title"><button role="tab" id="tab-general" aria-selected="true">General</button><button role="tab" id="tab-updates" aria-selected="false">Updates and privacy</button><button role="tab" id="tab-about" aria-selected="false">About</button></div>
+  <div class="scroll page" id="settings-general">
+    <label class="choice"><input type="checkbox" id="startup"><span>Start with the computer</span></label>
+    <label class="choice"><input type="checkbox" id="downloads"><span>Check new downloads</span></label>
+    <label class="choice" id="menu-line" hidden><input type="checkbox" id="right-click"><span>“Check with Oopsdex” in the right-click menu</span></label>
+    <label class="choice"><input type="checkbox" id="weekly"><span>Show a weekly summary as a notice</span></label>
+    <div class="choice" role="radiogroup" aria-labelledby="notices-name">
+      <b id="notices-name">Notices</b>
+      <label><input type="radio" name="notices" id="notices-all"><span>All new things</span></label>
+      <label><input type="radio" name="notices" id="notices-warnings"><span>Only warnings</span></label>
+    </div>
+    <div class="choice" role="radiogroup" aria-labelledby="look-name">
+      <b id="look-name">Look</b>
+      <label><input type="radio" name="look" id="look-same"><span>Like the computer</span></label>
+      <label><input type="radio" name="look" id="look-light"><span>Light</span></label>
+      <label><input type="radio" name="look" id="look-dark"><span>Dark</span></label>
+    </div>
+  </div>
+  <div class="scroll page" id="settings-updates" hidden>
+    <section>
+      <h2>Updates</h2>
+      <p class="state" id="update-says"></p>
+      <div class="acts" id="update-acts"></div>
+      <label class="choice"><input type="checkbox" id="updates"><span>Look for a new version once a day<span class="q">Oopsdex asks GitHub which version is the newest. It never installs one without your click.</span></span></label>
+    </section>
+    <section><h2>What Oopsdex sends</h2><p class="q">Nothing about you. It has no account and no tracking. Only the question for a new version goes to GitHub, and an update comes from there when you click on it. GitHub sees your internet address then, like every website.</p><div class="acts"><button id="privacy">Read our privacy page</button></div></section>
+  </div>
+  <div class="scroll page" id="settings-about" hidden>
+    <ul class="lines">
+      <li><b>Version</b><span class="q" id="version"></span></li>
+      <li><b>License</b><span class="q">MIT. Oopsdex is free, and everybody can read its code.</span><button id="license">Read it</button></li>
+      <li><b>Tell us what's wrong</b><span class="q">Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.</span><button id="report">Report a problem</button></li>
+      <li><b>First steps</b><span class="q">The welcome, your antivirus, and the first scan.</span><button id="first-again">Show them again</button></li>
+      <li><b>Remove Oopsdex</b><span class="q">It takes away the program and what it made on this computer.</span><button id="uninstall">Uninstall Oopsdex</button></li>
+    </ul>
+  </div>
+</main>
+
+<!-- "Uninstall Oopsdex" on the page Settings opens it, see remove.js. On Windows, the uninstaller has the same steps. -->
+<main id="remove" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="remove-title" tabindex="-1"></h1>
+        <p id="remove-text"></p>
+      </div>
+    </section>
+    <ol class="steps three" id="remove-steps" aria-label="Steps"><li>1. What goes away</li><li>2. Your files</li><li>3. Done</li></ol>
+    <div class="lists">
+      <section class="marked" id="remove-list"><h2></h2><ul></ul></section>
+      <section class="choices" id="remove-choices" hidden>
+        <div id="remove-files" role="radiogroup" aria-labelledby="remove-title">
+          <label class="choice"><input type="radio" name="remove-files" id="remove-delete"><span>Delete for good<span class="q">The best choice if you don't know what it is.</span></span></label>
+          <label class="choice"><input type="radio" name="remove-files" id="remove-back"><span>Bring back to the old place<span class="q">Only if you are sure that the warning was wrong.</span></span></label>
+          <label class="choice" id="remove-stay" hidden><input type="radio" name="remove-files" id="remove-keep"><span>Leave in the quarantine<span class="q">Nothing can start there. A text next to it explains it.</span></span></label>
+        </div>
+        <label class="choice"><input type="checkbox" id="remove-settings"><span>Also delete my history and settings</span></label>
+        <label class="choice"><input type="checkbox" id="remove-known"><span>Also delete the list of programs that I know<span class="q">The Oopsdex for the terminal uses this list too.</span></span></label>
+      </section>
+      <section id="remove-last" hidden><h2></h2><p class="q"></p><code class="box" id="remove-command"></code><div class="acts" id="remove-acts"></div></section>
+      <section id="remove-why" hidden><h2>Was something wrong or annoying?</h2><p class="q">Tell us, so we can make it better. This opens our page on GitHub, and nothing is sent by itself.</p><div class="acts"><button id="tell-why">Tell us why</button></div></section>
+    </div>
+  </div>
+  <footer class="next">
+    <span></span>
+    <div class="acts" id="remove-foot"></div>
+  </footer>
+</main>
+
+<!-- A guide has no button in the menu. Other pages open it, see guide.js. -->
+<main id="guide" hidden>
+  <h1 id="guide-title" tabindex="-1"></h1>
+  <div class="scroll page">
+    <p class="lead" id="guide-why"></p>
+    <p class="state" id="guide-check" hidden></p>
+    <div class="acts" id="guide-acts"></div>
+    <section><h2>Do this, step by step</h2><p class="q" id="guide-version"></p><ol class="do" id="guide-steps"></ol></section>
+  </div>
+</main>
+
+</div>
+</div>
+
+<!-- Always the same place for what is going on. -->
+<footer class="status" id="status">
+  <span id="status-watch"></span>
+  <button id="stop"></button>
+  <span id="status-scan"></span>
+  <span id="status-antivirus"></span>
+  <span class="space"></span>
+  <button class="new" id="status-update" hidden></button>
+  <button id="quit" hidden>Quit Oopsdex</button>
+  <span id="status-private">Sends nothing about you</span>
+</footer>
+
+<!-- For screen readers, on every page. -->
+<p class="only-heard" id="heard-all" role="status"></p>
+
+<dialog id="closing" aria-labelledby="closing-title">
+  <h2 id="closing-title">Oopsdex stays on</h2>
+  <p><span id="closing-text"></span> <span id="closing-tray">Its icon is near the clock, where you can open it again or quit.</span><span id="closing-none" hidden>Your desktop has no place for its icon. To open the window again, start Oopsdex again.</span></p>
+  <div class="acts"><button class="main" id="closing-close">Close the window</button><button id="closing-quit">Quit Oopsdex</button><button id="closing-stay">Cancel</button></div>
+</dialog>
+
+<!-- Somebody dropped a project. See code.js. -->
+<dialog id="which" aria-labelledby="which-title" aria-describedby="which-text">
+  <h2 id="which-title"></h2>
+  <p id="which-text">Oopsdex can look for malware in it. Or, if you are a developer, it can check the code for security problems.</p>
+  <div class="acts"><button class="main" id="which-malware">Look for malware</button><button id="which-code">Check the code</button><button id="which-no">Cancel</button></div>
+</dialog>
+
+<!-- For what nobody can take back. See sure in page.js. -->
+<dialog id="sure" aria-labelledby="sure-title" aria-describedby="sure-text">
+  <h2 id="sure-title"></h2>
+  <p id="sure-text"></p>
+  <div class="acts"><button id="sure-no">Cancel</button><button class="main" id="sure-yes"></button></div>
+</dialog>
+
+</body>
+</html>

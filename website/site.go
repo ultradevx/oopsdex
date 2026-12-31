@@ -322,6 +322,7 @@ type page struct {
 	Groups      []group
 	Entry       entry
 	Systems     []system
+	Apps        []appFile
 	Hint        string // example words for the search in a list
 	News        *newsPage
 	Update      *updatePage
@@ -346,7 +347,28 @@ func (p page) Texts() (template.JS, error) {
 	return p.Language.scriptTexts(sources...)
 }
 
-// Languages are all languages of the page, for the menu at the top. Most pages are only in English.
+// Menu are the languages in the menu at the top. A page that is only in English leads to the start page of the others, so
+// that the menu is the same on every page.
+func (p page) Menu() []languageLink {
+	if p.Translated {
+		return p.Languages()
+	}
+	var list []languageLink
+	for _, l := range p.Site.languages {
+		list = append(list, languageLink{l, p.Root + l.Folder(), p.Site.URL + l.Folder(), l == p.Language})
+	}
+	return list
+}
+
+// OnlyEnglish is above that menu. Nobody has to translate it, because no translated page has it.
+func (p page) OnlyEnglish() string {
+	if p.Translated {
+		return ""
+	}
+	return "This page is only in English. These open the first page:"
+}
+
+// Languages are all languages of the page. Most pages are only in English.
 func (p page) Languages() []languageLink {
 	if !p.Translated {
 		return nil
@@ -377,13 +399,6 @@ func (p page) names(list string) string {
 		return list
 	}
 	return strings.ReplaceAll(list, " and ", ", ")
-}
-
-// Search says whether the page needs the small search at the top. The start page and the
-// lists have a larger one.
-func (p page) Search() bool {
-	start := p.Path == "" && p.Title != notFound
-	return !start && p.Hint == ""
 }
 
 // SearchData describes the page of an entry for search engines, see https://schema.org: the
@@ -422,7 +437,7 @@ func (s *site) build() (map[string][]byte, error) {
 		up := func(folders string) string { return cmp.Or(strings.Repeat("../", strings.Count(folders, "/")), "./") }
 		p.Home = cmp.Or(p.Root, up(p.Path))
 		p.Root = cmp.Or(p.Root, up(p.Language.Folder()+p.Path))
-		if name != "404.html" {
+		if p.Description != "" { // without one, layout.html tells search engines to skip the page
 			addresses = append(addresses, p.URL)
 		}
 		data, err := render(template, p)
@@ -462,19 +477,20 @@ func (s *site) build() (map[string][]byte, error) {
 			return add(name, template, p)
 		}
 		err = errors.Join(err,
-			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: check your code for security problems"), Groups: groups(s.Errors), Systems: systems,
-				Description: l.text("Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.")}),
+			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: check your computer and your code"), Groups: groups(s.Errors), Systems: systems, Apps: appFiles,
+				Description: l.text("A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.")}),
 			translated("errors/index.html", "list.html", page{Path: "errors/", Title: l.text("All errors"), Groups: groups(s.Errors), Hint: "module, port",
 				Description: l.text("{1} errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 			translated("security/index.html", "list.html", page{Path: "security/", Title: l.text("All security checks"), Groups: groups(s.Checks), Hint: "SQL, HTML",
 				Description: l.text("{1} security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
-			translated("install/index.html", "install.html", page{Path: "install/", Title: l.text("Install Oopsdex"), Systems: systems,
-				Description: l.text("Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.")}),
+			translated("install/index.html", "install.html", page{Path: "install/", Title: l.text("Install Oopsdex"), Systems: systems, Apps: appFiles,
+				Description: l.text("Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.")}),
 			translated("contribute/index.html", "contribute.html", page{Path: "contribute/", Title: l.text("Help build Oopsdex"),
 				Description: l.text("Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.")}),
 			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
 				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
 			donate(translated, l),
+			pay(translated, l),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",
@@ -573,7 +589,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "names.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "qr.js", "names.js", "pay.js", "wallet.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {

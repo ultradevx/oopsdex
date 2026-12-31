@@ -31,7 +31,7 @@ func StartPlan(program Program) Plan {
 
 func startPlan(p Program, system string, sandbox bool) Plan {
 	var plan Plan
-	foreign, malware := p.Kind.starts() && !p.runsOn(system), p.Result() == Malware
+	foreign, malware := p.Kind.starts() && !p.runsOn(system), p.Scan.Found
 	there := !p.Gone && !p.empty()
 	if sandbox && there && !foreign {
 		plan.Sandbox = sandboxFile(p.File)

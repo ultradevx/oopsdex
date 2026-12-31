@@ -46,7 +46,7 @@ func Connections() (list []Connection, unread []string) {
 }
 
 func lsof(args ...string) ([]byte, error) {
-	cmd := exec.Command("/usr/sbin/lsof", args...)
-	cmd.Env = append(os.Environ(), "LC_ALL=en_US.UTF-8") // otherwise it writes "é" in a path as \xc3\xa9
-	return cmd.Output()
+	return output(func(c *exec.Cmd) {
+		c.Env = append(os.Environ(), "LC_ALL=en_US.UTF-8") // otherwise it writes "é" in a path as \xc3\xa9
+	}, "/usr/sbin/lsof", args...)
 }

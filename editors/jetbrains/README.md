@@ -2,7 +2,7 @@
 
 Select an error in the editor, the console or the terminal, right-click it, and choose **Explain
 with Oopsdex**. A window on the right shows the cause and the fix from the
-[Oopsdex handbook](https://oopsdex.ultradevx.dev/).
+[Oopsdex handbook](https://oopsdex.com/).
 
 It works in IntelliJ IDEA, PhpStorm, PyCharm, WebStorm and the other JetBrains IDEs from version
 2025.3. It only starts the program `oopsdex` on your computer. Nothing is sent anywhere.
@@ -11,7 +11,7 @@ It works in IntelliJ IDEA, PhpStorm, PyCharm, WebStorm and the other JetBrains I
 
 The plugin isn't on the JetBrains Marketplace yet. Until then:
 
-1. [Install Oopsdex](https://oopsdex.ultradevx.dev/install/). The plugin finds it in your `PATH`.
+1. [Install Oopsdex](https://oopsdex.com/install/). The plugin finds it in your `PATH`.
 2. Open the newest run of the [workflow](https://github.com/ultradevx/oopsdex/actions/workflows/jetbrains.yml),
    and download `oopsdex-jetbrains` under **Artifacts**. Unpack it once: there is another ZIP file
    in it.

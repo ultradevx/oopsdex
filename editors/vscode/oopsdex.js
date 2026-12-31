@@ -4,7 +4,7 @@
 
 const path = require("node:path");
 
-const WEBSITE = "https://oopsdex.ultradevx.dev/";
+const WEBSITE = "https://oopsdex.com/";
 const INSTALL = WEBSITE + "install/";
 const NEW_ENTRY = "https://github.com/ultradevx/oopsdex/issues/new/choose";
 const MARK = "oopsdex:ignore";
