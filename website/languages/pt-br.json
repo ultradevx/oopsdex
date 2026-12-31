@@ -1,10 +1,10 @@
 {
   "name": "Português do Brasil",
   "texts": {
-    "Oopsdex: check your code for security problems":
-      "Oopsdex: procure problemas de segurança no seu código",
-    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
-      "Encontre senhas, código arriscado, pacotes com problemas conhecidos e sinais de malware. Ou cole um erro e veja como resolver. Gratuito e de código aberto.",
+    "Oopsdex: check your computer and your code":
+      "Oopsdex: verifique seu computador e seu código",
+    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "Um app gratuito que verifica seus programas, downloads e código, e explica o que encontra em palavras simples. Para Windows, macOS e Linux. Ou cole um erro e veja como resolver.",
     "Skip to the content":
       "Pular para o conteúdo",
     "Oopsdex":
@@ -65,18 +65,50 @@
       "1 tarefa aberta",
     "{1} open tasks":
       "{1} tarefas abertas",
-    "Is your code safe?":
-      "Seu código é seguro?",
-    "Find passwords, risky code and packages with known problems.":
-      "Encontre senhas, código arriscado e pacotes com problemas conhecidos.",
-    "Check your project":
-      "Verifique seu projeto",
-    "Look up malware":
-      "Lista de malware",
-    "Or <1>paste an error</1>.":
-      "Ou <1>cole um erro</1>.",
-    "Your code stays in your browser.":
-      "Seu código fica no seu navegador.",
+    "Is your computer hiding something?":
+      "Seu computador está escondendo algo?",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "O Oopsdex verifica seus programas, downloads e código, e explica o que encontra em palavras simples.",
+    "Download for {1}":
+      "Baixar para {1}",
+    "Free and open source. No account. It never collects your data.":
+      "Gratuito e de código aberto. Sem conta. Ele nunca coleta seus dados.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "Só precisa de uma verificação rápida? <1>Verifique seu código aqui</1> ou <2>cole um erro</2>",
+    "The window of the Oopsdex app":
+      "A janela do app Oopsdex",
+    "Desktop app":
+      "App para computador",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "Para todo mundo. Ele observa seu computador, examina arquivos e ajuda você.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "O Windows e o macOS perguntam antes da primeira abertura, porque nossos arquivos ainda não têm assinatura paga. <1>Veja aqui onde clicar</1>",
+    "Tools for developers":
+      "Ferramentas para devs",
+    "They check your code and explain errors, right where you work.":
+      "Elas verificam seu código e explicam erros, bem onde você trabalha.",
+    "Terminal":
+      "Terminal",
+    "One program: <code>oopsdex check</code>":
+      "Um só programa: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "Mostra problemas enquanto você escreve",
+    "Your AI tool":
+      "Sua ferramenta de IA",
+    "Claude, Codex, Cursor and more":
+      "Claude, Codex, Cursor e outras",
+    "Add it":
+      "Adicionar",
+    "In the browser":
+      "No navegador",
+    "Check a project without installing":
+      "Verifique um projeto sem instalar",
+    "Open":
+      "Abrir",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "Você é dev? Leve os dois. O instalador do Windows também pode adicionar o programa do terminal.",
     "Or did you get an error?":
       "Ou apareceu um erro?",
     "Paste it, and see what it means and how to fix it.":
@@ -99,24 +131,12 @@
       "Ou veja um destes: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
     "Share a log without its secrets":
       "Compartilhe um log sem os segredos",
-    "Use it in your terminal":
-      "Use no terminal",
-    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
-      "O Oopsdex também é um programa pequeno e gratuito. Ele encontra problemas de segurança no seu código e explica erros, mesmo sem internet.",
-    "After the download, <1>install it with one command</1>.":
-      "Depois de baixar, <1>instale com um comando</1>.",
-    "Then run this in the folder of your project:":
-      "Depois rode isto na pasta do seu projeto:",
-    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "Ele tem <1>{1} verificações de segurança</1> que mostram código arriscado e como escrevê-lo com segurança.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "Também funciona na sua ferramenta de IA, como Claude, Codex, Cursor ou VS Code: <1>adicione em um passo</1>.",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "O Oopsdex verifica um projeto pequeno e encontra uma injeção de SQL em src/orders.js, com o risco e a solução.",
     "Look for signs of malware":
       "Procure sinais de malware",
     "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
       "Este comando olha os programas que iniciam sozinhos no seu computador, os seus pacotes npm e as extensões do seu editor.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "O app para computador também procura por eles. No terminal, execute:",
     "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
       "Conhece um nome, como Lumma? <1>Veja o que ele faz</1> na nossa lista de {1} famílias.",
     "Look at a program before you start it":
@@ -125,6 +145,18 @@
       "O que é, quem fez e de onde veio? O Oopsdex também pergunta ao Microsoft Defender, ou ao ClamAV no macOS e no Linux, se você tiver. Ele nunca executa o arquivo.",
     "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
       "O Oopsdex não é um antivírus. Se ele não encontrar nada, isso não prova que está tudo bem.",
+    "Use it in your terminal":
+      "Use no terminal",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "O Oopsdex também é um programa pequeno e gratuito. Ele encontra problemas de segurança no seu código e explica erros, mesmo sem internet.",
+    "Then run this in the folder of your project:":
+      "Depois rode isto na pasta do seu projeto:",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "Ele tem <1>{1} verificações de segurança</1> que mostram código arriscado e como escrevê-lo com segurança.",
+    "Install it with one command":
+      "Instale com um comando",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "O Oopsdex verifica um projeto pequeno e encontra uma injeção de SQL em src/orders.js, com o risco e a solução.",
     "Paste an error into the terminal":
       "Cole um erro no terminal",
     "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
@@ -167,8 +199,6 @@
       "Copiado",
     "Not allowed":
       "Não permitido",
-    "Download for":
-      "Baixar para",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Não foi possível carregar os erros. Confira sua conexão e tente de novo.",
     "Found it:":
@@ -243,10 +273,32 @@
       "Isto é o que significa:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "O Oopsdex ainda não conhece este erro, mas ele é o primeiro deste log. Se resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
-    "Most computers":
-      "A maioria dos computadores",
-    "Apple chip (M1 or newer)":
-      "Chip Apple (M1 ou mais novo)",
+    "macOS and Linux":
+      "macOS e Linux",
+    "Windows and Linux":
+      "Windows e Linux",
+    "Windows and macOS":
+      "Windows e macOS",
+    "Windows 10 and 11":
+      "Windows 10 e 11",
+    ".exe installer":
+      "instalador .exe",
+    "macOS 13 and newer":
+      "macOS 13 e mais novos",
+    ".dmg, for Apple and Intel chips":
+      ".dmg, para chips Apple e Intel",
+    "Ubuntu and Debian":
+      "Ubuntu e Debian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      ".deb, a partir do Ubuntu 24.04 e do Debian 13",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      "pacote .rpm",
+    "Other Linux":
+      "Outros Linux",
+    ".AppImage, without installing":
+      ".AppImage, sem instalar",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} erros explicados em palavras simples: a causa e a solução.",
     "Check your project with all of them":
@@ -269,12 +321,46 @@
       "{1} problemas de segurança em código: o risco e como escrever com segurança.",
     "Install Oopsdex":
       "Instalar o Oopsdex",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "Baixe o Oopsdex para Windows, macOS ou Linux, ou instale com um comando. Gratuito e de código aberto.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "Baixe o app Oopsdex para Windows, macOS ou Linux, ou adicione ao seu terminal, ao VS Code e à sua ferramenta de IA. Gratuito e de código aberto.",
     "Free, for Windows, macOS and Linux.":
       "Gratuito, para Windows, macOS e Linux.",
     "The newest version is {1}.":
       "A versão mais nova é a {1}.",
+    "The files for Windows and Linux are made for Intel and AMD chips.":
+      "Os arquivos para Windows e Linux são feitos para chips Intel e AMD.",
+    "The first start":
+      "A primeira abertura",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "Nossos arquivos ainda não têm assinatura paga. Por isso, o Windows e o macOS não sabem quem os fez e perguntam a você antes.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "Abra o <code>Oopsdex-setup.exe</code>.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "Se o Windows mostrar um aviso, escolha <strong>Mais informações</strong> e depois <strong>Executar assim mesmo</strong>.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "Escolha o que você quer, como iniciar com o computador ou o programa para o terminal.",
+    "It installs only for you, so you don't need an administrator.":
+      "Ele é instalado só para você, então não precisa de administrador.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "Abra o <code>Oopsdex.dmg</code> e mova o app para a pasta Aplicativos.",
+    "Open the app. macOS blocks it the first time.":
+      "Abra o app. O macOS o bloqueia na primeira vez.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "Abra os Ajustes do Sistema, depois <strong>Privacidade e Segurança</strong>, e escolha <strong>Abrir Mesmo Assim</strong>.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "Cole em um terminal a linha do seu arquivo:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "No Ubuntu, use o .deb, porque o Ubuntu não deixa um AppImage mostrar esta janela. No Fedora, o GNOME não tem ícones perto do relógio: para abrir a janela de novo, inicie o Oopsdex de novo.",
+    "For the terminal":
+      "Para o terminal",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "Um programa pequeno para devs. Ele verifica seu código, explica erros e procura sinais de malware.",
     "Your computer":
       "Seu computador",
     "Download and install":
@@ -373,8 +459,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "Salve isto como <code>.cursor/mcp.json</code> no seu projeto:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "Salve isto como <code>.vscode/mcp.json</code> no seu projeto:",
     "Claude Desktop":
@@ -387,16 +471,18 @@
       "Ou adicione isto você mesmo ao <code>claude_desktop_config.json</code>, com a pasta do seu projeto:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "Se sua ferramenta de IA não encontrar o <code>oopsdex</code>, escreva o caminho completo dele em <code>command</code>. A ferramenta de IA envia o que o Oopsdex devolve para o modelo de IA dela. <1>Mais sobre ferramentas de IA</1>",
+    "Most computers":
+      "A maioria dos computadores",
     "ARM computers":
       "Computadores ARM",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "O Oopsdex ainda não é assinado, então o Windows pode mostrar um aviso na primeira vez. Escolha Mais informações e depois Executar assim mesmo.",
+    "Apple chip (M1 or newer)":
+      "Chip Apple (M1 ou mais novo)",
     "Intel chip":
       "Chip Intel",
-    "Terminal":
-      "Terminal",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "O Oopsdex ainda não é assinado, então o macOS pode bloqueá-lo na primeira vez. Permita em Ajustes do Sistema, em Privacidade e Segurança.",
     "a terminal":
@@ -777,6 +863,8 @@
       "Procure problemas de segurança no seu projeto",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "Abra uma pasta, um ZIP ou um arquivo lock e veja senhas, código arriscado e pacotes com problemas conhecidos. Seu código fica no seu dispositivo.",
+    "Check your project":
+      "Verifique seu projeto",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "Encontra senhas no código, linhas arriscadas e pacotes com problemas de segurança conhecidos.",
     "Your code stays on this device.":

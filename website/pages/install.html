@@ -4,6 +4,41 @@
 <p>Free, for Windows, macOS and Linux.{{with .Site.Version}} The newest version is {{.}}.{{end}}</p>
 </div></section>
 <div class="wide systems">
+<section class="both" id="app">
+<div>
+<h2>Desktop app</h2>
+<p>For everybody. It watches your computer, scans files and helps you.</p>
+{{template "app-files" .}}
+<p class="small">The files for Windows and Linux are made for Intel and AMD chips.</p>
+</div>
+<div id="first-start">
+<h2>The first start</h2>
+<p>Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.</p>
+<h3>Windows</h3>
+<ol>
+<li>Open <code>Oopsdex-setup.exe</code>.</li>
+<li>If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li>Choose what you want, like the start with the computer or the program for the terminal.</li>
+</ol>
+<p class="small">It installs only for you, so you don't need an administrator.</p>
+<h3>macOS</h3>
+<ol>
+<li>Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.</li>
+<li>Open the app. macOS blocks it the first time.</li>
+<li>Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.</li>
+</ol>
+<h3>Linux</h3>
+<p>Paste the line for your file into a terminal:</p>
+<div class="code"><pre><code>sudo apt install ~/Downloads/oopsdex-app.deb</code></pre></div>
+<div class="code"><pre><code>sudo dnf install ~/Downloads/oopsdex-app.rpm</code></pre></div>
+<div class="code"><pre><code>chmod +x ~/Downloads/Oopsdex.AppImage &amp;&amp; ~/Downloads/Oopsdex.AppImage</code></pre></div>
+<p class="small">On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.</p>
+</div>
+</section>
+<div class="part" id="terminal">
+<h2>For the terminal</h2>
+<p>One small program for developers. It checks your code, explains errors and looks for signs of malware.</p>
+</div>
 <fieldset class="choose">
 <legend class="hidden">Your computer</legend>
 {{range $i, $s := .Systems}}<label><input type="radio" name="system" value="{{.ID}}" autocomplete="off"{{if not $i}} checked{{end}}>{{template "icon" .ID}}{{.Name}}</label>

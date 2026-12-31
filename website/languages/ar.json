@@ -2,10 +2,10 @@
   "name": "العربية",
   "rightToLeft": true,
   "texts": {
-    "Oopsdex: check your code for security problems":
-      "Oopsdex: افحص شيفرتك بحثًا عن المشكلات الأمنية",
-    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
-      "اعثر على كلمات المرور والشيفرة الخطرة والحزم ذات المشكلات المعروفة وعلامات البرمجيات الخبيثة. أو الصق خطأ واعرف كيف تصلحه. مجاني ومفتوح المصدر.",
+    "Oopsdex: check your computer and your code":
+      "Oopsdex: افحص حاسوبك وشيفرتك",
+    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "تطبيق مجاني يفحص برامجك وتنزيلاتك وشيفرتك، ويشرح ما يجده بكلمات بسيطة. لأنظمة Windows وmacOS وLinux. أو الصق خطأً وانظر كيف تحلّه.",
     "Skip to the content":
       "انتقل إلى المحتوى",
     "Oopsdex":
@@ -66,18 +66,50 @@
       "مهمة مفتوحة واحدة",
     "{1} open tasks":
       "المهام المفتوحة: {1}",
-    "Is your code safe?":
-      "هل شيفرتك آمنة؟",
-    "Find passwords, risky code and packages with known problems.":
-      "اعثر على كلمات المرور والشيفرة الخطرة والحزم ذات المشكلات المعروفة.",
-    "Check your project":
-      "افحص مشروعك",
-    "Look up malware":
-      "قائمة البرمجيات الخبيثة",
-    "Or <1>paste an error</1>.":
-      "أو <1>الصق خطأ</1>.",
-    "Your code stays in your browser.":
-      "تبقى شيفرتك في متصفحك.",
+    "Is your computer hiding something?":
+      "هل يخفي حاسوبك شيئًا؟",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "يفحص Oopsdex برامجك وتنزيلاتك وشيفرتك، ويشرح ما يجده بكلمات بسيطة.",
+    "Download for {1}":
+      "تنزيل لنظام {1}",
+    "Free and open source. No account. It never collects your data.":
+      "مجاني ومفتوح المصدر. بدون حساب. لا يجمع بياناتك أبدًا.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "تريد فحصًا سريعًا فقط؟ <1>افحص شيفرتك هنا</1> أو <2>الصق خطأً</2>",
+    "The window of the Oopsdex app":
+      "نافذة تطبيق Oopsdex",
+    "Desktop app":
+      "تطبيق سطح المكتب",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "للجميع. يراقب حاسوبك ويفحص الملفات ويساعدك.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "يسألك Windows وmacOS قبل التشغيل الأول، لأن ملفاتنا بلا توقيع مدفوع بعد. <1>هذا ما تنقر عليه</1>",
+    "Tools for developers":
+      "أدوات للمطورين",
+    "They check your code and explain errors, right where you work.":
+      "تفحص شيفرتك وتشرح الأخطاء، في المكان الذي تعمل فيه.",
+    "Terminal":
+      "Terminal",
+    "One program: <code>oopsdex check</code>":
+      "برنامج واحد: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "يعرض المشكلات أثناء الكتابة",
+    "Your AI tool":
+      "أداة الذكاء الاصطناعي لديك",
+    "Claude, Codex, Cursor and more":
+      "Claude وCodex وCursor وغيرها",
+    "Add it":
+      "أضفه",
+    "In the browser":
+      "في المتصفح",
+    "Check a project without installing":
+      "افحص مشروعًا بدون تثبيت",
+    "Open":
+      "افتح",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "هل أنت مطور؟ خذ الاثنين. يمكن لمثبّت Windows أن يضيف برنامج الطرفية أيضًا.",
     "Or did you get an error?":
       "أم ظهر لك خطأ؟",
     "Paste it, and see what it means and how to fix it.":
@@ -100,24 +132,12 @@
       "أو انظر إلى أحدها: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
     "Share a log without its secrets":
       "شارك سجلًا بدون أسراره",
-    "Use it in your terminal":
-      "استخدمه في الطرفية",
-    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
-      "‏Oopsdex هو أيضًا برنامج صغير مجاني. يجد المشكلات الأمنية في شيفرتك ويشرح الأخطاء، حتى بدون إنترنت.",
-    "After the download, <1>install it with one command</1>.":
-      "بعد التنزيل، <1>ثبّته بأمر واحد</1>.",
-    "Then run this in the folder of your project:":
-      "ثم شغّل هذا في مجلد مشروعك:",
-    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "فيه <1>فحوص أمنية ({1})</1> تعرض الشيفرة الخطرة وكيف تكتبها بأمان.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "يعمل أيضًا في أداة الذكاء الاصطناعي التي تستخدمها، مثل Claude أو Codex أو Cursor أو VS Code: <1>أضفه في خطوة واحدة</1>.",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "يفحص Oopsdex مشروعًا صغيرًا ويجد حقن SQL في src/orders.js، مع الخطر والحل.",
     "Look for signs of malware":
       "ابحث عن علامات البرمجيات الخبيثة",
     "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
       "يفحص هذا الأمر البرامج التي تبدأ تلقائيًا على حاسوبك، وحزم npm لديك، وإضافات محررك.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "يبحث عنها تطبيق سطح المكتب أيضًا. في الطرفية، شغّل:",
     "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
       "هل تعرف اسمًا، مثل Lumma؟ <1>اعرف ماذا يفعل</1> في قائمتنا (عدد العائلات: {1}).",
     "Look at a program before you start it":
@@ -126,6 +146,18 @@
       "ما هو، ومن صنعه، ومن أين جاء؟ يسأل Oopsdex عنه أيضًا Microsoft Defender، أو ClamAV على macOS وLinux إن كان مثبتًا. ولا يشغّل الملف أبدًا.",
     "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
       "‏Oopsdex ليس برنامجًا لمكافحة الفيروسات. إذا لم يجد شيئًا، فهذا لا يثبت أن كل شيء سليم.",
+    "Use it in your terminal":
+      "استخدمه في الطرفية",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "‏Oopsdex هو أيضًا برنامج صغير مجاني. يجد المشكلات الأمنية في شيفرتك ويشرح الأخطاء، حتى بدون إنترنت.",
+    "Then run this in the folder of your project:":
+      "ثم شغّل هذا في مجلد مشروعك:",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "فيه <1>فحوص أمنية ({1})</1> تعرض الشيفرة الخطرة وكيف تكتبها بأمان.",
+    "Install it with one command":
+      "ثبّته بأمر واحد",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "يفحص Oopsdex مشروعًا صغيرًا ويجد حقن SQL في src/orders.js، مع الخطر والحل.",
     "Paste an error into the terminal":
       "الصق خطأ في الطرفية",
     "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
@@ -168,8 +200,6 @@
       "تم النسخ",
     "Not allowed":
       "غير مسموح",
-    "Download for":
-      "تنزيل لنظام",
     "The errors couldn't be loaded. Check your connection and try again.":
       "تعذر تحميل الأخطاء. تحقق من اتصالك وحاول مرة أخرى.",
     "Found it:":
@@ -244,10 +274,32 @@
       "وهذا معناه:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "لا يعرف Oopsdex هذا الخطأ بعد، لكنه الأول في هذا السجل. إذا حللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
-    "Most computers":
-      "معظم الحواسيب",
-    "Apple chip (M1 or newer)":
-      "شريحة Apple ‏(M1 أو أحدث)",
+    "macOS and Linux":
+      "macOS وLinux",
+    "Windows and Linux":
+      "Windows وLinux",
+    "Windows and macOS":
+      "Windows وmacOS",
+    "Windows 10 and 11":
+      "Windows 10 و11",
+    ".exe installer":
+      "ملف تثبيت ‎.exe",
+    "macOS 13 and newer":
+      "macOS 13 أو أحدث",
+    ".dmg, for Apple and Intel chips":
+      "ملف ‎.dmg، لشرائح Apple وIntel",
+    "Ubuntu and Debian":
+      "Ubuntu وDebian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      "حزمة ‎.deb، ابتداءً من Ubuntu 24.04 وDebian 13",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      "حزمة ‎.rpm",
+    "Other Linux":
+      "توزيعات Linux الأخرى",
+    ".AppImage, without installing":
+      "ملف ‎.AppImage، بدون تثبيت",
     "{1} errors, explained in simple words: the cause and the fix.":
       "أخطاء مشروحة بكلمات بسيطة ({1}): السبب والحل.",
     "Check your project with all of them":
@@ -270,12 +322,46 @@
       "مشكلات أمنية في الشيفرة ({1}): الخطر، وكيف تكتبها بأمان.",
     "Install Oopsdex":
       "تثبيت Oopsdex",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "نزّل Oopsdex لأنظمة Windows أو macOS أو Linux، أو ثبّته بأمر واحد. مجاني ومفتوح المصدر.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "نزّل تطبيق Oopsdex لأنظمة Windows أو macOS أو Linux، أو أضفه إلى الطرفية وVS Code وأداة الذكاء الاصطناعي. مجاني ومفتوح المصدر.",
     "Free, for Windows, macOS and Linux.":
       "مجاني، لأنظمة Windows وmacOS وLinux.",
     "The newest version is {1}.":
       "أحدث إصدار هو {1}.",
+    "The files for Windows and Linux are made for Intel and AMD chips.":
+      "ملفات Windows وLinux مخصصة لشرائح Intel وAMD.",
+    "The first start":
+      "التشغيل الأول",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "ملفاتنا بلا توقيع مدفوع بعد. لذلك لا يعرف Windows وmacOS من صنعها، ويسألانك أولًا.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "افتح <code>Oopsdex-setup.exe</code>.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "إذا عرض Windows تحذيرًا، فاختر <strong>More info</strong>، ثم <strong>Run anyway</strong>.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "اختر ما تريده، مثل البدء مع تشغيل الحاسوب أو برنامج الطرفية.",
+    "It installs only for you, so you don't need an administrator.":
+      "يُثبَّت لك وحدك، فلا تحتاج إلى صلاحيات المسؤول.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "افتح <code>Oopsdex.dmg</code> وانقل التطبيق إلى مجلد Applications.",
+    "Open the app. macOS blocks it the first time.":
+      "افتح التطبيق. سيمنعه macOS في المرة الأولى.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "افتح System Settings، ثم <strong>Privacy & Security</strong>، واختر <strong>Open Anyway</strong>.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "الصق السطر المناسب لملفك في الطرفية:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "على Ubuntu، خذ ملف ‎.deb، لأن Ubuntu لا يسمح لملف AppImage بعرض هذه النافذة. على Fedora، لا يعرض GNOME أيقونات قرب الساعة: لفتح النافذة مجددًا، شغّل Oopsdex مرة أخرى.",
+    "For the terminal":
+      "للطرفية",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "برنامج صغير واحد للمطورين. يفحص شيفرتك ويشرح الأخطاء ويبحث عن علامات البرمجيات الخبيثة.",
     "Your computer":
       "حاسوبك",
     "Download and install":
@@ -374,8 +460,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "احفظ هذا باسم <code>.cursor/mcp.json</code> في مشروعك:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "احفظ هذا باسم <code>.vscode/mcp.json</code> في مشروعك:",
     "Claude Desktop":
@@ -388,16 +472,18 @@
       "أو أضف هذا بنفسك إلى <code>claude_desktop_config.json</code>، مع مجلد مشروعك:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "إذا لم تجد أداة الذكاء الاصطناعي <code>oopsdex</code>، فاكتب مساره الكامل في <code>command</code>. ترسل الأداة ما يعيده Oopsdex إلى نموذج الذكاء الاصطناعي الخاص بها. <1>المزيد عن أدوات الذكاء الاصطناعي</1>",
+    "Most computers":
+      "معظم الحواسيب",
     "ARM computers":
       "حواسيب ARM",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "لم يُوقَّع Oopsdex رقميًا بعد، لذلك قد يحذرك Windows في المرة الأولى. اختر More info، ثم Run anyway.",
+    "Apple chip (M1 or newer)":
+      "شريحة Apple ‏(M1 أو أحدث)",
     "Intel chip":
       "شريحة Intel",
-    "Terminal":
-      "Terminal",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "لم يُوقَّع Oopsdex رقميًا بعد، لذلك قد يحظره macOS في المرة الأولى. اسمح به في System Settings، تحت Privacy & Security.",
     "a terminal":
@@ -778,6 +864,8 @@
       "افحص مشروعك بحثًا عن المشكلات الأمنية",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "افتح مجلدًا أو ملف ZIP أو ملف قفل، وشاهد كلمات المرور والشيفرة الخطرة والحزم ذات المشكلات المعروفة. تبقى شيفرتك على جهازك.",
+    "Check your project":
+      "افحص مشروعك",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "يجد كلمات المرور في شيفرتك، والأسطر الخطرة، والحزم ذات المشكلات الأمنية المعروفة.",
     "Your code stays on this device.":

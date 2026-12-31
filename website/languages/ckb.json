@@ -2,10 +2,10 @@
   "name": "کوردی (سۆرانی)",
   "rightToLeft": true,
   "texts": {
-    "Oopsdex: check your code for security problems":
-      "Oopsdex: کۆدەکەت بۆ کێشەی ئاسایش بپشکنە",
-    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
-      "وشەی نهێنی، کۆدی مەترسیدار، پاکێجی خاوەن کێشەی ناسراو و نیشانەکانی مالوێر بدۆزەوە. یان هەڵەیەک دابنێ و ببینە چۆن چارەسەری دەکەیت. بەخۆڕایی و سەرچاوە کراوەیە.",
+    "Oopsdex: check your computer and your code":
+      "Oopsdex: کۆمپیوتەرەکەت و کۆدەکەت بپشکنە",
+    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "ئەپێکی بەخۆڕایی کە پڕۆگرام و داگرتن و کۆدەکانت دەپشکنێت، و ئەوەی دەیدۆزێتەوە بە وشەی سادە ڕوونی دەکاتەوە. بۆ Windows، macOS و Linux. یان هەڵەیەک دابنێ و ببینە چۆن چارەسەری دەکەیت.",
     "Skip to the content":
       "بڕۆ بۆ ناوەڕۆک",
     "Oopsdex":
@@ -66,18 +66,50 @@
       "1 ئەرکی کراوە",
     "{1} open tasks":
       "{1} ئەرکی کراوە",
-    "Is your code safe?":
-      "کۆدەکەت پارێزراوە؟",
-    "Find passwords, risky code and packages with known problems.":
-      "وشەی نهێنی، کۆدی مەترسیدار و پاکێجی خاوەن کێشەی ناسراو بدۆزەوە.",
-    "Check your project":
-      "پڕۆژەکەت بپشکنە",
-    "Look up malware":
-      "لیستی مالوێرەکان",
-    "Or <1>paste an error</1>.":
-      "یان <1>هەڵەیەک دابنێ</1>.",
-    "Your code stays in your browser.":
-      "کۆدەکەت لە وێبگەڕەکەتدا دەمێنێتەوە.",
+    "Is your computer hiding something?":
+      "کۆمپیوتەرەکەت شتێک دەشارێتەوە؟",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "Oopsdex پڕۆگرام و داگرتن و کۆدەکانت دەپشکنێت، و ئەوەی دەیدۆزێتەوە بە وشەی سادە ڕوونی دەکاتەوە.",
+    "Download for {1}":
+      "داگرتن بۆ {1}",
+    "Free and open source. No account. It never collects your data.":
+      "بەخۆڕایی و سەرچاوە کراوە. بەبێ هەژمار. هەرگیز داتاکانت کۆناکاتەوە.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "تەنها پشکنینێکی خێرات دەوێت؟ <1>لێرە کۆدەکەت بپشکنە</1> یان <2>هەڵەیەک دابنێ</2>",
+    "The window of the Oopsdex app":
+      "پەنجەرەی ئەپی Oopsdex",
+    "Desktop app":
+      "ئەپی کۆمپیوتەر",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "بۆ هەمووان. چاودێری کۆمپیوتەرەکەت دەکات، فایلەکان دەپشکنێت و یارمەتیت دەدات.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "Windows و macOS پێش یەکەم کردنەوە لێت دەپرسن، چونکە فایلەکانمان هێشتا واژۆی پارەدارییان نییە. <1>لێرە ببینە کلیک لە چی بکەیت</1>",
+    "Tools for developers":
+      "ئامراز بۆ گەشەپێدەران",
+    "They check your code and explain errors, right where you work.":
+      "کۆدەکەت دەپشکنن و هەڵەکان ڕوون دەکەنەوە، لەو شوێنەی کاری تێدا دەکەیت.",
+    "Terminal":
+      "تێرمیناڵ",
+    "One program: <code>oopsdex check</code>":
+      "یەک پڕۆگرام: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "لە کاتی نووسیندا کێشەکان پیشان دەدات",
+    "Your AI tool":
+      "ئامرازی AI ـەکەت",
+    "Claude, Codex, Cursor and more":
+      "Claude، Codex، Cursor و زیاتر",
+    "Add it":
+      "زیادی بکە",
+    "In the browser":
+      "لە وێبگەڕدا",
+    "Check a project without installing":
+      "پڕۆژەیەک بەبێ دامەزراندن بپشکنە",
+    "Open":
+      "کردنەوە",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "گەشەپێدەریت؟ هەردووکیان وەربگرە. دامەزرێنەری Windows دەتوانێت پڕۆگرامی تێرمیناڵیش زیاد بکات.",
     "Or did you get an error?":
       "یان هەڵەیەکت بۆ هات؟",
     "Paste it, and see what it means and how to fix it.":
@@ -100,24 +132,12 @@
       "یان سەیری یەکێکیان بکە: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
     "Share a log without its secrets":
       "لۆگێک بەبێ نهێنییەکانی هاوبەش بکە",
-    "Use it in your terminal":
-      "لە تێرمیناڵەکەتدا بەکاری بهێنە",
-    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
-      "Oopsdex پڕۆگرامێکی بچووکی بەخۆڕاییشە. کێشەی ئاسایش لە کۆدەکەتدا دەدۆزێتەوە و هەڵەکان ڕوون دەکاتەوە، تەنانەت بەبێ ئینتەرنێتیش.",
-    "After the download, <1>install it with one command</1>.":
-      "دوای داگرتن، <1>بە یەک فەرمان دایبمەزرێنە</1>.",
-    "Then run this in the folder of your project:":
-      "پاشان ئەمە لە فۆڵدەری پڕۆژەکەتدا جێبەجێ بکە:",
-    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "<1>{1} پشکنینی ئاسایشی</1> تێدایە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "لە ئامرازی AI ـەکەشتدا کار دەکات، وەک Claude، Codex، Cursor یان VS Code: <1>بە یەک هەنگاو زیادی بکە</1>.",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex پڕۆژەیەکی بچووک دەپشکنێت و SQL injection ـێک لە src/orders.js دەدۆزێتەوە، لەگەڵ مەترسی و چارەسەر.",
     "Look for signs of malware":
       "بەدوای نیشانەکانی مالوێردا بگەڕێ",
     "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
       "ئەمە سەیری ئەو پڕۆگرامانە دەکات کە لە کۆمپیوتەرەکەتدا لە خۆیانەوە دەکرێنەوە، هەروەها پاکێجەکانی npm و ئێکستێنشنەکانی ئیدیتەرەکەت.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "ئەپی کۆمپیوتەریش بەدوایاندا دەگەڕێت. لە تێرمیناڵدا، ئەمە جێبەجێ بکە:",
     "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
       "ناوێک دەزانیت، وەک Lumma؟ <1>ببینە چی دەکات</1>، لە لیستەکەماندا کە {1} خێزانی تێدایە.",
     "Look at a program before you start it":
@@ -126,6 +146,18 @@
       "چییە، کێ دروستی کردووە و لە کوێوە هاتووە؟ Oopsdex هەروەها دەربارەی لە Microsoft Defender دەپرسێت، یان لەسەر macOS و Linux لە ClamAV، ئەگەر هەتبێت. هەرگیز فایلەکە ناخاتە کار.",
     "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
       "Oopsdex پڕۆگرامی ئەنتیڤایرۆس نییە. ئەگەر هیچ نەدۆزێتەوە، ئەمە نایسەلمێنێت کە هەموو شتێک باشە.",
+    "Use it in your terminal":
+      "لە تێرمیناڵەکەتدا بەکاری بهێنە",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex پڕۆگرامێکی بچووکی بەخۆڕاییشە. کێشەی ئاسایش لە کۆدەکەتدا دەدۆزێتەوە و هەڵەکان ڕوون دەکاتەوە، تەنانەت بەبێ ئینتەرنێتیش.",
+    "Then run this in the folder of your project:":
+      "پاشان ئەمە لە فۆڵدەری پڕۆژەکەتدا جێبەجێ بکە:",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "<1>{1} پشکنینی ئاسایشی</1> تێدایە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
+    "Install it with one command":
+      "بە یەک فەرمان دایبمەزرێنە",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex پڕۆژەیەکی بچووک دەپشکنێت و SQL injection ـێک لە src/orders.js دەدۆزێتەوە، لەگەڵ مەترسی و چارەسەر.",
     "Paste an error into the terminal":
       "هەڵەیەک لە تێرمیناڵدا دابنێ",
     "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
@@ -168,8 +200,6 @@
       "کۆپی کرا",
     "Not allowed":
       "ڕێگەپێدراو نییە",
-    "Download for":
-      "داگرتن بۆ",
     "The errors couldn't be loaded. Check your connection and try again.":
       "نەتوانرا هەڵەکان باربکرێن. هێڵی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.",
     "Found it:":
@@ -244,10 +274,32 @@
       "واتاکەی ئەمەیە:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex هێشتا ئەم هەڵەیە ناناسێت، بەڵام یەکەم هەڵەی ئەم لۆگەیە. ئەگەر چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
-    "Most computers":
-      "زۆربەی کۆمپیوتەرەکان",
-    "Apple chip (M1 or newer)":
-      "چیپی Apple (M1 یان نوێتر)",
+    "macOS and Linux":
+      "macOS و Linux",
+    "Windows and Linux":
+      "Windows و Linux",
+    "Windows and macOS":
+      "Windows و macOS",
+    "Windows 10 and 11":
+      "Windows 10 و 11",
+    ".exe installer":
+      "دامەزرێنەری ‎.exe",
+    "macOS 13 and newer":
+      "macOS 13 و نوێتر",
+    ".dmg, for Apple and Intel chips":
+      "فایلی ‎.dmg، بۆ چیپی Apple و Intel",
+    "Ubuntu and Debian":
+      "Ubuntu و Debian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      "پاکێجی ‎.deb، لە Ubuntu 24.04 و Debian 13 ـەوە",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      "پاکێجی ‎.rpm",
+    "Other Linux":
+      "Linux ـەکانی تر",
+    ".AppImage, without installing":
+      "فایلی ‎.AppImage، بەبێ دامەزراندن",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} هەڵە، بە وشەی سادە ڕوون کراونەتەوە: هۆکار و چارەسەر.",
     "Check your project with all of them":
@@ -270,12 +322,46 @@
       "{1} کێشەی ئاسایش لە کۆددا: مەترسییەکە، و چۆن بە سەلامەتی دەینووسیت.",
     "Install Oopsdex":
       "دامەزراندنی Oopsdex",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "Oopsdex بۆ Windows، macOS یان Linux دابگرە، یان بە یەک فەرمان دایبمەزرێنە. بەخۆڕایی و سەرچاوە کراوەیە.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "ئەپی Oopsdex بۆ Windows، macOS یان Linux دابگرە، یان بۆ تێرمیناڵ و VS Code و ئامرازی AI ـەکەت زیادی بکە. بەخۆڕایی و سەرچاوە کراوەیە.",
     "Free, for Windows, macOS and Linux.":
       "بەخۆڕایی، بۆ Windows، macOS و Linux.",
     "The newest version is {1}.":
       "نوێترین وەشان {1} ـە.",
+    "The files for Windows and Linux are made for Intel and AMD chips.":
+      "فایلەکانی Windows و Linux بۆ چیپی Intel و AMD دروستکراون.",
+    "The first start":
+      "یەکەم کردنەوە",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "فایلەکانمان هێشتا واژۆی پارەدارییان نییە. بۆیە Windows و macOS نازانن کێ دروستی کردوون، و سەرەتا لێت دەپرسن.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "فایلی <code>Oopsdex-setup.exe</code> بکەرەوە.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "ئەگەر Windows ئاگاداری پیشان دا، <strong>More info</strong> هەڵبژێرە، پاشان <strong>Run anyway</strong>.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "ئەوەی دەتەوێت هەڵیبژێرە، وەک کردنەوە لەگەڵ کۆمپیوتەر یان پڕۆگرامی تێرمیناڵ.",
+    "It installs only for you, so you don't need an administrator.":
+      "تەنها بۆ تۆ دادەمەزرێت، بۆیە پێویستت بە بەڕێوەبەر نییە.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "فایلی <code>Oopsdex.dmg</code> بکەرەوە و ئەپەکە بگوازەرەوە بۆ فۆڵدەری Applications.",
+    "Open the app. macOS blocks it the first time.":
+      "ئەپەکە بکەرەوە. macOS یەکەم جار ڕێگری لێ دەکات.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "بڕۆ بۆ System Settings، پاشان <strong>Privacy & Security</strong>، و <strong>Open Anyway</strong> هەڵبژێرە.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "دێڕی فایلەکەت لە تێرمیناڵێک دابنێ:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "لە Ubuntu، فایلی ‎.deb وەربگرە، چونکە Ubuntu ڕێگە نادات AppImage ئەم پەنجەرەیە پیشان بدات. لە Fedora، GNOME ئایکۆن لە تەنیشت کاتژمێرەکە پیشان نادات: بۆ کردنەوەی پەنجەرەکە، دووبارە Oopsdex بکەرەوە.",
+    "For the terminal":
+      "بۆ تێرمیناڵ",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "پڕۆگرامێکی بچووک بۆ گەشەپێدەران. کۆدەکەت دەپشکنێت، هەڵەکان ڕوون دەکاتەوە و بەدوای نیشانەکانی مالوێردا دەگەڕێت.",
     "Your computer":
       "کۆمپیوتەرەکەت",
     "Download and install":
@@ -374,8 +460,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "ئەمە وەک <code>.cursor/mcp.json</code> لە پڕۆژەکەتدا پاشەکەوت بکە:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "ئەمە وەک <code>.vscode/mcp.json</code> لە پڕۆژەکەتدا پاشەکەوت بکە:",
     "Claude Desktop":
@@ -388,16 +472,18 @@
       "یان خۆت ئەمە بۆ <code>claude_desktop_config.json</code> زیاد بکە، لەگەڵ فۆڵدەری پڕۆژەکەت:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "ئەگەر ئامرازی AI ـەکەت <code>oopsdex</code> نادۆزێتەوە، ڕێڕەوی تەواوی لە <code>command</code> بنووسە. ئامرازەکە ئەوەی Oopsdex دەیگەڕێنێتەوە بۆ مۆدێلی AI ـەکەی دەنێرێت. <1>زیاتر دەربارەی ئامرازەکانی AI</1>",
+    "Most computers":
+      "زۆربەی کۆمپیوتەرەکان",
     "ARM computers":
       "کۆمپیوتەری ARM",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "Oopsdex هێشتا واژۆ نەکراوە، بۆیە لەوانەیە Windows یەکەم جار ئاگادارت بکاتەوە. More info هەڵبژێرە، پاشان Run anyway.",
+    "Apple chip (M1 or newer)":
+      "چیپی Apple (M1 یان نوێتر)",
     "Intel chip":
       "چیپی Intel",
-    "Terminal":
-      "تێرمیناڵ",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "Oopsdex هێشتا واژۆ نەکراوە، بۆیە لەوانەیە macOS یەکەم جار ڕێگری لێ بکات. لە System Settings، لە Privacy & Security ڕێگەی پێ بدە.",
     "a terminal":
@@ -778,6 +864,8 @@
       "پڕۆژەکەت بۆ کێشەی ئاسایش بپشکنە",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "فۆڵدەرێک، ZIP ـێک یان فایلێکی lock بکەرەوە و وشە نهێنییەکان، کۆدی مەترسیدار و پاکێجە کێشەدارەکان ببینە. کۆدەکەت لەسەر ئامێرەکەت دەمێنێتەوە.",
+    "Check your project":
+      "پڕۆژەکەت بپشکنە",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "وشەی نهێنی لە کۆدەکەتدا، دێڕی مەترسیدار، و پاکێجی خاوەن کێشەی ئاسایشی ناسراو دەدۆزێتەوە.",
     "Your code stays on this device.":

@@ -356,7 +356,7 @@ test("a link to the box for errors puts the cursor into it", { skip }, async () 
       for (const _ of [1, 2]) {
         document.activeElement.blur();
         scrollTo(0, 0);
-        document.querySelector(".ask .low a").click();
+        document.querySelector('.home a[href="#error"]').click();
         await new Promise((done) => setTimeout(done, 200));
       }
       tell();
@@ -518,16 +518,16 @@ test("the box and its buttons are in sight on a low screen, and the page grows o
     if (self === top) {
       const seen = {};
       const phones = [[320, 568], [360, 640], [375, 553], [390, 664], [390, 844]];
-      for (const [page, box] of [["/", ".ask"], ["/share/", "#clean"], ["/ckb/", ".ask"], ["/ku/", ".ask"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000], ...(box === ".ask" ? phones : [])]) {
+      for (const [page, box] of [["/", ".words"], ["/share/", "#clean"], ["/ckb/", ".words"], ["/ku/", ".words"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000], ...(box === ".words" ? phones : [])]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:" + height + "px;border:0";
         frame.src = page;
         await new Promise((resolve) => { frame.onload = resolve; document.body.append(frame); });
         await frame.contentWindow.document.fonts.ready;
         const inside = frame.contentDocument;
-        const end = Math.max(...[...inside.querySelectorAll(box + " .doors a, " + box + " .buttons button")].map((b) => b.getBoundingClientRect().bottom));
-        const toErrors = [...inside.querySelectorAll(".ask .low a, #error h2")].filter((el) => el.offsetParent).map((el) => el.getBoundingClientRect().bottom);
-        const first = box === ".ask" ? Math.min(9999, ...toErrors) : 0;
+        const end = Math.max(...[...inside.querySelectorAll(box + " .get a, " + box + " .buttons button")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().bottom));
+        const toErrors = [...inside.querySelectorAll('.words a[href="#error"], #error h2')].filter((el) => el.offsetParent).map((el) => el.getBoundingClientRect().bottom);
+        const first = box === ".words" ? Math.min(9999, ...toErrors) : 0;
         seen[page + " " + width + "x" + height] = { left: Math.round(height - end), errors: Math.round(height - first), part: inside.querySelector(box).getBoundingClientRect().width / width, wide: inside.documentElement.scrollWidth > width };
         frame.remove();
       }
@@ -538,8 +538,23 @@ test("the box and its buttons are in sight on a low screen, and the page grows o
   for (const [where, { left, errors, part, wide }] of Object.entries(seen)) {
     assert.ok(left >= 0, `${where}: the button is ${-left} pixels below the screen`);
     assert.ok(errors >= 0, `${where}: nothing on the screen leads to the box for errors, it is ${-errors} pixels lower`);
-    assert.ok(part > 0.4, `${where}: the box takes only ${Math.round(part * 100)}% of the screen`);
+    assert.ok(part > 0.25, `${where}: the box takes only ${Math.round(part * 100)}% of the screen`);
     assert.equal(wide, false, `${where}: the page is wider than its window`);
+  }
+});
+
+test("the start page and install/ mark the download for this computer", { skip }, async () => {
+  for (const [platform, button, own] of [["Win32", "Oopsdex-setup.exe", "exe"], ["MacIntel", "Oopsdex.dmg", "dmg"], ["Linux x86_64", "#download", "deb"], ["iPhone", "Oopsdex-setup.exe", "exe"]]) {
+    for (const page of ["/", "/install/"]) {
+      const seen = await visit(page, (name, data) => (name !== "/page.js" ? data : `
+        Object.defineProperty(navigator, "userAgentData", { value: undefined });
+        Object.defineProperty(navigator, "platform", { value: "${platform}" });
+        ${data}
+        const shown = [...document.querySelectorAll(".get")].filter((get) => get.checkVisibility());
+        fetch("/told", { method: "POST", body: JSON.stringify({ buttons: shown.map((get) => get.querySelector("a").getAttribute("href").split("/").pop()),
+          own: [...document.querySelectorAll(".files .own .button")].map((a) => a.id) }) });`));
+      assert.deepEqual(seen, { buttons: page === "/" ? [button] : [], own: [`get-${own}`] }, `${platform} ${page}`);
+    }
   }
 });
 
