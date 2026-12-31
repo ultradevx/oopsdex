@@ -137,8 +137,8 @@ func TestMine(t *testing.T) {
 }
 
 func TestFollow(t *testing.T) {
-	folder := t.TempDir()
-	old, program := filepath.Join(folder, "Oopsdex-1.AppImage"), filepath.Join(folder, "Oopsdex-2.AppImage")
+	folder := filepath.ToSlash(t.TempDir()) // a path on Linux never has \, also when this test runs on Windows
+	old, program := folder+"/Oopsdex-1.AppImage", folder+"/Oopsdex-2.AppImage"
 	os.WriteFile(old, nil, 0o755)
 	os.WriteFile(program, nil, 0o755)
 	before := onLinux(old, folder)

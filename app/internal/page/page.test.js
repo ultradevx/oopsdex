@@ -36,10 +36,11 @@ class Element {
 
 // page opens index.html and page.js. Go answers with what is in views, and remembers what it is asked.
 function page(view) {
-  const html = fs.readFileSync(path.join(__dirname, "static/index.html"), "utf8").replace(/<!--.*?-->/gs, "");
+  const html = fs.readFileSync(path.join(__dirname, "static/index.html"), "utf8");
   const root = new Element("root"), ids = {};
   let at = root;
-  for (const [, end, tag, values, text] of html.matchAll(/<(\/?)([a-z0-9]+)([^>]*)>|([^<]+)/g)) {
+  for (const [, end, tag, values, text] of html.matchAll(/<!--[^]*?-->|<(\/?)([a-z0-9]+)([^>]*)>|([^<]+)/g)) {
+    if (!tag && !text) continue; // a comment
     if (text) { if (text.trim()) at.append(text.trim()); continue; }
     if (end) { at = at.parent; continue; }
     const e = new Element(tag);
