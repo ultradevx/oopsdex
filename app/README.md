@@ -77,7 +77,7 @@ installed without a click on **Update**. Then Oopsdex:
 | Windows | It starts the new installer without its window |
 | `.dmg` | It puts the new app in the place of the old one. If macOS doesn't allow it, Oopsdex says so, and you do it like the first time |
 | `.AppImage` | It puts the new file in the place of the old one |
-| `.deb`, `.rpm`, or only the program | The button is **Download it**, and opens the [page with all files](https://oopsdex.ultradevx.dev/install/), because this needs an administrator |
+| `.deb`, `.rpm`, or only the program | The button is **Download it**, and opens the [page with all files](https://oopsdex.com/install/), because this needs an administrator |
 
 A version that you built yourself never asks. The code is in [`internal/newer/`](internal/newer), and
 [`app.yml`](../.github/workflows/app.yml) tries it on each system.

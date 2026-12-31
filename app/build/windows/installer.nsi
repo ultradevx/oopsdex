@@ -266,7 +266,7 @@ Section
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\Oopsdex.exe"
   WriteRegStr HKCU "${UNINSTALL}" "Publisher" "ultradevx"
-  WriteRegStr HKCU "${UNINSTALL}" "URLInfoAbout" "https://oopsdex.ultradevx.dev"
+  WriteRegStr HKCU "${UNINSTALL}" "URLInfoAbout" "https://oopsdex.com"
   WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTALL}" "NoModify" 1

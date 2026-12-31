@@ -288,7 +288,7 @@ func (u *Updater) Install(ctx context.Context) error {
 }
 
 // Page is where somebody gets Oopsdex.
-const Page = "https://oopsdex.ultradevx.dev/install/"
+const Page = "https://oopsdex.com/install/"
 
 func (u *Updater) install(ctx context.Context, version string) error {
 	if err := u.possible(u.o.Program); err != nil {

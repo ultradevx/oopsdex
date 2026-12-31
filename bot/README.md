@@ -42,7 +42,7 @@ Actions and not in the worker below:
 It works without any setup, but then the comments come from `github-actions`. To give Oopsie its own
 name and picture, once:
 
-1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsie+of+Oopsdex&url=https%3A%2F%2Foopsdex.ultradevx.dev&description=Helps+people+who+contribute+to+Oopsdex&public=false&webhook_active=false&issues=write&pull_requests=write&contents=read).
+1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsie+of+Oopsdex&url=https%3A%2F%2Foopsdex.com&description=Helps+people+who+contribute+to+Oopsdex&public=false&webhook_active=false&issues=write&pull_requests=write&contents=read).
    This link fills in the form: the permissions **Issues** and **Pull requests** (read and write) and
    **Contents** (read), and no webhook.
 2. Copy its **Client ID** into the repository variable `OOPSIE_CLIENT_ID`.
@@ -61,7 +61,7 @@ only has text of the handbook, never a line of the log.
 
 To set it up, once:
 
-1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsdex&url=https%3A%2F%2Foopsdex.ultradevx.dev&description=Explains+failed+runs+in+the+pull+request%2C+with+the+cause+and+the+fix&public=true&webhook_active=true&webhook_url=https%3A%2F%2Foopsie.oopsdex.workers.dev%2Fgithub&events%5B%5D=workflow_run&actions=read&pull_requests=write).
+1. [Create the GitHub App](https://github.com/settings/apps/new?name=Oopsdex&url=https%3A%2F%2Foopsdex.com&description=Explains+failed+runs+in+the+pull+request%2C+with+the+cause+and+the+fix&public=true&webhook_active=true&webhook_url=https%3A%2F%2Foopsie.oopsdex.workers.dev%2Fgithub&events%5B%5D=workflow_run&actions=read&pull_requests=write).
    This link fills in the form: **Actions** (read), **Pull requests** (read and write), the event
    **Workflow run**, and the address of the worker. Choose a long random text as the **Webhook secret**,
    for example from `openssl rand -hex 32`.
@@ -88,11 +88,13 @@ checks that.
 
 ## Names for the thank-you list
 
-On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who buys a tea can write a name first. The
+On the page [donate/](https://oopsdex.com/donate/), somebody who buys a tea can write a name first. The
 page asks the same worker ([tea.js](tea.js)):
 
 1. `/tea` gets the name, the coin, the network and the dollars. It answers with an amount like
-   0.993172 USDT, and a ticket. The last digits belong to this person only.
+   0.993172 USDT, and a ticket. The last digits belong to this person only. With Solana, there is also a
+   code for the QR code. The wallet writes it into the payment, so we know whose it is even if somebody
+   changes the amount.
 2. `/tea/look` gets the ticket, and looks for a payment with exactly this amount in public lists of the
    networks ([payments.js](payments.js)). The page asks again until it is there.
 3. Only then, Oopsie writes a direct message to the owner of our Discord server:
@@ -101,6 +103,11 @@ page asks the same worker ([tea.js](tea.js)):
 | --- | --- |
 | **Show** | Starts the update of the website with the name and the ID of the payment |
 | **No** | The name doesn't get on the list |
+| **Another name** | You type a name, if the person told you who it was |
+| **Keep it without a name** | The list thanks with the short address |
+| **All open teas** | Shows what still waits for your answer. Only you see it |
+
+If several names fit, each one has its own button with the name.
 
 - **The last digits are counted, not random** ([counter.js](counter.js)), so the same amount only comes again
   after all the others: 9000 with USDT, USDC and SOL, 900 with ETH, and 90 with BTC, for each base amount. None
@@ -113,15 +120,14 @@ page asks the same worker ([tea.js](tea.js)):
   so, so look at the time before you click. An amount with the last digits of somebody else never counts,
   except with Bitcoin, where nobody can see that. If the exact ticket for it comes before the owner answers, Oopsie changes the
   message to the right name. After a **No**, it writes a new one. Without the exact amount, each ticket gets
-  only one question.
+  only one question. If two people say that they sent the same, both names are in the message.
 - **The ticket is signed,** so nobody can change its name, amount or time. It works for three days. The key
   comes from `DISCORD_BOT_TOKEN`: with a new token, the old tickets stop working.
 - **For BTC, ETH and SOL, the amount follows the price of now** ([amount.js](amount.js)), from Coinbase or
   Kraken. Without a sensible price, there is no amount. If a coin gets close to the limits in `SENSIBLE`,
   change them. With Bitcoin, an amount is never below 600 satoshis, because nobody can send less than about 330
   to our address, and many wallets want 546.
-- Nothing about people is saved: the message holds everything. Every hour, Oopsie looks whether the website really has
-  the name, and starts the update again if not.
+- Every hour, Oopsie looks whether the website really has the name, and starts the update again if not.
 - Each payment gets one message. Oopsie reads the last ones before it writes.
 - Only our own website may use both. One person can ask ten times in a minute. For that limit, Cloudflare
   gets a code and not the IP address (`TEA_LIMIT` in [wrangler.toml](wrangler.toml)).
@@ -130,6 +136,32 @@ page asks the same worker ([tea.js](tea.js)):
   have a limit too (`SOURCE_LIMIT`).
 - It needs `DISCORD_BOT_TOKEN` and `WEBSITE_KEY`, see [below](#publish-it), and nothing more. But the owner
   must allow direct messages from members of our server, in the privacy settings of Discord.
+- **No payment is forgotten** ([queue.js](queue.js)). Every ten minutes, Oopsie reads the payments on the website
+  (they are new every hour), and asks about each one that has no name and no message yet. So it also works if somebody
+  closed the page, or never typed a name. At most five new messages come at once, and the next run sends the rest.
+- **For a guess, it compares the payment with everybody who asked for an amount** in the three days before it. The
+  message says why somebody fits:
+
+  | What fits | Points |
+  | --- | --- |
+  | The exact amount on this network, or our QR code | It is sure, and the others don't count |
+  | Exactly what somebody typed under "I sent another amount" | 7, or 6 with another coin or network |
+  | Exactly our amount, but with another coin or network | 7 |
+  | Our amount without its last digits | 6, or 4 with another coin or network |
+  | The same last digits, but less, like after a fee | 6, or 5 |
+  | Up to half less | 3, or 1 |
+  | The same value in dollars, 5% more or less | 3 |
+  | Only the same coin and network | 1 |
+  | It came within 30 minutes, or within 6 hours | 2 or 1 more |
+
+  Whoever has 3 points or more is in the message, the best one first, and "probably" starts at 6. If nobody
+  fits, the message starts with 🫖. **The points never decide:** a name only gets on the list after your click.
+- **What still waits:** if a payment has no answer after a day, one message 📋 lists all of them with links. It comes
+  again every day until each one has an answer.
+- **What it saves:** each name with its coin, network, amount and time, and what the person typed as another amount,
+  for four days or until you say yes. And the payments without a name or an address, until 30 days after the payment if
+  they have an answer. It is in the same Durable Object as the counter. If it doesn't answer, everything works as before,
+  only without these guesses, and the log says so. If you change that, change the page `privacy/` too.
 - How to change a name or take it away is in [website/README.md](../website/README.md#the-thank-you-list).
 
 ## Work on it
@@ -151,6 +183,7 @@ node --test bot/bot.test.js
 | `tea.js` | The names for the thank-you list |
 | `amount.js` | The amount that somebody has to send, and the prices for it |
 | `counter.js` | Counts the last digits of these amounts, in a small database |
+| `queue.js` | Keeps the names and the payments that wait, and compares them |
 | `payments.js` | Finds the payments for it, with the same rules as [internal/gifts](../internal/gifts) |
 | `names.js` | The rules for such a name. The website uses them too |
 | `roles.js` | The roles that people choose for themselves, and the window for it |

@@ -28,6 +28,6 @@ Oopsdex isn't only for JavaScript: it knows errors of more than 50 languages and
 Laravel, Django, Docker and Git. It runs on your computer, and your code and logs stay there.
 
 [All commands](https://github.com/ultradevx/oopsdex/blob/main/docs/commands.md),
-[the website](https://oopsdex.ultradevx.dev/) and
+[the website](https://oopsdex.com/) and
 [the code](https://github.com/ultradevx/oopsdex). Did you solve an error that it doesn't know?
-[Add it](https://oopsdex.ultradevx.dev/contribute/).
+[Add it](https://oopsdex.com/contribute/).

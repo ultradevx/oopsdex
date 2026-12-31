@@ -16,7 +16,7 @@ A key for it, for the current line and for a selection: >lua
   vim.keymap.set({ "n", "x" }, "<leader>oe", ":Oopsdex<CR>")
 <
                                                                 *g:oopsdex*
-It needs the program `oopsdex`: https://oopsdex.ultradevx.dev/install/
+It needs the program `oopsdex`: https://oopsdex.com/install/
 If it isn't in the PATH, say where it is: >lua
   vim.g.oopsdex = { path = "/home/ana/bin/oopsdex" }
 <

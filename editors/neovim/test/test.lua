@@ -58,7 +58,7 @@ local tests = {
     has(text, TITLE)
     has(text, "**Cause**")
     has(text, "**Fix**")
-    has(text, "https://oopsdex.ultradevx.dev/errors/php/laravel/sqlstate-2002-connection-refused/")
+    has(text, "https://oopsdex.com/errors/php/laravel/sqlstate-2002-connection-refused/")
   end,
 
   ["the selected lines"] = function()
@@ -67,7 +67,7 @@ local tests = {
     vim.api.nvim_feedkeys(":Oopsdex\r", "xt", false)
     local text = answer()
     has(text, TITLE)
-    has(text, "https://oopsdex.ultradevx.dev/errors/js/npm/eresolve/")
+    has(text, "https://oopsdex.com/errors/js/npm/eresolve/")
   end,
 
   ["the text after the command"] = function()
@@ -147,7 +147,7 @@ local tests = {
     vim.g.oopsdex = { path = "/nowhere/oopsdex" }
     buffer({ ERROR })
     vim.cmd("Oopsdex")
-    has(message(), "https://oopsdex.ultradevx.dev/install/")
+    has(message(), "https://oopsdex.com/install/")
     health("Can't start the program /nowhere/oopsdex")
   end,
 

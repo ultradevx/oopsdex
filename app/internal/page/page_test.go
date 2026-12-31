@@ -491,7 +491,7 @@ func TestLinks(t *testing.T) {
 		}
 	}
 	get("POST", "/api/copy?text=other")
-	if !slices.Equal(win.did, []string{"copy https://oopsdex.ultradevx.dev/"}) {
+	if !slices.Equal(win.did, []string{"copy https://oopsdex.com/"}) {
 		t.Errorf("the window did %q", win.did)
 	}
 	win.broken = errors.New("no browser")
@@ -499,7 +499,7 @@ func TestLinks(t *testing.T) {
 		code, body, _ := get("POST", "/api/"+what)
 		var problem watch.Problem
 		decode(t, body, &problem)
-		if code != http.StatusConflict || !strings.Contains(problem.Says, "https://oopsdex.ultradevx.dev/") || problem.Detail != "no browser" {
+		if code != http.StatusConflict || !strings.Contains(problem.Says, "https://oopsdex.com/") || problem.Detail != "no browser" {
 			t.Errorf("%s: %d %+v", what, code, problem)
 		}
 	}
@@ -699,7 +699,7 @@ func TestSupportWords(t *testing.T) {
 	texts := regexp.MustCompile(`>([^<>]+)<`).FindAllStringSubmatch(part, -1)
 	for _, m := range texts {
 		text := strings.TrimSpace(m[1])
-		if text == "" || text == "Copy the link" || text == "oopsdex.ultradevx.dev" { // on the website, somebody marks it
+		if text == "" || text == "Copy the link" || text == "oopsdex.com" { // on the website, somebody marks it
 			continue
 		}
 		if !strings.Contains(string(website), text) {
@@ -762,7 +762,7 @@ func TestNoWallet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if links["donate"] != "https://oopsdex.ultradevx.dev/donate/" {
+	if links["donate"] != "https://oopsdex.com/donate/" {
 		t.Errorf("the button opens %q", links["donate"])
 	}
 }

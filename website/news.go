@@ -9,7 +9,7 @@ import (
 )
 
 // lastNews is where the news of the last build are. The next one continues from there.
-const lastNews = "https://oopsdex.ultradevx.dev/news.json"
+const lastNews = "https://oopsdex.com/news.json"
 
 func (s *site) addNews() error {
 	found, warnings, err := news.Find(lastNews, time.Now())

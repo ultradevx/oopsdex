@@ -390,7 +390,7 @@ func readMe(n int) string {
 	text := "Somebody removed Oopsdex, but " + files + ` still in its quarantine. That is the folder "quarantine" next to this text.
 Nothing can start there.
 
-To bring the files back or to look at them, install Oopsdex again: https://oopsdex.ultradevx.dev/
+To bring the files back or to look at them, install Oopsdex again: https://oopsdex.com/
 To delete them for good, delete the whole folder where this text is.
 `
 	if runtime.GOOS == "windows" {

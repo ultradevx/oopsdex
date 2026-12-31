@@ -16,7 +16,7 @@ umask 022
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH
 summary="Finds possible security problems and signs of malware, and explains errors"
-website=https://oopsdex.ultradevx.dev
+website=https://oopsdex.com
 
 # files <folder> <amd64 or arm64> <deb or rpm> <folder of zsh>: what a package installs
 files() {

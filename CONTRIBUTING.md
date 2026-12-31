@@ -12,7 +12,7 @@ A service is the smallest: a good first pull request.
 after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
-**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.ultradevx.dev/contribute/),
+**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.com/contribute/),
 and it is yours. Write `/drop` if you have no time after all. After a quiet week, our bot Oopsie
 asks how it is going. A short answer is enough to keep the task.
 
@@ -458,7 +458,7 @@ stranger's address would be shown as known. Try it with `go run . watch <folder>
 
 ## Adding a malware family
 
-The page [Malware, in simple words](https://oopsdex.ultradevx.dev/malware/) explains each family of
+The page [Malware, in simple words](https://oopsdex.com/malware/) explains each family of
 malware that has a name. Each one is a small file in [`handbook/malware/`](handbook/malware), in the
 folder of what it mainly does, like `stealer/` or `ransomware/`:
 
@@ -535,9 +535,9 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
 
 ## Translating the website
 
-The website is also in [Arabic](https://oopsdex.ultradevx.dev/ar/),
-[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/) and
-[Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/). Yours may be
+The website is also in [Arabic](https://oopsdex.com/ar/),
+[Kurdish Sorani](https://oopsdex.com/ckb/) and
+[Kurdish Kurmanji](https://oopsdex.com/ku/). Yours may be
 [one of the open tasks](https://github.com/ultradevx/oopsdex/labels/translation). Each language is one
 file in [`website/languages`](website/languages), and you only need that file. A text that isn't
 translated yet shows up in English, so a part of a language is already a help.

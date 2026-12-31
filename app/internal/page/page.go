@@ -55,7 +55,7 @@ func init() {
 const StopFor = time.Hour
 
 // Website is what somebody copies for a friend.
-const Website = "https://oopsdex.ultradevx.dev/"
+const Website = "https://oopsdex.com/"
 
 // links are the addresses that the pages can open. They only know the names.
 var links = map[string]string{

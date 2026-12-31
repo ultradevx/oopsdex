@@ -1,7 +1,7 @@
 {
     "version": "0.27.0",
     "description": "Finds possible security problems in your code and signs of malware on your computer. Explains errors, and how to fix them. Checks your code offline.",
-    "homepage": "https://oopsdex.ultradevx.dev/",
+    "homepage": "https://oopsdex.com/",
     "license": "MIT",
     "architecture": {
         "64bit": {

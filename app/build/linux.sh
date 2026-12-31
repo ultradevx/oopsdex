@@ -18,7 +18,7 @@ summary="Shows what is new on your computer"
 text="It looks for malware together with your antivirus program, and tells you when a
  program starts by itself, or talks to the internet from an unusual place. It never
  moves or deletes a file without your click, and sends nothing about you."
-website=https://oopsdex.ultradevx.dev
+website=https://oopsdex.com
 
 go build -tags production -trimpath -ldflags "-s -w -X main.version=$version" -o "$work/oopsdex-app" .
 
