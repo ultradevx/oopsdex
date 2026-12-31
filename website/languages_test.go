@@ -154,10 +154,10 @@ func TestLanguages(t *testing.T) {
 			}
 		}
 	}
-	// A page that is only in English has no menu, because it would lead nowhere.
+	// On a page that is only in English, the menu says so, and leads to the first page of the other languages.
 	for _, page := range []string{"privacy/index.html", "errors/php/laravel/missing-app-key/index.html", "404.html"} {
-		if strings.Contains(string(files[page]), `class="languages"`) {
-			t.Errorf("%s has a menu for languages", page)
+		if text := string(files[page]); !strings.Contains(text, "only in English") || !strings.Contains(text, `ku/" lang="ku"`) || strings.Contains(text, `rel="alternate" hreflang`) {
+			t.Errorf("%s doesn't lead to the other languages", page)
 		}
 	}
 

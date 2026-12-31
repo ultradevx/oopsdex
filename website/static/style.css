@@ -59,7 +59,7 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .menu { display: none; }
 /* The small search on the pages without a large one. It is one line, but keeps all lines of a log. */
 .quick { position: relative; flex: 1 1 220px; display: flex; align-items: center; gap: 10px; max-width: 350px; height: 46px; margin-inline-start: auto; padding: 0 10px 0 13px; border: 2px solid #4a4f60; border-radius: 14px; background: #1e212c; }
-.quick[hidden] { display: none; }
+@media (scripting: none) { .quick { display: none; } } /* page.js does the search */
 .quick svg { flex: none; width: 20px; fill: none; stroke: #c9cad1; stroke-width: 2.6; stroke-linecap: round; }
 #quick { flex: 1; height: 24px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/24px Rubik, system-ui, sans-serif; white-space: pre; overflow: hidden; resize: none; }
 .quick kbd { padding: 2px 9px; border-radius: 6px; background: #353a49; color: #c9cad1; font: 600 14px/1.4 "JetBrains Mono", monospace; }
@@ -74,6 +74,7 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .languages svg { width: 24px; fill: none; stroke: #c9cad1; stroke-width: 2; stroke-linecap: round; }
 .languages ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; min-width: 170px; max-height: min(70vh / var(--zoom), 520px); overflow-y: auto; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 2px #4a4f60, 0 18px 50px #000; background: #1e212c; list-style: none; }
 .languages a { display: flex; align-items: center; gap: 12px; padding: 9px 13px; border-radius: 9px; font-weight: 600; text-decoration: none; text-align: start; }
+.languages .only { max-width: 230px; padding: 7px 13px 9px; color: #c9cad1; font-size: 15px; line-height: 1.45; }
 .languages img { flex: none; width: 24px; height: 18px; border-radius: 3px; }
 .languages a:hover { background: #353a49; }
 .languages [aria-current] { color: #ffcf33; }
@@ -906,7 +907,7 @@ footer a[href$="privacy/"] { font-weight: 700; }
     header nav .far { grid-column: auto; justify-content: center; gap: 10px; margin-top: 18px; border: 0; border-radius: 14px; background: #262a36; font-size: 17px; text-align: center; }
   }
   @media (max-width: 480px) {
-    header:has(.quick:not([hidden])) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .quick { max-width: none; margin-inline-start: 10px; }
   }
 }

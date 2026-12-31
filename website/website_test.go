@@ -495,19 +495,19 @@ func TestNear(t *testing.T) {
 	}
 }
 
-// TestSearch checks that every page has exactly one search.
+// TestSearch checks that the search at the top is on every page, and that a page has at most one larger one.
 func TestSearch(t *testing.T) {
 	_, files := buildSite(t)
 	for name, data := range files {
 		if path.Ext(name) != ".html" {
 			continue
 		}
-		count := 0
-		for _, id := range []string{"quick", "find", "text"} {
-			count += strings.Count(string(data), ` id="`+id+`"`)
+		count := func(id string) int { return strings.Count(string(data), ` id="`+id+`"`) }
+		if n := count("quick"); n != 1 {
+			t.Errorf("%s has %d searches at the top, want 1", name, n)
 		}
-		if count != 1 {
-			t.Errorf("%s has %d searches, want 1", name, count)
+		if n := count("find") + count("text"); n > 1 {
+			t.Errorf("%s has %d large searches", name, n)
 		}
 	}
 }
