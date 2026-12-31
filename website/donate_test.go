@@ -207,11 +207,16 @@ func TestDonatePage(t *testing.T) {
 				if c.ID == "eth" {
 					chain = fmt.Sprintf(` data-chain="%d"`, map[string]int{"ethereum": 1, "base": 8453, "arbitrum": 42161}[n.ID])
 				}
+				// The page pay/ can only ask for these. Bitcoin, Solana and Tron work in other ways.
+				asks := ""
+				if n.Wallet == "ethereum" {
+					asks = fmt.Sprintf(` data-decimals="%d"`, map[bool]int{true: 18, false: 6}[c.ID == "eth" || n.ID == "bnb"])
+				}
 				low := ""
 				if n.LowFee {
 					low = " data-low"
 				}
-				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s%s%s`, c.ID, n.ID, n.Wallet, n.Name, low, token, chain); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
+				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s" data-name="%s"%s%s%s%s`, c.ID, n.ID, n.Wallet, n.Name, low, token, chain, asks); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
 					t.Errorf("%sdonate/ has other links for %s on %s, not %s", folder, c.Short, n.Name, want)
 				}
 				if files["coins/"+n.Icon+".svg"] == nil || files["coins/"+c.ID+".svg"] == nil {

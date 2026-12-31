@@ -567,6 +567,14 @@
       "Código QR com o endereço",
     "QR code with the address and the amount":
       "Código QR com o endereço e o valor",
+    "QR code":
+      "Código QR",
+    "Any wallet":
+      "Qualquer carteira",
+    "OKX app":
+      "App OKX",
+    "Pay in OKX":
+      "Pagar na OKX",
     "Open in your wallet":
       "Abrir na sua carteira",
     "Only the address":
@@ -603,16 +611,20 @@
       "Procurar",
     "Close":
       "Fechar",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "A taxa de {1} pode ser maior que o seu chá. USDT na Solana custa menos.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "A taxa de {1} pode ser maior que o seu chá. USDT na Polygon custa menos.",
     "Your tea":
       "Seu chá",
     "The smallest amount of {1} that works":
       "O menor valor em {1} que funciona",
     "${1} in {2}, on {3}":
       "${1} em {2}, na rede {3}",
+    "QR code that opens OKX":
+      "Código QR que abre a OKX",
     "With the amount":
       "Com o valor",
+    "OKX has the amount already. You only say yes.":
+      "O valor já está na OKX. Você só confirma.",
     "If your app doesn't fill it in, copy it.":
       "Se o aplicativo não preencher, copie.",
     "It isn't in the code, so copy it too.":
@@ -673,12 +685,6 @@
       "Se nenhuma carteira abriu, copie o endereço e o valor.",
     "{1} on {2}":
       "{1} na rede {2}",
-    "To":
-      "Para",
-    "Show all":
-      "Ver tudo",
-    "Show less":
-      "Ver menos",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "Esta página só vê o endereço da sua carteira depois que você aperta o botão, e não salva nem envia nada.",
     "Open in OKX":

@@ -124,6 +124,16 @@ func newGifts(wallets []wallet) giftPage {
 	return g
 }
 
+// Asks returns the decimals of a coin that the page pay/ can ask a wallet for, or 0.
+func (g giftPage) Asks(c coin, n network) int {
+	for _, p := range newPayPage(g.Wallets).Payments {
+		if p.Coin.ID == c.ID && p.Network.ID == n.ID {
+			return p.Decimals()
+		}
+	}
+	return 0
+}
+
 // Stable says that one coin is always worth about one dollar.
 func (c coin) Stable() bool { return c.ID == "usdt" || c.ID == "usdc" }
 

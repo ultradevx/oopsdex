@@ -568,6 +568,14 @@
       "رمز QR يحتوي على العنوان",
     "QR code with the address and the amount":
       "رمز QR يحتوي على العنوان والمبلغ",
+    "QR code":
+      "رمز QR",
+    "Any wallet":
+      "أي محفظة",
+    "OKX app":
+      "تطبيق OKX",
+    "Pay in OKX":
+      "ادفع في OKX",
     "Open in your wallet":
       "افتح في محفظتك",
     "Only the address":
@@ -604,16 +612,20 @@
       "ابحث عنه",
     "Close":
       "إغلاق",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Solana أرخص.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Polygon أرخص.",
     "Your tea":
       "شايك",
     "The smallest amount of {1} that works":
       "أصغر مبلغ ممكن من {1}",
     "${1} in {2}, on {3}":
       "⁦${1}⁩ من {2}، على {3}",
+    "QR code that opens OKX":
+      "رمز QR يفتح OKX",
     "With the amount":
       "مع المبلغ",
+    "OKX has the amount already. You only say yes.":
+      "المبلغ موجود في OKX. عليك فقط أن توافق.",
     "If your app doesn't fill it in, copy it.":
       "إذا لم يملأه تطبيقك، فانسخه.",
     "It isn't in the code, so copy it too.":
@@ -674,12 +686,6 @@
       "إذا لم تُفتح أي محفظة، فانسخ العنوان والمبلغ.",
     "{1} on {2}":
       "{1} على {2}",
-    "To":
-      "إلى",
-    "Show all":
-      "اعرض الكل",
-    "Show less":
-      "اعرض أقل",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "لا ترى هذه الصفحة عنوان محفظتك إلا بعد أن تضغط الزر، ولا تحفظ شيئًا ولا ترسل شيئًا.",
     "Open in OKX":

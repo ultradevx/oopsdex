@@ -582,7 +582,8 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     assert.equal(note, !coin.startsWith("usd") ? "" : name === "Solana" ? "If your app doesn't fill it in, copy it." : "It isn't in the code, so copy it too.");
     const [start, end] = part.split("…");
     assert.ok(copied.startsWith(start) && copied.endsWith(end) && start.replace(/^(0x|bc1p|T)/, "").length >= 6 && end.length >= 6, part);
-    assert.deepEqual(buttons, ["back", ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
+    const okx = /^(Ethereum|BNB Chain|Base|Arbitrum|Polygon)$/.test(name) && coin !== "eth"; // the two tabs, only with an exact amount
+    assert.deepEqual(buttons, ["back", ...(okx ? ["", ""] : []), ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[name], `${short} on ${name}`);
     assert.equal(fee, ["Bitcoin", "Ethereum", "Tron"].includes(name), `the fee of ${short} on ${name}`);
@@ -647,7 +648,23 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             for (let i = 0; who && i < 100 && (send.classList.contains("busy") || tea?.ticket !== coin.value + (network?.value ?? { btc: "bitcoin", sol: "solana" }[coin.value])); i++) await wait(10);
             await wait();
             const one = seen[[who, coin.value, network?.value].filter(Boolean).join(" ")] = { path: path(), label: send.querySelector(".qr:not([hidden])").ariaLabel, plain: send.querySelector('[data-qr="' + pay().dataset.wallet + '"] path').getAttribute("d"),
-              address, link: wallet.getAttribute("href"), note: hint.textContent, only: simple.hidden ? "" : simple.textContent };
+              address, link: wallet.getAttribute("href"), note: hint.textContent, only: simple.hidden ? "" : simple.textContent, okx: okx.getAttribute("href"), tabs: !tabs.hidden };
+            // On a computer, the second tab has the code for the same link.
+            phone.matches = false;
+            await prepare();
+            const [any, app] = tabs.children, state = () => [any.ariaPressed, app.ariaPressed].join();
+            const now = () => ({ tabs: !tabs.hidden, state: state(), path: path(), note: hint.textContent, label: send.querySelector(".qr:not([hidden])").ariaLabel, only: !simple.hidden, links: [okx, wallet].filter((link) => !link.hidden || link.hasAttribute("href")).length });
+            one.computer = now();
+            if (!tabs.hidden) {
+              app.click();
+              await wait();
+              one.app = now();
+              any.click();
+              await wait();
+              one.any = now();
+            }
+            phone.matches = true;
+            await prepare();
             if (simple.hidden) continue;
             simple.click();
             await wait();
@@ -659,13 +676,8 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
         }
       }
       function pay() { return send.querySelector("[data-pay]:not([hidden])"); }
-      phone.matches = false; // a computer has a phone next to it, and needs no link
-      await prepare();
-      seen.computer = [wallet.hidden, wallet.hasAttribute("href")];
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`;
   });
-  assert.deepEqual(seen.computer, [true, false]);
-  delete seen.computer;
   assert.equal(Object.keys(seen).length, 34);
   const [bitcoin, ethereum, solana] = [seen["btc"], seen["eth base"], seen["sol"]].map((one) => one.address);
   const [usdt, usdc] = ["Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"];
@@ -680,7 +692,8 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     "Sara usdt solana": `solana:${solana}?amount=0.993172&spl-token=${usdt}&reference=${code}`,
     "Sara usdc solana": `solana:${solana}?amount=0.993172&spl-token=${usdc}&reference=${code}`,
   };
-  for (const [what, { path, plain, label, link, note, only, without, back }] of Object.entries(seen)) {
+  const pages = [];
+  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any }] of Object.entries(seen)) {
     const want = links[what];
     assert.equal(path, want ? qr(want).path : plain, what);
     assert.equal(label, want ? "QR code with the address and the amount" : "QR code with the address", what);
@@ -688,7 +701,34 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     assert.equal(note, want ? "If your app doesn't fill it in, copy it." : /Sara|usd/.test(what) ? "It isn't in the code, so copy it too." : "", what);
     assert.equal(only, want ? "Only the address" : "", what);
     if (want) assert.deepEqual([without, back], [[true, "With the amount", true, "It isn't in the code, so copy it too."], true], what);
+
+    // OKX gets the link of our page, and that only says which coin, which network and how much.
+    const [, who, coin, network] = /^(Sara )?(\w+) ?(\w+)?$/.exec(what);
+    const asks = ["ethereum", "bnb", "base", "arbitrum", "polygon"].includes(network) && (Boolean(who) || coin !== "eth");
+    assert.deepEqual([tabs, computer.tabs, computer.state, computer.path === path, computer.links], [false, asks, "true,false", true, 0], what);
+    if (!asks) {
+      assert.deepEqual([okx, app], [null, undefined], what);
+      continue;
+    }
+    const page = `https://oopsdex.com/pay/#${network}-${coin}-${!who ? "1" : coin === "eth" ? "0.000331172" : "0.993172"}`;
+    assert.equal(okx, okxLink(page), what);
+    assert.equal(new URL(new URL(okx).searchParams.get("deeplink")).searchParams.get("dappUrl"), page);
+    assert.deepEqual(app, { tabs: true, state: "false,true", path: qr(okx).path, note: "OKX has the amount already. You only say yes.", label: "QR code that opens OKX", only: false, links: 0 }, what);
+    assert.deepEqual(any, computer, what);
+    pages.push([page, `${page.split("-").at(-1)} ${coin.toUpperCase()}`]);
   }
+
+  // The page pay/ knows each of these links.
+  assert.equal(pages.length, 9 + 12);
+  await drive("/pay/", (name, data) => data, async ({ run, until, go }) => {
+    for (const [page, amount] of pages) {
+      await go("/404.html");
+      await until('location.pathname === "/404.html"');
+      await go(page.replace("https://oopsdex.com", ""));
+      await until('location.pathname === "/pay/" && document.querySelector("#ask button")?.checkVisibility()');
+      assert.deepEqual(await run('[document.querySelector("#ask button").textContent.replace(/[\u2066-\u2069]/g, ""), document.getElementById("to").textContent]'), [`Pay ${amount}`, ethereum], page);
+    }
+  });
 });
 
 test("the window of donate/ asks for the amount, and keeps it", { skip }, async () => {
@@ -981,6 +1021,16 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
               const way = (el) => getComputedStyle(el).direction;
               return [seen.length, seen[0].dataset.address, way(seen[0]), way(${$(".sum")}), ${$("#all")}.ariaExpanded, ${$("#roll")}.scrollWidth > ${$("#roll")}.clientWidth];
             })()`), [1, "ethereum", "ltr", "ltr", "true", false], `${path} ${width}`);
+            // The button for OKX, or the two tabs, are large enough, and the rest is still in sight.
+            await press("Enter");
+            const okx = await run(`(() => {
+              const roll = ${$("#roll")}, box = (el) => el.getBoundingClientRect(), all = [...document.querySelectorAll("#tabs button, #okx")].filter((el) => el.checkVisibility());
+              const line = innerHeight > 620 ? box(${$("#send .line")}).top : innerHeight;
+              return { all: all.length, small: all.filter((el) => el.offsetHeight < 44 || el.scrollWidth > el.clientWidth).length, sideways: roll.scrollWidth > roll.clientWidth,
+                scrolls: innerHeight > 700 && roll.scrollHeight > roll.clientHeight, hidden: innerHeight > 620 && box(${$("#copy")}).bottom > line };
+            })()`);
+            assert.deepEqual(okx, { all: okx.all, small: 0, sideways: false, scrolls: false, hidden: false }, `${path} ${width}`);
+            assert.ok(okx.all === 1 || okx.all === 2);
             // The list of the networks: all boxes are the same, and nothing touches the edge of the window.
             await run(`${$('[data-coin="usdt"] summary')}.click()`);
             const list = await run(`(() => {

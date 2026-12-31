@@ -689,6 +689,10 @@ main > .near { padding-block: 4px 56px; }
 .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; min-height: 8px; }
 .under > :not([hidden]) { display: flex; align-items: center; min-height: 44px; padding: 4px; background: none; color: var(--quiet); font-size: 15px; font-weight: 400; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; }
 .under > :hover { color: var(--ink); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; width: min(260px, 100%); margin: 6px 0 9px; border: 2px solid var(--ink); border-radius: 12px; }
+.tabs button { min-height: 44px; padding: 4px 6px; border-radius: 9px; background: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.tabs [aria-pressed="true"] { background: var(--ink); color: var(--page); }
+.under > .dark:not([hidden]) { justify-content: center; width: 260px; margin: 6px 0 9px; border-radius: 12px; background: var(--ink); color: var(--page); font-size: 16.5px; font-weight: 600; text-decoration: none; }
 /* What somebody buys, and the networks to choose */
 .buy { display: flex; align-items: center; gap: 12px; width: auto; min-height: 66px; margin: 0; padding: 7px 2px; border: solid #d9dadf; border-width: 1px 0 0; background: none; color: inherit; line-height: 1.3; }
 .buy svg { flex: none; width: 48px; height: 51px; }
@@ -741,8 +745,9 @@ summary.buy::-webkit-details-marker { display: none; }
 .line { position: sticky; bottom: -6px; background: var(--page); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 48px; margin-top: 10px; border-top: 1px solid #d9dadf; }
 .line:not(:has(> :not([hidden]))) { display: none; }
 #send:not(:has(.line > :not([hidden]))) { padding-bottom: 12px; }
-@media (max-height: 620px) { /* the button needs the space */
-  .line { position: static; }
+@media (max-height: 620px) { .line { position: static; } } /* the button needs the space */
+@media (max-height: 700px) {
+  .tabs, .under > .dark:not([hidden]) { margin: 2px 0 6px; }
   .buy { min-height: 54px; padding-block: 3px; }
   .sum { min-height: 50px; }
   .pay .hint { margin-top: 2px; }
@@ -858,7 +863,7 @@ summary.buy::-webkit-details-marker { display: none; }
   .under { gap: 0 14px; }
   .buy { gap: 9px; }
   .buy svg { width: 42px; height: 45px; }
-  .buy small { font-size: 14px; }
+  .buy small { font-size: 13.5px; }
   .to { gap: 0 7px; font-size: 15px; }
   .under > :not([hidden]) { padding-inline: 0; font-size: 14px; }
 }

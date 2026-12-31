@@ -6,9 +6,10 @@ import { pageLinks } from "./pages.js";
 import { payLink, qr } from "./qr.js";
 import { also, forget, order, tea, watch } from "./tea.js";
 import { t } from "./texts.js";
+import { allowed, okxLink } from "./wallet.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, hint, token, all, whole, roll, differs, real, unit, off, done, thanked, arrived, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "hint", "token", "all", "whole", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, filled, wallet, simple, hint, token, all, whole, tabs, okx, roll, differs, real, unit, off, done, thanked, arrived, yours] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "filled", "wallet", "simple", "hint", "token", "all", "whole", "tabs", "okx", "roll", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
 const steps = [amount, ask, send, differs, done];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
 const { least } = dollars.dataset; // nobody can give less
@@ -19,6 +20,7 @@ const TAPS = ["solana", "bitcoin"]; // only these links also open a wallet on th
 let address, timer, toCopy;
 let name = ""; // for the list, or nothing
 let onlyAddress = false; // whether somebody wants the QR code without the amount
+let forOkx = false; // whether somebody wants the QR code that opens our page pay/ in the OKX app
 
 // show puts the coin, its network and its address into the last step, and returns what somebody
 // wants to send.
@@ -38,7 +40,7 @@ function show() {
   const price = read(dollars.value);
   token.src = coin.parentElement.querySelector("img").src;
   fee.hidden = "low" in pay.dataset || price >= 5;
-  fee.textContent = t("The fee for {1} can be higher than your tea. USDT on Solana costs less.", short);
+  fee.textContent = t("The fee for {1} can be higher than your tea. USDT on Polygon costs less.", short);
   say(copied, "");
   scene.classList.remove("happy");
   return { short, price, pay, stable: "stable" in coin.dataset, wish: { name, coin: coin.value, network: pay.dataset.pay.split(" ")[1], dollars: String(price) } };
@@ -71,25 +73,36 @@ function title(text, amount, short, own = false) {
 }
 
 // picture shows the QR code. If there is a safe link with the amount (qr.js), it is the code of that
-// link, and somebody can still choose the code with only the address.
-function picture({ dataset: { wallet: kind, chain, token } }, amount, code) {
+// link, and somebody can still choose the code with only the address. For networks like Ethereum, another
+// code opens the page pay/ in the OKX app. That one asks the wallet for the amount, also for USDT.
+function picture({ dataset: { pay, wallet: kind, chain, token, decimals } }, amount, code) {
   const link = amount ? payLink({ wallet: kind, address, amount, chain, token, code }) : null;
-  const whole = link && !onlyAddress;
+  const [coin, network] = pay.split(" ");
+  const asks = amount && decimals && allowed(coin, amount, Number(decimals)) !== null;
+  const page = asks ? okxLink(`${okx.dataset.page}/#${network}-${coin}-${amount}`) : null;
+  const phone = matchMedia("(pointer: coarse)").matches; // nobody can scan their own phone
+  const app = Boolean(page) && !phone && forOkx;
+  tabs.hidden = !page || phone;
+  [...tabs.children].forEach((tab, i) => { tab.ariaPressed = String(app === (i === 1)); });
+  const whole = app ? page : onlyAddress ? null : link;
   for (const box of send.querySelectorAll("[data-qr]")) box.hidden = Boolean(whole) || box.dataset.qr !== kind;
   filled.hidden = !whole;
   if (whole) {
-    const { size, path } = qr(link);
+    const { size, path } = qr(whole);
+    filled.ariaLabel = app ? t("QR code that opens OKX") : t("QR code with the address and the amount");
     filled.firstElementChild.setAttribute("viewBox", `0 0 ${size} ${size}`);
     filled.querySelector("path").setAttribute("d", path);
   }
-  simple.hidden = !link;
+  simple.hidden = !link || app;
   simple.textContent = onlyAddress ? t("With the amount") : t("Only the address");
   // Somebody has to copy the amount if the code doesn't have it, or if an app doesn't read it.
-  say(hint, !amount ? "" : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
-  // Nobody can scan their own phone. Without a wallet, a tap on this link does nothing.
-  wallet.hidden = !link || !TAPS.includes(kind) || !matchMedia("(pointer: coarse)").matches;
-  if (wallet.hidden) wallet.removeAttribute("href");
-  else wallet.href = link;
+  say(hint, !amount ? "" : app ? t("OKX has the amount already. You only say yes.") : whole ? t("If your app doesn't fill it in, copy it.") : t("It isn't in the code, so copy it too."));
+  // Without a wallet, a tap on the first link does nothing, and the other one shows where to get OKX.
+  for (const [button, to] of [[wallet, TAPS.includes(kind) && link], [okx, page]]) {
+    button.hidden = !to || !phone;
+    if (button.hidden) button.removeAttribute("href");
+    else button.href = to;
+  }
 }
 
 function say(line, text) {
@@ -321,6 +334,11 @@ all.addEventListener("click", () => {
   whole.hidden = !whole.hidden;
   all.ariaExpanded = String(!whole.hidden);
   all.textContent = whole.hidden ? t("Show all") : t("Show less");
+});
+tabs.addEventListener("click", ({ target }) => {
+  if (target === tabs) return;
+  forOkx = target === tabs.lastElementChild;
+  prepare();
 });
 simple.addEventListener("click", () => {
   onlyAddress = !onlyAddress;

@@ -567,6 +567,14 @@
       "Adresi içeren QR kodu",
     "QR code with the address and the amount":
       "Adresi ve tutarı içeren QR kodu",
+    "QR code":
+      "QR kodu",
+    "Any wallet":
+      "Her cüzdan",
+    "OKX app":
+      "OKX uygulaması",
+    "Pay in OKX":
+      "OKX'te öde",
     "Open in your wallet":
       "Cüzdanında aç",
     "Only the address":
@@ -603,16 +611,20 @@
       "Ara",
     "Close":
       "Kapat",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "{1} için ücret çayından daha yüksek olabilir. Polygon üzerinde USDT daha ucuz.",
     "Your tea":
       "Çayın",
     "The smallest amount of {1} that works":
       "Gönderilebilen en küçük {1} tutarı",
     "${1} in {2}, on {3}":
       "{3} ağında {2} ile ${1}",
+    "QR code that opens OKX":
+      "OKX'i açan QR kodu",
     "With the amount":
       "Tutarla birlikte",
+    "OKX has the amount already. You only say yes.":
+      "Tutar OKX'te hazır. Sen sadece onayla.",
     "If your app doesn't fill it in, copy it.":
       "Uygulaman doldurmazsa kopyala.",
     "It isn't in the code, so copy it too.":
@@ -673,12 +685,6 @@
       "Hiçbir cüzdan açılmadıysa adresi ve tutarı kopyala.",
     "{1} on {2}":
       "{2} ağında {1}",
-    "To":
-      "Alıcı",
-    "Show all":
-      "Tümü",
-    "Show less":
-      "Daha az",
     "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
       "Bu sayfa cüzdanının adresini ancak düğmeye bastıktan sonra görür, hiçbir şey kaydetmez ve göndermez.",
     "Open in OKX":
