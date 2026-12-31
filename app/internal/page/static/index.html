@@ -12,6 +12,7 @@
 <script src="settings.js" defer></script>
 <script src="guide.js" defer></script>
 <script src="scan.js" defer></script>
+<script src="history.js" defer></script>
 <script src="bar.js" type="module"></script>
 </head>
 <body>
@@ -31,6 +32,7 @@
   <button id="to-scan">Scan</button>
   <button id="to-net">Connections</button>
   <button id="to-malware">Malware</button>
+  <button id="to-history">History</button>
   <button id="to-settings">Settings</button>
 </nav>
 
@@ -54,7 +56,6 @@
       <section id="news" hidden><h2>New since Oopsdex started</h2><ul></ul></section>
       <section id="online"><h2>Online right now</h2><button class="link" id="online-net">Show who your computer talks to</button><ul></ul></section>
       <section id="extensions" hidden><h2>Extensions that came from a file</h2><button class="link" id="know-extensions">I know them</button><p class="q">They didn't come from the store of the editor. Do you know them?</p><ul></ul></section>
-      <section id="known" hidden><h2>Programs that you know</h2><p class="q">Oopsdex doesn't show them, except if their command or their file changes.</p><details><summary></summary><ul></ul></details></section>
       <section id="looked"><h2>What Oopsdex looked at</h2><p class="q"></p><div id="all"></div><div id="unread"></div></section>
       <section><h2>What Oopsdex doesn't see</h2><p class="q">What a program sends, very short connections, the extensions of your browser, and other programs that run without the internet. It only knows a few signs of malware, so keep your antivirus program on.</p></section>
     </div>
@@ -121,6 +122,28 @@
         </div>
       </section>
       <section id="source"><details><summary>Where this list comes from</summary><p class="q"></p></details></section>
+    </div>
+  </div>
+</main>
+
+<main id="history" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="history-title" tabindex="-1">This week</h1>
+        <p id="week"></p>
+        <p class="note" id="history-said" role="status" hidden></p>
+      </div>
+    </section>
+    <div class="lists">
+      <p id="history-problems" class="red" hidden></p>
+      <section id="kept" class="keeps" hidden><h2>In the quarantine</h2><p class="q">Nothing can start there.</p><ul></ul></section>
+      <section id="broken" hidden><h2>Damaged files in the quarantine</h2><p class="q">Nobody can bring them back.</p><ul></ul></section>
+      <section id="known" class="keeps" hidden><h2>What you know</h2><p class="q">Oopsdex doesn't show it, except if its command or its file changes.</p><details><summary></summary><ul></ul></details></section>
+      <div id="days" class="days"></div>
+      <p class="q" id="no-days" hidden>The history is empty.</p>
+      <div class="acts" id="history-acts"><button id="days-more">Show more</button><button id="history-delete">Delete the history</button></div>
     </div>
   </div>
 </main>
@@ -198,6 +221,13 @@
   <h2 id="closing-title">Oopsdex stays on</h2>
   <p><span id="closing-text"></span> <span id="closing-tray">Its icon is near the clock, where you can open it again or quit.</span><span id="closing-none" hidden>Your desktop has no place for its icon. To open the window again, start Oopsdex again.</span></p>
   <div class="acts"><button class="main" id="closing-close">Close the window</button><button id="closing-quit">Quit Oopsdex</button><button id="closing-stay">Cancel</button></div>
+</dialog>
+
+<!-- For what nobody can take back. See sure in page.js. -->
+<dialog id="sure" aria-labelledby="sure-title" aria-describedby="sure-text">
+  <h2 id="sure-title"></h2>
+  <p id="sure-text"></p>
+  <div class="acts"><button id="sure-no">Cancel</button><button class="main" id="sure-yes"></button></div>
 </dialog>
 
 </body>

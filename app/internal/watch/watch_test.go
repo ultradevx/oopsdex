@@ -906,3 +906,15 @@ func TestStarting(t *testing.T) {
 	c.later()
 	line("bad", "1 to look at")
 }
+
+func TestKnowTellsTheHistory(t *testing.T) {
+	c := newComputer(t)
+	var names []string
+	c.watch.o.Knows = func(name string) { names = append(names, name); c.watch.Say(nil) } // it can use the Watch
+	c.starts = []guard.Start{start("Loader", bad)}
+	c.first()
+	id := c.watch.View().Items[0].ID
+	if c.watch.Know(id) != nil || c.watch.Know(id) == nil || len(names) != 1 || names[0] != "Loader" {
+		t.Errorf("got %q", names)
+	}
+}

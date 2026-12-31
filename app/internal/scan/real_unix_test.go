@@ -152,3 +152,52 @@ func TestEICAR(t *testing.T) {
 		t.Errorf("it stays: %v", err)
 	}
 }
+
+func TestQuarantine(t *testing.T) {
+	c := real(t)
+	bad, odd := c.write(t, "invoice.pdf.exe", "MZ pretend-lumma\n"), c.write(t, "photo.jpg.exe", "MZ something\n")
+	c.Look(filepath.Dir(bad))
+	for _, f := range c.wait(t).Findings {
+		if err := c.Move(f.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := c.History(9).Kept
+	if len(list) != 2 {
+		t.Fatalf("got %+v", list)
+	}
+	at := func(name string) Kept {
+		return list[slices.IndexFunc(list, func(k Kept) bool { return k.Name == name })]
+	}
+	if k := at("invoice.pdf.exe"); !k.Ask || k.Where != bad || !strings.Contains(k.Why, "ClamAV") || !strings.HasPrefix(k.When, "Moved today at") {
+		t.Errorf("got %+v", k)
+	}
+	// Malware needs a yes, and a file with only a warning sign doesn't.
+	if err := c.BringBack(at("invoice.pdf.exe").ID, false); err == nil || there(bad) {
+		t.Errorf("malware came back without a yes: %v", err)
+	}
+	if err := c.BringBack(at("photo.jpg.exe").ID, false); err != nil || !there(odd) {
+		t.Errorf("it stays there: %v", err)
+	}
+	if v := c.History(9); !strings.HasPrefix(v.Said, "photo.jpg.exe is back at its place.") {
+		t.Errorf("got %q", v.Said)
+	}
+	id := at("invoice.pdf.exe").ID
+	if err := c.Delete(id, false); err == nil || len(c.History(9).Kept) != 1 {
+		t.Errorf("it deleted a file without a yes: %v", err)
+	}
+	if err := c.Delete(id, true); err != nil || len(c.History(9).Kept) != 0 {
+		t.Errorf("it is still there: %v", err)
+	}
+	if c.BringBack(id, true) == nil || c.Delete(id, true) == nil || c.Delete("../files", true) == nil || c.BringBack("", true) == nil {
+		t.Error("it finds a file that isn't there")
+	}
+	for _, f := range c.View().Findings {
+		if f.Moved {
+			t.Errorf("the page Scan can still bring it back: %+v", f)
+		}
+	}
+	if len(c.problems) > 0 {
+		t.Error(c.problems)
+	}
+}

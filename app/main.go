@@ -96,16 +96,17 @@ func run(hidden bool) error {
 	d.counter = notice.NewCounter(d.notifier.show)
 	d.notifier.ready, d.notifier.open = d.counter.Ready, d.openHome
 	go d.readColors()
+	var scanner *scan.Scan
 	d.watch = watch.New(watch.Options{
 		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
 		Signs:    signs, Clean: texts, Known: filepath.Join(config, "oopsdex", "guard.json"),
 		Settings: saved, Startup: start, Program: program,
-		Notify: d.counter.Add, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
+		Notify: d.counter.Add, Knows: func(name string) { scanner.Knows(name) }, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
 	})
 
 	helper := help.New(help.Options{Guides: guides, Look: guard.Protection, System: runtime.GOOS, Changed: d.somethingChanged})
 
-	scanner := scan.New(scan.Options{
+	scanner = scan.New(scan.Options{
 		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace},
 		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(config, "oopsdex", "guard.json"), System: runtime.GOOS,
 		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,

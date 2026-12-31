@@ -59,6 +59,7 @@ type Options struct {
 	Program  string // the file of Oopsdex itself
 
 	Notify  func(...notice.Notice) // new events. They can come at any time
+	Knows   func(name string)      // for the history: somebody knows a program now
 	Changed func()                 // the pages show something old now
 	Visible func() bool            // somebody has the window open
 	Tray    func() bool            // the desktop shows an icon near the clock
@@ -459,13 +460,21 @@ const notSaved = "Oopsdex couldn't save this, so it will show the program again.
 // same file.
 func (w *Watch) Know(id int) error {
 	defer w.o.Changed()
+	name, err := w.know(id)
+	if err == nil && w.o.Knows != nil {
+		w.o.Knows(name)
+	}
+	return err
+}
+
+func (w *Watch) know(id int) (name string, err error) {
 	w.work.Lock()
 	defer w.work.Unlock()
 	w.mu.Lock()
 	one := w.find(id)
 	if one == nil {
 		w.mu.Unlock()
-		return errGone
+		return "", errGone
 	}
 	a := &answer{name: w.name(one.Event)}
 	for _, i := range w.items {
@@ -476,14 +485,14 @@ func (w *Watch) Know(id int) error {
 	}
 	w.mu.Unlock()
 	if err := w.known.Add(a.findings...); err != nil {
-		return ProblemOf(notSaved, err)
+		return "", ProblemOf(notSaved, err)
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.names, w.knownTime, w.problem = w.known.Names(), changedAt(w.o.Known), nil
 	w.items = slices.DeleteFunc(w.items, func(i *item) bool { return slices.Contains(a.items, i) })
 	w.answer = a
-	return nil
+	return a.name, nil
 }
 
 // Learn remembers that somebody knows what a scan found: these findings, and this file. The hash can be "".

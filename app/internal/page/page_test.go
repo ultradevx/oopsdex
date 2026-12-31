@@ -299,6 +299,17 @@ func TestScan(t *testing.T) {
 	if want := []string{"folder a.pdf.exe", "choose false", "go scan", "choose true"}; !slices.Equal(win.did, want) {
 		t.Errorf("the window did %q, want %q", win.did, want)
 	}
+	var past scan.HistoryView
+	_, body, _ := get("GET", "/api/history?most=2")
+	decode(t, body, &past)
+	if len(past.Days) != 1 || len(past.Days[0].Rows) != 2 || past.More != 1 || strings.Contains(body, "null") {
+		t.Errorf("the history has %s", body)
+	}
+	for _, wrong := range []string{"history/delete", "history/delete?sure=yes", "kept/back?id=x&sure=true", "kept/delete?id=../../x&sure=true"} {
+		if code, _, _ := get("POST", "/api/"+wrong); code != http.StatusConflict {
+			t.Errorf("%s: %d", wrong, code)
+		}
+	}
 	// The page can't name a file. It only has numbers, and these ones are wrong.
 	win.did = nil
 	for _, what := range []string{"move", "undo", "opened", "know", "hide", "again", "folder"} {

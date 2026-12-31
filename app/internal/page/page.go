@@ -108,6 +108,7 @@ func Handler(p Parts) http.Handler {
 		return p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
 	})
 	get("scan", func(*http.Request) (any, error) { return p.Scan.View(), nil })
+	get("history", func(r *http.Request) (any, error) { return p.Scan.History(max(1, number(r, "most"))), nil })
 	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
 	// do adds something that the page can ask for.
 	do := func(what string, f func(r *http.Request) error) {
@@ -176,6 +177,10 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	})
+	sure := func(r *http.Request) bool { return r.FormValue("sure") == "true" }
+	do("kept/back", func(r *http.Request) error { return p.Scan.BringBack(r.FormValue("id"), sure(r)) })
+	do("kept/delete", func(r *http.Request) error { return p.Scan.Delete(r.FormValue("id"), sure(r)) })
+	do("history/delete", func(r *http.Request) error { return p.Scan.ClearHistory(sure(r)) })
 	do("step", func(r *http.Request) error { // of a guide
 		link, err := p.Help.Link(r.FormValue("id"), number(r, "n"))
 		if err != nil {

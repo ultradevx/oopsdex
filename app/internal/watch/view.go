@@ -195,7 +195,7 @@ func (w *Watch) headline(v View) (top, title, text string) {
 	case len(v.Items) == 0 && w.late:
 		return TopText, "Oopsdex can't look at your computer right now", w.lastLook() + " Something on this computer doesn't answer, for example a disk or another program. Quit Oopsdex, and start it again. If this stays, restart the computer."
 	case w.answer != nil:
-		return TopAnswer, "Oopsdex won't show " + w.answer.name + " again", "It only comes back if its command or its file changes. You find it on the page Home, under “Programs that you know”."
+		return TopAnswer, "Oopsdex won't show " + w.answer.name + " again", "It only comes back if its command or its file changes. You find it on the page History, under “What you know”."
 	case !w.looked:
 		return TopText, "Oopsdex is looking at your computer", "This takes a few seconds."
 	case len(v.Items) > 1:

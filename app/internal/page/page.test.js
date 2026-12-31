@@ -58,7 +58,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], gives: { scan: () => scanned({ state: "ready", mark: "", when: "" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -142,6 +142,8 @@ test("a double click is an answer about one program only", async () => {
   p.button("Undo").onclick();
   await p.settle();
   assert.deepEqual(p.asked, ["know?id=1", "undo"]);
+  p.$("to-history").onclick();
+  await p.settle();
   assert.equal(p.$("known").hidden, false);
 });
 
@@ -721,4 +723,54 @@ test("a protection that nobody could see isn't off", async () => {
   await p.settle();
   assert.deepEqual(visible(p), ["guide"]);
   assert.equal(p.$("guide-title").textContent, "Install the updates");
+});
+
+// ---- History ----
+
+const history = (more) => ({ week: "There was no scan in the last seven days.", said: "", kept: [], broken: [], days: [], more: 0, problems: [], ...more });
+const inQuarantine = (id, more) => ({ id, name: id + ".exe", why: "Microsoft Defender warns about it.", where: "/home/sara/" + id + ".exe", when: "Moved today at 11:42.", ask: true, ...more });
+
+test("nothing is deleted or brought back without a clear yes", async () => {
+  const p = page(views({ known: [{ id: 4, name: "shop.exe", note: "" }] }));
+  const v = history({ kept: [inQuarantine("bad"), inQuarantine("odd", { ask: false })], days: [{ name: "Today", rows: [{ time: "14:10", mark: "ok", text: "Scan of this computer: nothing found", more: [] }, { time: "11:42", mark: "bad", text: "Scan of this computer: it found 1 thing to look at", more: ["Lumma Stealer is in your downloads: /a"] }] }] });
+  p.gives.history = () => v;
+  await p.settle();
+  p.$("to-history").onclick();
+  await p.settle();
+  assert.deepEqual(p.$("days").querySelectorAll("svg").map((m) => m.className), ["mark ok", "mark bad"]);
+  assert.match(p.$("days").textContent, /^Today14:10Scan of this computer: nothing found11:42/);
+  const click = async (b) => { b.onclick(); await p.settle(); };
+
+  for (const [text, asks] of [["Bring it back", "kept/back?id=bad&sure=true"], ["Delete for good", "kept/delete?id=bad&sure=true"], ["Delete the history", "history/delete?sure=true"]]) {
+    await click(p.button(text));
+    assert.equal(p.$("sure").open, true);
+    assert.equal(p.document.activeElement, p.$("sure-no"));
+    assert.deepEqual(p.asked, []);
+    await click(p.$("sure-no"));
+    assert.equal(p.$("sure").open, false);
+    assert.deepEqual(p.asked, []);
+    await click(p.button(text));
+    await click(p.$("sure-yes"));
+    assert.deepEqual(p.asked, [asks]);
+    p.asked.length = 0;
+  }
+  await click(p.$("kept").querySelectorAll("button")[2]); // nobody warns about this one
+  assert.equal(p.$("sure").open, false);
+  p.$("known").querySelector("details").open = true;
+  await click(p.button("Take back"));
+  assert.deepEqual(p.asked, ["kept/back?id=odd&sure=false", "back?id=4"]);
+});
+
+test("a long history comes in parts", async () => {
+  const p = page(views()), asked = [];
+  p.gives.history = ({ most }) => { asked.push(most); return history({ more: 10, problems: ["Oopsdex couldn't read the quarantine."] }); };
+  await p.settle();
+  p.$("to-history").onclick();
+  await p.settle();
+  assert.equal(p.$("no-days").hidden, false);
+  assert.equal(p.$("history-delete").hidden, true);
+  assert.equal(p.$("history-problems").hidden, false);
+  p.$("days-more").onclick();
+  await p.settle();
+  assert.deepEqual(asked, ["60", "120"]);
 });

@@ -64,6 +64,7 @@ type Scan struct {
 	last    *result
 	found   []*finding
 	nextID  int
+	said    string        // see say
 	quick   *guard.Record // the last scan of this computer, also before the app started
 }
 
@@ -519,7 +520,7 @@ func (s *Scan) Know(id int) error {
 		s.mu.Lock()
 		f.hidden = true
 		s.mu.Unlock()
-		s.remember(guard.Record{What: guard.WhatKnown, Time: s.now().Round(0), File: f.Name()})
+		s.Knows(f.Name())
 		return nil
 	})
 }

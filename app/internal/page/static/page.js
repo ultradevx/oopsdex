@@ -108,6 +108,17 @@ $("problem-ok").onclick = () => {
   problem();
 };
 
+// sure asks before something that nobody can take back. The keyboard starts at "Cancel".
+function sure(title, text, yes, does) {
+  $("sure-title").textContent = title;
+  $("sure-text").textContent = text;
+  $("sure-yes").textContent = yes;
+  $("sure-yes").onclick = () => { $("sure").close(); does(); };
+  $("sure").showModal();
+  $("sure-no").focus();
+}
+$("sure-no").onclick = () => $("sure").close();
+
 // ---- Drawing ----
 
 // Each part is only drawn again when it changes. Otherwise a button would lose the keyboard, and
@@ -195,8 +206,6 @@ function draw() {
   list("news", v.news, (n) => [named(n.name), make("div", "q", n.says, n.command ? command(n) : null), make("span", "", n.at)]);
   online(v);
   list("extensions", v.extensions, (e) => [named(e.name), make("span", "q", e.editor)]);
-  part("known-count", v.known.length, () => ($("known").querySelector("summary").textContent = "Show the list (" + v.known.length + ")"));
-  list("known", v.known, (k) => [named(k.name, k.note), make("span", "q", k.note), button("Show it again", "", () => ask("back?id=" + k.id))]);
   part("looked", [v.looked, v.lookedAt], () => ($("looked").querySelector("p").textContent = v.looked + "." + (v.lookedAt ? " The last look was at " + v.lookedAt + "." : "")));
   part("all", v.all, () => again($("all"), v.all.length ? [more("Show all of them (" + v.all.length + ")", v.all.map((l) => make("li", "", named(l.name), make("span", "q", l.from))))] : []));
   part("unread", v.unread, () => again($("unread"), v.unread.length ? [more("What it couldn't read (" + v.unread.length + "). Mostly, this needs an administrator", codes(v.unread))] : []));
@@ -487,7 +496,7 @@ function controls(e) {
 
 // After the last button, WebKit on Linux would give the keyboard to nobody, and it wouldn't come back.
 function tab(e) {
-  const all = controls($("closing").open ? $("closing") : document.body);
+  const all = controls([$("closing"), $("sure")].find((d) => d.open) || document.body);
   const now = document.activeElement;
   const at = all.indexOf(now);
   if (!all.length || (at >= 0 && all[at + (e.shiftKey ? -1 : 1)])) return; // the system does it

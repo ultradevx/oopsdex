@@ -134,6 +134,24 @@ b.long span:last-child { flex: none; }
 .lists #scan-why ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
 .lists #scan-facts ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
 
+/* History */
+.lists .keeps ul { grid-template-columns: fit-content(36%) minmax(0, 1fr) auto; }
+.keeps .does { max-width: none; flex-wrap: nowrap; }
+.keeps small { display: block; font-size: 14px; }
+.days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.lists .days ul { grid-template-columns: 20px auto minmax(0, 1fr); column-gap: 13px; }
+.lists .days li > :nth-child(3) { text-align: left; overflow-wrap: anywhere; }
+.days .mark { align-self: start; margin-top: 1px; }
+.lists .days b { min-width: 0; font-variant-numeric: tabular-nums; }
+.lists .days li ul { display: block; margin-top: 4px; }
+.lists .days li li { display: block; padding: 3px 0; border: 0; color: var(--quiet); }
+.lists > .acts { margin-top: 0; }
+
+@media (max-width: 860px) {
+  .lists .keeps ul { grid-template-columns: fit-content(36%) minmax(0, 1fr); }
+  .lists .keeps li > :nth-child(3) { grid-column: 2; justify-self: start; margin-top: 6px; }
+}
+
 /* A scan */
 .progress { height: 9px; max-width: 440px; margin: 6px 0 12px; border-radius: 5px; background: #3a3d4a; overflow: hidden; }
 .progress div { height: 100%; min-width: 9px; border-radius: 5px; background: var(--yellow); transition: width .3s; }
@@ -234,7 +252,8 @@ label.choice { gap: 9px; font-weight: 600; }
 
 dialog { margin: auto; max-width: 460px; padding: 26px 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--text); }
 dialog::backdrop { background: var(--ink); opacity: .72; }
-dialog p { margin-top: 8px; color: var(--quiet); }
+dialog p { margin-top: 8px; color: var(--quiet); overflow-wrap: anywhere; }
+dialog h2 { overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
   :root { --side: 26px; }
@@ -276,6 +295,9 @@ dialog p { margin-top: 8px; color: var(--quiet); }
   .lists .marked li > .q { grid-column: 2 / -1; }
   .lists .marked li > .q:empty { display: none; }
   .lists .marked li > button { grid-column: 3; grid-row: 1; }
+  .lists .keeps ul { grid-template-columns: minmax(0, 1fr); }
+  .lists .keeps li > * { grid-column: 1; grid-row: auto; justify-self: start; }
+  .keeps .does { margin-top: 6px; flex-wrap: wrap; }
   .lists .missed ul, .lists #scan-why ul, .lists #scan-facts ul { grid-template-columns: minmax(0, 1fr); }
   .do li { grid-template-columns: 28px minmax(0, 1fr); }
   .does { grid-column: 2; justify-content: flex-start; }
