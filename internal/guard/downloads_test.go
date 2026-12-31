@@ -27,6 +27,14 @@ func TestDownloads(t *testing.T) {
 	}
 	look := func(what string, want ...string) {
 		t.Helper()
+		// The antivirus of Windows opens each new file for a moment. Then it isn't complete yet, which is right,
+		// but not what this test is about.
+		entries, _ := os.ReadDir(folder)
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end) && slices.ContainsFunc(entries, func(e os.DirEntry) bool {
+			return e.Type().IsRegular() && isWritten(filepath.Join(folder, e.Name()))
+		}); {
+			time.Sleep(20 * time.Millisecond)
+		}
 		now = now.Add(5 * time.Second)
 		files, err := d.look(context.Background(), now, func() disks { return disks{} })
 		var got []string
