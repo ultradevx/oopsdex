@@ -23,6 +23,7 @@ import (
 var frameworks = map[[2]string]string{
 	{"Packagist", "laravel/framework"}: "Laravel",
 	{"npm", "tailwindcss"}:             "Tailwind CSS",
+	{"npm", "next"}:                    "Next.js",
 }
 
 // usedUpdate is one update that a project can still make or has made, and what it changes.
