@@ -158,7 +158,8 @@ function state {
     foreach ($f in (Get-ChildItem -Force $place)) { $out += $f.FullName }
   }
   foreach ($place in $start, $desktop) { foreach ($f in (Get-ChildItem -Recurse -Force $place)) { $out += $f.FullName } }
-  $out | Sort-Object -Unique
+  # The Firefox of this computer updates itself, and makes these at any time.
+  $out | Where-Object { $_ -notmatch "\\Mozilla$" } | Sort-Object -Unique
 }
 
 function same($what, $before, $except = "nothing") {
