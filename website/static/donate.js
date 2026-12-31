@@ -19,6 +19,11 @@ const apart = (text) => `\u2068${text}\u2069`;
 const TAPS = ["solana", "bitcoin"]; // only these links also open a wallet on the same phone
 // On an iPhone or iPad, Safari shows an error if no app knows the link, and the page can't ask before.
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /^Mac/.test(navigator.platform));
+// OKX can't ask for a payment on Solana or Tron from our page, so its tab goes to this network.
+const forWallet = (coin) => send.querySelector(`input[name="${coin}"][value="polygon"]`);
+if (matchMedia("(pointer: coarse)").matches) { // on a phone, the button for OKX is there at once
+  for (const coin of ["usdt", "usdc"]) forWallet(coin).checked = true;
+}
 let address, timer, toCopy;
 let name = ""; // for the list, or nothing
 let onlyAddress = false; // whether somebody wants the QR code without the amount
@@ -83,8 +88,10 @@ function picture({ dataset: { pay, wallet: kind, chain, token, decimals } }, amo
   const asks = amount && decimals && allowed(coin, amount, Number(decimals)) !== null;
   const page = asks ? okxLink(`${okx.dataset.page}/#${network}-${coin}-${amount}`) : null;
   const phone = matchMedia("(pointer: coarse)").matches; // nobody can scan their own phone
+  if (!page) forOkx = false;
   const app = Boolean(page) && !phone && forOkx;
-  tabs.hidden = !page || phone;
+  const other = !page && amount && network !== "polygon" && forWallet(coin) && allowed(coin, amount, 6) !== null;
+  tabs.hidden = phone || !(page || other);
   [...tabs.children].forEach((tab, i) => { tab.ariaPressed = String(app === (i === 1)); });
   const whole = app ? page : onlyAddress ? null : link;
   for (const box of send.querySelectorAll("[data-qr]")) box.hidden = Boolean(whole) || box.dataset.qr !== kind;
@@ -340,6 +347,8 @@ all.addEventListener("click", () => {
 tabs.addEventListener("click", ({ target }) => {
   if (target === tabs) return;
   forOkx = target === tabs.lastElementChild;
+  const [coin, network] = send.querySelector("[data-pay]:not([hidden])").dataset.pay.split(" ");
+  if (forOkx && ["solana", "tron"].includes(network)) forWallet(coin).checked = true;
   prepare();
 });
 simple.addEventListener("click", () => {

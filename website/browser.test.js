@@ -582,7 +582,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     assert.equal(note, !coin.startsWith("usd") ? "" : name === "Solana" ? "If your app doesn't fill it in, copy it." : "It isn't in the code, so copy it too.");
     const [start, end] = part.split("…");
     assert.ok(copied.startsWith(start) && copied.endsWith(end) && start.replace(/^(0x|bc1p|T)/, "").length >= 6 && end.length >= 6, part);
-    const okx = /^(Ethereum|BNB Chain|Base|Arbitrum|Polygon)$/.test(name) && coin !== "eth"; // the two tabs, only with an exact amount
+    const okx = coin.startsWith("usd"); // the two tabs, only with an exact amount
     assert.deepEqual(buttons, ["back", ...(okx ? ["", ""] : []), ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "all", "copy"]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[name], `${short} on ${name}`);
@@ -665,7 +665,16 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
             const [any, app] = tabs.children, state = () => [any.ariaPressed, app.ariaPressed].join();
             const now = () => ({ tabs: !tabs.hidden, state: state(), path: path(), note: hint.textContent, label: send.querySelector(".qr:not([hidden])").ariaLabel, only: !simple.hidden, links: [okx, wallet].filter((link) => !link.hidden || link.hasAttribute("href")).length });
             one.computer = now();
-            if (!tabs.hidden) {
+            const ready = async (network) => { for (let i = 0; who && i < 100 && (send.classList.contains("busy") || tea?.ticket !== coin.value + network); i++) await wait(10); await wait(); };
+            if (!tabs.hidden && !one.okx) { // the tab for OKX goes to a network that it knows
+              app.click();
+              await ready("polygon");
+              one.moved = [document.querySelector('[name="' + coin.value + '"]:checked').value, state(), note()];
+              function note() { return hint.textContent; }
+              network.click();
+              await ready(network.value);
+              one.returned = JSON.stringify(now()) === JSON.stringify(one.computer);
+            } else if (!tabs.hidden) {
               app.click();
               await wait();
               one.app = now();
@@ -703,7 +712,7 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     "Sara usdc solana": `solana:${solana}?amount=0.993172&spl-token=${usdc}&reference=${code}`,
   };
   const pages = [];
-  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any, apple }] of Object.entries(seen)) {
+  for (const [what, { path, plain, label, link, note, only, without, back, okx, tabs, computer, app, any, apple, moved, returned }] of Object.entries(seen)) {
     assert.deepEqual(apple, [true, true, true, true], `${what}: no link that shows an error on an iPhone`);
     const want = links[what];
     assert.equal(path, want ? qr(want).path : plain, what);
@@ -716,7 +725,9 @@ test("the QR code has the amount too, where that is safe", { skip }, async () =>
     // OKX gets the link of our page, and that only says which coin, which network and how much.
     const [, who, coin, network] = /^(Sara )?(\w+) ?(\w+)?$/.exec(what);
     const asks = ["ethereum", "bnb", "base", "arbitrum", "polygon"].includes(network) && (Boolean(who) || coin !== "eth");
-    assert.deepEqual([tabs, computer.tabs, computer.state, computer.path === path, computer.links], [false, asks, "true,false", true, 0], what);
+    const always = /usd/.test(what); // also on Solana and Tron
+    assert.deepEqual([moved, returned], always && !asks ? [["polygon", "false,true", "OKX has the amount already. You only say yes."], true] : [undefined, undefined], what);
+    assert.deepEqual([tabs, computer.tabs, computer.state, computer.path === path, computer.links], [false, asks || always, "true,false", true, 0], what);
     if (!asks) {
       assert.deepEqual([okx, app], [null, undefined], what);
       continue;

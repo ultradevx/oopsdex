@@ -692,6 +692,7 @@ main > .near { padding-block: 4px 56px; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; width: min(260px, 100%); margin: 6px 0 9px; border: 2px solid var(--ink); border-radius: 12px; }
 .tabs button { min-height: 44px; padding: 4px 6px; border-radius: 9px; background: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; }
 .tabs [aria-pressed="true"] { background: var(--ink); color: var(--page); }
+@media (max-width: 400px) and (max-height: 660px) { .tabs:not([hidden]) + .under { display: none; } } /* the copy button is more important there */
 .under > .dark:not([hidden]) { justify-content: center; width: 260px; margin: 6px 0 9px; border-radius: 12px; background: var(--ink); color: var(--page); font-size: 16.5px; font-weight: 600; text-decoration: none; }
 /* What somebody buys, and the networks to choose */
 .buy { display: flex; align-items: center; gap: 12px; width: auto; min-height: 66px; margin: 0; padding: 7px 2px; border: solid #d9dadf; border-width: 1px 0 0; background: none; color: inherit; line-height: 1.3; }
