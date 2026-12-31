@@ -124,6 +124,8 @@ b.long span:last-child { flex: none; }
 .lists .marked ul { grid-template-columns: 20px fit-content(48%) minmax(0, 1fr) auto; column-gap: 13px; }
 .lists .marked li > :nth-child(3) { text-align: left; }
 .marked .mark { align-self: center; }
+.marked b.red { font-weight: 600; }
+.lists .marked li > :nth-child(4) { justify-self: end; align-self: center; }
 .lists b.whole { white-space: normal; overflow: visible; }
 .lists .path, .lists .missed li { overflow-wrap: anywhere; }
 .lists .missed ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }

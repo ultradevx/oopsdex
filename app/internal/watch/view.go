@@ -43,7 +43,14 @@ type View struct {
 	LookedAt string   `json:"lookedAt"` // the time of the last look
 	All      []Looked `json:"all"`      // the same, one by one
 	Unread   []string `json:"unread"`   // what it couldn't read
+	Starting Line     `json:"starting"` // about the programs that start by themselves
 	Known    []Known  `json:"known"`    // what somebody knows
+}
+
+// Line is one line about the computer. Its mark is a picture, see mark in page.js.
+type Line struct {
+	Mark string `json:"mark"`
+	Text string `json:"text"`
 }
 
 // What can be at the top of the page Home.
@@ -169,6 +176,7 @@ func (w *Watch) View() View {
 	if !w.lookedAt.IsZero() {
 		v.LookedAt = w.clock(w.lookedAt)
 	}
+	v.Starting = w.startingView()
 	v.Top, v.Title, v.Text = w.headline(v)
 	switch {
 	case v.Top != TopItem:
@@ -212,7 +220,7 @@ func (w *Watch) headline(v View) (top, title, text string) {
 	if w.signs || slices.ContainsFunc(w.connections, func(c guard.Connection) bool { return len(c.Judge()) > 0 }) {
 		found += ", except for programs that you know" // otherwise, there would be an item
 	}
-	text = "It looked at the programs that start by themselves and at the open connections, and found " + found + ". That doesn't mean that there is none."
+	text = "Oopsdex looked at the programs that start by themselves and at the open connections, and found " + found + ". That doesn't mean that there is none."
 	if n := w.behind(); n > 0 && n == len(w.unseen) {
 		text += " " + v.Hidden
 	}
@@ -283,6 +291,37 @@ func (w *Watch) lookedView(v View) string {
 		list = append(list, counted(len(w.connections)+w.behind(), "open connection", "open connections"))
 	}
 	return strings.Join(list[:len(list)-1], ", ") + " and " + list[len(list)-1]
+}
+
+// startingView says in one line what starts by itself. Only if Oopsdex really looks for new programs, it says that there
+// are none.
+func (w *Watch) startingView() Line {
+	if !w.looked {
+		return Line{"now", "Oopsdex is looking"}
+	}
+	text := counted(len(w.starts), "program starts by itself", "programs start by themselves")
+	look, fresh := 0, 0
+	for _, i := range w.items {
+		if i.Start != nil && !i.hidden {
+			look++
+		}
+	}
+	for _, n := range w.news {
+		if n.Start != nil {
+			fresh++
+		}
+	}
+	switch {
+	case look > 0:
+		return Line{"bad", text + ", " + fmt.Sprint(look) + " to look at"}
+	case w.late:
+		return Line{"ask", text + ". Oopsdex can't look for new ones right now"}
+	case !w.until.IsZero():
+		return Line{"ask", text + ". Until " + w.clock(w.until) + ", Oopsdex doesn't look for new ones"}
+	case fresh > 0:
+		return Line{"ok", text + ", " + fmt.Sprint(fresh) + " new since Oopsdex started"}
+	}
+	return Line{"ok", text + ", nothing new"}
 }
 
 // The kinds of things in the list of what somebody knows. See Watch.ids.

@@ -98,7 +98,7 @@ function page(view, search = () => null) {
 
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", ask: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null }, ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, look: "", colors: "", version: "1.2.3", looked: "1 program", lookedAt: "14:02", all: [], unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: { running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null }, ...more,
 });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -663,4 +663,62 @@ test("a new scan and a chosen file", async () => {
   const p = await scanPage(scanned());
   for (const b of ["Scan this computer", "Check a file", "Check a folder"]) await p.click(b);
   assert.deepEqual(p.asked, ["scan/start", "scan/choose?what=file", "scan/choose?what=folder"]);
+});
+
+// ---- The page Home, with the scan ----
+
+const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", count: 0, first: null, ...more });
+
+test("Home has the last scan and one yellow button, also when somebody stopped the looks", async () => {
+  for (const [more, buttons] of [[{}, ["Scan now", "Check a file"]], [{ stopped: true, title: "Paused until 15:00" }, ["Scan now", "Check a file", "Watch again"]]]) {
+    const p = page(views(more));
+    await p.settle();
+    assert.match(p.$("hero").textContent, /^The last scan was today at 14:10/);
+    assert.deepEqual(p.$("hero").querySelectorAll("button").map((b) => b.textContent), buttons);
+    assert.deepEqual(p.$("home").querySelectorAll(".main").filter((b) => b.checkVisibility()).map((b) => b.textContent), ["Scan now"]);
+    p.button("Check a file").onclick();
+    await p.settle();
+    p.button("Scan now").onclick();
+    await p.settle();
+    assert.deepEqual(p.asked, ["scan/choose?what=file", "scan/start"]);
+    assert.deepEqual(visible(p), ["scan"]);
+  }
+});
+
+test("Home shows a scan that runs, and then what it found", async () => {
+  const p = page(views({ scan: summary({ running: true, now: "Looking at your downloads" }) }));
+  await p.settle();
+  assert.match(p.$("hero").textContent, /^A scan is running\. Looking at your downloads\./);
+  assert.ok(p.button("Show the scan") && !p.button("Scan now"));
+  await p.show(views({ scan: summary({ count: 2, first: malware(7) }) }));
+  p.now += 2000;
+  assert.equal(p.$("title").textContent, "Lumma Stealer is in your downloads");
+  assert.equal(p.$("count").querySelector("span").textContent, "2");
+  p.gives.scan = () => scanned({ title: "x", mark: "malware", findings: [finding(3), malware(7)] });
+  p.button("See what to do").onclick();
+  await p.settle();
+  assert.deepEqual(visible(p), ["scan"]);
+  assert.equal(p.$("scan-title").textContent, "Lumma Stealer is in your downloads"); // not the first of its list
+});
+
+test("what the watcher found stays the first thing", async () => {
+  const p = page(views({ top: "item", title: "One program", items: [item(1, "alpha")], scan: summary({ count: 1, first: malware(7) }) }));
+  await p.settle();
+  assert.equal(p.$("title").textContent, "One program");
+  assert.match(p.$("more").textContent, /invoice\.pdf\.exemalwareLook$/);
+  assert.equal(p.$("count").querySelector("span").textContent, "2");
+});
+
+test("a protection that nobody could see isn't off", async () => {
+  const check = (name, state, more) => ({ id: name, name, state, text: state, reason: "", guide: "", ...more });
+  const checks = [check("Defender", "on"), check("Firewall", "off", { guide: "guides/windows/firewall" }), check("Disk", "unknown", { guide: "guides/windows/disk", reason: "Only an administrator can see it." })];
+  const p = page(views({ protection: { looked: true, looking: false, about: "1 thing needs you.", checks } }));
+  await p.settle();
+  assert.deepEqual(p.$("protection").querySelectorAll("svg").map((m) => m.className), ["mark ok", "mark bad", "mark ask", "mark ok"]);
+  assert.deepEqual(p.$("protection").querySelectorAll("b").map((b) => b.className), ["", "red", "", ""]);
+  p.gives.guide = ({ id }) => guideOf(id, { check: null });
+  p.button("Show me how").onclick();
+  await p.settle();
+  assert.deepEqual(visible(p), ["guide"]);
+  assert.equal(p.$("guide-title").textContent, "Install the updates");
 });

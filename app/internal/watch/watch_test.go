@@ -883,3 +883,26 @@ func TestLearn(t *testing.T) {
 		t.Errorf("Home still shows it: %+v", v.Items)
 	}
 }
+
+func TestStarting(t *testing.T) {
+	c := newComputer(t)
+	line := func(mark, text string) {
+		t.Helper()
+		if got := c.watch.View().Starting; got.Mark != mark || !strings.Contains(got.Text, text) {
+			t.Errorf("got %+v, want %s %q", got, mark, text)
+		}
+	}
+	line("now", "is looking")
+	c.starts = []guard.Start{start("Chat", "/opt/chat")}
+	c.first()
+	line("ok", "1 program starts by itself, nothing new")
+	c.starts = append(c.starts, start("Music", "/opt/music"))
+	c.later()
+	line("ok", "2 programs start by themselves, 1 new")
+	c.watch.Stop(time.Hour)
+	line("ask", "doesn't look for new ones") // so it doesn't say that there are none
+	c.watch.Start()
+	c.starts = append(c.starts, start("Loader", bad))
+	c.later()
+	line("bad", "1 to look at")
+}

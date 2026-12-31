@@ -164,28 +164,34 @@ function go(name) {
 
 for (const b of $("menu").querySelectorAll("button")) b.onclick = () => go(b.id.slice(3));
 
+let homeTimer = 0;
 function draw() {
   const v = view;
   if (!v.items.some((i) => i.id === chosen)) chosen = 0;
   const item = v.top === "item" ? v.items.find((i) => i.id === chosen) || v.items[0] : null;
   const others = v.items.filter((i) => i !== item);
+  // What the scan found comes after what the watcher found: that one is on the computer already.
+  const found = item || v.top === "answer" ? null : v.scan.first;
   const last = drawn.top;
-  part("top", [v.top, item ? item.id : v.top === "answer" ? v.title : ""], () => {
+  part("top", [v.top, item ? item.id : v.top === "answer" ? v.title : "", found && found.id], () => {
     if (last !== undefined) calmUntil = performance.now() + calm;
   });
 
-  part("title", v.title, () => ($("title").textContent = v.title));
+  const title = found ? found.title : v.title;
+  part("title", title, () => ($("title").textContent = title));
   part("note", v.note, () => {
     $("note").textContent = v.note;
     $("note").hidden = !v.note;
   });
-  part("hero", [v.top, v.stopped, v.text, item, item && v.items.indexOf(item), v.items.length], () => fill($("hero"), hero(v, item)));
+  part("hero", [v.top, v.stopped, v.text, item, item && v.items.indexOf(item), v.items.length, found, v.scan], () => fill($("hero"), hero(v, item, found)));
   part("ask", v.ask && v.top !== "ask", () => {
     $("ask").hidden = !v.ask || v.top === "ask";
     fill($("ask").querySelector("div"), yesNo());
   });
   problem();
-  list("more", others, (i) => [named(i.name), make("span", "q", i.short), button("Look", "", () => choose(i.id))]);
+  const toLook = v.scan.first && !found ? [...others, { ...v.scan.first, short: v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), scan: true }] : others;
+  list("more", toLook, (i) => [named(i.name), make("span", "q", i.short), button("Look", "", () => (i.scan ? lookAt(i.id) : choose(i.id)))]);
+  protection(v);
   list("news", v.news, (n) => [named(n.name), make("div", "q", n.says, n.command ? command(n) : null), make("span", "", n.at)]);
   online(v);
   list("extensions", v.extensions, (e) => [named(e.name), make("span", "q", e.editor)]);
@@ -195,10 +201,13 @@ function draw() {
   part("all", v.all, () => again($("all"), v.all.length ? [more("Show all of them (" + v.all.length + ")", v.all.map((l) => make("li", "", named(l.name), make("span", "q", l.from))))] : []));
   part("unread", v.unread, () => again($("unread"), v.unread.length ? [more("What it couldn't read (" + v.unread.length + "). Mostly, this needs an administrator", codes(v.unread))] : []));
 
-  part("count", v.items.length, () => {
-    $("count").hidden = !v.items.length;
-    $("count").querySelector("span").textContent = v.items.length;
+  const count = v.items.length + v.scan.count;
+  part("count", count, () => {
+    $("count").hidden = !count;
+    $("count").querySelector("span").textContent = count;
   });
+  clearTimeout(homeTimer);
+  if (v.scan.running && page === "home" && !document.hidden) homeTimer = setTimeout(refresh, 2000); // it says where the scan is
   part("colors", v.colors, () => (document.documentElement.dataset.colors = v.colors));
   $("stop").textContent = v.stopped ? "Watch again" : "Stop watching for 1 hour";
   $("quit").hidden = v.tray;
@@ -220,14 +229,28 @@ function answered(v) {
   return [button("Undo", "main", () => ask("undo")), button(v.items.length ? "Show the next one" : "OK", "", () => ask("next"))];
 }
 
+// scanButtons are the ones of the page Home. look is "main" if nothing on the page is more important.
+function scanButtons(v, look) {
+  if (v.scan.running) return [button("Show the scan", look, () => go("scan"))];
+  return [button("Scan now", look, startQuick), button("Check a file", "", () => choosePlace("file"))];
+}
+
 // hero is what the page Home says next to Oopsie.
-function hero(v, item) {
+function hero(v, item, found) {
+  const runs = v.scan.running ? make("p", "note", "A scan is running. " + v.scan.now + ".") : null;
+  if (found) {
+    const says = [found.about || (found.reasons[0] ? found.reasons[0].why : ""), found.calls].filter(Boolean).join(" ");
+    return [
+      ...(v.scan.count > 1 ? [make("p", "note", "The scan found " + v.scan.count + " things to look at.")] : []), ...(runs ? [runs] : []), make("p", "", says),
+      make("div", "acts", button("See what to do", "main", () => lookAt(found.id)), ...scanButtons(v, "")),
+    ];
+  }
   if (!item) {
     const acts = make("div", "acts");
     if (v.top === "ask") acts.append(...yesNo());
     else if (v.top === "answer") acts.append(...answered(v));
-    else if (v.stopped) acts.append(button("Watch again", "main", () => ask("start")));
-    return [make("p", "", v.text), acts];
+    else acts.append(...scanButtons(v, "main"), ...(v.stopped ? [button("Watch again", "", () => ask("start"))] : []));
+    return [...(runs ? [runs] : v.top === "text" ? [make("p", "", v.scan.last)] : []), make("p", "", v.text), acts];
   }
   const count = v.items.length > 1 ? v.items.indexOf(item) + 1 + " of " + v.items.length + ": " : null;
   const out = [make("p", "", count, make("code", "", item.name), " " + item.says + ". ", ...text(item.why)), ...paragraphs(item.do)];
@@ -303,6 +326,19 @@ function online(v) {
     if (rest > 0) rows.push(make("li", "rest", "and " + many(rest, "more program")));
     for (const says of [v.noProgram, v.hidden]) if (says) rows.push(make("li", "rest", says));
     fill($("online").querySelector("ul"), rows);
+  });
+}
+
+// protection is what this computer does to protect itself. A question mark means that nobody knows it: that isn't the
+// same as off.
+function protection(v) {
+  part("protection", [v.protection, v.starting], () => {
+    const p = v.protection;
+    $("protection-about").textContent = p.looked ? p.about : "Oopsdex is asking your computer.";
+    const row = (sign, name, text, ...more) => make("li", "", mark(sign), make("b", sign === "bad" ? "red" : "", name), make("span", "q", text), ...more);
+    const rows = p.checks.map((c) => row(marks[c.state], c.name, c.text + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
+    rows.push(row(v.starting.mark, "Start of the computer", v.starting.text));
+    fill($("protection").querySelector("ul"), rows);
   });
 }
 
@@ -486,6 +522,7 @@ addEventListener("wheel", (e) => {
 }, { passive: false });
 
 $("online-net").onclick = () => go("net");
+$("protection-again").onclick = () => ask("protection");
 $("know-extensions").onclick = () => ask("extensions");
 $("stop").onclick = () => ask(view.stopped ? "start" : "stop");
 $("quit").onclick = $("closing-quit").onclick = () => ask("quit");
