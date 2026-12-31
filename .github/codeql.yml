@@ -1,4 +1,7 @@
-# What the code scanning leaves out: these files are unsafe or broken on purpose.
+# What the code scanning leaves out. The first two are unsafe or broken on purpose. Tests never run on the computer of a
+# user, and each remark about one stops a pull request until somebody clicks it away.
 paths-ignore:
   - examples
   - labs
+  - "**/*_test.go"
+  - "**/*.test.js"

@@ -1261,7 +1261,7 @@ test("a search for Solana ends when there is too much to read", async (t) => {
   await assert.rejects(search(s), /there is more to read/);
   const found = () => s.list.map((one) => one.id).sort();
   assert.deepEqual([found(), s.next], [[...ids.slice(0, 7), ids.at(-4), ids.at(-2), ids.at(-1)], now() - 83], "the end of the first three pages, and then from the oldest one on");
-  assert.ok(world.asked.every((one) => one.startsWith(RPC)), "this is no reason for another source");
+  assert.ok(world.asked.every((one) => one.split(/[ /]/)[0] === RPC), "this is no reason for another source");
   await search(s);
   assert.deepEqual(found(), ids);
 });

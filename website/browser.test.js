@@ -680,7 +680,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     globalThis.works = Number(sessionStorage.getItem("works"));
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { globalThis.copied = text; } } });
     globalThis.fetch = async (url, options) => {
-      if (!url.startsWith("https://oopsdex-mcp.ultradevx.dev/tea")) return real(url, options);
+      if (!url.startsWith("https://mcp.oopsdex.com/tea")) return real(url, options);
       const wish = JSON.parse(options.body);
       asked.push(wish);
       sessionStorage.setItem("asked", JSON.stringify(asked));
@@ -962,9 +962,9 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
       nick.value = "Sara";
       ask.requestSubmit(); // the real address, but this Chrome can't reach it
       while (again.hidden) await wait();
-      await fetch("https://oopsdex-mcp.ultradevx.dev/tea/look").catch(() => {});
+      await fetch("https://mcp.oopsdex.com/tea/look").catch(() => {});
       const names = [...blocked];
-      await fetch("https://oopsdex-mcp.ultradevx.dev/other").catch(() => {});
+      await fetch("https://mcp.oopsdex.com/other").catch(() => {});
       await fetch("https://example.com/").catch(() => {});
       await wait();
       await fetch("/told", { method: "POST", body: JSON.stringify({ title: sum.ariaLabel, names, others: blocked.length }) });`;
