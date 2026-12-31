@@ -79,7 +79,7 @@ func (w *Watcher) LookAtStarts(starts []Start, unread []string) []Event {
 // still starts. What is there isn't new.
 func (w *Watcher) wasUnread(from string, unread []string) bool {
 	return slices.ContainsFunc(w.unread, func(place string) bool {
-		return (from == place || strings.HasPrefix(from, place+":")) && !slices.Contains(unread, place)
+		return (from == place || strings.HasPrefix(from, place+":") || strings.HasPrefix(from, place+`\`)) && !slices.Contains(unread, place)
 	})
 }
 

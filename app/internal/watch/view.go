@@ -446,6 +446,14 @@ func (w *Watch) saysWhen(i *item) string {
 	switch {
 	case i.Connection != nil:
 		return says(i.Event) + " at " + w.clock(i.at)
+	case !i.gone.IsZero() && i.Start.Way != guard.WayItself:
+		text := says(i.Event) + ". This entry was there "
+		if i.fresh {
+			text += "from " + w.clock(i.at) + " to "
+		} else {
+			text += "until "
+		}
+		return text + w.clock(i.gone) + ", and isn't there any more"
 	case !i.gone.IsZero() && i.fresh:
 		return "started by itself with the computer. It was there from " + w.clock(i.at) + " to " + w.clock(i.gone) + ", and isn't there any more"
 	case !i.gone.IsZero():
@@ -475,9 +483,16 @@ func says(e guard.Event) string {
 		}
 		return fmt.Sprintf("talked to %s (port %d)", to.Addr(), to.Port())
 	case e.Changed:
-		return "starts by itself with the computer, and has another command"
+		return startsHow(*e.Start) + ", and has another command"
 	}
-	return "starts by itself with the computer"
+	return startsHow(*e.Start)
+}
+
+func startsHow(s guard.Start) string {
+	if s.Way == guard.WayItself {
+		return "starts by itself with the computer"
+	}
+	return s.Title()
 }
 
 // short is the reason in a few words.
@@ -485,6 +500,8 @@ func short(f guard.Finding) string {
 	switch {
 	case f.Sign != nil:
 		return strings.ToLower(f.Sign.Title[:1]) + f.Sign.Title[1:]
+	case f.Short != "":
+		return f.Short
 	case f.Start != nil && f.Start.Signed == guard.Unsigned, f.Connection != nil && f.Connection.Signed == guard.Unsigned:
 		return "nobody signed it"
 	}
@@ -497,11 +514,11 @@ func (w *Watch) noticeOf(e guard.Event) notice.Notice {
 	case e.Connection != nil:
 		return notice.Notice{Title: name + " is online", Text: "This program is in an unusual place. Open Oopsdex to see why you should look at it.", Look: true}
 	case len(e.Findings) > 0:
-		return notice.Notice{Title: "Look at " + name, Text: "This program starts by itself with the computer. Open Oopsdex to see why you should look at it.", Look: true}
+		return notice.Notice{Title: "Look at " + name, Text: "This program " + startsHow(*e.Start) + ". Open Oopsdex to see why you should look at it.", Look: true}
 	case e.Changed:
-		return notice.Notice{Title: name + " has another command now", Text: "This program starts by itself with the computer. After an update, this is normal."}
+		return notice.Notice{Title: name + " has another command now", Text: "This program " + startsHow(*e.Start) + ". After an update, this is normal."}
 	}
-	return notice.Notice{Title: name + " starts by itself now", Text: "If you just installed something, this is normal."}
+	return notice.Notice{Title: name + " " + e.Start.Title() + " now", Text: "If you just installed something, this is normal."}
 }
 
 // programs puts the connections of each program together. What somebody should look at comes first.

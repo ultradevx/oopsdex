@@ -306,7 +306,7 @@ func (f Found) Title() string {
 	case len(f.Reasons) > 0 && f.Reasons[0].Sign != nil:
 		return f.Name() + ": " + lowerFirst(f.Reasons[0].Sign.Title)
 	case len(f.Reasons) > 0:
-		return f.Name() + " starts by itself from an unusual place"
+		return f.Name() + " " + f.Reasons[0].Start.Strange()
 	}
 	return f.Name() + ": " + lowerFirst(f.Program.Warnings[0].Title)
 }

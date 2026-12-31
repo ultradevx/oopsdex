@@ -5,6 +5,7 @@ package watch
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
 	"slices"
@@ -665,9 +666,18 @@ func hasSign(i *item) bool {
 
 // sameFile says whether two items are about the same file, like one that starts by itself and is
 // online. An item with a sign is about its command: another command of the same program, like of
-// powershell, is something else.
+// powershell, is something else. So is a program that takes the place of another one: who knows cmd.exe in one
+// of these places doesn't know it in all of them.
 func (i *item) sameFile(other *item) bool {
-	return i.program() != "" && i.program() == other.program() && !hasSign(i) && !hasSign(other)
+	return i.program() != "" && i.program() == other.program() && i.place() == other.place() && !hasSign(i) && !hasSign(other)
+}
+
+// place is the program whose place it takes, with the way it does that. "" for most programs.
+func (i *item) place() string {
+	if s := i.Start; s != nil && s.Way != guard.WayItself && s.Way != guard.WayService {
+		return fmt.Sprint(s.Way, " ", s.Of)
+	}
+	return ""
 }
 
 func (i *item) program() string {

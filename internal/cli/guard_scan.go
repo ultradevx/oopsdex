@@ -189,8 +189,8 @@ func printFound(w io.Writer, hide *redact.Redactor, list []guard.Found) {
 		fmt.Fprintf(w, "\n! %s\n", printable(f.Title()))
 		for _, reason := range f.Reasons {
 			if reason.Start != nil {
-				dashboard.Quote(w, "     ", printable(hide.Line(reason.Start.Command)))
-				fmt.Fprintf(w, "     Started by %s\n", printable(reason.Start.From))
+				dashboard.Quote(w, "     ", printable(shortened(hide.Line(reason.Start.Command))))
+				fmt.Fprintln(w, "     "+strings.ReplaceAll(startedBy(*reason.Start, hide), "\n   ", "\n     "))
 			}
 			printText(w, printable(reason.Why))
 		}

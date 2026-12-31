@@ -67,3 +67,46 @@ func TestGuard(t *testing.T) {
 		}
 	}
 }
+
+// TestGuardPlaces has made-up entries of the places on Windows where a program takes the place of another one.
+func TestGuardPlaces(t *testing.T) {
+	shop, settings := t.TempDir(), t.TempDir()
+	token := "ghp_" + strings.Repeat("a1B2", 9)
+	starts := []guard.Start{
+		{Name: "Good", Command: `C:\App\good.exe`, Program: `C:\App\good.exe`, From: `HKLM\Services\Good`, Way: guard.WayService, When: "Windows starts it together with the computer."},
+		{Name: "x.exe", Command: `C:\Tools\x.exe`, Program: `C:\Tools\x.exe`, From: `HKLM\Options\app.exe`, Way: guard.WayInstead, Of: "app.exe", Signed: guard.Unsigned, When: "Windows starts it each time somebody opens app.exe."},
+		{Name: "Updater", Command: "token = \"" + token + "\"\n" + strings.Repeat("Set a = 1\n", 100) + "the end", From: `WMI: root\subscription: ActiveScriptEventConsumer Updater`, Way: guard.WayScript, When: "It starts at certain times: SELECT 1\nIt starts when a program starts: SELECT 2"},
+	}
+	computer := &Computer{Starts: func() ([]guard.Start, []string) { return starts, []string{`WMI: root\subscription`} }, Home: settings, Known: filepath.Join(settings, "guard.json")}
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		app := App{Handbook: os.DirFS("../.."), Computer: computer, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}
+		code := app.Run(append([]string{"guard", shop}, args...))
+		return code, out.String() + errOut.String()
+	}
+	code, out := run()
+	for _, want := range []string{
+		"Look at 2 of them:", "\nx.exe starts in place of app.exe\n", `Entry in HKLM\Options\app.exe` + "\n   Windows starts it each time somebody opens app.exe.\n",
+		"\nUpdater runs a script when something happens\n", "   It starts at certain times: SELECT 1\n   It starts when a program starts: SELECT 2\n", "…",
+		"need an administrator:\n   WMI: root\\subscription\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%q is missing in:\n%s", want, out)
+		}
+	}
+	if code != exitProblem || strings.Contains(out, "Good runs") || strings.Contains(out, "the end") || strings.Contains(out, "a1B2a1B2") {
+		t.Errorf("exit code %d, or it shows too much:\n%s", code, out)
+	}
+	_, out = run("--json")
+	var got jsonGuard
+	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Findings) != 2 {
+		t.Fatalf("--json: %v\n%s", err, out)
+	}
+	if f := got.Findings[1]; f.Title != "Updater runs a script when something happens" || !strings.Contains(f.When, "at certain times") || !strings.Contains(f.Command, "the end") || strings.Contains(f.Command, "a1B2a1B2") {
+		t.Errorf("got %+v", f)
+	}
+	run("--trust", "Updater")
+	if _, out = run(); !strings.Contains(out, "Look at 1 of them:") || strings.Contains(out, "Updater runs") {
+		t.Errorf("it still shows what somebody knows:\n%s", out)
+	}
+}

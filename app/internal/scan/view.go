@@ -511,11 +511,14 @@ func (s *Scan) findingView(f *finding) Finding {
 		v.Title = v.Name + " is in the quarantine"
 	}
 	for _, r := range f.Reasons {
-		line := Reason{Title: "It starts by itself from an unusual place", Why: s.line(r.Why)}
+		line := Reason{Title: "It has an unusual start", Why: s.line(r.Why)}
 		if r.Sign != nil {
 			line.Title = r.Sign.Title
 		}
 		if r.Start != nil {
+			if r.Sign == nil {
+				line.Title = s.line("It " + r.Start.Strange())
+			}
 			line.Code, line.From = s.o.Clean.Text(r.Start.Command), s.o.Clean.Text(r.Start.From)
 		}
 		v.Reasons = append(v.Reasons, line)
@@ -596,7 +599,7 @@ func (s *Scan) short(f *finding) string {
 	case f.Weak:
 		return "nobody signed it"
 	case len(f.Reasons) > 0 && f.Reasons[0].Sign == nil:
-		return "starts by itself from an unusual place"
+		return s.line(f.Reasons[0].Start.Strange())
 	case len(f.Reasons) > 0:
 		return small(f.Reasons[0].Sign.Title)
 	}

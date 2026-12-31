@@ -58,15 +58,15 @@ func printEvent(w io.Writer, hide *redact.Redactor, now time.Time, e guard.Event
 		printFinding(w, hide, at, e.Findings[0], e.Findings[1:]...)
 		return
 	}
-	s, what := e.Start, "starts by itself now"
+	s, what := e.Start, e.Start.Title()+" now"
 	if e.Changed {
 		what = "starts with another command now"
 	}
 	fmt.Fprintln(w)
 	dashboard.Rule(w)
-	fmt.Fprintln(w, at+printable(s.Name), what)
-	dashboard.Quote(w, "   ", printable(hide.Line(s.Command)))
-	fmt.Fprintf(w, "   Started by %s\n", printable(s.From))
+	fmt.Fprintln(w, at+printable(s.Name+" "+what))
+	dashboard.Quote(w, "   ", printable(shortened(hide.Line(s.Command))))
+	fmt.Fprintln(w, "   "+startedBy(*s, hide))
 	fmt.Fprintln(w, "   It has no known sign of malware. If you just installed or updated something, this is normal.")
 }
 

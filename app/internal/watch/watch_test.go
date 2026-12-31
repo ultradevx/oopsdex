@@ -972,3 +972,39 @@ func TestKnowTellsTheHistory(t *testing.T) {
 		t.Errorf("got %q", names)
 	}
 }
+
+// Who knows cmd.exe in place of one program doesn't know it in place of another one.
+func TestInPlaceOf(t *testing.T) {
+	instead := func(of string) guard.Start {
+		return guard.Start{Name: "cmd.exe", Command: "cmd.exe", Program: `C:\Windows\System32\cmd.exe`, From: `HKLM\Options\` + of, Way: guard.WayInstead, Of: of}
+	}
+	c := newComputer(t)
+	c.starts = []guard.Start{instead("sethc.exe")}
+	c.first()
+	c.wantNotices(t, "Look at cmd.exe")
+	v := c.wantTitle(t, "One program wants to stay on your computer")
+	if i := v.Items[0]; i.Says != "starts in place of sethc.exe" || i.Short != "it opens without a password" {
+		t.Errorf("got %q and %q", i.Says, i.Short)
+	}
+	known := v.Items[0].ID
+
+	c.starts = append(c.starts, instead("utilman.exe"), guard.Start{Name: "Tool", Command: `C:\Tool\tool.exe`, Program: `C:\Tool\tool.exe`, From: `HKLM\Services\Tool`, Way: guard.WayService})
+	c.later()
+	c.wantNotices(t, "Tool runs as a service now", "Look at cmd.exe")
+	if v = c.wantTitle(t, "Look at these 2 programs"); v.News[0].Says != "runs as a service" {
+		t.Errorf("got the news %+v", v.News)
+	}
+	if err := c.watch.Know(known); err != nil {
+		t.Fatal(err)
+	}
+	c.watch.Next()
+	if v = c.watch.View(); len(v.Items) != 1 || !strings.HasPrefix(v.Items[0].Says, "starts in place of utilman.exe") {
+		t.Fatalf("got %+v", v.Items)
+	}
+
+	c.starts = c.starts[:1]
+	c.later()
+	if says := c.watch.View().Items[0].Says; says != "starts in place of utilman.exe. This entry was there from 14:02 to 14:03, and isn't there any more" {
+		t.Errorf("got %q", says)
+	}
+}
