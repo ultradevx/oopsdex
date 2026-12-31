@@ -57,6 +57,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes with only the address. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
 | `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
+| `static/teas.js` | The thank-you list: its pages, and the newest teas from our bot |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -89,21 +90,32 @@ only payments of about 8 cents or more. How it works is in
    like 0.993172 USDT.
 2. The bot [looks for a payment](../bot/payments.js) with exactly this amount. Until it is there, the page
    asks again every 20 seconds, for 15 minutes at most. Whoever doesn't pay only waits.
-3. Then the bot asks the owner of our Discord server in a direct message, once for each payment. Some
+3. Then the bot asks the owner of our Discord server in a private channel, once for each payment. Some
    exchanges take their fee from the amount, and some people send another one. Then the message starts
    with 🤔 and says who fits and why, and you decide. It also asks about each payment that has no name (🫖), and
    reminds you of those without an answer.
-4. After a click on **Show**, it starts `website.yml` with the ID of the payment and the name.
+4. After a click on **Show**, the page shows the name in about a minute, because `static/teas.js` asks the bot for the
+   newest teas. The bot also starts `website.yml` with the ID of the payment and the name, and says thanks in the
+   channel `#donations`.
 5. That build writes the name into `gifts.json`, and every later one keeps it.
+
+**The live list:** the page shows the list of the build at once, and then the one of the bot if it's newer
+(`checked` in `gifts.json` says when a build looked). If the page is newer, it only takes the names that no build has
+yet. All words, prices, pictures and links come from the page, and what the bot says is checked and only shown as
+text. If the bot doesn't answer or says something strange, the list of the build stays.
+
+**No name gets lost:** the bot keeps the names too. If `gifts.json` is lost, the build finds the payments again in the
+networks, and gets the names from the bot. `named` in `gifts.json` is when a name changed the last time, and the
+later change wins.
 
 The exact amount makes it very likely that the name is right, but it's no proof. So look at the name before
 you click. How it works is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
 
-**Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
-ID of the payment from [gifts.json](https://oopsdex.com/gifts.json) into the first field, and
-write the new name into the second one. If that stays empty, the name goes away. Wait with this until
-Oopsie says that the list shows the name, or it can come back. If a newer run cancels yours, start it
-again.
+**Change a name, or take it away:** click on **Change the name** below the question in `#donation-names`, also
+after a long time. If you leave the name empty, it goes away. It also works on GitHub: open **Actions** >
+**Website** > **Run workflow**. Copy the ID of the payment from [gifts.json](https://oopsdex.com/gifts.json) into the
+first field, write the new name into the second one, and leave the third one empty. If a newer run cancels
+yours, start it again.
 
 You can also write a name into `names` in `thanks.go`, by the ID of the payment. It wins over the one in
 `gifts.json`:
@@ -117,7 +129,8 @@ var names = map[string]string{
 Never add a name that nobody asked for.
 
 **Hide a payment:** our own money, like a move between our wallets, is no gift. Add its transaction ID to
-`ours` in `thanks.go`.
+`ours` in `thanks.go`. The next build marks it in `gifts.json`, and then our bot doesn't show it either. If the bot
+said thanks for it in `#donations` already, delete that message yourself.
 
 ## Publish it
 

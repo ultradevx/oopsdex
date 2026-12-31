@@ -631,7 +631,7 @@ func TestCheckPolicy(t *testing.T) {
 
 // TestPagePolicy checks that no page can send something to another website. The start page and the
 // pages check/ and share/ have their own rule, because they also start a program. Only the page
-// donate/ can send a name to our bot.
+// donate/ can send a name to our bot, and read the thank-you list there.
 func TestPagePolicy(t *testing.T) {
 	s, files := buildSite(t)
 	home := map[string]bool{}
@@ -642,7 +642,8 @@ func TestPagePolicy(t *testing.T) {
 		t.Errorf("the start page can reach other websites: %s", startPolicy)
 	}
 	const bot = "https://mcp.oopsdex.com/tea"
-	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) {
+	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look "+bot+"s", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) ||
+		!strings.Contains(string(files["teas.js"]), `"`+botTeas+`"`) || botTeas != bot+"s" {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`

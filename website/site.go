@@ -527,8 +527,8 @@ func (s *site) build() (map[string][]byte, error) {
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
 	}
-	// The search and the rules for a name are the ones that our Discord bot uses.
-	for name, from := range map[string]string{"search.js": "bot/search.js", "names.js": "bot/names.js", "logo.svg": "docs/logo.svg",
+	// The search, the rules for a name and the teas are the ones that our Discord bot uses.
+	for name, from := range map[string]string{"search.js": "bot/search.js", "names.js": "bot/names.js", "cups.js": "bot/cups.js", "logo.svg": "docs/logo.svg",
 		"dashboard.png": "docs/dashboard.png"} {
 		if files[name], err = fs.ReadFile(s.files, from); err != nil {
 			return nil, err
@@ -593,7 +593,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "names.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "teas.js", "names.js", "cups.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {

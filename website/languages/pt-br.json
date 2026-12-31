@@ -739,6 +739,30 @@
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
     "The amount is copied.":
       "O valor foi copiado.",
+    "{1} January":
+      "{1} de janeiro",
+    "{1} February":
+      "{1} de fevereiro",
+    "{1} March":
+      "{1} de março",
+    "{1} April":
+      "{1} de abril",
+    "{1} May":
+      "{1} de maio",
+    "{1} June":
+      "{1} de junho",
+    "{1} July":
+      "{1} de julho",
+    "{1} August":
+      "{1} de agosto",
+    "{1} September":
+      "{1} de setembro",
+    "{1} October":
+      "{1} de outubro",
+    "{1} November":
+      "{1} de novembro",
+    "{1} December":
+      "{1} de dezembro",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -898,30 +922,6 @@
     "Tools":
       "Ferramentas",
     "Website":
-      "Site",
-    "{1} January":
-      "{1} de janeiro",
-    "{1} February":
-      "{1} de fevereiro",
-    "{1} March":
-      "{1} de março",
-    "{1} April":
-      "{1} de abril",
-    "{1} May":
-      "{1} de maio",
-    "{1} June":
-      "{1} de junho",
-    "{1} July":
-      "{1} de julho",
-    "{1} August":
-      "{1} de agosto",
-    "{1} September":
-      "{1} de setembro",
-    "{1} October":
-      "{1} de outubro",
-    "{1} November":
-      "{1} de novembro",
-    "{1} December":
-      "{1} de dezembro"
+      "Site"
   }
 }

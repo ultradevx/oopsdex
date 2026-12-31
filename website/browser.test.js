@@ -646,11 +646,9 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
 
 test("the thank-you list of donate/ has pages", { skip }, async () => {
   // The website of a test has no gifts, so this one gets its own 12, without any address.
-  const template = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "donate.html"), "utf8");
-  const [nav] = template.match(/<nav class="pages" id="pages".*<\/nav>/);
-  const list = `<ul class="teas">${Array.from({ length: 12 }, (_, i) => `<li>Tea ${i + 1}</li>`).join("")}</ul>${nav}`;
+  const list = `<ul class="teas" id="teas" data-checked="0">${Array.from({ length: 12 }, (_, i) => `<li>Tea ${i + 1}</li>`).join("")}</ul>`;
   const steps = await visit("/donate/?page=2", (name, data) => name !== "/donate/" ? data : withoutPolicy(data)
-    .replace(/<p>Nobody bought a tea yet[^<]*<\/p>/, list)
+    .replace(/<ul class="teas"[^>]*>\s*<\/ul>/, list)
     .replace("</body>", `<script type="module">
       const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
       const say = () => ({ address: location.search + location.hash, focus: document.activeElement.textContent,
@@ -669,6 +667,92 @@ test("the thank-you list of donate/ has pages", { skip }, async () => {
   assert.deepEqual([third.teas, third.pages, third.address, third.focus], [["11", "12"], "Back 1 2 3*", "?page=3#thanks", "3"]);
   assert.deepEqual([back.teas, back.address], [second.teas, "?page=2"]);
   assert.deepEqual([first.teas, first.pages, first.address], [["1", "2", "3", "4", "5"], "1* 2 3 Next", "#thanks"]);
+});
+
+// The build writes the list, and our bot has the names that are newer. It is only played here.
+test("the thank-you list of donate/ takes the newest names from our bot", { skip }, async () => {
+  const id = (letter) => letter.repeat(87), now = Math.floor(Date.now() / 1000), year = new Date().getUTCFullYear();
+  const day = Date.UTC(year, 0, 5) / 1000, older = Date.UTC(2025, 11, 25) / 1000;
+  const sara = { id: id("1"), coin: "usdt", network: "solana", amount: "4.993172", from: "7xKXt…gAsU", time: day, name: "Sara", fresh: true };
+  const teas = [sara, { id: `0x${"a1".repeat(32)}`, coin: "eth", network: "base", amount: "0.002", from: "0x3f0…a91c", time: older }, { id: "b2".repeat(32), coin: "btc", network: "bitcoin", amount: "0.0001", from: "", time: older },
+    { id: id("4"), coin: "doge", network: "dogecoin", amount: "5", from: "", time: older }]; // a coin that this page doesn't have
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...sara, id: id("ABCDEFGHJKLM"[i]), name: `Tea ${i + 1}` }));
+  const built = `<ul class="teas" id="teas" data-checked="${now}"><li data-tea="usdt ${sara.id}">old</li><li data-tea="usdt ${id("9")}">other</li></ul>`;
+  let answer, own; // what the bot says, and what the build wrote
+  const page = (name, data) => {
+    if (name === "/teas.js") {
+      assert.ok(data.includes('const BOT = "https://mcp.oopsdex.com/teas";'));
+      return `const answer = ${JSON.stringify(answer)};
+        globalThis.fetch = async (url, options) => {
+          globalThis.asked = [url, options.method ?? "GET", options.credentials, options.referrerPolicy];
+          setTimeout(() => { globalThis.done = true; }, 50);
+          if (!answer) throw new TypeError("Failed to fetch");
+          return new Response(answer[1], { status: answer[0] });
+        };
+        ${data}`;
+    }
+    return name.endsWith("/donate/") && own ? data.replace(/<ul class="teas"[^>]*>\s*<\/ul>/, own).replace('<p id="far" hidden>', '<p id="far">').replace('<p id="nobody">', '<p id="nobody" hidden>') : data;
+  };
+  await drive("/donate/", page, async ({ run, until, go }) => {
+    const open = async (path, says, list) => {
+      [answer, own] = [says && [says.status ?? 200, typeof says.body === "string" ? says.body : JSON.stringify(says)], list];
+      await go("/404.html");
+      await until('location.pathname === "/404.html"');
+      await go(path);
+      await until(`location.pathname === ${JSON.stringify(path.split("?")[0])} && document.readyState === "complete" && globalThis.done`);
+      return run(`({
+        rows: [...document.querySelectorAll("#teas li")].filter((li) => li.checkVisibility()).map((li) => li.innerText.replace(/\\s+/g, " ").trim()),
+        links: [...document.querySelectorAll("#teas a")].map((a) => a.getAttribute("href")),
+        cups: [...document.querySelectorAll("#teas use")].map((use) => use.getAttribute("href")).join(),
+        text: [...document.querySelectorAll("#far, #nobody, #unnamed")].filter((one) => one.checkVisibility()).map((one) => one.id),
+        far: document.getElementById("far").textContent,
+        pages: [...document.querySelectorAll("#pages > *")].filter((one) => one.checkVisibility()).map((one) => one.textContent).join(" "),
+        html: document.querySelector("#teas li")?.outerHTML.replace(/\\s+/g, " "), evil: globalThis.evil ?? 0 })`);
+    };
+    // The first tea comes from the bot, also if this build had none.
+    let seen = await open("/donate/", { checked: now, teas, names: [] });
+    assert.deepEqual(seen.rows, ["Sara 5 January, Solana See the payment 5 USDT", "0x3f0…a91c 25 December 2025, Base See the payment 0.002 ETH", "Somebody 25 December 2025 See the payment 0.0001 BTC"]);
+    assert.deepEqual(seen.links, [`https://explorer.solana.com/tx/${sara.id}`, `https://basescan.org/tx/${teas[1].id}`, `https://mempool.space/tx/${teas[2].id}`]);
+    assert.deepEqual([seen.cups, seen.text, seen.far, seen.pages], ["#tray,#cup,#cup", ["far", "unnamed"], "3 teas so far. The newest is at the top.", ""]);
+    // Exactly what donate.html writes, see TestThanksPage.
+    assert.equal(seen.html, `<li data-tea="usdt ${sara.id}"> <img alt="" width="52" height="52" src="../coins/usdt.svg"> <b class="who" dir="auto">Sara</b> <span class="when">5 January, Solana <a href="https://explorer.solana.com/tx/${sara.id}" rel="noopener">See the payment</a></span> <span class="much" translate="no" dir="ltr">5 <small>USDT</small></span> <svg class="cup" width="42" height="44" aria-hidden="true"><use href="#tray"></use></svg> </li>`);
+    assert.deepEqual(await run("asked"), ["https://mcp.oopsdex.com/teas", "GET", "omit", "no-referrer"]);
+
+    // In the other languages, all words come from the page.
+    seen = await open("/ar/donate/", { checked: now, teas });
+    assert.match(seen.rows[0], /يناير/);
+    assert.doesNotMatch(seen.rows.join(), /Somebody|December|See the/);
+    assert.deepEqual(await run(`[document.documentElement.dir, document.querySelector("#teas li:nth-child(2) .who").dir, document.querySelector(".much").getBoundingClientRect().left < document.querySelector(".who").getBoundingClientRect().left]`), ["rtl", "ltr", true]);
+
+    seen = await open("/donate/?page=2", { checked: now, teas: many });
+    assert.deepEqual([seen.rows.map((row) => row.split(" ")[1]), seen.pages], [["6", "7", "8", "9", "10"], "Back 1 2 3 Next"]);
+
+    // Which list is newer?
+    const both = { checked: now, teas: [sara, { ...sara, id: id("9"), name: "Tom", fresh: undefined }, { ...sara, id: id("8"), name: "Our own money" }] };
+    const first = (rows) => rows.map((row) => row.split(" ")[0]);
+    seen = await open("/donate/", both, built);
+    assert.deepEqual(first(seen.rows), ["Sara", "Tom", "Our"], "the same build, or a newer one");
+    seen = await open("/donate/", { ...both, checked: now - 600 }, built);
+    assert.deepEqual(first(seen.rows), ["Sara", "other"], "this page is newer, so only a name that no build has counts");
+    seen = await open("/donate/", { checked: now + 5, teas: [] }, built);
+    assert.deepEqual([seen.rows, seen.text], [[], ["nobody"]], "the only tea was our own money");
+
+    // If the bot is down, or says something strange, the list of the build stays.
+    const evil = '<img src=x onerror="globalThis.evil = 1">';
+    for (const [why, says] of Object.entries({
+      down: null, busy: { status: 503, body: "" }, page: { body: "<html>" }, nothing: { body: "null" }, text: { body: '"teas"' }, "without a time": { teas }, "only names": { names: [] }, "no list": { checked: now, teas: {} },
+      "a tea that is null": { checked: now, teas: [null] }, "too many": { checked: now, teas: Array(201).fill(sara) },
+      ...Object.fromEntries([{ id: "javascript:alert(1)" }, { id: `${id("1")}/../../evil` }, { id: 5 }, { amount: "1e5" }, { amount: evil }, { from: evil }, { from: null }, { time: "2027" }, { time: 1e15 }, { name: evil }, { name: "evil.com" }, { name: "a".repeat(31) }, { name: ["Sara"] }, { coin: null }, { network: {} }]
+        .map((change) => [JSON.stringify(change), { checked: now, teas: [sara, { ...sara, ...change }] }])),
+    })) {
+      seen = await open("/donate/", says, built);
+      assert.deepEqual([seen.rows, seen.evil], [["old", "other"], 0], why);
+    }
+    for (const change of [{ coin: '"]' }, { network: '"]' }, { coin: "constructor" }, { network: "tron2" }]) {
+      seen = await open("/donate/", { checked: now, teas: [sara, { ...sara, ...change }] }, built);
+      assert.equal(seen.rows.length, 1, "the page doesn't know this coin or network");
+    }
+  });
 });
 
 // Somebody who sent a tea adds a name. The bot is only played here: nothing leaves this computer.
@@ -962,7 +1046,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
       nick.value = "Sara";
       ask.requestSubmit(); // the real address, but this Chrome can't reach it
       while (again.hidden) await wait();
-      await fetch("https://mcp.oopsdex.com/tea/look").catch(() => {});
+      for (const path of ["tea/look", "teas"]) await fetch("https://mcp.oopsdex.com/" + path).catch(() => {});
       const names = [...blocked];
       await fetch("https://mcp.oopsdex.com/other").catch(() => {});
       await fetch("https://example.com/").catch(() => {});

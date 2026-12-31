@@ -740,6 +740,30 @@
       "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
     "The amount is copied.":
       "بڕەکە کۆپی کرا.",
+    "{1} January":
+      "{1}ی کانوونی دووەم",
+    "{1} February":
+      "{1}ی شوبات",
+    "{1} March":
+      "{1}ی ئازار",
+    "{1} April":
+      "{1}ی نیسان",
+    "{1} May":
+      "{1}ی ئایار",
+    "{1} June":
+      "{1}ی حوزەیران",
+    "{1} July":
+      "{1}ی تەممووز",
+    "{1} August":
+      "{1}ی ئاب",
+    "{1} September":
+      "{1}ی ئەیلوول",
+    "{1} October":
+      "{1}ی تشرینی یەکەم",
+    "{1} November":
+      "{1}ی تشرینی دووەم",
+    "{1} December":
+      "{1}ی کانوونی یەکەم",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -899,30 +923,6 @@
     "Tools":
       "ئامرازەکان",
     "Website":
-      "ماڵپەڕ",
-    "{1} January":
-      "{1}ی کانوونی دووەم",
-    "{1} February":
-      "{1}ی شوبات",
-    "{1} March":
-      "{1}ی ئازار",
-    "{1} April":
-      "{1}ی نیسان",
-    "{1} May":
-      "{1}ی ئایار",
-    "{1} June":
-      "{1}ی حوزەیران",
-    "{1} July":
-      "{1}ی تەممووز",
-    "{1} August":
-      "{1}ی ئاب",
-    "{1} September":
-      "{1}ی ئەیلوول",
-    "{1} October":
-      "{1}ی تشرینی یەکەم",
-    "{1} November":
-      "{1}ی تشرینی دووەم",
-    "{1} December":
-      "{1}ی کانوونی یەکەم"
+      "ماڵپەڕ"
   }
 }

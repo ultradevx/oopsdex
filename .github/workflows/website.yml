@@ -24,6 +24,8 @@ on:
         description: "A name for the thank-you list: the ID of the payment, from gifts.json"
       name:
         description: "The name for this payment. Empty takes its name away"
+      time:
+        description: "Leave it empty. Our bot writes here when the owner decided about the name"
 
 permissions:
   contents: read
@@ -72,6 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TEA_PAYMENT: ${{ inputs.payment }}
           TEA_NAME: ${{ inputs.name }}
+          TEA_TIME: ${{ inputs.time }}
         run: go run ./website -online
       - run: cp website/public/gifts.json gifts.json
       - name: Remember the thank-you list

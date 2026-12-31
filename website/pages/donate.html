@@ -32,15 +32,16 @@
 <section class="below">
 <div class="thanks" id="thanks" tabindex="-1">
 <h2>Thank you <svg class="heart" viewBox="0 0 24 22" width="30" height="28" aria-hidden="true"><path d="M12 20.5C5 15 1.5 11.5 1.5 7.2A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10.5 2.2C22.5 11.5 19 15 12 20.5Z"/></svg></h2>
-{{with .Site.Teas}}<p>{{count (len .) "tea" "teas"}} so far. The newest is at the top.</p>
-{{else}}<p>Nobody bought a tea yet. The first one gets the first place in this list.</p>
-{{end}}<div class="yours" id="yours" hidden>
+<!-- teas.js puts the newest teas into this list, also when this page has none yet -->
+<p id="far"{{if not .Site.Teas}} hidden{{end}}>{{count (len .Site.Teas) "tea" "teas"}} so far. The newest is at the top.</p>
+<p id="nobody"{{if .Site.Teas}} hidden{{end}}>Nobody bought a tea yet. The first one gets the first place in this list.</p>
+<div class="yours" id="yours" hidden>
 <h3></h3>
 <p role="status"></p>
 <button type="button" aria-haspopup="dialog">Show it again</button>
 </div>
-{{with .Site.Teas}}<ul class="teas">
-{{range .}}<li>
+<ul class="teas" id="teas" data-checked="{{.Site.Checked}}"{{if not .Site.Teas}} hidden{{end}}>
+{{range .Site.Teas}}<li data-tea="{{.Coin}} {{.ID}}">
 <img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="52" height="52">
 {{if .Name}}<b class="who" dir="auto">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
 <span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}{{with .Link}} <a href="{{.}}" rel="noopener">See the payment</a>{{end}}</span>
@@ -48,9 +49,16 @@
 <svg class="cup" width="42" height="44" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
 </li>
 {{end}}</ul>
+<template id="tea"><li data-tea>
+<img alt="" width="52" height="52">
+<b class="who"></b>
+<span class="when"></span>
+<span class="much" translate="no" dir="ltr"></span>
+<svg class="cup" width="42" height="44" aria-hidden="true"><use/></svg>
+</li></template>
 <nav class="pages" id="pages" aria-label="More teas" hidden></nav>
-<p class="quiet">Without a name, we show the short address. Is a name wrong, or should it go away? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>.</p>
-{{end}}</div>
+<p class="quiet" id="unnamed"{{if not .Site.Teas}} hidden{{end}}>Without a name, we show the short address. Is a name wrong, or should it go away? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>.</p>
+</div>
 <div class="helps">
 <h2>What your tea helps with</h2>
 <ul class="uses">
@@ -139,7 +147,7 @@
 </div>
 <button type="button" id="copy"><span>Copy address</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}</button>
 </div>
-<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
+<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-explorer="{{.Explorer}}" data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
 {{end}}{{end}}<span id="exact" hidden></span></p>
 <p class="only" id="copied" role="status"></p>
 <div class="line">

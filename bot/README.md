@@ -99,17 +99,25 @@ page asks the same worker ([tea.js](tea.js)):
 2. `/tea/look` gets the ticket, and looks for a payment with exactly this amount in public lists of the
    networks ([payments.js](payments.js)). For Solana it has three, and asks the next one if one doesn't work.
    The page asks again until it is there.
-3. Only then, Oopsie writes a direct message to the owner of our Discord server:
+3. Only then, Oopsie asks in `#donation-names`, a private channel of our Discord server that only the owner sees:
 
 | Button | What it does |
 | --- | --- |
-| **Show** | Starts the update of the website with the name and the ID of the payment |
+| **Show** | The name gets on the list in about a minute. It also starts the update of the website, which keeps it |
 | **No** | The name doesn't get on the list |
-| **Another name** | You type a name, if the person told you who it was |
+| **Another name** | You type a name, if the person told you who it was. An empty one means without a name |
 | **Keep it without a name** | The list thanks with the short address |
 | **All open teas** | Shows what still waits for your answer. Only you see it |
+| **Change the name** | Stays below every answer, also after a long time. Leave the name empty to take it away |
 
 If several names fit, each one has its own button with the name.
+
+- **A click only counts from the owner of the server,** or from somebody with the permission **Administrator** or
+  **Manage Server**. So it's no problem if more people see the channel one day.
+- **If the channel doesn't work,** because it is deleted or Oopsie may not write there, the question is a direct
+  message to the owner, like before. Oopsie reads both places before it asks, so it never asks twice. If the
+  channel is deleted, its open questions come again as direct messages. The ID of the channel is `NAMES` in `tea.js`.
+- In the channel, the last line of a question calls the owner. Without that, Discord makes no sound.
 
 - **The last digits are counted, not random** ([counter.js](counter.js)), so the same amount only comes again
   after all the others: 9000 with USDT, USDC and SOL, 900 with ETH, and 90 with BTC, for each base amount. None
@@ -130,14 +138,18 @@ If several names fit, each one has its own button with the name.
   change them. With Bitcoin, an amount is never below 600 satoshis, because nobody can send less than about 330
   to our address, and many wallets want 546.
 - Every hour, Oopsie looks whether the website really has the name, and starts the update again if not.
-- Each payment gets one message. Oopsie reads the last ones before it writes.
+- **A name is never lost.** It is in two places: in `gifts.json` on the website, and in the small database of the
+  bot, table `names`. Each one also has the time of the last change, and the newer one is right. Every build reads the
+  names of the bot, and the bot reads `gifts.json` every ten minutes, so each copy repairs the other. For a
+  name that was taken away, both keep only that fact and the time, so an old copy can't bring it back.
 - Only our own website may use both. One person can ask ten times in a minute. For that limit, Cloudflare
   gets a code and not the IP address (`TEA_LIMIT` in [wrangler.toml](wrangler.toml)).
 - Nobody can use Oopsie to keep the public lists busy: it looks for the same coin and network at most every
   ten seconds, keeps what it found in the cache of Cloudflare, and goes on from there. All searches together
   have a limit too (`SOURCE_LIMIT`).
-- It needs `DISCORD_BOT_TOKEN` and `WEBSITE_KEY`, see [below](#publish-it), and nothing more. But the owner
-  must allow direct messages from members of our server, in the privacy settings of Discord.
+- It needs `DISCORD_BOT_TOKEN` and `WEBSITE_KEY`, see [below](#publish-it), and in `#donation-names` the permissions
+  **View Channel**, **Send Messages** and **Read Message History**. So that the direct message works too, the owner
+  must allow messages from members of our server, in the privacy settings of Discord.
 - **No payment is forgotten** ([queue.js](queue.js)). Every ten minutes, Oopsie reads the payments on the website
   (they are new every hour), and asks about each one that has no name and no message yet. So it also works if somebody
   closed the page, or never typed a name. At most five new messages come at once, and the next run sends the rest.
@@ -161,10 +173,26 @@ If several names fit, each one has its own button with the name.
 - **What still waits:** if a payment has no answer after a day, one message 📋 lists all of them with links. It comes
   again every day until each one has an answer.
 - **What it saves:** each name with its coin, network, amount and time, and what the person typed as another amount,
-  for four days or until you say yes. And the payments without a name or an address, until 30 days after the payment if
-  they have an answer. It is in the same Durable Object as the counter. If it doesn't answer, everything works as before,
-  only without these guesses, and the log says so. If you change that, change the page `privacy/` too.
-- How to change a name or take it away is in [website/README.md](../website/README.md#the-thank-you-list).
+  for four days or until you say yes. The payments, the names that you said yes to, and which message says thanks stay
+  as long as the tea is on the list, which has at most 200. It is in the same Durable Object as the counter. If it
+  doesn't answer, everything works as before, only without these guesses, the live list and the thank-yous, and the
+  log says so. If you change that, change the page `privacy/` too.
+
+### What happens after the answer
+
+[thanks.js](thanks.js) does two things at once, because a build of the website takes 10 to 40 minutes:
+
+- **The live list.** `/teas` answers the page `donate/` with the newest teas: the last `gifts.json`, and on top of it
+  the names and payments that no build has yet. It only has what the page shows anyway. Cloudflare keeps the answer for
+  30 seconds. If `gifts.json` marks a payment as our own money (`ours` in `website/thanks.go`), nobody asks about
+  it, thanks for it or shows it.
+- **The thank-you in `#donations`,** which everybody can read: one message for each tea with an answer, also if it has no
+  name. If the name changes, this message changes too. If somebody deletes it, it doesn't come back. The cups, the
+  prices and the public pages of the networks come from [internal/gifts/rules.go](../internal/gifts/rules.go), like
+  for the page. For BTC, ETH and SOL, the price of that moment says which tea it was. The ID of the channel is
+  `DONATIONS` in `thanks.js`. If a message fails, the next try is within ten minutes.
+
+You can also change a name on GitHub, see [website/README.md](../website/README.md#the-thank-you-list).
 
 ## Work on it
 
@@ -182,10 +210,12 @@ node --test bot/bot.test.js
 | `reply.js` | Writes the messages |
 | `welcome.js` | Welcomes new people |
 | `website.js` | Starts the update of the website every hour |
-| `tea.js` | The names for the thank-you list |
+| `tea.js` | The names for the thank-you list, and the questions about them |
+| `thanks.js` | The live thank-you list for the page, and the thank-yous in `#donations` |
+| `cups.js` | How an amount looks, and which tea it buys. The website uses it too |
 | `amount.js` | The amount that somebody has to send, and the prices for it |
 | `counter.js` | Counts the last digits of these amounts, in a small database |
-| `queue.js` | Keeps the names and the payments that wait, and compares them |
+| `queue.js` | Keeps the names and the payments, and compares them |
 | `payments.js` | Finds the payments for it, with the same rules as [internal/gifts](../internal/gifts) |
 | `names.js` | The rules for such a name. The website uses them too |
 | `roles.js` | The roles that people choose for themselves, and the window for it |

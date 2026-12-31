@@ -592,7 +592,7 @@ func TestFind(t *testing.T) {
 	}
 
 	// The networks don't know the names, so the file of the last build has to help.
-	if err := g.SetName(g.List[0].ID, "Sara"); err != nil {
+	if err := g.SetName(g.List[0].ID, "Sara", now); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(saved, []byte(save(g)), 0o600); err != nil {
@@ -649,10 +649,78 @@ func TestNames(t *testing.T) {
 	for _, step := range []struct{ id, name, want string }{
 		{"b", "Sara", "Sara"}, {"b", "evil.com", "Sara"}, {"c", "Ana", "Sara"}, {"b", "سارا", "سارا"}, {"b", "", ""},
 	} {
-		err := g.SetName(step.id, step.name)
+		err := g.SetName(step.id, step.name, now)
 		if g.List[1].Name != step.want || g.List[0].Name != "" || (err == nil) != (step.name == step.want) {
 			t.Errorf("after %+v, the list has %+v, %v", step, g.List, err)
 		}
+	}
+}
+
+// TestSetNameLate has a build that starts late: a newer answer of the owner stays.
+func TestSetNameLate(t *testing.T) {
+	g := &Gifts{List: []Gift{{ID: "a"}}}
+	for _, step := range []struct {
+		name  string
+		after time.Duration
+		want  string
+	}{{"Sara", 10, "Sara"}, {"", 30, ""}, {"Sara", 10, ""}, {"Ana", 30, "Ana"}, {"Tom", 40, "Tom"}} {
+		if err := g.SetName("a", step.name, now.Add(step.after*time.Second)); err != nil || g.List[0].Name != step.want {
+			t.Errorf("after %+v, the name is %q, %v", step, g.List[0].Name, err)
+		}
+	}
+}
+
+// TestRepair has a list that lost its names, and one that has other names than our bot. The test of the bot
+// checks that its answers look like this file.
+func TestRepair(t *testing.T) {
+	answer, err := os.ReadFile("testdata/teas.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(answer) }))
+	defer server.Close()
+	names := func(g *Gifts) string {
+		var all []string
+		for _, one := range g.List {
+			all = append(all, one.Name)
+		}
+		return strings.Join(all, ",")
+	}
+	at := time.Unix(1798790000, 0).UTC()
+
+	lost := &Gifts{List: []Gift{{ID: "sara"}, {ID: "tom"}, {ID: "ana"}, {ID: "zoe"}, {ID: "max"}, {ID: "kim"}, {ID: "nobody"}}}
+	if err := lost.Repair(server.URL); err == nil || strings.Contains(err.Error(), "evil") || names(lost) != "Sara,Tom,,Zoe,,Kim," || !lost.List[0].Named.Equal(at) || !lost.List[1].Named.IsZero() {
+		t.Errorf("a list without names gets %q, %v", names(lost), err)
+	}
+	other := &Gifts{List: []Gift{
+		{ID: "sara", Name: "Sara", Named: at},
+		{ID: "tom", Named: at},                              // somebody took it away
+		{ID: "ana", Name: "Ana", Named: at.Add(-time.Hour)}, // an old copy
+		{ID: "zoe", Name: "Zoe K.", Named: at.Add(time.Hour)},
+		{ID: "kim", Name: "The oldest names have no time"},
+	}}
+	if err := other.Repair(server.URL); err != nil || names(other) != "Sara,,,Zoe K.,Kim" {
+		t.Errorf("the newest names are %q, %v", names(other), err)
+	}
+	// The next one still knows that somebody took a name away.
+	data, err := json.Marshal(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := parse([]byte(strings.Replace(string(data), `"next":null`, `"next":{}`, 1))); err != nil || !again.List[2].Named.Equal(at) || again.List[2].Name != "" {
+		t.Errorf("the file is %s, %v", data, err)
+	}
+
+	for _, broken := range []string{"<html>", "{}", `{"names":5}`} {
+		answer = []byte(broken)
+		if err := other.Repair(server.URL); err == nil || names(other) != "Sara,,,Zoe K.,Kim" {
+			t.Errorf("%s gives %q, %v", broken, names(other), err)
+		}
+	}
+	// A list that can't show a name says nothing about whether somebody took it away.
+	g, err := parse([]byte(`{"gifts":[{"id":"a","name":"evil.com","named":"2027-01-01T00:00:00Z"}],"next":{}}`))
+	if err != nil || g.List[0].Name != "" || !g.List[0].Named.IsZero() {
+		t.Errorf("got %+v, %v", g, err)
 	}
 }
 

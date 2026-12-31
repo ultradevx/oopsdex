@@ -24,7 +24,8 @@ type tea struct{ payments.Gift }
 var names = map[string]string{}
 
 // ours are payments that aren't gifts, by the same ID, for example when we move our own money. The
-// page doesn't show them. They stay in gifts.json, because everybody can see each payment anyway.
+// page doesn't show them, and our bot doesn't ask about them. They stay in gifts.json with a mark, because
+// everybody can see each payment anyway.
 var ours = map[string]bool{}
 
 // lastGifts is where the gifts of the last build are. The next one continues from there. website.yml
@@ -32,6 +33,7 @@ var ours = map[string]bool{}
 const (
 	lastGifts  = "https://oopsdex.com/gifts.json"
 	savedGifts = "gifts.json"
+	botTeas    = "https://mcp.oopsdex.com/teas" // our bot keeps the names too, see bot/thanks.js
 )
 
 // firstDay is the day when the page donate/ went online. What came before that is no gift.
@@ -41,13 +43,21 @@ var firstDay = time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
 // list is no reason to stop a build.
 //
 // A name comes from our bot (bot/tea.js), after the owner of Oopsdex said yes: website.yml passes
-// the payment and its name on.
+// the payment, its name and the time of that answer on. Each build also asks the bot for all names, so a
+// name isn't lost if one of the two forgets it.
 func (s *site) addTeas() {
 	found, warnings := payments.Find(lastGifts, savedGifts, giftWallets(), firstDay, time.Now())
 	if id := strings.TrimSpace(os.Getenv("TEA_PAYMENT")); id != "" {
-		if err := found.SetName(id, strings.TrimSpace(os.Getenv("TEA_NAME"))); err != nil {
+		at := time.Now() // if somebody starts it on GitHub
+		if n, err := strconv.ParseInt(os.Getenv("TEA_TIME"), 10, 64); err == nil {
+			at = time.Unix(n, 0)
+		}
+		if err := found.SetName(id, strings.TrimSpace(os.Getenv("TEA_NAME")), at); err != nil {
 			warnings = append(warnings, err)
 		}
+	}
+	if err := found.Repair(botTeas); err != nil {
+		warnings = append(warnings, fmt.Errorf("the names of our bot: %w", err))
 	}
 	for _, w := range warnings {
 		fmt.Fprintln(os.Stderr, "Warning: the list of gifts is not complete:", w)
@@ -57,11 +67,22 @@ func (s *site) addTeas() {
 
 func (s *site) setTeas(found *payments.Gifts) {
 	s.gifts, s.Teas = found, nil
-	for _, g := range found.List {
-		if t := (tea{g}); t.Unit() != "" && !ours[t.ID] { // we could stop taking a coin one day
+	for i := range found.List {
+		g := &found.List[i]
+		g.Fixed, g.Ours = names[g.ID], ours[g.ID]      // for our bot
+		if t := (tea{*g}); t.Unit() != "" && !g.Ours { // we could stop taking a coin one day
 			s.Teas = append(s.Teas, t)
 		}
 	}
+}
+
+// Checked is when this build looked for gifts, in seconds, or 0 if it didn't. static/teas.js compares it with
+// the list of our bot.
+func (s *site) Checked() int64 {
+	if s.gifts == nil || s.gifts.Checked.IsZero() {
+		return 0
+	}
+	return s.gifts.Checked.Unix()
 }
 
 // giftWallets are our addresses on each network, with the coins that the page donate/ offers there.
@@ -82,29 +103,16 @@ func giftWallets() []payments.Wallet {
 }
 
 // Name is empty if we don't know it.
-func (t tea) Name() string { return cmp.Or(names[t.ID], t.Gift.Name) }
-
-// explorers are public pages that show each payment of a network. The one of Solana is from Solana itself, and the
-// others are the best known ones.
-var explorers = map[string]string{
-	"bitcoin":  "https://mempool.space/tx/",
-	"ethereum": "https://etherscan.io/tx/",
-	"base":     "https://basescan.org/tx/",
-	"arbitrum": "https://arbiscan.io/tx/",
-	"polygon":  "https://polygonscan.com/tx/",
-	"bnb":      "https://bscscan.com/tx/",
-	"solana":   "https://explorer.solana.com/tx/",
-	"tron":     "https://tronscan.org/#/transaction/",
-}
+func (t tea) Name() string { return cmp.Or(t.Fixed, t.Gift.Name) }
 
 var transactionID = regexp.MustCompile(`^(0x)?[0-9A-Za-z]{64,88}$`)
 
 // Link is where everybody can see that this payment is real. It is empty for a network that we don't know.
 func (t tea) Link() string {
-	if explorers[t.Network] == "" || !transactionID.MatchString(t.ID) {
+	if payments.Explorers[t.Network] == "" || !transactionID.MatchString(t.ID) {
 		return ""
 	}
-	return explorers[t.Network] + t.ID
+	return payments.Explorers[t.Network] + t.ID
 }
 
 // Short is the start and the end of the address, like wallet apps show it.

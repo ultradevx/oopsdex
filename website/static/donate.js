@@ -2,8 +2,8 @@
 // shows what to send. Every address is already in the page. tea.js gets the exact amount, and looks
 // for the payment. Oopsie looks at the coin, and the glass of tea gets full when it arrives.
 import { clean, fits } from "./names.js";
-import { pageLinks } from "./pages.js";
 import { also, forget, order, tea, watch } from "./tea.js";
+import "./teas.js"; // the thank-you list
 import { t } from "./texts.js";
 
 const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, token, whole, roll, differs, real, unit, off, done, thanked, arrived, yours] =
@@ -339,28 +339,3 @@ addEventListener("pageshow", ({ persisted }) => {
 });
 counted();
 look(chosen("coin"));
-
-// The thank-you list, five at a time. Without this script, all of it is shown.
-const pages = document.getElementById("pages");
-if (pages) {
-  const teas = [...document.querySelectorAll(".teas li")];
-  const most = Math.ceil(teas.length / 5);
-  const address = (number) => number > 1 ? `?page=${number}#thanks` : "?#thanks";
-  const turn = () => {
-    const page = Math.min(most, Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1));
-    teas.forEach((tea, i) => { tea.hidden = Math.floor(i / 5) + 1 !== page; });
-    pages.hidden = most === 1;
-    pages.replaceChildren(...pageLinks(page, most, address));
-  };
-  pages.addEventListener("click", (event) => {
-    const link = event.target.closest("a");
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
-    event.preventDefault();
-    history.pushState(null, "", link.href);
-    turn();
-    pages.querySelector("[aria-current]").focus({ preventScroll: true });
-    document.getElementById("thanks").scrollIntoView();
-  });
-  addEventListener("popstate", turn);
-  turn();
-}

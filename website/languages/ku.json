@@ -739,6 +739,30 @@
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
     "The amount is copied.":
       "Mîqdar hat kopîkirin.",
+    "{1} January":
+      "{1} Rêbendan",
+    "{1} February":
+      "{1} Reşemî",
+    "{1} March":
+      "{1} Adar",
+    "{1} April":
+      "{1} Avrêl",
+    "{1} May":
+      "{1} Gulan",
+    "{1} June":
+      "{1} Pûşper",
+    "{1} July":
+      "{1} Tîrmeh",
+    "{1} August":
+      "{1} Gelawêj",
+    "{1} September":
+      "{1} Rezber",
+    "{1} October":
+      "{1} Kewçêr",
+    "{1} November":
+      "{1} Sermawez",
+    "{1} December":
+      "{1} Berfanbar",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -898,30 +922,6 @@
     "Tools":
       "Amûr",
     "Website":
-      "Malper",
-    "{1} January":
-      "{1} Rêbendan",
-    "{1} February":
-      "{1} Reşemî",
-    "{1} March":
-      "{1} Adar",
-    "{1} April":
-      "{1} Avrêl",
-    "{1} May":
-      "{1} Gulan",
-    "{1} June":
-      "{1} Pûşper",
-    "{1} July":
-      "{1} Tîrmeh",
-    "{1} August":
-      "{1} Gelawêj",
-    "{1} September":
-      "{1} Rezber",
-    "{1} October":
-      "{1} Kewçêr",
-    "{1} November":
-      "{1} Sermawez",
-    "{1} December":
-      "{1} Berfanbar"
+      "Malper"
   }
 }

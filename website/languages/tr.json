@@ -739,6 +739,30 @@
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
     "The amount is copied.":
       "Tutar kopyalandı.",
+    "{1} January":
+      "{1} Ocak",
+    "{1} February":
+      "{1} Şubat",
+    "{1} March":
+      "{1} Mart",
+    "{1} April":
+      "{1} Nisan",
+    "{1} May":
+      "{1} Mayıs",
+    "{1} June":
+      "{1} Haziran",
+    "{1} July":
+      "{1} Temmuz",
+    "{1} August":
+      "{1} Ağustos",
+    "{1} September":
+      "{1} Eylül",
+    "{1} October":
+      "{1} Ekim",
+    "{1} November":
+      "{1} Kasım",
+    "{1} December":
+      "{1} Aralık",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -898,30 +922,6 @@
     "Tools":
       "Araçlar",
     "Website":
-      "Web sitesi",
-    "{1} January":
-      "{1} Ocak",
-    "{1} February":
-      "{1} Şubat",
-    "{1} March":
-      "{1} Mart",
-    "{1} April":
-      "{1} Nisan",
-    "{1} May":
-      "{1} Mayıs",
-    "{1} June":
-      "{1} Haziran",
-    "{1} July":
-      "{1} Temmuz",
-    "{1} August":
-      "{1} Ağustos",
-    "{1} September":
-      "{1} Eylül",
-    "{1} October":
-      "{1} Ekim",
-    "{1} November":
-      "{1} Kasım",
-    "{1} December":
-      "{1} Aralık"
+      "Web sitesi"
   }
 }

@@ -740,6 +740,30 @@
       "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
     "The amount is copied.":
       "نُسخ المبلغ.",
+    "{1} January":
+      "{1} يناير",
+    "{1} February":
+      "{1} فبراير",
+    "{1} March":
+      "{1} مارس",
+    "{1} April":
+      "{1} أبريل",
+    "{1} May":
+      "{1} مايو",
+    "{1} June":
+      "{1} يونيو",
+    "{1} July":
+      "{1} يوليو",
+    "{1} August":
+      "{1} أغسطس",
+    "{1} September":
+      "{1} سبتمبر",
+    "{1} October":
+      "{1} أكتوبر",
+    "{1} November":
+      "{1} نوفمبر",
+    "{1} December":
+      "{1} ديسمبر",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -899,30 +923,6 @@
     "Tools":
       "أدوات",
     "Website":
-      "الموقع",
-    "{1} January":
-      "{1} يناير",
-    "{1} February":
-      "{1} فبراير",
-    "{1} March":
-      "{1} مارس",
-    "{1} April":
-      "{1} أبريل",
-    "{1} May":
-      "{1} مايو",
-    "{1} June":
-      "{1} يونيو",
-    "{1} July":
-      "{1} يوليو",
-    "{1} August":
-      "{1} أغسطس",
-    "{1} September":
-      "{1} سبتمبر",
-    "{1} October":
-      "{1} أكتوبر",
-    "{1} November":
-      "{1} نوفمبر",
-    "{1} December":
-      "{1} ديسمبر"
+      "الموقع"
   }
 }
