@@ -3,8 +3,8 @@
 // payment with exactly this amount arrives (payments.js), Oopsie knows whose it is, and asks the owner
 // of our Discord server in a direct message. A click there starts the update of the website.
 //
-// Nothing about people is saved here. The page keeps a ticket with the name and the amount, which nobody can change,
-// because it is signed. And the message to the owner holds the name and the payment, so Oopsie never
+// Nothing about people is saved here. The page keeps a ticket with the name and the amount, which
+// nobody can change, because it is signed. And the message to the owner holds the name and the payment, so Oopsie never
 // asks twice for the same payment, and can see later whether the website really took the name.
 import { amountFor, cents, isShort, tail, whole } from "./amount.js";
 import { APP, SERVER, discord } from "./discord.js";

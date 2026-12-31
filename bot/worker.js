@@ -1,6 +1,7 @@
 // Oopsie, our Discord bot. It runs on Cloudflare Workers: Discord sends each command
-// as a web request, and the answer goes back in the response. Nothing about people is saved. Our GitHub App
-// (github.js), the online MCP server (mcp.js) and the names for the thank-you list (tea.js) are here too.
+// as a web request, and the answer goes back in the response. Nothing about people is saved. Our
+// GitHub App (github.js), the online MCP server (mcp.js) and the names for the thank-you list (tea.js)
+// are here too.
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
 import { receive } from "./github.js";

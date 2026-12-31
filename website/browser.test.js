@@ -645,9 +645,9 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
       asked.push(wish);
       sessionStorage.setItem("asked", JSON.stringify(asked));
       if (works === 0) throw new TypeError("Failed to fetch");
-      if (!url.endsWith("/look")) return works === 503 ? new Response(null, { status: 503 }) : Response.json({ amount: (wish.dollars - 0.0069).toFixed(4), ticket: "ticket of " + wish.name + " " + wish.network });
+      if (!url.endsWith("/look")) return works === 503 ? new Response(null, { status: 503 }) : Response.json({ amount: (wish.dollars - 0.006828).toFixed(6), ticket: "ticket of " + wish.name + " " + wish.network });
       if (works !== 200 && works !== 201) return new Response(null, { status: works });
-      return Response.json({ amount: works === 200 ? "0.9931" : "0.9", coin: "usdt", sure: works === 200 });
+      return Response.json({ amount: works === 200 ? "0.993172" : "0.9", coin: "usdt", sure: works === 200 });
     };`;
   // The page asks every 0.2 seconds here, and only 8 times.
   const page = (name, data) => {
@@ -709,10 +709,10 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await works(202);
     await click("#again");
     await until(`${$("#much")}.checkVisibility()`);
-    assert.deepEqual([await text("#sum"), await text("#exact"), await text("#waits")], ["Send 0.9931 USDT", "Send exactly this amount. Its last digits are only for Sara.", "Waiting for your tea…"]);
+    assert.deepEqual([await text("#sum"), await text("#exact"), await text("#waits")], ["Send 0.993172 USDT", "Send exactly this amount. Its last digits are only for Sara.", "Waiting for your tea…"]);
     assert.deepEqual((await run("asked")).slice(1, 3), [{ name: "Sara", coin: "usdt", network: "solana", dollars: "1" }, { ticket: "ticket of Sara solana" }]);
     await click("#much");
-    assert.deepEqual([await run("copied"), await text("#much"), await text("#copy")], ["0.9931", "Copied", "Copy address"]);
+    assert.deepEqual([await run("copied"), await text("#much"), await text("#copy")], ["0.993172", "Copied", "Copy address"]);
     await click("#copy");
     assert.deepEqual([await text("#copy"), await text("#much")], ["Copied", "Copy amount"]);
     assert.match(await run("copied"), /^[1-9A-HJ-NP-Za-km-z]{43,44}$/);
@@ -740,10 +740,10 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
 
     // After a reload, everything is still there, and the box shows it again.
     await ready("/donate/");
-    assert.deepEqual([await text("#yours h3"), await text("#yours p")], ["Your tea, Sara", "We look for 0.9931 USDT."]);
+    assert.deepEqual([await text("#yours h3"), await text("#yours p")], ["Your tea, Sara", "We look for 0.993172 USDT."]);
     const before = await run("asked.length");
     await click("#yours button");
-    assert.deepEqual([await text("#sum"), await text('[data-coin="usdt"] .net b'), await run("asked.findLast(({ name }) => name).network")], ["Send 0.9931 USDT", "Tron", "tron"]);
+    assert.deepEqual([await text("#sum"), await text('[data-coin="usdt"] .net b'), await run("asked.findLast(({ name }) => name).network")], ["Send 0.993172 USDT", "Tron", "tron"]);
 
     // Who sent another amount says which one, and nobody has to pay twice.
     await click("#other");
@@ -768,14 +768,14 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await until(`${$("#copy")}.checkVisibility()`);
     await until("asked.length && !asked.at(-1).sent");
-    assert.deepEqual([await text("#sum"), (await run("asked")).at(-1)], ["Send 0.9931 USDT", { ticket: "ticket of Sara tron" }]);
+    assert.deepEqual([await text("#sum"), (await run("asked")).at(-1)], ["Send 0.993172 USDT", { ticket: "ticket of Sara tron" }]);
 
     // It arrives.
     await works(200);
     await until(`${$("#done")}.checkVisibility()`);
     assert.ok(await run("asked.length") > before);
     assert.deepEqual([await text("#thanked"), await focus(), await stored()], ["Thank you, Sara!", "thanked", null]);
-    assert.match(await text("#arrived"), /^Your 0\.9931 USDT arrived\. Your name comes next to it/);
+    assert.match(await text("#arrived"), /^Your 0\.993172 USDT arrived\. Your name comes next to it/);
     assert.equal(await run(`${$("#scene")}.classList.contains("happy")`), true);
     await click("#done button");
     assert.deepEqual([await run(`${$("#pay")}.open`), await sees("#yours")], [false, false]);
@@ -805,7 +805,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     assert.deepEqual([await text("#sum"), await sees("#exact"), await sees("#much"), await run("asked.length")], ["Send 1 USDT", false, false, quiet]);
 
     // After 3 days, or when our bot says so, it is forgotten.
-    const old = (days) => run(`localStorage.setItem("tea", JSON.stringify({ name: "Old", coin: "usdc", network: "base", dollars: "3", amount: "2.9931", ticket: "x", since: Math.floor(Date.now() / 1000) - ${days} * 86400 }))`);
+    const old = (days) => run(`localStorage.setItem("tea", JSON.stringify({ name: "Old", coin: "usdc", network: "base", dollars: "3", amount: "2.993172", ticket: "x", since: Math.floor(Date.now() / 1000) - ${days} * 86400 }))`);
     await old(4);
     await ready("/donate/");
     assert.deepEqual([await sees("#yours"), await stored(), await run("asked.length")], [false, null, quiet]);
