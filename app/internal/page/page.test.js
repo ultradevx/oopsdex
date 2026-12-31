@@ -431,6 +431,22 @@ test("the settings show what is chosen, and only say what changes", async () => 
   assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true", "weekly?on=true"]);
 });
 
+test("the settings have everything that somebody can choose, and what Oopsdex sends", async () => {
+  const p = page(views());
+  await p.settle();
+  p.$("to-settings").onclick();
+  const seen = p.$("settings").textContent;
+  for (const says of ["Start with the computer", "Check new downloads", "NoticesAll new thingsOnly warnings", "LookLike the computerLightDark", "weekly summary as a notice", "What Oopsdex sends", "Nothing. It has no account", "Version1.2.3", "License", "Tell us what's wrong"]) assert.ok(seen.includes(says), says);
+  const choices = p.$("settings").querySelectorAll("input");
+  assert.deepEqual(choices.filter((c) => c.checked).map((c) => c.id), ["downloads", "notices-all", "look-same"]); // the summary is off at first
+  for (const c of choices) assert.equal(c.parent.tag, "label", c.id); // so a click on the words works, and a screen reader says them
+  for (const text of ["Read our privacy page", "Read it", "Report a problem"]) {
+    p.button(text, p.$("settings")).onclick();
+    await p.settle();
+  }
+  assert.deepEqual(p.asked, ["link?to=privacy", "link?to=license", "link?to=report"]);
+});
+
 test("a link is only a name", async () => {
   const p = page(views());
   await p.settle();
