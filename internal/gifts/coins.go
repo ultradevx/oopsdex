@@ -59,6 +59,9 @@ func Knows(network, coin string) bool {
 	return ok
 }
 
+// Contract returns the address of a token, or nothing if the coin is the network's own one.
+func Contract(network, coin string) string { return tokens[network][coin].contract }
+
 // least is what a payment must have at least, in millionths of a coin. A tea starts at 25 cents
 // (website/donate.go), and our bot asks for a little less. The three with a price are lower, because
 // their price can go up.

@@ -470,10 +470,17 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
   each price, and two people can have the same one. That does no harm: each payment gets one name, and both
   sent the same. Somebody could also collect many amounts and wait for a payment. So the owner of our Discord
   server still says yes or no.
-- **Nothing about people is saved for that.** The page keeps a ticket with the name, the amount and the time of
-  the server, signed by the bot. The counter holds only numbers. The message to the owner holds the name and
-  the payment. After a yes, the bot starts `website.yml` with the ID of the payment and the name, and the build
-  writes it into `gifts.json`.
+- **The QR code has the amount too, if that is safe** (`website/static/qr.js`): with Solana Pay, with BIP 21 for
+  Bitcoin, and with EIP-681 for ETH. The link of a token like USDT on Ethereum would start with the address of its
+  contract, and a wallet that doesn't understand it would send the money there. So these codes, and Tron, have only
+  our address. With Solana, the link also has a code that only this ticket has, and it is in the payment later.
+- **We save as little as possible about people.** The page keeps a ticket with the name, the amount and the time of
+  the server, signed by the bot. `bot/queue.js` has the name for four days, so that a payment finds its owner
+  after the page is closed, or with another amount. The counter holds only numbers. After a yes, the bot starts
+  `website.yml` with the ID of the payment and the name, and the build writes it into `gifts.json`.
+- **No payment is forgotten.** The bot reads `gifts.json` and asks the owner about each payment without a name. It
+  compares it with everybody who asked for an amount, says who fits and why, and reminds of what is open. How it
+  compares is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
 - **Nothing reaches the owner without a real payment.** The bot looks for it first, in the same sources
   (`bot/payments.js`), and reads its last messages before it writes one, so each payment gets only one.
 - **An amount that is only close is a guess,** and the message says so. An exchange can take its fee from the
@@ -484,7 +491,7 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
   `testdata/answers.json`, and the tests of the bot must find the same. After a change of a rule, run
   `OOPSDEX_WRITE=1 go test ./internal/gifts`.
 - **Only final payments count,** for the bot too. With Bitcoin that takes three blocks, and with Ethereum,
-  Base and Arbitrum it can take about 15 minutes or more. The page says then: come back later.
+  Base and Arbitrum it can take about 15 minutes or more. The page says then that it can be closed.
 - **A name must not get lost,** because nobody else has it. Builds run one after the other, but GitHub drops
   one that waits when a newer one comes. So the bot reads `gifts.json` every hour, and starts the build
   again if a name is missing. After a day, it asks the owner to look at it. If our website doesn't answer
@@ -538,7 +545,7 @@ never the same twice. Releases and new tasks come from `scripts/discord.sh`.
 
 ## How the check on the website works
 
-The page [check/](https://oopsdex.ultradevx.dev/check/) runs `internal/check` and
+The page [check/](https://oopsdex.com/check/) runs `internal/check` and
 `internal/packages` in the browser. Nothing is written twice, so a new security check is there
 a few minutes after the merge. It finds the same as in the terminal, if people open the main
 folder of a project: a browser can't see a `.git` or `.gitignore` in a folder above.

@@ -115,7 +115,7 @@ func (p bitcoinPayment) payments(s search) ([]payment, error) {
 			return nil, errors.New("a payment without an amount")
 		}
 		if o.Address == s.Address {
-			out = append(out, payment{p.ID, "btc", from, big.NewInt(*o.Value)})
+			out = append(out, payment{p.ID, "btc", from, big.NewInt(*o.Value), ""})
 		}
 	}
 	if len(out) == 0 {

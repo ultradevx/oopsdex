@@ -137,7 +137,7 @@ func readEthereum(line []byte, s search) ([]Gift, error) {
 		}
 		from := "0x" + l.Topics[1][len(topic("0x")):]
 		if good && !s.own[from] {
-			paid = append(paid, payment{t.ID, coin, from, value})
+			paid = append(paid, payment{t.ID, coin, from, value, ""})
 		}
 	}
 	if !slices.Contains(s.Coins, "eth") {
@@ -152,7 +152,7 @@ func readEthereum(line []byte, s search) ([]Gift, error) {
 			return nil, err
 		}
 		if _, good, _ := transaction(t.Index); good && value.Sign() > 0 {
-			paid = append(paid, payment{t.ID, "eth", t.From, value})
+			paid = append(paid, payment{t.ID, "eth", t.From, value, ""})
 		}
 	}
 	for _, c := range block.Traces {
@@ -179,7 +179,7 @@ func readEthereum(line []byte, s search) ([]Gift, error) {
 			return nil, err
 		}
 		if worked {
-			paid = append(paid, payment{t.ID, "eth", c.Action.From, value})
+			paid = append(paid, payment{t.ID, "eth", c.Action.From, value, ""})
 		}
 	}
 	return s.gifts(paid, block.Header.Time)

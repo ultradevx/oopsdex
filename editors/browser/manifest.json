@@ -4,7 +4,7 @@
   "short_name": "Oopsdex",
   "version": "0.0.0",
   "description": "Select an error, right-click, and see the cause and the fix. It works offline, and sends nothing anywhere.",
-  "homepage_url": "https://oopsdex.ultradevx.dev/",
+  "homepage_url": "https://oopsdex.com/",
   "icons": { "128": "icon.png" },
   "action": { "default_title": "Explain an error with Oopsdex", "default_popup": "box.html" },
   "background": { "service_worker": "background.js", "scripts": ["background.js"] },

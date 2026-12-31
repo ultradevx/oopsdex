@@ -6,7 +6,7 @@
   "publisher": "ultradevx",
   "license": "MIT",
   "icon": "images/icon.png",
-  "homepage": "https://oopsdex.ultradevx.dev/",
+  "homepage": "https://oopsdex.com/",
   "repository": {
     "type": "git",
     "url": "https://github.com/ultradevx/oopsdex.git",
@@ -180,7 +180,7 @@
       {
         "view": "oopsdex.health",
         "when": "!oopsdex.found",
-        "contents": "Oopsdex finds possible security problems in your code, and explains the errors in your logs.\n\nIt needs the program oopsdex. It runs on this computer and never sends your code anywhere.\n[Install it for me](command:oopsdex.install)\nOr [install it yourself](https://oopsdex.ultradevx.dev/install/)."
+        "contents": "Oopsdex finds possible security problems in your code, and explains the errors in your logs.\n\nIt needs the program oopsdex. It runs on this computer and never sends your code anywhere.\n[Install it for me](command:oopsdex.install)\nOr [install it yourself](https://oopsdex.com/install/)."
       },
       {
         "view": "oopsdex.health",
@@ -338,7 +338,7 @@
           {
             "id": "install",
             "title": "Install the program",
-            "description": "The extension uses the program `oopsdex`. It runs on your computer, and your code stays there.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://oopsdex.ultradevx.dev/install/)",
+            "description": "The extension uses the program `oopsdex`. It runs on your computer, and your code stays there.\n[Install it for me](command:oopsdex.install)\n[Open the install page](https://oopsdex.com/install/)",
             "media": {
               "markdown": "media/install.md"
             },

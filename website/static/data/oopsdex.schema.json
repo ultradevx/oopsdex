@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://oopsdex.ultradevx.dev/data/oopsdex.schema.json",
+  "$id": "https://oopsdex.com/data/oopsdex.schema.json",
   "title": "The data of Oopsdex",
   "description": "Every error and security check of Oopsdex, with what was tested. New keys can come at any time, so ignore what you don't know. https://github.com/ultradevx/oopsdex/blob/main/docs/data.md explains it.",
   "type": "object",

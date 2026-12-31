@@ -1,6 +1,6 @@
 # The website
 
-**https://oopsdex.ultradevx.dev/**
+**https://oopsdex.com/**
 
 It has the downloads of the desktop app and the tools for developers. It also checks a project for security
 problems in the browser, and has a box to paste an error or open a log file. There is one page for each security check and each error in the [handbook](../handbook).
@@ -19,7 +19,7 @@ go test ./website
 
 After a change, stop it with Ctrl+C and start it again.
 
-The page [check/](https://oopsdex.ultradevx.dev/check/) and the lists have their own tests.
+The page [check/](https://oopsdex.com/check/) and the lists have their own tests.
 They need Node.js 24 or newer, and Chrome:
 
 ```sh
@@ -32,7 +32,7 @@ One of them checks the pages with [axe-core](https://github.com/dequelabs/axe-co
 everybody can use them: with a keyboard, with a screen reader, or without seeing well. For a new
 kind of page, add it to `PAGES` in `browser.test.js`.
 
-The pages are also in other languages, like [Kurdish](https://oopsdex.ultradevx.dev/ckb/). Write
+The pages are also in other languages, like [Kurdish](https://oopsdex.com/ckb/). Write
 every new text in English, as you would without them: the build finds the texts by itself, also
 `t("…")` in the scripts. Until somebody translates a new text, it is in English on every page. How
 to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website).
@@ -47,16 +47,16 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `languages.go` | Finds the texts of the pages, and replaces them with those of another language |
 | `languages/` | One file for each other language |
 | `near.go` | Finds the similar errors for the end of each page |
-| `malware.go` | The page [malware/](https://oopsdex.ultradevx.dev/malware/), from the files in `handbook/malware/` |
-| `news.go` | Sorts the [news](https://oopsdex.ultradevx.dev/news/). [internal/news](../internal/news) finds them |
+| `malware.go` | The page [malware/](https://oopsdex.com/malware/), from the files in `handbook/malware/` |
+| `news.go` | Sorts the [news](https://oopsdex.com/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
-| `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
+| `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes with only the address. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
-| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
+| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. `static/qr.js` makes the QR code with the amount, but only where a wallet can't send the money to a wrong place. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -91,7 +91,8 @@ only payments of about 20 cents or more. How it works is in
    asks again every 20 seconds, for 15 minutes at most. Whoever doesn't pay only waits.
 3. Then the bot asks the owner of our Discord server in a direct message, once for each payment. Some
    exchanges take their fee from the amount, and some people send another one. Then the message starts
-   with 🤔, and you decide.
+   with 🤔 and says who fits and why, and you decide. It also asks about each payment that has no name (🫖), and
+   reminds you of those without an answer.
 4. After a click on **Show**, it starts `website.yml` with the ID of the payment and the name.
 5. That build writes the name into `gifts.json`, and every later one keeps it.
 
@@ -99,7 +100,7 @@ The exact amount makes it very likely that the name is right, but it's no proof.
 you click. How it works is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
 
 **Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
-ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and
+ID of the payment from [gifts.json](https://oopsdex.com/gifts.json) into the first field, and
 write the new name into the second one. If that stays empty, the name goes away. Wait with this until
 Oopsie says that the list shows the name, or it can come back. If a newer run cancels yours, start it
 again.
