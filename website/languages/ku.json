@@ -155,8 +155,8 @@
       "Tu?",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "Te îro çewtiyek çareser kir? Lê zêde bike, û tu çend deqe piştî qebûlkirinê li vir î.",
-    "Did Oopsdex help you? <1>Here is how you can help it</1>, without money.":
-      "Oopsdex alîkariya te kir? <1>Tu dikarî wiha alîkariya wê bikî</1>, bê pere.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>.":
+      "Oopsdex alîkariya te kir? <1>Tu dikarî wiha alîkariya wê bikî</1>.",
     "Copy":
       "Kopî bike",
     "Copied":
@@ -459,10 +459,10 @@
       "Karên vekirî <1>li GitHubê</1> ne.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "Tu çewtiyekê dizanî ku hîn ne li vir e? <1>Wê li rêberê zêde bike</1>. Pirsên te hene? Li ser karî bipirse, an <2>li Discorda me</2>.",
-    "How to help Oopsdex without money: a star, a friend, a report, a translation or a task.":
-      "Meriv çawa bê pere alîkariya Oopsdexê dike: stêrkek, hevalek, raporek, wergerek an karek.",
-    "Oopsdex is free, and we don't ask for money. This is what helps us, and most of it takes a minute.":
-      "Oopsdex belaş e, û em pere naxwazin. Ev tişt alîkariya me dikin, û piraniya wan tenê deqeyekê digire.",
+    "How to help Oopsdex: a star, a friend, a report, a translation or a task.":
+      "Meriv çawa alîkariya Oopsdexê dike: stêrkek, hevalek, raporek, wergerek an karek.",
+    "Oopsdex is free. This is what helps us, and most of it takes a minute.":
+      "Oopsdex belaş e. Ev tişt alîkariya me dikin, û piraniya wan tenê deqeyekê digire.",
     "Give it a star":
       "Stêrkekê bidê",
     "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
@@ -487,8 +487,8 @@
       "Karekî bigire",
     "Some take ten minutes, and some are for experts. We help you with your first pull request.":
       "Hin ji wan deh deqeyan digirin, û hin ji bo pisporan in. Em di pull requesta te ya yekem de alîkariya te dikin.",
-    "<strong>Nobody from Oopsdex asks you for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
-      "<strong>Kes ji Oopsdexê ji te pere, krîpto an şîfreyê naxwaze.</strong> Heke kesek bi navê me vê bike, ji kerema xwe <1>li ser Discordê</1> ji me re bêje.",
+    "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong> Heke kesek bi navê me vê bike, ji kerema xwe <1>li ser Discordê</1> ji me re bêje.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

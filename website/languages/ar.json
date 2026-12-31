@@ -156,8 +156,8 @@
       "أنت؟",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "هل حللت خطأ اليوم؟ أضفه، وستظهر هنا بعد دقائق من الدمج.",
-    "Did Oopsdex help you? <1>Here is how you can help it</1>, without money.":
-      "هل ساعدك Oopsdex؟ <1>إليك كيف يمكنك مساعدته</1> من دون مال.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>.":
+      "هل ساعدك Oopsdex؟ <1>إليك كيف يمكنك مساعدته</1>.",
     "Copy":
       "نسخ",
     "Copied":
@@ -460,10 +460,10 @@
       "المهام المفتوحة موجودة <1>على GitHub</1>.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "هل تعرف خطأ غير موجود هنا بعد؟ <1>أضفه إلى الدليل</1>. لديك أسئلة؟ اسأل في المهمة، أو <2>على Discord</2>.",
-    "How to help Oopsdex without money: a star, a friend, a report, a translation or a task.":
-      "كيف تساعد Oopsdex من دون مال: نجمة، أو صديق، أو بلاغ، أو ترجمة، أو مهمة.",
-    "Oopsdex is free, and we don't ask for money. This is what helps us, and most of it takes a minute.":
-      "Oopsdex مجاني، ولا نطلب المال. هذا ما يساعدنا، ومعظمه لا يستغرق سوى دقيقة.",
+    "How to help Oopsdex: a star, a friend, a report, a translation or a task.":
+      "كيف تساعد Oopsdex: نجمة، أو صديق، أو بلاغ، أو ترجمة، أو مهمة.",
+    "Oopsdex is free. This is what helps us, and most of it takes a minute.":
+      "Oopsdex مجاني. هذا ما يساعدنا، ومعظمه لا يستغرق سوى دقيقة.",
     "Give it a star":
       "امنحه نجمة",
     "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
@@ -488,8 +488,8 @@
       "خذ مهمة",
     "Some take ten minutes, and some are for experts. We help you with your first pull request.":
       "بعضها يستغرق عشر دقائق، وبعضها للخبراء. نساعدك في أول طلب سحب لك.",
-    "<strong>Nobody from Oopsdex asks you for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
-      "<strong>لا أحد من Oopsdex يطلب منك مالًا أو عملات رقمية أو كلمة مرور.</strong> إذا فعل شخص ذلك باسمنا، فأخبرنا من فضلك <1>على Discord</1>.",
+    "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong> إذا فعل شخص ذلك باسمنا، فأخبرنا من فضلك <1>على Discord</1>.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
