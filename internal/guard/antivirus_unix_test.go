@@ -71,6 +71,9 @@ func TestScan(t *testing.T) {
 			if partly := strings.Contains(tt.programs["clamdscan"]+tt.programs["clamscan"], "exit 0") || tt.programs["clamscan"] == limit; s.Partly != (partly && !tt.looked && tt.size == 1) {
 				t.Errorf("partly: %+v", s)
 			}
+			if none := strings.Contains("isn't installed, freshclam, no answer, couldn't start", tt.problem) && tt.problem != ""; s.NoAntivirus != none {
+				t.Errorf("the steps to get an antivirus program only help if none can answer: %+v", s)
+			}
 		})
 	}
 }
@@ -108,18 +111,32 @@ echo "$file: Win.Malware.Lumma-10012345-0 FOUND"; exit 1`})
 	}
 }
 
-func TestBrokenNames(t *testing.T) {
+// An app has many files, and any of them can have a name that looks like an answer. --file and --scan say the same.
+func TestScanAppAlone(t *testing.T) {
 	app := appExample(t, map[string]string{"Contents/MacOS/a": "x"})
-	if hasBrokenNames(app) {
-		t.Error("a normal app")
+	t.Setenv("STARTS", os.DevNull)
+	clam(t, map[string]string{"clamscan": clamExample})
+	if s := scan(context.Background(), app, 1); !s.Looked || s.Found {
+		t.Errorf("a normal app: %+v", s)
 	}
-	clam(t, map[string]string{"clamscan": `for file; do :; done
-echo "$file/x: Win.Ransomware.Akira-1-0 FOUND"; echo "b: Win.Malware.Lumma-10012345-0 FOUND"; exit 1`})
-	if err := os.WriteFile(filepath.Join(app, "x: Win.Ransomware.Akira-1-0 FOUND\nb"), nil, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(app, "x: Win.Ransomware.Akira-1-0 FOUND\nb"), []byte("x"), 0o600); err != nil {
 		t.Skip(err)
 	}
-	if s := scan(context.Background(), app, 1); !s.Found || len(s.Threats) != 0 {
-		t.Errorf("%+v", s)
+	if s := scan(context.Background(), app, 1); !s.Looked || s.Found {
+		t.Errorf("a trick: %+v", s)
+	}
+	large := filepath.Join(app, "Contents", "large")
+	if err := os.WriteFile(large, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(large, clamMost+1); err != nil {
+		t.Fatal(err)
+	}
+	if s := scan(context.Background(), app, clamMost+2); s.Looked || !s.Partly || s.Problem == "" {
+		t.Errorf("a part of it is too big: %+v", s)
+	}
+	if s := scan(context.Background(), folderExample(t, map[string]string{"E.app/Contents/": ""})+"/E.app", 1); s.Looked || s.Partly || s.Problem == "" {
+		t.Errorf("an app without a file: %+v", s)
 	}
 }
 

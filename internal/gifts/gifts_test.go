@@ -94,7 +94,7 @@ func TestTokens(t *testing.T) {
 			}
 		}
 	}
-	for coin, want := range map[string]string{"btc": "0.000001", "eth": "0.00003", "sol": "0.0005", "usdc": "0.2", "usdt": "0.2"} {
+	for coin, want := range map[string]string{"btc": "0.000001", "eth": "0.00001", "sol": "0.0002", "usdc": "0.08", "usdt": "0.08"} {
 		for _, coins := range tokens {
 			if token, ok := coins[coin]; ok {
 				if got := amount(smallest(coin, token.decimals), token.decimals); got != want {
@@ -134,7 +134,11 @@ func units(n int64, decimals int) string {
 func short1(list []Gift) string {
 	var out []string
 	for _, g := range list {
-		out = append(out, g.Amount+" "+g.Coin+" from "+g.From)
+		code := ""
+		if g.Code != "" {
+			code = " with " + g.Code
+		}
+		out = append(out, g.Amount+" "+g.Coin+" from "+g.From+code)
 	}
 	return strings.Join(out, ", ")
 }
@@ -148,7 +152,7 @@ func TestEthereum(t *testing.T) {
 		{"a fake token with the same name", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, router, friend, us, units(10_000, 6)) + `]`, "", "another token"},
 		{"the coin of another network", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, tokens["bnb"]["usdt"].contract, friend, us, units(10, 18)) + `]`, "", "another token"},
 		{"a token to somebody else", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, router, units(10, 6)) + `]`, "", "somebody else"},
-		{"too small", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x"+strings.Repeat("0", 59)+"30d3f") + `]`, "", ""},
+		{"too small", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x"+strings.Repeat("0", 59)+"1387f") + `]`, "", ""},
 		{"zero", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, units(0, 6)) + `]`, "", ""},
 		{"a strange amount", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x") + `]`, "", "wrong amount"},
 		{"from us", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, us, us, units(10, 6)) + `]`, "", ""},
@@ -215,6 +219,10 @@ func TestSolana(t *testing.T) {
 			id, solanaFriend, usdc, ourSolana, signers, problem)
 	}
 	good := tx("1", "null")
+	code := "tea" + strings.Repeat("7", 40)
+	coded := func(code string) string {
+		return strings.Replace(good, ourSolana+`"]`, ourSolana+`","`+code+`"]`, 1)
+	}
 	sol := func(before, after string) string {
 		return fmt.Sprintf(`"balances":[{"transactionIndex":7,"account":"%s","pre":%s,"post":%s}]`, ourSolana, before, after)
 	}
@@ -227,7 +235,7 @@ func TestSolana(t *testing.T) {
 	for _, test := range []struct{ name, block, want, problem string }{
 		{"SOL", good + "," + sol(`"1000"`, `"50001000"`), "0.05 sol from " + solanaFriend, ""},
 		{"SOL with plain numbers", good + "," + sol(`1000`, `50001000`), "0.05 sol from " + solanaFriend, ""},
-		{"too little SOL", good + "," + sol(`"0"`, `"499999"`), "", ""},
+		{"too little SOL", good + "," + sol(`"0"`, `"199999"`), "", ""},
 		{"less SOL than before", good + "," + sol(`"50001000"`, `"1000"`), "", ""},
 		{"SOL that failed", tx("1", `{"InstructionError":[0,"Custom"]}`) + "," + sol(`"0"`, `"50000000"`), "", ""},
 		{"no word about whether it failed", strings.Replace(good, `,"err":null`, "", 1) + "," + sol(`"0"`, `"50000000"`), "", "isn't complete"},
@@ -241,11 +249,17 @@ func TestSolana(t *testing.T) {
 		{"no amount", good + "," + token(usdc, ourSolana, ""), "", "somebody else"},
 		{"no transaction", token(usdc, ourSolana, `,"postAmount":"10000000"`), "", "without its transaction"},
 		{"not a number", good + "," + sol(`"0"`, `"5e9"`), "", "wrong amount"},
+		{"our QR code", coded(code) + "," + token(usdc, ourSolana, `,"postAmount":"10000001"`), "10.000001 usdc from " + solanaFriend + " with " + code, ""},
+		{"a code that isn't ours", coded(code[:42]) + "," + token(usdc, ourSolana, `,"postAmount":"10000000"`), "10 usdc from " + solanaFriend, ""},
+		{"all decimals", good + "," + sol(`"0"`, `"8131720"`), "0.008131 sol from " + solanaFriend, ""},
 	} {
 		s, line := searchFor("solana", ourSolana, "sol", "usdt", "usdc"), block(100, noon, ","+test.block)
 		list, err := readSolana([]byte(line), s)
 		keep(test.name, "solana", s, []string{line}, list, 0, err)
 		check(t, test.name, list, err, test.want, test.problem)
+		if test.name == "all decimals" && (len(list) != 1 || list[0].Units != "8131720") {
+			t.Errorf("our bot needs all decimals: %+v", list)
+		}
 	}
 }
 

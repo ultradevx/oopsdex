@@ -92,7 +92,7 @@ In Codex: `codex mcp add oopsdex --url https://oopsdex-mcp.ultradevx.dev/mcp`. I
 `gemini mcp add --transport http oopsdex https://oopsdex-mcp.ultradevx.dev/mcp`. The online version has
 `check_code`, `explain_error`, `search_handbook` and `get_entry`. `check_code` checks a piece of code
 that you give it. This version can't read your files, so it has no `check_project`. What you send goes
-to our server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.ultradevx.dev/privacy/).
+to our server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.com/privacy/).
 
 You can ask, for example:
 
@@ -160,7 +160,7 @@ paste or attach:
 | `explain-error` | Explains the error that you paste, and shows the fix |
 | `fix-build` | You run the command and paste the error. It gives one fix at a time |
 | `explain-ci` | Reads the log of the failed job that you paste |
-| `share-log` | Sends you to [our page](https://oopsdex.ultradevx.dev/share/) that hides the secrets in your browser, before you paste a log |
+| `share-log` | Sends you to [our page](https://oopsdex.com/share/) that hides the secrets in your browser, before you paste a log |
 | `add-error`, `add-security-check` | Write the finished file, with a link to create it on GitHub. They can't test it first |
 
 What the skills look up goes to our server, which saves nothing. Leave out passwords and keys.

@@ -1,0 +1,36 @@
+Oopsdex is a security tool for developers. It is defensive, free and open source.
+Code: https://github.com/ultradevx/oopsdex
+
+WHY A SCANNER CAN TAKE IT FOR MALWARE
+
+The program contains its whole handbook, so that it works without the internet:
+
+- the names of malware families, like Lumma Stealer, with what each of them does and how to remove it
+- the patterns that it looks for, like commands that load and run something from the internet, or that read ~/.npmrc
+- examples of insecure code, each next to a safe one
+
+These are texts and search patterns. The package contains no malware and no sample of it.
+
+WHAT IT DOES THAT LOOKS LIKE MALWARE
+
+- "oopsdex guard" reads which programs start by themselves, the install scripts of npm packages, and the extensions of
+  editors. It looks for signs of malware there.
+- "oopsdex guard --file" and "oopsdex guard --scan" look at files, and ask the antivirus program of the computer about
+  them. They never start those files.
+- "oopsdex guard --quarantine <file>" moves one file away, so that it can't start. "--restore" brings it back.
+- "oopsdex check" looks for passwords and keys that somebody left in their own code.
+- "oopsdex run -- <command>" and "oopsdex watch -- <command>" start the command that somebody typed after them.
+
+WHAT IT NEVER DOES
+
+- It has no install scripts. Nothing runs when the package is installed.
+- It doesn't send code, logs, passwords or files anywhere. The few commands that need the internet say what they send:
+  https://oopsdex.com/privacy/
+- It attacks nothing, and hides from no antivirus program.
+
+HOW TO CHECK IT
+
+The program is exactly the one of the release on GitHub. Its checksums are in checksums.txt there, and
+scripts/build-release.sh builds the same file from the code. The packages have a provenance statement.
+
+Something is wrong? https://github.com/ultradevx/oopsdex/blob/main/SECURITY.md

@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // Known has what somebody already looked at and knows. It is one file in the settings of the user.
@@ -17,38 +19,91 @@ type Known struct {
 	list map[string]string // the key of a finding → its name
 }
 
-// OpenKnown reads the file. If it isn't there, nothing is known yet.
+// OpenKnown reads the file. If it isn't there, nothing is known yet. With an error, too: a program
+// that wants to go on can use the empty list.
 func OpenKnown(file string) (*Known, error) {
 	k := &Known{file: file, list: map[string]string{}}
-	data, err := os.ReadFile(file)
+	return k, k.Reload()
+}
+
+// Reload adds what is in the file now. The command line program and the app use the same one, and both
+// can run at the same time.
+func (k *Known) Reload() error {
+	data, err := os.ReadFile(k.file)
 	if errors.Is(err, os.ErrNotExist) {
-		return k, nil
+		return nil
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := json.Unmarshal(data, &k.list); err != nil {
-		return nil, fmt.Errorf("%s can't be read, delete it to start again: %w", file, err)
+	var list map[string]string
+	if err := json.Unmarshal(data, &list); err != nil {
+		return fmt.Errorf("%s can't be read, delete it to start again: %w", k.file, err)
 	}
-	return k, nil
+	maps.Copy(k.list, list)
+	return nil
 }
 
 // Has says whether somebody knows this one.
 func (k *Known) Has(f Finding) bool { _, ok := k.list[f.key()]; return ok }
 
-// Add remembers findings.
+// Add remembers findings, together with what is in the file by now.
 func (k *Known) Add(findings ...Finding) error {
-	for _, f := range findings {
-		k.list[f.key()] = f.Name()
+	return k.change(func(list map[string]string) {
+		for _, f := range findings {
+			list[f.key()] = f.Name()
+		}
+	})
+}
+
+// Remove takes findings back.
+func (k *Known) Remove(findings ...Finding) error {
+	return k.change(func(list map[string]string) {
+		for _, f := range findings {
+			delete(list, f.key())
+		}
+	})
+}
+
+// RemoveName takes everything back that has this name.
+func (k *Known) RemoveName(name string) error {
+	return k.change(func(list map[string]string) {
+		maps.DeleteFunc(list, func(_, n string) bool { return n == name })
+	})
+}
+
+// Names gives the names of everything that somebody knows, each of them once.
+func (k *Known) Names() []string {
+	return slices.Compact(slices.Sorted(maps.Values(k.list)))
+}
+
+// change writes the file. If that fails, nothing has changed.
+func (k *Known) change(f func(list map[string]string)) error {
+	if err := k.Reload(); err != nil {
+		return err
 	}
-	data, err := json.MarshalIndent(k.list, "", "  ")
+	list := maps.Clone(k.list)
+	f(list)
+	data, err := json.MarshalIndent(list, "", "  ")
 	if err != nil {
 		return err
+	}
+	if inOtherHome(k.file) {
+		return ErrOtherHome
 	}
 	if err := os.MkdirAll(filepath.Dir(k.file), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(k.file, append(data, '\n'), 0o600)
+	// In two steps, so that the other program never reads half a file.
+	part := k.file + ".part"
+	if err := os.WriteFile(part, append(data, '\n'), 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(part, k.file); err != nil {
+		return err
+	}
+	k.list = list
+	return nil
 }
 
 // Name is what somebody types to say that they know it.
@@ -63,6 +118,9 @@ func (f Finding) Name() string {
 	}
 	return f.Start.Name
 }
+
+// maxHash is how much of a program is read. Somebody can make a file that seems to have a million GB.
+const maxHash = 1 << 30
 
 // key changes when the command changes, or the content of the program. So malware that takes the place
 // of a known program is found again.
@@ -84,10 +142,13 @@ func (f Finding) key() string {
 		program = f.Start.Program
 		fmt.Fprintf(h, "start\x00%s\x00%s\x00%s\x00", f.Start.Name, f.Start.From, f.Start.Command)
 	}
-	if info, err := os.Stat(program); err == nil && info.Mode().IsRegular() {
+	if info, err := stat(program); err == nil && info.Mode().IsRegular() {
 		if file, err := os.Open(program); err == nil {
 			defer file.Close()
-			io.Copy(h, file)
+			io.Copy(h, io.LimitReader(file, maxHash))
+			if info.Size() > maxHash {
+				fmt.Fprint(h, info.Size(), info.ModTime().UnixNano())
+			}
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil))

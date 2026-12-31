@@ -9,7 +9,7 @@ import { flow } from "./reply.js";
 import { explain } from "./search.js";
 
 const API = "https://api.github.com";
-const SITE = "https://oopsdex.ultradevx.dev";
+const SITE = "https://oopsdex.com";
 const WRONG = "https://github.com/ultradevx/oopsdex/issues/new/choose";
 
 const MAX_LOG = 256 * 1024; // bytes from the end of a log

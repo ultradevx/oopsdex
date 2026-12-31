@@ -12,7 +12,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/versions"
 )
 
-const newsPage = "https://oopsdex.ultradevx.dev/news/"
+const newsPage = "https://oopsdex.com/news/"
 
 // comparedVersion is a version of the project, and what the news say about it.
 type comparedVersion struct {

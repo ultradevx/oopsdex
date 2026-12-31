@@ -319,7 +319,7 @@ func TestExamine(t *testing.T) {
 
 	p = examineExample(t, "invoice.pdf.exe", data, system{scan: threats("Trojan:Win32/LummaStealer.CCJB!MTB", "Trojan:Win32/Wacatac.B!ml", "Trojan:Win32/Wacatac.B!ml")})
 	if p.Result() != Malware || len(p.Scan.Threats) != 2 || p.Scan.Threats[0].Family == nil || p.Scan.Threats[0].Family.Title != "Lumma Stealer" ||
-		p.Scan.Threats[1].Family != nil || !slices.Equal(ids(p), []string{"double-name"}) || !strings.Contains(p.Do(), "Don't start it") {
+		p.Scan.Threats[1].Family != nil || !slices.Equal(ids(p), []string{"double-name"}) || !strings.HasPrefix(p.Do(), "1. Don't open it. Move it into the quarantine") {
 		t.Errorf("malware: %+v %q", p.Scan, ids(p))
 	}
 

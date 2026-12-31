@@ -52,7 +52,7 @@ fi
 if [ -n "$has" ]; then
   # Only an answer to /take: other words can be part of a talk with the person who has it.
   if [ "$want" = take ] && [[ " $has " != *" $PERSON "* ]]; then
-    say "Thank you, @$PERSON! 💛 Somebody is already working on this one. [Here are the tasks that are free](https://oopsdex.ultradevx.dev/contribute/)."
+    say "Thank you, @$PERSON! 💛 Somebody is already working on this one. [Here are the tasks that are free](https://oopsdex.com/contribute/)."
   fi
   exit
 fi
@@ -61,7 +61,7 @@ fi
 if jq -e '.labels | any(.name == "translation")' <<< "$issue" > /dev/null; then
   case $KNOWN in
     OWNER | MEMBER | COLLABORATOR)
-      say "We keep this one for somebody new who speaks the language, @$PERSON! 💛 [Here are the other tasks](https://oopsdex.ultradevx.dev/contribute/)."
+      say "We keep this one for somebody new who speaks the language, @$PERSON! 💛 [Here are the other tasks](https://oopsdex.com/contribute/)."
       exit
       ;;
   esac

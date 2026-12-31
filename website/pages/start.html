@@ -1,13 +1,40 @@
 {{define "main"}}
-<section class="hero">
+<section class="hero home">
 <div class="wide">
-<h1>Is your code safe?</h1>
+<div class="words">
+<h1>Is your computer hiding something?</h1>
+<p>Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.</p>
+<!-- page.js shows the buttons for this computer. Linux has more than one file, so its button goes to the list. -->
+{{range $i, $s := .Systems}}<p class="get" data-system="{{.ID}}"{{if $i}} hidden{{end}}><a class="button" href="{{.App}}">{{template "icon" .ID}}<span>Download for {{.Name}}</span></a> <a class="button other" href="#download">{{text .Others}}</a></p>
+{{end}}<p class="small">Free and open source. No account. It never collects your data.</p>
+<p class="small">Only need a quick check? <a href="check/">Check your code here</a> or <a href="#error">paste an error</a></p>
+</div>
+<!-- The picture is the window of the app, 1060 x 690. Oopsie looks over it and holds on to it. -->
+<div class="stage">
 {{template "face"}}
-<div class="ask">
-<p>Find passwords, risky code and packages with known problems.</p>
-<p class="doors"><a class="button" href="check/">Check your project</a><a href="{{.Root}}malware/">Look up malware</a></p>
-<!-- On a low screen, the box for errors is out of sight. Only there, style.css shows the link to it. -->
-<p class="quiet"><span class="low">Or <a href="#error">paste an error</a>.</span> <span>Your code stays in your browser.</span></p>
+<img src="{{.Root}}app.webp" srcset="{{.Root}}app.webp 1060w, {{.Root}}app-large.webp 2120w" sizes="(min-width: 1100px) 1060px, 640px" width="1060" height="690" alt="The window of the Oopsdex app" fetchpriority="high">
+<i class="hand" aria-hidden="true"><b></b><b></b><b></b></i><i class="hand right" aria-hidden="true"><b></b><b></b><b></b></i>
+</div>
+</div>
+</section>
+<section class="ink" id="download">
+<div class="wide both">
+<div>
+<h2>Desktop app</h2>
+<p>For everybody. It watches your computer, scans files and helps you.</p>
+{{template "app-files" .}}
+<p class="small">Windows and macOS ask before the first start, because our files have no paid signature yet. <a href="install/#first-start">Here is what to click</a></p>
+</div>
+<div>
+<h2>Tools for developers</h2>
+<p>They check your code and explain errors, right where you work.</p>
+<ul class="files">
+<li><svg class="icon drawn" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 9l3 3-3 3M12 15h5"/></svg><p><strong id="in-terminal">Terminal</strong><small>One program: <code>oopsdex check</code></small></p><a class="button" id="to-terminal" aria-labelledby="to-terminal in-terminal" href="install/#terminal">Install</a></li>
+<li><svg class="icon drawn" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><p><strong id="in-vscode">VS Code</strong><small>Shows problems while you write</small></p><a class="button" id="to-vscode" aria-labelledby="to-vscode in-vscode" href="install/#vscode">Install</a></li>
+<li><svg class="icon drawn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3zM8 10h.1M12 10h.1M16 10h.1"/></svg><p><strong id="in-ai">Your AI tool</strong><small>Claude, Codex, Cursor and more</small></p><a class="button" id="to-ai" aria-labelledby="to-ai in-ai" href="install/#ai">Add it</a></li>
+<li><svg class="icon drawn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c-7 6-7 14 0 20M12 2c7 6 7 14 0 20"/></svg><p><strong id="in-browser">In the browser</strong><small>Check a project without installing</small></p><a class="button" id="to-browser" aria-labelledby="to-browser in-browser" href="check/">Open</a></li>
+</ul>
+<p class="small">Are you a developer? Take both. The Windows installer can add the terminal program too.</p>
 </div>
 </div>
 </section>
@@ -30,29 +57,11 @@
 </div>
 </section>
 <section class="ink">
-<div class="wide halves show">
-<div>
-<h2>Use it in your terminal</h2>
-<p>Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.</p>
-<!-- page.js turns the link for this computer into a download. -->
-<p class="get">
-{{range .Systems}}<a class="button" href="install/#{{.ID}}" data-system="{{.ID}}" data-file="{{(index .Files 0).URL}}" data-label="{{text (index .Files 0).Label}}">{{template "icon" .ID}}<span>{{.Name}}</span></a>
-{{end}}</p>
-<p class="next" hidden>After the download, <a href="install/">install it with one command</a>.</p>
-<p class="desk">Then run this in the folder of your project:</p>
-<div class="code desk"><pre><code>oopsdex check</code></pre></div>
-<p>It has <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
-<p>It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <a href="install/#ai">add it in one step</a>.</p>
-</div>
-<!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
-<div class="demo"><video src="{{.Root}}demos/check.mp4" poster="{{.Root}}demos/check.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix."></video></div>
-</div>
-</section>
-<section class="ink">
 <div class="wide halves">
 <div>
 <h2>Look for signs of malware</h2>
 <p>This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.</p>
+<p>The desktop app looks for them too. In the terminal, run:</p>
 <div class="code"><pre><code>oopsdex guard</code></pre></div>
 <p>Do you know a name, like Lumma? <a href="{{.Root}}malware/">Look up what it does</a> in our list of {{.Site.FamilyCount}} families.</p>
 </div>
@@ -62,6 +71,20 @@
 <div class="code"><pre><code>oopsdex guard --file setup.exe</code></pre></div>
 <p>Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.</p>
 </div>
+</div>
+</section>
+<section class="ink">
+<div class="wide halves show">
+<div>
+<h2>Use it in your terminal</h2>
+<p>Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.</p>
+<p class="desk">Then run this in the folder of your project:</p>
+<div class="code desk"><pre><code>oopsdex check</code></pre></div>
+<p>It has <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
+<p><a href="install/#terminal">Install it with one command</a></p>
+</div>
+<!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
+<div class="demo"><video src="{{.Root}}demos/check.mp4" poster="{{.Root}}demos/check.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix."></video></div>
 </div>
 </section>
 <section class="ink tip">

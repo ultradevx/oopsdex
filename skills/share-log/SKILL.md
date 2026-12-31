@@ -7,7 +7,7 @@ description: Hides the passwords, keys, tokens, email addresses and public IP ad
 
 **In a chat**, never send the log to the online Oopsdex tools, the ones with `check_code`: they
 can't hide secrets. If the log isn't here yet, point the user to
-https://oopsdex.ultradevx.dev/share/ first: that page hides the secrets in their browser. If it is
+https://oopsdex.com/share/ first: that page hides the secrets in their browser. If it is
 here already, hide them yourself as step 2 says, and say that Oopsdex didn't check it.
 
 ## 1. Hide the secrets
@@ -23,7 +23,7 @@ Use the first way that works:
 Don't install Oopsdex without asking. Never write over the original log.
 
 If none of these works, don't share the log. Tell the user, and point them to
-https://oopsdex.ultradevx.dev/share/, where they can do it in their browser.
+https://oopsdex.com/share/, where they can do it in their browser.
 
 ## 2. Look at the result
 

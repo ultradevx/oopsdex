@@ -63,9 +63,8 @@ func Starts() (starts []Start, unread []string) {
 			}
 		}
 	}
-	ask := exec.Command("schtasks", "/query", "/xml", "ONE")
-	ask.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	if out, err := ask.Output(); err == nil {
+	hidden := func(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }
+	if out, err := output(hidden, "schtasks", "/query", "/xml", "ONE"); err == nil {
 		for _, s := range readTasks(out) {
 			if full, err := registry.ExpandString(s.Command); err == nil {
 				s.Command = full
@@ -95,7 +94,7 @@ func signed(program string) Signed {
 // signature asks Windows whether the signature in a program is right, and who made it. It doesn't use
 // the network.
 func signature(program string) (signed Signed, maker string) {
-	if info, err := os.Stat(program); err != nil || info.IsDir() {
+	if info, err := stat(program); err != nil || info.IsDir() {
 		return Unknown, ""
 	}
 	name, err := windows.UTF16PtrFromString(program)
