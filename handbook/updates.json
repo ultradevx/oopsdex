@@ -1,4 +1,400 @@
 {
+ "updates/js/tailwind-4/border-color": {
+  "date": "2026-12-31",
+  "runs": [
+   {
+    "with": [
+     "Tailwind CSS 3.4.19",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The border: rgb(229, 231, 235)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The border: rgb(0, 0, 0)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The border: rgb(229, 231, 235)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The border: rgb(0, 0, 0)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The border: rgb(229, 231, 235)",
+    "mark": "ee38a83d"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The border: rgb(229, 231, 235)",
+    "mark": "ee38a83d"
+   }
+  ]
+ },
+ "updates/js/tailwind-4/css-variables": {
+  "date": "2026-12-31",
+  "runs": [
+   {
+    "with": [
+     "Tailwind CSS 3.4.19",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The background: rgb(200, 30, 90)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The background: rgba(0, 0, 0, 0)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The background: rgb(200, 30, 90)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The background: rgba(0, 0, 0, 0)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The background: rgb(200, 30, 90)",
+    "mark": "c32fa92d"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The background: rgb(200, 30, 90)",
+    "mark": "c32fa92d"
+   }
+  ]
+ },
+ "updates/js/tailwind-4/dialog-corner": {
+  "date": "2026-12-31",
+  "runs": [
+   {
+    "with": [
+     "Tailwind CSS 3.4.19",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 480px on the left, 480px on the right"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 0px on the left, 960px on the right"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 0px on the left, 960px on the right"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 0px on the left, 960px on the right"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 480px on the left, 480px on the right",
+    "mark": "41809e54"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 480px on the left, 480px on the right",
+    "mark": "41809e54"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "Free space: 480px on the left, 480px on the right",
+    "mark": "41809e54"
+   }
+  ]
+ },
+ "updates/js/tailwind-4/focus-ring": {
+  "date": "2026-12-31",
+  "runs": [
+   {
+    "with": [
+     "Tailwind CSS 3.4.19",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 3px, rgba(59, 130, 246, 0.5)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 1px, rgb(0, 0, 0)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 3px, rgb(0, 0, 0)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 1px, rgb(0, 0, 0)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 3px, rgba(59, 130, 246, 0.5)",
+    "mark": "21f45c01"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 3px, rgba(59, 130, 246, 0.5)",
+    "mark": "21f45c01"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The ring: 3px, rgba(59, 130, 246, 0.5)",
+    "mark": "21f45c01"
+   }
+  ]
+ },
+ "updates/js/tailwind-4/hover-on-phones": {
+  "date": "2026-12-31",
+  "runs": [
+   {
+    "with": [
+     "Tailwind CSS 3.4.19",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is visible"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is invisible"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is invisible"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is invisible"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is visible",
+    "mark": "2a233a29"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is visible",
+    "mark": "2a233a29"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "After a tap on the card, the button is visible",
+    "mark": "2a233a29"
+   }
+  ]
+ },
+ "updates/js/tailwind-4/small-sizes": {
+  "date": "2026-12-31",
+  "runs": [
+   {
+    "with": [
+     "Tailwind CSS 3.4.19",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The corners: 2px\nThe shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px\nThe picture: blur(4px)"
+   },
+   {
+    "app": "an updated app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The corners: 4px\nThe shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px\nThe picture: blur(8px)"
+   },
+   {
+    "app": "an updated app with the new config files",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The corners: 2px\nThe shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px\nThe picture: blur(4px)"
+   },
+   {
+    "app": "a new app",
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The corners: 4px\nThe shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px\nThe picture: blur(8px)"
+   },
+   {
+    "app": "an updated app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The corners: 2px\nThe shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px\nThe picture: blur(4px)",
+    "mark": "95ae7b83"
+   },
+   {
+    "app": "a new app",
+    "steps": [
+     1
+    ],
+    "with": [
+     "Tailwind CSS 4.3.5",
+     "Chrome 159.0.8154.112"
+    ],
+    "shows": "The corners: 2px\nThe shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px\nThe picture: blur(4px)",
+    "mark": "95ae7b83"
+   }
+  ]
+ },
  "updates/php/laravel-13/cached-models": {
   "date": "2026-12-30",
   "runs": [

@@ -17,6 +17,31 @@ type updatePage struct {
 	Folder   string // of the errors about the same framework, like "php/laravel"
 	Old, New string // like "Laravel 12"
 	Changes  []change
+	updateText
+}
+
+// updateText is what only fits this update: how somebody sees that there is no error, and what an
+// updated app is.
+type updateText struct {
+	Intro  string // the first part of the description
+	Silent string // what our tests looked at
+	Apps   template.HTML
+}
+
+var updateTexts = map[string]updateText{
+	"updates/laravel-13/": {
+		Intro:  "Your app starts and the log is empty",
+		Silent: "there was no error in the log",
+		Apps: "<strong>An updated app</strong> has the new version, but still its own files in <code>config/</code>. " +
+			"Many people also copy the new config files from a new project. That can change more, so we tried both.",
+	},
+	"updates/tailwind-4/": {
+		Intro:  "The CSS builds and you see no error",
+		Silent: "the build showed no error",
+		Apps: "<strong>An updated app</strong> was updated by hand, and still loads its old <code>tailwind.config.js</code> with <code>@config</code>. " +
+			"<strong>With the new config files</strong> means that the official upgrade tool did the update: it moves your settings to the CSS file, " +
+			"and also changes many classes. <strong>A new app</strong> began with Tailwind CSS 4, and got HTML from an older project or tutorial.",
+	},
 }
 
 // Product is the name of the framework, like "Laravel".
@@ -68,7 +93,7 @@ func loadUpdates(changes []handbook.Change) []updatePage {
 		if i < 0 {
 			i = len(out)
 			parts := strings.Split(c.ID, "/")
-			out = append(out, updatePage{Path: address, Folder: parts[1] + "/" + updateName.ReplaceAllString(parts[2], ""), Old: c.Old, New: c.New})
+			out = append(out, updatePage{Path: address, Folder: parts[1] + "/" + updateName.ReplaceAllString(parts[2], ""), Old: c.Old, New: c.New, updateText: updateTexts[address]})
 		}
 		out[i].Changes = append(out[i].Changes, change{Change: c, Happens: markdown(c.Happens), Fix: markdown(handbook.WithLabels(c.Fix, c.Tests)),
 			Why: markdown(c.Why), Example: blockText(c.Example)})
@@ -129,7 +154,7 @@ func (s *site) updatePages() []page {
 	for i := range s.Updates {
 		u := &s.Updates[i]
 		out = append(out, page{Path: u.Path, Title: "Updating to " + u.New + ": what changes without an error", Update: u,
-			Description: fmt.Sprintf("Your app starts and the log is empty, but these %d things work in another way in %s than in %s. Each one ran on real apps, with its fix.", len(u.Changes), u.New, u.Old)})
+			Description: fmt.Sprintf("%s, but these %d things work in another way in %s than in %s. Each one ran on real apps, with its fix.", u.Intro, len(u.Changes), u.New, u.Old)})
 	}
 	return out
 }

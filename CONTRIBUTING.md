@@ -301,7 +301,8 @@ folder are one page of the website, like `updates/laravel-13/`.
 
 - `old` and `new` are the two versions, like `Laravel 12` and `Laravel 13`.
 - `hits` says where it happens: `an updated app`, `an updated app with the new config files`,
-  `a new app`, or several of them.
+  `a new app`, or several of them. What these three are is different for each framework, so a new
+  page needs a text in `updateTexts` in [`website/updates.go`](website/updates.go).
 - The first of the `links` is the official upgrade guide.
 - The sections are `What happens`, `Example`, `Fix` with numbered steps, and `Why it changed`. If the
   makers don't say why, write that.

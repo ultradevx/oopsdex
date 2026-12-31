@@ -14,6 +14,9 @@ func TestUpdates(t *testing.T) {
 		t.Fatal("there are no updates")
 	}
 	for _, u := range s.Updates {
+		if u.Intro == "" || u.Silent == "" || u.Apps == "" {
+			t.Errorf("%s needs its texts in updateTexts", u.Path)
+		}
 		page := string(files[u.Path+"index.html"])
 		_, main, _ := strings.Cut(page, `<main id="main">`)
 		main, _, _ = strings.Cut(main, "</main>")
@@ -40,6 +43,11 @@ func TestUpdates(t *testing.T) {
 	for _, name := range []string{"errors/index.html", "ar/errors/index.html", "errors/php/laravel/missing-app-key/index.html"} {
 		if !strings.Contains(string(files[name]), `updates/laravel-13/">`) {
 			t.Errorf("%s has no link to the page about Laravel 13", name)
+		}
+	}
+	for _, name := range []string{"errors/index.html", "errors/js/tailwind/unknown-utility/index.html"} {
+		if !strings.Contains(string(files[name]), `updates/tailwind-4/">`) {
+			t.Errorf("%s has no link to the page about Tailwind CSS 4", name)
 		}
 	}
 	for _, name := range []string{"errors/php/undefined-variable/index.html", "security/index.html"} {

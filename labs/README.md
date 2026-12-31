@@ -27,7 +27,7 @@ For a **change that gives no error** after an update, it:
 
 1. runs the code with the old version and keeps the result,
 2. runs the same code with the new version in three apps: an updated app, an updated app with the
-   config files of a new project, and a new app,
+   config files of a new project (or updated by the official tool, if there is one), and a new app,
 3. checks that the result is different exactly where the handbook says it, and that no error is in
    the log,
 4. applies the fix. Now the result must be the old one again.
@@ -55,7 +55,8 @@ goes away until the test ran again.
 ## Run them
 
 You need Bash, [jq](https://jqlang.org), Go and the language or the database of the
-lab. On Windows, use WSL. The apps are created in a temporary folder.
+lab. The lab `tailwind` needs Chrome or Chromium. On Windows, use WSL. The apps are created in a
+temporary folder.
 
 ```sh
 labs/run.sh                          # every lab
@@ -130,4 +131,6 @@ fix_1() { … }    # step 1 of the fix, after the update
 - `measure` must print the same each time, so without a date or a number that changes.
 - If the change gives an error in one of the apps, the case fails: then it isn't silent.
 - The `setup.sh` of the lab needs four more functions: `setup_old` for the old version, `update`,
-  `new_config`, and `no_error`, which looks into the log. See [setup.sh](laravel/setup.sh).
+  `new_config`, and `no_error`, which looks into the log. See [setup.sh](laravel/setup.sh). If an
+  official tool does the update and writes the new config, `update` can run it when `$KIND` is
+  `synced`. See [the one of Tailwind CSS](tailwind/setup.sh).

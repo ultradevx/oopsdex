@@ -21,9 +21,10 @@ setup_old_app() {
 }
 
 # start_app <old|updated|synced|new> makes a fresh app with the code of the case. The code is there
-# before the update, as in a real project.
+# before the update, as in a real project. update can look at $KIND, if it isn't the same for all apps.
 start_app() {
   local from=$WORK/$lab/old
+  export KIND=$1
   [ "$1" != new ] || from=$base
   stop_all; rm -rf "$app"; cp -a "$from" "$app"
   run_case code "code-$1" || { fail "the code didn't work in $(app_name "$1")" "$out/code-$1"; return 1; }
