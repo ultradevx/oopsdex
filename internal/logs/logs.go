@@ -123,6 +123,10 @@ func (u *utf16Reader) Read(p []byte) (int, error) {
 			r = utf16.DecodeRune(r, rune(second))
 		}
 		u.pending = utf8.AppendRune(u.pending, r)
+		// Don't wait for more while a log is followed: give what is here.
+		if u.src.Buffered() < 2 {
+			break
+		}
 	}
 	n := copy(p, u.pending)
 	u.pending = append(u.pending[:0], u.pending[n:]...)
