@@ -50,6 +50,7 @@ for command in $("$program" __complete ""); do
   completion | hook) arguments=(bash) works="oopsdex" ;;
   dashboard) arguments=() works="database server" ;;
   doctor) arguments=(--offline) works="SQL" ;;
+  guard) arguments=() works="look" ;;
   help) arguments=() works="explain" ;;
   list) arguments=() works="laravel" ;;
   lsp) arguments=() input=editor.txt works="capabilities" ;;
