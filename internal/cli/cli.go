@@ -74,6 +74,10 @@ Usage:
   oopsdex guard --connections      which programs have an open connection right now, and to which
                                    addresses
   oopsdex guard --trust <name>     you know this one: leave it out until it changes
+  oopsdex guard --trust-folder <folder>
+                                   your own code: no warning there only because nobody signed a
+                                   program. --trusted-folders shows them, --untrust-folder takes
+                                   one out
   oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
                                    where it came from, and which malware your antivirus program
                                    finds in it. It never starts the file

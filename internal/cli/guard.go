@@ -49,6 +49,10 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	if err != nil {
 		return 0, err
 	}
+	args, change, err := takeFolders(args)
+	if err != nil {
+		return 0, err
+	}
 	var watching, connections bool
 	args = takeFlags(args, map[string]*bool{"--watch": &watching, "--connections": &connections})
 	folder, asJSON, err := folderAndJSON("guard", args)
@@ -65,8 +69,18 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 			return 0, err
 		}
 	}
+	folders, err := guard.OpenFolders(filepath.Join(filepath.Dir(c.Known), "guard-folders.json"), c.Home)
+	if err != nil {
+		return 0, err
+	}
+	if change != nil {
+		if watching || connections || trust || asJSON {
+			return 0, errors.New(change.option + " works alone, without other options")
+		}
+		return exitOK, change.run(stdout, folders)
+	}
 	if connections {
-		return exitOK, printConnections(stdout, asJSON, c)
+		return exitOK, printConnections(stdout, asJSON, c, folders)
 	}
 	known, err := guard.OpenKnown(c.Known)
 	if err != nil {
@@ -141,6 +155,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	}
 	if watching {
 		watcher := guard.NewWatcher(signs, known)
+		watcher.Trust(folders)
 		watcher.LookAtStarts(starts, unread) // its findings are above
 		return watchComputer(c, watcher, hide, wait, stdout, stderr), nil
 	}

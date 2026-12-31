@@ -17,7 +17,7 @@ func TestComplete(t *testing.T) {
 		{"--", "--help --version"},
 		{"__", ""},
 		{"check --", "--dry-run --exclude --fix --force --help --json --no-cache --online --plugin --sarif --since --staged"},
-		{"guard --", "--connections --exclude --file --help --json --trust --watch"},
+		{"guard --", "--connections --exclude --file --help --json --trust --trust-folder --trusted-folders --untrust-folder --watch"},
 		{"guard --file ", ""},
 		{"doctor --", "--exclude --help --json --markdown --offline"},
 		{"explain --", "--clipboard --follow --help --json"},

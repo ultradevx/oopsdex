@@ -48,6 +48,7 @@ func watchComputer(c *Computer, watcher *guard.Watcher, hide *redact.Redactor, w
 		connections, _ := c.Connections()
 		show(watcher.LookAtConnections(connections))
 	}
+	printLeftOut(stdout, watcher.LeftOut())
 	return exitOK
 }
 
@@ -75,6 +76,8 @@ type talker struct {
 	Name        string       `json:"name"`
 	Program     string       `json:"program,omitempty"` // its file
 	Connections []jsonRemote `json:"connections"`
+	// TrustedFolder is set if a warning is left out because the program is in this folder.
+	TrustedFolder string `json:"left_out_by_trusted_folder,omitempty"`
 }
 
 type jsonRemote struct {
@@ -110,9 +113,21 @@ func talkers(list []guard.Connection) []talker {
 }
 
 // printConnections shows which program talks to which addresses right now.
-func printConnections(w io.Writer, asJSON bool, c *Computer) error {
+func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Folders) error {
 	list, unread := c.Connections()
 	programs := talkers(list)
+	for _, one := range list {
+		if len(one.Judge()) == 0 {
+			continue
+		}
+		if folder, ok := folders.Trusts(one.Program); ok {
+			for i := range programs {
+				if programs[i].Name == one.Name && programs[i].Program == one.Program {
+					programs[i].TrustedFolder = folder
+				}
+			}
+		}
+	}
 	if asJSON {
 		// Other tools depend on it: add fields freely, but don't rename or remove any.
 		enc := json.NewEncoder(w)
@@ -143,6 +158,9 @@ func printConnections(w io.Writer, asJSON bool, c *Computer) error {
 		fmt.Fprintf(w, "\n%s (PID %s)\n", printable(t.Name), strings.Trim(strings.ReplaceAll(fmt.Sprint(slices.Compact(pids)), " ", ", "), "[]"))
 		if t.Program != "" {
 			dashboard.Quote(w, "   ", printable(t.Program))
+		}
+		if t.TrustedFolder != "" {
+			fmt.Fprintf(w, "   No warning, because it is in %s, a folder that you trust.\n", printable(t.TrustedFolder))
 		}
 		for _, a := range addresses {
 			if times[a] > 1 {
