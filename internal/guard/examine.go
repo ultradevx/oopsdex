@@ -33,10 +33,12 @@ type Program struct {
 	Signer string // who made it, if Signed is Valid and the system says it
 	Origin Origin
 
-	Warnings []Warning
-	Scan     Scan
-	Gone     bool     // it disappeared while Oopsdex looked at it
-	Unread   []string // what nobody could look at, in whole sentences
+	Warnings  []Warning
+	Scan      Scan
+	Gone      bool     // it disappeared while Oopsdex looked at it
+	Deleted   bool     // it runs, but somebody deleted its file. Oopsdex looked at what still runs
+	Contained bool     // it runs in a container, so File is a path in there
+	Unread    []string // what nobody could look at, in whole sentences
 }
 
 // Origin is where a file came from. The browser writes that down when it saves a file, but not every
@@ -60,21 +62,11 @@ type Warning struct {
 	Family *handbook.Family // the malware that leaves a file with this name
 }
 
-// Result says in one word what Examine found.
-type Result string
-
-const (
-	Malware      Result = "malware"       // the antivirus program knows it and warns about it
-	Look         Result = "look"          // there are warnings
-	NotScanned   Result = "not scanned"   // no antivirus program looked at it, or maybe not at all of it
-	NothingFound Result = "nothing found" // this proves nothing
-)
-
 // Result says what somebody should think about first.
 func (p Program) Result() Result {
 	switch {
 	case p.Scan.Found:
-		return Malware
+		return warnedAs(p.Scan.names(), p.Size)
 	case len(p.Warnings) > 0:
 		return Look
 	case !p.Scan.Looked:
@@ -159,8 +151,7 @@ func (s system) examine(ctx context.Context, named string, families []handbook.F
 	}
 	p.Warnings = append(seen.nameWarnings(names...), seen.lines...)
 	if f := traceOf(file, families); f != nil {
-		p.Warnings = append(p.Warnings, Warning{ID: "known-name", Title: "Its name is known from malware", Family: f,
-			Why: fmt.Sprintf("%s leaves a file with exactly this name on a computer. Another file can have the same name.", f.Title)})
+		p.Warnings = append(p.Warnings, knownName(f))
 	}
 	if start, err := realFile(main); p.Main != "" && err == nil && !strings.HasPrefix(start, file+string(filepath.Separator)) {
 		p.Warnings = append(p.Warnings, Warning{ID: "program-elsewhere", Title: "It starts a file that isn't in the app", Code: start,
@@ -196,6 +187,11 @@ func (s system) examine(ctx context.Context, named string, families []handbook.F
 		p.Warnings = append(p.Warnings, locked)
 	}
 	return p, s.stillTheSame(&p, main, seen)
+}
+
+func knownName(f *handbook.Family) Warning {
+	return Warning{ID: "known-name", Title: "Its name is known from malware", Family: f,
+		Why: fmt.Sprintf("%s leaves a file with exactly this name on a computer. Another file can have the same name.", f.Title)}
 }
 
 const unsignedDownload = "unsigned-download"
@@ -420,6 +416,12 @@ func (p Program) About() string {
 		return s.Problem
 	case s.Found && len(s.Threats) == 0:
 		return s.By + " stops this file. It says that there is malware in it."
+	case p.Result() == TestFile:
+		return s.By + " warns about this file, and that is right: it is a harmless text to test antivirus programs."
+	case p.Result() == Unwanted:
+		return s.By + " knows this file as an unwanted program. That isn't malware. Such programs mostly show ads, change the browser, or come along with others."
+	case s.Found && isTool(s.Threats):
+		return s.By + " knows this file, and warns about it. The name is for a tool that attackers use. If you didn't get it on purpose, treat it like malware."
 	case s.Found:
 		return s.By + " knows this file, and warns about it."
 	case s.Looked && careful:
@@ -438,67 +440,4 @@ func (p Program) About() string {
 		return "No antivirus program looked at this file, and there are reasons to be careful. " + s.Problem
 	}
 	return "Oopsdex saw no warning sign, but no antivirus program looked at this file. So nobody knows whether there is malware in it. " + s.Problem
-}
-
-const (
-	doCompare = `If its maker shows a SHA-256 for the file, compare it with the SHA-256 of this file. They must be
-   exactly the same.`
-	doGetAgain = `If you need the program, get it again from the official page of its maker. Don't take an address from an
-   ad, a chat or a video.`
-
-	// These are for malware. OpenedGuide has the steps for somebody who opened it.
-	doOpened  = "Did you open it already? Then it isn't enough that the file is gone. There is more to do."
-	doScanAll = "Let your antivirus program look at the whole computer. This can take an hour."
-	doDoubt   = "An antivirus program can be wrong too. If you think so, ask the maker of the program first."
-)
-
-// doAway is the first step for malware: how the file goes away.
-func (p Program) doAway() string {
-	switch err := p.CanMove(); {
-	case err == nil:
-		return "Don't open it. Move it into the quarantine: it can't start there, and you can bring it back."
-	case p.Gone:
-		return "The file isn't there any more. Maybe your antivirus program took it away. Then leave it there."
-	case errors.Is(err, ErrIsApp):
-		return "Don't open it. Put the app into the trash, and empty the trash."
-	case errors.Is(err, ErrSystemFile):
-		return "This file belongs to the system. Don't delete it yourself: let your antivirus program repair it."
-	}
-	return "Don't open it. Oopsdex can't read this file, so let your antivirus program remove it."
-}
-
-// Do says what to do now, as a list in Markdown.
-func (p Program) Do() string {
-	var steps []string
-	switch result := p.Result(); {
-	case result == Malware:
-		steps = []string{p.doAway(), doOpened, doScanAll, doDoubt}
-	case p.Gone:
-		steps = []string{"Did your antivirus program take it away? Then leave it there.", doGetAgain}
-	case p.empty():
-		steps = []string{"Wait until the download is finished. If it is finished, delete the file.", doGetAgain}
-	default:
-		switch {
-		case p.Scan.Partly:
-			steps = append(steps, "Scan it with an antivirus program first. Maybe none has looked at all of it yet.")
-		case !p.Scan.Looked:
-			steps = append(steps, "Scan it with an antivirus program first. None has looked at it yet.")
-		}
-		if result == Look {
-			steps = append(steps, "Did you expect this file, and do you know who made it? If not, don't start it, and delete it.", doGetAgain)
-		} else {
-			steps = append(steps, "Start it only if you know its maker, and if you got it from the official page.")
-		}
-		if p.SHA256 != "" {
-			steps = append(steps, doCompare)
-		}
-	}
-	return numbered(steps)
-}
-
-func numbered(steps []string) string {
-	for i := range steps {
-		steps[i] = fmt.Sprintf("%d. %s", i+1, steps[i])
-	}
-	return strings.Join(steps, "\n")
 }

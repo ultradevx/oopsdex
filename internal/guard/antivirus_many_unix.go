@@ -7,17 +7,20 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 )
 
 const (
-	clamUnread = "ClamAV couldn't read this file."
-	clamEnded  = "ClamAV ended before it was finished with this file."
+	clamUnread  = "ClamAV couldn't read this file."
+	clamEnded   = "ClamAV ended before it was finished with this file."
+	clamOne     = "ClamAV gave no answer about this file. Scan it alone."
+	clamStopped = "ClamAV ended again and again, so Oopsdex didn't ask it about the rest. Scan these files alone."
+	clamNoName  = "The name of this file is too long for ClamAV, or has a line break in it. Give it another name, and scan it again."
 
 	// clamLongest is the longest path that ClamAV reads from a list. It cuts a longer one into two paths.
 	clamLongest = 1000
@@ -38,20 +41,25 @@ func scanMany(ctx context.Context, q questions) {
 		return
 	}
 	c := &clamList{ctx: ctx, q: q, left: map[*item]int{}, sum: map[*item]Scan{}}
+	defer c.links.remove()
 	var list []clamFile
-	var alone []*item
 	for _, it := range q.items {
-		files, ok := listFiles(it)
-		switch {
-		case !it.app && it.info.Size() > clamMost:
-			q.answer(it, Scan{By: clamName, Problem: clamBig})
-		case !ok:
-			alone = append(alone, it)
-		default:
-			c.left[it] = len(files)
-			for _, f := range files {
-				list = append(list, clamFile{f, it})
+		files, missed := it.listFiles()
+		if len(files) == 0 {
+			q.answer(it, missed)
+			continue
+		}
+		c.left[it] = len(files)
+		if missed.Problem != "" {
+			c.sum[it] = missed
+		}
+		for _, file := range files {
+			name, ok := c.links.name(file)
+			if !ok {
+				c.finish(clamFile{of: it}, Scan{By: clamName, Problem: clamNoName})
+				continue
 			}
+			list = append(list, clamFile{name, file, it})
 		}
 	}
 	if program != "" {
@@ -61,47 +69,63 @@ func scanMany(ctx context.Context, q questions) {
 		// Its word about malware counts, also if clamscan doesn't work here.
 		list = c.ask(service, []string{"--fdpass", "--no-summary"}, list, true)
 	}
+	alone := 0
 	for _, f := range list {
-		if len(alone) == 0 || alone[len(alone)-1] != f.of {
-			alone = append(alone, f.of)
-		}
-	}
-	for i, it := range alone {
 		switch {
 		case ctx.Err() != nil:
 			return
-		case i >= clamAlone || c.silent:
-			q.answer(it, Scan{By: clamName, Problem: clamSilent, NoAntivirus: true})
+		case c.silent():
+			c.finish(f, Scan{By: clamName, Problem: clamSilent, NoAntivirus: true})
+		case f.of.app || alone == clamAlone:
+			c.finish(f, Scan{By: clamName, Problem: clamOne})
 		default:
-			q.now(it.file)
-			q.answer(it, scan(ctx, it.file, it.info.Size()))
+			alone++
+			q.now(f.shown)
+			s := scan(ctx, f.name, f.of.info.Size())
+			if s.silent() && s.NoAntivirus {
+				s = Scan{By: clamName, Problem: clamOne} // it works, because it said something about others
+			}
+			c.finish(f, s)
 		}
 	}
 }
 
 // clamFile is one line in the list for ClamAV. An app has many files.
 type clamFile struct {
-	name string
-	of   *item
+	name  string // in the list
+	shown string
+	of    *item
 }
 
-// listFiles gives the files of an item for the list. ok is false if ClamAV would read their names in another way.
-func listFiles(it *item) (files []string, ok bool) {
-	fine := func(name string) bool {
-		return len(name) < clamLongest && !strings.ContainsFunc(name, unicode.IsControl)
-	}
+// listFiles gives the files of an item for the list. missed has a Problem if some of them can't be on it.
+func (it *item) listFiles() (files []string, missed Scan) {
+	miss := func(problem string) { missed = Scan{By: clamName, Problem: problem} }
 	if !it.app {
-		return []string{it.file}, fine(it.file)
-	}
-	ok = true
-	filepath.WalkDir(it.file, func(name string, d fs.DirEntry, err error) error {
-		if err == nil && d.Type().IsRegular() {
-			files = append(files, name)
-			ok = ok && fine(name)
+		if it.info.Size() > clamMost {
+			miss(clamBig)
+			return nil, missed
 		}
-		return nil // it only leaves out what it can't read
+		return []string{it.path()}, missed
+	}
+	err := filepath.WalkDir(it.file, func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			miss("Oopsdex couldn't read everything in this app, so nobody looked at all of it.")
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		if info, err := d.Info(); err == nil && info.Size() > clamMost {
+			miss("A file in this app is too big for ClamAV.")
+			return nil
+		}
+		files = append(files, name)
+		return nil
 	})
-	return files, ok && len(files) > 0
+	if err == nil && len(files) == 0 && missed.Problem == "" {
+		miss("There is no file in this app that ClamAV can look at.")
+	}
+	return files, missed
 }
 
 type clamList struct {
@@ -109,13 +133,37 @@ type clamList struct {
 	q      questions
 	left   map[*item]int  // how many files of an item have no answer yet
 	sum    map[*item]Scan // the answers about the others
-	silent bool           // it answered nothing at all
+	links  clamLinks
+	worked bool // it gave an answer about at least one file
+	failed bool // it gave none, not even about a file that is surely fine
+}
+
+// silent says whether ClamAV works at all. To be sure, it gets one more file, which can't be the reason.
+func (c *clamList) silent() bool { return c.failed && !c.worked }
+
+func (c *clamList) probe(program string, options []string) {
+	if c.worked || c.ctx.Err() != nil {
+		return
+	}
+	c.failed = true
+	f, err := os.CreateTemp("", "oopsdex-*.txt")
+	if err != nil {
+		return
+	}
+	defer os.Remove(f.Name())
+	_, err = f.WriteString("Oopsdex asks whether ClamAV works.\n")
+	if errors.Join(err, f.Close()) != nil {
+		return
+	}
+	out, code, err := askFor(c.ctx, c.q.limit, program, append(slices.Clone(options), f.Name())...)
+	c.worked = err == nil && code == 0 || strings.Contains(string(out), f.Name()+": OK")
 }
 
 func (c *clamList) finish(f clamFile, s Scan) {
 	if before, ok := c.sum[f.of]; ok {
 		s = before.and(s)
 	}
+	c.worked = c.worked || !s.silent()
 	if c.left[f.of]--; c.left[f.of] > 0 {
 		c.sum[f.of] = s
 		return
@@ -124,10 +172,18 @@ func (c *clamList) finish(f clamFile, s Scan) {
 	c.q.answer(f.of, s)
 }
 
+const (
+	// mostUseless is how often ClamAV may end without an answer one time after another, even if it works for other files.
+	mostUseless = 20
+	// mostSlow is the same if it needs too long.
+	mostSlow = 5
+)
+
 // ask gives a list to ClamAV, and gives back the files that got no answer. If ClamAV ends in the middle, or needs
 // too long, the file that it looked at is the reason: it goes on with the ones after that.
 func (c *clamList) ask(program string, options []string, list []clamFile, service bool) (unanswered []clamFile) {
-	for useless := 0; len(list) > 0 && c.ctx.Err() == nil; {
+	useless, slow := 0, 0 // how often it ended without one answer
+	for len(list) > 0 && c.ctx.Err() == nil {
 		c.q.starts(clamName, list[0].of.file)
 		r := clamReader{list: list, at: map[string]int{}, next: -1, open: -1, service: service, clam: c}
 		var names strings.Builder
@@ -141,19 +197,30 @@ func (c *clamList) ask(program string, options []string, list []clamFile, servic
 		if c.ctx.Err() != nil {
 			return nil
 		}
-		silent := r.next < 0
 		if err == nil {
-			c.silent = silent
+			if r.next < 0 {
+				c.probe(program, options)
+			}
 			return append(unanswered, r.unanswered(len(list))...)
 		}
-		if silent {
+		if r.next < 0 {
 			useless++
 		} else {
-			useless = 0
+			useless, slow = 0, 0
 		}
-		if useless == 3 || useless == 2 && errors.Is(err, errTooLong) { // these need minutes
-			c.silent = true
-			return append(unanswered, list...)
+		if errors.Is(err, errTooLong) { // these need minutes
+			slow++
+		}
+		if useless == 3 || useless == 2 && slow == 2 {
+			if c.probe(program, options); c.silent() {
+				return append(unanswered, list...)
+			}
+		}
+		if useless == mostUseless || slow == mostSlow {
+			for _, f := range list {
+				c.finish(f, Scan{By: clamName, Problem: clamStopped})
+			}
+			return unanswered
 		}
 		at := r.next + 1
 		unanswered = append(unanswered, r.unanswered(at)...)
@@ -231,7 +298,7 @@ func (r *clamReader) close() {
 	r.done[n], r.next, r.open = true, max(r.next, n), -1
 	r.clam.finish(r.list[n], s)
 	if n+1 < len(r.list) {
-		r.clam.q.now(r.list[n+1].name)
+		r.clam.q.now(r.list[n+1].shown)
 	}
 }
 

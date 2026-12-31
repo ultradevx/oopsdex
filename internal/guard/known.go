@@ -45,6 +45,9 @@ func (k *Known) Add(findings ...Finding) error {
 	if err != nil {
 		return err
 	}
+	if inOtherHome(k.file) {
+		return ErrOtherHome
+	}
 	if err := os.MkdirAll(filepath.Dir(k.file), 0o700); err != nil {
 		return err
 	}

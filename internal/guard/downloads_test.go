@@ -28,7 +28,7 @@ func TestDownloads(t *testing.T) {
 	look := func(what string, want ...string) {
 		t.Helper()
 		now = now.Add(5 * time.Second)
-		files, err := d.look(now, func() disks { return disks{} })
+		files, err := d.look(context.Background(), now, func() disks { return disks{} })
 		var got []string
 		for _, file := range files {
 			got = append(got, filepath.Base(file))
@@ -116,15 +116,15 @@ func TestDownloadsWritten(t *testing.T) {
 func TestDownloadsFolders(t *testing.T) {
 	root := folderExample(t, map[string]string{"file": "x"})
 	far := NewDownloads(root)
-	if _, err := far.look(time.Now(), func() disks { return disks{at: map[string]Reason{root: ReasonNetwork}} }); !errors.Is(err, ErrFarDownloads) {
+	if _, err := far.look(context.Background(), time.Now(), func() disks { return disks{at: map[string]Reason{root: ReasonNetwork}} }); !errors.Is(err, ErrFarDownloads) {
 		t.Errorf("on another computer: %v", err)
 	}
-	if _, err := NewDownloads(filepath.Join(root, "file")).Look(); err == nil {
+	if _, err := NewDownloads(filepath.Join(root, "file")).Look(context.Background()); err == nil {
 		t.Error("a file is no folder")
 	}
 	// The folder isn't there yet. Then the first file in it is new.
 	later := NewDownloads(filepath.Join(root, "later"))
-	if files, err := later.Look(); err != nil || files != nil {
+	if files, err := later.Look(context.Background()); err != nil || files != nil {
 		t.Errorf("not there: %v %v", err, files)
 	}
 	os.MkdirAll(later.folder, 0o700)
@@ -144,13 +144,13 @@ func BenchmarkDownloads(b *testing.B) {
 		os.WriteFile(filepath.Join(root, number(i)+".exe"), []byte("MZ"), 0o600)
 	}
 	d := NewDownloads(root)
-	d.Look()
+	d.Look(context.Background())
 	for _, pause := range []time.Duration{time.Millisecond, listPause} {
 		b.Run(pause.String(), func(b *testing.B) {
 			now := time.Now().Add(time.Hour)
 			for b.Loop() {
 				now = now.Add(pause)
-				if files, err := d.look(now, disksNow); err != nil || len(files) > 0 {
+				if files, err := d.look(context.Background(), now, disksNow); err != nil || len(files) > 0 {
 					b.Fatal(err, files)
 				}
 			}

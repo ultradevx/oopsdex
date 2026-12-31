@@ -5,6 +5,7 @@ package guard
 import (
 	"context"
 	"encoding/hex"
+	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -61,7 +62,8 @@ if [ $list = no ]; then
   exit 0
 fi
 while IFS= read -r file; do
-  case "${file##*/}" in
+  real="$(readlink "$file" || echo "$file")"
+  case "${real##*/}" in
   *bad*) echo "$file: Win.Malware.Lumma-10012345-0 FOUND";;
   *big*) echo "$file: Heuristics.Limits.Exceeded.MaxFiles FOUND"; echo "$file: Virus(es) detected ERROR";;
   *locked*) echo "$file: Heuristics.Encrypted.Zip FOUND";;
@@ -90,13 +92,16 @@ func TestScanMany(t *testing.T) {
 			map[string]string{"a": "nothing", "slow": "nobody: ClamAV didn't finish", "bad": "found Win", "z": "nothing"}, 2},
 		"it crashes": {map[string]string{"clamscan": clamExample}, []string{"a", "bad", "crash", "crash2", "z"},
 			map[string]string{"a": "nothing", "bad": "found Win", "crash": "nobody: ClamAV ended", "crash2": "nobody: ClamAV ended", "z": "nothing"}, 4},
-		// These aren't in the list, because clamscan would read their names in another way. They get their own start.
+		// clamscan would read the second name in another way, so it gets a link. The third one gets its own start.
 		"strange names": {map[string]string{"clamscan": clamExample}, []string{"a", "x: OK\nbad", "silent"},
-			map[string]string{"a": "nothing", "x: OK\nbad": "found Win", "silent": "nothing"}, 3},
+			map[string]string{"a": "nothing", "x: OK\nbad": "found Win", "silent": "nothing"}, 2},
 		"it can't work": {map[string]string{"clamscan": `echo start >> "$STARTS"; cat >/dev/null; exit 2`}, []string{"a", "b"},
-			map[string]string{"a": "nobody: ClamAV gave no answer", "b": "nobody: ClamAV gave no answer"}, 1},
+			map[string]string{"a": "nobody: ClamAV gave no answer", "b": "nobody: ClamAV gave no answer"}, 2},
 		"it always crashes": {map[string]string{"clamscan": `echo start >> "$STARTS"; kill -9 $$`}, []string{"a", "b", "c", "d"},
-			map[string]string{"a": "nobody: ClamAV ended", "b": "nobody: ClamAV ended", "c": "nobody: ClamAV gave no answer", "d": "nobody: ClamAV gave no answer"}, 3},
+			map[string]string{"a": "nobody: ClamAV ended", "b": "nobody: ClamAV ended", "c": "nobody: ClamAV gave no answer", "d": "nobody: ClamAV gave no answer"}, 4},
+		"many crash, but not all": {map[string]string{"clamscan": clamExample}, []string{"crash1", "crash2", "crash3", "crash4", "m", "z-bad"},
+			map[string]string{"crash1": "nobody: ClamAV ended before", "crash2": "nobody: ClamAV ended before", "crash3": "nobody: ClamAV ended before", "crash4": "nobody: ClamAV ended before", "m": "nothing", "z-bad": "found Win"}, 6},
+		"far too many crash": {map[string]string{"clamscan": clamExample}, append(numberedNames("crash", 25), "a"), nil, 21},
 		"only the service": {map[string]string{"clamdscan": clamExample}, []string{"a", "bad"},
 			map[string]string{"a": "partly: The service of ClamAV", "bad": "found Win"}, 1},
 		"the service helps": {map[string]string{"clamscan": "cat >/dev/null; exit 2", "clamdscan": clamExample}, []string{"a", "bad"},
@@ -116,6 +121,15 @@ func TestScanMany(t *testing.T) {
 				files[name] = "x"
 			}
 			got := askExample(t, context.Background(), time.Second, folderExample(t, files), tt.files...)
+			if tt.want == nil {
+				tt.want = map[string]string{"a": "nothing"}
+				for i, name := range tt.files[:25] {
+					if tt.want[name] = "nobody: " + clamEnded; i >= 19 {
+						tt.want[name] = "nobody: " + clamStopped
+					}
+				}
+				tt.want["a"] = "nobody: " + clamStopped
+			}
 			for name, want := range tt.want {
 				if !strings.HasPrefix(got[name], want) {
 					t.Errorf("%q: got %q, want %q", name, got[name], want)
@@ -128,6 +142,44 @@ func TestScanMany(t *testing.T) {
 				t.Errorf("%d starts, want %d", strings.Count(string(data), "start"), tt.starts)
 			}
 		})
+	}
+}
+
+func numberedNames(name string, n int) (out []string) {
+	for i := range n {
+		out = append(out, fmt.Sprintf("%s%03d", name, i))
+	}
+	return out
+}
+
+// Names that ClamAV can't read from a list don't need a start for each of them.
+func TestScanManyStrangeNames(t *testing.T) {
+	starts := filepath.Join(t.TempDir(), "starts")
+	t.Setenv("STARTS", starts)
+	clam(t, map[string]string{"clamscan": clamExample})
+	t.Setenv("PATH", os.Getenv("PATH")+":/usr/bin:/bin")
+	files := map[string]string{"App.app/Contents/x\ny": "x"}
+	names := []string{"App.app"}
+	for i := range 30 {
+		name := fmt.Sprintf("a\n%d", i)
+		if i == 25 {
+			name = "a\nbad"
+		}
+		files[name], names = "x", append(names, name)
+	}
+	temp := t.TempDir()
+	t.Setenv("TMPDIR", temp)
+	got := askExample(t, context.Background(), time.Minute, folderExample(t, files), names...)
+	for name, answer := range got {
+		if want := map[bool]string{true: "found Win.Malware.Lumma-10012345-0", false: "nothing"}[name == "a\nbad"]; answer != want {
+			t.Errorf("%q: %q, want %q", name, answer, want)
+		}
+	}
+	if data, _ := os.ReadFile(starts); len(got) != 31 || strings.Count(string(data), "start") != 1 {
+		t.Errorf("%d answers, and it started %q", len(got), data)
+	}
+	if left, _ := os.ReadDir(temp); len(left) > 0 {
+		t.Errorf("it left something: %v", left)
 	}
 }
 

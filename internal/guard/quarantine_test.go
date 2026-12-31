@@ -66,7 +66,7 @@ func TestQuarantine(t *testing.T) {
 	case "darwin":
 		marks = map[string][]byte{"com.apple.quarantine": []byte("0083;5f3c1a2b;Safari;")}
 	}
-	if err := writeMarks(p.File, marks); err != nil {
+	if _, err := writeMarks(p.File, marks); err != nil {
 		t.Skip("this disk has no marks: ", err)
 	}
 	before, _ := os.Lstat(p.File)
@@ -102,7 +102,7 @@ func TestQuarantine(t *testing.T) {
 	if err != nil || after.Mode() != before.Mode() || !after.ModTime().Equal(modified) {
 		t.Errorf("%v: %v, was %v", err, after, before)
 	}
-	if got := readMarks(p.File); !maps.EqualFunc(got, marks, bytes.Equal) {
+	if got, _ := readMarks(p.File); !maps.EqualFunc(got, marks, bytes.Equal) {
 		t.Errorf("marks: %q", got)
 	}
 	if got := everything(t, root); len(got) != 1 || got["downloads/invoice.pdf.exe"] != eicar+"malware" {
@@ -230,7 +230,7 @@ func TestQuarantineCrash(t *testing.T) {
 		} else {
 			_, err = q.Restore(ctx, k.ID)
 		}
-		if err != nil || len(names) != 4 {
+		if err != nil || len(names) != map[string]int{"move": 5, "restore": 4}[what] {
 			t.Fatalf("%s: %v %q", what, err, names)
 		}
 		for i, files := range snapshots {

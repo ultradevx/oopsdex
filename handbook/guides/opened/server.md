@@ -6,7 +6,7 @@ links:
 ---
 
 ## Why it matters
-Malware on a server means that somebody found a way in. If you only delete the file, they come back the same way. So find the hole first, and then clean.
+Malware on a server means that somebody found a way in. If you only delete the file, they come back the same way. So find the hole first.
 
 ## Steps
 1. **Take the server out of the network.** Close it with the firewall of your hoster, and leave only your own address open. Don't turn it off yet, because its memory shows what happened.

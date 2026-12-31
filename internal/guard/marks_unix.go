@@ -15,34 +15,75 @@ import (
 // originMarks are the attributes that say where a file came from.
 var originMarks = []string{"com.apple.quarantine", "user.xdg.origin.url", "user.xdg.referrer.url"}
 
-// readMarks reads what browsers and other programs wrote to a file, like where it came from.
-func readMarks(file string) map[string][]byte {
-	names := make([]byte, 64<<10)
-	n, err := unix.Listxattr(file, names)
-	if err != nil {
-		return nil
+// rightMarks are attributes of Linux with more rights. They get their value last, because other changes take it away.
+var rightMarks = []string{"system.posix_acl_access", "security.capability"}
+
+// readMarks reads what belongs to a file, but isn't its content: where it came from, and on macOS also things like
+// its icon. An error means that some of it would get lost.
+func readMarks(file string) (map[string][]byte, error) {
+	names, err := attributeOf(func(b []byte) (int, error) { return unix.Listxattr(file, b) })
+	if errors.Is(err, unix.ENOTSUP) {
+		return nil, nil // this disk has no such things
+	} else if err != nil {
+		return nil, err
 	}
 	out := map[string][]byte{}
-	for name := range strings.SplitSeq(string(names[:n]), "\x00") {
+	size := 0
+	for name := range strings.SplitSeq(string(names), "\x00") {
 		// The others on Linux belong to the system.
-		if name == "" || runtime.GOOS == "linux" && !strings.HasPrefix(name, "user.") {
+		if name == "" || runtime.GOOS == "linux" && !strings.HasPrefix(name, "user.") && !slices.Contains(rightMarks, name) {
 			continue
 		}
-		if value := attribute(file, name); value != nil {
-			out[name] = value
+		value, err := attributeOf(func(b []byte) (int, error) { return unix.Getxattr(file, name, b) })
+		if errors.Is(err, unix.ENODATA) || errors.Is(err, unix.ERANGE) {
+			return nil, ErrFileChanged
+		} else if err != nil {
+			return nil, fmt.Errorf("%w (%s)", ErrTooMuch, name)
 		}
+		if size += len(value); size > mostMarks {
+			return nil, ErrTooMuch
+		}
+		out[name] = value
 	}
-	return out
+	return out, nil
 }
 
-// writeMarks writes them again. An error is only for the ones about where it came from: without them, the system
-// wouldn't warn about the file any more.
-func writeMarks(file string, marks map[string][]byte) error {
-	var failed error
+// attributeOf asks first how much there is.
+func attributeOf(ask func(b []byte) (int, error)) ([]byte, error) {
+	n, err := ask(nil)
+	if err != nil || n == 0 {
+		return []byte{}, err
+	}
+	if n > mostMarks {
+		return nil, ErrTooMuch
+	}
+	b := make([]byte, n)
+	n, err = ask(b)
+	return b[:max(n, 0)], err
+}
+
+// writeMarks writes them again, and gives the names that aren't possible. An error is only for the ones about where it
+// came from: without them, the system wouldn't warn about the file any more.
+func writeMarks(file string, marks map[string][]byte) (missing []string, failed error) {
 	for name, value := range marks {
+		if slices.Contains(rightMarks, name) {
+			continue
+		}
 		if err := unix.Setxattr(file, name, value, 0); err != nil && slices.Contains(originMarks, name) {
 			failed = errors.Join(failed, fmt.Errorf("the mark that says where the file came from: %w", err))
+		} else if err != nil {
+			missing = append(missing, name)
 		}
 	}
-	return failed
+	return missing, failed
+}
+
+func writeRights(file string, marks map[string][]byte) (ok bool) {
+	ok = true
+	for _, name := range rightMarks {
+		if value, has := marks[name]; has {
+			ok = unix.Setxattr(file, name, value, 0) == nil && ok
+		}
+	}
+	return ok
 }

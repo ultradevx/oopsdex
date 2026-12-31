@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,7 +28,10 @@ const (
 	defenderAlone = 300
 )
 
-const defenderUnclear = "Microsoft Defender found something in this folder, but didn't say in which file. Scan this file alone."
+const (
+	defenderUnclear = "Microsoft Defender found something in this folder, but didn't say in which file. Scan this file alone."
+	defenderOne     = "Microsoft Defender gave no answer about this file, but it works for others. Scan this file alone, or look at it with Windows Security."
+)
 
 // question is one start of Microsoft Defender: for a folder with several items, or for one item.
 type question struct {
@@ -70,6 +74,9 @@ type defenderAsks struct {
 	questions
 	one    func(ctx context.Context, file string, size int64) Scan
 	folder func(ctx context.Context, folder string, limit time.Duration) (out []byte, code int, err error)
+
+	// probe asks about a file that is surely fine. Without an answer, Microsoft Defender doesn't work at all.
+	probe func(ctx context.Context) bool
 
 	worked bool // it gave an answer about at least one file
 	failed int
@@ -121,21 +128,25 @@ func (d *defenderAsks) each(ctx context.Context, items []*item) (found int) {
 		s  Scan
 	}
 	var again []*item
+	var silent Scan // what it said instead of an answer
 	take := func(r result, last bool) {
+		if r.s.silent() {
+			silent = r.s
+		}
 		switch {
 		case !r.s.silent():
 			d.worked, d.failed = true, 0
 			if r.s.Found {
 				found++
 			}
-		case last:
-		case d.worked: // maybe it only didn't like several questions at the same time
+		case !last: // maybe it only didn't like several questions at the same time, or this file
 			again = append(again, r.it)
-			return
-		default:
-			if d.failed++; d.failed >= defenderTogether && d.off == nil {
-				d.off = &r.s
+			if d.failed++; d.failed >= defenderTogether {
+				d.check(ctx, r.s)
 			}
+			return
+		case r.s.NoAntivirus:
+			r.s = Scan{By: defenderName, Problem: defenderOne}
 		}
 		d.answer(r.it, r.s)
 	}
@@ -165,12 +176,26 @@ func (d *defenderAsks) each(ctx context.Context, items []*item) (found int) {
 	}
 	busy.Wait()
 	for _, it := range again {
-		if ctx.Err() != nil {
+		if d.check(ctx, silent); ctx.Err() != nil {
 			break
+		}
+		if d.off != nil {
+			d.answer(it, *d.off)
+			continue
 		}
 		take(result{it, d.one(ctx, it.file, it.info.Size())}, true)
 	}
 	return found
+}
+
+// check finds out whether Microsoft Defender works at all, if it gave no answer until now.
+func (d *defenderAsks) check(ctx context.Context, said Scan) {
+	if d.worked || d.off != nil || ctx.Err() != nil {
+		return
+	}
+	if d.worked = d.probe != nil && d.probe(ctx); !d.worked && ctx.Err() == nil {
+		d.off = &said
+	}
 }
 
 // whole asks about a folder. If the answer has a name of a file in it, it asks about this file alone: only then,
@@ -227,7 +252,7 @@ func (d *defenderAsks) whole(ctx context.Context, q question) {
 	for _, it := range q.items {
 		switch {
 		case slices.Contains(named, it):
-		case strings.ContainsFunc(it.file[len(q.folder.folder):], func(r rune) bool { return r > unicode.MaxASCII }):
+		case strings.ContainsFunc(it.file, func(r rune) bool { return r > unicode.MaxASCII }):
 			odd = append(odd, it) // it can't print such a name, or prints it in another way
 		default:
 			rest = append(rest, it)
@@ -238,7 +263,7 @@ func (d *defenderAsks) whole(ctx context.Context, q question) {
 		odd, rest, sure = odd[:defenderAlone], append(odd[defenderAlone:], rest...), false
 	}
 	hidden := d.each(ctx, odd)
-	if sure && hidden >= unknown || len(names) == 0 && hidden > 0 {
+	if sure && hidden >= unknown {
 		for _, it := range rest {
 			if ctx.Err() == nil {
 				d.answer(it, Scan{By: defenderName, Looked: true})
@@ -296,6 +321,9 @@ func (d *defenderAsks) some(ctx context.Context, items []*item, other Scan) {
 	}
 }
 
+// defenderNames is the line that says how many names come, like "Resources : 2 total" in the language of Windows.
+var defenderNames = regexp.MustCompile(`^[^:]+: +([0-9]+)\b`)
+
 // readDefenderFiles reads which files Microsoft Defender names in its answer about a folder:
 //
 //	Threat                  : Virus:DOS/EICAR_Test_File
@@ -303,10 +331,12 @@ func (d *defenderAsks) some(ctx context.Context, items []*item, other Scan) {
 //	    file                : C:\Users\Sara\Downloads\archive.zip->inside.com
 //	    containerfile       : C:\Users\Sara\Downloads\archive.zip
 //
-// sure is false if it found something that it doesn't name.
+// sure is false if it found something that it doesn't name. It says how many names there are, but not all of them can be
+// printed.
 func readDefenderFiles(out []byte, folder string) (files []string, sure bool) {
 	sure = true
 	count, threats, named := 0, 0, true
+	missing := 0 // how many names it still has to print for this threat
 	folder = strings.TrimRight(folder, `\/`)
 	for line := range strings.Lines(strings.ReplaceAll(string(out), "\x00", "")) {
 		line = strings.TrimRight(line, "\r\n")
@@ -318,8 +348,10 @@ func readDefenderFiles(out []byte, folder string) (files []string, sure bool) {
 			if before, after, ok := strings.Cut(line, folder); ok && count == 0 {
 				count, _ = strconv.Atoi(defenderCount.FindString(before + after))
 			} else if !strings.Contains(line, `\`) && defenderThreat.MatchString(words[len(words)-1]) {
-				sure = sure && named // the one before had no file
-				threats, named = threats+1, false
+				sure = sure && named && missing <= 0 // the one before had no file, or not all
+				threats, named, missing = threats+1, false, 0
+			} else if n := defenderNames.FindStringSubmatch(line); n != nil && !named && !strings.Contains(line, `\`) {
+				missing, _ = strconv.Atoi(n[1])
 			}
 			continue
 		}
@@ -327,6 +359,7 @@ func readDefenderFiles(out []byte, folder string) (files []string, sure bool) {
 		if !ok {
 			continue
 		}
+		missing--
 		path, _, _ = strings.Cut(path, "->")
 		if len(path) <= len(folder) || !strings.EqualFold(path[:len(folder)], folder) || !os.IsPathSeparator(path[len(folder)]) {
 			continue
@@ -336,5 +369,5 @@ func readDefenderFiles(out []byte, folder string) (files []string, sure bool) {
 			files = append(files, path)
 		}
 	}
-	return files, sure && named && threats > 0 && threats >= count
+	return files, sure && named && missing <= 0 && threats > 0 && threats >= count
 }

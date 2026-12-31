@@ -25,6 +25,11 @@ import (
 type Quarantine struct {
 	folder string
 	step   func(name string) // for the tests, which look at what a crash would leave behind
+
+	// What only this computer can answer. Tests have their own ones.
+	running func() (list []process, unread []string)
+	starts  func() (list []Start, unread []string)
+	written func(ctx context.Context, file string) bool
 }
 
 // Kept is a file in the quarantine.
@@ -36,52 +41,54 @@ type Kept struct {
 	Moved    time.Time   `json:"moved"`
 	Modified time.Time   `json:"modified"` // when somebody changed the file for the last time
 	Mode     fs.FileMode `json:"mode"`     // its rights
+	Owner    *owner      `json:"owner,omitempty"`
 	Origin   Origin      `json:"origin"`
 
 	Result  Result   `json:"result"` // what Examine said
 	Why     string   `json:"why"`    // in one sentence
 	Threats []string `json:"threats,omitempty"`
 	Family  string   `json:"family,omitempty"` // the ID in the handbook, like "malware/stealer/lumma-stealer"
+	Kind    string   `json:"kind,omitempty"`   // what this malware does, like "stealer". "" if nobody knows
+
+	// OtherNames is how many other names the same file has on this disk (hard links). It can still start with these.
+	OtherNames int `json:"other_names,omitempty"`
 
 	// Running is only set by Move. The program can't start again, but it still runs until somebody ends it.
 	Running bool `json:"-"`
+	// RunningUnknown is only set by Move too: the computer didn't say whether it runs.
+	RunningUnknown bool `json:"-"`
+	// StartedBy is what still tries to start the file, like a file for the autostart. Only Move sets it.
+	StartedBy []string `json:"-"`
+	// Note is only set by Restore. It says what isn't the same as before, like the owner of the file. "" if nothing.
+	Note string `json:"-"`
 }
 
 // Name is the name that the file had.
 func (k Kept) Name() string { return filepath.Base(k.File) }
 
-// Do says what to do after the file was moved away, as a numbered list.
-func (k Kept) Do() string {
-	var steps []string
-	if k.Running {
-		steps = append(steps, "It still runs. Save your work, and start the computer again. After that, it can't start any more.")
-	}
-	if k.Result == Malware {
-		steps = append(steps, doOpened, doScanAll, "An antivirus program can be wrong too. If you think so, ask the maker of the program before you bring the file back.")
-	} else {
-		steps = append(steps, "If you need the file and know where it came from, you can bring it back. Otherwise, leave it there: nothing can start there.")
-	}
-	return numbered(steps)
-}
-
 // These are the errors that somebody can do something about.
 var (
 	ErrFileChanged = errors.New("the file isn't the same any more as when Oopsdex looked at it, so it stays where it is. Look at it again first")
 	ErrFileInUse   = errors.New("a program is using the file right now, so Windows doesn't let anybody move it. End the program, or start the computer again, and try once more")
-	ErrSystemFile  = errors.New("this file belongs to the system. Without it, the computer maybe doesn't start any more, so Oopsdex doesn't move it. Your antivirus program can repair it")
+	ErrSystemFile  = errors.New("this file belongs to the system. Without it, the computer maybe doesn't start any more, so Oopsdex doesn't move it")
+	ErrFileWritten = errors.New("a program is still writing to this file, so it stays where it is. Wait until it is finished, or end the program, and try once more")
+	ErrOddPath     = errors.New("Oopsdex can't see for sure where this path leads. Name the file with its usual path, like C:\\Users\\Sara\\Downloads\\setup.exe")
+	ErrOnlyRuns    = errors.New("the file of this program was deleted already, so there is nothing to move. The program ends when you turn the computer off")
+	ErrContained   = errors.New("this program is in a container or in another closed part of this computer, and Oopsdex can't reach its file there")
+	ErrTooMuch     = errors.New("so much other data belongs to this file that Oopsdex can't keep all of it. So the file stays where it is")
 	ErrOwnFile     = errors.New("this file belongs to Oopsdex itself")
 	ErrIsApp       = errors.New("an app is a folder with many files, and Oopsdex can only move one file. Put the app in the trash yourself")
 	ErrNoSpace     = errors.New("the disk is full. Nothing was moved or changed")
 	ErrNoRight     = errors.New("your account has no right to move this file. An administrator can do it")
 	ErrPlaceTaken  = errors.New("there is another file with this name at the old place now. Oopsdex never overwrites a file, so give that one another name first")
 	ErrNotKept     = errors.New("there is no such file in the quarantine")
-	ErrUnread      = errors.New("nobody could read this file, so Oopsdex can't move it safely. Your antivirus program already stops it")
+	ErrUnread      = errors.New("nobody could read this file, so Oopsdex can't move it. Maybe your antivirus program stops it already")
 )
 
 // OpenQuarantine opens the quarantine in a folder like the one of DataFolder. If something went wrong in the middle
 // of a move before, like a power cut, it puts that in order: the file is then either at its place or in the quarantine.
 func OpenQuarantine(folder string) (*Quarantine, error) {
-	q := &Quarantine{folder: filepath.Join(folder, "quarantine"), step: func(string) {}}
+	q := &Quarantine{folder: filepath.Join(folder, "quarantine"), step: func(string) {}, running: running, starts: Starts, written: isWrittenNow}
 	if err := ownFolder(folder); err != nil {
 		return nil, err
 	}
@@ -113,12 +120,18 @@ func (p Program) CanMove() error {
 	switch {
 	case p.Main != "":
 		return ErrIsApp
+	case p.Deleted:
+		return ErrOnlyRuns
+	case p.Contained:
+		return ErrContained
 	case p.Gone:
 		return fmt.Errorf("%s: %w", p.File, fs.ErrNotExist)
 	case p.SHA256 == "":
 		return ErrUnread
 	case !filepath.IsAbs(p.File):
 		return fmt.Errorf("%s isn't a whole path", p.File)
+	case oddPath(runtime.GOOS, p.File):
+		return ErrOddPath
 	case isSystemFile(runtime.GOOS, p.File, os.Getenv("SYSTEMROOT")):
 		return ErrSystemFile
 	}
@@ -132,6 +145,9 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	}
 	if isOwnFile(p.File, filepath.Dir(q.folder)) {
 		return Kept{}, ErrOwnFile
+	}
+	if inWindowsFolder(p.File) {
+		return Kept{}, ErrSystemFile
 	}
 	unlock, err := lock(ctx, q.folder, lockWait)
 	if err != nil {
@@ -153,7 +169,14 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	if !normalFile(info) {
 		return Kept{}, ErrFileChanged // a link is here now
 	}
-	k := keptFile{Kept: about(p, info), Marks: readMarks(p.File)}
+	if q.written(ctx, p.File) {
+		return Kept{}, ErrFileWritten
+	}
+	k := keptFile{Kept: about(p, info)}
+	k.OtherNames = otherNames(p.File, info)
+	if k.Marks, err = readMarks(p.File); err != nil {
+		return Kept{}, simpler(err)
+	}
 	if k.ID, err = q.newID(); err != nil {
 		return Kept{}, err
 	}
@@ -168,18 +191,13 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	syncFolder(q.folder)
 	q.step("copied")
 
-	k.Running = runsNow(p.File)
-	now, err := place.Lstat(name)
-	if err == nil && !sameFile(was, now) {
-		err = ErrFileChanged
-	}
-	if err == nil {
-		err = place.Remove(name)
-	}
+	k.Running, k.RunningUnknown = q.runs(ctx, p.File)
+	k.StartedBy = q.startedBy(ctx, p.File)
+	err = q.takeAway(ctx, place, name, k.Kept, was)
 	if k.Running && runtime.GOOS == "windows" && errors.Is(err, fs.ErrPermission) {
 		err = ErrFileInUse // Windows says it like this about a program that runs
 	}
-	if err != nil && !errors.Is(err, fs.ErrNotExist) { // if it is gone, this is the only copy
+	if err != nil {
 		os.Remove(q.path(k.ID, endCopy)) // the file is still at its place
 		return Kept{}, simpler(err)
 	}
@@ -188,6 +206,49 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	os.Rename(q.path(k.ID, endCopy), q.path(k.ID, endKept)) // if this fails, repair does it
 	syncFolder(q.folder)
 	return k.Kept, nil
+}
+
+// takeAway deletes the file after its copy is complete. Between a look and a delete, a program can put another file in
+// its place. So the file gets a name first that nobody else knows, and only what is surely the same goes away.
+func (q *Quarantine) takeAway(ctx context.Context, place *os.Root, name string, k Kept, was fs.FileInfo) error {
+	away := awayName(k.ID)
+	now, err := place.Lstat(name)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil // it is gone, so this is the only copy
+	case err != nil:
+		return err
+	case !sameFile(was, now):
+		return ErrFileChanged
+	case q.written(ctx, filepath.Join(place.Name(), name)):
+		return ErrFileWritten
+	}
+	err = renameNew(place, name, away)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	q.step("aside")
+	if now, err = place.Lstat(away); err == nil && !sameFile(was, now) {
+		err = ErrFileChanged
+	}
+	if err == nil && q.written(ctx, filepath.Join(place.Name(), away)) {
+		err = ErrFileWritten
+	}
+	if err == nil {
+		err = sumIn(ctx, place, away, k.SHA256)
+	}
+	if err == nil {
+		err = place.Remove(away)
+	}
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if back := renameNew(place, away, name); back != nil {
+		return fmt.Errorf("%w. It has another name now: %s", err, filepath.Join(place.Name(), away))
+	}
+	return err
 }
 
 // copyIn writes the file into the quarantine, and reads the copy again to be sure.
@@ -232,10 +293,16 @@ func sameFile(a, b fs.FileInfo) bool {
 	return os.SameFile(a, b) && a.Size() == b.Size() && a.ModTime().Equal(b.ModTime())
 }
 
+// keptMode are the parts of the rights that can come back.
+const keptMode = fs.ModePerm | fs.ModeSetuid | fs.ModeSetgid | fs.ModeSticky
+
 // about writes down what somebody wants to know later.
 func about(p Program, info fs.FileInfo) Kept {
-	k := Kept{File: p.File, Size: info.Size(), SHA256: p.SHA256, Moved: time.Now().Round(0), Modified: info.ModTime().Round(0), Mode: info.Mode().Perm(), Origin: p.Origin,
+	k := Kept{File: p.File, Size: info.Size(), SHA256: p.SHA256, Moved: time.Now().Round(0), Modified: info.ModTime().Round(0), Mode: info.Mode() & keptMode, Owner: ownerOf(info), Origin: p.Origin,
 		Result: p.Result(), Why: "You moved it away yourself. Oopsdex saw no sign in it."}
+	if k.Result == Malware {
+		k.Kind = p.Scan.kind(nil)
+	}
 	for _, t := range p.Scan.Threats {
 		k.Threats = append(k.Threats, t.Name)
 		if k.Family == "" && t.Family != nil {
@@ -260,19 +327,50 @@ func (q *Quarantine) newID() (string, error) {
 		b := make([]byte, 4)
 		rand.Read(b)
 		id := hex.EncodeToString(b)
-		if found, err := filepath.Glob(q.path(id, ".*")); err == nil && len(found) == 0 {
+		if !slices.ContainsFunc([]string{endPart, endCopy, endKept, endBack}, func(end string) bool {
+			_, err := os.Lstat(q.path(id, end))
+			return !errors.Is(err, fs.ErrNotExist)
+		}) {
 			return id, nil
 		}
 	}
 	return "", errors.New("the quarantine is full")
 }
 
-// runsNow says whether a program is running from this file.
-func runsNow(file string) bool {
-	list, _ := running()
-	return slices.ContainsFunc(list, func(p process) bool {
-		return p.file == file || runtime.GOOS != "linux" && strings.EqualFold(p.file, file)
+// askPause is how long a move waits for what isn't needed to move the file.
+const askPause = 3 * time.Second
+
+// runs says whether a program is running from this file. unknown means that the computer didn't say it.
+func (q *Quarantine) runs(ctx context.Context, file string) (runs, unknown bool) {
+	list, err := patiently(ctx, askPause, func() ([]process, error) {
+		list, _ := q.running()
+		return list, nil
 	})
+	return slices.ContainsFunc(list, func(p process) bool { return p.link == "" && samePath(runtime.GOOS, p.file, file) }), err != nil || len(list) == 0
+}
+
+// startedBy says what tries to start this file by itself.
+func (q *Quarantine) startedBy(ctx context.Context, file string) (out []string) {
+	list, _ := patiently(ctx, askPause, func() ([]Start, error) {
+		list, _ := q.starts()
+		return list, nil
+	})
+	for _, s := range list {
+		if s.From != "" && !slices.Contains(out, s.From) && slices.ContainsFunc(commandFiles(s), func(f string) bool { return samePath(runtime.GOOS, f, file) }) {
+			out = append(out, s.From)
+		}
+	}
+	return out
+}
+
+// keptFiles gives the old places of the files in the quarantine. It only reads.
+func keptFiles(folder string) (out []string) {
+	q := &Quarantine{folder: filepath.Join(folder, "quarantine")}
+	list, _, _ := q.List()
+	for _, k := range list {
+		out = append(out, k.File)
+	}
+	return out
 }
 
 // simpler gives the errors of the system in words that say what to do.
@@ -385,32 +483,41 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	if !filepath.IsAbs(k.File) || name == "" {
 		return Kept{}, errBroken
 	}
-	if err := os.MkdirAll(folder, 0o755); err != nil {
-		return Kept{}, err
-	}
-	place, err := openPlace(folder)
+	place, made, err := makePlace(folder, k.Owner)
 	if errors.Is(err, ErrFileChanged) {
 		return Kept{}, fmt.Errorf("%s is a link to another folder now, so the file stays in the quarantine", filepath.Clean(folder))
 	} else if err != nil {
 		return Kept{}, err
 	}
-	defer place.Close()
+	back := false
+	defer func() {
+		if !back {
+			made()
+		}
+		place.Close()
+	}()
 	if _, err := place.Lstat(name); err == nil {
 		return Kept{}, ErrPlaceTaken
 	}
 	helper := helperName(id)
 	place.Remove(helper) // from an earlier crash
 	defer place.Remove(helper)
-	if err := copyOut(ctx, place, helper, k, content); err != nil {
+	note, err := copyOut(ctx, place, helper, k, content)
+	if err != nil {
 		return Kept{}, err
 	}
+	k.Note = note
 	q.step("written")
-	if err := giveName(ctx, place, helper, name, k); err != nil {
+	if err := renameNew(place, helper, name); errors.Is(err, fs.ErrExist) {
+		return Kept{}, ErrPlaceTaken
+	} else if err != nil {
 		return Kept{}, err
 	}
+	// From here on, the file is back. Somebody who stops Oopsdex now can't change that any more.
+	back = true
 	syncFolder(folder)
 	q.step("back")
-	if err := sumIn(ctx, place, name, k.SHA256); err != nil {
+	if err := sumIn(context.WithoutCancel(ctx), place, name, k.SHA256); err != nil {
 		return Kept{}, errors.New("the file is gone again, or it changed. Maybe your antivirus program took it away. It is still in the quarantine too")
 	}
 	k.ID = id
@@ -420,11 +527,54 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 // helperName is the name that a file has on its way back, until it is complete.
 func helperName(id string) string { return ".oopsdex-" + id + ".part" }
 
+// awayName is the name that a file has at its old place for a moment, right before it is deleted.
+func awayName(id string) string { return ".oopsdex-" + id + ".away" }
+
+// makePlace opens the folder where a file was, and makes it again if it is gone. undo removes what it made, if it is
+// still empty.
+func makePlace(folder string, o *owner) (place *os.Root, undo func(), err error) {
+	folder = filepath.Clean(folder)
+	there, missing := folder, []string(nil)
+	for {
+		if _, err := os.Lstat(there); !errors.Is(err, fs.ErrNotExist) || filepath.Dir(there) == there {
+			break
+		}
+		missing = append([]string{filepath.Base(there)}, missing...)
+		there = filepath.Dir(there)
+	}
+	place, err = openPlace(there)
+	if err != nil || len(missing) == 0 {
+		return place, func() {}, err
+	}
+	defer place.Close()
+	var made []string
+	undo = func() {
+		for _, name := range slices.Backward(made) {
+			os.Remove(filepath.Join(there, name)) // not if something is in it now
+		}
+	}
+	for i := range missing {
+		name := filepath.Join(missing[:i+1]...)
+		if err := place.Mkdir(name, 0o755); err != nil {
+			undo()
+			return nil, nil, err
+		}
+		made = append(made, name)
+		giveOwner(place, name, o)
+	}
+	inside, err := openPlace(folder)
+	if err != nil {
+		undo()
+		return nil, nil, err
+	}
+	return inside, undo, nil
+}
+
 // copyOut writes the file next to its old place, and checks it.
-func copyOut(ctx context.Context, place *os.Root, helper string, k keptFile, content io.Reader) error {
+func copyOut(ctx context.Context, place *os.Root, helper string, k keptFile, content io.Reader) (note string, err error) {
 	f, err := place.OpenFile(helper, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
-		return err
+		return "", err
 	}
 	h := sha256.New()
 	_, err = io.Copy(io.MultiWriter(f, h), untilStopped{ctx, content})
@@ -435,52 +585,34 @@ func copyOut(ctx context.Context, place *os.Root, helper string, k keptFile, con
 		err = f.Sync()
 	}
 	if err := errors.Join(err, f.Close()); err != nil {
-		return err
+		return "", err
 	}
 	return dress(place, helper, k)
 }
 
-// dress gives a file its marks, its time and its rights back. The rights are the last: only then, it can start.
-func dress(place *os.Root, name string, k keptFile) error {
-	if err := writeMarks(filepath.Join(place.Name(), name), k.Marks); err != nil {
-		return err
+// dress gives a file its owner, its marks, its time and its rights back. note says what isn't possible. An error is only
+// for the mark about where the file came from.
+func dress(place *os.Root, name string, k keptFile) (note string, err error) {
+	mode := k.Mode & keptMode
+	var lost []string
+	if !giveOwner(place, name, k.Owner) {
+		lost, mode = append(lost, "it belongs to you now, and not to its owner from before"), mode.Perm()
+	}
+	missing, err := writeMarks(filepath.Join(place.Name(), name), k.Marks)
+	if err != nil {
+		return "", err
+	}
+	if err := place.Chmod(name, mode); err != nil {
+		return "", err
+	}
+	if !writeRights(filepath.Join(place.Name(), name), k.Marks) || len(missing) > 0 {
+		lost = append(lost, "some of its special rights or marks are gone")
 	}
 	place.Chtimes(name, time.Time{}, k.Modified)
-	return place.Chmod(name, k.Mode.Perm())
-}
-
-// giveName gives the complete file its old name, but only if nobody has this name.
-func giveName(ctx context.Context, place *os.Root, helper, name string, k keptFile) error {
-	err := place.Link(helper, name)
-	if err == nil || errors.Is(err, fs.ErrExist) {
-		if err != nil {
-			return ErrPlaceTaken
-		}
-		return nil
+	if len(lost) > 0 {
+		note = "The file is back, but not everything is the same: " + strings.Join(lost, ", and ") + "."
 	}
-	// This disk can't give a file two names, like many USB sticks.
-	from, err := place.Open(helper)
-	if err != nil {
-		return err
-	}
-	defer from.Close()
-	to, err := place.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-	if errors.Is(err, fs.ErrExist) {
-		return ErrPlaceTaken
-	} else if err != nil {
-		return err
-	}
-	_, err = io.Copy(to, untilStopped{ctx, from})
-	if err == nil {
-		err = to.Sync()
-	}
-	if err = errors.Join(err, to.Close()); err == nil {
-		err = dress(place, name, k)
-	}
-	if err != nil {
-		place.Remove(name) // Oopsdex made it a moment ago
-	}
-	return err
+	return note, nil
 }
 
 // sumIn says whether a file is there and has this SHA-256.
@@ -505,6 +637,23 @@ func sumIn(ctx context.Context, place *os.Root, name, sum string) error {
 		return ErrFileChanged
 	}
 	return nil
+}
+
+// repairPlace puts in order what a crash left next to the old place of a file.
+func (q *Quarantine) repairPlace(place *os.Root, name, id string, k keptFile) {
+	away, helper := awayName(id), helperName(id)
+	if _, err := place.Lstat(away); err == nil {
+		if err := renameNew(place, away, name); err != nil && sumIn(context.Background(), place, away, k.SHA256) == nil {
+			place.Remove(away) // another file has its name, and the quarantine has the same
+		}
+	}
+	if _, err := place.Lstat(helper); err == nil {
+		// On some disks, an empty file keeps the name for a moment.
+		if info, err := place.Lstat(name); err == nil && normalFile(info) && info.Size() == 0 && k.Size > 0 {
+			place.Remove(name)
+		}
+		place.Remove(helper)
+	}
 }
 
 // repair ends what a crash left in the middle. Somebody must have the lock.
@@ -532,7 +681,7 @@ func (q *Quarantine) repair() {
 			folder, name := filepath.Split(k.File)
 			there := false
 			if place, err := openPlace(folder); err == nil {
-				place.Remove(helperName(id))
+				q.repairPlace(place, name, id, k)
 				there = sumIn(context.Background(), place, name, k.SHA256) == nil
 				place.Close()
 			}

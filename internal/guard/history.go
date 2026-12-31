@@ -142,7 +142,7 @@ func (h *History) Add(r Record) error {
 	if err = errors.Join(err, f.Close()); err != nil {
 		return simpler(err)
 	}
-	if info.Size()+int64(len(line)) > h.most {
+	if info.Size()+int64(len(line))+1 > h.most { // and the end of the line
 		return simpler(h.shorten())
 	}
 	return nil
@@ -193,7 +193,17 @@ func (h *History) read() ([]Record, error) {
 		return nil, err
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, 8*mostHistory))
+	info, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	const most = 8 * mostHistory
+	if info.Size() > most { // the newest lines are at the end
+		if _, err := f.Seek(-most, io.SeekEnd); err != nil {
+			return nil, err
+		}
+	}
+	data, err := io.ReadAll(io.LimitReader(f, most))
 	if err != nil {
 		return nil, err
 	}

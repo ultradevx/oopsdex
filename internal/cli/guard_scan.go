@@ -25,7 +25,7 @@ func (t guardTask) scan() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	o := guard.ScanOptions{Families: t.families, Signs: t.signs, Known: known, Home: t.c.Home}
+	o := guard.ScanOptions{Families: t.families, Signs: t.signs, Known: known, Home: t.c.Home, Data: t.c.Data}
 	done := func() {}
 	if !t.asJSON {
 		fmt.Fprintln(t.stderr, "Your antivirus program looks at each file too, if there is one. This can take some minutes. Ctrl+C stops it.")
@@ -42,15 +42,15 @@ func (t guardTask) scan() (int, error) {
 	case err != nil:
 		return 0, err
 	}
-	t.remember(report.Record())
+	saved := t.remember(report.Record())
 	code := exitOK
-	if report.Result() != guard.NothingFound { // also if nobody scanned something, like --file
+	if report.Result() != guard.NothingFound { // also if nobody scanned something, or if there was nothing to scan
 		code = exitProblem
 	}
 	if t.asJSON {
 		return code, writeJSON(t.stdout, t.jsonOfReport(report))
 	}
-	t.printScan(report)
+	t.printScan(report, saved)
 	return code, nil
 }
 
@@ -96,7 +96,7 @@ const (
 	mostNames = 3
 )
 
-func (t guardTask) printScan(r guard.Report) {
+func (t guardTask) printScan(r guard.Report, saved bool) {
 	w, hide := t.stdout, t.hide
 	width := 0
 	for _, p := range r.Parts {
@@ -117,11 +117,13 @@ func (t guardTask) printScan(r guard.Report) {
 	dashboard.Rule(w)
 	fmt.Fprintln(w, r.About())
 
-	var malware, look, weak []guard.Found
+	var malware, mild, look, weak []guard.Found
 	for _, f := range r.Findings {
 		switch {
 		case f.Result() == guard.Malware:
 			malware = append(malware, f)
+		case f.Result().Warned():
+			mild = append(mild, f)
 		case f.Weak:
 			weak = append(weak, f)
 		default:
@@ -131,11 +133,11 @@ func (t guardTask) printScan(r guard.Report) {
 	printFound(w, hide, malware)
 	opened := r.Opened(t.families, t.guides)
 	if len(malware) > 0 {
-		var programs []guard.Program
-		for _, f := range malware {
-			programs = append(programs, *f.Program)
-		}
-		printMalwareSteps(w, programs, opened)
+		printMalwareSteps(w, malware[0].Do(t.families), programsOf(malware), opened)
+	}
+	printFound(w, hide, mild)
+	if len(mild) > 0 {
+		printWarnedSteps(w, mild[0].Do(t.families), programsOf(mild))
 	}
 	printFound(w, hide, look)
 	for _, f := range append(look, weak...) {
@@ -163,18 +165,19 @@ func (t guardTask) printScan(r guard.Report) {
 	if r.Known > 0 {
 		fmt.Fprintf(w, "\nIt left out %s that you know.\n", count(r.Known, "finding", "findings"))
 	}
-	if len(opened) > 0 && opened[0].Ran {
-		printGuide(w, opened[0].Guide)
-	}
 	if r.NoAntivirus {
 		printNoAntivirus(w, r)
 	}
-	fmt.Fprintln(w, "\n"+promiseAll(runtime.GOOS))
+	fmt.Fprintln(w, "\n"+promiseAll(runtime.GOOS, saved))
 }
 
-// promiseAll is promise for many files.
-func promiseAll(system string) string {
-	return strings.Replace(strings.Replace(promise(system), "change the file", "change any file", 1), "about the file", "about a file", 1)
+// promiseAll is promise for a scan of many files.
+func promiseAll(system string, saved bool) string {
+	text := "Oopsdex didn't start or change any of these files, and sent nothing."
+	if saved {
+		text += " It wrote the result into its history on this computer."
+	}
+	return text + strings.ReplaceAll(othersAsk(system), "the file", "a file")
 }
 
 func printFound(w io.Writer, hide *redact.Redactor, list []guard.Found) {
@@ -229,7 +232,7 @@ func printMissed(w io.Writer, r guard.Report) {
 				}
 				fmt.Fprint(w, title)
 				title = ""
-				fmt.Fprintf(w, "   %s, %s: %s\n", p.Title, count(m.Count, "file or folder", "files or folders"), printable(m.Text))
+				fmt.Fprintf(w, "   %s, %s: %s\n", p.Title, filesAndFolders(m.Count-m.Folders, m.Folders), printable(m.Text))
 				printNames(w, m.Files, m.Count)
 			}
 			if open && len(p.Unread) > 0 {
@@ -256,6 +259,23 @@ func printNoAntivirus(w io.Writer, r guard.Report) {
 		}
 	}
 	printGetAntivirus(w)
+}
+
+func filesAndFolders(files, folders int) string {
+	switch {
+	case folders == 0:
+		return count(files, "file", "files")
+	case files == 0:
+		return count(folders, "folder", "folders")
+	}
+	return count(files, "file", "files") + " and " + count(folders, "folder", "folders")
+}
+
+func programsOf(list []guard.Found) (out []guard.Program) {
+	for _, f := range list {
+		out = append(out, *f.Program)
+	}
+	return out
 }
 
 func printNames(w io.Writer, names []string, count int) {

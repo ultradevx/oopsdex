@@ -32,11 +32,13 @@ func TestReadDefenderFiles(t *testing.T) {
 			[]string{in("archive.zip")}, true},
 		"in another language": {"Bedrohung               : Trojan:Win32/A.B!C\r\n    Datei               : " + in("a b.exe") + "\r\nBedrohung               : Trojan:Win32/D.E\r\n    Datei               : " + in("sub/b.exe") + "\r\n",
 			[]string{in("a b.exe"), in("sub/b.exe")}, true},
-		"a name is missing": {"Threat : Trojan:Win32/A.B\r\nThreat : Trojan:Win32/D.E\r\n    file : " + in("b.exe") + "\r\n", []string{in("b.exe")}, false},
-		"more than it says": {"Scanning " + folder + " found 3 threats.\r\nThreat : Trojan:Win32/A.B\r\n    file : " + in("b.exe") + "\r\n", []string{in("b.exe")}, false},
-		"no names at all":   {"Scanning " + folder + " found 1 threats.\r\n", nil, false},
-		"another folder":    {"Threat : Trojan:Win32/A.B\r\n    file : " + folder + "ownloads/b.exe\r\n", nil, false},
-		"nothing":           {"", nil, false},
+		"a name is missing":                {"Threat : Trojan:Win32/A.B\r\nThreat : Trojan:Win32/D.E\r\n    file : " + in("b.exe") + "\r\n", []string{in("b.exe")}, false},
+		"more than it says":                {"Scanning " + folder + " found 3 threats.\r\nThreat : Trojan:Win32/A.B\r\n    file : " + in("b.exe") + "\r\n", []string{in("b.exe")}, false},
+		"no names at all":                  {"Scanning " + folder + " found 1 threats.\r\n", nil, false},
+		"another folder":                   {"Threat : Trojan:Win32/A.B\r\n    file : " + folder + "ownloads/b.exe\r\n", nil, false},
+		"nothing":                          {"", nil, false},
+		"two names, but only one is there": {"Scanning " + folder + " found 1 threats.\r\nThreat : Trojan:Win32/A.B\r\nResources : 2 total\r\n    file : " + in("b.exe") + "\r\n", []string{in("b.exe")}, false},
+		"the second threat has more names": {"Threat : Trojan:Win32/A.B\r\nResources : 1 total\r\n    file : " + in("b.exe") + "\r\nThreat : Trojan:Win32/D.E\r\nRessourcen : 3 gesamt\r\n    Datei : " + in("c.exe") + "\r\n", []string{in("b.exe"), in("c.exe")}, false},
 	} {
 		if files, sure := readDefenderFiles([]byte(tt.out), folder); !slices.Equal(files, tt.files) || sure != tt.sure {
 			t.Errorf("%s: %q, sure: %v", what, files, sure)
@@ -50,6 +52,7 @@ type defenderExample struct {
 	asked  []string // what it was asked about. A folder ends with /
 	silent func(what string, times int) bool
 	hides  func(file string) bool // it finds the file, but doesn't print its name
+	works  bool                   // it has an answer about the small file of Oopsdex
 }
 
 func (d *defenderExample) one(_ context.Context, file string, _ int64) Scan {
@@ -63,7 +66,7 @@ func (d *defenderExample) one(_ context.Context, file string, _ int64) Scan {
 		}
 	}
 	if d.silent != nil && d.silent(filepath.Base(file), times) {
-		return Scan{By: defenderName, Problem: "off"}
+		return Scan{By: defenderName, Problem: "off", NoAntivirus: true}
 	}
 	if strings.Contains(filepath.Base(file), "bad") {
 		return Scan{By: defenderName, Looked: true, Found: true, Threats: []Threat{{Name: "Trojan:Win32/A.B"}}}
@@ -118,7 +121,15 @@ func TestDefenderAsks(t *testing.T) {
 			asked: []string{"a/", "bad.jpg"}, others: map[string]string{"a/bad.jpg": "found"}},
 		"a part is in the cloud": {files: append(many("here", 30), many("there", 2)...), apart: "there", asked: []string{"0", "1", "here/"}},
 		"it hides a name": {files: append(many("a", 30), "a/bad测试", "a/测试"), d: defenderExample{hides: func(string) bool { return true }},
-			asked: []string{"a/", "bad测试", "测试"}, others: map[string]string{"a/bad测试": "found"}},
+			most: 40, others: map[string]string{"a/bad测试": "found"}},
+		"it hides two names, and one of them is normal": {files: append(many("a", 30), "a/bad测试", "a/测试", "a/bad.exe"), d: defenderExample{hides: func(string) bool { return true }},
+			most: 40, others: map[string]string{"a/bad测试": "found", "a/bad.exe": "found"}},
+		"it hides one of two names": {files: append(many("a", 30), "a/bad测试", "a/bad.exe", "a/bad2.exe"), d: defenderExample{hides: func(file string) bool { return !strings.HasSuffix(file, "bad.exe") }},
+			most: 40, others: map[string]string{"a/bad测试": "found", "a/bad.exe": "found", "a/bad2.exe": "found"}},
+		"the folder itself has a strange name": {files: append(many("Größe", 30), "Größe/bad.exe"), d: defenderExample{hides: func(string) bool { return true }}, most: 40,
+			others: map[string]string{"Größe/bad.exe": "found"}},
+		"three files without an answer": {files: append(many("a", 5), "a/x1", "a/x2", "a/x3", "bad"), apart: ".", d: defenderExample{works: true, silent: func(what string, _ int) bool { return what[0] == 'x' || what == "a/" }}, most: 15,
+			others: map[string]string{"bad": "found", "a/x1": "nobody: " + defenderOne, "a/x2": "nobody: " + defenderOne, "a/x3": "nobody: " + defenderOne}},
 		"it hides a normal name": {files: append(many("a", 30), "a/bad"), d: defenderExample{hides: func(string) bool { return true }}, most: 40,
 			others: map[string]string{"a/bad": "found"}},
 		"it hides one of too many": {files: append(many("a", 400), "a/z-bad"), d: defenderExample{hides: func(string) bool { return true }}, most: 301,
@@ -152,7 +163,7 @@ func TestDefenderAsks(t *testing.T) {
 			got := map[string]string{}
 			items := w.all
 			tt.d.busy = &sync.Mutex{}
-			asks := defenderAsks{one: tt.d.one, folder: tt.d.folder, questions: questions{items: items, trees: []*tree{top}, starts: func(string, string) {}, now: func(string) {},
+			asks := defenderAsks{one: tt.d.one, probe: func(context.Context) bool { return tt.d.works }, folder: tt.d.folder, questions: questions{items: items, trees: []*tree{top}, starts: func(string, string) {}, now: func(string) {},
 				extra: func(file string) *item {
 					info, err := os.Lstat(file)
 					if err != nil {

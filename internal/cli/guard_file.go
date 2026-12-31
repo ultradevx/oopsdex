@@ -79,7 +79,9 @@ func (t guardTask) printProgram(p guard.Program) {
 		fmt.Fprintf(w, "\n%s\n", printable(u))
 	}
 	if g := p.OpenedGuide(t.families, t.guides); g != nil {
-		printMalwareSteps(w, []guard.Program{p}, []guard.Opened{{Guide: g, Names: []string{p.Name}}})
+		printMalwareSteps(w, p.Do(), []guard.Program{p}, []guard.Opened{{Guide: g, Names: []string{p.Name}}})
+	} else if p.Scan.Found {
+		printWarnedSteps(w, p.Do(), []guard.Program{p})
 	} else {
 		fmt.Fprintln(w)
 		dashboard.Heading(w, "What to do")
@@ -94,13 +96,17 @@ func (t guardTask) printProgram(p guard.Program) {
 // promise says what Oopsdex didn't do, and what others can do that it asked.
 func promise(system string) string {
 	text := "Oopsdex didn't start or change the file, and sent nothing."
+	return text + othersAsk(system)
+}
+
+func othersAsk(system string) string {
 	switch system {
 	case "windows":
-		text += " Your antivirus program can ask its maker about the file, as you set it up."
+		return " Your antivirus program can ask its maker about the file, as you set it up."
 	case "darwin":
-		text += " macOS can ask Apple about the file."
+		return " macOS can ask Apple about the file."
 	}
-	return text
+	return ""
 }
 
 func sizeText(n int64) string {
@@ -134,8 +140,10 @@ type jsonProgram struct {
 		Page     string `json:"page,omitempty"`
 		App      string `json:"app,omitempty"`
 	} `json:"origin"`
-	Gone      bool          `json:"gone,omitempty"` // it disappeared during the check
-	Result    guard.Result  `json:"result"`         // "malware", "look", "not scanned" or "nothing found"
+	Gone      bool          `json:"gone,omitempty"`      // it disappeared during the check
+	Deleted   bool          `json:"deleted,omitempty"`   // only in a scan: it runs, but its file was deleted
+	Contained bool          `json:"contained,omitempty"` // only in a scan: it runs in a container, and file is a path in there
+	Result    guard.Result  `json:"result"`              // "malware", "unwanted", "test file", "look", "not scanned" or "nothing found"
 	About     string        `json:"about"`
 	Do        string        `json:"what_to_do"`
 	Warnings  []jsonWarning `json:"warnings"`
@@ -179,7 +187,7 @@ func jsonOfProgram(hide *redact.Redactor, p guard.Program) jsonProgram {
 		}
 		return &jsonFamily{f.ID, f.Title, f.About, f.Links}
 	}
-	out := jsonProgram{File: p.File, Link: p.Link, Name: p.Name, Size: p.Size, Main: p.Main, SHA256: p.SHA256, Gone: p.Gone, Kind: string(p.Kind), Type: p.Type,
+	out := jsonProgram{File: p.File, Link: p.Link, Name: p.Name, Size: p.Size, Main: p.Main, SHA256: p.SHA256, Gone: p.Gone, Deleted: p.Deleted, Contained: p.Contained, Kind: string(p.Kind), Type: p.Type,
 		Signed: map[guard.Signed]string{guard.Valid: "valid", guard.Unsigned: "unsigned", guard.Unknown: "unknown"}[p.Signed], Signer: p.Signer,
 		Result: p.Result(), About: p.About(), Do: p.Do(), Warnings: []jsonWarning{}, Unread: append([]string{}, p.Unread...)}
 	out.Origin.Internet, out.Origin.URL, out.Origin.Page, out.Origin.App = p.Origin.Internet, hide.Line(p.Origin.URL), hide.Line(p.Origin.Page), p.Origin.App

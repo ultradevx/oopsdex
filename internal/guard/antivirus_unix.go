@@ -4,11 +4,10 @@ package guard
 
 import (
 	"context"
-	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 )
 
 func hideWindow(*exec.Cmd) {}
@@ -35,6 +34,12 @@ func noClam() Scan {
 // it leaves out what is too big, also in a small archive, and says nothing about that. The program clamscan
 // says it, but needs some time to start.
 func scan(ctx context.Context, file string, size int64) Scan {
+	if info, err := os.Lstat(file); err == nil && info.IsDir() { // an app, which has many files
+		var said Scan
+		it := &item{file: file, info: info, app: true}
+		scanMany(ctx, questions{items: []*item{it}, limit: scanLimit, starts: func(string, string) {}, now: func(string) {}, answer: func(_ *item, s Scan) { said = s }})
+		return said
+	}
 	service, program := installed("clamdscan"), installed("clamscan")
 	switch {
 	case service == "" && program == "":
@@ -65,21 +70,11 @@ func askClam(ctx context.Context, file, program string, options ...string) Scan 
 	if err != nil {
 		return notLooked(clamName, err)
 	}
-	return readClam(out, code, file, code != 0 && hasBrokenNames(file))
+	return readClam(out, code, file)
 }
 
-// hasBrokenNames says whether a file in a folder has a line break in its name.
-func hasBrokenNames(folder string) bool {
-	broken := false
-	filepath.WalkDir(folder, func(file string, _ fs.DirEntry, _ error) error {
-		if file != folder && strings.ContainsAny(filepath.Base(file), "\r\n") {
-			broken = true
-			return filepath.SkipAll
-		}
-		return nil // it only leaves out what it can't read
-	})
-	return broken
-}
+// hasScanner says whether Oopsdex can ask an antivirus program about files.
+func hasScanner() bool { return installed("clamscan") != "" || installed("clamdscan") != "" }
 
 // installed finds a program. An app that somebody starts from the Dock doesn't know the folders of Homebrew.
 func installed(name string) string {

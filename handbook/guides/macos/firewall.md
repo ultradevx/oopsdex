@@ -7,7 +7,7 @@ links:
 ---
 
 ## Why it matters
-The firewall stops other computers from reaching into your Mac, for example in the Wi-Fi of a hotel or a café. A new Mac has it turned off.
+The firewall stops other computers from reaching into your Mac, for example in the Wi-Fi of a hotel or a café. On many Macs it is off.
 
 ## Steps
 1. **Open the settings.** Click on the Apple menu, then on System Settings, on Network, and on Firewall.

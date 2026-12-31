@@ -6,16 +6,10 @@ import (
 	"path/filepath"
 	"slices"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
-
-// process is a program that runs right now.
-type process struct {
-	pid  int
-	file string
-	why  Reason // why nobody can look at its file, or ""
-}
 
 // running gives the running programs. unread says whose programs it can't see.
 func running() (list []process, unread []string) {
@@ -25,11 +19,7 @@ func running() (list []process, unread []string) {
 		return nil, []string{"the running programs"}
 	}
 	for pid, file := range programs {
-		p := process{pid: pid, file: file}
-		if _, err := os.Stat(file); err != nil {
-			p.why = ReasonNoFile
-		}
-		list = append(list, p)
+		list = append(list, process{pid: pid, file: file})
 	}
 	slices.SortFunc(list, func(a, b process) int { return a.pid - b.pid })
 	if os.Geteuid() != 0 {
@@ -66,6 +56,14 @@ func cloudOnly(info fs.FileInfo) bool {
 	const dataless = 0x40000000 // SF_DATALESS
 	about, ok := info.Sys().(*syscall.Stat_t)
 	return ok && about.Flags&dataless != 0
+}
+
+// arrived is when a file got its place or its rights. A program can't set it back, like the time of the last change.
+func arrived(info fs.FileInfo) time.Time {
+	if about, ok := info.Sys().(*syscall.Stat_t); ok {
+		return time.Unix(about.Ctimespec.Sec, about.Ctimespec.Nsec)
+	}
+	return info.ModTime()
 }
 
 // userFolders gives the folder for downloads and the desktop. The Finder translates only what it shows.

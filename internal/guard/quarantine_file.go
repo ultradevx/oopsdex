@@ -69,8 +69,12 @@ func writeKept(ctx context.Context, file string, k keptFile, r io.Reader) (sum s
 	return hex.EncodeToString(h.Sum(nil)), errors.Join(err, f.Close())
 }
 
-// mostAbout is the most that is read about a file.
-const mostAbout = 4 << 20
+const (
+	// mostMarks is how much can belong to a file besides its content, like its icon on macOS.
+	mostMarks = 32 << 20
+	// mostAbout is the most that is read about a file. As text, the marks need more.
+	mostAbout = 2 * mostMarks
+)
 
 // openKept reads what is written about a file, and gives a reader for its bytes.
 func openKept(file string) (k keptFile, content io.Reader, close func(), err error) {

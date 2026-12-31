@@ -600,18 +600,27 @@ can't become a command or an option.
 and end soon after somebody stops their context. An app can use the same functions. The parts are:
 
 - `files.go` goes through a folder. It follows no link, and looks again whether the folder is still the same
-  after it opened it. It leaves out devices, other computers and files that are only in the cloud.
+  after it opened it. It leaves out devices, other computers and files that are only in the cloud. If it can't read a
+  folder to the end, nobody may ask about that folder as a whole. `disks.follow` follows a link that somebody chose or
+  that starts a program, one step at a time, and asks at each step whether it leads to another computer.
   `places_*.go` knows for each system which programs run, and which folders are on another computer. It finds that out
   without touching them: on Windows, already a look at `\\server\share` sends the name of the user there.
 - `antivirus_many*.go` asks the antivirus program about many files at once, because each start is slow. `clamscan`
   gets the list on its standard input and answers file by file. If it hangs or ends at a file, Oopsdex starts it again
-  with the files after that one. Names with a line break get their own start, because they would be two files in the list.
+  with the files after that one. If it ends at some files in a row, `probe` asks about a small file of Oopsdex: that says
+  whether the files are the problem or the antivirus program. A name with a line break would be two files in the list, so
+  `clam_links.go` makes a link with a simple name for it, in a temporary folder.
 - `antivirus_folder.go` is for Microsoft Defender, which takes one file or one folder. It asks about a folder if
   that is faster than all files alone. If Defender finds something there, Oopsdex asks again about each file that it names,
-  so the texts are the same as in `--file`. If the names don't fit the number of threats, no file of that folder counts as
-  scanned until it was asked about alone.
+  so the texts are the same as in `--file`. If the names don't fit the number of threats, or if the console can't show a
+  name, no file of that folder counts as scanned until it was asked about alone.
+- `running.go` is for programs whose file was deleted. On Linux, they can still be read while they run. Oopsdex keeps such
+  a file open and gives it to the antivirus program by its number.
+- `result.go` decides what a warning means: malware, an unwanted program, or the test file EICAR. `steps.go` has all
+  texts that say what to do. If the malware runs, the first step is the one of its guide. `TestFirstSteps` compares them.
 - `report.go` has the result. `Part.Missed` says what nobody looked at, and why. `Reason.Open` says whether that
-  means "nobody knows". A new reason must decide that too.
+  means "nobody knows". A new reason must decide that too. "Nothing found" needs `Part.Scanned`, so that a folder without
+  a file never looks like a good result. `missed.go` turns an error of the system into a reason.
 
 For most files, the scan does less than `Examine`: no SHA-256, and no signs in texts that nobody starts. For each finding,
 it calls the whole `Examine` with the answer of the antivirus program, so both say the same. `TestScanPlace` compares them.
@@ -629,13 +638,18 @@ name says how far a move is, so the next start can end what a crash left in the 
 | `.kept` | It is only here | Nothing |
 | `.back` | It is on its way back | The same as for `.copy` |
 
+The real file is never deleted at its place. Oopsdex first gives it another name in the same folder, `.oopsdex-ID.away`,
+and compares it once more. So if a program puts another file in the place at that moment, that one stays. If the file
+changed, it gets its old name back. For the way back, `.oopsdex-ID.part` is the new file until it is complete. `rename_*.go`
+gives a file a new name without ever overwriting another one. `repair` ends both.
+
 `TestQuarantineCrash` stops at each of these moments. `protected.go` has the folders of the system that nobody may touch.
 
 ### New downloads and the history
 
 - `downloads.go` notices when a new program or archive is complete. It is made to run all day: it only asks when the
   folder changed for the last time, and reads the list of its files after a change, or once a minute. No command uses it
-  yet. It is for an app.
+  yet. It is for an app. A part of a download that nobody finished doesn't keep back the complete file for ever.
 - `history.go` writes one line for each scan and each moved file. A crash can only damage the last line. `data.go` has the
   lock, so that two programs can write at once.
 

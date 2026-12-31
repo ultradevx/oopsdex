@@ -3,6 +3,8 @@ package guard
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -63,8 +65,31 @@ func lock(ctx context.Context, folder string, wait time.Duration) (unlock func()
 	}
 }
 
+// ErrOtherHome says that an administrator would write into the folder of another user. After that, this user couldn't
+// read these files any more. "sudo -H" gives the administrator the own folder.
+var ErrOtherHome = errors.New("you are an administrator now, but this folder belongs to another user. Start Oopsdex without sudo, or with sudo -H")
+
+// inOtherHome says whether that is so. The folder can be new, so the first one that is there counts.
+func inOtherHome(folder string) bool {
+	for {
+		info, err := os.Lstat(folder)
+		if err == nil {
+			o := ownerOf(info)
+			return o != nil && os.Geteuid() == 0 && o.User != 0
+		}
+		up := filepath.Dir(folder)
+		if up == folder || !errors.Is(err, fs.ErrNotExist) {
+			return false
+		}
+		folder = up
+	}
+}
+
 // ownFolder makes a folder that only this user can read.
 func ownFolder(folder string) error {
+	if inOtherHome(folder) {
+		return fmt.Errorf("%w: %s", ErrOtherHome, folder)
+	}
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return err
 	}

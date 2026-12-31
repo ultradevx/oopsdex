@@ -8,14 +8,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 )
-
-// process is a program that runs right now.
-type process struct {
-	pid  int
-	file string
-	why  Reason // why nobody can look at its file, or ""
-}
 
 // running gives the running programs. unread says whose programs it can't see.
 func running() (list []process, unread []string) {
@@ -24,6 +19,7 @@ func running() (list []process, unread []string) {
 		return nil, []string{"/proc"}
 	}
 	mounts, _ := os.ReadFile("/proc/self/mounts")
+	where := disksNow()
 	others := 0
 	for _, f := range folders {
 		pid, err := strconv.Atoi(f.Name())
@@ -40,12 +36,12 @@ func running() (list []process, unread []string) {
 			continue
 		}
 		p := process{pid: pid, file: programFile(pid, mounts)}
-		if p.file == strings.TrimSuffix(file, " (deleted)") {
+		if old, deleted := strings.CutSuffix(file, " (deleted)"); p.file == old && where.of(old) == "" {
 			// Another file can be in its place, after an update. And in a container, the same path is another file.
-			if now, err := os.Stat(p.file); err != nil {
-				p.why = ReasonNoFile
-			} else if real, err := os.Stat(link); err == nil && !os.SameFile(now, real) {
-				p.why = ReasonNoFile
+			now, err := os.Stat(old)
+			real, errLink := os.Stat(link)
+			if err != nil || errLink == nil && !os.SameFile(now, real) {
+				p.link, p.deleted = link, deleted
 			}
 		}
 		list = append(list, p)
@@ -90,6 +86,14 @@ func leftOut(mounts []mount) map[string]Reason {
 
 func cloudOnly(fs.FileInfo) bool { return false }
 
+// arrived is when a file got its place or its rights. A program can't set it back, like the time of the last change.
+func arrived(info fs.FileInfo) time.Time {
+	if about, ok := info.Sys().(*syscall.Stat_t); ok {
+		return time.Unix(int64(about.Ctim.Sec), int64(about.Ctim.Nsec))
+	}
+	return info.ModTime()
+}
+
 // userFolders gives the folder for downloads and the desktop. They have other names in other languages.
 func userFolders() (downloads, desktop string) {
 	home, err := os.UserHomeDir()
@@ -104,8 +108,8 @@ func userFolders() (downloads, desktop string) {
 	return userFolder(string(names), "DOWNLOAD", home, "Downloads"), userFolder(string(names), "DESKTOP", home, "Desktop")
 }
 
-// userFolder reads a line like XDG_DESKTOP_DIR="$HOME/Escritorio". It gives "" if it is the home folder itself:
-// then there is no such folder.
+// userFolder reads a line like XDG_DESKTOP_DIR="$HOME/Escritorio". Somebody can
+// also choose the home folder itself.
 func userFolder(names, which, home, usual string) string {
 	folder := filepath.Join(home, usual)
 	for line := range strings.Lines(names) {
@@ -118,9 +122,6 @@ func userFolder(names, which, home, usual string) string {
 				folder = filepath.Clean(value)
 			}
 		}
-	}
-	if folder == filepath.Clean(home) {
-		return ""
 	}
 	return folder
 }

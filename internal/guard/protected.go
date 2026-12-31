@@ -3,6 +3,7 @@ package guard
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -21,9 +22,49 @@ var systemFolders = map[string][]string{
 // notSystem are folders in these where every program can put files.
 var notSystem = []string{"/usr/local", `\Windows\Temp`}
 
+// adminShare is the way over the network to a disk, like \\server\C$. It can also lead to this computer.
+var adminShare = regexp.MustCompile(`^\\\\[^\\]+\\([A-Za-z])\$(\\.*)?$`)
+
+// usualPath writes the other forms of a Windows path in the usual way: \\?\C:\a, \\.\C:\a and \??\C:\a are all C:\a.
+func usualPath(system, file string) string {
+	if system != "windows" {
+		return file
+	}
+	file = strings.ReplaceAll(file, "/", `\`)
+	for _, start := range []string{`\\?\`, `\\.\`, `\??\`} {
+		if rest, ok := strings.CutPrefix(file, start); ok {
+			file = rest
+			if len(rest) >= 4 && strings.EqualFold(rest[:4], `UNC\`) {
+				file = `\\` + rest[4:]
+			}
+			break
+		}
+	}
+	if m := adminShare.FindStringSubmatch(file); m != nil {
+		file = m[1] + ":" + m[2]
+	}
+	return file
+}
+
+// oddPath says whether nobody can see from a Windows path where it leads, like \\?\GLOBALROOT\Device or \\localhost\share.
+func oddPath(system, file string) bool {
+	if system != "windows" {
+		return false
+	}
+	file = usualPath(system, file)
+	if rest, ok := strings.CutPrefix(file, `\\`); ok {
+		server, _, _ := strings.Cut(strings.ToLower(rest), `\`)
+		own := strings.ToLower(os.Getenv("COMPUTERNAME"))
+		return server == "" || server == "localhost" || strings.HasPrefix(server, "127.") || strings.Contains(server, "--1.ipv6-literal") || server == own ||
+			own != "" && strings.HasPrefix(server, own+".") || strings.Contains(rest, ":")
+	}
+	return len(file) < 3 || file[1] != ':' || file[2] != '\\' || strings.Contains(file[2:], ":")
+}
+
 // isSystemFile says whether a file belongs to the system. windowsFolder is only for Windows, where it can have
 // another name.
 func isSystemFile(system, file, windowsFolder string) bool {
+	file = usualPath(system, file)
 	in := func(folder string) bool { return inFolder(system, folder, file) }
 	if system == "windows" {
 		if windowsFolder != "" && in(windowsFolder) && !in(windowsFolder+`\Temp`) {
@@ -45,32 +86,45 @@ func inFolder(system, folder, file string) bool {
 	return ok && (rest == "" || rest[0] == '/' || rest[0] == '\\')
 }
 
-// isOwnFile says whether a file belongs to Oopsdex: the program that runs, what is next to it in its own folder,
-// and the folder with the quarantine.
+// ownFiles are what an installation puts into a folder called oopsdex. Other files there can be from somebody else.
+var ownFiles = strings.Fields("oopsdex oopsdex.exe oopsdex-app oopsdex-app.exe uninstall.exe")
+
+// isOwnFile says whether a file belongs to Oopsdex: the program that runs, the files of its installation, and the
+// folder with the quarantine.
 func isOwnFile(file, data string) bool {
-	if inFolder(runtime.GOOS, data, file) {
-		return true
+	for _, folder := range []string{data, real(data)} {
+		if inFolder(runtime.GOOS, folder, file) {
+			return true
+		}
 	}
 	own, err := os.Executable()
 	if err != nil {
 		return false
 	}
-	if real, err := filepath.EvalSymlinks(own); err == nil {
-		own = real
-	}
+	own = real(own)
 	a, errA := os.Stat(own)
 	b, errB := os.Stat(file)
-	if errA == nil && errB == nil && os.SameFile(a, b) {
-		return true
+	return errA == nil && errB == nil && os.SameFile(a, b) || isInstalled(runtime.GOOS, own, file)
+}
+
+// isInstalled says whether a file was installed together with the program own.
+func isInstalled(system, own, file string) bool {
+	folder := filepath.Dir(own)
+	if strings.EqualFold(filepath.Base(folder), "oopsdex") && strings.EqualFold(filepath.Dir(file), folder) {
+		return slices.Contains(ownFiles, strings.ToLower(filepath.Base(file)))
 	}
-	home, _ := os.UserHomeDir()
-	if folder := filepath.Dir(own); strings.EqualFold(filepath.Base(folder), "oopsdex") && folder != home {
-		return inFolder(runtime.GOOS, folder, file)
-	}
-	for folder := filepath.Dir(own); folder != filepath.Dir(folder); folder = filepath.Dir(folder) {
+	for ; folder != filepath.Dir(folder); folder = filepath.Dir(folder) {
 		if strings.EqualFold(filepath.Base(folder), "oopsdex.app") {
-			return inFolder(runtime.GOOS, folder, file)
+			return inFolder(system, folder, file)
 		}
 	}
 	return false
+}
+
+// real follows links, if that is possible.
+func real(name string) string {
+	if to, err := filepath.EvalSymlinks(name); err == nil {
+		return to
+	}
+	return name
 }

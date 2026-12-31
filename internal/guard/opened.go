@@ -12,7 +12,7 @@ func (p Program) OpenedGuide(families []handbook.Family, guides []handbook.Guide
 	if p.Result() != Malware {
 		return nil
 	}
-	return handbook.OpenedGuide(guides, p.kind(families))
+	return handbook.OpenedGuide(guides, p.Scan.kind(families))
 }
 
 // OpenedGuide is the same for a file in the quarantine.
@@ -20,24 +20,15 @@ func (k Kept) OpenedGuide(families []handbook.Family, guides []handbook.Guide) *
 	if k.Result != Malware {
 		return nil
 	}
-	return handbook.OpenedGuide(guides, worstKind(families, k.Threats))
-}
-
-// kind is what this malware does, like "stealer". "" if nobody knows.
-func (p Program) kind(families []handbook.Family) string {
-	var names []string
-	for _, t := range p.Scan.Threats {
-		names = append(names, t.Name)
+	kind := k.Kind
+	if kind == "" {
+		var kinds []string
+		for _, name := range k.Threats {
+			kinds = append(kinds, handbook.ThreatKind(families, name))
+		}
+		kind = handbook.MostUrgent(kinds...)
 	}
-	return worstKind(families, names)
-}
-
-func worstKind(families []handbook.Family, names []string) string {
-	var kinds []string
-	for _, name := range names {
-		kinds = append(kinds, handbook.ThreatKind(families, name))
-	}
-	return handbook.MostUrgent(kinds...)
+	return handbook.OpenedGuide(guides, kind)
 }
 
 // Ran says whether somebody opened it already: it runs now, or it starts by itself.
@@ -60,7 +51,7 @@ func (r Report) Opened(families []handbook.Family, guides []handbook.Guide) (out
 		var kinds []string
 		for _, f := range r.Findings {
 			if f.Result() == Malware && f.Ran() == ran {
-				kind := f.Program.kind(families)
+				kind := f.Program.Scan.kind(families)
 				kinds = append(kinds, kind)
 				names[kind] = append(names[kind], f.Name())
 			}

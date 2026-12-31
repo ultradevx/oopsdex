@@ -21,6 +21,7 @@ type ScanOptions struct {
 	Signs    []handbook.Sign
 	Known    *Known         // what somebody knows already. nil if nothing
 	Home     string         // the folder of the user, with the extensions of the editors
+	Data     string         // the folder with the quarantine, like the one of DataFolder. "" if there is none
 	Progress func(Progress) // nil if nobody wants to know
 }
 
@@ -42,7 +43,8 @@ func QuickScan(ctx context.Context, o ScanOptions) Report {
 }
 
 // ScanPlace looks at a file or a folder with everything in it. An error is only for a place that isn't there or
-// that nobody can read.
+// that nobody can read. Its words say what helps, and errors.Is knows fs.ErrNotExist, fs.ErrPermission and
+// ErrMacPrivacy.
 func ScanPlace(ctx context.Context, place string, o ScanOptions) (Report, error) {
 	return thisScanner().place(ctx, place, o)
 }
@@ -51,6 +53,7 @@ func ScanPlace(ctx context.Context, place string, o ScanOptions) (Report, error)
 type scanner struct {
 	system
 	many    func(ctx context.Context, q questions)
+	kept    func(folder string) []string // the files in the quarantine, where they were
 	starts  func() (list []Start, unread []string)
 	running func() (list []process, unread []string)
 	folders func() (downloads, desktop string)
@@ -58,7 +61,7 @@ type scanner struct {
 }
 
 func thisScanner() scanner {
-	return scanner{system: thisSystem(), many: scanMany, starts: Starts, running: running, folders: userFolders, disks: disksNow}
+	return scanner{system: thisSystem(), many: scanMany, kept: keptFiles, starts: Starts, running: running, folders: userFolders, disks: disksNow}
 }
 
 const (
@@ -106,9 +109,7 @@ func (s scanner) quick(ctx context.Context, o ScanOptions) Report {
 	j.findRunning(1)
 	downloads, desktop := s.folders()
 	j.findFiles(2, downloads)
-	if desktop != downloads {
-		j.findFiles(3, desktop)
-	}
+	j.findFiles(3, desktop)
 	j.findExtensions(4)
 	return j.finish()
 }
@@ -118,13 +119,35 @@ func (s scanner) place(ctx context.Context, place string, o ScanOptions) (Report
 	if err != nil {
 		return Report{}, err
 	}
-	root, err := realFile(place)
-	if err != nil {
-		return Report{}, err
+	type answer struct {
+		root string
+		info fs.FileInfo
 	}
-	info, err := os.Lstat(root)
-	if err != nil {
-		return Report{}, err
+	where := s.disks()
+	a, err := patiently(ctx, ownLimit, func() (answer, error) {
+		root, err := where.follow(place)
+		if why := reasonError(ReasonNetwork); errors.As(err, &why) && Reason(why) == ReasonNetwork && where.of(place) == ReasonNetwork {
+			root, err = realFile(place) // somebody chose this place, so it may be on another computer
+		}
+		if err != nil {
+			return answer{}, err
+		}
+		info, err := os.Lstat(root)
+		if err == nil && info.IsDir() {
+			var dir *os.File
+			if dir, err = os.Open(root); err == nil {
+				dir.Close()
+			}
+		}
+		return answer{root, info}, err
+	})
+	var why reasonError
+	if err != nil && !errors.As(err, &why) {
+		return Report{}, placeError(place, err)
+	}
+	root, info := a.root, a.info
+	if why != "" {
+		root = place
 	}
 	j := s.job(ctx, o, PartChosen)
 	j.report.Place = place
@@ -134,19 +157,13 @@ func (s scanner) place(ctx context.Context, place string, o ScanOptions) (Report
 		part.Total, part.Done = 1, 1
 		part.miss(why, text, root)
 	}
-	switch why := j.where.of(root); {
-	case why == ReasonSpecial:
-		alone(why, "")
+	switch {
+	case why != "": // it is only a link, and leads there
+		alone(Reason(why), "")
 	case cloudOnly(info):
 		alone(ReasonCloud, "")
 	case info.IsDir() && !isApp(root):
-		// Somebody chose this folder, so it may be on another computer. But no other one in it.
-		if dir, err := os.Open(root); err != nil {
-			return Report{}, err
-		} else {
-			dir.Close()
-		}
-		j.walk(0, root, info, nil, mostFiles)
+		j.walk(0, root, info, nil, mostFiles, false)
 	case !info.IsDir() && !normalFile(info):
 		alone(ReasonSpecial, "")
 	case info.Size() == 0 && !info.IsDir():
@@ -194,28 +211,19 @@ func (j *job) add(part int, it *item) *item {
 
 // addProgram puts the file of a program on the list, if it is on this computer. It says why not.
 func (j *job) addProgram(part int, file string) (*item, Reason) {
-	if why := j.where.of(file); why != "" {
-		return nil, why
-	}
 	type answer struct {
 		file string
 		info fs.FileInfo
 	}
 	a, err := patiently(j.ctx, ownLimit, func() (answer, error) {
-		real, err := realFile(file)
+		real, err := j.where.follow(file)
 		if err != nil {
 			return answer{}, err
-		}
-		if why := j.where.of(real); why != "" {
-			return answer{}, reasonError(why)
 		}
 		info, err := os.Lstat(real)
 		return answer{real, info}, err
 	})
-	var why reasonError
 	switch {
-	case errors.As(err, &why):
-		return nil, Reason(why)
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, ReasonNoFile
 	case err != nil:
@@ -225,31 +233,9 @@ func (j *job) addProgram(part int, file string) (*item, Reason) {
 	case cloudOnly(a.info):
 		return nil, ReasonCloud
 	case a.info.Size() == 0:
-		return nil, ReasonNoFile
+		return nil, ReasonEmpty
 	}
 	return j.add(part, &item{file: a.file, info: a.info}), ""
-}
-
-// reasonError carries a reason as an error.
-type reasonError Reason
-
-func (r reasonError) Error() string { return string(r) }
-
-// reasonOf says why nobody could look at a file.
-func reasonOf(err error) Reason {
-	switch {
-	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-		return ReasonStopped
-	case errors.Is(err, errTooLong):
-		return ReasonSlow
-	case errors.Is(err, fs.ErrPermission):
-		return ReasonPermission
-	case errors.Is(err, fs.ErrNotExist):
-		return ReasonGone
-	case errors.Is(err, errChanged):
-		return ReasonChanged
-	}
-	return ReasonUnreadable
 }
 
 func (j *job) begin(part int) *Part {
@@ -274,6 +260,12 @@ func (j *job) findStarts(n int) {
 		return
 	}
 	part.Unread = a.unread
+	var kept []string
+	if j.o.Data != "" && j.scanner.kept != nil {
+		kept = j.scanner.kept(j.o.Data)
+	}
+	// A command has many words, and most of the ones that look like a file are none. These reasons count anyway.
+	worthSaying := []Reason{ReasonNetwork, ReasonCloud, ReasonPermission, ReasonSlow, ReasonUnreadable, ReasonKept}
 	for _, s := range a.list {
 		var strange []Finding
 		for _, f := range s.Judge(j.o.Signs) {
@@ -286,13 +278,18 @@ func (j *job) findStarts(n int) {
 		var it *item
 		for i, file := range commandFiles(s) {
 			added, why := j.addProgram(n, file)
+			if why == ReasonNoFile && slices.ContainsFunc(kept, func(k string) bool { return samePath(runtime.GOOS, k, file) }) {
+				why = ReasonKept
+			}
 			switch {
 			case added != nil:
 				if it == nil {
 					it = added
 				}
-				j.startsOf[added] = append(j.startsOf[added], s)
-			case i == 0: // the others are only words that look like a file
+				if !slices.ContainsFunc(j.startsOf[added], func(o Start) bool { return o == s }) {
+					j.startsOf[added] = append(j.startsOf[added], s)
+				}
+			case i == 0 || slices.Contains(worthSaying, why) && !j.isMount(file):
 				part.Total++
 				part.Done++
 				part.miss(why, "", file)
@@ -309,8 +306,16 @@ func (j *job) findStarts(n int) {
 	}
 }
 
+// isMount says whether a path is another computer itself and no file on it, like in the command that connects it.
+func (j *job) isMount(path string) bool { return j.where.at[filepath.Clean(path)] != "" }
+
+// samePath compares two paths without a look at the disk.
+func samePath(system, a, b string) bool {
+	return a == b || system != "linux" && strings.EqualFold(a, b)
+}
+
 // commandFiles gives the program of a command, and the files that it gets: for "python3 /home/sara/a.py", the
-// script is more interesting than Python.
+// script is more interesting than Python. A file needs no ending for that: "sh /home/sara/.cache/x" starts it too.
 func commandFiles(s Start) (files []string) {
 	if s.Program != "" {
 		program := s.Program
@@ -321,15 +326,39 @@ func commandFiles(s Start) (files []string) {
 		}
 		files = append(files, program)
 	}
-	parts := words(s.Command)
-	if runtime.GOOS == "windows" {
-		parts = windowsWords(s.Command)
-	}
-	for _, w := range parts {
-		if filepath.IsAbs(w) && !slices.Contains(files, w) && startsByName(w) {
-			files = append(files, w)
+	home, _ := os.UserHomeDir()
+	add := func(file string) {
+		if filepath.IsAbs(file) && !slices.Contains(files, file) {
+			files = append(files, file)
 		}
 	}
+	split := words
+	if runtime.GOOS == "windows" {
+		split = windowsWords
+	}
+	var look func(command string, depth int)
+	look = func(command string, depth int) {
+		for _, w := range split(command) {
+			if depth < 3 && strings.ContainsAny(w, " \t\n;&|") {
+				look(strings.NewReplacer(";", " ", "&", " ", "|", " ").Replace(w), depth+1) // like in sh -c "/home/sara/a --quiet"
+			}
+			_, value, _ := strings.Cut(w, "=")
+			for _, word := range []string{w, value} {
+				if home != "" {
+					for _, short := range []string{"~/", "$HOME/", "${HOME}/", "%h/"} {
+						if rest, ok := strings.CutPrefix(word, short); ok {
+							word = filepath.Join(home, rest)
+						}
+					}
+				}
+				add(word)
+				if file, _, ok := strings.Cut(word, ","); ok && runtime.GOOS == "windows" { // rundll32 C:\a.dll,Start
+					add(file)
+				}
+			}
+		}
+	}
+	look(s.Command, 0)
 	return files
 }
 
@@ -351,17 +380,22 @@ func (j *job) findRunning(n int) {
 	part.Unread = a.unread
 	seen := map[string]bool{}
 	for _, p := range a.list {
+		if p.link != "" {
+			j.addHeld(n, p)
+			continue
+		}
 		if seen[p.file] {
 			continue
 		}
 		seen[p.file] = true
-		if p.why == "" {
-			_, p.why = j.addProgram(n, p.file)
+		_, why := j.addProgram(n, p.file)
+		if why == ReasonNoFile || why == ReasonEmpty {
+			why = ReasonDeleted
 		}
-		if p.why != "" {
+		if why != "" {
 			part.Total++
 			part.Done++
-			part.miss(p.why, "", p.file)
+			part.miss(why, deletedText(why, p.file), p.file)
 		}
 	}
 }
@@ -370,19 +404,20 @@ func (j *job) findRunning(n int) {
 func (j *job) findFiles(n int, folder string) {
 	part := j.begin(n)
 	if folder == "" {
+		part.missFolder(ReasonUnreadable, "The computer doesn't say where this folder is.", "")
 		return
 	}
 	part.Folders = []string{folder}
-	if why := j.where.of(folder); why != "" {
-		part.miss(why, "", folder)
-		return
-	}
 	type answer struct {
 		root string
 		info fs.FileInfo
 	}
+	home, _ := os.UserHomeDir()
 	a, err := patiently(j.ctx, ownLimit, func() (answer, error) {
-		root, err := realFile(folder)
+		root, err := j.where.follow(folder)
+		if errors.Is(err, fs.ErrNotExist) && !neverMade(folder) {
+			return answer{}, errNoDisk
+		}
 		if err != nil {
 			return answer{}, err
 		}
@@ -391,20 +426,45 @@ func (j *job) findFiles(n int, folder string) {
 	})
 	switch {
 	case errors.Is(err, fs.ErrNotExist): // not everybody has a desktop
+	case errors.Is(err, errNoDisk):
+		part.missFolder(ReasonUnreadable, "This folder is on a disk that isn't connected now, or it is a link that leads nowhere.", folder)
 	case err != nil:
-		part.miss(reasonOf(err), "", folder)
-	case j.where.of(a.root) != "":
-		part.miss(j.where.of(a.root), "", folder)
-	case a.info.IsDir():
+		why, text := whyMissed(err)
+		part.missFolder(why, text, folder)
+	case !a.info.IsDir():
+		part.missFolder(ReasonUnreadable, "This should be a folder, but it is something else.", folder)
+	default:
 		part.Folders = []string{a.root}
-		j.walk(n, a.root, a.info, (*walker).canStart, mostQuick)
+		// Some people save their downloads directly in their home folder. A look at everything in it isn't quick.
+		flat := j.where.isHome(a.root, home) || j.where.isHome(a.root, j.o.Home)
+		j.walk(n, a.root, a.info, (*walker).canStart, mostQuick, flat)
 	}
 }
 
+var errNoDisk = errors.New("the disk of this folder isn't connected")
+
+// isHome says whether a folder is the home folder of the user.
+func (d disks) isHome(folder, home string) bool {
+	if home == "" {
+		return false
+	}
+	real, err := d.follow(home)
+	return err == nil && samePath(runtime.GOOS, folder, real)
+}
+
+// neverMade says whether a folder isn't there because nobody needed it until now. Then the folder around it is there.
+func neverMade(folder string) bool {
+	if _, err := os.Lstat(folder); !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	_, err := os.Stat(filepath.Dir(folder))
+	return err == nil
+}
+
 // walk looks for files in a folder while it tells how many it found.
-func (j *job) walk(n int, root string, info fs.FileInfo, wants func(*walker, string) bool, most int) {
+func (j *job) walk(n int, root string, info fs.FileInfo, wants func(*walker, string) bool, most int, flat bool) {
 	part := j.begin(n)
-	w := &walker{ctx: j.ctx, disks: j.where, open: j.system.open, depth: map[*item]int{}}
+	w := &walker{ctx: j.ctx, disks: j.where, open: j.system.open, depth: map[*item]int{}, flat: flat}
 	if wants != nil {
 		w.wants = func(file string) bool { return wants(w, file) }
 	}
@@ -424,6 +484,8 @@ func (j *job) walk(n int, root string, info fs.FileInfo, wants func(*walker, str
 		case t := <-done:
 			part.Total = before
 			part.Missed = append(part.Missed, w.part.Missed...)
+			part.Total += w.part.Open()
+			part.Done += w.part.Open()
 			for _, it := range w.all {
 				j.add(n, it)
 			}
@@ -436,7 +498,7 @@ func (j *job) walk(n int, root string, info fs.FileInfo, wants func(*walker, str
 			stopped, late = nil, time.After(afterStop)
 		case <-late: // the disk doesn't answer. Nobody touches what the walker has any more
 			part.Total = before
-			part.miss(ReasonStopped, "", root)
+			part.missFolder(ReasonStopped, "", root)
 			return
 		}
 	}
@@ -468,6 +530,11 @@ func (j *job) finish() Report {
 		j.now = j.items[0].in[0]
 		j.tell("", "", true)
 		j.many(j.ctx, questions{items: j.items, trees: j.trees, limit: scanLimit, starts: j.waits, now: j.looksAt, answer: j.answer, extra: j.extra})
+	}
+	for _, it := range j.items {
+		if it.held != nil {
+			it.held.Close()
+		}
 	}
 	j.report.Stopped = j.ctx.Err() != nil
 	j.report.NoAntivirus = j.noAntivirus && j.report.Antivirus == ""
@@ -546,7 +613,7 @@ func (j *job) answer(it *item, s Scan) {
 	}
 	it.done = true
 	reasons := j.strange[it]
-	finding := err == nil && (p.Result() == Malware || p.Result() == Look) || len(reasons) > 0
+	finding := err == nil && (p.Scan.Found || p.Result() == Look) || len(reasons) > 0
 	if finding {
 		f := Found{Starts: j.startsOf[it], Reasons: reasons}
 		if err == nil {
@@ -564,7 +631,8 @@ func (j *job) answer(it *item, s Scan) {
 		part.Done++
 		switch {
 		case err != nil:
-			part.miss(reasonOf(err), "", it.file)
+			why, text := whyMissed(err)
+			part.miss(why, text, it.file)
 		case p.Gone && !p.Scan.Found:
 			part.miss(ReasonGone, p.Scan.Problem, it.file)
 		case p.Scan.Looked:
@@ -572,7 +640,7 @@ func (j *job) answer(it *item, s Scan) {
 		case p.Scan.Partly:
 			part.miss(ReasonPartly, p.Scan.Problem, it.file)
 		case p.Scan.Problem == clamBig:
-			part.miss(ReasonBig, "", it.file)
+			part.miss(ReasonBig, p.Scan.Problem, it.file)
 		default:
 			part.miss(ReasonAntivirus, p.Scan.Problem, it.file)
 		}
@@ -583,10 +651,12 @@ func (j *job) answer(it *item, s Scan) {
 		case !finding:
 		case err == nil && p.Result() == Malware:
 			part.Malware++
+		case err == nil && p.Scan.Found:
+			part.Mild++
 		default:
 			part.Look++
 		}
-		if part.Done == part.Total {
+		if part.Done >= part.Total {
 			part.Ready, ready = true, true
 		}
 	}
@@ -613,6 +683,9 @@ func (j *job) look(it *item, s Scan) (Program, error) {
 		if open := sys.open; !it.app {
 			sys.open = func(file string) (*os.File, error) { return openSame(open, file, it.info) }
 		}
+		if it.held != nil {
+			return patiently(j.ctx, ownLimit, func() (Program, error) { return examineHeld(j.ctx, it, sys, s, j.o) })
+		}
 		return patiently(j.ctx, ownLimit, func() (Program, error) {
 			return sys.examine(j.ctx, name, j.o.Families, j.o.Signs)
 		})
@@ -621,7 +694,7 @@ func (j *job) look(it *item, s Scan) (Program, error) {
 		return examine(false)
 	}
 	p, err := examine(true)
-	if err == nil && (p.Result() == Malware || p.Result() == Look || len(j.strange[it]) > 0) {
+	if err == nil && (p.Scan.Found || p.Result() == Look || len(j.strange[it]) > 0) {
 		if whole, err := examine(false); err == nil {
 			return whole, nil
 		}

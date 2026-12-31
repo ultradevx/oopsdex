@@ -120,3 +120,25 @@ func TestHistoryTwoAtOnce(t *testing.T) {
 		t.Errorf("%v: %d lines, and only %d are readable", err, lines, len(list))
 	}
 }
+
+// A large file that is damaged at its start must not keep the newest lines out.
+func TestHistoryDamagedAndLarge(t *testing.T) {
+	h := OpenHistory(t.TempDir())
+	if err := os.WriteFile(h.file(), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(h.file(), 9*mostHistory); err != nil {
+		t.Skip(err)
+	}
+	for _, name := range []string{"first", "second"} {
+		if err := h.Add(Record{What: WhatMoved, Time: time.Now(), File: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if list, err := h.List(); err != nil || len(list) != 2 || list[0].File != "second" || list[1].File != "first" {
+		t.Errorf("%v %+v", err, list)
+	}
+	if info, _ := os.Stat(h.file()); info.Size() > mostHistory {
+		t.Errorf("it is still %d bytes", info.Size())
+	}
+}

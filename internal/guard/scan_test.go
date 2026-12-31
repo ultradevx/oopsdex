@@ -120,10 +120,10 @@ func TestScanPlace(t *testing.T) {
 		t.Errorf("found %q, want %q", got, want)
 	}
 	p := r.Parts[0]
-	if p.Total != 7 || p.Done != 7 || p.Scanned != 7 || p.Malware != 1 || p.Look != 2 || !p.Ready || p.Text() != "7 files, 1 with malware, 2 to look at" {
+	if p.Total != 7 || p.Done != 7 || p.Scanned != 7 || p.Malware != 1 || p.Look != 2 || !p.Ready || p.Text() != "7 files, 1 with malware, 2 to look at, 1 empty" {
 		t.Errorf("%+v: %s", p, p.Text())
 	}
-	if got, want := missedIn(root, p), []string{"closed: tools/closed.rar"}; !slices.Equal(got, want) {
+	if got, want := missedIn(root, p), []string{"closed: tools/closed.rar", "empty: empty"}; !slices.Equal(got, want) {
 		t.Errorf("left out %q, want %q", got, want)
 	}
 	if r.Result() != Malware || r.Antivirus != "Test Antivirus" || r.Stopped || r.Ended.Before(r.Started) || r.Findings[0].Title() != "Lumma Stealer is in what you chose" {
@@ -175,14 +175,23 @@ func TestScanOneFile(t *testing.T) {
 func TestScanAbout(t *testing.T) {
 	malware := Found{Parts: []PartID{PartDownloads}, Program: &Program{Name: "a.exe", Scan: Scan{By: "ClamAV", Looked: true, Found: true}}}
 	look := Found{Parts: []PartID{PartDownloads}, Program: &Program{Name: "b.exe", Scan: Scan{By: "ClamAV", Looked: true}, Warnings: []Warning{{ID: "double-name", Title: "It pretends"}}}}
+	adware, test := Found{Parts: malware.Parts, Program: &Program{Name: "c.exe"}}, Found{Parts: malware.Parts, Program: &Program{Name: "d.com", Size: 68}}
+	adware.Program.Scan = Scan{By: "ClamAV", Looked: true, Found: true, Threats: []Threat{{Name: "Win.Adware.Zzunknown-1"}}}
+	test.Program.Scan = Scan{By: "ClamAV", Looked: true, Found: true, Threats: []Threat{{Name: "Win.Test.EICAR_HDB-1"}}}
 	open := []Missed{{Reason: ReasonAntivirus, Count: 3}}
 	for want, r := range map[string]Report{
-		"ClamAV warns about 1 file. There is a reason to be careful with 1 program or file.":         {Antivirus: "ClamAV", Findings: []Found{malware, look}, Parts: []Part{{Total: 9}}},
+		"ClamAV warns about 1 file. There is a reason to be careful with 1 program or file.":         {Antivirus: "ClamAV", Findings: []Found{malware, look}, Parts: []Part{{Total: 9, Scanned: 9}}},
 		"No antivirus program looked at 3 files, so nobody knows whether there is malware.":          {Parts: []Part{{Total: 3, Missed: open}}},
-		"3 files were not scanned to the end, so nobody knows whether there is malware.":             {Antivirus: "ClamAV", Parts: []Part{{Total: 9, Missed: open}}},
+		"Nobody looked at 3 files, so nobody knows whether there is malware.":                        {Antivirus: "ClamAV", Parts: []Part{{Total: 9, Scanned: 6, Missed: open}}},
+		"Nobody looked at 2 folders, so":                                                             {Antivirus: "ClamAV", Parts: []Part{{Missed: []Missed{{Reason: ReasonPermission, Count: 2, Folders: 2}}}}},
+		"Nobody looked at 3 files and 1 folder, so":                                                  {Antivirus: "ClamAV", Parts: []Part{{Missed: append([]Missed{{Reason: ReasonNetwork, Count: 1, Folders: 1}}, open...)}}},
+		"1 file was only partly scanned, so nobody knows":                                            {Antivirus: "ClamAV", Parts: []Part{{Total: 1, Missed: []Missed{{Reason: ReasonPartly, Count: 1}}}}},
+		"ClamAV found 1 unwanted program. That isn't malware":                                        {Antivirus: "ClamAV", Findings: []Found{adware}, Parts: []Part{{Total: 1, Scanned: 1}}},
+		"ClamAV found 1 harmless test file for antivirus programs, so it works.":                     {Antivirus: "ClamAV", Findings: []Found{test}, Parts: []Part{{Total: 1, Scanned: 1}}},
+		"There was nothing that an antivirus program can look at":                                    {Parts: []Part{{Total: 1, Missed: []Missed{{Reason: ReasonSpecial, Count: 1}}}}},
 		"The scan was stopped before the end.":                                                       {Antivirus: "ClamAV", Stopped: true, Parts: []Part{{Total: 9}}},
 		"There was nothing to look at.":                                                              {Parts: []Part{{}, {ID: PartExtensions, Total: 9}}},
-		"ClamAV looked at 1,234 files and knows no malware there, and Oopsdex saw no warning sign. ": {Antivirus: "ClamAV", Parts: []Part{{Total: 1234, Missed: []Missed{{Reason: ReasonLink, Count: 5}}}}},
+		"ClamAV looked at 1,234 files and knows no malware there, and Oopsdex saw no warning sign. ": {Antivirus: "ClamAV", Parts: []Part{{Total: 1234, Scanned: 1234, Missed: []Missed{{Reason: ReasonLink, Count: 5}}}}},
 	} {
 		if about := r.About(); !strings.HasPrefix(about, want) {
 			t.Errorf("got %q\nwant %q", about, want)
@@ -219,7 +228,7 @@ func TestQuickScan(t *testing.T) {
 		}, []string{"HKLM"}
 	}
 	s.running = func() ([]process, []string) {
-		return []process{{pid: 1, file: in("downloads/setup.exe")}, {pid: 2, file: in("downloads/setup.exe")}, {pid: 3, file: in("x"), why: ReasonNoFile}}, []string{"System"}
+		return []process{{pid: 1, file: in("downloads/setup.exe")}, {pid: 2, file: in("downloads/setup.exe")}, {pid: 3, file: in("x")}}, []string{"System"}
 	}
 	s.folders = func() (string, string) { return in("downloads"), in("desktop") }
 	o.Home = in("home")
@@ -233,7 +242,7 @@ func TestQuickScan(t *testing.T) {
 		t.Errorf("the starts: %s", texts[0])
 	}
 	texts = texts[1:]
-	want := []string{"2 programs, nothing found", "3 files, 1 to look at", "1 file, nothing found", "2 extensions, 1 came from a file"}
+	want := []string{"2 programs, 1 not scanned", "3 files, 1 to look at, 2 other files left out", "1 file, nothing found, 1 other file left out", "2 extensions, 1 came from a file"}
 	if !slices.Equal(texts, want) {
 		t.Errorf("got  %q\nwant %q", texts, want)
 	}

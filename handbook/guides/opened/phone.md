@@ -17,7 +17,8 @@ Malware on a phone can read your text messages with login codes, and lay a false
    [Google: Play Protect](https://support.google.com/android/answer/2812853)
 5. **iPhone: look for profiles.** Open Settings, General, and VPN & Device Management. If there is a profile that you don't know, and that isn't from your work or school, delete it. Then install the newest iOS.
    [Apple: delete profiles](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)
-6. **The surest way is a reset.** Set the phone back to how it was when it was new. Don't make a new backup first, because the malware could be in it. Only use a backup from before you installed the app.
+6. **Before you reset it.** A reset deletes all photos, messages, contacts and apps. Look first if they are in an older backup or in your cloud. Do your login codes come from an app on this phone? Then find another way into these accounts first, for example their backup codes.
+7. **The surest way is a reset.** Set the phone back to how it was when it was new. Don't make a new full backup first, because the malware could be in it. Copy only your photos. Only use a full backup from before you installed the app.
    [NCSC: malware on a phone](https://www.ncsc.gov.uk/guidance/scam-missed-parcel-sms-messages)
-7. **Change your passwords on another device.** Email first, then bank, then the rest. Then end all sessions in the security settings of each account.
-8. **Warn your contacts.** Such malware often sends messages in your name. Tell people not to open links from you.
+8. **Change your passwords on another device.** Email first, then bank, then the rest. Then end all sessions in the security settings of each account.
+9. **Warn your contacts.** Such malware often sends messages in your name. Tell people not to open links from you.

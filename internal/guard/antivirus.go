@@ -185,26 +185,21 @@ func (s *Scan) clam(name string) (left bool) {
 	return false
 }
 
-// readClam reads what clamscan and clamdscan print about a file or a folder. They end with 1 if they found
-// something, and with 2 after an error, also if it is only the size of a file.
+// readClam reads what clamscan and clamdscan print about a file. They end with 1 if they found something, and with 2
+// after an error, also if it is only the size of a file.
 //
 // They print a line like "/home/sara/setup.exe: Win.Malware.Lumma-10012345-0 FOUND". The name of a file can
 // have a line break in it and look like such a line. So a line only counts if it begins with the file that
-// they were asked about. unsure means that a file in the folder has such a name: then no line counts.
-func readClam(out []byte, code int, file string, unsure bool) Scan {
+// they were asked about.
+func readClam(out []byte, code int, file string) Scan {
 	s := Scan{By: clamName}
 	left := false
-	for rest := string(out); rest != "" && code != 0 && !unsure; {
+	for rest := string(out); rest != "" && code != 0; {
 		name := ""
 		if after, ok := strings.CutPrefix(rest, file+": "); ok {
 			name, rest, _ = strings.Cut(after, "\n")
 		} else {
-			inFolder := strings.HasPrefix(rest, file+"/")
-			var line string
-			line, rest, _ = strings.Cut(rest, "\n")
-			if i := strings.LastIndex(line, ": "); inFolder && i >= 0 {
-				name = line[i+2:]
-			}
+			_, rest, _ = strings.Cut(rest, "\n")
 		}
 		if name, found := strings.CutSuffix(strings.TrimSuffix(name, "\r"), " FOUND"); found {
 			left = s.clam(name) || left

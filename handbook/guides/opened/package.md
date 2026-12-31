@@ -13,7 +13,7 @@ Such a package looks for keys and tokens as soon as it is installed. With them, 
 1. **Turn this computer off.** Do this before you delete any token. Some of this malware deletes all your files when its stolen token stops working. If it is a build server, stop it too.
    [Akamai: malware that waits for this](https://www.akamai.com/blog/security-research/2026/may/mini-shai-hulud-worm-returns-goes-public)
 2. **Take another device.** Do the next steps on a computer that never installed this package.
-3. **Delete your npm tokens.** Log in to npmjs.com, open Access Tokens, and delete all of them. It can take an hour until each one stops working. Do the same at PyPI and other places where you publish.
+3. **Delete your npm tokens.** Log in to npmjs.com, open Access Tokens, and delete all of them. It can take some time until each one stops working. Do the same at PyPI and other places where you publish.
    [npm: delete tokens](https://docs.npmjs.com/revoking-access-tokens/)
 4. **Delete your GitHub tokens and keys.** In the settings of GitHub, delete your tokens and SSH keys, and end the sessions that you don't know. Then make new ones.
    [GitHub: tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)

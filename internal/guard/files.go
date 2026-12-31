@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+	"time"
 )
 
 const (
@@ -18,17 +19,24 @@ const (
 	mostFiles = 200_000
 	// mostQuick is how many programs and archives a quick scan takes from the downloads or from the desktop.
 	mostQuick = 5000
+	// headLimit is how long a disk may need to give the start of a file.
+	headLimit = 10 * time.Second
 )
+
+// mostEntries is how many files and folders a scan reads directly in one folder.
+var mostEntries = 2 * mostFiles
 
 // item is one file that a scan looks at. A macOS app is a folder, but it counts as one file.
 type item struct {
-	file  string
-	named string      // as somebody named it, if they chose this file. Otherwise ""
-	info  fs.FileInfo // as it was when the scan found it
-	app   bool
-	in    []int // the parts of the scan that have it
-	left  bool  // the antivirus program doesn't have to look at it here
-	done  bool
+	file    string
+	named   string      // as somebody named it, if they chose this file. Otherwise ""
+	info    fs.FileInfo // as it was when the scan found it
+	held    *os.File    // for a program that runs, but whose file isn't at its place any more. Otherwise nil
+	app     bool
+	deleted bool  // only with held
+	in      []int // the parts of the scan that have it
+	left    bool  // the antivirus program doesn't have to look at it here
+	done    bool
 }
 
 // tree is a folder with what a scan found in it.
@@ -68,12 +76,72 @@ func (d disks) of(path string) Reason {
 	}
 }
 
+// follow gives the real place of a path, like filepath.EvalSymlinks. But it goes from link to link, and asks before each
+// step whether the next place is on another computer: already a look there would send something. Then it gives a
+// reasonError.
+func (d disks) follow(name string) (string, error) {
+	const mostLinks = 40
+	if why := d.of(name); why != "" {
+		return "", reasonError(why)
+	}
+	top := filepath.VolumeName(name)
+	at, rest := top+string(filepath.Separator), pathParts(name[len(top):])
+	for links := 0; len(rest) > 0; {
+		part := rest[0]
+		if rest = rest[1:]; part == "." {
+			continue
+		} else if part == ".." {
+			at = filepath.Dir(at)
+			continue
+		}
+		next := filepath.Join(at, part)
+		if why := d.of(next); why != "" {
+			return "", reasonError(why)
+		}
+		info, err := os.Lstat(next)
+		if err != nil {
+			return "", err
+		}
+		target := ""
+		if leadsAway(info) {
+			target, err = os.Readlink(next)
+		}
+		switch {
+		case err != nil && info.Mode()&fs.ModeSymlink != 0:
+			return "", err
+		case err != nil, target == "", strings.HasPrefix(target, `\\?\Volume{`): // a disk that Windows shows in a folder
+			at = next
+			continue
+		}
+		if links++; links > mostLinks {
+			return "", errors.New(name + " is a link that leads to itself")
+		}
+		if top := filepath.VolumeName(target); top != "" || os.IsPathSeparator(target[0]) {
+			if top == "" {
+				top = filepath.VolumeName(at)
+			} else {
+				target = target[len(top):]
+			}
+			if at = top + string(filepath.Separator); d.of(at) != "" {
+				return "", reasonError(d.of(at))
+			}
+		}
+		rest = append(pathParts(target), rest...)
+	}
+	return realFile(at) // on Windows, this also gives the right names for short ones
+}
+
+func pathParts(path string) []string {
+	return strings.FieldsFunc(path, func(r rune) bool { return r < 0x80 && os.IsPathSeparator(uint8(r)) })
+}
+
 // walker looks for the files in a folder. It never leaves it: it follows no link, and goes to no other computer.
 type walker struct {
 	ctx   context.Context
 	disks disks
 	open  func(file string) (*os.File, error)
 	wants func(file string) bool // nil = every file
+	flat  bool                   // only what is directly in the folder
 	part  Part                   // only for what it left out
 	all   []*item
 	depth map[*item]int
@@ -82,49 +150,89 @@ type walker struct {
 	full  bool
 }
 
-// folder reads one folder. info is what the scan knew about it before.
-func (w *walker) folder(name string, info fs.FileInfo, depth int) *tree {
-	t := &tree{folder: name}
-	dir, err := os.Open(name)
-	if err != nil {
-		w.missed(err, name)
-		t.apart = true
-		return t
-	}
-	defer dir.Close()
-	if now, err := dir.Stat(); err != nil || !os.SameFile(now, info) { // somebody put a link in its place
-		w.part.miss(ReasonChanged, "", name)
-		t.apart = true
-		return t
-	}
-	var entries []fs.DirEntry
+// entry is something in a folder, with what the disk says about it.
+type entry struct {
+	name string
+	info fs.FileInfo
+	err  error
+}
+
+var errMany = errors.New("too many files in one folder")
+
+// readEntries reads until the end of a folder. After an error, it also gives what it has until there.
+func readEntries(read func(n int) ([]fs.DirEntry, error), most int) (out []entry, err error) {
 	for {
-		more, err := dir.ReadDir(1000)
-		entries = append(entries, more...)
-		if len(more) == 0 || len(entries) > 2*mostFiles || w.ctx.Err() != nil {
-			if err != nil && len(entries) == 0 && !errors.Is(err, io.EOF) {
-				w.missed(err, name)
-			}
-			break
+		more, err := read(1000)
+		for _, e := range more {
+			info, err := e.Info()
+			out = append(out, entry{e.Name(), info, err})
+		}
+		switch {
+		case errors.Is(err, io.EOF):
+			return out, nil
+		case err != nil:
+			return out, err
+		case len(out) > most:
+			return out, errMany
 		}
 	}
-	slices.SortFunc(entries, func(a, b fs.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
+}
+
+// list reads what is directly in a folder. info is what the scan knew about it before.
+func (w *walker) list(name string, info fs.FileInfo) ([]entry, error) {
+	return patiently(w.ctx, ownLimit, func() ([]entry, error) {
+		dir, err := os.Open(name)
+		if err != nil {
+			return nil, err
+		}
+		defer dir.Close()
+		if now, err := dir.Stat(); err != nil || !os.SameFile(now, info) { // somebody put a link in its place
+			return nil, errChanged
+		}
+		return readEntries(func(n int) ([]fs.DirEntry, error) {
+			if err := w.ctx.Err(); err != nil {
+				return nil, err
+			}
+			return dir.ReadDir(n)
+		}, mostEntries)
+	})
+}
+
+// folder reads one folder and everything in it.
+func (w *walker) folder(name string, info fs.FileInfo, depth int) *tree {
+	t := &tree{folder: name}
+	entries, err := w.list(name, info)
+	switch {
+	case err == nil:
+	case errors.Is(err, errMany):
+		t.apart = true
+		w.part.missFolder(ReasonMany, "There are more than "+number(mostEntries)+" files and folders directly in this folder. Oopsdex left out the rest.", name)
+	default:
+		t.apart = true
+		if w.ctx.Err() == nil {
+			why, text := whyMissed(err)
+			w.part.missFolder(why, text, name)
+		}
+	}
+	slices.SortFunc(entries, func(a, b entry) int { return strings.Compare(a.name, b.name) })
 	for _, e := range entries {
 		if w.ctx.Err() != nil || w.full {
 			t.apart = true
 			return t
 		}
-		w.entry(t, filepath.Join(name, e.Name()), e, depth)
+		w.entry(t, filepath.Join(name, e.name), e, depth)
 	}
 	return t
 }
 
-func (w *walker) entry(t *tree, name string, e fs.DirEntry, depth int) {
-	info, err := e.Info()
+func (w *walker) entry(t *tree, name string, e entry, depth int) {
+	info := e.info
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
-	case err != nil:
-		w.missed(err, name)
+	case errors.Is(e.err, fs.ErrNotExist):
+	case e.err != nil:
+		why, text := whyMissed(e.err)
+		w.part.miss(why, text, name)
+		t.apart = true
 	case leadsAway(info):
 		w.part.miss(ReasonLink, "", name)
 	case info.IsDir():
@@ -132,13 +240,17 @@ func (w *walker) entry(t *tree, name string, e fs.DirEntry, depth int) {
 			if !ok {
 				why = ReasonCloud
 			}
-			w.part.miss(why, "", name)
+			w.part.missFolder(why, "", name)
 			t.apart = true
 			return
 		}
 		if isApp(name) {
 			t.items = append(t.items, w.take(&item{file: name, info: info, app: true}, depth))
 			t.files++
+			return
+		}
+		if w.flat {
+			t.apart = true
 			return
 		}
 		t.folders = append(t.folders, w.folder(name, info, depth+1))
@@ -151,16 +263,21 @@ func (w *walker) entry(t *tree, name string, e fs.DirEntry, depth int) {
 		switch {
 		case w.seen > mostFiles:
 			w.full = true
-			w.part.miss(ReasonMany, "There are more than "+number(mostFiles)+" files. Oopsdex left out the rest. To look at it, choose a smaller folder.", name)
+			w.part.missFolder(ReasonMany, "There are more than "+number(mostFiles)+" files. Oopsdex left out the rest. To look at it, choose a smaller folder.", t.folder)
 			t.apart = true
 		case cloudOnly(info):
 			t.apart = true
 			if w.wants == nil || startsByName(name) {
 				w.part.miss(ReasonCloud, "", name)
+			} else {
+				w.part.miss(ReasonOther, "", name)
 			}
-		case info.Size() == 0: // there is nothing in it
+		case info.Size() == 0:
+			w.part.miss(ReasonEmpty, "", name)
 		case w.wants == nil || w.wants(name):
 			t.items = append(t.items, w.take(&item{file: name, info: info}, depth))
+		default:
+			w.part.miss(ReasonOther, "", name)
 		}
 	}
 }
@@ -170,14 +287,6 @@ func (w *walker) take(it *item, depth int) *item {
 	w.depth[it] = depth
 	w.count.Add(1)
 	return it
-}
-
-func (w *walker) missed(err error, name string) {
-	why := ReasonUnreadable
-	if errors.Is(err, fs.ErrPermission) {
-		why = ReasonPermission
-	}
-	w.part.miss(why, "", name)
 }
 
 // limit leaves out files if there are too many. It keeps the ones that aren't deep in other folders, and of
@@ -221,15 +330,18 @@ func (w *walker) canStart(file string) bool {
 	if startsByName(file) {
 		return true
 	}
-	f, err := w.open(file)
-	if err != nil {
-		return true // the scan says later why nobody can read it
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || !normalFile(info) {
-		return false
-	}
-	c := readContents(f, info.Size(), filepath.Base(file))
-	return c.kind != KindOther && c.of != "PDF"
+	starts, err := patiently(w.ctx, headLimit, func() (bool, error) {
+		f, err := w.open(file)
+		if err != nil {
+			return false, err
+		}
+		defer f.Close()
+		info, err := f.Stat()
+		if err != nil || !normalFile(info) {
+			return false, nil
+		}
+		c := readContents(f, info.Size(), filepath.Base(file))
+		return c.kind != KindOther && c.of != "PDF", nil
+	})
+	return starts || err != nil // the scan says later why nobody can read it
 }

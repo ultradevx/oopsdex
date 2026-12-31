@@ -93,13 +93,15 @@ func (t guardTask) move() (int, error) {
 	opened := f.OpenedGuide(t.families, t.guides)
 	if t.asJSON {
 		out := jsonOfKept(t.hide, f)
-		out.Opened = guideJSON(opened)
+		out.Opened, out.Do = guideJSON(opened), f.Do()
 		return exitOK, writeJSON(t.stdout, out)
 	}
 	fmt.Fprintf(t.stdout, "%s is in the quarantine now, and can't start there.\n\n", printable(f.Name()))
 	dashboard.Heading(t.stdout, "What to do")
 	printText(t.stdout, f.Do())
-	if opened != nil {
+	if opened != nil && f.Running {
+		printGuide(t.stdout, opened)
+	} else if opened != nil {
 		printOpenedCommands(t.stdout, guard.Opened{Guide: opened, Names: []string{f.Name()}})
 	}
 	fmt.Fprintln(t.stdout, "\n   To bring it back:")
@@ -117,7 +119,7 @@ func (t guardTask) restore() (int, error) {
 		return 0, err
 	}
 	for _, f := range list {
-		if f.ID != t.name || f.Result != guard.Malware || t.yes {
+		if f.ID != t.name || f.Result != guard.Malware && f.Result != guard.Unwanted || t.yes {
 			continue
 		}
 		if !t.canAsk() {
@@ -144,13 +146,19 @@ func (t guardTask) restore() (int, error) {
 	}
 	fmt.Fprintf(t.stdout, "%s is back at its place:\n", printable(f.Name()))
 	dashboard.Quote(t.stdout, "   ", printable(f.File))
+	if f.Note != "" {
+		fmt.Fprintln(t.stdout, f.Note)
+	}
 	return exitOK, nil
 }
 
-func (t guardTask) remember(r guard.Record) {
+// remember says whether the history has it.
+func (t guardTask) remember(r guard.Record) bool {
 	if err := guard.OpenHistory(t.c.Data).Add(r); err != nil {
 		fmt.Fprintln(t.stderr, "Oopsdex couldn't write this into its history:", printableError(err))
+		return false
 	}
+	return true
 }
 
 // canAsk says whether somebody sits in front of the terminal.
@@ -197,10 +205,18 @@ type jsonKept struct {
 	Threats []string     `json:"threats"`
 	URL     string       `json:"url,omitempty"` // where it came from
 	Running bool         `json:"running,omitempty"`
-	Opened  *jsonGuide   `json:"opened,omitempty"` // only right after the move of malware: the steps for somebody who already started it
+
+	Kind           string     `json:"kind,omitempty"`            // what this malware does, like "stealer"
+	OtherNames     int        `json:"other_names,omitempty"`     // the same file has more names on this disk, and can still start there
+	RunningUnknown bool       `json:"running_unknown,omitempty"` // only right after the move: nobody knows whether it still runs
+	StartedBy      []string   `json:"started_by,omitempty"`      // only right after the move: what still tries to start it
+	Do             string     `json:"what_to_do,omitempty"`      // only right after the move
+	Note           string     `json:"note,omitempty"`            // only right after it came back: what isn't the same as before
+	Opened         *jsonGuide `json:"opened,omitempty"`          // only right after the move of malware: the steps for somebody who already started it
 }
 
 func jsonOfKept(hide *redact.Redactor, f guard.Kept) jsonKept {
 	return jsonKept{ID: f.ID, File: f.File, Name: f.Name(), Size: f.Size, SHA256: f.SHA256, Moved: f.Moved, Result: f.Result, Why: f.Why,
-		Threats: append([]string{}, f.Threats...), URL: hide.Line(f.Origin.URL), Running: f.Running}
+		Threats: append([]string{}, f.Threats...), URL: hide.Line(f.Origin.URL), Running: f.Running, Kind: f.Kind, OtherNames: f.OtherNames,
+		RunningUnknown: f.RunningUnknown, StartedBy: f.StartedBy, Note: f.Note}
 }

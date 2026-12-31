@@ -42,12 +42,35 @@ func printGuide(w io.Writer, g *handbook.Guide) {
 	}
 }
 
-// printMalwareSteps says what to do about malware: the steps of the first program, the command that moves each
-// file away, and where the steps are for somebody who opened it.
-func printMalwareSteps(w io.Writer, programs []guard.Program, opened []guard.Opened) {
+// printMalwareSteps says what to do about malware: the steps for the first program, the command that moves each file away,
+// and the steps for somebody who opened it. If it ran already, these come first.
+func printMalwareSteps(w io.Writer, steps string, programs []guard.Program, opened []guard.Opened) {
 	fmt.Fprintln(w)
 	dashboard.Heading(w, "What to do")
-	printText(w, programs[0].Do())
+	if len(opened) > 0 && opened[0].Ran {
+		names := opened[0].Names
+		fmt.Fprintf(w, "   Somebody opened %s already: %s.\n\n", allNames(names, "and"), oneMany(len(names), "it runs, or it starts by itself", "they run, or they start by themselves"))
+	}
+	printText(w, steps)
+	if len(opened) > 0 && opened[0].Ran {
+		printGuide(w, opened[0].Guide)
+		dashboard.Rule(w)
+		opened = opened[1:]
+	}
+	printMoves(w, programs)
+	printOpenedCommands(w, opened...)
+}
+
+// printWarnedSteps is for what an antivirus program warns about, but which isn't malware.
+func printWarnedSteps(w io.Writer, steps string, programs []guard.Program) {
+	fmt.Fprintln(w)
+	dashboard.Heading(w, "What to do")
+	printText(w, steps)
+	printMoves(w, programs)
+}
+
+// printMoves shows the commands for the quarantine.
+func printMoves(w io.Writer, programs []guard.Program) {
 	var files []string
 	for _, p := range programs {
 		if p.CanMove() == nil {
@@ -64,12 +87,6 @@ func printMalwareSteps(w io.Writer, programs []guard.Program, opened []guard.Ope
 	for _, file := range files[:min(len(files), mostShown)] {
 		printCommand(w, "oopsdex guard --quarantine", file)
 	}
-	if len(opened) > 0 && opened[0].Ran {
-		names := opened[0].Names
-		fmt.Fprintf(w, "\n   Somebody opened %s already: %s. The steps for that are at the end.\n", allNames(names, "and"), oneMany(len(names), "it runs, or it starts by itself", "they run, or they start by themselves"))
-		opened = opened[1:]
-	}
-	printOpenedCommands(w, opened...)
 }
 
 // printOpenedCommands leads somebody who opened malware to the steps for it.

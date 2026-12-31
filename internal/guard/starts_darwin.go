@@ -14,8 +14,7 @@ import (
 func Starts() (starts []Start, unread []string) {
 	home, _ := os.UserHomeDir()
 	for _, folder := range []string{filepath.Join(home, "Library/LaunchAgents"), "/Library/LaunchAgents", "/Library/LaunchDaemons"} {
-		files, _ := filepath.Glob(filepath.Join(folder, "*.plist"))
-		for _, f := range files {
+		for _, f := range filesIn(folder, ".plist", &unread) {
 			data, err := os.ReadFile(f)
 			if bytes.HasPrefix(data, []byte("bplist")) {
 				data, err = exec.Command("plutil", "-convert", "xml1", "-o", "-", f).Output()

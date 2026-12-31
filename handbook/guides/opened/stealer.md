@@ -22,4 +22,4 @@ A stealer copies passwords, cookies and wallets within a few minutes, and then o
    [Ethereum: help after a theft](https://ethereum.org/community/support/scams/)
 9. **You write software? Replace your keys.** Delete your tokens and SSH keys at GitHub, npm and your cloud, and make new ones on another device. Files like .env and .npmrc count as stolen too.
    [GitHub: replace your keys](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/updating-your-github-access-credentials)
-10. **Clean this computer last.** Let your antivirus program look at the whole computer. The surest way is a new installation of the system. Only then log in here again.
+10. **Clean this computer last.** In Windows, open Windows Security, Virus & threat protection, and Scan options, and choose Full scan. With ClamAV, `oopsdex guard --scan ~` looks at all your files. The surest way is a new installation of the system. Only then log in here again.

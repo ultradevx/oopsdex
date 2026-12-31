@@ -6,18 +6,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 )
-
-// process is a program that runs right now.
-type process struct {
-	pid  int
-	file string
-	why  Reason
-}
 
 func running() (list []process, unread []string) { return nil, []string{"the running programs"} }
 func disksNow() disks                            { return disks{} }
 func cloudOnly(fs.FileInfo) bool                 { return false }
+func arrived(info fs.FileInfo) time.Time         { return info.ModTime() }
 
 func userFolders() (downloads, desktop string) {
 	home, err := os.UserHomeDir()

@@ -37,7 +37,7 @@ func TestUserFolder(t *testing.T) {
 	const names = "# a comment\nXDG_DESKTOP_DIR=\"$HOME/Escritorio\"\nXDG_DOWNLOAD_DIR=\"/data/Descargas\"\n"
 	for _, tt := range []struct{ names, which, want string }{
 		{names, "DESKTOP", "/home/sara/Escritorio"}, {names, "DOWNLOAD", "/data/Descargas"}, {"", "DESKTOP", "/home/sara/usual"},
-		{"XDG_DESKTOP_DIR=\"$HOME/\"", "DESKTOP", ""}, // there is no desktop
+		{"XDG_DESKTOP_DIR=\"$HOME/\"", "DESKTOP", "/home/sara"}, // some people have everything in there
 		{"XDG_DESKTOP_DIR=\"nonsense\"", "DESKTOP", "/home/sara/usual"},
 	} {
 		if got := userFolder(tt.names, tt.which, "/home/sara", "usual"); got != tt.want {
@@ -77,11 +77,11 @@ func TestRunning(t *testing.T) {
 		}
 		return process{}
 	}
-	if p := mine(); p.file != file || p.why != "" {
+	if p := mine(); p.file != file || p.link != "" {
 		t.Errorf("%+v", p)
 	}
 	os.Remove(file)
-	if p := mine(); p.file != file || p.why != ReasonNoFile {
+	if p := mine(); p.file != file || !p.deleted || p.link != procFile(p.pid, "exe") {
 		t.Errorf("after its file is gone: %+v", p)
 	}
 }

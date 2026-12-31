@@ -8,16 +8,10 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
-
-// process is a program that runs right now.
-type process struct {
-	pid  int
-	file string
-	why  Reason // why nobody can look at its file, or ""
-}
 
 // running gives the running programs. unread has the ones whose path only an administrator sees.
 func running() (list []process, unread []string) {
@@ -70,6 +64,14 @@ func cloudOnly(info fs.FileInfo) bool {
 	const offline, recallOnOpen, recallOnRead = 0x1000, 0x40000, 0x400000
 	about, ok := info.Sys().(*syscall.Win32FileAttributeData)
 	return ok && about.FileAttributes&(offline|recallOnOpen|recallOnRead) != 0
+}
+
+// arrived is when a file was made in this folder. A copy keeps the time of its last change, but not this one.
+func arrived(info fs.FileInfo) time.Time {
+	if about, ok := info.Sys().(*syscall.Win32FileAttributeData); ok {
+		return time.Unix(0, about.CreationTime.Nanoseconds())
+	}
+	return info.ModTime()
 }
 
 // userFolders asks Windows for the folder for downloads and the desktop. Often, OneDrive has the desktop.

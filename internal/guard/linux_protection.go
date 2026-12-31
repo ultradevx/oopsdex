@@ -369,10 +369,10 @@ func (l linuxComputer) automaticLogin(screen string) bool {
 		s := settingsOf(l.read("/etc/gdm3/custom.conf")+"\n"+l.read("/etc/gdm/custom.conf"), "=")
 		return slices.Contains([]string{"true", "yes", "1"}, strings.ToLower(s["AutomaticLoginEnable"])) && s["AutomaticLogin"] != ""
 	case "lightdm":
-		files, _ = filepath.Glob(l.path("/etc/lightdm/lightdm.conf.d/*.conf"))
+		files = filesIn(l.path("/etc/lightdm/lightdm.conf.d"), ".conf", nil)
 		files = append(files, l.path("/etc/lightdm/lightdm.conf"))
 	case "sddm":
-		files, _ = filepath.Glob(l.path("/etc/sddm.conf.d/*.conf"))
+		files = filesIn(l.path("/etc/sddm.conf.d"), ".conf", nil)
 		files = append(files, l.path("/etc/sddm.conf"))
 	}
 	found := false

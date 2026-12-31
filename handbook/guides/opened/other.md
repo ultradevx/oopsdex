@@ -16,7 +16,7 @@ Nobody knows exactly what this malware did. So these steps are for the worst cas
 4. **End all sessions.** Stolen cookies open your accounts without a password. In the security settings of each account, look for Sign out everywhere, or for the list of your devices.
 5. **Turn on two-step login.** Then a stolen password isn't enough any more. Start with your email and your bank.
 6. **Watch your money.** Look at your bank account for the next weeks. If you see a payment that you don't know, call the bank at once.
-7. **Look at the whole computer.** Let your antivirus program look at everything, and remove what it finds. If it shows a name, ask Oopsdex about that name. Then you get better steps.
+7. **Look at the whole computer.** In Windows, open Windows Security, Virus & threat protection, and Scan options, and choose Full scan. With ClamAV, `oopsdex guard --scan ~` looks at all your files. Remove what it finds. If you see a name, ask Oopsdex about it, for better steps:
    ```sh
    oopsdex guard --opened "the name that you see"
    ```

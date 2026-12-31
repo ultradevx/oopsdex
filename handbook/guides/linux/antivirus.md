@@ -15,7 +15,11 @@ Linux has no antivirus program of its own. ClamAV is free and finds known malwar
    ```sh
    sudo freshclam
    ```
-3. **Scan once more.** Now ClamAV can look at your files. In the app, click on Scan now. In the terminal, type this:
+3. **Keep the list new.** There is new malware every day. If your Linux has this service, it gets the new list by itself from now on. If the answer says that there is no such service, do step 2 again every few days.
+   ```sh
+   sudo systemctl enable --now clamav-freshclam
+   ```
+4. **Scan once more.** Now ClamAV can look at your files. In the app, click on Scan now. In the terminal, type this:
    ```sh
    oopsdex guard --scan
    ```

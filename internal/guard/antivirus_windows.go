@@ -18,6 +18,8 @@ func defenderOptions(what string) []string {
 	return []string{"-Scan", "-ScanType", "3", "-File", what, "-DisableRemediation"}
 }
 
+func hasScanner() bool { return true }
+
 func noDefender() Scan {
 	return Scan{Problem: "Microsoft Defender isn't on this computer. If you have another antivirus program, scan the file with it.", NoAntivirus: true}
 }

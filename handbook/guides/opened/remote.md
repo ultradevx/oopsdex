@@ -9,7 +9,7 @@ links:
 With this malware, a stranger can see your screen, read what you type, and use your camera. That ends as soon as the computer is offline.
 
 ## Steps
-1. **Take this computer offline now.** Pull the network cable out and turn the Wi-Fi off. The stranger loses the connection at that moment. Leave it offline until it is cleaned.
+1. **Take this computer offline now.** Pull the network cable out and turn the Wi-Fi off. The stranger loses the connection at that moment. Leave it offline until all these steps are done.
 2. **Cover the camera.** A small piece of tape is enough. If somebody sends you pictures and wants money, don't pay and don't answer. Keep the message for the police.
 3. **Did somebody call you?** If a person on the phone or a warning on the screen told you to install this, it was a scam. Hang up, and don't answer when they call again. Microsoft and Apple don't call you about viruses.
    [FTC: scams with false helpers](https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams)
