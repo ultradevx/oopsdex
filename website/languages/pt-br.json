@@ -37,8 +37,8 @@
       "Menu",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "Gratuito e com <1>código aberto no GitHub</1>, escrito por devs como você. <2>Ajude a construir</2> ou <3>fale com a gente no Discord</3>.",
-    "No cookies, no ads, no tracking. <1>Privacy</1>":
-      "Sem cookies, sem anúncios, sem rastreamento. <1>Privacidade</1>",
+    "No cookies, no ads, no tracking. <1>Privacy policy</1>":
+      "Sem cookies, sem anúncios, sem rastreamento. <1>Política de privacidade</1>",
     "1 comment":
       "1 comentário",
     "{1} comments":
@@ -57,6 +57,8 @@
       "SQLSTATE[HY000] [2002] Connection refused",
     "Stays in your browser. Nothing is sent.":
       "Fica no seu navegador. Nada é enviado.",
+    "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
+      "Fica no seu navegador. Nada é enviado. <1>Política de privacidade</1>",
     "Open a file":
       "Abrir um arquivo",
     "Find the fix":

@@ -8,7 +8,7 @@
 <label class="hidden" for="text">Your error or log</label>
 <textarea id="text" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="SQLSTATE[HY000] [2002] Connection refused"></textarea>
 <!-- page.js shows the button for files, because it does nothing without it. -->
-<div class="row"><span>Stays in your browser. Nothing is sent.</span><span class="buttons"><button type="button" id="open" hidden>Open a file</button><button class="button">Find the fix</button></span></div>
+<div class="row"><span>Stays in your browser. Nothing is sent. <a href="{{.Root}}privacy/">Privacy policy</a></span><span class="buttons"><button type="button" id="open" hidden>Open a file</button><button class="button">Find the fix</button></span></div>
 <input type="file" id="file" aria-label="A log file" hidden>
 </form>
 <div id="result" class="hits" hidden><p role="status"></p><pre class="lines" translate="no" hidden><code></code></pre><p class="then" hidden></p><ul></ul></div>

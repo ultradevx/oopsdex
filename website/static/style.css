@@ -562,6 +562,7 @@ main > .near { padding-block: 4px 56px; }
 footer { border-top: 2px solid var(--line); font-size: 16px; }
 footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 40px; padding-block: 26px; }
 footer p { margin: 6px 0; }
+footer a[href$="privacy/"] { font-weight: 700; }
 
 @media (max-width: 860px) {
   .text, #report .text { grid-template-columns: minmax(0, 1fr); }

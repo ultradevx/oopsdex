@@ -467,8 +467,8 @@ func (s *site) build() (map[string][]byte, error) {
 	err = errors.Join(err,
 		add("news/index.html", "news.html", page{Path: "news/", Title: "News", News: newest,
 			Description: "New versions and security problems of the languages and frameworks that you use, and which version fixes them."}),
-		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "We never collect your data", SearchTitle: "Privacy: we never collect your data",
-			Description: "No accounts, no telemetry, no tracking. What the website, the program, the online MCP server and our Discord bot do, and how you can check it yourself."}),
+		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy policy", SearchTitle: "Privacy policy: we never collect your data",
+			Description: "We never collect your data: no accounts, no telemetry, no tracking. Here is what the website, the program, the online MCP server and our Discord bot do, and how you can check it yourself."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)
