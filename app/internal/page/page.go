@@ -5,17 +5,20 @@ package page
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/json"
 	"io/fs"
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
@@ -61,12 +64,21 @@ var links = map[string]string{
 	"license": "https://github.com/ultradevx/oopsdex/blob/main/LICENSE",
 }
 
+// Menu is the line in the menu of the right mouse button.
+type Menu interface {
+	Has() bool // this system has such a menu
+	On() bool
+	Set(on bool) error
+}
+
 // Parts is what the pages show and use.
 type Parts struct {
 	Watch   *watch.Watch
 	Help    *help.Help
 	Scan    *scan.Scan
 	Malware *malware.List
+	Remove  *remove.Remover
+	Menu    Menu
 	Version string
 	Window  Window
 	Extra   http.Handler // is asked for what isn't here
@@ -90,7 +102,8 @@ func Handler(p Parts) http.Handler {
 			Version    string          `json:"version"`
 			Protection help.Protection `json:"protection"`
 			Scan       scan.Summary    `json:"scan"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary()})
+			Menu       string          `json:"menu"` // "on" or "off", or "" if this system has none
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.menu()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -109,6 +122,7 @@ func Handler(p Parts) http.Handler {
 	})
 	get("scan", func(*http.Request) (any, error) { return p.Scan.View(), nil })
 	get("history", func(r *http.Request) (any, error) { return p.Scan.History(max(1, number(r, "most"))), nil })
+	get("remove", func(*http.Request) (any, error) { return p.Remove.View(), nil })
 	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
 	// do adds something that the page can ask for.
 	do := func(what string, f func(r *http.Request) error) {
@@ -220,6 +234,44 @@ func Handler(p Parts) http.Handler {
 	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })
 	do("look", func(r *http.Request) error { return w.SetLook(r.FormValue("is")) })
 	do("startup", func(r *http.Request) error { return w.SetStartup(r.FormValue("on") == "true") })
+	do("menu", func(r *http.Request) error {
+		if err := p.Menu.Set(r.FormValue("on") == "true"); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't change this menu.", err)
+		}
+		return nil
+	})
+	do("remove", func(r *http.Request) error { // the page asks for the result after that
+		c := remove.Choice{Files: remove.Files(r.FormValue("files")), Settings: r.FormValue("settings") == "true", Known: r.FormValue("known") == "true"}
+		if !sure(r) || !slices.Contains([]remove.Files{remove.Keep, remove.Delete, remove.Back}, c.Files) {
+			return &watch.Problem{Says: "Oopsdex needs a clear yes for this."}
+		}
+		if result := p.Remove.Do(context.WithoutCancel(r.Context()), c); result.Stuck > 0 {
+			return &watch.Problem{Says: stuck(result), Detail: result.Why}
+		}
+		return nil
+	})
+	do("remove/start", func(*http.Request) error { // the uninstaller of Windows
+		if err := p.Remove.Start(); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't open its uninstaller. You also find it in the settings of Windows, under Apps.", Detail: err.Error()}
+		}
+		return nil
+	})
+	do("remove/copy", func(*http.Request) error {
+		if err := window.Copy(p.Remove.Command()); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't copy this. You can type it.", err)
+		}
+		return nil
+	})
+	do("remove/show", func(*http.Request) error {
+		place := p.Remove.Place()
+		if place == "" {
+			return &watch.Problem{Says: "There is nothing to show."}
+		}
+		if err := window.OpenFolder(place); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
+		}
+		return nil
+	})
 	do("stop", func(*http.Request) error { w.Stop(StopFor); return nil })
 	do("start", func(*http.Request) error { w.Start(); return nil })
 	do("stay", func(*http.Request) error { w.Stay(); return nil })
@@ -264,6 +316,24 @@ func (p Parts) colors() string {
 func first(colors string) []byte {
 	page, _ := static.ReadFile("static/index.html")
 	return bytes.Replace(page, []byte(`data-colors=""`), []byte(`data-colors="`+colors+`"`), 1)
+}
+
+func (p Parts) menu() string {
+	switch {
+	case p.Menu == nil || !p.Menu.Has():
+		return ""
+	case p.Menu.On():
+		return "on"
+	}
+	return "off"
+}
+
+// stuck says that files in the quarantine didn't go where somebody wanted.
+func stuck(r remove.Result) string {
+	if r.Stuck == 1 {
+		return "1 file is still in the quarantine, so Oopsdex is still installed."
+	}
+	return strconv.Itoa(r.Stuck) + " files are still in the quarantine, so Oopsdex is still installed."
 }
 
 func id(r *http.Request) int { return number(r, "id") }

@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"slices"
 	"testing/fstest"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -23,6 +24,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
+	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/startup"
@@ -46,6 +48,9 @@ func main() {
 		fmt.Println(version)
 		return
 	}
+	if code, done := handleSetup(os.Args[1:]); done {
+		os.Exit(code)
+	}
 	if err := run(slices.Contains(os.Args[1:], startup.Hidden)); err != nil {
 		fmt.Fprintln(os.Stderr, "oopsdex:", err)
 		os.Exit(1)
@@ -53,14 +58,11 @@ func main() {
 }
 
 func run(hidden bool) error {
-	home, err := os.UserHomeDir()
+	places, err := findFolders()
 	if err != nil {
 		return err
 	}
-	config, err := os.UserConfigDir()
-	if err != nil {
-		return err
-	}
+	home, data := places.home, places.data
 	signs, err := handbook.LoadSigns(files.Files)
 	if err != nil {
 		return err
@@ -77,10 +79,6 @@ func run(hidden bool) error {
 	if err != nil {
 		return err
 	}
-	data, err := guard.DataFolder()
-	if err != nil {
-		return err
-	}
 	texts := clean.New(checks)
 	program, err := startup.Program()
 	if err != nil {
@@ -90,7 +88,7 @@ func run(hidden bool) error {
 	if err != nil {
 		return err
 	}
-	saved := settings.Open(filepath.Join(config, "oopsdex", "app.json"))
+	saved := settings.Open(filepath.Join(places.config, "app.json"))
 
 	d := &desktop{changed: make(chan struct{}, 1), noWindow: noWindow}
 	d.counter = notice.NewCounter(d.notifier.show)
@@ -99,7 +97,7 @@ func run(hidden bool) error {
 	var scanner *scan.Scan
 	d.watch = watch.New(watch.Options{
 		Computer: watch.Computer{Starts: guard.Starts, Connections: guard.Connections, Extensions: func() []guard.Extension { return guard.Extensions(home) }},
-		Signs:    signs, Clean: texts, Known: filepath.Join(config, "oopsdex", "guard.json"),
+		Signs:    signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
 		Settings: saved, Startup: start, Program: program,
 		Notify: d.counter.Add, Knows: func(name string) { scanner.Knows(name) }, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
 	})
@@ -108,13 +106,19 @@ func run(hidden bool) error {
 
 	scanner = scan.New(scan.Options{
 		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace, Arrivals: arrivals},
-		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(config, "oopsdex", "guard.json"), System: runtime.GOOS,
+		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(places.config, "guard.json"), System: runtime.GOOS,
 		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,
 		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, Antivirus: helper.Antivirus,
 	})
 	defer scanner.End()
+	d.remover = remove.New(remove.Options{
+		Config: places.config, Data: data, Web: places.web(), Program: remove.Find(runtime.GOOS, program), Startup: start,
+		Stop:  func() { scanner.End(); d.watch.Stop(365 * 24 * time.Hour) },
+		Trash: moveToTrash, Rest: endWindow, Last: sweepLater,
+	})
+	defer d.remover.Sweep()
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Version: version, Window: d,
+		Watch: d.watch, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Remove: d.remover, Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 
@@ -144,6 +148,10 @@ func run(hidden bool) error {
 				switch {
 				case slices.Contains(second.Args, quit):
 					d.Quit()
+				case removeWanted(second.Args):
+					go d.remove(second.Args)
+				case fileToCheck(second.Args, second.WorkingDir) != "":
+					go d.check(fileToCheck(second.Args, second.WorkingDir))
 				case !slices.Contains(second.Args, startup.Hidden):
 					go d.open()
 				}
@@ -152,6 +160,9 @@ func run(hidden bool) error {
 	})
 	if slices.Contains(os.Args[1:], quit) {
 		return nil // nothing was running
+	}
+	if removeWanted(os.Args[1:]) {
+		return d.removeAll(os.Args[1:])
 	}
 	if err := start.Follow(saved.Startup); err == nil && start.On() && saved.Startup != program {
 		saved.Startup = program
@@ -165,7 +176,13 @@ func run(hidden bool) error {
 		// macOS doesn't start a second one, it tells the first one.
 		d.app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) { go d.open() })
 	}
-	d.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { d.started() })
+	d.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		d.started()
+		folder, _ := os.Getwd()
+		if file := fileToCheck(os.Args[1:], folder); file != "" {
+			go d.check(file)
+		}
+	})
 	d.app.Event.OnApplicationEvent(events.Common.ThemeChanged, func(*application.ApplicationEvent) { go d.readColors() })
 	if !hidden {
 		d.open()

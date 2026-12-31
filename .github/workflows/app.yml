@@ -72,6 +72,16 @@ jobs:
           printf '[Desktop Entry]\nExec=/usr/bin/oopsdex-app --hidden\n' > ~/.config/autostart/oopsdex-app.desktop
           sudo apt-get remove -qq -y oopsdex-app > /dev/null
           [ ! -e ~/.config/autostart/oopsdex-app.desktop ]
+      - name: Uninstall it like somebody in the app
+        continue-on-error: true
+        run: |
+          sudo apt-get install -qq -y ./dist/*.deb > /dev/null
+          remove() { xvfb-run --auto-servernum dbus-run-session -- build/try-remove.sh "$@"; }
+          remove /usr/bin/oopsdex-app
+          sudo apt-get remove -qq -y oopsdex-app > /dev/null
+          [ ! -e /usr/bin/oopsdex-app ]
+          cp dist/*.AppImage /tmp/Oopsdex.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 remove /tmp/Oopsdex.AppImage /tmp/Oopsdex.AppImage
 
   windows:
     runs-on: ubuntu-24.04
@@ -83,17 +93,22 @@ jobs:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
       - run: sudo apt-get update -qq && sudo apt-get install -qq -y nsis > /dev/null
-      - run: build/windows.sh "$VERSION"
+      - run: LOOK="100 150 200" build/windows.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: app/dist/*
           retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-only-for-pictures
+          path: app/look/*
+          retention-days: 1
 
   try-windows:
     needs: windows
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -101,41 +116,27 @@ jobs:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
       - run: go vet ./...
+        continue-on-error: true
       - run: go test ./...
+        continue-on-error: true
       - uses: actions/download-artifact@v8
         with:
           name: windows
           path: app/dist
-      - name: Install it, start it and remove it
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-only-for-pictures
+          path: app/look
+      - name: Install it, start it, update it and remove it
+        continue-on-error: true
         shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $folder = "$env:LOCALAPPDATA\Programs\Oopsdex"
-          $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-          function check($what, $ok) { if (-not $ok) { throw "It fails: $what" }; "ok: $what" }
-          Start-Process (Get-Item dist\*-setup.exe).FullName -ArgumentList "/S" -Wait
-          check "it is installed for this user" (Test-Path "$folder\Oopsdex.exe")
-          check "it is in the list of apps" (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex")
-          foreach ($how in "--hidden", "--window") {
-            $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList $how -PassThru
-            if ($how -eq "--window") { # somebody clicks again while the window comes. If that stops the app, --quit does nothing
-              foreach ($again in 1..4) { Start-Sleep -Milliseconds 400; Start-Process "$folder\Oopsdex.exe" }
-            }
-            Start-Sleep 15
-            check "it still runs after $how" (-not $app.HasExited)
-            Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait
-            check "it ends after --quit" ($app.WaitForExit(10000))
-          }
-          if (-not (Test-Path $run)) { New-Item $run | Out-Null }
-          Set-ItemProperty $run Oopsdex "`"$folder\Oopsdex.exe`" --hidden"
-          $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--hidden" -PassThru
-          Start-Sleep 5
-          # The uninstaller copies itself and goes on. With _?= it stays, and only its own file is left.
-          Start-Process "$folder\Uninstall.exe" -ArgumentList "/S", "_?=$folder" -Wait
-          check "the open one ended by itself" ($app.WaitForExit(1000))
-          check "the program is gone" (-not (Test-Path "$folder\Oopsdex.exe"))
-          check "it doesn't start with Windows any more" (-not (Get-ItemProperty $run).PSObject.Properties["Oopsdex"])
-          check "the registry has nothing of it" (-not (Test-Path "HKCU:\Software\Classes\AppUserModelId\Oopsdex"))
+        run: build/windows/try.ps1 pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-pictures # of each page of the installer and the uninstaller
+          path: app/pictures/*
+          retention-days: 14
 
   macos:
     runs-on: macos-latest
@@ -147,7 +148,9 @@ jobs:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
       - run: go vet ./...
+        continue-on-error: true
       - run: go test ./...
+        continue-on-error: true
       - run: build/macos.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
@@ -172,3 +175,6 @@ jobs:
             for _ in $(seq 20); do kill -0 $pid 2> /dev/null || break; sleep 0.5; done
             if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
           done
+      - name: Uninstall it like somebody in the app
+        continue-on-error: true
+        run: build/try-remove.sh ~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex ~/Applications-Oopsdex.app

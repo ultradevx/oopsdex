@@ -8,6 +8,8 @@ dist/
 /app/oopsdex-app
 /app/*.exe
 /app/*.syso
+/app/look/
+/app/pictures/
 
 # Editors and OS
 .vscode/

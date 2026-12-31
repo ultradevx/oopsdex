@@ -39,9 +39,40 @@ Windows, macOS and Linux. They are at the bottom of the page of the run.
 | Fedora 40 and newer | `.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
 | Other Linux systems | `.AppImage` | Ubuntu doesn't let an AppImage show this window. It still watches and shows notifications, but take the `.deb` there |
 
-**Start with the computer** is on the page **Settings** and in the menu of the icon. If you remove Oopsdex,
-this entry goes too. Two files have no uninstaller, the `.dmg` and the `.AppImage`: turn it off
-before you delete them. If you forget it, the entry that stays starts nothing.
+**Start with the computer** is on the page **Settings** and in the menu of the icon.
+
+### The installer for Windows
+
+It has four steps, and installs nothing except Oopsdex. In the second one, you choose:
+
+- **Start with the computer**
+- **Check with Oopsdex** in the right-click menu of files and folders. Windows 11 shows it under **Show more options**.
+- An icon on the desktop
+- The program `oopsdex` for the terminal. New terminals find it.
+
+An update closes the open Oopsdex first. Your choices, settings, history and quarantine stay.
+`Oopsdex-…-setup.exe /S` installs it without a window. Nobody can choose there, so a first
+installation gets none of the four.
+
+### Remove it
+
+Open **Settings > Remove Oopsdex** in the app. On Windows, you can also do it in the settings of Windows, under
+**Installed apps**. If files are in the quarantine, it asks you what should happen to them: delete them for good, or bring them
+back to their old place. You also choose whether your settings and the history go away. The list of
+programs that you know stays if you don't choose it, because the program for the terminal uses it too.
+
+| System | What happens with the program |
+| --- | --- |
+| Windows | The uninstaller opens, and removes it |
+| `.deb`, `.rpm` | The app shows you the command for the package. It has already removed the rest |
+| `.dmg`, `.AppImage` | It goes to the trash |
+
+Without a window, `Uninstall.exe /S` on Windows removes everything except the files in the quarantine, because nobody can answer the
+question. A `READ ME.txt` in `%LOCALAPPDATA%\oopsdex` explains them. On the other systems, start the program with
+`--remove=keep`, `--remove=delete` or `--remove=back`. With `--settings`, it also deletes the
+settings and the history, and with `--known` the list of programs.
+
+If you delete the app without this, the entry for the start stays, but it starts nothing.
 
 ## Build it
 
@@ -94,9 +125,12 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/notice/` | Shows at most one notification per minute, and counts the others. If the system can't show one, it tries again later |
 | `internal/folder/` | Shows a file in the file manager of the system |
 | `internal/startup/` | The entry that starts Oopsdex with the computer, for each system |
+| `internal/menu/` | **Check with Oopsdex** in the right-click menu of Windows |
+| `internal/remove/` | Removes what Oopsdex made for this user, for the page **Settings**, the uninstaller of Windows and `--remove=` |
 | `internal/settings/` | Remembers what somebody answered and chose, and the size of the text |
 | `main.go`, `desktop.go`, `system_*.go` | The window, the icon near the clock and the notifications. Only these need Wails |
-| `build/` | The installers |
+| `setup.go` | The arguments that the installer and the uninstaller of Windows use |
+| `build/` | The installers. The one for Windows is `build/windows/installer.nsi`, and `look.nsh` draws its pages |
 
 - It looks at the open connections every 5 seconds, and at the programs that start by themselves and
   the extensions every 30 seconds. If a look takes more than 2 minutes, the window says so.
@@ -116,6 +150,8 @@ nobody needs Wails to build `oopsdex` for the terminal.
   from its own short list or from the handbook, and opens it in the browser.
 - **To add a page**, add a button `to-<name>` and a part `<name>` to `index.html`, and
   `pages.<name>` with what draws it to a script.
+- **To look at the installer for Windows**, open the artifact `windows-pictures` of a run of the workflow **App**. It has a
+  picture of each page. `build/windows/try.ps1` makes them, and checks that nothing is left after the uninstaller.
 - **Text from outside stays text.** The name of a program could be HTML. So the scripts only use
   `textContent`, and the page has a Content-Security-Policy that allows only its own files. Secrets
   in commands are hidden with `internal/redact` before the page gets them.

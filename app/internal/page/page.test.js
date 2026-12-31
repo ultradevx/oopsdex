@@ -241,7 +241,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   await p.settle();
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !["to-guide", "to-first"].includes(id))); // these open in another way
+  assert.deepEqual(buttons.map((b) => b.id), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !["to-guide", "to-first", "to-remove"].includes(id))); // these open in another way
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
     await p.settle();
@@ -881,4 +881,82 @@ test("the question at the end says that a scan goes on", async () => {
   assert.match(p.$("closing-text").textContent, /The scan goes on too\.$/);
   await p.show(views({ closing: true }));
   assert.doesNotMatch(p.$("closing-text").textContent, /scan/);
+});
+
+// ---- Uninstall Oopsdex ----
+
+const removing = async (about) => {
+  const p = page(views());
+  p.about = { kind: "appimage", files: 0, unknown: false, done: null, ...about };
+  p.gives.remove = () => p.about;
+  await p.settle();
+  p.click = async (text) => { p.now += 2000; p.button(text).onclick(); await p.settle(); };
+  p.$("to-settings").onclick();
+  await p.click("Uninstall Oopsdex");
+  return p;
+};
+const removed = (more) => ({ stuck: 0, why: "", left: 0, folder: "", program: "", command: "", settings: false, known: false, problems: [], ...more });
+
+test("Uninstall has three steps, and nothing happens before the last click", async () => {
+  const p = await removing({ files: 2 });
+  assert.deepEqual([...visible(p), p.$("menu").hidden], ["remove", true]);
+  assert.equal(p.$("remove-title").textContent, "Remove Oopsdex?");
+  assert.equal(p.document.activeElement, p.$("remove-title"));
+  await p.click("Next");
+  assert.equal(p.$("remove-title").textContent, "2 files are in the quarantine");
+  assert.equal(p.$("remove-files").hidden, false);
+  assert.deepEqual(["delete", "back", "keep", "settings", "known"].map((id) => p.$("remove-" + id).checked), [true, false, false, true, false]);
+  await p.click("Back");
+  await p.click("Next");
+  assert.deepEqual(p.asked, []);
+  p.$("remove-back").onchange();
+  p.$("remove-known").onchange({ target: { checked: true } });
+  p.about = { ...p.about, files: 0, done: removed() };
+  await p.click("Uninstall");
+  assert.deepEqual(p.asked, ["remove?sure=true&files=back&settings=true&known=true"]);
+  assert.equal(p.$("remove-title").textContent, "Oopsdex is gone");
+  assert.equal(p.$("remove-list").hidden, true);
+  await p.click("Tell us why");
+  await p.click("Finish");
+  assert.deepEqual(p.asked.slice(1), ["link?to=report", "quit"]);
+});
+
+test("Uninstall says what is still there", async () => {
+  const p = await removing({ kind: "package" });
+  await p.click("Next");
+  assert.equal(p.$("remove-title").textContent, "Your history and settings");
+  assert.equal(p.$("remove-files").hidden, true);
+  p.about = { ...p.about, done: removed({ command: "sudo apt remove oopsdex-app", settings: true, known: true, left: 1, folder: "/home/sara/.local/share/oopsdex", problems: ["<b>Something</b> failed."] }) };
+  await p.click("Uninstall");
+  assert.deepEqual(p.asked, ["remove?sure=true&files=keep&settings=true&known=false"]);
+  assert.equal(p.$("remove-title").textContent, "One step is left");
+  assert.equal(p.$("remove-command").textContent, "sudo apt remove oopsdex-app");
+  assert.deepEqual(p.$("remove-list").querySelectorAll("b").map((b) => b.textContent), ["The quarantine", "Your history and settings", "The list of programs that you know", "This didn't work"]);
+  assert.match(p.$("remove-list").textContent, /<b>Something<\/b> failed/);
+  await p.click("Copy it");
+  assert.deepEqual(p.asked.slice(1), ["remove/copy"]);
+});
+
+test("files that don't go away can also stay", async () => {
+  const p = await removing({ files: 1 });
+  await p.click("Next");
+  assert.equal(p.$("remove-stay").hidden, true);
+  p.fails = { says: "1 file is still in the quarantine, so Oopsdex is still installed.", detail: "The disk is full." };
+  await p.click("Uninstall");
+  assert.deepEqual([...visible(p), p.$("remove-stay").hidden, p.$("problem").hidden], ["remove", false, false]);
+  assert.equal(p.$("remove-title").textContent, "1 file is in the quarantine");
+});
+
+test("on Windows, the uninstaller opens", async () => {
+  const p = await removing({ kind: "installer" });
+  assert.deepEqual([...visible(p), ...p.asked], ["settings", "remove/start"]);
+});
+
+test("the line for the right-click menu is only there where the system has one", async () => {
+  for (const [menu, hidden, checked] of [["", true, false], ["on", false, true], ["off", false, false]]) {
+    const p = page(views({ menu }));
+    await p.settle();
+    p.$("to-settings").onclick();
+    assert.deepEqual([p.$("menu-line").hidden, p.$("right-click").checked], [hidden, checked]);
+  }
 });

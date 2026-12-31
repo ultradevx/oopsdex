@@ -136,8 +136,9 @@ b.long span:last-child { flex: none; }
 .lists #scan-facts ul { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
 
 /* The first start */
-#first .hero { padding-bottom: 18px; min-height: 172px; }
+#first .hero, #remove .hero { padding-bottom: 18px; min-height: 172px; }
 .steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 var(--side) 14px; background: var(--ink); color: #a9acb8; font-size: 14px; }
+.steps.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .steps li { border-top: 3px solid #3a3e4a; padding: 9px 8px 0 0; }
 .steps .done { border-color: #fff; }
 .steps [aria-current] { border-color: var(--orange); color: #fff; font-weight: 600; }
@@ -208,6 +209,11 @@ input[type=radio]:checked { border-width: 5.5px; }
 .choice b { margin-right: -12px; } /* so that the answers begin where the texts below begin */
 .choice label { display: flex; align-items: center; gap: 9px; }
 label.choice { gap: 9px; font-weight: 600; }
+label.choice .q { display: block; font-weight: 400; }
+#remove label.choice { flex-wrap: nowrap; align-items: flex-start; }
+#remove label.choice input { margin-top: 2px; }
+.lists li.wide { grid-template-columns: minmax(0, 1fr) auto; }
+#remove-command { width: fit-content; margin-top: 11px; }
 .asked { margin-top: 14px; font-weight: 600; }
 
 /* Malware */
@@ -292,7 +298,7 @@ dialog h2 { overflow-wrap: anywhere; }
   :root { --side: 18px; }
   .hero > img, .hero.small > img { width: 72px; }
   .hero { align-items: flex-start; }
-  #first .hero { min-height: 0; }
+  #first .hero, #remove .hero { min-height: 0; }
   .steps li:not([aria-current]) { font-size: 0; } /* a screen reader still says them */
   h1 { font-size: 24px; }
   section > .link { position: static; }

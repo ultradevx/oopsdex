@@ -24,6 +24,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
+	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
@@ -69,6 +70,7 @@ func (w *window) Quit()          { w.did = append(w.did, "quit") }
 
 type startup struct{ on bool }
 
+func (s *startup) Has() bool             { return true }
 func (s *startup) On() bool              { return s.on }
 func (s *startup) Set(on bool) error     { s.on = on; return nil }
 func (s *startup) Mine(guard.Start) bool { return false }
@@ -122,9 +124,10 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		Downloads: w.Downloads, Paused: w.Stopped, Antivirus: func() (bool, bool) { return true, true },
 	})
 	t.Cleanup(scanner.End)
+	remover := remove.New(remove.Options{Config: filepath.Join(folder, "settings"), Data: filepath.Join(folder, "data"), Program: remove.Program{Kind: remove.Package, Command: "sudo apt remove oopsdex-app"}, Startup: &startup{}})
 	win := &window{}
 	extra := http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.Write([]byte("wails")) })
-	h := Handler(Parts{Watch: w, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Version: "1.2.3", Window: win, Extra: extra})
+	h := Handler(Parts{Watch: w, Help: helper, Scan: scanner, Malware: malware.New(files.Files), Remove: remover, Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra})
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
@@ -439,6 +442,53 @@ func TestSettings(t *testing.T) {
 	get("POST", "/api/notices?only=false")
 	if view(); v.OnlyWarnings {
 		t.Error("it doesn't show all notices again")
+	}
+}
+
+func TestMenu(t *testing.T) {
+	_, _, get := start(t)
+	for _, step := range []struct{ ask, want string }{{"", "off"}, {"true", "on"}, {"false", "off"}} {
+		if step.ask != "" {
+			get("POST", "/api/menu?on="+step.ask)
+		}
+		var v struct{ Menu string }
+		_, body, _ := get("GET", "/api/view")
+		if decode(t, body, &v); v.Menu != step.want {
+			t.Errorf("%q: got %q", step.ask, v.Menu)
+		}
+	}
+}
+
+func TestRemove(t *testing.T) {
+	_, win, get := start(t)
+	var v remove.View
+	view := func() {
+		_, body, _ := get("GET", "/api/remove")
+		v = remove.View{}
+		decode(t, body, &v)
+	}
+	for _, unsure := range []string{"", "?files=delete", "?sure=true", "?sure=true&files=all"} {
+		if code, _, _ := get("POST", "/api/remove"+unsure); code != http.StatusConflict {
+			t.Errorf("%q: %d", unsure, code)
+		}
+	}
+	for _, early := range []string{"remove/start", "remove/show"} {
+		if code, _, _ := get("POST", "/api/"+early); code != http.StatusConflict {
+			t.Errorf("%s: %d", early, code)
+		}
+	}
+	if view(); v.Kind != remove.Package || v.Done != nil {
+		t.Fatalf("it is removed without a clear yes: %+v", v)
+	}
+	if code, body, _ := get("POST", "/api/remove?sure=true&files=delete&settings=true"); code != http.StatusOK {
+		t.Fatal(code, body)
+	}
+	if view(); v.Done == nil || v.Done.Command != "sudo apt remove oopsdex-app" || v.Done.Settings {
+		t.Errorf("got %+v", v.Done)
+	}
+	get("POST", "/api/remove/copy")
+	if want := []string{"copy sudo apt remove oopsdex-app"}; !slices.Equal(win.did, want) {
+		t.Errorf("got %q, want %q", win.did, want)
 	}
 }
 

@@ -14,6 +14,7 @@
 <script src="scan.js" defer></script>
 <script src="history.js" defer></script>
 <script src="first.js" defer></script>
+<script src="remove.js" defer></script>
 <script src="bar.js" type="module"></script>
 </head>
 <body>
@@ -182,6 +183,7 @@
       <section class="choices">
         <label class="choice"><input type="checkbox" id="startup"><span>Start with the computer</span></label>
         <label class="choice"><input type="checkbox" id="downloads"><span>Check new downloads</span></label>
+        <label class="choice" id="menu-line" hidden><input type="checkbox" id="right-click"><span>“Check with Oopsdex” in the right-click menu</span></label>
         <div class="choice" role="radiogroup" aria-labelledby="notices-name">
           <b id="notices-name">Notices</b>
           <label><input type="radio" name="notices" id="notices-all"><span>All new things</span></label>
@@ -215,8 +217,44 @@
         </ul>
         <p class="asked">We never write to you to ask for money, crypto or a password.</p>
       </section>
+      <section>
+        <h2>Remove Oopsdex</h2>
+        <ul><li class="wide"><span class="q">It takes away the program and what it made on this computer.</span><button id="uninstall">Uninstall Oopsdex</button></li></ul>
+      </section>
     </div>
   </div>
+</main>
+
+<!-- "Uninstall Oopsdex" on the page Settings opens it, see remove.js. On Windows, the uninstaller has the same steps. -->
+<main id="remove" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="remove-title" tabindex="-1"></h1>
+        <p id="remove-text"></p>
+      </div>
+    </section>
+    <ol class="steps three" id="remove-steps" aria-label="Steps"><li>1. What goes away</li><li>2. Your files</li><li>3. Done</li></ol>
+    <div class="lists">
+      <section class="marked" id="remove-list"><h2></h2><ul></ul></section>
+      <section class="choices" id="remove-choices" hidden>
+        <div id="remove-files" role="radiogroup" aria-labelledby="remove-title">
+          <label class="choice"><input type="radio" name="remove-files" id="remove-delete"><span>Delete for good<span class="q">The best choice if you don't know what it is.</span></span></label>
+          <label class="choice"><input type="radio" name="remove-files" id="remove-back"><span>Bring back to the old place<span class="q">Only if you are sure that the warning was wrong.</span></span></label>
+          <label class="choice" id="remove-stay" hidden><input type="radio" name="remove-files" id="remove-keep"><span>Leave in the quarantine<span class="q">Nothing can start there. A text next to it explains it.</span></span></label>
+        </div>
+        <label class="choice"><input type="checkbox" id="remove-settings"><span>Also delete my history and settings</span></label>
+        <label class="choice"><input type="checkbox" id="remove-known"><span>Also delete the list of programs that I know<span class="q">The Oopsdex for the terminal uses this list too.</span></span></label>
+      </section>
+      <section id="remove-last" hidden><h2></h2><p class="q"></p><code class="box" id="remove-command"></code><div class="acts" id="remove-acts"></div></section>
+      <section id="remove-why" hidden><h2>Was something wrong or annoying?</h2><p class="q">Tell us, so we can make it better. This opens our page on GitHub, and nothing is sent by itself.</p><div class="acts"><button id="tell-why">Tell us why</button></div></section>
+    </div>
+  </div>
+  <footer class="next">
+    <span></span>
+    <div class="acts" id="remove-foot"></div>
+  </footer>
 </main>
 
 <!-- A guide has no button in the menu. Other pages open it, see guide.js. -->

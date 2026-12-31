@@ -6,10 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/ultradevx/oopsdex/app/internal/remove"
 )
 
 // hasTray says whether the desktop shows icons near the clock. GNOME only does that with an extension,
@@ -83,3 +87,37 @@ func noWindow() string {
 	}
 	return why
 }
+
+// moveToTrash is for an AppImage. A package goes away with a command.
+func moveToTrash(file string) error {
+	data := os.Getenv("XDG_DATA_HOME")
+	if !filepath.IsAbs(data) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		data = filepath.Join(home, ".local", "share")
+	}
+	return remove.Trash(data, file)
+}
+
+// endWindow ends the part of the window that writes its files. It is still there for a moment after the window is gone,
+// and would make its folders again.
+func endWindow() {
+	all, _ := filepath.Glob("/proc/[0-9]*/stat")
+	for _, file := range all {
+		data, _ := os.ReadFile(file) // like "123 (WebKitNetworkPr) S 100 ...", where 100 is the program that started it
+		number, rest, _ := strings.Cut(string(data), " (")
+		name, rest, _ := strings.Cut(rest, ") ")
+		fields := strings.Fields(rest)
+		if !strings.HasPrefix(name, "WebKit") || len(fields) < 2 || fields[1] != strconv.Itoa(os.Getpid()) {
+			continue
+		}
+		if pid, err := strconv.Atoi(number); err == nil {
+			syscall.Kill(pid, syscall.SIGKILL)
+		}
+	}
+}
+
+// sweepLater isn't needed here: the app does that itself at its end.
+var sweepLater func(remove.Choice) error

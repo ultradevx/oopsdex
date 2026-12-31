@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"os"
 
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/ultradevx/oopsdex/app/internal/remove"
 )
 
 func hasTray() bool { return true }
@@ -36,3 +39,12 @@ func noWindow() string {
 	}
 	return "It needs WebView2, a part of Windows that is missing here. You get it from Microsoft: https://go.microsoft.com/fwlink/p/?LinkId=2124703"
 }
+
+// moveToTrash isn't needed here: the uninstaller removes the program.
+func moveToTrash(string) error { return errors.New("not on Windows") }
+
+// sweepLater isn't needed here either.
+var sweepLater func(remove.Choice) error
+
+// endWindow is only for Linux. Here, the uninstaller waits for the files of the window.
+var endWindow func()

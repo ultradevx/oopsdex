@@ -9,11 +9,14 @@ pages.settings = () => {
   $("look-same").checked = view.look === "";
   $("look-light").checked = view.look === "light";
   $("look-dark").checked = view.look === "dark";
+  $("menu-line").hidden = !view.menu;
+  $("right-click").checked = view.menu === "on";
   $("version").textContent = view.version;
 };
 
 $("startup").onchange = (e) => ask("startup?on=" + e.target.checked);
 $("downloads").onchange = (e) => ask("downloads?on=" + e.target.checked);
+$("right-click").onchange = (e) => ask("menu?on=" + e.target.checked);
 $("notices-all").onchange = () => ask("notices?only=false");
 $("notices-warnings").onchange = () => ask("notices?only=true");
 $("look-same").onchange = () => ask("look?is=");

@@ -17,6 +17,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/folder"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
+	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -31,6 +32,7 @@ type desktop struct {
 	parts    page.Parts // of the pages
 	counter  *notice.Counter
 	notifier notifier
+	remover  *remove.Remover
 	changed  chan struct{} // the window and the menu show something old
 	dark     atomic.Bool   // see readColors
 	choosing atomic.Bool   // the window to choose a file is open
@@ -128,6 +130,11 @@ func (d *desktop) newWindow(closed func()) frame {
 	}
 	window := d.app.Window.NewWithOptions(o)
 	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if d.remover.Done() {
+			closed()
+			d.Quit()
+			return
+		}
 		if !d.watch.MayClose() {
 			e.Cancel()
 			return
