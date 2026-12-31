@@ -43,7 +43,7 @@
 {{range .}}<li>
 <img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="52" height="52">
 {{if .Name}}<b class="who" dir="auto">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
-<span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}</span>
+<span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}{{with .Link}} <a href="{{.}}" rel="noopener">See the payment</a>{{end}}</span>
 <span class="much" translate="no" dir="ltr">{{.Much}} <small>{{.Unit}}</small></span>
 <svg class="cup" width="42" height="44" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
 </li>
