@@ -67,34 +67,26 @@ var (
 
 // disksNow reads the list of Linux. To ask about a folder itself could take for ever, if the other computer is off.
 func disksNow() disks {
-	mounts, _ := os.ReadFile("/proc/self/mounts")
-	return disks{at: readMounts(string(mounts))}
+	mounts, _ := os.ReadFile("/proc/self/mountinfo")
+	return disks{at: leftOut(readMounts(string(mounts)))}
 }
 
-// readMounts reads /proc/self/mounts.
-func readMounts(mounts string) map[string]Reason {
+// leftOut gives the folders where a scan doesn't look, and why.
+func leftOut(mounts []mount) map[string]Reason {
 	out := map[string]Reason{}
-	for line := range strings.Lines(mounts) {
-		f := strings.Fields(line)
-		if len(f) < 3 {
-			continue
-		}
-		folder, kind := mountName.Replace(f[1]), f[2]
-		program, _ := strings.CutPrefix(kind, "fuse.")
+	for _, m := range mounts {
+		program, _ := strings.CutPrefix(m.kind, "fuse.")
 		switch {
-		case slices.Contains(unrealDisks, kind) || program == "lxcfs":
-			out[folder] = ReasonSpecial
-		case slices.Contains(farDisks, kind), program != kind && slices.Contains(farPrograms, program):
-			out[folder] = ReasonNetwork
+		case slices.Contains(unrealDisks, m.kind) || program == "lxcfs":
+			out[m.folder] = ReasonSpecial
+		case slices.Contains(farDisks, m.kind), program != m.kind && slices.Contains(farPrograms, program):
+			out[m.folder] = ReasonNetwork
 		default:
-			delete(out, folder) // it hides what was there before
+			delete(out, m.folder) // it hides what was there before
 		}
 	}
 	return out
 }
-
-// mountName turns the signs back that Linux writes in another way.
-var mountName = strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`)
 
 func cloudOnly(fs.FileInfo) bool { return false }
 

@@ -28,7 +28,7 @@ func noClam() Scan {
 	if runtime.GOOS == "darwin" {
 		problem += " macOS looks at a program itself when it starts for the first time, but it can't be asked before."
 	}
-	return Scan{Problem: problem}
+	return Scan{Problem: problem, NoAntivirus: true}
 }
 
 // scan asks ClamAV, if it is installed. Its service answers at once, but only its word about malware counts:

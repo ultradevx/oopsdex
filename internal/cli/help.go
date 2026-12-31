@@ -25,9 +25,16 @@ Your project
   oopsdex packages [folder]    packages with known security problems
   oopsdex watch [folder]       the outside addresses in your code
   oopsdex changes [folder]     what an update of your framework changes without an error
-  oopsdex guard [folder]       signs of malware on this computer and in the npm packages
   oopsdex doctor [folder]      all of it, in a few lines
   oopsdex dashboard [folder]   errors and security problems in one screen
+
+Your computer
+  oopsdex guard [folder]       signs of malware in what starts by itself and in the npm packages
+  oopsdex guard --scan         look at your downloads and programs, with your antivirus program
+  oopsdex guard --file <file>  look at a program before you start it
+  oopsdex guard --quarantine <file>   move a file away, so it can't start. You can bring it back
+  oopsdex guard --opened       you already opened malware: what to do now, step by step
+  oopsdex guard --protection   are your antivirus program, firewall and updates on? With steps
 
 Handbook
   oopsdex list [stack]         everything that Oopsdex knows, like: oopsdex list laravel

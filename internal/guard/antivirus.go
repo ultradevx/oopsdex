@@ -23,6 +23,10 @@ type Scan struct {
 	Locked  bool   // it says that the file has a password
 	Threats []Threat
 	Problem string
+
+	// NoAntivirus means that there is no antivirus program that can answer: it isn't there, it is off, or it has no
+	// list of malware. Then AntivirusGuide helps.
+	NoAntivirus bool
 }
 
 // Threat is one name that the antivirus program gives a file.
@@ -68,7 +72,7 @@ func notLooked(by string, err error) Scan {
 	if errors.Is(err, errTooLong) {
 		return Scan{By: by, Problem: fmt.Sprintf("%s didn't finish in %d minutes.", by, int(scanLimit.Minutes()))}
 	}
-	return Scan{By: by, Problem: by + " couldn't start."}
+	return Scan{By: by, Problem: by + " couldn't start.", NoAntivirus: true}
 }
 
 const defenderName = "Microsoft Defender"
@@ -114,11 +118,13 @@ func readDefender(out []byte, code int, file string) Scan {
 	case code == 0:
 		s.Looked = true
 	case number != nil:
+		s.NoAntivirus = true
 		s.Problem = fmt.Sprintf("Microsoft Defender gave no answer (error %s). Maybe it is off, or you have another antivirus program.", number[1])
 	case code == defenderFound:
 		s.Looked, s.Found = true, true
 		s.Problem = "Microsoft Defender ended as if it found malware in this file, but gave no name. To see more, click on the file with the right mouse button, and scan it with Microsoft Defender."
 	default:
+		s.NoAntivirus = true
 		s.Problem = fmt.Sprintf("Microsoft Defender gave no answer (exit code %d). Maybe it is off, or you have another antivirus program.", code)
 	}
 	return s
@@ -215,7 +221,7 @@ func readClam(out []byte, code int, file string, unsure bool) Scan {
 		s.Looked, s.Found = true, true
 		s.Problem = "ClamAV ended as if it found malware in this file, but Oopsdex can't read which."
 	default:
-		s.Problem = clamSilent
+		s.Problem, s.NoAntivirus = clamSilent, true
 	}
 	return s
 }

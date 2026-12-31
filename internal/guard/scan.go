@@ -85,6 +85,8 @@ type job struct {
 	strange  map[*item][]Finding // why they are strange
 	single   bool                // somebody chose one file. Then every warning counts, like in Examine
 
+	noAntivirus bool // for one file or more
+
 	now  int
 	last time.Time
 }
@@ -468,6 +470,7 @@ func (j *job) finish() Report {
 		j.many(j.ctx, questions{items: j.items, trees: j.trees, limit: scanLimit, starts: j.waits, now: j.looksAt, answer: j.answer, extra: j.extra})
 	}
 	j.report.Stopped = j.ctx.Err() != nil
+	j.report.NoAntivirus = j.noAntivirus && j.report.Antivirus == ""
 	for _, it := range j.items {
 		if it.done {
 			continue
@@ -536,6 +539,7 @@ func (j *job) answer(it *item, s Scan) {
 	if !s.silent() {
 		j.report.Antivirus = s.By
 	}
+	j.noAntivirus = j.noAntivirus || s.NoAntivirus
 	p, err := j.look(it, s)
 	if err != nil && j.ctx.Err() != nil {
 		return // it isn't finished

@@ -43,7 +43,7 @@ connections() {
 
 online="packages scan serve status update"
 failed=0
-for command in $("$program" __complete "") "guard --file" "guard --scan" "guard --quarantine" "guard --restore"; do
+for command in $("$program" __complete "") "guard --file" "guard --scan" "guard --quarantine" "guard --restore" "guard --opened" "guard --protection"; do
   input=/dev/null
   case "$command" in
   cause | explain) arguments=(app.log) works="database" ;;
@@ -57,6 +57,8 @@ for command in $("$program" __complete "") "guard --file" "guard --scan" "guard 
   "guard --scan") arguments=() works="tool.sh: it downloads a program" ;;
   "guard --quarantine") arguments=("$HOME/Downloads/tool.sh" --yes) works="is in the quarantine now" ;;
   "guard --restore") arguments=("$(grep -o '[0-9a-f]\{8\}$' "$folder/output")" --yes) works="is back at its place" ;; # its ID is in the output before
+  "guard --protection") arguments=() works="Firewall" ;;
+  "guard --opened") arguments=(stealer) works="End all sessions" ;;
   help) arguments=() works="explain" ;;
   list) arguments=() works="laravel" ;;
   lsp) arguments=() input=editor.txt works="capabilities" ;;

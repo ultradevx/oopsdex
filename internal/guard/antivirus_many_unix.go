@@ -71,7 +71,7 @@ func scanMany(ctx context.Context, q questions) {
 		case ctx.Err() != nil:
 			return
 		case i >= clamAlone || c.silent:
-			q.answer(it, Scan{By: clamName, Problem: clamSilent})
+			q.answer(it, Scan{By: clamName, Problem: clamSilent, NoAntivirus: true})
 		default:
 			q.now(it.file)
 			q.answer(it, scan(ctx, it.file, it.info.Size()))

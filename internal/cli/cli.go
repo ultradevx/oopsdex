@@ -118,12 +118,20 @@ Usage:
                                    extensions of your editor. Your antivirus program looks at each
                                    file too. It only reads. Ctrl+C stops it
   oopsdex guard --scan <file or folder>
-                                   look at everything in this folder
+                                   look at this file, or at everything in this folder
   oopsdex guard --quarantine <file>
                                    move this one file away, so it can't start any more. It asks
                                    first. --yes answers the question
   oopsdex guard --quarantine       list the files that you moved away
   oopsdex guard --restore <id>     bring one back to its place. It never overwrites another file
+  oopsdex guard --opened <kind>    you already opened malware: what to do now, step by step. The
+                                   kind is like stealer or ransomware, or the name that your
+                                   antivirus program shows. Without it, you see all kinds
+  oopsdex guard --protection       is the antivirus program of this computer on and new? And the
+                                   firewall, the updates, the disk encryption and the login? It
+                                   only looks, and shows step by step how to turn on what is off
+  oopsdex guard --protection firewall
+                                   only this one, always with its steps
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -177,7 +185,9 @@ Exit codes:
             by an antivirus program
             with --scan: the same, for all files together
             with --quarantine or --restore: 0 = done, 1 = you answered no
-            with --watch, --connections or --trust: 0 = done
+            with --protection: 0 = all of it is on, 1 = something is off or old, or Oopsdex
+            can't see it
+            with --opened, --watch, --connections or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -350,15 +360,11 @@ func (a App) Run(args []string) int {
 			if signs, err = handbook.LoadSigns(a.Handbook); err != nil {
 				break
 			}
-			job, isJob, wrong := takeGuardJob(args)
-			if wrong != nil {
-				err = wrong
-			} else if isJob {
-				code, err = runGuardJob(job, a.Computer, a.Handbook, signs, checks, stdin, stdout, stderr)
-			} else if file, rest, ok, wrong := takeProgram(args); wrong != nil {
+			if task, ok, wrong := takeGuardTask(args); wrong != nil {
 				err = wrong
 			} else if ok {
-				code, err = runGuardFile(file, rest, a.Computer, a.Handbook, signs, checks, stdout, stderr)
+				task.signs, task.stdin, task.stdout, task.stderr = signs, stdin, stdout, stderr
+				code, err = task.run(a.Computer, a.Handbook, checks)
 			} else {
 				code, err = runGuard(args, a.Computer, signs, checks, a.Wait, stdout, stderr)
 			}
@@ -1272,7 +1278,7 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", typed)
 	}
 	if asJSON {
-		return exitOK, printHandbookJSON(stdout, rows)
+		return exitOK, writeJSON(stdout, rows)
 	}
 	return exitOK, nil
 }
@@ -1313,7 +1319,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(entries[i].ID, website+"errors/"+entries[i].ID+"/", func() error {
 			e := &entries[i]
 			if asJSON {
-				return printHandbookJSON(stdout, jsonShow{
+				return writeJSON(stdout, jsonShow{
 					ID: e.ID, Kind: "error", Title: e.Title,
 					Cause: e.Cause, Fix: e.Fix, Tests: e.Tests, Links: e.Links,
 				})
@@ -1326,7 +1332,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(checks[i].ID, website+checks[i].ID+"/", func() error {
 			c := &checks[i]
 			if asJSON {
-				return printHandbookJSON(stdout, jsonShow{
+				return writeJSON(stdout, jsonShow{
 					ID: c.ID, Kind: "security", Title: c.Title,
 					Risk: c.Risk, Fix: c.Fix, Tests: c.Tests, Links: c.Links,
 				})
@@ -1339,7 +1345,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(services[i].ID, "", func() error {
 			s := &services[i]
 			if asJSON {
-				return printHandbookJSON(stdout, jsonShow{
+				return writeJSON(stdout, jsonShow{
 					ID: s.ID, Kind: "service", Title: s.Title, About: s.About,
 					Hosts: s.Hosts, Warning: s.Warning, Shared: s.Shared, Links: s.Links,
 				})
@@ -1352,7 +1358,7 @@ func runShow(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		add(changes[i].ID, website+changes[i].Page(), func() error {
 			c := &changes[i]
 			if asJSON {
-				return printHandbookJSON(stdout, jsonShow{
+				return writeJSON(stdout, jsonShow{
 					ID: c.ID, Kind: "update", Title: c.Title, Old: c.Old, New: c.New, Hits: c.Hits,
 					Happens: c.Happens, Example: c.Example, Fix: c.Fix, Tests: c.Tests, Why: c.Why, Links: c.Links,
 				})

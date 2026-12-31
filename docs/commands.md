@@ -27,6 +27,8 @@ oopsdex guard --file setup.exe               # look at a program before you star
 oopsdex guard --scan                         # look at what starts, what runs, and your downloads, with your antivirus program
 oopsdex guard --scan path/to/folder          # look at everything in a folder
 oopsdex guard --quarantine setup.exe         # move this file away, so it can't start. You can bring it back
+oopsdex guard --protection                   # is your antivirus program on? And firewall, updates, disk and login?
+oopsdex guard --opened stealer               # you already opened malware: what to do now, step by step
 oopsdex changes                              # what an update of your framework changes without an error
 oopsdex doctor                               # everything at once: one line for each part of your project
 
@@ -311,6 +313,8 @@ Microsoft Defender knows this file, and warns about it.
      Its name has two endings: .pdf and .exe. ...
 ```
 
+After that, it says what to do, with the commands for it.
+
 - **What it is:** from the first bytes of the file, not from its name. A program with the name `photo.jpg`
   is still a program. Only for scripts and shortcuts, the name counts too, because a computer goes by it.
 - **Who made it:** the name in the signature, on Windows and macOS. Linux has no signatures for programs.
@@ -366,7 +370,22 @@ Microsoft Defender warns about 1 file. 2 files were not scanned to the end, so n
 ! Lumma Stealer is in your downloads
      C:\Users\Sara\Downloads\setup.exe
      Trojan:Win32/LummaStealer.CCJB!MTB, which is Lumma Stealer: Steals passwords, cookies ...
+
+   What to do:
+     1. Don't open it. Move it into the quarantine: it can't start there, and you can bring it back.
+     2. Did you open it already? Then it isn't enough that the file is gone. There is more to do.
+     ...
+
+   This moves the file into the quarantine, and asks you first:
+     oopsdex guard --quarantine "C:\Users\Sara\Downloads\setup.exe"
+
+   If you opened setup.exe already, this shows what to do now, step by step:
+     oopsdex guard --opened stealer
 ```
+
+If the malware already runs or starts by itself, somebody opened it. Then these steps are there at once, at the end.
+If no antivirus program could look, the scan says so, and leads to the
+[steps to get one](#is-this-computer-protected). **Oopsdex finds no malware by itself**, only signs of it.
 
 - **Starts by itself and running now:** the files of these programs. If a script runs in Python or Node.js,
   the scan also looks at the script, if its path is in the command that starts it.
@@ -387,7 +406,8 @@ shows how far the scan is. Ctrl+C stops it, and you see everything until there.
 
 The results and the exit codes are the same as for `--file`, with the worst one for all files together. So the exit
 code is only 0 if your antivirus program looked at every file and nothing was found. `--json` prints everything
-for a script.
+for a script. There, `opened` has the steps for somebody who opened the malware, `ran` says that it runs or starts
+by itself, and `get_antivirus` has the steps to get an antivirus program if there is none.
 
 ### Move a file away
 
@@ -415,10 +435,78 @@ says that it came from the internet. It never overwrites another file. If the fi
   it there again. Only your account and an administrator can read the folder.
 - Oopsdex first copies the file and checks the copy, and only then removes it from its old place. After a power cut
   or on a full disk, the file is still at its place or in the quarantine.
+- It doesn't undo what the malware did. If you opened the file already, it shows you where the steps for that are.
 - It moves no files of the system, no files of Oopsdex, and no macOS apps, because an app is a folder.
 - A program that runs already still runs. On Windows, nobody can move its file until it ends. Oopsdex says so.
 - If your antivirus program has already stopped the file, nobody can read it. Then use the quarantine of your
   antivirus program.
+
+### You already opened it
+
+If malware already ran, deleting the file isn't enough. `oopsdex guard --opened` says what to do now, in the
+right order, for each kind of malware:
+
+```console
+$ oopsdex guard --opened stealer
+   What to do after a password stealer ran:
+     A stealer copies passwords, cookies and wallets within a few minutes, and then often deletes itself. ...
+
+     1. Take another device. Use your phone or another computer for the next steps. ...
+```
+
+The kinds are `stealer`, `package`, `ransomware`, `remote`, `loader`, `bank`, `phone`, `miner`, `worm`, `wiper`,
+`server`, `hidden` and `factory`. A name works too: one that you read somewhere, like `oopsdex guard --opened Akira`, or
+the one that your antivirus program shows, like `oopsdex guard --opened "Trojan:Win32/LummaStealer.CCJB!MTB"`. If Oopsdex
+doesn't know what it does, you get the steps that are right for every kind.
+
+You don't have to know the kind: `--file`, `--scan` and `--quarantine` show the right command if they find malware.
+
+### Is this computer protected?
+
+`oopsdex guard --protection` looks at what your computer does to protect itself, in less than two seconds:
+
+```console
+$ oopsdex guard --protection
+Protection of this computer
+
+✓ Microsoft Defender: on, its list is from today
+✓ Firewall: on
+! Windows updates: the last one is 47 days old
+     Windows gets new ones every month.
+✓ Disk encryption: on
+? Login: Oopsdex can't see it
+     Windows doesn't tell other programs whether your account has a password. Try it: press the Windows key and L.
+     oopsdex guard --protection login
+
+1 thing needs you. There is 1 thing that Oopsdex can't see.
+```
+
+For everything that is off or old, the steps to turn it on follow, with the names of the buttons in your
+system. `oopsdex guard --protection firewall` shows only one thing, and always its steps. The things are
+`antivirus`, `firewall`, `updates`, `disk` and `login`, and on macOS also `apps` (Gatekeeper) and `system`
+(System Integrity Protection).
+
+| State | Sign | What it means |
+| --- | --- | --- |
+| `on` | ✓ | It is there and works. |
+| `off` | ! | It is certainly off. |
+| `old` | ! | It is there, but too old, or it waits for something, like a restart. |
+| `unknown` | ? | Oopsdex couldn't see it, and says why. **This doesn't mean that it is off.** |
+
+If a scan says that no antivirus program looked, use `oopsdex guard --protection antivirus`. On macOS, it also shows how to get
+ClamAV, because Oopsdex can't ask XProtect about a file. In `--json`, that is `scanner_guide`.
+
+The exit code is 0 if all of it is on, and otherwise 1. What each system can say without an administrator:
+
+- **Windows:** the Security Center of Windows knows every antivirus program that is registered there, not only
+  Microsoft Defender. Windows Server has no Security Center, so there the antivirus program is unknown.
+- **macOS:** XProtect, Gatekeeper, FileVault, the firewall, the updates and System Integrity Protection.
+  Another antivirus program isn't shown.
+- **Linux:** ClamAV and some programs of companies, ufw and firewalld, the automatic updates of Debian, Ubuntu
+  and Fedora, and LUKS. Only an administrator can read the rules of nftables, so these are unknown.
+
+It only looks. It changes no setting, and it sends nothing. If all of it is on, that makes it harder for malware.
+It doesn't prove that there is none.
 
 ### What Oopsdex remembers
 

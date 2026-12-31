@@ -1,17 +1,9 @@
 package cli
 
 import (
-	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"io/fs"
-	"os"
-	"os/signal"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/guard"
@@ -19,75 +11,31 @@ import (
 	"github.com/ultradevx/oopsdex/internal/redact"
 )
 
-// takeProgram takes --file with its program out of the arguments of guard.
-func takeProgram(args []string) (file string, rest []string, ok bool, err error) {
-	for i := 0; i < len(args); i++ {
-		value, has := strings.CutPrefix(args[i], "--file=")
-		if args[i] == "--file" {
-			if i++; i < len(args) {
-				value, has = args[i], true
-			}
-		} else if !has {
-			rest = append(rest, args[i])
-			continue
-		}
-		switch {
-		case !has || value == "":
-			return "", nil, false, errors.New("--file needs a program, like: oopsdex guard --file setup.exe")
-		case ok:
-			return "", nil, false, errors.New("--file takes one program at a time")
-		}
-		file, ok = value, true
+// file says what a program file is before somebody starts it. It never starts it.
+func (t guardTask) file() (int, error) {
+	if !t.asJSON {
+		fmt.Fprintln(t.stderr, "Your antivirus program looks at it too, if there is one. This can take a minute.")
 	}
-	return file, rest, ok, nil
-}
-
-// runGuardFile says what a program file is before somebody starts it. It never starts it.
-func runGuardFile(file string, args []string, c *Computer, book fs.FS, signs []handbook.Sign, checks []handbook.Check, stdout, stderr io.Writer) (int, error) {
-	asJSON := false
-	for _, a := range takeFlags(args, map[string]*bool{"--json": &asJSON}) {
-		if strings.HasPrefix(a, "-") {
-			return 0, fmt.Errorf("--file and %s don't work together", a)
-		}
-		return 0, fmt.Errorf(`--file takes one program at a time, and %q is a second one. Does its name have a space? Then write it in "quotes"`, a)
-	}
-	families, err := handbook.LoadFamilies(book)
+	p, err := t.examine("stopped before the end, so nobody knows anything about this file")
 	if err != nil {
 		return 0, err
 	}
-	if c == nil {
-		if c, err = thisComputer(); err != nil {
-			return 0, err
-		}
-	}
-	if !asJSON {
-		fmt.Fprintln(stderr, "Your antivirus program looks at it too, if there is one. This can take a minute.")
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	p, err := c.Examine(ctx, file, families, signs...)
-	switch {
-	case errors.Is(err, context.Canceled):
-		return 0, errors.New("stopped before the end, so nobody knows anything about this file")
-	case errors.Is(err, fs.ErrNotExist):
-		return 0, fmt.Errorf("there is no file %s", file)
-	case err != nil:
-		return 0, err
-	}
-	hide := redact.New(checks)
-	hide.Keep = redact.Keep{IPs: true, Emails: true, Users: true} // it's their own computer
 	code := exitOK
 	if p.Result() != guard.NothingFound { // also if nobody scanned it: "guard --file x && ./x" must not start it then
 		code = exitProblem
 	}
-	if asJSON {
-		return code, programJSON(stdout, hide, p)
+	if t.asJSON {
+		out := jsonOfProgram(t.hide, p)
+		out.Opened, out.GetAntivirus = guideJSON(p.OpenedGuide(t.families, t.guides)), guideJSON(p.AntivirusGuide(t.guides))
+		return code, writeJSON(t.stdout, out)
 	}
-	printProgram(stdout, hide, p)
+	t.printProgram(p)
 	return code, nil
 }
 
-func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program) {
+// printProgram shows what Examine found.
+func (t guardTask) printProgram(p guard.Program) {
+	w, hide := t.stdout, t.hide
 	fmt.Fprintf(w, "%s is %s, %s.\n", printable(p.Name), p.What(), sizeText(p.Size))
 	if p.Link != "" {
 		fmt.Fprintf(w, "   Leads to: %s\n", printable(p.File))
@@ -130,9 +78,16 @@ func printProgram(w io.Writer, hide *redact.Redactor, p guard.Program) {
 	for _, u := range p.Unread {
 		fmt.Fprintf(w, "\n%s\n", printable(u))
 	}
-	fmt.Fprintln(w)
-	dashboard.Heading(w, "What to do")
-	printText(w, p.Do())
+	if g := p.OpenedGuide(t.families, t.guides); g != nil {
+		printMalwareSteps(w, []guard.Program{p}, []guard.Opened{{Guide: g, Names: []string{p.Name}}})
+	} else {
+		fmt.Fprintln(w)
+		dashboard.Heading(w, "What to do")
+		printText(w, p.Do())
+	}
+	if p.AntivirusGuide(t.guides) != nil {
+		printGetAntivirus(w)
+	}
 	fmt.Fprintln(w, "\n"+promise(runtime.GOOS))
 }
 
@@ -191,7 +146,9 @@ type jsonProgram struct {
 		Problem string       `json:"problem,omitempty"`
 		Threats []jsonThreat `json:"threats"`
 	} `json:"antivirus"`
-	Unread []string `json:"unread"`
+	Unread       []string   `json:"unread"`
+	Opened       *jsonGuide `json:"opened,omitempty"`        // only for malware: the steps for somebody who already started it
+	GetAntivirus *jsonGuide `json:"get_antivirus,omitempty"` // only if no antivirus program can answer: the steps to get one
 }
 
 type jsonWarning struct {
@@ -215,10 +172,6 @@ type jsonFamily struct {
 	Links []string `json:"links"`
 }
 
-func programJSON(w io.Writer, hide *redact.Redactor, p guard.Program) error {
-	return writeJSON(w, jsonOfProgram(hide, p))
-}
-
 func jsonOfProgram(hide *redact.Redactor, p guard.Program) jsonProgram {
 	family := func(f *handbook.Family) *jsonFamily {
 		if f == nil {
@@ -238,11 +191,4 @@ func jsonOfProgram(hide *redact.Redactor, p guard.Program) jsonProgram {
 		out.Antivirus.Threats = append(out.Antivirus.Threats, jsonThreat{t.Name, family(t.Family)})
 	}
 	return out
-}
-
-func writeJSON(w io.Writer, out any) error {
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(out)
 }

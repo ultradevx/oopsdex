@@ -21,7 +21,7 @@ type questions struct {
 // and puts the answers about two files of the same app together.
 func (s Scan) and(o Scan) Scan {
 	out := Scan{By: cmp.Or(s.By, o.By), Looked: s.Looked && o.Looked, Found: s.Found || o.Found, Locked: s.Locked || o.Locked,
-		Threats: s.Threats, Problem: cmp.Or(s.Problem, o.Problem)}
+		Threats: s.Threats, Problem: cmp.Or(s.Problem, o.Problem), NoAntivirus: s.NoAntivirus || o.NoAntivirus}
 	for _, t := range o.Threats {
 		out.add(t.Name)
 	}

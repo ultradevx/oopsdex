@@ -445,17 +445,34 @@ const (
    exactly the same.`
 	doGetAgain = `If you need the program, get it again from the official page of its maker. Don't take an address from an
    ad, a chat or a video.`
+
+	// These are for malware. OpenedGuide has the steps for somebody who opened it.
+	doOpened  = "Did you open it already? Then it isn't enough that the file is gone. There is more to do."
+	doScanAll = "Let your antivirus program look at the whole computer. This can take an hour."
+	doDoubt   = "An antivirus program can be wrong too. If you think so, ask the maker of the program first."
 )
+
+// doAway is the first step for malware: how the file goes away.
+func (p Program) doAway() string {
+	switch err := p.CanMove(); {
+	case err == nil:
+		return "Don't open it. Move it into the quarantine: it can't start there, and you can bring it back."
+	case p.Gone:
+		return "The file isn't there any more. Maybe your antivirus program took it away. Then leave it there."
+	case errors.Is(err, ErrIsApp):
+		return "Don't open it. Put the app into the trash, and empty the trash."
+	case errors.Is(err, ErrSystemFile):
+		return "This file belongs to the system. Don't delete it yourself: let your antivirus program repair it."
+	}
+	return "Don't open it. Oopsdex can't read this file, so let your antivirus program remove it."
+}
 
 // Do says what to do now, as a list in Markdown.
 func (p Program) Do() string {
 	var steps []string
 	switch result := p.Result(); {
 	case result == Malware:
-		steps = []string{"Don't start it. Delete it, and empty the trash.",
-			`Did you start it before? Then disconnect this computer from the internet, and scan the whole computer
-   with your antivirus program. Change your passwords from another device, and end all sessions there.`,
-			"An antivirus program can be wrong too. If you think so, ask the maker of the program first."}
+		steps = []string{p.doAway(), doOpened, doScanAll, doDoubt}
 	case p.Gone:
 		steps = []string{"Did your antivirus program take it away? Then leave it there.", doGetAgain}
 	case p.empty():

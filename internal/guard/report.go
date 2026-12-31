@@ -16,6 +16,10 @@ type Report struct {
 	Stopped   bool   // somebody stopped it before the end
 	Antivirus string // which antivirus program answered, like "Microsoft Defender". "" if none did
 
+	// NoAntivirus means that none can answer: it isn't there, it is off, or it has no list of malware. Then
+	// AntivirusGuide has the steps.
+	NoAntivirus bool
+
 	Parts      []Part
 	Findings   []Found     // the worst first
 	Extensions []Extension // extensions of an editor that came from a file and not from its store
@@ -155,6 +159,8 @@ func (p Part) Text() string {
 		return ""
 	case !p.Ready:
 		return number(p.Done) + " of " + count(p.Total)
+	case p.ID == PartExtensions && p.Total == 0:
+		return count(0)
 	case p.ID == PartExtensions && p.Look == 0:
 		return count(p.Total) + ", none came from a file"
 	case p.ID == PartExtensions:
@@ -240,9 +246,8 @@ func lowerFirst(title string) string { return strings.ToLower(title[:1]) + title
 
 // rank is lower for what somebody should look at first.
 func (f Found) rank() int {
-	active := slices.Contains(f.Parts, PartStarts) || slices.Contains(f.Parts, PartRunning)
 	switch {
-	case f.Result() == Malware && active:
+	case f.Result() == Malware && f.Ran():
 		return 0
 	case f.Result() == Malware:
 		return 1

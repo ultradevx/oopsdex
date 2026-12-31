@@ -57,9 +57,7 @@ func (k Kept) Do() string {
 		steps = append(steps, "It still runs. Save your work, and start the computer again. After that, it can't start any more.")
 	}
 	if k.Result == Malware {
-		steps = append(steps, `Did you open it before? Then disconnect this computer from the internet, and scan the whole computer
-   with your antivirus program. Change your passwords from another device, and end all sessions there.`,
-			"An antivirus program can be wrong too. If you think so, ask the maker of the program before you bring the file back.")
+		steps = append(steps, doOpened, doScanAll, "An antivirus program can be wrong too. If you think so, ask the maker of the program before you bring the file back.")
 	} else {
 		steps = append(steps, "If you need the file and know where it came from, you can bring it back. Otherwise, leave it there: nothing can start there.")
 	}
@@ -109,20 +107,30 @@ const (
 
 func (q *Quarantine) path(id, end string) string { return filepath.Join(q.folder, id+end) }
 
-// Move takes one file away. It needs what Examine said about it: if the file has changed since then, it stays.
-func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
+// CanMove says why the quarantine would never take this file, or nil. It only goes by what Examine said, and touches
+// nothing. Move can still fail, like on a full disk.
+func (p Program) CanMove() error {
 	switch {
 	case p.Main != "":
-		return Kept{}, ErrIsApp
+		return ErrIsApp
 	case p.Gone:
-		return Kept{}, fmt.Errorf("%s: %w", p.File, fs.ErrNotExist)
+		return fmt.Errorf("%s: %w", p.File, fs.ErrNotExist)
 	case p.SHA256 == "":
-		return Kept{}, ErrUnread
+		return ErrUnread
 	case !filepath.IsAbs(p.File):
-		return Kept{}, fmt.Errorf("%s isn't a whole path", p.File)
+		return fmt.Errorf("%s isn't a whole path", p.File)
 	case isSystemFile(runtime.GOOS, p.File, os.Getenv("SYSTEMROOT")):
-		return Kept{}, ErrSystemFile
-	case isOwnFile(p.File, filepath.Dir(q.folder)):
+		return ErrSystemFile
+	}
+	return nil
+}
+
+// Move takes one file away. It needs what Examine said about it: if the file has changed since then, it stays.
+func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
+	if err := p.CanMove(); err != nil {
+		return Kept{}, err
+	}
+	if isOwnFile(p.File, filepath.Dir(q.folder)) {
 		return Kept{}, ErrOwnFile
 	}
 	unlock, err := lock(ctx, q.folder, lockWait)

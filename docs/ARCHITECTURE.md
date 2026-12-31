@@ -19,6 +19,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
 | `handbook/malware/` | One file per malware family, for the page `malware/` of the website |
+| `handbook/guides/` | Help in steps, for `oopsdex guard`: one folder per system for turning a protection on, and `opened/` for what to do after malware ran |
 | `handbook/guard/` | One file per sign of malware, for `oopsdex guard` |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
@@ -45,7 +46,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
-| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, and has a quarantine |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
@@ -637,6 +638,45 @@ name says how far a move is, so the next start can end what a crash left in the 
   yet. It is for an app.
 - `history.go` writes one line for each scan and each moved file. A crash can only damage the last line. `data.go` has the
   lock, so that two programs can write at once.
+
+### The protection of the computer
+
+`Protection` in `protection.go` gives a list of checks with their state, their texts and their guide. An app
+with windows can show them as they are. All checks run at the same time, and each one has 1.5 seconds. What
+isn't there by then is unknown.
+
+- `protection_windows.go`, `protection_darwin.go` and `protection_linux.go` only ask the system. Nothing in
+  them decides.
+- `windows_protection.go`, `macos_protection.go` and `linux_protection.go` decide, on every system, for the
+  tests. The tests of Linux have a whole small computer in a temporary folder.
+- `protection_com_windows.go` speaks with the Security Center of Windows.
+
+**Off is a strong word.** A check may only say it if the system says it. If something is missing or can't be
+read, the state is unknown, and `Reason` says why. No text says that a computer is safe.
+
+On a system that you know, `go test -v -run ProtectionHere ./internal/guard` shows what the checks say there.
+
+The steps come from `handbook/guides/`. On Linux, the folder comes from `/etc/os-release`: for Mint, it looks
+in `linuxmint/`, `ubuntu/`, `debian/` and then `linux/`. So a new system needs only a new folder. A guide can name a
+page of the settings that an app opens. An address can start a program, so only the ones in `settingsPages` of
+`guides.go` work, and the app asks `handbook.SettingsPage` again right before it opens one.
+
+### From a finding to the right steps
+
+A result alone doesn't help somebody who is scared. So each one leads to a guide of `handbook/guides/`:
+
+- **Malware:** `opened.go` chooses what to do for somebody who already opened it. `Program.OpenedGuide` is for one file,
+  and `Report.Opened` for a scan: first for what already runs or starts by itself, then for the kind where every minute
+  counts. `threat_kind.go` in `internal/handbook` finds the kind in a name like `Ransom:Win32/Teerac.A`, also if nobody
+  knows the family. A mere suspicion has no such steps. They would scare people for nothing.
+- **No antivirus program:** `Scan.NoAntivirus` says that there is none, that it is off, or that it has no list yet. Then
+  `AntivirusGuide` in `get_antivirus.go` gives the steps to get one. If the antivirus program only left a file out, these
+  steps wouldn't help, so there are none. macOS has two guides: `antivirus.md` for its own XProtect, which nobody can ask
+  about a file, and `scanner.md` for ClamAV, which Oopsdex can ask.
+
+In `internal/cli`, `guard_task.go` reads the options that do one thing, like `--file` or `--scan`. `guard_guide.go` prints the
+steps and the commands to copy. **A name of a file comes from outside,** so a command only gets it from `shellWord`,
+which puts it in the right quotes, or says that nobody should copy it.
 
 ## How `oopsdex dashboard` works
 

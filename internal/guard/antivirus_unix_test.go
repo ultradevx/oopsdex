@@ -71,6 +71,9 @@ func TestScan(t *testing.T) {
 			if partly := strings.Contains(tt.programs["clamdscan"]+tt.programs["clamscan"], "exit 0") || tt.programs["clamscan"] == limit; s.Partly != (partly && !tt.looked && tt.size == 1) {
 				t.Errorf("partly: %+v", s)
 			}
+			if none := strings.Contains("isn't installed, freshclam, no answer, couldn't start", tt.problem) && tt.problem != ""; s.NoAntivirus != none {
+				t.Errorf("the steps to get an antivirus program only help if none can answer: %+v", s)
+			}
 		})
 	}
 }

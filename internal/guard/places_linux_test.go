@@ -10,18 +10,18 @@ import (
 	"time"
 )
 
-func TestReadMounts(t *testing.T) {
-	at := readMounts(`/dev/sda1 / ext4 rw 0 0
-proc /proc proc rw 0 0
-nas:/share /mnt/nas nfs4 rw 0 0
-//nas/x /mnt/my\040files cifs rw 0 0
-sara@host:/ /home/sara/remote fuse.sshfs rw 0 0
-/dev/sdb1 /mnt/usb fuseblk rw 0 0
-Editor.AppImage /tmp/.mount_EditorAbCdEf fuse.Editor.AppImage ro 0 0
-nas:/share /mnt/over nfs rw 0 0
-/dev/sdc1 /mnt/over ext4 rw 0 0
+func TestLeftOut(t *testing.T) {
+	at := leftOut(readMounts(`21 1 8:1 / / rw - ext4 /dev/sda1 rw
+22 21 0:5 / /proc rw - proc proc rw
+23 21 0:40 / /mnt/nas rw shared:1 - nfs4 nas:/share rw
+24 21 0:41 / /mnt/my\040files rw - cifs //nas/x rw
+25 21 0:42 / /home/sara/remote rw - fuse.sshfs sara@host:/ rw
+26 21 8:17 / /mnt/usb rw - fuseblk /dev/sdb1 rw
+27 21 0:43 / /tmp/.mount_EditorAbCdEf ro - fuse.Editor.AppImage Editor.AppImage ro
+28 21 0:44 / /mnt/over rw - nfs nas:/share rw
+29 28 8:33 / /mnt/over rw - ext4 /dev/sdc1 rw
 broken
-`)
+`))
 	d := disks{at: at}
 	for path, want := range map[string]Reason{
 		"/home/sara/a": "", "/proc/1/exe": ReasonSpecial, "/mnt/nas": ReasonNetwork, "/mnt/nas/a/b": ReasonNetwork, "/mnt/nasty/a": "",

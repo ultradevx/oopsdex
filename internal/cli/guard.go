@@ -21,6 +21,7 @@ type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
+	Protection  func(ctx context.Context, guides []handbook.Guide) []guard.Check
 
 	// Scan looks at a file or a folder. For a quick scan, place is "".
 	Scan func(ctx context.Context, place string, o guard.ScanOptions) (guard.Report, error)
@@ -49,8 +50,8 @@ func thisComputer() (*Computer, error) {
 		}
 		return guard.ScanPlace(ctx, place, o)
 	}
-	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Scan: scan, Home: home,
-		Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data}, nil
+	return &Computer{Starts: guard.Starts, Connections: guard.Connections, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
+		Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data}, nil
 }
 
 // runGuard looks for signs of malware: once, or with --watch until somebody ends it. It only reads, and
@@ -89,7 +90,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	}
 
 	starts, unread := c.Starts()
-	scripts, count, err := guard.Scripts(folder, exclude)
+	scripts, packages, err := guard.Scripts(folder, exclude)
 	if err != nil {
 		return 0, err
 	}
@@ -120,21 +121,20 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		}
 	}
 
-	hide := redact.New(checks)
-	hide.Keep = redact.Keep{IPs: true, Emails: true, Users: true} // it's their own computer
+	hide := ownRedactor(checks)
 	code := exitOK
 	if len(open) > 0 {
 		code = exitProblem
 	}
 	if asJSON {
-		return code, guardJSON(stdout, hide, open, files, unread, len(starts), count, len(scripts), len(extensions))
+		return code, guardJSON(stdout, hide, open, files, unread, len(starts), packages, len(scripts), len(extensions))
 	}
-	fmt.Fprintf(stdout, "Oopsdex looked at %s, %s and %s.\n", counted(len(starts), "program that starts by itself", "programs that start by themselves"),
-		counted(count, "npm package", "npm packages"), counted(len(extensions), "editor extension", "editor extensions"))
+	fmt.Fprintf(stdout, "Oopsdex looked at %s, %s and %s.\n", count(len(starts), "program that starts by itself", "programs that start by themselves"),
+		count(packages, "npm package", "npm packages"), count(len(extensions), "editor extension", "editor extensions"))
 	if len(open) == 0 {
 		fmt.Fprintln(stdout, "It found no sign of malware. That doesn't mean that there is none: keep your antivirus program on.")
 	} else {
-		fmt.Fprintf(stdout, "Look at %s:\n", counted(len(open), "of them", "of them"))
+		fmt.Fprintf(stdout, "Look at %s:\n", count(len(open), "of them", "of them"))
 	}
 	for _, f := range open {
 		printFinding(stdout, hide, "", f)
@@ -146,7 +146,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		}
 	}
 	if len(skipped) > 0 {
-		fmt.Fprintf(stdout, "\nIt left out %s that you know.\n", counted(len(skipped), "finding", "findings"))
+		fmt.Fprintf(stdout, "\nIt left out %s that you know.\n", count(len(skipped), "finding", "findings"))
 	}
 	if len(unread) > 0 {
 		fmt.Fprintf(stdout, "\nIt couldn't read these, because they need an administrator:\n")
@@ -197,11 +197,13 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	fmt.Fprintln(w)
 	dashboard.Heading(w, "What to do")
 	printText(w, f.Do)
-	if runtime.GOOS == "windows" && program != "" {
-		dashboard.Command(w, `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File '`+strings.ReplaceAll(printable(program), "'", "''")+`'`)
+	if file, ok := shellWord(runtime.GOOS, program); ok && runtime.GOOS == "windows" && program != "" {
+		dashboard.Command(w, `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File `+file)
 	}
-	fmt.Fprintln(w, "\n   If you know it, Oopsdex leaves it out until it changes:")
-	dashboard.Command(w, `oopsdex guard --trust "`+printable(f.Name())+`"`)
+	if name, ok := shellWord(runtime.GOOS, f.Name()); ok {
+		fmt.Fprintln(w, "\n   If you know it, Oopsdex leaves it out until it changes:")
+		dashboard.Command(w, "oopsdex guard --trust "+name)
+	}
 }
 
 // titleInside is the title of a sign for the middle of a sentence.
@@ -253,13 +255,6 @@ func trustIn(name string, found []guard.Finding, known *guard.Known, stdout io.W
 	}
 	fmt.Fprintf(stdout, "Oopsdex leaves out %s from now on. If its command or its file changes, you see it again.\n", printable(mine[0].Name()))
 	return exitOK, nil
-}
-
-func counted(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-	return fmt.Sprintf("%d %s", n, many)
 }
 
 // jsonGuard is the --json format of guard. Other tools depend on it: add fields freely, but don't
