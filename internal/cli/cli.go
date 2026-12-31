@@ -679,6 +679,14 @@ func explainInput(in string, only bool, entries []handbook.Entry, stdin io.Reade
 			return source{report: report}, err
 		}
 		if errors.Is(err, os.ErrNotExist) {
+			// A single word can be an error code or a search. A path means a file.
+			if only && !strings.ContainsAny(in, `/\`) && filepath.Ext(in) == "" {
+				report, err := explain.Text(in, entries)
+				if err != nil || len(report.Findings) > 0 {
+					return source{report: report}, err
+				}
+				return source{}, fmt.Errorf("there is no file called %q, and no entry about it", in)
+			}
 			return source{}, fmt.Errorf("there is no file called %q. To explain an error message, put all of it in quotes", in)
 		}
 		return source{}, err
