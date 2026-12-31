@@ -570,12 +570,22 @@
       "کۆدی QR ی ناونیشانەکە",
     "Only {1}, and only on {2}. Something else can be lost.":
       "تەنها {1}، و تەنها لەسەر {2}. هەر شتێکی تر لەوانەیە ون بێت.",
+    "I sent another amount":
+      "بڕێکی ترم نارد",
     "Copy address":
       "ناونیشانەکە کۆپی بکە",
     "Copy amount":
       "بڕەکە کۆپی بکە",
     "Change amount or name":
       "بڕەکە یان ناوەکە بگۆڕە",
+    "What did you send?":
+      "چەندت نارد؟",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "ئەو بڕە بنووسە کە جزدان یان ئاڵوگۆڕەکەت پیشانی دەدات. بەدوایدا دەگەڕێین.",
+    "Amount":
+      "بڕ",
+    "Look for it":
+      "بەدوایدا بگەڕێ",
     "Close":
       "دایبخە",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
@@ -590,8 +600,14 @@
       "ئێستا ناتوانین بڕێکی تایبەت بدەین بە {1}. دووبارە هەوڵ بدەرەوە، یان بەبێ ناو بینێرە.",
     "Try again":
       "دووبارە هەوڵ بدەرەوە",
+    "You sent {1} {2}":
+      "{1} {2}ت نارد",
+    "You don't have to send anything again.":
+      "پێویست ناکات هیچ شتێک دووبارە بنێریت.",
     "Send exactly this amount. Its last digits are only for {1}.":
       "ڕێک ئەم بڕە بنێرە. ژمارەکانی کۆتایی تەنها بۆ {1}ن.",
+    "Looking for {1}…":
+      "بەدوای {1}دا دەگەڕێین…",
     "Waiting for your tea…":
       "چاوەڕێی چایەکەتین…",
     "It isn't here yet. We keep your amount for 3 days, so you can come back later.":

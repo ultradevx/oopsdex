@@ -3,12 +3,12 @@
 // for the payment. Oopsie looks at the coin, and the glass of tea gets full when it arrives.
 import { clean, fits } from "./names.js";
 import { pageLinks } from "./pages.js";
-import { forget, order, tea, watch } from "./tea.js";
+import { also, forget, order, tea, watch } from "./tea.js";
 import { t } from "./texts.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, done, thanked, arrived, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
-const steps = [amount, ask, send, done];
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, differs, real, unit, off, done, thanked, arrived, yours] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
+const steps = [amount, ask, send, differs, done];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
 const least = amount.elements.teas[0].value; // nobody can give less
 // The invisible signs keep a name or an amount in its place in a language from right to left.
@@ -49,14 +49,16 @@ function say(line, text) {
 // prepare fills the last step. A name needs an exact amount from our bot, which can take a moment.
 async function prepare() {
   const { coin, short, price, wish } = show();
-  const plain = "stable" in coin.dataset ? t("Send {1} {2}", price, short) : t("Send ${1} in {2}", price, short);
-  much.hidden = again.hidden = true;
+  const round = "stable" in coin.dataset ? t("Send {1} {2}", price, short) : t("Send ${1} in {2}", price, short);
+  much.hidden = again.hidden = other.hidden = true;
+  unit.textContent = short;
+  send.classList.remove("sent");
   say(exact, "");
   say(waits, "");
   if (!name) {
     forget();
     showBox();
-    return title(coin, plain);
+    return title(coin, round);
   }
   if (!tea) title(coin, t("One moment…"));
   send.classList.toggle("busy", !tea);
@@ -65,22 +67,28 @@ async function prepare() {
   send.classList.remove("busy");
   showBox();
   if (!works) {
-    title(coin, plain);
+    title(coin, round);
     say(exact, t("We can't give {1} an exact amount right now. Try it again, or send it without a name.", apart(name)));
     again.textContent = t("Try again");
     again.hidden = false;
     return;
   }
-  title(coin, t("Send {1} {2}", tea.amount, short));
-  say(exact, t("Send exactly this amount. Its last digits are only for {1}.", apart(name)));
-  much.hidden = false;
+  if (tea.sent) {
+    send.classList.add("sent");
+    title(coin, t("You sent {1} {2}", tea.sent, short));
+    say(exact, t("You don't have to send anything again."));
+  } else {
+    title(coin, t("Send {1} {2}", tea.amount, short));
+    say(exact, t("Send exactly this amount. Its last digits are only for {1}.", apart(name)));
+  }
+  much.hidden = other.hidden = false;
   watch(tell);
 }
 
 // tell shows how the search for the payment goes, in the window and in the box on the page.
 function tell(state, gift) {
   again.hidden = state !== "later";
-  if (state === "waiting") say(waits, t("Waiting for your tea…"));
+  if (state === "waiting") say(waits, tea.sent ? t("Looking for {1}…", apart(`${tea.sent} ${tea.coin.toUpperCase()}`)) : t("Waiting for your tea…"));
   if (state === "later") {
     say(waits, t("It isn't here yet. We keep your amount for 3 days, so you can come back later."));
     again.textContent = t("Look again");
@@ -105,13 +113,17 @@ function showBox(thanks = false) {
   yours.hidden = !tea && !thanks;
   button.hidden = thanks;
   if (thanks) [head.textContent, text.textContent] = [thanked.textContent, arrived.textContent];
-  else if (tea) [head.textContent, text.textContent] = [t("Your tea, {1}", apart(tea.name)), t("We look for {1}.", apart(`${tea.amount} ${tea.coin.toUpperCase()}`))];
+  else if (tea) [head.textContent, text.textContent] = [t("Your tea, {1}", apart(tea.name)), t("We look for {1}.", apart(`${tea.sent ?? tea.amount} ${tea.coin.toUpperCase()}`))];
 }
 
 // read gives the number that somebody wrote, also with a comma or with Arabic numbers, or NaN.
 function read(text) {
-  const plain = text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => digit.charCodeAt(0) & 15).replace(/[,\u066b]/, ".").replace(/[\s$]/g, "");
-  return /^\d{1,5}(\.\d{0,2})?$/.test(plain) ? Number(plain) : NaN;
+  const number = plain(text);
+  return /^\d{1,5}(\.\d{0,2})?$/.test(number) ? Number(number) : NaN;
+}
+
+function plain(text) {
+  return text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => digit.charCodeAt(0) & 15).replace(/[,\u066b]/, ".").replace(/[\s$]/g, "");
 }
 
 function look(input) {
@@ -149,6 +161,7 @@ function step(next) {
 function start() {
   if (!amount.hidden) (chosen("teas") ?? dollars).focus();
   else if (!ask.hidden) nick.focus();
+  else if (!differs.hidden) real.focus();
   else steps.find((one) => !one.hidden).querySelector("h2").focus();
 }
 
@@ -242,7 +255,27 @@ const [where, reset] = [document.getElementById("copy"), () => {
 where.addEventListener("click", () => copy(where, address, t("Compare it after you paste it, because some malware changes a copied address.")));
 much.addEventListener("click", () => copy(much, tea.amount, ""));
 again.addEventListener("click", prepare);
-document.getElementById("back").addEventListener("click", () => step(amount));
+other.addEventListener("click", () => step(differs));
+differs.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const sent = plain(real.value).replace(/\.$/, "");
+  if (!/^\d{1,9}(\.\d{1,9})?$/.test(sent) || !Number(sent)) return missed(t("Please write only a number, like 10."));
+  also(sent);
+  step(send);
+  prepare();
+});
+real.addEventListener("input", () => missed(""));
+
+function missed(text) {
+  off.textContent = text;
+  real.ariaInvalid = text ? "true" : null;
+  if (text) real.focus();
+}
+document.getElementById("return").addEventListener("click", () => step(send));
+document.getElementById("back").addEventListener("click", () => {
+  if (tea?.sent) also(); // maybe it was a mistake, and the exact amount is needed again
+  step(amount);
+});
 dialog.querySelector(".close").addEventListener("click", () => dialog.close());
 yours.querySelector("button").addEventListener("click", open);
 dialog.addEventListener("close", () => {

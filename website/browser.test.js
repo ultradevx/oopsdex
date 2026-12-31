@@ -745,6 +745,31 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await click("#yours button");
     assert.deepEqual([await text("#sum"), await text('[data-coin="usdt"] .net b'), await run("asked.findLast(({ name }) => name).network")], ["Send 0.9931 USDT", "Tron", "tron"]);
 
+    // Who sent another amount says which one, and nobody has to pay twice.
+    await click("#other");
+    assert.deepEqual([await focus(), await text("#unit")], ["real", "USDT"]);
+    await type("many");
+    await press("Enter");
+    assert.deepEqual([await sees("#differs"), await text("#off"), (await stored()).sent], [true, "Please write only a number, like 10.", undefined]);
+    await run(`${$("#real")}.select()`);
+    await type("٤٫٩٨");
+    await press("Enter");
+    await until("asked.at(-1).sent");
+    assert.deepEqual([await text("#sum"), await text("#exact"), await text("#waits")], ["You sent 4.98 USDT", "You don't have to send anything again.", "Looking for 4.98 USDT…"]);
+    assert.deepEqual([(await run("asked")).at(-1), await sees("#copy"), await sees("#much"), await sees(".qr"), await sees("#send .net")], [{ ticket: "ticket of Sara tron", sent: "4.98" }, false, false, false, false]);
+    await ready("/donate/");
+    assert.equal(await text("#yours p"), "We look for 4.98 USDT.");
+    await click("#yours button");
+    assert.equal(await text("#sum"), "You sent 4.98 USDT");
+
+    // It was a mistake: the exact amount is still the same.
+    await click("#back");
+    await press("Enter");
+    await press("Enter");
+    await until(`${$("#copy")}.checkVisibility()`);
+    await until("asked.length && !asked.at(-1).sent");
+    assert.deepEqual([await text("#sum"), (await run("asked")).at(-1)], ["Send 0.9931 USDT", { ticket: "ticket of Sara tron" }]);
+
     // It arrives.
     await works(200);
     await until(`${$("#done")}.checkVisibility()`);

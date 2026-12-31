@@ -138,7 +138,10 @@
 </div>
 {{end}}{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<p data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}}, and only on {{.Name}}. Something else can be lost.</p>
 {{end}}{{end}}<p id="copied" role="status"></p>
+<div class="line">
 <p class="waits" id="waits" role="status" hidden></p>
+<button type="button" class="back" id="other" hidden>I sent another amount</button>
+</div>
 <div class="two">
 <button type="button" id="copy">Copy address</button>
 <button type="button" id="much" hidden>Copy amount</button>
@@ -147,6 +150,18 @@
 <button type="button" class="back" id="again" hidden></button>
 <button type="button" class="back" id="back">Change amount or name</button>
 </div>
+<form id="differs" novalidate hidden>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<h2 id="which" tabindex="-1">What did you send?</h2>
+<p>Write the amount that your wallet or exchange shows. We look for it.</p>
+<div class="field">
+<label for="real">Amount</label>
+<div class="dollars" dir="ltr"><input id="real" type="text" inputmode="decimal" maxlength="20" autocomplete="off" enterkeyhint="search" aria-describedby="off"><span id="unit" translate="no"></span></div>
+<p class="wrong" id="off" role="alert"></p>
+</div>
+<button>Look for it</button>
+<button type="button" class="back" id="return">Back</button>
+</form>
 <form method="dialog" id="done" hidden>
 <svg aria-hidden="true"><use href="#teapot"/></svg>
 <h2 id="thanked" tabindex="-1"></h2>

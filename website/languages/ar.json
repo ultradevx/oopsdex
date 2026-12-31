@@ -570,12 +570,22 @@
       "رمز QR يحتوي على العنوان",
     "Only {1}, and only on {2}. Something else can be lost.":
       "‏{1} فقط، وعلى شبكة {2} فقط. أي شيء آخر قد يضيع.",
+    "I sent another amount":
+      "أرسلتُ مبلغًا آخر",
     "Copy address":
       "انسخ العنوان",
     "Copy amount":
       "انسخ المبلغ",
     "Change amount or name":
       "غيّر المبلغ أو الاسم",
+    "What did you send?":
+      "كم أرسلت؟",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "اكتب المبلغ الذي تعرضه محفظتك أو منصتك. سنبحث عنه.",
+    "Amount":
+      "المبلغ",
+    "Look for it":
+      "ابحث عنه",
     "Close":
       "إغلاق",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
@@ -590,8 +600,14 @@
       "لا يمكننا الآن تخصيص مبلغ محدد لـ {1}. حاول مجددًا، أو أرسل بدون اسم.",
     "Try again":
       "حاول مجددًا",
+    "You sent {1} {2}":
+      "أرسلتَ {1} {2}",
+    "You don't have to send anything again.":
+      "لا تحتاج إلى إرسال أي شيء مرة أخرى.",
     "Send exactly this amount. Its last digits are only for {1}.":
       "أرسل هذا المبلغ بالضبط. أرقامه الأخيرة مخصصة لـ {1} فقط.",
+    "Looking for {1}…":
+      "نبحث عن {1}…",
     "Waiting for your tea…":
       "ننتظر الشاي…",
     "It isn't here yet. We keep your amount for 3 days, so you can come back later.":

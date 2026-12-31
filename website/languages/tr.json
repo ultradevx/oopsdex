@@ -569,12 +569,22 @@
       "Adresi içeren QR kodu",
     "Only {1}, and only on {2}. Something else can be lost.":
       "Yalnızca {1} ve yalnızca {2} ağında. Başka bir şey kaybolabilir.",
+    "I sent another amount":
+      "Başka bir tutar gönderdim",
     "Copy address":
       "Adresi kopyala",
     "Copy amount":
       "Tutarı kopyala",
     "Change amount or name":
       "Tutarı veya ismi değiştir",
+    "What did you send?":
+      "Ne kadar gönderdin?",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "Cüzdanının veya borsanın gösterdiği tutarı yaz. Biz onu ararız.",
+    "Amount":
+      "Tutar",
+    "Look for it":
+      "Ara",
     "Close":
       "Kapat",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
@@ -589,8 +599,14 @@
       "Şu anda {1} için özel bir tutar veremiyoruz. Tekrar dene ya da isimsiz gönder.",
     "Try again":
       "Tekrar dene",
+    "You sent {1} {2}":
+      "{1} {2} gönderdin",
+    "You don't have to send anything again.":
+      "Tekrar bir şey göndermene gerek yok.",
     "Send exactly this amount. Its last digits are only for {1}.":
       "Tam olarak bu tutarı gönder. Son rakamları yalnızca {1} için.",
+    "Looking for {1}…":
+      "{1} aranıyor…",
     "Waiting for your tea…":
       "Çayını bekliyoruz…",
     "It isn't here yet. We keep your amount for 3 days, so you can come back later.":

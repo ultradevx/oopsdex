@@ -85,7 +85,7 @@ only payments of about 20 cents or more. How it works is in
 **Names:** the list shows the short address of the sender, or a name:
 
 1. Somebody types a name on the page, and [our bot](../bot/tea.js) gives this name its own exact amount,
-   like 0.9931 USDT.
+   like 0.993172 USDT.
 2. The bot [looks for a payment](../bot/payments.js) with exactly this amount. Until it is there, the page
    asks again every 20 seconds, for 15 minutes at most. Whoever doesn't pay only waits.
 3. Then the bot asks the owner of our Discord server in a direct message, once for each payment. Some

@@ -140,7 +140,7 @@ header nav .far { display: inline-flex; align-items: center; }
 [data-mood=similar] .lid.small { transform: translate(0, 8px); }
 [data-mood=unknown] .lid { transform: translate(-24px, 12px) rotate(-17deg); }
 [data-mood=unknown] .lid.small { transform: translate(19px, 10px) rotate(20deg); }
-@media (prefers-reduced-motion: reduce) { .eye { transform: none !important; } .lid { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .eye { transform: none; } .lid { transition: none; } }
 #search, #clean, #result, .note { position: relative; max-width: 940px; margin-inline: auto; text-align: start; }
 #search, #clean { background: #1e212c; color: #fff; border: 2px solid #4a4f60; border-radius: 28px; padding: 22px 24px; }
 /* The box grows with the text. */
@@ -664,7 +664,7 @@ main > .near { padding-block: 4px 56px; }
 /* donate/: what is in the window (donate.js) */
 .bar { display: flex; gap: 6px; width: 120px; height: 5px; margin-bottom: 14px; }
 .bar i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--ink) 17%, var(--page)); }
-#amount .bar i:first-child, #ask .bar i:not(:last-child), #send .bar i { background: var(--ink); }
+#amount .bar i:first-child, #ask .bar i:not(:last-child), #send .bar i, #differs .bar i { background: var(--ink); }
 .sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
 .sets label { position: relative; display: flex; flex-direction: column; padding: 11px 3px 10px; border: 2.5px solid transparent; border-radius: 18px; background: color-mix(in srgb, var(--ink) 8%, var(--page)); text-align: center; line-height: 1.35; cursor: pointer; }
 .sets label:hover { border-color: #8b8d98; }
@@ -676,6 +676,8 @@ main > .near { padding-block: 4px 56px; }
 .sets label:first-child svg { width: 42px; height: 44px; margin: 21px auto 7px; }
 .dollars { position: relative; width: 100%; }
 .dollars span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 24px; color: var(--quiet); }
+.dollars #unit { left: auto; right: 16px; font-size: 18px; }
+.dollars:has(#unit) input { padding-left: 16px; }
 .field .dollars input { padding-left: 40px; font-size: 24px; font-weight: 700; }
 #sum { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 #sum img { width: 38px; height: 38px; }
@@ -697,7 +699,11 @@ summary.net::-webkit-details-marker { display: none; }
 .networks small { font-size: 14px; font-weight: 400; color: var(--quiet); }
 #send:has(.networks[open]:is([data-coin]:not([hidden]) *)) .address { display: none; }
 .pay .exact { margin-top: 12px; color: inherit; font-size: 16px; }
-.pay .waits { margin-top: 12px; }
+.line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; min-height: 44px; margin-top: 6px; }
+.line:not(:has(> :not([hidden]))) { display: none; }
+#send.sent > :is([data-coin], .fee), #send.sent > .address > :not(.line) { display: none; }
+.pay .waits { margin: 0; }
+.pay .line .back { margin: 0; padding: 8px 0; font-size: 15.5px; }
 .waits.now { display: flex; align-items: center; gap: 13px; padding-inline-start: 5px; }
 .waits.now::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #ffcf33; box-shadow: 0 0 0 4px #ffcf3355; animation: wait 1.6s ease-in-out infinite; }
 @keyframes wait { 50% { box-shadow: 0 0 0 8px #ffcf3322; } }
@@ -715,6 +721,7 @@ summary.net::-webkit-details-marker { display: none; }
 [dir="rtl"] .address code { text-align: right; }
 .address code span { display: inline-block; margin-inline-end: .5em; }
 .address .two { grid-column: 1 / -1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 9px; margin-top: 16px; }
+.address .line + .two { margin-top: 6px; }
 .two button { min-height: 56px; padding-inline: 8px; font-size: 18px; font-weight: 700; }
 .two #copy:hover { background: #ffdc66; }
 .two #much { background: none; color: inherit; box-shadow: inset 0 0 0 2px var(--ink); }
@@ -763,7 +770,7 @@ summary.net::-webkit-details-marker { display: none; }
   .who { font-size: 17.5px; }
   .when { font-size: 15px; }
 }
-@media (prefers-reduced-motion: reduce) { .treat * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .treat * { animation: none; transition: none !important; } }
 /* donate/: the box that opens the window again, and the window itself */
 .yours { margin-top: 22px; padding: 20px 22px; border: 2px solid var(--line); border-radius: 24px; background: var(--code); color: #fff; }
 .yours[hidden] { display: none; }

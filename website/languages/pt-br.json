@@ -569,12 +569,22 @@
       "Código QR com o endereço",
     "Only {1}, and only on {2}. Something else can be lost.":
       "Somente {1}, e somente na rede {2}. Qualquer outra coisa pode se perder.",
+    "I sent another amount":
+      "Enviei outro valor",
     "Copy address":
       "Copiar endereço",
     "Copy amount":
       "Copiar valor",
     "Change amount or name":
       "Trocar valor ou nome",
+    "What did you send?":
+      "Quanto você enviou?",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "Escreva o valor que a sua carteira ou corretora mostra. Nós procuramos.",
+    "Amount":
+      "Valor",
+    "Look for it":
+      "Procurar",
     "Close":
       "Fechar",
     "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
@@ -589,8 +599,14 @@
       "Agora não conseguimos dar um valor exato para {1}. Tente de novo, ou envie sem nome.",
     "Try again":
       "Tentar de novo",
+    "You sent {1} {2}":
+      "Você enviou {1} {2}",
+    "You don't have to send anything again.":
+      "Você não precisa enviar nada de novo.",
     "Send exactly this amount. Its last digits are only for {1}.":
       "Envie exatamente este valor. Os últimos dígitos são só para {1}.",
+    "Looking for {1}…":
+      "Procurando {1}…",
     "Waiting for your tea…":
       "Esperando o seu chá…",
     "It isn't here yet. We keep your amount for 3 days, so you can come back later.":

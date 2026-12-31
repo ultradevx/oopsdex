@@ -1,4 +1,4 @@
-// A tea on its way to us. Our bot (bot/tea.js) gives each name its own exact amount, like 0.9931
+// A tea on its way to us. Our bot (bot/tea.js) gives each name its own exact amount, like 0.993172
 // USDT, and looks for a payment with that amount. Until it is there, this script asks again and
 // again. donate.js shows all of it.
 const BOT = "https://oopsdex-mcp.ultradevx.dev/tea";
@@ -8,7 +8,7 @@ const MOST = 45; // times, which is 15 minutes while somebody sees the page
 const seconds = () => Math.floor(Date.now() / 1000);
 
 // tea is what this browser keeps until the payment is there, like
-// { name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount: "0.9931", ticket: "…",
+// { name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount: "0.993172", ticket: "…",
 // since: 1798718400 }. Only our bot can make a ticket.
 export let tea = null;
 try {
@@ -57,6 +57,13 @@ export function forget() {
   keep(null);
 }
 
+// also is for somebody who sent another amount: we look for that one too. Without an amount, it forgets
+// the other one.
+export function also(sent) {
+  stop();
+  keep({ ...tea, sent });
+}
+
 let round = null; // the questions that are running: { left, timer, late, tell }
 
 function stop() {
@@ -78,7 +85,7 @@ async function look(mine) {
   mine.left--;
   let status = 0, gift;
   try {
-    const response = await ask("/look", { ticket: tea.ticket });
+    const response = await ask("/look", { ticket: tea.ticket, sent: tea.sent });
     if (response.status === 200) gift = await response.json();
     status = response.status;
   } catch {} // no internet
