@@ -3,6 +3,7 @@
 //   go run ./website && node --test website/browser.test.js
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -10,6 +11,7 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { payLink, qr } from "./static/qr.js";
 
 const chrome = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "C:/Program Files/Google/Chrome/Application/chrome.exe"].find((file) => file && existsSync(file));
@@ -130,6 +132,7 @@ async function drive(path, change, use) {
       run,
       until: (expression) => until(() => run(expression).catch(() => false), expression),
       size: (width, height) => ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 700 }),
+      still: () => ask("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }),
       go: (to) => ask("Page.navigate", { url: address + to }),
       type: (text) => ask("Input.insertText", { text }),
       press: async (key, modifiers = 0) => {
@@ -546,7 +549,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { saved = text; } } });
     ${data}
     const seen = [];
-    const shown = (all) => [...dialog.querySelectorAll(all)].filter((part) => part.checkVisibility());
+    const shown = (all) => [...send.querySelectorAll(all)].filter((part) => part.checkVisibility());
     for (const coin of form.querySelectorAll('[name="coin"]')) {
       coin.click();
       form.querySelector("button").click();
@@ -557,8 +560,8 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
         network?.click();
         where.click();
         await new Promise((done) => setTimeout(done));
-        seen.push({ coin: coin.value, title: sum.textContent, network: shown(".net b").map((name) => name.textContent.trim()), only: [...send.querySelectorAll("[data-pay]:not([hidden])")].map((part) => part.textContent),
-          codes: shown("code").map((code) => code.textContent), pictures: shown(".qr").length, copied: saved, fee: !fee.hidden, buttons: shown("#send button").length });
+        seen.push({ coin: coin.value, title: sum.ariaLabel ?? sum.textContent, network: shown(".net b").map((name) => name.textContent.trim()), only: [...send.querySelectorAll("[data-pay]:not([hidden])")].map((part) => part.textContent),
+          codes: shown("code").map((code) => code.textContent), pictures: shown(".qr").length, copied: saved, fee: !fee.hidden, buttons: shown("button").map((part) => part.id) });
       }
       dialog.close();
     }
@@ -570,10 +573,114 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     const short = coin.toUpperCase();
     const name = network[0] ?? { btc: "Bitcoin", sol: "Solana" }[coin];
     assert.equal(title, coin.startsWith("usd") ? `Send 1 ${short}` : `Send $1 in ${short}`);
-    assert.deepEqual([only, codes.length, pictures, buttons], [[`Only ${short}, and only on ${name}. Something else can be lost.`], 1, 1, 2]);
+    assert.deepEqual([only, codes.length, pictures], [[`Only ${short}, and only on ${name}. Something else can be lost.`], 1, 1]);
+    assert.deepEqual(buttons, ["back", ...(coin.startsWith("usd") && name === "Solana" ? ["simple"] : []), ...(coin.startsWith("usd") ? ["much"] : []), "copy"]);
     assert.equal(copied, codes[0]);
     assert.match(copied, formats[name], `${short} on ${name}`);
     assert.equal(fee, ["Bitcoin", "Ethereum", "Tron"].includes(name), `the fee of ${short} on ${name}`);
+  }
+});
+
+// These fingerprints are from codes that two other programs can read, and that a third one makes in the
+// same way: ZXing, jsQR, and the package qrcode for Python.
+test("makes QR codes of every size", () => {
+  for (const [letters, size, want] of [[106, 37, "99eb62bc703a5bcc"], [107, 41, "7b88162e1adbdfd5"], [134, 41, "55fdeead5f052a68"], [135, 45, "3ca2d7b1e6ec9b79"], [154, 45, "b17fd0160081c8e9"],
+    [155, 49, "5bedb4551be62f01"], [192, 49, "380d2ec75dfecfb3"], [193, 53, "ed39f492eb0d9f32"], [230, 53, "0ce80f7e2770a9c2"]]) {
+    const code = qr("https://oopsdex.ultradevx.dev/?".padEnd(letters, "aB3"));
+    assert.deepEqual([code.size, createHash("sha256").update(code.path).digest("hex").slice(0, 16)], [size, want], `${letters} letters`);
+  }
+  assert.throws(() => qr("x".repeat(231)), /too many/);
+});
+
+test("a link to pay is exact, or there is none", () => {
+  const eth = (amount, more) => payLink({ wallet: "ethereum", address: "0xA", chain: "8453", amount, ...more });
+  for (const [amount, wei] of [["1", "1000000000000000000"], ["0.1", "100000000000000000"], ["0.000000000000000001", "1"], ["12345.000000000000000009", "12345000000000000000009"]]) {
+    assert.equal(eth(amount), `ethereum:0xA@8453?value=${wei}`);
+  }
+  for (const wrong of ["0", "0.00", "", "1e3", "1,5", ".5", "5.", "-1", " 1", "٥", "0.0000000000000000001"]) assert.equal(eth(wrong), null, wrong);
+  assert.equal(eth("1", { chain: undefined }), null, "a token like USDT has no link there");
+  assert.equal(payLink({ wallet: "tron", address: "T", amount: "1" }), null);
+  assert.equal(payLink({ wallet: "solana", address: "A", amount: "0.5", code: "tea&amount=9" }), "solana:A?amount=0.5");
+});
+
+// People send money to what a wallet reads there, so each link is written out here once more.
+test("the QR code has the amount too, where that is safe", { skip }, async () => {
+  const code = `tea${"9".repeat(40)}`;
+  const seen = await visit("/donate/", (name, data) => {
+    if (name === "/tea.js") {
+      return data.replace("const BOT", `
+        const real = fetch, amounts = { btc: "0.00001063", eth: "0.000331172", sol: "0.00823172", usdt: "0.993172", usdc: "0.993172" };
+        globalThis.fetch = async (url, options) => {
+          if (!url.startsWith("https://oopsdex-mcp.ultradevx.dev/tea")) return real(url, options);
+          if (url.endsWith("/look")) return new Response(null, { status: 202 });
+          const { coin, network } = JSON.parse(options.body);
+          return Response.json({ amount: amounts[coin], ticket: coin + network, ...(network === "solana" && { code: "${code}" }) });
+        };\nconst BOT`);
+    }
+    return name !== "/donate.js" ? data : `
+      const phone = globalThis.phone = { matches: true };
+      const media = matchMedia;
+      globalThis.matchMedia = (what) => what === "(pointer: coarse)" ? phone : media(what);
+      ${data}
+      const wait = (time = 0) => new Promise((done) => setTimeout(done, time));
+      const seen = {};
+      const path = () => send.querySelector(".qr:not([hidden]) path").getAttribute("d");
+      form.querySelector("button").click();
+      for (const who of ["", "Sara"]) {
+        for (const coin of form.querySelectorAll('[name="coin"]')) {
+          coin.click();
+          step(amount);
+          amount.requestSubmit();
+          if (who) nick.value = who, ask.requestSubmit();
+          else document.getElementById("without").click();
+          const networks = [...send.querySelectorAll('[name="' + coin.value + '"]')];
+          for (const network of networks.length ? networks : [null]) {
+            network?.click();
+            for (let i = 0; who && i < 100 && (send.classList.contains("busy") || tea?.ticket !== coin.value + (network?.value ?? { btc: "bitcoin", sol: "solana" }[coin.value])); i++) await wait(10);
+            await wait();
+            const one = seen[[who, coin.value, network?.value].filter(Boolean).join(" ")] = { path: path(), label: send.querySelector(".qr:not([hidden])").ariaLabel, plain: send.querySelector('[data-qr="' + pay().dataset.wallet + '"] path').getAttribute("d"),
+              address, link: wallet.getAttribute("href"), note: exact.textContent, bare: !bare.hidden, only: simple.hidden ? "" : simple.textContent };
+            if (simple.hidden) continue;
+            simple.click();
+            await wait();
+            one.without = [path() === one.plain, simple.textContent, wallet.getAttribute("href") === one.link, exact.textContent.includes("Some apps")];
+            simple.click();
+            await wait();
+            one.back = path() === one.path;
+          }
+        }
+      }
+      function pay() { return send.querySelector("[data-pay]:not([hidden])"); }
+      phone.matches = false; // a computer has a phone next to it, and needs no link
+      await prepare();
+      seen.computer = [wallet.hidden, wallet.hasAttribute("href")];
+      await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`;
+  });
+  assert.deepEqual(seen.computer, [true, false]);
+  delete seen.computer;
+  assert.equal(Object.keys(seen).length, 34);
+  const [bitcoin, ethereum, solana] = [seen["btc"], seen["eth base"], seen["sol"]].map((one) => one.address);
+  const [usdt, usdc] = ["Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"];
+  const links = {
+    "usdt solana": `solana:${solana}?amount=1&spl-token=${usdt}`,
+    "usdc solana": `solana:${solana}?amount=1&spl-token=${usdc}`,
+    "Sara btc": `bitcoin:${bitcoin}?amount=0.00001063`,
+    "Sara eth base": `ethereum:${ethereum}@8453?value=331172000000000`,
+    "Sara eth arbitrum": `ethereum:${ethereum}@42161?value=331172000000000`,
+    "Sara eth ethereum": `ethereum:${ethereum}@1?value=331172000000000`,
+    "Sara sol": `solana:${solana}?amount=0.00823172&reference=${code}`,
+    "Sara usdt solana": `solana:${solana}?amount=0.993172&spl-token=${usdt}&reference=${code}`,
+    "Sara usdc solana": `solana:${solana}?amount=0.993172&spl-token=${usdc}&reference=${code}`,
+  };
+  for (const [what, { path, plain, label, link, note, bare, only, without, back }] of Object.entries(seen)) {
+    const want = links[what];
+    assert.equal(path, want ? qr(want).path : plain, what);
+    assert.equal(label, want ? "QR code with the address and the amount" : "QR code with the address", what);
+    assert.equal(link, /eth/.test(what) ? null : want ?? null, what);
+    assert.equal(note.includes("Some apps don't fill in the amount, so compare it."), Boolean(want), what);
+    assert.equal(bare, !want && /Sara|usd/.test(what), what);
+    assert.equal(only, want ? "Only the address" : "", what);
+    if (want) assert.deepEqual([without, back], [[true, "With the amount", true, false], true], what);
   }
 });
 
@@ -592,13 +699,13 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
       step(amount);
       write(text);
       without.click();
-      seen[text] = [sum.textContent, chosen("teas")?.value];
+      seen[text] = [sum.ariaLabel, chosen("teas")?.value];
     }
     dialog.querySelector(".close").click();
     await new Promise((done) => setTimeout(done, 50));
     seen.closed = [dialog.open, document.activeElement.textContent];
     form.querySelector("button").click();
-    seen.again = [...now(), sum.textContent];
+    seen.again = [...now(), sum.ariaLabel];
     document.getElementById("back").click();
     seen.back = [...now(), dollars.value];
     await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
@@ -666,6 +773,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     const $ = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
     const plain = (text) => text.replace(/[\u2066-\u2069]/g, "");
     const text = async (selector) => plain(await run(`${$(selector)}.innerText`));
+    const sum = async () => plain(await run(`${$("#sum")}.ariaLabel ?? ${$("#sum")}.innerText`));
     const sees = (selector) => run(`${$(selector)}.checkVisibility()`);
     const works = (status) => run(`sessionStorage.setItem("works", ${status}), globalThis.works = ${status}`);
     const focus = () => run("document.activeElement.id");
@@ -710,18 +818,19 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await until(`${$("#again")}.checkVisibility()`);
     assert.match(await text("#exact"), /^We can't give Sara an exact amount/);
-    assert.deepEqual([await text("#sum"), await sees("#much"), await sees("#waits"), await stored()], ["Send 1 USDT", false, false, null]);
+    assert.deepEqual([await sum(), await sees("#waits"), await stored()], ["Send 1 USDT", false, null]);
 
     // The exact amount
     await works(202);
     await click("#again");
-    await until(`${$("#much")}.checkVisibility()`);
-    assert.deepEqual([await text("#sum"), await text("#exact"), await text("#waits")], ["Send 0.993172 USDT", "Send exactly this amount. Its last digits are only for Sara.", "Waiting for your tea…"]);
+    await until(`${$("#other")}.checkVisibility()`);
+    assert.deepEqual([await sum(), await text("#sum"), await text("#exact"), await text("#waits")], ["Send 0.993172 USDT", "0.993172 USDT", "Send exactly this amount, Sara. The last digits tell me that it is you. Some apps don't fill in the amount, so compare it.", "Waiting for your tea…"]);
     assert.deepEqual((await run("asked")).slice(1, 3), [{ name: "Sara", coin: "usdt", network: "solana", dollars: "1" }, { ticket: "ticket of Sara solana" }]);
     await click("#much");
-    assert.deepEqual([await run("copied"), await text("#much"), await text("#copy")], ["0.993172", "Copied", "Copy address"]);
+    const says = `getComputedStyle(${$("#much b")}).visibility`;
+    assert.deepEqual([await run("copied"), await run(`${$("#much")}.ariaLabel`), await run(says), await text("#much b"), await text("#copied"), await text("#copy")], ["0.993172", "Copy amount", "visible", "Copied", "The amount is copied.", "Copy address"]);
     await click("#copy");
-    assert.deepEqual([await text("#copy"), await text("#much")], ["Copied", "Copy amount"]);
+    assert.deepEqual([await text("#copy"), await run(says)], ["Copied", "hidden"]);
     assert.match(await run("copied"), /^[1-9A-HJ-NP-Za-km-z]{43,44}$/);
 
     // It asks again, also when something is busy, and then stops. A click starts it again.
@@ -735,7 +844,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     assert.deepEqual([await text("#waits"), await sees("#again"), (await run("asked")).at(-1)], ["Waiting for your tea…", false, { ticket: "ticket of Sara solana" }]);
 
     // Another network needs another amount.
-    await run(`${$('[name="usdt"][value="tron"]')}.click()`);
+    assert.equal(await run(`${$('[name="usdt"][value="tron"]')}.click(), getComputedStyle(${$("#send .scan")}).visibility`), "hidden", "the old code stays next to the new network");
     await until(`asked.at(-1).ticket === "ticket of Sara tron"`);
     assert.deepEqual([(await stored()).network, (await stored()).ticket], ["tron", "ticket of Sara tron"]);
 
@@ -750,7 +859,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     assert.deepEqual([await text("#yours h3"), await text("#yours p")], ["Your tea, Sara", "We look for 0.993172 USDT."]);
     const before = await run("asked.length");
     await click("#yours button");
-    assert.deepEqual([await text("#sum"), await text('[data-coin="usdt"] .net b'), await run("asked.findLast(({ name }) => name).network")], ["Send 0.993172 USDT", "Tron", "tron"]);
+    assert.deepEqual([await sum(), await text('[data-coin="usdt"] .net b'), await run("asked.findLast(({ name }) => name).network")], ["Send 0.993172 USDT", "Tron", "tron"]);
 
     // Who sent another amount says which one, and nobody has to pay twice.
     await click("#other");
@@ -762,12 +871,12 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await type("٤٫٩٨");
     await press("Enter");
     await until("asked.at(-1).sent");
-    assert.deepEqual([await text("#sum"), await text("#exact"), await text("#waits")], ["You sent 4.98 USDT", "You don't have to send anything again.", "Looking for 4.98 USDT…"]);
+    assert.deepEqual([await sum(), await text("#exact"), await text("#waits")], ["You sent 4.98 USDT", "You don't have to send anything again.", "Looking for 4.98 USDT…"]);
     assert.deepEqual([(await run("asked")).at(-1), await sees("#copy"), await sees("#much"), await sees(".qr"), await sees("#send .net")], [{ ticket: "ticket of Sara tron", sent: "4.98" }, false, false, false, false]);
     await ready("/donate/");
     assert.equal(await text("#yours p"), "We look for 4.98 USDT.");
     await click("#yours button");
-    assert.equal(await text("#sum"), "You sent 4.98 USDT");
+    assert.equal(await sum(), "You sent 4.98 USDT");
 
     // It was a mistake: the exact amount is still the same.
     await click("#back");
@@ -775,7 +884,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await until(`${$("#copy")}.checkVisibility()`);
     await until("asked.length && !asked.at(-1).sent");
-    assert.deepEqual([await text("#sum"), (await run("asked")).at(-1)], ["Send 0.993172 USDT", { ticket: "ticket of Sara tron" }]);
+    assert.deepEqual([await sum(), (await run("asked")).at(-1)], ["Send 0.993172 USDT", { ticket: "ticket of Sara tron" }]);
 
     // It arrives.
     await works(200);
@@ -795,7 +904,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await run(`${$("#nick")}.select()`);
     await type("هێمن");
     await press("Enter");
-    await until(`${$("#much")}.checkVisibility()`);
+    await until(`${$("#other")}.checkVisibility()`);
     await press("Escape");
     await works(201);
     await until(`${$("#yours h3")}.textContent.startsWith("Thank you")`);
@@ -809,7 +918,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await click("#without");
     await new Promise((done) => setTimeout(done, 300));
-    assert.deepEqual([await text("#sum"), await sees("#exact"), await sees("#much"), await run("asked.length")], ["Send 1 USDT", false, false, quiet]);
+    assert.deepEqual([await sum(), await sees("#other"), await sees("#much"), await run("asked.length")], ["Send 1 USDT", false, true, quiet]);
 
     // After 3 days, or when our bot says so, it is forgotten.
     const old = (days) => run(`localStorage.setItem("tea", JSON.stringify({ name: "Old", coin: "usdc", network: "base", dollars: "3", amount: "2.993172", ticket: "x", since: Math.floor(Date.now() / 1000) - ${days} * 86400 }))`);
@@ -822,10 +931,11 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await until(`asked.length === ${quiet + 1} && !${$("#yours")}.checkVisibility()`);
     assert.deepEqual([await stored(), await run('document.querySelector("[name=coin]:checked").value')], [null, "usdc"]);
 
-    // Every step fits on each phone, and its buttons are large enough for a finger.
+    // Every step fits on each phone, and its buttons are large enough for a finger. The last one can scroll
+    // on a short screen, but not to the code, the amount and the button. Oopsie's hands are never over them.
     await works(202);
     for (const path of ["/donate/", "/ckb/donate/", "/ar/donate/", "/ku/donate/", "/pt-br/donate/", "/tr/donate/"]) {
-      for (const [width, height] of [[320, 568], [390, 664], [1366, 800]]) {
+      for (const [width, height] of [[320, 568], [360, 640], [390, 664], [390, 844], [1366, 800]]) {
         await size(width, height);
         await run("localStorage.clear()");
         await ready(path);
@@ -833,14 +943,48 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
         for (const step of ["#amount", "#ask", "#send"]) {
           await until(`${$(step)}.checkVisibility() && !${$("#send")}.classList.contains("busy")`);
           const seen = await run(`(() => {
-            const window = ${$("#pay")}.getBoundingClientRect(), all = [...document.querySelectorAll("#pay button, #pay .field input, #pay summary")].filter((el) => el.checkVisibility());
-            return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: innerWidth > 320 && ${$("#pay")}.scrollHeight > ${$("#pay")}.clientHeight,
-              sideways: ${$("#pay")}.scrollWidth > ${$("#pay")}.clientWidth, wide: document.documentElement.scrollWidth > innerWidth, small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44).map((el) => el.outerHTML) };
+            const window = ${$("#pay")}.getBoundingClientRect(), all = [...document.querySelectorAll("#pay button, #pay .field input, #pay summary, #pay a")].filter((el) => el.checkVisibility());
+            const roll = ${$("#roll")}, box = (el) => el.getBoundingClientRect(), hands = [...document.querySelectorAll(".holder i")].map(box);
+            const main = [...document.querySelectorAll(${step === "#send" ? '"#send .qr, #sum, #much, #send .net, #copy"' : '"#pay h2, #pay form button"'})].filter((el) => el.checkVisibility()).map(box);
+            const line = ${$("#send .line")}.checkVisibility() ? box(${$("#send .line")}).top : innerHeight;
+            return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: (${step !== "#send"} || innerHeight > 700) && roll.scrollHeight > roll.clientHeight,
+              hidden: main.filter((one) => one.top < box(roll).top || one.bottom > Math.min(box(roll).bottom, line)).length, held: hands.length === 6 && !hands.some((hand) => main.some((one) => one.top < hand.bottom && one.left < hand.right && one.right > hand.left)),
+              sideways: roll.scrollWidth > roll.clientWidth, wide: document.documentElement.scrollWidth > innerWidth, small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44).map((el) => el.outerHTML) };
           })()`);
-          assert.deepEqual(seen, { inside: true, scrolls: false, sideways: false, wide: false, small: [] }, `${path} ${width} ${step}`);
+          assert.deepEqual(seen, { inside: true, scrolls: false, hidden: 0, held: true, sideways: false, wide: false, small: [] }, `${path} ${width} ${step}`);
           if (step === "#ask") await type("Sara");
           if (step !== "#send") await press("Enter");
         }
+      }
+    }
+  });
+});
+
+test("Oopsie holds the table, and nothing on donate/ covers something else", { skip }, async () => {
+  await drive("/donate/", (name, data) => data, async ({ run, until, size, go, still, press }) => {
+    await still();
+    for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
+      for (const path of ["/donate/", "/ckb/donate/"]) {
+        await size(width, height);
+        await go(path);
+        await until(`location.pathname === "${path}" && document.readyState === "complete" && document.fonts.status === "loaded"`);
+        await run(`document.querySelector('[name="coin"]').focus()`);
+        await press("Tab", 8); // back and in again with the keyboard, for its outline
+        await press("Tab");
+        assert.deepEqual(await run(`(() => {
+          const box = (el) => el.getBoundingClientRect(), coin = document.querySelector('[name="coin"]:checked').parentElement;
+          const meet = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          const hands = [...document.querySelectorAll(".scene .hands i")].map(box), frame = box(document.querySelector(".scene .oopsie")), tea = box(document.querySelector(".scene .tea"));
+          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(coin), gap = parseFloat(outlineOffset), more = gap + parseFloat(outlineWidth), { left, right, top, bottom } = box(coin);
+          const inside = [...coin.querySelectorAll("img, span")].map(box);
+          return {
+            hands: hands.length, seen: hands.every((hand) => hand.left >= 0 && hand.right <= innerWidth), tea: hands.some((hand) => meet(hand, tea)),
+            sides: hands.filter((hand) => hand.left < frame.left).length, outline: outlineStyle,
+            around: inside.every((one) => one.left >= left - gap && one.right <= right + gap && one.top - 6 >= top - gap && one.bottom <= bottom + gap),
+            free: !hands.some((hand) => meet(hand, { left: left - more, right: right + more, top: top - more, bottom: bottom + more })) && bottom + more <= box(document.querySelector("#gift button")).top,
+            moves: document.getAnimations().length,
+          };
+        })()`), { hands: 6, seen: true, tea: false, sides: 3, outline: "solid", around: true, free: true, moves: 0 }, `${path} ${width}`);
       }
     }
   });
@@ -866,7 +1010,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
       await fetch("https://oopsdex-mcp.ultradevx.dev/other").catch(() => {});
       await fetch("https://example.com/").catch(() => {});
       await wait();
-      await fetch("/told", { method: "POST", body: JSON.stringify({ title: sum.textContent, names, others: blocked.length }) });`;
+      await fetch("/told", { method: "POST", body: JSON.stringify({ title: sum.ariaLabel, names, others: blocked.length }) });`;
   });
   assert.deepEqual(seen, { title: "Send 1 USDT", names: [], others: 2 }, "the rule of the page allows only the addresses for the names");
 });

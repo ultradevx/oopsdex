@@ -190,6 +190,21 @@ func TestDonatePage(t *testing.T) {
 				if !strings.Contains(page, fmt.Sprintf(`data-pay="%s %s" data-wallet="%s"`, c.ID, n.ID, n.Wallet)) {
 					t.Errorf("%sdonate/ has no %s on %s", folder, c.Short, n.Name)
 				}
+				// With one of these two, a wallet can fill in the amount. The wrong one could send the money away.
+				token, chain := "", ""
+				if c.Stable() && n.ID == "solana" {
+					token = fmt.Sprintf(` data-token="%s"`, map[string]string{"usdt": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "usdc": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"}[c.ID])
+				}
+				if c.ID == "eth" {
+					chain = fmt.Sprintf(` data-chain="%d"`, map[string]int{"ethereum": 1, "base": 8453, "arbitrum": 42161}[n.ID])
+				}
+				low := ""
+				if n.LowFee {
+					low = " data-low"
+				}
+				if want := fmt.Sprintf(`data-pay="%s %s" data-wallet="%s"%s%s%s`, c.ID, n.ID, n.Wallet, low, token, chain); !strings.Contains(page, want+">") && !strings.Contains(page, want+" hidden>") {
+					t.Errorf("%sdonate/ has other links for %s on %s, not %s", folder, c.Short, n.Name, want)
+				}
 				if files["coins/"+n.Icon+".svg"] == nil || files["coins/"+c.ID+".svg"] == nil {
 					t.Errorf("%s on %s has no picture", c.Short, n.Name)
 				}

@@ -216,7 +216,7 @@ func TestCoinsOfBot(t *testing.T) {
 		}
 		n++
 	}
-	if got := strings.Count(bot, `: ["`); got != n {
+	if got := len(regexp.MustCompile(`(?m)^  \w+: \["`).FindAllString(bot, -1)); got != n {
 		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
 	}
 

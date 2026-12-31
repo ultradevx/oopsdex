@@ -112,7 +112,7 @@ func (t tea) Much() string {
 // Cup is the drawing of the largest tea that this gift can buy.
 func (t tea) Cup() string {
 	cup := "cup"
-	for _, d := range (gifts{}).Drinks() {
+	for _, d := range (giftPage{}).Drinks() {
 		if price, _ := strconv.ParseFloat(d.Price, 64); t.dollars() > price-0.01 {
 			cup = d.Cup
 		}

@@ -35,6 +35,11 @@ type Gift struct {
 	From    string    `json:"from"`    // the address of the sender, or empty if it isn't clear
 	Time    time.Time `json:"time"`
 	Name    string    `json:"name,omitempty"` // only if the person asked for it, see SetName
+
+	// Both are for our bot, which looks whose payment it is (bot/queue.js). The amount above has no more
+	// than 6 decimals, and this one has all of them.
+	Units string `json:"units,omitempty"` // in the smallest unit of the coin
+	Code  string `json:"code,omitempty"`  // of the QR code that somebody scanned, see codeOf
 }
 
 // Gifts is everything that we know.
@@ -207,6 +212,7 @@ func (g *Gifts) add(list []Gift) {
 type payment struct {
 	id, coin, from string
 	amount         *big.Int // in the smallest unit of the coin
+	code           string
 }
 
 // sum adds the payments of the same transaction and coin. The first one says who sent it.
@@ -250,7 +256,8 @@ func (s search) gifts(list []payment, unix int64) ([]Gift, error) {
 		if !addresses[kind(s.Network)].MatchString(p.from) || p.from == nobody {
 			p.from = ""
 		}
-		out = append(out, Gift{ID: p.id, Coin: p.coin, Network: s.Network, Amount: amount(p.amount, decimals), From: p.from, Time: at})
+		out = append(out, Gift{ID: p.id, Coin: p.coin, Network: s.Network, Amount: amount(p.amount, decimals), From: p.from, Time: at,
+			Units: p.amount.String(), Code: p.code})
 	}
 	return out, nil
 }
