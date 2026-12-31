@@ -53,8 +53,9 @@ The [install page](https://oopsdex.com/install/) has one command for each system
 
 Rename the file to `oopsdex` (`oopsdex.exe` on Windows) and put it in a folder
 that is in your `PATH`. On macOS and Linux, also run `chmod +x oopsdex`. The
-files aren't signed yet, so Windows or macOS may warn you the first time. ARM
-versions and checksums are on the
+files aren't signed yet, so Windows or macOS may warn you the first time. The
+[Code signing policy](app/README.md#code-signing-policy) says how we want to
+sign the ones for Windows. ARM versions and checksums are on the
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest).
 
 **To see that a file really comes from here,** ask GitHub or [cosign](https://docs.sigstore.dev/cosign/system_config/installation/).
