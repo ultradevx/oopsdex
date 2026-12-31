@@ -22,7 +22,14 @@
 {{range .}}<li>{{template "logo" .Logo}}<span><strong>{{.Name}} {{.Line.Name}} is out</strong><small>{{date .Line.Started $.Site.Today}}{{with .Newest}}. The newest one is {{.}}{{end}}</small></span></li>
 {{end}}</ul>
 </section>
-{{end}}</div>
+{{end}}<section id="updates">
+<h2>What an update changes</h2>
+<p>Some things work differently after an update, although there is no error. We tried each one on real apps, with its fix. In your project, <code>oopsdex changes</code> shows them.</p>
+<ul class="versions">
+{{range $.Site.Updates}}<li>{{template "logo" .Logo}}<span><strong><a href="{{$.Root}}{{.Path}}">Updating to {{.New}}</a></strong><small>{{len .Changes}} things work differently</small></span></li>
+{{end}}</ul>
+</section>
+</div>
 {{if .All}}<section class="wide board known" id="problems">
 <div class="about">
 <h2>All security problems</h2>

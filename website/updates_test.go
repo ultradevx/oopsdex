@@ -68,4 +68,12 @@ func TestUpdates(t *testing.T) {
 	if !strings.Contains(string(page), `<a href="../updates/laravel-13/">What changes in Laravel 13 without an error</a>`) {
 		t.Error("the news have no link to the page about Laravel 13")
 	}
+	for _, u := range s.Updates {
+		if !strings.Contains(string(page), `<a href="../`+u.Path+`">Updating to `+u.New+"</a>") {
+			t.Errorf("the news don't list the page about %s", u.New)
+		}
+		if logo(u.Logo()) == logo("other") {
+			t.Errorf("%s has no logo %s.svg", u.New, u.Logo())
+		}
+	}
 }

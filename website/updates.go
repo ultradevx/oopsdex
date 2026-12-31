@@ -44,6 +44,9 @@ var updateTexts = map[string]updateText{
 	},
 }
 
+// Logo is the file in website/logos, without .svg, like "laravel".
+func (u updatePage) Logo() string { return u.Folder[strings.LastIndex(u.Folder, "/")+1:] }
+
 // Product is the name of the framework, like "Laravel".
 func (p updatePage) Product() string {
 	return handbook.FolderName(p.Folder[strings.LastIndex(p.Folder, "/")+1:])
