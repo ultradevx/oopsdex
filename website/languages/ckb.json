@@ -568,6 +568,14 @@
       "کۆدی QR ی ناونیشانەکە",
     "QR code with the address and the amount":
       "کۆدی QR ی ناونیشان و بڕەکە",
+    "QR code":
+      "کۆدی QR",
+    "Any wallet":
+      "هەر جزدانێک",
+    "OKX app":
+      "ئەپی OKX",
+    "Pay in OKX":
+      "لە OKX پارە بدە",
     "Open in your wallet":
       "لە جزدان بیکەرەوە",
     "Only the address":
@@ -604,16 +612,20 @@
       "بەدوایدا بگەڕێ",
     "Close":
       "دایبخە",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "کرێی {1} لەوانەیە لە چایەکەت زیاتر بێت. USDT لەسەر Solana کەمتری تێدەچێت.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "کرێی {1} لەوانەیە لە چایەکەت زیاتر بێت. USDT لەسەر Polygon کەمتری تێدەچێت.",
     "Your tea":
       "چایەکەت",
     "The smallest amount of {1} that works":
       "کەمترین بڕی {1} کە دەکرێت",
     "${1} in {2}, on {3}":
       "⁦${1}⁩ بە {2}، لەسەر {3}",
+    "QR code that opens OKX":
+      "کۆدی QR کە OKX دەکاتەوە",
     "With the amount":
       "لەگەڵ بڕەکە",
+    "OKX has the amount already. You only say yes.":
+      "بڕەکە لە OKX ئامادەیە. تەنها ڕازی بە.",
     "If your app doesn't fill it in, copy it.":
       "ئەگەر خۆی پڕ نەبوو، کۆپی بکە.",
     "It isn't in the code, so copy it too.":
@@ -672,6 +684,44 @@
       "کەمتر",
     "If no wallet opened, copy the address and the amount.":
       "ئەگەر هیچ جزدانێک نەکرایەوە، ناونیشانەکە و بڕەکە کۆپی بکە.",
+    "{1} on {2}":
+      "{1} لەسەر {2}",
+    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
+      "ئەم لاپەڕەیە تەنها دوای ئەوەی دوگمەکە دادەگریت ناونیشانی جزدانەکەت دەبینێت، و هیچ هەڵناگرێت و هیچ نانێرێت.",
+    "Open in OKX":
+      "لە OKX بیکەرەوە",
+    "Go back to the page where you started, or <1>open the thank-you list</1>.":
+      "بگەڕێوە بۆ ئەو لاپەڕەیەی کە لێیەوە دەستت پێ کرد، یان <1>لیستی سوپاس بکەرەوە</1>.",
+    "Choose a tea":
+      "چایەک هەڵبژێرە",
+    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
+      "ئەم لاپەڕەیە بۆ پرسیارکردن لە جزدانەکەت پێویستی بە JavaScript هەیە. <1>هەموو ناونیشانەکانمان لێرەن</1>.",
+    "This link isn't complete, so there is nothing to pay.":
+      "ئەم لینکە تەواو نییە، بۆیە هیچ شتێک نییە بۆ پارەدان.",
+    "We don't take this coin on this network.":
+      "ئێمە ئەم دراوە لەسەر ئەم تۆڕە وەرناگرین.",
+    "The amount must be a number from {1} to {2}.":
+      "بڕەکە دەبێت ژمارەیەک بێت لە {1} تا {2}.",
+    "Look in your wallet first. Only try again if the payment isn't there.":
+      "سەرەتا سەیری جزدانەکەت بکە. تەنها ئەگەر پارەدانەکە لەوێ نەبوو، دووبارە هەوڵ بدەرەوە.",
+    "Pay {1}":
+      "{1} بدە",
+    "Sent. Oopsie looks for your tea.":
+      "نێردرا. Oopsie بەدوای چایەکەتدا دەگەڕێت.",
+    "This browser has no wallet. Open the page in the OKX app.":
+      "ئەم وێبگەڕە جزدانی تێدا نییە. لاپەڕەکە لە ئەپی OKX بکەرەوە.",
+    "Look in your wallet, and say yes or no there.":
+      "سەیری جزدانەکەت بکە، و لەوێ بڵێ بەڵێ یان نەخێر.",
+    "You said no, so nothing was sent.":
+      "وتت نەخێر، بۆیە هیچ نەنێردرا.",
+    "Your wallet has another question open. Answer that one first.":
+      "جزدانەکەت پرسیارێکی تری کراوەی هەیە. سەرەتا وەڵامی ئەوە بدەرەوە.",
+    "Your wallet isn't on {1}. Choose it there, and try again.":
+      "جزدانەکەت لەسەر {1} نییە. لەوێ هەڵیبژێرە، و دووبارە هەوڵ بدەرەوە.",
+    "Your wallet doesn't have enough for the tea and the fee.":
+      "جزدانەکەت بەشی چایەکە و کرێیەکە پارەی تێدا نییە.",
+    "That didn't work, and nothing was sent. Try it again.":
+      "سەرکەوتوو نەبوو، و هیچ نەنێردرا. دووبارە هەوڵ بدەرەوە.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

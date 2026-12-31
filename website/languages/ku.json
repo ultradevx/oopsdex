@@ -567,6 +567,14 @@
       "Koda QR ya navnîşanê",
     "QR code with the address and the amount":
       "Koda QR ya navnîşan û mîqdarê",
+    "QR code":
+      "Koda QR",
+    "Any wallet":
+      "Her cizdan",
+    "OKX app":
+      "Sepana OKX",
+    "Pay in OKX":
+      "Di OKX de bide",
     "Open in your wallet":
       "Di cizdanê xwe de veke",
     "Only the address":
@@ -603,16 +611,20 @@
       "Lê bigere",
     "Close":
       "Bigire",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Solana erzantir e.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Polygon erzantir e.",
     "Your tea":
       "Çaya te",
     "The smallest amount of {1} that works":
       "Mîqdara herî kêm a {1} ku dibe",
     "${1} in {2}, on {3}":
       "${1} bi {2}, li ser {3}",
+    "QR code that opens OKX":
+      "Koda QR ku OKX vedike",
     "With the amount":
       "Bi mîqdarê re",
+    "OKX has the amount already. You only say yes.":
+      "Mîqdar jixwe di OKX de ye. Tu tenê erê dibêjî.",
     "If your app doesn't fill it in, copy it.":
       "Heke sepana te nenivîse, kopî bike.",
     "It isn't in the code, so copy it too.":
@@ -671,6 +683,44 @@
       "Kêmtir",
     "If no wallet opened, copy the address and the amount.":
       "Heke tu cizdan venebû, navnîşan û mîqdarê kopî bike.",
+    "{1} on {2}":
+      "{1} li ser {2}",
+    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
+      "Ev rûpel navnîşana cizdanê te tenê piştî ku tu bişkokê bitikînî dibîne, û tiştekî tomar nake û naşîne.",
+    "Open in OKX":
+      "Di OKX de veke",
+    "Go back to the page where you started, or <1>open the thank-you list</1>.":
+      "Vegere rûpela ku te lê dest pê kir, an <1>lîsteya spasiyê veke</1>.",
+    "Choose a tea":
+      "Çayekê hilbijêre",
+    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
+      "Ji bo ku ev rûpel ji cizdanê te bipirse, JavaScript pêwîst e. <1>Hemû navnîşanên me li vir in</1>.",
+    "This link isn't complete, so there is nothing to pay.":
+      "Ev girêdan ne temam e, loma tiştek tune ku were dayîn.",
+    "We don't take this coin on this network.":
+      "Em vê koînê li ser vê torê nagirin.",
+    "The amount must be a number from {1} to {2}.":
+      "Divê mîqdar hejmarek ji {1} heta {2} be.",
+    "Look in your wallet first. Only try again if the payment isn't there.":
+      "Pêşî li cizdanê xwe binêre. Tenê heke dayîn ne li wir be, dîsa biceribîne.",
+    "Pay {1}":
+      "{1} bide",
+    "Sent. Oopsie looks for your tea.":
+      "Hat şandin. Oopsie li çaya te digere.",
+    "This browser has no wallet. Open the page in the OKX app.":
+      "Di vê gerokê de cizdan tune. Rûpelê di sepana OKX de veke.",
+    "Look in your wallet, and say yes or no there.":
+      "Li cizdanê xwe binêre, û li wir bêje erê an na.",
+    "You said no, so nothing was sent.":
+      "Te got na, loma tiştek nehat şandin.",
+    "Your wallet has another question open. Answer that one first.":
+      "Di cizdanê te de pirseke din vekirî ye. Pêşî bersiva wê bide.",
+    "Your wallet isn't on {1}. Choose it there, and try again.":
+      "Cizdanê te ne li ser {1} ye. Li wir wê hilbijêre, û dîsa biceribîne.",
+    "Your wallet doesn't have enough for the tea and the fee.":
+      "Di cizdanê te de ji bo çayê û xercê têra xwe pere tune.",
+    "That didn't work, and nothing was sent. Try it again.":
+      "Bi ser neket, û tiştek nehat şandin. Dîsa biceribîne.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

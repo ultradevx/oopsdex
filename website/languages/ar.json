@@ -568,6 +568,14 @@
       "رمز QR يحتوي على العنوان",
     "QR code with the address and the amount":
       "رمز QR يحتوي على العنوان والمبلغ",
+    "QR code":
+      "رمز QR",
+    "Any wallet":
+      "أي محفظة",
+    "OKX app":
+      "تطبيق OKX",
+    "Pay in OKX":
+      "ادفع في OKX",
     "Open in your wallet":
       "افتح في محفظتك",
     "Only the address":
@@ -604,16 +612,20 @@
       "ابحث عنه",
     "Close":
       "إغلاق",
-    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
-      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Solana أرخص.",
+    "The fee for {1} can be higher than your tea. USDT on Polygon costs less.":
+      "قد تكون رسوم {1} أعلى من ثمن الشاي. إرسال USDT على Polygon أرخص.",
     "Your tea":
       "شايك",
     "The smallest amount of {1} that works":
       "أصغر مبلغ ممكن من {1}",
     "${1} in {2}, on {3}":
       "⁦${1}⁩ من {2}، على {3}",
+    "QR code that opens OKX":
+      "رمز QR يفتح OKX",
     "With the amount":
       "مع المبلغ",
+    "OKX has the amount already. You only say yes.":
+      "المبلغ موجود في OKX. عليك فقط أن توافق.",
     "If your app doesn't fill it in, copy it.":
       "إذا لم يملأه تطبيقك، فانسخه.",
     "It isn't in the code, so copy it too.":
@@ -672,6 +684,44 @@
       "اعرض أقل",
     "If no wallet opened, copy the address and the amount.":
       "إذا لم تُفتح أي محفظة، فانسخ العنوان والمبلغ.",
+    "{1} on {2}":
+      "{1} على {2}",
+    "This page sees your wallet's address only after you press the button, and it saves and sends nothing.":
+      "لا ترى هذه الصفحة عنوان محفظتك إلا بعد أن تضغط الزر، ولا تحفظ شيئًا ولا ترسل شيئًا.",
+    "Open in OKX":
+      "افتح في OKX",
+    "Go back to the page where you started, or <1>open the thank-you list</1>.":
+      "ارجع إلى الصفحة التي بدأت منها، أو <1>افتح قائمة الشكر</1>.",
+    "Choose a tea":
+      "اختر شايًا",
+    "This page needs JavaScript to ask your wallet. <1>Here are all our addresses</1>.":
+      "تحتاج هذه الصفحة إلى JavaScript لتسأل محفظتك. <1>هنا كل عناويننا</1>.",
+    "This link isn't complete, so there is nothing to pay.":
+      "هذا الرابط غير مكتمل، فلا يوجد ما يُدفع.",
+    "We don't take this coin on this network.":
+      "لا نقبل هذه العملة على هذه الشبكة.",
+    "The amount must be a number from {1} to {2}.":
+      "يجب أن يكون المبلغ رقمًا من {1} إلى {2}.",
+    "Look in your wallet first. Only try again if the payment isn't there.":
+      "انظر في محفظتك أولًا. لا تحاول مجددًا إلا إذا لم تكن الدفعة هناك.",
+    "Pay {1}":
+      "ادفع {1}",
+    "Sent. Oopsie looks for your tea.":
+      "تم الإرسال. Oopsie يبحث عن شايك.",
+    "This browser has no wallet. Open the page in the OKX app.":
+      "لا توجد محفظة في هذا المتصفح. افتح الصفحة في تطبيق OKX.",
+    "Look in your wallet, and say yes or no there.":
+      "انظر في محفظتك، ووافق أو ارفض هناك.",
+    "You said no, so nothing was sent.":
+      "لقد رفضت، لذلك لم يُرسل شيء.",
+    "Your wallet has another question open. Answer that one first.":
+      "في محفظتك سؤال آخر مفتوح. أجب عنه أولًا.",
+    "Your wallet isn't on {1}. Choose it there, and try again.":
+      "محفظتك ليست على {1}. اختر هذه الشبكة هناك، ثم حاول مجددًا.",
+    "Your wallet doesn't have enough for the tea and the fee.":
+      "لا يوجد في محفظتك ما يكفي للشاي والرسوم.",
+    "That didn't work, and nothing was sent. Try it again.":
+      "لم ينجح ذلك، ولم يُرسل شيء. حاول مجددًا.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

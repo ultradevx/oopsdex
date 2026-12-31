@@ -119,7 +119,8 @@
 <div class="scan">
 {{range $gifts.Wallets}}<div class="qr" data-qr="{{.ID}}" role="img" aria-label="QR code with the address" hidden><svg viewBox="0 0 33 33"><path d="{{.QR}}"/></svg></div>
 {{end}}<div class="qr" id="filled" role="img" aria-label="QR code with the address and the amount" hidden><svg><path/></svg></div>
-<div class="under"><a id="wallet" hidden>Open in your wallet</a><button type="button" id="simple" hidden>Only the address</button></div>
+<div class="tabs" id="tabs" role="group" aria-label="QR code" hidden><button type="button" aria-pressed="true">Any wallet</button><button type="button" aria-pressed="false">OKX app</button></div>
+<div class="under"><a class="dark" id="okx" data-page="{{.Site.URL}}{{.Language.Folder}}pay" hidden>Pay in OKX</a><a id="wallet" hidden>Open in your wallet</a><button type="button" id="simple" hidden>Only the address</button></div>
 </div>
 {{range $coin := $gifts.Coins}}<div data-coin="{{.ID}}" hidden>
 {{if gt (len .Networks) 1}}<details class="networks">
@@ -143,7 +144,7 @@
 </div>
 <button type="button" id="copy">Copy address</button>
 </div>
-<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{with .Token $coin.ID}} data-token="{{.}}"{{end}}{{with .ChainOf $coin.ID}} data-chain="{{.}}"{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
+<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{with .Token $coin.ID}} data-token="{{.}}"{{end}}{{with .ChainOf $coin.ID}} data-chain="{{.}}"{{end}}{{with $gifts.Asks $coin .}} data-decimals="{{.}}"{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
 {{end}}{{end}}<span id="exact" hidden></span></p>
 <p class="only" id="copied" role="status"></p>
 <div class="line">
