@@ -22,14 +22,20 @@ safe:
   - 'certificate = load_certificate(path, verify=False)'
   - 'context = ssl.create_default_context(cafile="company-ca.pem")'
 fix:
-  title: Check the certificate again
-  replace: '(\b(get|post|put|patch|delete|head|options|request|stream|Client|AsyncClient)\(.*\bverify=)False\b'
-  with: '${1}True'
-  fixed:
-    - unsafe: 'requests.get(url, verify=False)'
-      fixed: 'requests.get(url, verify=True)'
-    - unsafe: 'client = httpx.AsyncClient(verify=False)'
-      fixed: 'client = httpx.AsyncClient(verify=True)'
+  - title: Check the certificate again
+    replace: '(\b(get|post|put|patch|delete|head|options|request|stream|Client|AsyncClient)\(.*\bverify=)False\b'
+    with: '${1}True'
+    fixed:
+      - unsafe: 'requests.get(url, verify=False)'
+        fixed: 'requests.get(url, verify=True)'
+      - unsafe: 'client = httpx.AsyncClient(verify=False)'
+        fixed: 'client = httpx.AsyncClient(verify=True)'
+  - title: Use a context that checks it
+    replace: '\bssl\._create_unverified_context\(\s*\)'
+    with: 'ssl.create_default_context()'
+    fixed:
+      - unsafe: 'context = ssl._create_unverified_context()'
+        fixed: 'context = ssl.create_default_context()'
 links:
   - https://requests.readthedocs.io/en/latest/user/advanced/#ssl-cert-verification
   - https://docs.python.org/3/library/ssl.html#security-considerations
