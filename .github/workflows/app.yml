@@ -186,10 +186,31 @@ jobs:
       - name: Uninstall it like somebody in the app
         run: build/try-remove.sh ~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex ~/Applications-Oopsdex.app
 
+  # Changes the rules, the users and the firewall of a real Windows, and takes everything back.
+  control:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, windows-11-arm] # a server, and the Windows that people have
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: go build -tags production -trimpath -ldflags "-H windowsgui -X main.version=0.0.1" -o 'C:\oopsdex-real\Oopsdex.exe' .
+        env:
+          CGO_ENABLED: 0
+      - run: go test -count=1 -v -timeout 12m -run '^TestReal' ./internal/control
+        env:
+          OOPSDEX_REAL: C:\oopsdex-real\Oopsdex.exe
+
   # All files with the names that they have in a release. Only if every system could install, start and
   # remove its own.
   files:
-    needs: [linux, windows, try-windows, macos]
+    needs: [linux, windows, try-windows, control, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

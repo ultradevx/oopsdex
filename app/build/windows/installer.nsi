@@ -57,6 +57,7 @@ Page instfiles "" Installing
 Page custom Ready Finished
 UninstPage custom un.Welcome
 UninstPage custom un.Choose un.Chosen
+UninstPage custom un.Rules un.RulesChosen
 UninstPage instfiles "" un.Removing
 UninstPage custom un.Gone
 
@@ -303,15 +304,20 @@ Var Kept ; how many files are in the quarantine, or "?" if nobody knows
 Var Files ; what should happen to them: "delete", "back" or "keep"
 Var Settings ; also delete the settings and the history: 1 or 0
 Var Known ; also delete the list of known programs
+Var Rules ; how many rules of Oopsdex Windows has: what it asks, and the programs that it blocks
+Var RulesBack ; take them back: 1 or 0
 Var Rest ; what is still there at the end
 
 Function un.onInit
   StrCpy $Steps 3
   StrCpy $Settings 1
   StrCpy $Known 0
+  StrCpy $Rules 0
+  StrCpy $RulesBack 1
   StrCpy $Files "delete"
   ${If} ${Silent}
     StrCpy $Files "keep" ; nobody can answer
+    StrCpy $RulesBack 0
   ${EndIf}
   StrCpy $Kept "?"
   ${If} ${FileExists} "$INSTDIR\Oopsdex.exe"
@@ -321,6 +327,13 @@ Function un.onInit
     ${AndIf} $0 != "timeout"
     ${AndIf} $0 >= 0
       StrCpy $Kept $0
+    ${EndIf}
+    nsExec::Exec /TIMEOUT=20000 '"$INSTDIR\Oopsdex.exe" --control-left'
+    Pop $0
+    ${If} $0 != "error"
+    ${AndIf} $0 != "timeout"
+    ${AndIf} $0 > 0
+      StrCpy $Rules $0
     ${EndIf}
   ${ElseIfNot} ${FileExists} "${DATA}\quarantine\*.kept"
     StrCpy $Kept 0
@@ -388,7 +401,11 @@ Function un.Choose
   ${NSD_AddStyle} $C3 ${WS_GROUP}
   ${NSD_SetState} $C3 $Settings
   ${NSD_SetState} $C4 $Known
-  StrCpy $Main "Uninstall"
+  ${If} $Rules = 0
+    StrCpy $Main "Uninstall"
+  ${Else}
+    StrCpy $Main "Next"
+  ${EndIf}
   StrCpy $Other "Back"
   Call un.Show
 FunctionEnd
@@ -405,12 +422,61 @@ Function un.Chosen
   ${EndIf}
 FunctionEnd
 
+; Only if somebody has changed something on the pages Rules or Firewall.
+Function un.Rules
+  ${If} $Rules = 0
+    Abort
+  ${EndIf}
+  Push 2
+  Call un.Page
+  ${If} $Rules = 1
+    ${Says} "1 rule is still in Windows" $Title ${DARK} 10
+    ${Says} "You made it with Oopsdex. Windows keeps it, also without Oopsdex. What should happen to it?" $Body ${DARK} 14
+  ${Else}
+    ${Says} "$Rules rules are still in Windows" $Title ${DARK} 10
+    ${Says} "You made them with Oopsdex. Windows keeps them, also without Oopsdex. What should happen to them?" $Body ${DARK} 14
+  ${EndIf}
+  ${Choice} FirstRadioButton "Take back" "Everything is like before Oopsdex then. Windows asks you once for that." $C1
+  ${Choice} AdditionalRadioButton "Leave in Windows" "Blocked programs stay blocked. After that, you change it in Windows itself." $C2
+  ${If} $RulesBack = 1
+    ${NSD_Check} $C1
+  ${Else}
+    ${NSD_Check} $C2
+  ${EndIf}
+  ${Says} "Your users stay like they are." $Body ${QUIET} 14
+  StrCpy $Main "Uninstall"
+  StrCpy $Other "Back"
+  Call un.Show
+FunctionEnd
+
+Function un.RulesChosen
+  ${NSD_GetState} $C1 $RulesBack
+FunctionEnd
+
 Function un.Removing
   Push 2
   Call un.Step
   StrCpy $Main "Removing Oopsdex"
   StrCpy $Other ""
   Call un.Working
+FunctionEnd
+
+; TakeBack is before everything else, because Oopsdex still knows then what was there before.
+Function un.TakeBack
+  ${If} $Rules = 0
+  ${OrIf} $RulesBack = 0
+    Return
+  ${EndIf}
+  nsExec::Exec '"$INSTDIR\Oopsdex.exe" --control-back'
+  Pop $0
+  ${If} $0 == 0
+    StrCpy $Rules 0
+    Return
+  ${EndIf}
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "The rules are still in Windows, because Windows didn't take them back. Did you say no when it asked you?$\r$\n$\r$\nRemove Oopsdex anyway? The rules stay in Windows then. If you say no, Oopsdex stays installed." /SD IDYES IDYES anyway
+    SetErrorLevel 2
+    Quit
+  anyway:
 FunctionEnd
 
 ; Files are what Oopsdex.exe can do: the quarantine, the history, the settings, and the PATH.
@@ -453,6 +519,7 @@ FunctionEnd
 Function un.WithoutProgram
   ${If} $Settings = 1
     Delete "${SETTINGS}\app.json"
+    Delete "${SETTINGS}\control.json"
     Delete "${DATA}\history.jsonl"
   ${EndIf}
   ${If} $Known = 1
@@ -516,6 +583,7 @@ Section "Uninstall"
     Sleep 500
   ${Next}
   ${If} ${FileExists} "$INSTDIR\Oopsdex.exe"
+    Call un.TakeBack
     Call un.Files
   ${Else}
     Call un.WithoutProgram
@@ -564,6 +632,15 @@ Section "Uninstall"
   RMDir "$LOCALAPPDATA\Programs" ; only if it is empty
 
   ${If} ${Silent}
+  ${AndIf} $Rules > 0
+    System::Call "kernel32::AttachConsole(i -1)i.r0"
+    ${If} $0 <> 0
+      System::Call "kernel32::GetStdHandle(i -11)p.r0"
+      FileWrite $0 "Rules of Oopsdex are still in Windows. READ ME.txt explains it: ${DATA}$\r$\n"
+      System::Call "kernel32::FreeConsole()"
+    ${EndIf}
+  ${EndIf}
+  ${If} ${Silent}
   ${AndIf} $Kept != 0
     ; Only somebody who started it in a terminal sees this. READ ME.txt in the folder says it too.
     System::Call "kernel32::AttachConsole(i -1)i.r0"
@@ -594,6 +671,9 @@ Function un.Gone
     !insertmacro Line "1 file is still in the quarantine: ${DATA}"
   ${ElseIf} $Kept > 1
     !insertmacro Line "$Kept files are still in the quarantine: ${DATA}"
+  ${EndIf}
+  ${If} $Rules > 0
+    !insertmacro Line "Your rules are still in Windows. The blocked programs are in its firewall, in the group “Oopsdex”."
   ${EndIf}
   ${If} ${FileExists} "${SETTINGS}\app.json"
   ${OrIf} ${FileExists} "${DATA}\history.jsonl"
