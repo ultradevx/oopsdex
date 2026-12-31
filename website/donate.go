@@ -31,6 +31,13 @@ func (w wallet) Parts() []string {
 	return parts
 }
 
+// Short is what people compare at first: six letters from both ends. Those that all addresses of a kind
+// have at the start don't count. With fewer letters, a wrong address that looks the same is easy to make.
+func (w wallet) Short() string {
+	start := 6 + map[string]int{"bitcoin": len("bc1p"), "ethereum": len("0x"), "tron": len("T")}[w.ID]
+	return w.Address[:start] + "…" + w.Address[len(w.Address)-6:]
+}
+
 // QR is the path of the QR code.
 func (w wallet) QR() (string, error) { return qr(w.Address) }
 
@@ -126,8 +133,10 @@ type drink struct {
 	Cup   string // the names are in donate.html, for the translations
 }
 
-// Drinks are the choices. Nobody can give less than the first one, and the second one is chosen
-// at first.
+// Least is the smallest amount that somebody can type, in dollars. Our bot has it too (bot/amount.js).
+func (giftPage) Least() string { return "0.10" }
+
+// Drinks are the choices. The second one is chosen at first.
 func (giftPage) Drinks() []drink {
 	return []drink{{"0.25", "cup"}, {"1", "tray"}, {"3", "mug"}, {"5", "teapot"}}
 }

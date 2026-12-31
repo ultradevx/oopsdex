@@ -570,20 +570,27 @@ test("gives everybody an amount of their own", async (t) => {
   const world = teaWorld(t);
   for (const [dollars, settings, amounts] of [
     ["1", {}, /^0\.99\d{3}[1-9]$/], ["0.25", { network: "tron" }, /^0\.24\d{3}[1-9]$/], ["0.25", { network: "bnb" }, /^0\.24\d{3}[1-9]$/],
+    ["0.10", {}, /^0\.09\d{3}[1-9]$/], ["0.1", { coin: "usdc", network: "bnb" }, /^0\.09\d{3}[1-9]$/],
     ["12.5", { coin: "usdc" }, /^12\.49\d{3}[1-9]$/], ["100000", {}, /^99999\.99\d{3}[1-9]$/],
     // The others follow the price, and are a little less too.
     ["5", { coin: "btc", network: "bitcoin" }, /^0\.000052\d[1-9]$/], // 0.00005312
     ["0.25", { coin: "btc", network: "bitcoin" }, /^0\.000006\d[1-9]$/], // nobody can send less with Bitcoin
     ["1", { coin: "eth", network: "base" }, /^0\.000330\d\d[1-9]$/], // 0.000331950
+    ["0.10", { coin: "eth", network: "base" }, /^0\.000032\d\d[1-9]$/], // 0.000033195
     ["0.25", { coin: "sol" }, /^0\.0019\d{3}[1-9]$/], // 0.00206492
+    ["0.10", { coin: "sol" }, /^0\.0009\d{3}[1-9]$/], // 0.00082597, but an empty address needs 0.00089088
   ]) assert.match((await world.tea("Sara", dollars, settings)).amount, amounts, `${dollars} ${JSON.stringify(settings)}`);
+
+  // The page says when it is more than what somebody chose.
+  const least = async (coin, network, dollars) => (await world.send("/tea", { name: "Sara", coin, network, dollars })).least;
+  assert.deepEqual([await least("btc", "bitcoin", "0.10"), await least("btc", "bitcoin", "1"), await least("sol", "solana", "0.10"), await least("sol", "solana", "0.25"), await least("usdt", "polygon", "0.10")], [true, undefined, true, undefined, undefined]);
 
   world.prices.SOL = "125";
   assert.match((await world.tea("Sara", "1", { coin: "sol" })).amount, /^0\.0079\d{3}[1-9]$/, "exactly 0.008");
   // If a price is very high, the amount still isn't too small for our list.
   Object.assign(world.prices, { SOL: "9000", ETH: "90000" });
   for (const [coin, network] of [["sol", "solana"], ["eth", "base"]]) {
-    const { amount } = await world.tea("Sara", "0.25", { coin, network });
+    const { amount } = await world.tea("Sara", "0.10", { coin, network });
     assert.ok(unitsOf(amount, coin, network) > BigInt(rules.coins[network][coin].smallest), amount);
   }
   assert.deepEqual([world.messages, world.logs], [[], []], "nobody gets a message for that");
@@ -1129,7 +1136,7 @@ test("takes only a real name from our own website", async (t) => {
   for (const name of [...nameExamples.bad.filter((n) => !fits(n.trim())), 5, null, ["Sara"], undefined]) assert.equal(await status({ name }), 400, JSON.stringify(name));
   for (const change of [
     { coin: "doge" }, { coin: "constructor" }, { coin: ["usdt"] }, { coin: null }, { network: "base" }, { network: "" }, { coin: "btc" },
-    ...["0.24", "0", "-1", "100000.01", "1000000", "1.005", "1,5", "1e3", "$1", "", " 1", "1.", ".5", "٥", "0x10", 1, null, undefined, ["1"]].map((dollars) => ({ dollars })),
+    ...["0.09", "0", "-1", "100000.01", "1000000", "1.005", "1,5", "1e3", "$1", "", " 1", "1.", ".5", "٥", "0x10", 1, null, undefined, ["1"]].map((dollars) => ({ dollars })),
   ]) assert.equal(await status(change), 400, JSON.stringify(change));
   for (const body of ["", "null", "[]", "5", "{", "x".repeat(3000), JSON.stringify({ ...good, more: "x".repeat(2000) })]) assert.equal(await status(body), 400, body.slice(0, 50));
   assert.equal(await status(good), 200);

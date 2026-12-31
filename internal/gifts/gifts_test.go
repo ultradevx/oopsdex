@@ -94,7 +94,7 @@ func TestTokens(t *testing.T) {
 			}
 		}
 	}
-	for coin, want := range map[string]string{"btc": "0.000001", "eth": "0.00003", "sol": "0.0005", "usdc": "0.2", "usdt": "0.2"} {
+	for coin, want := range map[string]string{"btc": "0.000001", "eth": "0.00001", "sol": "0.0002", "usdc": "0.08", "usdt": "0.08"} {
 		for _, coins := range tokens {
 			if token, ok := coins[coin]; ok {
 				if got := amount(smallest(coin, token.decimals), token.decimals); got != want {
@@ -152,7 +152,7 @@ func TestEthereum(t *testing.T) {
 		{"a fake token with the same name", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, router, friend, us, units(10_000, 6)) + `]`, "", "another token"},
 		{"the coin of another network", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, tokens["bnb"]["usdt"].contract, friend, us, units(10, 18)) + `]`, "", "another token"},
 		{"a token to somebody else", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, router, units(10, 6)) + `]`, "", "somebody else"},
-		{"too small", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x"+strings.Repeat("0", 59)+"30d3f") + `]`, "", ""},
+		{"too small", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x"+strings.Repeat("0", 59)+"1387f") + `]`, "", ""},
 		{"zero", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, units(0, 6)) + `]`, "", ""},
 		{"a strange amount", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, friend, us, "0x") + `]`, "", "wrong amount"},
 		{"from us", `,"transactions":[` + paid + `],"logs":[` + ethereumLog(1, usdc, us, us, units(10, 6)) + `]`, "", ""},
@@ -235,7 +235,7 @@ func TestSolana(t *testing.T) {
 	for _, test := range []struct{ name, block, want, problem string }{
 		{"SOL", good + "," + sol(`"1000"`, `"50001000"`), "0.05 sol from " + solanaFriend, ""},
 		{"SOL with plain numbers", good + "," + sol(`1000`, `50001000`), "0.05 sol from " + solanaFriend, ""},
-		{"too little SOL", good + "," + sol(`"0"`, `"499999"`), "", ""},
+		{"too little SOL", good + "," + sol(`"0"`, `"199999"`), "", ""},
 		{"less SOL than before", good + "," + sol(`"50001000"`, `"1000"`), "", ""},
 		{"SOL that failed", tx("1", `{"InstructionError":[0,"Custom"]}`) + "," + sol(`"0"`, `"50000000"`), "", ""},
 		{"no word about whether it failed", strings.Replace(good, `,"err":null`, "", 1) + "," + sol(`"0"`, `"50000000"`), "", "isn't complete"},
