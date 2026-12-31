@@ -587,6 +587,17 @@ func TestRealFirewall(t *testing.T) {
 	if place, ok := r.system.File(`C:\PROGRA~1\Windows Defender\MpCmdRun.exe`); ok && !strings.HasPrefix(place, `C:\Program Files\`) {
 		t.Error(place)
 	}
+	second := computer{program: program, second: true}
+	if place, ok := second.File(curl); !ok || place != curl {
+		t.Errorf("the second process doesn't find %s: %q", curl, place)
+	}
+	way := filepath.Join(filepath.Dir(curl), "way")
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", way, filepath.Dir(curl)).CombinedOutput(); err != nil {
+		t.Error(string(out), err)
+	}
+	if _, ok := second.File(filepath.Join(way, "curl.exe")); ok {
+		t.Error("the second process follows a link")
+	}
 	link := filepath.Join(folder, "link.exe")
 	if os.Symlink(filepath.Join(system, "curl.exe"), link) == nil && r.BlockFile(link) == nil {
 		t.Error("somebody can block Windows with a link")
