@@ -7,11 +7,11 @@
 {{template "oopsie" ""}}
 <svg class="tea" viewBox="2 -22 116 148">
 <defs><clipPath id="glass"><path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z"/></clipPath></defs>
-<g class="steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M51 6c-6-6 5-10 0-18"/><path d="M67 6c-6-6 5-10 0-18"/></g>
-<ellipse cx="60" cy="112" rx="54" ry="12" fill="#a9abb6"/><ellipse cx="60" cy="108" rx="54" ry="12" fill="#fff"/><ellipse cx="60" cy="107" rx="43" ry="8" fill="none" stroke="#ffcf33" stroke-width="2.5"/><ellipse cx="60" cy="108" rx="28" ry="5" fill="#c9cad1"/>
-<g clip-path="url(#glass)"><path fill="#2c303e" d="M0 0h120v120H0z"/><g class="level"><path fill="#d9341f" d="M0 27h120v130H0z"/><path class="shade" fill="#ad1f12" d="M76 27h44v130H60C84 100 88 84 80 70 70 60 70 46 76 27Z"/><ellipse fill="#ff7a5e" cx="60" cy="27" rx="33" ry="4.5"/></g>
+<g class="steam" fill="none" stroke-width="3" stroke-linecap="round"><path d="M51 6c-6-6 5-10 0-18"/><path d="M67 6c-6-6 5-10 0-18"/></g>
+<ellipse class="saucer" cx="60" cy="112" rx="54" ry="12" fill="#a9abb6"/><ellipse class="saucer" cx="60" cy="108" rx="54" ry="12" fill="#fff"/><ellipse cx="60" cy="107" rx="43" ry="8" fill="none" stroke="#ffcf33" stroke-width="2.5"/><ellipse cx="60" cy="108" rx="28" ry="5" fill="#c9cad1"/>
+<g clip-path="url(#glass)"><path class="glass" d="M0 0h120v120H0z"/><g class="level"><path fill="#d9341f" d="M0 27h120v130H0z"/><path class="shade" fill="#ad1f12" d="M76 27h44v130H60C84 100 88 84 80 70 70 60 70 46 76 27Z"/><ellipse fill="#ff7a5e" cx="60" cy="27" rx="33" ry="4.5"/></g>
 <path d="M36 82c0-8 7-12 10-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g>
-<path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M31 14.5h58" stroke="#ffcf33" stroke-width="4" stroke-linecap="round"/>
+<path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="none" class="round" stroke-width="4" stroke-linejoin="round"/><path d="M31 14.5h58" stroke="#ffcf33" stroke-width="4" stroke-linecap="round"/>
 </svg>
 <div class="hands"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </div>
@@ -177,6 +177,6 @@
 <g mask="url(#gap{{.}})"><rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/><rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/></g>
 <g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
 <g class="eyes"><circle cx="162" cy="250" r="44" fill="#16171d"/><circle cx="177" cy="234" r="14" fill="#fff"/><circle cx="336" cy="276" r="31" fill="#16171d"/><circle cx="346" cy="265" r="10" fill="#fff"/></g>
-<g clip-path="url(#inner{{.}})"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g>
+<g class="cut"><g clip-path="url(#inner{{.}})"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g></g>
 <path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
 </svg>{{end}}
