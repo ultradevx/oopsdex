@@ -39,6 +39,7 @@ VIAddVersionKey "ProductName" "Oopsdex"
 VIAddVersionKey "FileDescription" "Installs Oopsdex"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT License"
+VIAddVersionKey "CompanyName" "ultradevx"
 
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\Oopsdex"
 !define CURRENT "Software\Microsoft\Windows\CurrentVersion"
@@ -263,7 +264,7 @@ Section
   WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "Oopsdex"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\Oopsdex.exe"
-  WriteRegStr HKCU "${UNINSTALL}" "Publisher" "The Oopsdex contributors"
+  WriteRegStr HKCU "${UNINSTALL}" "Publisher" "ultradevx"
   WriteRegStr HKCU "${UNINSTALL}" "URLInfoAbout" "https://oopsdex.ultradevx.dev"
   WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
