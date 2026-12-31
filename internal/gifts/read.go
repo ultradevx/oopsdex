@@ -23,8 +23,8 @@ type reader struct {
 	again   time.Duration // before it tries once more
 	most    time.Duration // for one answer
 
-	lock sync.Mutex
-	free time.Time // when the next question can start
+	lock sync.Mutex // one question after the other
+	free time.Time  // when the next one can start
 }
 
 var (
@@ -34,11 +34,18 @@ var (
 
 func (r *reader) get(ctx context.Context, path string) ([]byte, error) { return r.ask(ctx, path, nil) }
 
-// ask sends a question. Without a body, it is a GET. A source that is busy gets two more tries.
+// ask sends a question. Without a body, it is a GET. A source that is busy gets three more
+// tries, and until then nobody else asks it: more questions would only keep it busy.
 func (r *reader) ask(ctx context.Context, path string, body []byte) ([]byte, error) {
+	r.lock.Lock()
+	defer r.lock.Unlock()
 	for try := 1; ; try++ {
+		if err := wait(ctx, time.Until(r.free)); err != nil {
+			return nil, err
+		}
 		data, busy, err := r.once(ctx, path, body)
-		if !busy || try == 3 {
+		r.free = time.Now().Add(r.pause)
+		if !busy || try == 4 {
 			return data, err
 		}
 		if wait(ctx, time.Duration(try)*r.again) != nil {
@@ -48,17 +55,6 @@ func (r *reader) ask(ctx context.Context, path string, body []byte) ([]byte, err
 }
 
 func (r *reader) once(ctx context.Context, path string, body []byte) (data []byte, busy bool, err error) {
-	r.lock.Lock()
-	start := time.Now()
-	if r.free.After(start) {
-		start = r.free
-	}
-	r.free = start.Add(r.pause)
-	r.lock.Unlock()
-	if err := wait(ctx, time.Until(start)); err != nil {
-		return nil, false, err
-	}
-
 	ctx, stop := context.WithTimeout(ctx, r.most)
 	defer stop()
 	method := http.MethodGet
@@ -96,6 +92,9 @@ func (r *reader) once(ctx context.Context, path string, body []byte) (data []byt
 }
 
 func wait(ctx context.Context, d time.Duration) error {
+	if ctx.Err() != nil || d <= 0 {
+		return ctx.Err()
+	}
 	timer := time.NewTimer(d)
 	defer timer.Stop()
 	select {

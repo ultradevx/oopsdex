@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -590,5 +591,34 @@ func TestSlow(t *testing.T) {
 	g, warnings := find(ctx, []Wallet{{"tron", ourTron, []string{"usdt"}}}, since, now, sources{last: slow(), tron: slow()})
 	if len(g.List) != 0 || len(warnings) != 2 || time.Since(start) > 10*time.Second {
 		t.Errorf("after %s, got %v and %v", time.Since(start), g.List, warnings)
+	}
+}
+
+// Several networks have the same source. It says that it is busy if they ask it at the same time.
+func TestOneAfterTheOther(t *testing.T) {
+	var now, asked atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if now.Add(1) > 1 {
+			t.Error("two questions at the same time")
+		}
+		time.Sleep(5 * time.Millisecond)
+		if asked.Add(1) <= 3 { // one of them waits until the fourth try, and the others don't ask in between
+			w.WriteHeader(529)
+		}
+		now.Add(-1)
+	}))
+	defer server.Close()
+	r := &reader{address: server.URL, again: time.Millisecond, most: 5 * time.Second}
+	var all sync.WaitGroup
+	for range 6 {
+		all.Go(func() {
+			if _, err := r.get(t.Context(), ""); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	all.Wait()
+	if asked.Load() != 9 {
+		t.Errorf("%d questions, not 9", asked.Load())
 	}
 }

@@ -21,8 +21,8 @@ import (
 )
 
 const (
-	most    = 200              // gifts in the list. Older ones leave it
-	allTime = 60 * time.Second // for all sources together
+	most    = 200             // gifts in the list. Older ones leave it
+	allTime = 4 * time.Minute // for all sources together. Mostly, it is over in 20 seconds
 )
 
 // Gift is one payment.
@@ -54,11 +54,11 @@ func Find(published string, wallets []Wallet, since, now time.Time) (*Gifts, []e
 	ctx, stop := context.WithTimeout(context.Background(), allTime)
 	defer stop()
 	source := func(address string, pause, most time.Duration) *reader {
-		return &reader{address: address, pause: pause, again: 3 * time.Second, most: most}
+		return &reader{address: address, pause: pause, again: 8 * time.Second, most: most}
 	}
 	return find(ctx, wallets, since.UTC(), now.UTC(), sources{
 		last:    source(published, 0, 10*time.Second),
-		portal:  source("https://portal.sqd.dev/datasets/", 600*time.Millisecond, 25*time.Second), // it allows 20 questions in 10 seconds
+		portal:  source("https://portal.sqd.dev/datasets/", time.Second, 25*time.Second), // it allows 20 questions in 10 seconds
 		tron:    source("https://api.trongrid.io/", time.Second, 10*time.Second),
 		bitcoin: source("https://mempool.space/api/", time.Second, 10*time.Second),
 		more:    source("https://blockstream.info/api/", time.Second, 10*time.Second),
