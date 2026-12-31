@@ -208,4 +208,13 @@ func TestCoinsOfBot(t *testing.T) {
 	if got := strings.Count(bot, `: ["`); got != n {
 		t.Errorf("bot/tea.js has %d coins, and the page has %d", got, n)
 	}
+
+	if data, err = os.ReadFile("../bot/payments.js"); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range wallets {
+		if !strings.Contains(string(data), fmt.Sprintf("\n  %s: %q,", w.ID, w.Address)) {
+			t.Errorf("bot/payments.js has another address for %s", w.Name)
+		}
+	}
 }

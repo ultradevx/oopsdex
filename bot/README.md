@@ -90,18 +90,23 @@ checks that.
 
 On the page [donate/](https://oopsdex.ultradevx.dev/donate/), somebody who bought a tea can add a name. The page
 sends it to `/tea` of the same worker, in [tea.js](tea.js), with the coin, the network and the time. Oopsie
-then writes a direct message to the owner of our Discord server:
+looks for the payment in public lists of the networks ([payments.js](payments.js)). Only when it is there,
+Oopsie writes a direct message to the owner of our Discord server, with the name and the real amount:
 
 | Button | What it does |
 | --- | --- |
-| **Show** | Looks for the payment in [gifts.json](https://oopsdex.ultradevx.dev/gifts.json), and starts the update of the website with the name. If several fit, the owner chooses one |
+| **Show** | Starts the update of the website with the name and the ID of the payment |
 | **No** | The name doesn't get on the list |
 
 - Nothing is saved: the message holds everything. Every hour, Oopsie looks whether the website really has
   the name, and starts the update again if not.
-- Only our own website may use `/tea`. One person can send five names in a minute, and all together
-  20 in an hour. For that limit, Cloudflare gets a code and not the IP address (`TEA_LIMIT` in
-  [wrangler.toml](wrangler.toml)).
+- Each payment gets one message. If several fit, Oopsie takes the first one that nobody asked for yet, and
+  says how many more there are. Payments that are older than three days get no name this way.
+- Only our own website may use `/tea`. One person can ask ten times in a minute. For that limit, Cloudflare
+  gets a code and not the IP address (`TEA_LIMIT` in [wrangler.toml](wrangler.toml)).
+- Nobody can use Oopsie to keep the public lists busy: it looks for the same coin and network at most every
+  ten seconds, keeps what it found in the cache of Cloudflare, and goes on from there. All searches together
+  have a limit too (`SOURCE_LIMIT`).
 - It needs `DISCORD_BOT_TOKEN` and `WEBSITE_KEY`, see [below](#publish-it), and nothing more. But the owner
   must allow direct messages from members of our server, in the privacy settings of Discord.
 - How to change a name or take it away is in [website/README.md](../website/README.md#the-thank-you-list).
@@ -123,6 +128,7 @@ node --test bot/bot.test.js
 | `welcome.js` | Welcomes new people |
 | `website.js` | Starts the update of the website every hour |
 | `tea.js` | The names for the thank-you list |
+| `payments.js` | Finds the payments for it, with the same rules as [internal/gifts](../internal/gifts) |
 | `names.js` | The rules for such a name. The website uses them too |
 | `roles.js` | The roles that people choose for themselves, and the window for it |
 | `setup.js` | Creates these roles, and the message in `#roles` |
@@ -130,7 +136,7 @@ node --test bot/bot.test.js
 | `hex.js` | Reads a signature |
 | `discord.js` | Asks Discord to do something |
 | `commands.js` | The list of commands, and sends it to Discord |
-| `export.go` | Turns the handbook into JSON |
+| `export.go` | Turns the handbook, and the rules for payments, into JSON |
 
 ## Publish it
 

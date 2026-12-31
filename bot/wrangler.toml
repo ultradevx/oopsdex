@@ -10,10 +10,18 @@ compatibility_date = "2026-12-01"
 crons = ["* * * * *", "47 * * * *"]
 
 # How often one person can send a name for the thank-you list (tea.js), at each location of Cloudflare.
+# The page asks three times in a minute whether the payment is there.
 [[ratelimits]]
 name = "TEA_LIMIT"
 namespace_id = "1585" # any number that no other worker of the account uses
-simple = { limit = 5, period = 60 }
+simple = { limit = 10, period = 60 }
+
+# How often all people together can make Oopsie look for payments at the same source (payments.js). The
+# Portal of SQD allows 20 questions in 10 seconds, and most searches need two.
+[[ratelimits]]
+name = "SOURCE_LIMIT"
+namespace_id = "1586"
+simple = { limit = 5, period = 10 }
 
 [vars]
 # Not a secret: it only proves that a request comes from Discord.
