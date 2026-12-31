@@ -99,6 +99,11 @@ Usage:
   oopsdex changes [folder]         what works differently after an update of your framework,
                                    without an error. For the versions in your project, with
                                    the lines to look at, and it sends nothing
+  oopsdex guard [folder]           signs of malware that steals passwords and keys: in the programs
+                                   that start by themselves, in the install scripts of the npm
+                                   packages in this folder, and in the extensions of your editor.
+                                   It only reads and sends nothing, and is no antivirus program
+  oopsdex guard --trust <name>     you know this one: leave it out until it changes
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens
@@ -131,7 +136,7 @@ Outage check (needs internet):
 
 Options:
   --json                           print the result of explain, cause, check, watch,
-                                   packages, doctor, changes, list or show as JSON. run prints it to
+                                   packages, doctor, changes, guard, list or show as JSON. run prints it to
                                    standard error, after the output of the command, and only if
                                    that fails
   --version, --help
@@ -147,6 +152,7 @@ Exit codes:
             with a command: the exit code of the command, if it fails
             with --docker: 0 = explained, 1 = no known error found
   changes   0 = done
+  guard     0 = no sign found, 1 = there is something to look at
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -157,7 +163,7 @@ Exit codes:
 const (
 	exitOK      = 0
 	exitNothing = 1 // explain found no known error, or cause no error at all
-	exitProblem = 1 // check, watch or packages found something to look at, scan a service that is down, or update a newer version
+	exitProblem = 1 // check, watch, guard or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
 
@@ -177,6 +183,7 @@ type App struct {
 	Status     func([]outage.Detection) []outage.Result // asks if services are down, for doctor. nil = their status pages
 	Copied     func() (string, error)                   // the text in the clipboard, for --clipboard. nil = the clipboard of this system
 	Browse     func(string) error                       // opens an address in the browser, for show --open. nil = the browser of this system
+	Computer   *Computer                                // what guard looks at. nil = this computer
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
@@ -206,7 +213,7 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "list", "show", "update"}, cmd) &&
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update"}, cmd) &&
 		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
@@ -263,7 +270,7 @@ func (a App) Run(args []string) int {
 		}
 		return code
 
-	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "changes", "list", "show", "mcp", "lsp", "__complete":
+	case "explain", "cause", "run", "redact", "doctor", "check", "watch", "dashboard", "changes", "guard", "list", "show", "mcp", "lsp", "__complete":
 		entries, err := handbook.LoadErrors(a.Handbook)
 		if err != nil {
 			return fail(err)
@@ -313,6 +320,11 @@ func (a App) Run(args []string) int {
 			code, err = runList(args, entries, checks, services, changes, stdout)
 		case "changes":
 			code, err = runChanges(args, changes, checks, stdout)
+		case "guard":
+			var signs []handbook.Sign
+			if signs, err = handbook.LoadSigns(a.Handbook); err == nil {
+				code, err = runGuard(args, a.Computer, signs, checks, stdout)
+			}
 		case "show":
 			code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
 		case "mcp":

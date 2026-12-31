@@ -1,0 +1,132 @@
+// Package guard looks for signs of malware that steals passwords and keys: in the programs that
+// start by themselves with the computer, in the packages of a project that run something when they are
+// installed, and in the extensions of the editor. It only reads, and sends nothing.
+//
+// It isn't an antivirus program. It knows no viruses, only what they typically do.
+package guard
+
+import (
+	"path"
+	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
+)
+
+// Start is a program that starts by itself, with the computer or when somebody logs in.
+type Start struct {
+	Name    string // like "OneDrive"
+	Command string // the whole command
+	Program string // the file that is started, if the command says it
+	From    string // what starts it, like a file or a place in the Windows registry
+	Signed  Signed
+}
+
+// Signed says whether the maker of a program is confirmed.
+type Signed int
+
+const (
+	Unknown  Signed = iota // the system has no signatures, or the file couldn't be read
+	Unsigned               // nobody signed it, or somebody changed it since then
+	Valid
+)
+
+// Script is a command that a package runs when it is installed.
+type Script struct {
+	Package string // like "esbuild"
+	Version string
+	When    string // like "postinstall"
+	Command string
+	File    string // its package.json, relative to the project
+}
+
+// Finding is something that somebody should look at.
+type Finding struct {
+	Start  *Start // one of the two is set
+	Script *Script
+	Sign   *handbook.Sign // from the handbook. nil if it is one of the signs below
+	Why    string         // in one sentence
+	Do     string         // what to do now
+}
+
+// Judge says why somebody should look at a program that starts by itself. Most programs have no
+// sign at all.
+func (s Start) Judge(signs []handbook.Sign) []Finding {
+	var out []Finding
+	for i := range signs {
+		if signs[i].About == handbook.SignStart && signs[i].Finds(s.Command) {
+			out = append(out, Finding{Start: &s, Sign: &signs[i], Why: signs[i].Why, Do: signs[i].Do})
+		}
+	}
+	if len(out) > 0 {
+		return out // the clearest reason is enough
+	}
+	switch place := placeOf(s.Program); {
+	case place == placeTemporary:
+		out = append(out, Finding{Start: &s, Do: doUnknown,
+			Why: "It starts from a folder for temporary files. An installed program is never there, but malware often is."})
+	case place == placeDownloads:
+		out = append(out, Finding{Start: &s, Do: doUnknown,
+			Why: "It starts from your downloads. An installed program is somewhere else."})
+	case place == placeUser && s.Signed == Unsigned:
+		out = append(out, Finding{Start: &s, Do: doUnknown,
+			Why: "Nobody signed it, so its maker isn't confirmed, and it is in a folder where every program can put files. Small tools and your own programs can be like this too."})
+	}
+	return out
+}
+
+const doUnknown = "Do you know this program, and did you install it yourself? Then everything is fine. If not, scan the file with your antivirus program before you do anything else."
+
+type place int
+
+const (
+	placeOther place = iota
+	placeUser        // a folder of the user, where no administrator is needed to put a file
+	placeTemporary
+	placeDownloads
+)
+
+// placeOf says in which kind of folder a program is. The path can be from any system.
+func placeOf(program string) place {
+	p := strings.ToLower(strings.ReplaceAll(program, `\`, "/"))
+	has := func(parts ...string) bool {
+		for _, part := range parts {
+			if strings.Contains(p, part) {
+				return true
+			}
+		}
+		return false
+	}
+	starts := func(starts ...string) bool {
+		for _, s := range starts {
+			if strings.HasPrefix(p, s) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case p == "":
+		return placeOther
+	case has("/appdata/local/temp/", ":/windows/temp/", ":/temp/"), starts("/tmp/", "/private/tmp/", "/var/tmp/", "/dev/shm/", "/private/var/folders/", "/var/folders/"):
+		return placeTemporary
+	case has("/users/", "/home/") && has("/downloads/"):
+		return placeDownloads
+	case has(":/users/", ":/programdata/"), starts("/users/", "/home/", "/root/"):
+		return placeUser
+	}
+	return placeOther
+}
+
+// Judge says why somebody should look at a script of a package.
+func (s Script) Judge(signs []handbook.Sign) []Finding {
+	var out []Finding
+	for i := range signs {
+		if signs[i].About == handbook.SignInstall && signs[i].Finds(s.Command) {
+			out = append(out, Finding{Script: &s, Sign: &signs[i], Why: signs[i].Why, Do: signs[i].Do})
+		}
+	}
+	return out
+}
+
+// baseName is the name of a program without its folder, for a path from any system.
+func baseName(program string) string { return path.Base(strings.ReplaceAll(program, `\`, "/")) }

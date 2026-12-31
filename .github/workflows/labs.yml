@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, dotnet, flutter, tailwind]
+        lab: [laravel, node, django, flask, go, rust, git, postgres, python, sqlite, nginx, docker, http, mysql, rails, java, dotnet, flutter, tailwind, nextjs]
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

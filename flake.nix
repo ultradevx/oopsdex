@@ -23,7 +23,7 @@
               fileset = lib.fileset.unions [ ./go.mod ./go.sum ./main.go ./handbook ./internal ];
             };
             # It changes with the packages in go.mod. "nix build" then says the new one.
-            vendorHash = "sha256-xnRByzFgqxK0E1wbX5pcNlTSfCf2sjD2mPOaWjsXY5A=";
+            vendorHash = "sha256-yn8rf+RZxzhd3fsTTC08Ma2RobgrVkU9rQ5VPLIF63g=";
             env.CGO_ENABLED = 0;
             ldflags = [ "-s" "-w" "-X main.version=${version}" ];
             doCheck = false; # ci.yml runs the tests, on every system

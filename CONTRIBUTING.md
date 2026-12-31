@@ -317,6 +317,23 @@ It needs a test that runs the old version, the new version, and the new version 
 [Add a change that gives no error](labs/README.md#add-a-change-that-gives-no-error). Try to find a
 case where your sentence isn't true: an older app, a new app, or another way to write the code.
 
+## Adding a sign of malware
+
+`oopsdex guard` looks for things that malware does and good programs almost never. Each sign is a file in
+[`handbook/guard/`](handbook/guard): in `start/` for the command of a program that starts by itself, and
+in `install/` for a script of an npm package. Copy one, like
+[`runs-from-the-internet.md`](handbook/guard/start/runs-from-the-internet.md).
+
+- `match` finds the command. Write it in small letters: it then finds capital letters too.
+- `unsafe` has commands with the sign, at least one for each `match`. `safe` has commands of good programs
+  that look similar. No sign may find them.
+- The first of the `links` says where this is described, for example at [MITRE ATT&CK](https://attack.mitre.org).
+- Never use a real address or a real program of malware. Take `203.0.113.24`, which belongs to nobody,
+  and write only the command, not what it loads.
+
+A sign that also finds good programs is worse than none, because people stop reading. So look at your own
+computer with `go run . guard` first.
+
 ## Writing a plugin with a check
 
 A check in the handbook looks for a pattern in a line, or for a setting in a YAML file. If yours

@@ -55,7 +55,7 @@ goes away until the test ran again.
 ## Run them
 
 You need Bash, [jq](https://jqlang.org), Go and the language or the database of the
-lab. The lab `tailwind` needs Chrome or Chromium. On Windows, use WSL. The apps are created in a
+lab. The labs `tailwind` and `nextjs` need Chrome or Chromium. On Windows, use WSL. The apps are created in a
 temporary folder.
 
 ```sh

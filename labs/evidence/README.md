@@ -591,6 +591,12 @@ Each one ran with the old version, the new version, and the new version with the
 
 | | Entry | What changes |
 | --- | --- | --- |
+| ✓ [Test](updates/js/nextjs-16/empty-pages.md) | updates/js/nextjs-16/empty-pages | Pages show nothing instead of the value from the address |
+| ✓ [Test](updates/js/nextjs-16/empty-sitemap.md) | updates/js/nextjs-16/empty-sitemap | The sitemap has no pages for Google anymore |
+| ✓ [Test](updates/js/nextjs-16/no-linter.md) | updates/js/nextjs-16/no-linter | The build no longer stops when the linter finds a mistake |
+| ✓ [Test](updates/js/nextjs-16/old-photos.md) | updates/js/nextjs-16/old-photos | A changed photo stays the old one for 4 hours |
+| ✓ [Test](updates/js/nextjs-16/photo-quality.md) | updates/js/nextjs-16/photo-quality | Photos are less sharp than your code says |
+| ✓ [Test](updates/js/nextjs-16/slow-scroll.md) | updates/js/nextjs-16/slow-scroll | A new page scrolls up slowly instead of starting at the top |
 | ✓ [Test](updates/js/tailwind-4/border-color.md) | updates/js/tailwind-4/border-color | Light gray borders are black now |
 | ✓ [Test](updates/js/tailwind-4/css-variables.md) | updates/js/tailwind-4/css-variables | Colors and sizes from a CSS variable are gone |
 | ✓ [Test](updates/js/tailwind-4/dialog-corner.md) | updates/js/tailwind-4/dialog-corner | A dialog opens in the corner, not in the middle |
