@@ -9,6 +9,7 @@
 import handbook from "./handbook.json" with { type: "json" };
 
 const RULES = handbook.payments;
+const CODE = new RegExp(RULES.code); // the "reference" of our QR code, see internal/gifts/solana.go
 const WAIT = 8000; // milliseconds for one answer
 const TOGETHER = 20_000; // for all answers of one search
 const PAUSE = 10; // seconds until the next search for the same coin and network
@@ -132,7 +133,7 @@ function gifts(s, paid, time) {
     if (!id.test(one.id)) fail("a transaction has a wrong id");
     const { decimals, smallest } = rule(s, one.coin);
     if (one.amount < BigInt(smallest)) return [];
-    return [{ id: one.id, coin: one.coin, network: s.network, amount: coins(one.amount, decimals, 6), units: String(one.amount), from: address.test(one.from) && one.from !== RULES.nobody ? one.from : "", time }];
+    return [{ id: one.id, coin: one.coin, network: s.network, amount: coins(one.amount, decimals, 6), units: String(one.amount), from: address.test(one.from) && one.from !== RULES.nobody ? one.from : "", time, ...(one.code && { code: one.code }) }];
   });
 }
 
@@ -346,7 +347,7 @@ export function readSolana({ header, transactions = [], balances = [], tokenBala
     // What we signed ourselves is no gift, for example when we change one coin into another.
     if (err !== null || accountKeys.slice(0, signers).some((one) => s.own.includes(one))) return;
     // If more people signed it, we can't be sure whose money it is.
-    paid.push({ id: signatures[0], coin, from: signers === 1 ? accountKeys[0] : "", amount: number(after) - number(before) });
+    paid.push({ id: signatures[0], coin, from: signers === 1 ? accountKeys[0] : "", amount: number(after) - number(before), code: accountKeys.slice(signers).find((one) => CODE.test(one)) });
   };
   for (const one of balances) {
     if (one.account !== s.address || !s.coins.includes("sol")) fail("a payment to somebody else");

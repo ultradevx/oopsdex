@@ -393,7 +393,6 @@ test("reads the payments like the website does", async (t) => {
     } catch (e) {
       error = e;
     }
-    s.list = s.list.map(({ units, ...gift }) => (assert.match(units, /^\d+$/), gift)); // only the bot needs them
     assert.deepEqual([s.list, s.next, Boolean(error)], [wanted(gifts), after || next, problem], `${kind}, ${name}: ${error}`);
     kinds[kind] = (kinds[kind] ?? 0) + 1;
   }
@@ -423,18 +422,18 @@ function counterOf() {
         const exec = (query, ...values) => ({ toArray: ((rows) => () => rows)(base.prepare(query).all(...values)) });
         all.set(name, Object.assign(new Counter({ storage: { sql: { exec } } }), { base }));
       }
-      return { fetch: (address) => all.get(name).fetch(new Request(address)) };
+      return { fetch: (address, init) => all.get(name).fetch(new Request(address, init)) };
     },
   };
 }
 
 // always is a counter that has only one answer.
-const always = (answer) => ({ idFromName: String, get: () => ({ fetch: async () => answer() }) });
+const always = (answer) => ({ idFromName: String, get: () => ({ fetch: async (_, init) => (init ? Response.json(null) : answer()) }) }); // the queue is another one
 
 // teaWorld plays Discord, GitHub, our website, the prices, and the sources of the payments. In its
 // networks, each second has one block. The clock only moves when a test says so.
 function teaWorld(t) {
-  const world = { paid: [], gifts: [], status: {}, messages: [], started: [], logs: [], asked: [], prices: { BTC: "94123.456", ETH: "3012.5", SOL: "121.07" } };
+  const world = { paid: [], gifts: [], status: {}, messages: [], started: [], logs: [], asked: [], later: [], written: 0, prices: { BTC: "94123.456", ETH: "3012.5", SOL: "121.07" } };
   let time = Math.floor(Date.now() / 1000) * 1000;
   t.mock.method(Date, "now", () => time);
   world.wait = (seconds) => { time += seconds * 1000; };
@@ -495,6 +494,7 @@ function teaWorld(t) {
       return new Response(null, { status: 204 });
     }
     if (host !== "discord.com") return source(url, data);
+    if (pathname.startsWith("/api/v10/channels/") && !pathname.includes(`/channels/${DM}/`)) return Response.json([]); // the channel for new people
     assert.equal(headers.Authorization, "Bot secret");
     const path = `${method} ${pathname.replace("/api/v10", "")}`;
     if (path === "GET /guilds/1585292852852957276") return Response.json({ owner_id: OWNER });
@@ -504,10 +504,14 @@ function teaWorld(t) {
       assert.ok(data.enforce_nonce && data.nonce.length <= 25 && data.content.length <= 2000);
       const before = world.messages.find((m) => m.nonce === data.nonce);
       if (before) return Response.json(before);
-      world.messages.unshift({ id: String(world.messages.length), author: { id: APP }, timestamp: new Date(time).toISOString(), edited_timestamp: null, ...data });
+      world.messages.unshift({ id: String(world.written++), author: { id: APP }, timestamp: new Date(time).toISOString(), edited_timestamp: null, ...data });
       return Response.json(world.messages[0]);
     }
-    const old = method === "PATCH" && world.messages.find((m) => pathname.endsWith(`/channels/${DM}/messages/${m.id}`));
+    const old = ["PATCH", "DELETE"].includes(method) && world.messages.find((m) => pathname.endsWith(`/channels/${DM}/messages/${m.id}`));
+    if (old && method === "DELETE") {
+      world.messages.splice(world.messages.indexOf(old), 1);
+      return new Response(null, { status: 204 });
+    }
     if (old) return Response.json(Object.assign(old, data));
     throw new Error(`a strange request: ${path}`);
   });
@@ -524,11 +528,12 @@ function teaWorld(t) {
   };
   // tea asks for an amount. tail chooses its last digits.
   world.tea = async (name, dollars = "1", { coin = "usdt", network = "solana", tail } = {}) => {
-    const settings = tail && { COUNTER: always(() => new Response(String(tail - Math.floor(tail / 10) - 1))) };
-    const { status, amount, ticket } = await world.send("/tea", { name, coin, network, dollars }, settings);
+    const chosen = always(() => new Response(String(tail - Math.floor(tail / 10) - 1)));
+    const settings = tail && { COUNTER: { idFromName: String, get: (name) => (name === "queue" ? world.counter : chosen).get(name) } };
+    const { status, amount, ticket, code } = await world.send("/tea", { name, coin, network, dollars }, settings);
     assert.equal(status, 200);
     assert.ok(!tail || amount.endsWith(tail), amount);
-    return { name, amount, ticket, coin, network };
+    return { name, amount, ticket, code, coin, network };
   };
   world.look = (tea, settings, sent) => world.send("/tea/look", { ticket: tea.ticket, sent }, settings);
   world.said = (tea, sent) => world.look(tea, {}, sent);
@@ -536,13 +541,24 @@ function teaWorld(t) {
   // click uses a button, and changes the message if Oopsie says so.
   world.click = async (label, { user = { id: OWNER }, i = 0 } = {}) => {
     const { custom_id } = world.buttons(i).find((one) => one.label === label);
-    const answer = await respond({ type: 3, data: { custom_id }, user, channel_id: DM, message: world.messages[i] }, "secret", "key");
+    const answer = await respond({ type: 3, data: { custom_id }, user, channel_id: DM, message: world.messages[i] }, env, (work) => world.later.push(work));
+    await Promise.all(world.later);
     if (answer.type === 7) Object.assign(world.messages[i], answer.data, { edited_timestamp: new Date(time).toISOString() });
     else assert.deepEqual([answer.type, answer.data.flags], [4, 64]);
     assert.deepEqual(answer.data.allowed_mentions, { parse: [] });
     return answer.data.content;
   };
   world.hour = () => worker.scheduled({ cron: EVERY_HOUR }, env);
+  // sweep is what Oopsie does every ten minutes. The website has all payments then, and the names that
+  // it got.
+  world.names = {};
+  world.sweep = async () => {
+    world.gifts = world.paid.map(({ id, coin, network, units, code, time }) => ({ id, coin, network, amount: "1", units: String(units), code, time: new Date(time * 1000).toISOString(), name: world.names[id] }));
+    await worker.scheduled({ cron: "*/5 * * * *", scheduledTime: Math.floor(Date.now() / 3_600_000) * 3_600_000 + 5 * 60_000 }, env);
+    return world.messages[0]?.content;
+  };
+  world.saved = (table) => world.counter.all.get("queue").base.prepare(`SELECT * FROM ${table}`).all();
+  world.type = (text, i = 0) => respond({ type: 5, data: { custom_id: "tea-other", components: [{ type: 18, component: { type: 4, custom_id: "text", value: text } }] }, user: { id: OWNER }, channel_id: DM, message: world.messages[i] }, env, (work) => world.later.push(work));
   return world;
 }
 
@@ -611,6 +627,7 @@ test("a tea works without the counter too", async (t) => {
     assert.equal(status, 200);
     assert.match(amount, /^0\.99\d{3}[1-9]$/);
   }
+  assert.equal(world.logs.splice(1, 1)[0], "The queue for teas doesn't work (wish): the settings don't have it");
   assert.deepEqual(world.logs, ["the settings don't have it", "too many requests", ...Array(4).fill("a strange answer"), "no answer in time"]
     .map((problem) => `No counter for usdt, so the amount is random: ${problem}`));
   const amounts = await Promise.all(Array.from({ length: 100 }, async () => (await world.send("/tea", good, { COUNTER: undefined })).amount));
@@ -731,7 +748,7 @@ test("asks about a payment that only nearly fits", async (t) => {
   let tea = await world.tea("Sara", "1", { tail: "3172" });
   world.pay("1", "1");
   assert.deepEqual(await world.look(tea), came("1", false));
-  assert.match(world.messages[0].content, /^🤔 This is maybe the tea of \*\*\u2068Sara\u2069\*\*\. We asked for 0\.993172 USDT, and 1 USDT came\.\n-# 1 USDT on Solana/);
+  assert.match(world.messages[0].content, /^🤔 This is probably the tea of \*\*\u2068Sara\u2069\*\*\. We asked for 0\.993172 USDT, and 1 USDT came\.\nWhy: our amount without its last digits, right after we gave the amount\.\n-# 1 USDT on Solana/);
   assert.deepEqual(await world.look(tea), came("1", false), "asked twice");
   assert.equal(world.messages.length, 1);
   await world.click("Show");
@@ -785,7 +802,8 @@ test("the exact amount wins over a guess", async (t) => {
   world.wait(601);
   const tom = await world.tea("Tom", "1.50", BTC);
   world.pay("1", tom.amount, BTC);
-  assert.deepEqual(await world.look(sara), came(tom.amount, false, "btc"));
+  assert.deepEqual(await world.look(sara), WAITING, "the queue knows that Tom has exactly this amount");
+  assert.equal(world.messages.length, 1);
   assert.deepEqual(await world.look(tom), came(tom.amount, true, "btc"));
   assert.equal(world.messages.length, 1);
   assert.match(world.messages[0].content, /^🍵 \*\*\u2068Tom/);
@@ -824,12 +842,15 @@ test("somebody can say that they sent another amount", async (t) => {
   for (const wrong of ["4", "50", "5.000001", "5.000000001", "0.5"]) assert.deepEqual(await world.said(sara, wrong), WAITING, wrong);
   assert.deepEqual(world.messages, []);
   assert.deepEqual(await world.said(sara, "05.000000000"), came("5", false));
-  assert.equal(world.messages[0].content, `🤔 **\u2068Sara\u2069** says that they sent 5 USDT. We asked for 0.993172 USDT, and 5 USDT came.\n-# 5 USDT on Solana, <t:${now()}:f>\n-# Payment \`${"2".repeat(87)}\`\n-# We asked for 0.993172 USDT <t:${now() - 60}:f>`);
-  assert.deepEqual(world.buttons().map((one) => one.custom_id), ["tea-show:Sara", "tea-no:Sara"]);
+  assert.equal(world.messages[0].content, `🤔 **\u2068Sara\u2069** says that they sent 5 USDT. We asked for 0.993172 USDT, and 5 USDT came.\nEverybody can see this amount, so it's no proof. It came 1 minute after we gave the amount.\n-# 5 USDT on Solana, <t:${now()}:f>\n-# Payment \`${"2".repeat(87)}\`\n-# We asked for 0.993172 USDT <t:${now() - 60}:f>`);
+  assert.deepEqual(world.buttons().map((one) => one.custom_id), ["tea-show:Sara", "tea-no:Sara", "tea-other", "tea-list"]);
 
-  // One question for each payment, and for each ticket.
+  // One message for each payment, also if two people say the same. Then it has both names.
   assert.deepEqual(await world.said(sara, "5"), came("5", false));
-  assert.deepEqual(await world.said(await world.tea("Eve"), "5"), WAITING);
+  assert.deepEqual(await world.said(await world.tea("Eve"), "5"), came("5", false));
+  assert.equal(world.messages.length, 1);
+  assert.match(world.messages[0].content, /^🤔 5 USDT came, and 2 names fit\. /);
+  assert.deepEqual(world.buttons().map((one) => one.label).sort(), ["All open teas", "Another name", "Eve", "Nobody of them", "Sara"]);
   world.pay("3", "7");
   assert.deepEqual(await world.said(sara, "7"), came("5", false));
   assert.equal(world.messages.length, 1);
@@ -864,6 +885,164 @@ test("somebody can say that they sent another amount", async (t) => {
     assert.deepEqual(await world.said(eve, sent), { status: 400 }, JSON.stringify(sent));
   }
   assert.equal(world.asked.length, before);
+});
+
+// The queue: no payment stays alone, and no name gets on the list only because it fits.
+test("the QR code of Solana says whose tea it is, even with another amount", async (t) => {
+  const world = teaWorld(t);
+  const [sara, tom] = [await world.tea("Sara", "1", { tail: "3172" }), await world.tea("Tom")];
+  assert.match(sara.code, /^tea[1-9A-HJ-NP-Za-km-z]{40}$/);
+  assert.notEqual(sara.code, tom.code);
+  assert.equal((await world.tea("Ana", "1", { network: "base", coin: "usdc" })).code, undefined);
+  world.wait(60);
+  world.pay("1", "0.5");
+  world.paid[0].code = sara.code;
+  assert.match(await world.sweep(), /^🍵 \*\*\u2068Sara\u2069\*\* sent 0\.5 USDT on Solana, with the QR code we made for this name\. We asked for 0\.993172 USDT\./);
+  assert.deepEqual(world.buttons().map((one) => one.label), ["Show", "No"]);
+});
+
+test("says who fits to a payment and why, also after the page is closed", async (t) => {
+  // what somebody asked for, what they sent, and what Oopsie says
+  for (const [dollars, wish, amount, pay, wait, start, why] of [
+    ["1", {}, "0.993172", {}, 9 * 60, /^🍵 .*Sara.* sent 0\.993172 USDT on Solana, exactly the amount/],
+    ["1", {}, "0.99", {}, 60, /^🤔 This is probably /, "our amount without its last digits, 1 minute after we gave the amount"],
+    ["1", {}, "0.983172", {}, 2 * 3600, /^🤔 This is probably /, "the same last digits, and exactly 0.01 less, like after a fee, 2 hours after we gave the amount"],
+    ["1", {}, "0.6", {}, 3 * 3600, /^🤔 This is maybe /, "0.393172 less than our amount, maybe a fee, 3 hours after we gave the amount"],
+    ["1", {}, "0.993172", { network: "polygon" }, 60, /^🤔 This is probably /, "exactly our amount, but on another network, 1 minute after we gave the amount"],
+    ["1", {}, "0.993172", { network: "base", coin: "usdc" }, 60, /^🤔 This is probably /, "exactly our amount, but with another coin, 1 minute after we gave the amount"],
+    ["1", {}, "0.0082", { coin: "sol" }, 60, /^🤔 This is maybe /, "worth $1, like the tea of this name, 1 minute after we gave the amount"],
+    ["3", { coin: "btc", network: "bitcoin" }, "3", {}, 60, /^🤔 This is maybe /, "worth $3, like the tea of this name, 1 minute after we gave the amount"],
+    ["1", {}, "25", {}, 60, /^🤔 This is maybe /, "the same coin and network, but another amount, 1 minute after we gave the amount"],
+    ["1", {}, "25", {}, 2 * 3600, /^🫖 25 USDT came without a name, and nobody who asked for an amount fits\./],
+    ["1", {}, "0.994444", { network: "polygon" }, 60, /^🫖 /], // the last digits of somebody else
+    ["1", {}, "0.99", {}, 4 * 24 * 3600, /^🫖 /], // too late
+  ]) {
+    await t.test(`${amount} ${JSON.stringify(pay)} after ${wait} seconds`, async (t) => {
+      const world = teaWorld(t);
+      await world.tea("Sara", dollars, { ...wish, tail: wish.coin ? undefined : "3172" });
+      world.wait(wait);
+      world.pay("1", amount, pay);
+      const text = await world.sweep();
+      assert.match(text, start);
+      if (why) assert.ok(text.includes(`\nWhy: ${why}.\n`), text);
+      assert.deepEqual(world.started, [], "nothing gets on the list without a click");
+      assert.equal(world.messages.length, 1);
+      assert.equal(await world.sweep(), text);
+      assert.equal(world.messages.length, 1, "it asks once");
+      assert.deepEqual(world.logs, []);
+    });
+  }
+});
+
+test("shows all names that fit, and never chooses", async (t) => {
+  const world = teaWorld(t);
+  await world.tea("Sara", "1", { tail: "3172" });
+  world.wait(60);
+  await world.tea("Tom", "1", { tail: "4242" });
+  await world.tea("Tom", "1", { tail: "5353" });
+  await world.tea("Max", "5", { coin: "eth", network: "base" });
+  world.wait(60);
+  const id = world.pay("1", "0.99");
+  const text = await world.sweep();
+  assert.match(text, /^🤔 0\.99 USDT came, and 2 names fit\. The best one is first, but only you can say who it was\.\n1\. \*\*\u2068Tom\u2069\*\*: our amount without its last digits, 1 minute after .*\n2\. \*\*\u2068Sara\u2069\*\*: our amount without its last digits, 2 minutes after/);
+  assert.deepEqual(world.buttons().map((one) => one.label), ["Tom", "Sara", "Nobody of them", "Another name", "All open teas"]);
+  assert.match(await world.click("Sara", { user: { id: "8" } }), /Only the owner/);
+  assert.deepEqual(world.started, []);
+  assert.match(await world.click("Sara"), /^⏳ The list will show \*\*\u2068Sara\u2069/);
+  assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: id, name: "Sara" }]);
+  assert.deepEqual(world.saved("wishes").map((one) => one.name).sort(), ["Max", "Tom", "Tom"], "the queue forgets the name");
+});
+
+test("a tea without a name gets thanks too, and the owner can write a name", async (t) => {
+  const world = teaWorld(t);
+  const ids = [world.pay("1", "3"), world.pay("2", "5", { network: "bnb" })];
+  await world.sweep();
+  assert.equal(world.messages.length, 2);
+  assert.match(world.messages[0].content, /^🫖 .* The list thanks for it with the short address\./);
+  assert.match(await world.click("Keep it without a name"), /^🫖 No name: the list thanks for this tea/);
+  const window = await respond({ type: 3, data: { custom_id: "tea-other" }, user: { id: OWNER }, channel_id: DM, message: world.messages[1] }, { DISCORD_BOT_TOKEN: "secret", WEBSITE_KEY: "key" });
+  assert.deepEqual([window.type, window.data.custom_id], [9, "tea-other"]);
+  assert.match((await world.type("evil.com", 1)).data.content, /can't show this name/);
+  assert.deepEqual(world.started, []);
+  assert.match((await world.type(" Ana ", 1)).data.content, /^⏳ The list will show \*\*\u2068Ana\u2069/);
+  assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: ids[0], name: "Ana" }]);
+});
+
+test("what somebody says later comes into the same message", async (t) => {
+  const world = teaWorld(t);
+  const sara = await world.tea("Sara", "1", { tail: "3172" });
+  world.wait(3 * 3600);
+  world.pay("1", "12.5", { network: "polygon" });
+  assert.match(await world.sweep(), /^🫖 /);
+  await world.said(sara, "12.5"); // our bot only looks for it on Solana, but the queue remembers it
+  assert.match(await world.sweep(), /^🤔 \*\*\u2068Sara\u2069\*\* says that they sent 12\.5 USDT\. .*\nEverybody can see this amount, so it's no proof\./);
+  assert.equal(world.messages.length, 1);
+  assert.deepEqual(world.started, []);
+});
+
+test("an open tea comes back every day until it has an answer", async (t) => {
+  const world = teaWorld(t);
+  world.pay("1", "3");
+  world.pay("2", "5");
+  await world.sweep();
+  world.wait(23 * 3600);
+  await world.sweep();
+  assert.equal(world.messages.length, 2);
+  world.wait(2 * 3600);
+  const text = await world.sweep();
+  assert.match(text, /^📋 2 teas wait for your answer:\n- \[3 USDT on Solana\]\(https:\/\/discord\.com\/channels\/@me\/555\/0\), <t:\d+:R>\n- \[5 USDT on Solana\]\(https:\/\/discord\.com\/channels\/@me\/555\/1\)/);
+  assert.equal(await world.click("All open teas", { i: 1 }), text);
+  await world.click("Keep it without a name", { i: 1 });
+  assert.match(await world.sweep(), /^📋 1 tea waits for your answer:\n- \[3 USDT/);
+  world.wait(25 * 3600);
+  await world.sweep();
+  assert.equal(world.messages.filter((one) => one.content.startsWith("📋")).length, 1, "the old list goes away");
+  assert.equal(world.messages[0].id, "3");
+  await world.click("Keep it without a name", { i: 2 });
+  assert.equal(await world.sweep(), "✅ Every tea has your answer.");
+  world.wait(30 * 3600);
+  await world.sweep();
+  assert.equal(world.messages.length, 3);
+});
+
+test("names stay in the queue for four days, and payments never have one there", async (t) => {
+  const world = teaWorld(t);
+  await world.tea("Sara");
+  world.wait(3 * 24 * 3600);
+  await world.tea("Tom");
+  world.pay("1", "3");
+  await world.sweep();
+  assert.deepEqual(world.saved("wishes").map((one) => one.name).sort(), ["Sara", "Tom"]);
+  world.wait(24 * 3600 + 60);
+  await world.sweep();
+  assert.deepEqual(world.saved("wishes").map((one) => one.name), ["Tom"]);
+  assert.deepEqual(Object.keys(world.saved("teas")[0]), ["id", "coin", "network", "units", "code", "time", "message", "asked", "state"]);
+
+  // An answer is forgotten 30 days after the payment. Without one, the payment stays.
+  world.pay("2", "4");
+  world.names["2".repeat(87)] = "Tom"; // the website has this name already
+  await world.sweep();
+  world.wait(40 * 24 * 3600);
+  await world.sweep();
+  assert.equal(world.saved("teas").length, 1);
+  await world.click("No", { i: world.messages.findIndex((one) => one.content.startsWith("🤔")) });
+  await world.sweep();
+  assert.equal(world.saved("teas").length, 0);
+});
+
+test("many payments at once come one after the other, and a broken Discord loses none", async (t) => {
+  const world = teaWorld(t);
+  for (const letter of "123456789") world.pay(letter, "3");
+  world.status = { "discord.com": 500 };
+  await assert.rejects(world.sweep(), /Discord said 500/); // from the welcome for new people
+  world.status = {};
+  await world.sweep();
+  assert.equal(world.messages.length, 5);
+  await world.sweep();
+  assert.equal(world.messages.length, 9);
+  await world.sweep();
+  assert.equal(world.messages.length, 9);
+  assert.match(world.logs.join(), /Failed to look at the teas: Discord said 500/);
 });
 
 test("a busy source, Discord or website is no missing payment", async (t) => {
@@ -1065,10 +1244,10 @@ test("news gives the role, and takes it away", async (t) => {
   const changed = fakeDiscord(t);
   for (const type of [{ type: 2, data: { name: "news" } }, { type: 3, data: { custom_id: "news" } }]) {
     changed.length = 0;
-    const on = await respond({ ...type, member: person("Maintainer", "Go") }, "secret");
+    const on = await respond({ ...type, member: person("Maintainer", "Go") }, { DISCORD_BOT_TOKEN: "secret" });
     assert.match(on.data.content, /You now get a notification/);
     assert.equal(on.data.flags, 64, "only this person sees it");
-    const off = await respond({ ...type, member: person("Maintainer", "News", "Go") }, "secret");
+    const off = await respond({ ...type, member: person("Maintainer", "News", "Go") }, { DISCORD_BOT_TOKEN: "secret" });
     assert.match(off.data.content, /don't get notifications/);
     assert.deepEqual(changed, [
       { method: "PATCH", path: "members/42", body: { roles: ["Maintainer", "Go", "News"].map(idOf) } },
@@ -1079,7 +1258,7 @@ test("news gives the role, and takes it away", async (t) => {
 
 test("the window shows the roles that somebody has, and saves the new ones", async (t) => {
   const changed = fakeDiscord(t);
-  const { type, data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person("Maintainer", "Go", "News") }, "secret");
+  const { type, data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person("Maintainer", "Go", "News") }, { DISCORD_BOT_TOKEN: "secret" });
   assert.equal(type, 9);
   const options = data.components.flatMap((c) => c.component.options);
   assert.deepEqual(options.filter((o) => o.default).map((o) => o.value), ["News", "Go"]);
@@ -1088,7 +1267,7 @@ test("the window shows the roles that somebody has, and saves the new ones", asy
   const send = (lists, ...has) => respond({
     type: 5, member: person(...has),
     data: { custom_id: "roles", components: Object.entries(lists).map(([custom_id, values]) => ({ type: 18, component: { type: 3, custom_id, values } })) },
-  }, "secret");
+  }, { DISCORD_BOT_TOKEN: "secret" });
   const saved = await send({ notify: [], build: ["PHP", "Go"], about: ["Student"] }, "Maintainer", "Go", "News");
   assert.match(saved.data.content, /Saved! You have: 🐘 \*\*PHP\*\*, 🐹 \*\*Go\*\*, 🎓 \*\*Student\*\*$/);
   assert.deepEqual(changed[0].body.roles.toSorted(), ["Maintainer", "PHP", "Go", "Student"].map(idOf).toSorted());
@@ -1104,14 +1283,14 @@ test("nobody can get a role with permissions", async (t) => {
   const roles = serverRoles.map((role) => (role.name === "Go" ? { ...role, permissions: "8" } : role));
   const changed = fakeDiscord(t, { roles });
   const component = { type: 3, custom_id: "build", values: ["Maintainer", "Go", "1", "PHP"] };
-  await respond({ type: 5, member: person(), data: { custom_id: "roles", components: [{ component }, { component: { ...component, custom_id: "other" } }] } }, "secret");
+  await respond({ type: 5, member: person(), data: { custom_id: "roles", components: [{ component }, { component: { ...component, custom_id: "other" } }] } }, { DISCORD_BOT_TOKEN: "secret" });
   assert.deepEqual(changed[0].body.roles, [idOf("PHP")]);
   assert.equal(chosen(roles).has("Go"), false);
   assert.equal(chosen([{ name: "News", id: "5", permissions: "0", managed: true }]).size, 0, "the role of another bot");
 });
 
 test("says what is wrong if roles don't work", async (t) => {
-  const news = (token = "secret", member = person()) => respond({ type: 2, data: { name: "news" }, member }, token);
+  const news = (token = "secret", member = person()) => respond({ type: 2, data: { name: "news" }, member }, { DISCORD_BOT_TOKEN: token });
   fakeDiscord(t, { status: 403 });
   assert.match((await news()).data.content, /not allowed to give roles/);
   fakeDiscord(t, { status: 500 });
@@ -1119,13 +1298,13 @@ test("says what is wrong if roles don't work", async (t) => {
   fakeDiscord(t, { roles: [] });
   assert.match((await news()).data.content, /doesn't exist/);
   assert.match((await news(undefined, null)).data.content, /only works in our server/);
-  const { data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person() }, "secret");
+  const { data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person() }, { DISCORD_BOT_TOKEN: "secret" });
   assert.match(data.content, /no roles to choose/);
 });
 
 test("follows Discord's rules for the roles", async (t) => {
   fakeDiscord(t);
-  const { data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person() }, "secret");
+  const { data } = await respond({ type: 3, data: { custom_id: "roles" }, member: person() }, { DISCORD_BOT_TOKEN: "secret" });
   assert.ok(data.title.length <= 45 && data.components.length <= 5);
   for (const { label, description, component } of data.components) {
     assert.ok(label.length <= 45 && description.length <= 100 && component.options.length <= 25 && component.max_values === component.options.length);

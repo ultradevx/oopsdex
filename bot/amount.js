@@ -77,7 +77,8 @@ const PRICES = [
   async (coin) => Object.values(JSON.parse(await ask(`https://api.kraken.com/0/public/Ticker?pair=${coin === "btc" ? "XBT" : coin.toUpperCase()}USD`)).result)[0].c[0],
 ];
 
-async function priceOf(coin, env) {
+// priceOf returns a text like "94123.456", or nothing if there is no sensible price.
+export async function priceOf(coin, env) {
   const now = Math.floor(Date.now() / 1000);
   const known = await remembered(`price/${coin}`);
   if (known?.time > now - MINUTE) return known.price;

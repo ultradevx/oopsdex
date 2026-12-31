@@ -54,9 +54,9 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `markdown.go` | Turns the text of an entry into HTML |
 | `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
-| `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
+| `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes with only the address. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
-| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
+| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. `static/qr.js` makes the QR code with the amount, but only where a wallet can't send the money to a wrong place. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -90,7 +90,8 @@ only payments of about 20 cents or more. How it works is in
    asks again every 20 seconds, for 15 minutes at most. Whoever doesn't pay only waits.
 3. Then the bot asks the owner of our Discord server in a direct message, once for each payment. Some
    exchanges take their fee from the amount, and some people send another one. Then the message starts
-   with 🤔, and you decide.
+   with 🤔 and says who fits and why, and you decide. It also asks about each payment that has no name (🫖), and
+   reminds you of those without an answer.
 4. After a click on **Show**, it starts `website.yml` with the ID of the payment and the name.
 5. That build writes the name into `gifts.json`, and every later one keeps it.
 
