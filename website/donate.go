@@ -101,6 +101,6 @@ func donate(translated func(name, template string, p page) error, l *locale) err
 	if len(newGifts(wallets).Coins) == 0 {
 		return nil
 	}
-	return translated("donate/index.html", "donate.html", page{Path: "donate/", Title: l.text("Donate to Oopsdex"), Script: "donate.js",
+	return translated("donate/index.html", "donate.html", page{Path: "donate/", Title: l.text("Donate to Oopsdex"), Script: "donate.js", Uses: "tea.js", Policy: donatePolicy,
 		Description: l.text("Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.")})
 }

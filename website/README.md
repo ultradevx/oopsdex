@@ -56,6 +56,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
+| `static/tea.js` | The window on that page where somebody adds a name. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -81,10 +82,24 @@ stay, the build says so in a warning, and the next one tries it again. Only real
 only payments of about one dollar or more. How it works is in
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-thank-you-list-works).
 
-**Add a name:** the list shows the short address of the sender. If somebody asks us for their name,
-let them tell you the transaction ID of their payment. It must be in
-[gifts.json](https://oopsdex.ultradevx.dev/gifts.json), with the same amount and time. Then add one
-line to `names` in `thanks.go`, exactly with that ID:
+**Names:** the list shows the short address of the sender, or a name:
+
+1. Somebody clicks "I sent it" on the page and types a name.
+2. [Our bot](../bot/tea.js) asks the owner of our Discord server in a direct message.
+3. After a click on **Show**, it finds the payment and starts `website.yml` with its ID and the name.
+4. That build writes the name into `gifts.json`, and every later one keeps it.
+
+Nobody can prove who sent a payment, because everybody can see it. So look at the name and the
+amount before you click.
+
+**Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
+ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and
+write the new name into the second one. If that stays empty, the name goes away. Wait with this until
+Oopsie says that the list shows the name, or it can come back. If a newer run cancels yours, start it
+again.
+
+You can also write a name into `names` in `thanks.go`, by the ID of the payment. It wins over the one in
+`gifts.json`:
 
 ```go
 var names = map[string]string{
@@ -92,8 +107,7 @@ var names = map[string]string{
 }
 ```
 
-Everybody can see that ID, so also ask for something that only the sender knows before you believe
-it, for example a second small payment. Never add a name that nobody asked for.
+Never add a name that nobody asked for.
 
 **Hide a payment:** our own money, like a move between our wallets, is no gift. Add its transaction ID to
 `ours` in `thanks.go`.

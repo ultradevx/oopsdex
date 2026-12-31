@@ -1,11 +1,14 @@
 // The page donate/: shows the address of the coin and network that somebody chose, and copies it.
 // Oopsie looks at the choice, and the glass of tea gets full. Every address is already in the page.
+// tea.js asks for the name of somebody who sent a tea.
 import { pageLinks } from "./pages.js";
+import { askName, paying, seconds, tea } from "./tea.js";
 import { t } from "./texts.js";
 
 const [scene, form, button, copied] = ["scene", "gift", "copy", "copied"].map((id) => document.getElementById(id));
 const chosen = (name) => form.querySelector(`input[name="${name}"]:checked`);
 let address, timer;
+let current; // like { coin: "usdc", network: "solana" }
 
 function show() {
   const coin = chosen("coin").value;
@@ -14,6 +17,7 @@ function show() {
   const network = chosen(coin)?.value; // a coin with only one network has no choice
   const pay = pays.find((box) => box.dataset.pay === `${coin} ${network}`) ?? pays.find((box) => box.dataset.pay.startsWith(`${coin} `));
   for (const box of pays) box.hidden = box !== pay;
+  current = { coin, network: pay.dataset.pay.split(" ")[1] };
   for (const box of form.querySelectorAll("[data-address]")) {
     box.hidden = box.dataset.address !== pay.dataset.wallet;
     if (!box.hidden) address = box.querySelector("code").textContent;
@@ -48,12 +52,23 @@ button.addEventListener("click", async () => {
   button.textContent = t("Copied. Thank you!");
   copied.textContent = t("Compare it after you paste it, because some malware changes a copied address.");
   scene.classList.add("happy");
+  paying({ ...current, since: seconds() });
   if (scene.getBoundingClientRect().top < 0) {
     scene.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   timer = setTimeout(() => { button.textContent = t("Copy address"); }, 4000);
 });
 
+const opened = seconds();
+document.getElementById("sent").addEventListener("click", () => {
+  // Somebody who scanned the code can have paid before opening the page again.
+  askName({ ...current, since: opened - 30 * 60 });
+});
+
+// Whoever comes back sees the coin and network from the last time.
+for (const choice of form.querySelectorAll("input")) {
+  if (choice.value === tea?.coin || (choice.name === tea?.coin && choice.value === tea.network)) choice.checked = true;
+}
 show();
 look(chosen("coin"));
 

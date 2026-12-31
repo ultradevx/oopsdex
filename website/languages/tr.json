@@ -517,20 +517,28 @@
       "Adresi içeren QR kodu",
     "Copy address":
       "Adresi kopyala",
+    "I sent it":
+      "Gönderdim",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
     "Thank you":
       "Teşekkürler",
     "{1} so far. The newest is at the top.":
       "Şu ana kadar {1}. En yenisi en üstte.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Henüz kimse çay ısmarlamadı. İlk çay bu listede ilk sırayı alır.",
+    "You sent a tea? Add your name":
+      "Çay mı gönderdin? Adını ekle",
+    "We kept what you wrote. You can do it today or later.":
+      "Yazdığını sakladık. Bugün ya da daha sonra yapabilirsin.",
+    "Add my name":
+      "Adımı ekle",
     "Somebody":
       "Biri",
     "More teas":
       "Diğer çaylar",
-    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
-      "Adının burada görünmesini ister misin? <1>Discord'da bize söyle</1>. İsim yoksa kısa adresi gösteririz.",
-    "Nobody bought a tea yet. The first one gets the first place in this list.":
-      "Henüz kimse çay ısmarlamadı. İlk çay bu listede ilk sırayı alır.",
+    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "İsim yoksa kısa adresi gösteririz. Bir isim yanlış mı, yoksa kaldırılsın mı? <1>Discord'da bize söyle</1>.",
     "What your tea helps with":
       "Çayın neye yardım ediyor",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -543,12 +551,38 @@
       "Hediye hediyedir: karşılığında fazladan bir şey almazsın ve onu geri gönderemeyiz. Kripto ödemeleri herkese açıktır. <strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Kripton yok mu? <1>Bir yıldız ya da bir arkadaş da bize yardımcı olur</1>.",
+    "Your name on the list":
+      "Listede adın",
+    "Thank you for the tea! We find your payment ourselves.":
+      "Çay için teşekkürler! Ödemeni kendimiz buluruz.",
+    "Name":
+      "Ad",
+    "Your name or nickname":
+      "Adın ya da takma adın",
+    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
+      "Ödeme ulaşınca ve biz ona bakınca adın çayının yanında görünür. Bu birkaç saat sürebilir.",
+    "Close":
+      "Kapat",
     "Your browser didn't allow it. Select the address and copy it.":
       "Tarayıcın izin vermedi. Adresi seçip kopyala.",
     "Copied. Thank you!":
       "Kopyalandı. Teşekkürler!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
+    "You can do it today or later.":
+      "Bugün ya da daha sonra yapabilirsin.",
+    "{1} of 30":
+      "{1} / 30",
+    "Please write a name, or close this.":
+      "Lütfen bir ad yaz ya da bunu kapat.",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "Lütfen yalnızca harf, rakam ve basit işaretler kullan, bağlantı ekleme.",
+    "Sending…":
+      "Gönderiliyor…",
+    "Thank you, {1}!":
+      "Teşekkürler, {1}!",
+    "That didn't work. Your name is still here, so try it again in a minute.":
+      "Olmadı. Adın hâlâ burada, bir dakika sonra yeniden dene.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

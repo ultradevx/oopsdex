@@ -47,6 +47,7 @@
 <code translate="no" dir="ltr">{{range .Parts}}<span>{{.}}</span>{{end}}</code>
 </div>
 {{end}}<button type="button" id="copy">Copy address</button>
+<button type="button" id="sent" aria-haspopup="dialog">I sent it</button>
 <p id="copied" role="status"></p>
 </div>
 </form>
@@ -58,10 +59,16 @@
 </noscript>
 </section>
 <section class="below">
-<div class="thanks" id="thanks">
+<div class="thanks" id="thanks" tabindex="-1">
 <h2>Thank you <svg class="heart" viewBox="0 0 24 22" width="30" height="28" aria-hidden="true"><path d="M12 20.5C5 15 1.5 11.5 1.5 7.2A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10.5 2.2C22.5 11.5 19 15 12 20.5Z"/></svg></h2>
 {{with .Site.Teas}}<p>{{count (len .) "tea" "teas"}} so far. The newest is at the top.</p>
-<svg width="0" height="0" aria-hidden="true"><symbol id="cup" viewBox="2 4 116 122">
+{{else}}<p>Nobody bought a tea yet. The first one gets the first place in this list.</p>
+{{end}}<div class="yours" id="yours" hidden>
+<h3>You sent a tea? Add your name</h3>
+<p>We kept what you wrote. You can do it today or later.</p>
+<button type="button" aria-haspopup="dialog">Add my name</button>
+</div>
+{{with .Site.Teas}}<svg width="0" height="0" aria-hidden="true"><symbol id="cup" viewBox="2 4 116 122">
 <g stroke="#0f1118" stroke-width="4"><ellipse cx="60" cy="112" rx="54" ry="12" fill="#c3c5cf"/><ellipse cx="60" cy="108" rx="54" ry="12" fill="#fff"/></g><ellipse cx="60" cy="107" rx="41" ry="7.5" fill="none" stroke="#ffcf33" stroke-width="3"/>
 <g clip-path="url(#glass)"><path fill="#fff" d="M0 0h120v120H0z"/><path fill="#d9341f" d="M0 27h120v90H0z"/><path fill="#ad1f12" d="M76 27h44v90H60C84 100 88 84 80 70 70 60 70 46 76 27Z"/><ellipse fill="#ff7a5e" cx="60" cy="27" rx="33" ry="4.5"/><path d="M36 82c0-8 7-12 10-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g>
 <path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="none" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><path d="M31 15.5h58" stroke="#ffcf33" stroke-width="4" stroke-linecap="round"/>
@@ -69,15 +76,14 @@
 <ul class="teas">
 {{range .}}<li>
 <img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="52" height="52">
-{{if .Name}}<b class="who">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
+{{if .Name}}<b class="who" dir="auto">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
 <span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}</span>
 <span class="much" translate="no" dir="ltr">{{.Amount}} <small>{{.Unit}}</small></span>
 <svg class="cup" width="42" height="44" aria-hidden="true"><use href="#cup"/></svg>
 </li>
 {{end}}</ul>
 <nav class="pages" id="pages" aria-label="More teas" hidden></nav>
-<p class="quiet">Do you want your name here? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>. Without a name, we show the short address.</p>
-{{else}}<p>Nobody bought a tea yet. The first one gets the first place in this list.</p>
+<p class="quiet">Without a name, we show the short address. Is a name wrong, or should it go away? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>.</p>
 {{end}}</div>
 <div class="helps">
 <h2>What your tea helps with</h2>
@@ -90,4 +96,24 @@
 <p>No crypto? <a href="{{.Home}}support/">A star or a friend helps us too</a>.</p>
 </div>
 </section>
+<!-- tea.js opens it, and shows the box "yours" -->
+<dialog class="name" id="name" aria-labelledby="asks">
+<form method="dialog" id="ask" novalidate>
+<h2 id="asks">Your name on the list</h2>
+<p>Thank you for the tea! We find your payment ourselves.</p>
+<div class="field">
+<label for="nick">Name</label>
+<small id="count"></small>
+<input id="nick" type="text" maxlength="30" placeholder="Your name or nickname" autocomplete="nickname" spellcheck="false" enterkeyhint="send" aria-describedby="count wrong">
+<p id="wrong" role="alert"></p>
+</div>
+<button>Add my name</button>
+</form>
+<form method="dialog" id="done" hidden>
+<h2 id="thanked" tabindex="-1"></h2>
+<p>Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.</p>
+<button>Close</button>
+</form>
+<button type="button" class="close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
+</dialog>
 {{end}}

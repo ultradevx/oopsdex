@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"slices"
@@ -141,6 +143,43 @@ func TestPageLinks(t *testing.T) {
 			if !strings.Contains(string(files[page]), fmt.Sprintf(`"%s":`, m[1])) {
 				t.Errorf("%s has no translation of %q", page, m[1])
 			}
+		}
+	}
+}
+
+// roundTrip answers requests without the internet.
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestNameOfBuild starts a build like our bot does, with a payment and its name.
+func TestNameOfBuild(t *testing.T) {
+	before := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = before })
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		if r.URL.String() == lastGifts {
+			fmt.Fprint(w, `{"gifts":[{"id":"a","coin":"sol","network":"solana","amount":"1","name":"Ana"},{"id":"b","coin":"sol","network":"solana","amount":"2"}],"next":{}}`)
+		} else {
+			w.WriteHeader(http.StatusForbidden) // the networks don't matter here
+		}
+		return w.Result(), nil
+	})
+	for _, test := range []struct{ id, name, want string }{
+		{"", "", "Ana, "},
+		{"", "Sara", "Ana, "},
+		{"b", " Sara ", "Ana, Sara"},
+		{"a", "", ", "}, // the owner took it away
+		{"b", "evil.com", "Ana, "},
+		{"b", "$(id)", "Ana, "},
+		{"c", "Sara", "Ana, "},
+	} {
+		t.Setenv("TEA_PAYMENT", test.id)
+		t.Setenv("TEA_NAME", test.name)
+		var s site
+		s.addTeas()
+		if len(s.Teas) != 2 || s.Teas[0].Name()+", "+s.Teas[1].Name() != test.want {
+			t.Errorf("%q for %q gives %+v", test.name, test.id, s.Teas)
 		}
 	}
 }
