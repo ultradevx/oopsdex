@@ -168,12 +168,22 @@ func TestSearchData(t *testing.T) {
 		Item     string
 	}
 	s, files := buildSite(t)
+	entries := map[string]bool{}
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		entries[e.Path+"/index.html"] = true
+	}
 	for name, data := range files {
 		_, rest, ok := strings.Cut(string(data), start)
 		if path.Ext(name) != ".html" || !ok || name == "index.html" { // TestSearchEngines looks at the home page
 			continue
 		}
 		text, _, _ := strings.Cut(rest, end)
+		if !entries[name] { // it only says which picture is ours, see TestSharedLinks
+			if !json.Valid([]byte(text)) {
+				t.Errorf("%s: a search engine can't read %s", name, text)
+			}
+			continue
+		}
 		var got struct {
 			Context string `json:"@context"`
 			Graph   []struct {
