@@ -20,6 +20,7 @@ func TestPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	var paths []string
+	// On Windows, Git can end each line with \r\n.
 	for _, m := range regexp.MustCompile(`(?m)^      - "([^"]+)"\r?$`).FindAllStringSubmatch(string(data), -1) {
 		paths = append(paths, m[1])
 	}

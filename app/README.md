@@ -135,6 +135,19 @@ If you delete the app without this, the entry for the start stays, but it starts
 Windows itself keeps short notes about each program that somebody started, like its name and the time. The uninstaller
 does not touch them.
 
+## Code signing policy
+
+The files for Windows aren't signed yet. We want to sign them with the free certificate of the
+[SignPath Foundation](https://signpath.org) for open source. This is how it works then:
+
+- **Only GitHub builds what we sign**, from the code in this repository, see [`release.yml`](../.github/workflows/release.yml).
+- **Who writes and reviews:** everybody with write access to this repository. A change of somebody else needs a review
+  of one of them.
+- **Who approves a signature:** [@ultradevx](https://github.com/ultradevx), by hand for each release.
+- **Privacy:** Oopsdex sends nothing about you. The [privacy policy](https://oopsdex.com/privacy/) says when it goes online.
+
+If a signed file does something bad, please [open an issue](https://github.com/ultradevx/oopsdex/issues).
+
 ## Build it
 
 You need Go, and on Linux also GTK and WebKit:
