@@ -10,9 +10,9 @@
   --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --alarm: #c42c19; --pad: 22px;
   /* The frame, the menu and the tabs. --here is the red of Oopsie, and only shows where somebody is. A warning has --red or
      --alarm, its triangle, and words. */
-  --frame: var(--ink); --menu: #181a22; --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
-  --menu-on: #2f333f; --menu-on-text: #fff; --menu-on-icon: #fff; --menu-on-mark: inset 3px 0 var(--here);
-  --tab-mark: inset 0 -2px var(--here); --row-mark: none; --frame-mark: none;
+  --frame: var(--ink); --menu: var(--ink); --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
+  --menu-on: var(--menu); --menu-on-text: #fff; --menu-on-icon: var(--here); --menu-on-mark: none;
+  --tab-mark: inset 0 -3px var(--here); --row-mark: none; --frame-mark: none; --head: var(--here);
   color-scheme: light; --paper: #fff; --text: #16171d; --quiet: #55565e; --line: #d3d5dc; --edge: #b4b7c1; --bar: #f3f4f6; --stripe: #f9fafb; --on: #e2e4ea; --red: #c42c19; --green: #1c7d3d;
 }
 /* data-colors is what somebody chose, and "" is like the computer. The two dark ones are the same. */
@@ -25,8 +25,8 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; background: var(--paper); color: var(--text); font: 14px/1.42 Rubik, sans-serif; overflow: hidden; cursor: default; }
-.body { flex: 1; min-height: 0; display: flex; }
-.content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.body { flex: 1; min-height: 0; display: flex; background: var(--frame); }
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--paper); }
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .q, .lead { color: var(--quiet); }
@@ -75,11 +75,19 @@ nav button .ic { width: 17px; height: 17px; }
 nav button:hover { background: var(--menu-over); color: #fff; }
 nav button:active, nav [aria-current], nav [aria-current]:hover { background: var(--menu-on); color: var(--menu-on-text); }
 nav [aria-current] { font-weight: 550; box-shadow: var(--menu-on-mark); }
+nav button { position: relative; }
+nav [aria-current]::before { content: ""; position: absolute; left: -8px; width: 5px; height: 21px; border-radius: 0 3px 3px 0; background: var(--head); }
 nav [aria-current] .ic { stroke: var(--menu-on-icon); }
 nav button:focus-visible { outline-color: #fff; outline-offset: -2px; }
 .space { flex: 1; }
 .count > :first-child { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--alarm); color: #fff; font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }
 nav .count { margin-left: auto; }
+
+/* The page sits in the red head of Oopsie, with his lightning. */
+nav:not([hidden]) + .content { position: relative; margin-top: 11px; border: solid var(--head); border-width: 7px 0 0 7px; border-radius: 34px 0 0; }
+nav:not([hidden]) + .content > main { border-radius: 27px 0 0; overflow: hidden; }
+.bolt { position: absolute; z-index: 2; top: -24px; right: 64px; width: 33px; height: 43px; overflow: visible; fill: var(--yellow); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
+nav[hidden] + .content > .bolt { display: none; }
 
 /* The bar at the bottom */
 .status { flex: none; min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; padding: 0 4px; border-top: 1px solid var(--line); background: var(--bar); color: var(--quiet); font-size: 12.5px; }
@@ -408,6 +416,7 @@ dialog .acts { margin-top: 16px; }
 /* A low window: then everything scrolls, because a table and its details have no place next to each other. */
 @media (max-height: 520px) {
   .content { overflow-y: auto; }
+  .bolt { display: none; }
   .content > main { flex: 1 0 auto; min-height: 0; }
   .content > main:not(.wizard) .panel, .content > main .scroll { flex: none; overflow: visible; }
   .frame { flex: none; max-height: 172px; }
