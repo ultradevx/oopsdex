@@ -79,12 +79,14 @@ func TestMoveWhileWritten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
 	if isWritten(p.File) { // some disks can't say it
-		if _, err := q.Move(ctx, p); !errors.Is(err, ErrFileWritten) && !errors.Is(err, ErrFileInUse) {
+		if _, err := q.Move(ctx, p); !errors.Is(err, ErrFileWritten) {
 			t.Errorf("a program writes to it: %v", err)
 		}
+	} else if runtime.GOOS == "windows" {
+		t.Error("Windows always knows it")
 	}
+	f.Close()              // Windows wouldn't even let anybody rename it, so the third look would never come
 	for times := range 3 { // it begins to write at each of these moments
 		calls := 0
 		q.written = func(context.Context, string) bool { calls++; return calls > times }

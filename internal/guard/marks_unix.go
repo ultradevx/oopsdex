@@ -78,12 +78,17 @@ func writeMarks(file string, marks map[string][]byte) (missing []string, failed 
 	return missing, failed
 }
 
-func writeRights(file string, marks map[string][]byte) (ok bool) {
-	ok = true
+// writeRights says what isn't possible.
+func writeRights(file string, marks map[string][]byte) (lost []string) {
 	for _, name := range rightMarks {
-		if value, has := marks[name]; has {
-			ok = unix.Setxattr(file, name, value, 0) == nil && ok
+		if value, has := marks[name]; has && unix.Setxattr(file, name, value, 0) != nil {
+			lost = []string{lostRights}
 		}
 	}
-	return ok
+	return lost
+}
+
+// holdCreated is only for Windows.
+func holdCreated(string, map[string][]byte) (give func(string) bool, done func()) {
+	return func(string) bool { return true }, func() {}
 }

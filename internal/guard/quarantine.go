@@ -143,11 +143,19 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	if err := p.CanMove(); err != nil {
 		return Kept{}, err
 	}
-	if isOwnFile(p.File, filepath.Dir(q.folder)) {
-		return Kept{}, ErrOwnFile
+	folder, name := filepath.Split(p.File)
+	final := finalPath(folder)
+	files := []string{p.File}
+	if final != "" {
+		files = append(files, filepath.Join(final, name))
 	}
-	if inWindowsFolder(p.File) {
-		return Kept{}, ErrSystemFile
+	for _, file := range files {
+		if isOwnFile(file, filepath.Dir(q.folder)) {
+			return Kept{}, ErrOwnFile
+		}
+		if inWindowsFolder(file) || isSystemFile(runtime.GOOS, file, os.Getenv("SYSTEMROOT")) {
+			return Kept{}, ErrSystemFile
+		}
 	}
 	unlock, err := lock(ctx, q.folder, lockWait)
 	if err != nil {
@@ -156,7 +164,6 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	defer unlock()
 	q.repair()
 
-	folder, name := filepath.Split(p.File)
 	place, err := openPlace(folder)
 	if err != nil {
 		return Kept{}, simpler(err)
@@ -172,7 +179,7 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	if q.written(ctx, p.File) {
 		return Kept{}, ErrFileWritten
 	}
-	k := keptFile{Kept: about(p, info)}
+	k := keptFile{Kept: about(p, info), Final: final}
 	k.OtherNames = otherNames(p.File, info)
 	if k.Marks, err = readMarks(p.File); err != nil {
 		return Kept{}, simpler(err)
@@ -194,7 +201,7 @@ func (q *Quarantine) Move(ctx context.Context, p Program) (Kept, error) {
 	k.Running, k.RunningUnknown = q.runs(ctx, p.File)
 	k.StartedBy = q.startedBy(ctx, p.File)
 	err = q.takeAway(ctx, place, name, k.Kept, was)
-	if k.Running && runtime.GOOS == "windows" && errors.Is(err, fs.ErrPermission) {
+	if runtime.GOOS == "windows" && errors.Is(err, fs.ErrPermission) && (k.Running || isHeld(p.File)) {
 		err = ErrFileInUse // Windows says it like this about a program that runs
 	}
 	if err != nil {
@@ -483,7 +490,7 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	if !filepath.IsAbs(k.File) || name == "" {
 		return Kept{}, errBroken
 	}
-	place, made, err := makePlace(folder, k.Owner)
+	place, undo, err := makePlace(folder, k.Final, k.Owner)
 	if errors.Is(err, ErrFileChanged) {
 		return Kept{}, fmt.Errorf("%s is a link to another folder now, so the file stays in the quarantine", filepath.Clean(folder))
 	} else if err != nil {
@@ -491,10 +498,10 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	}
 	back := false
 	defer func() {
+		place.Close() // first, because Windows doesn't delete a folder that somebody has open
 		if !back {
-			made()
+			undo()
 		}
-		place.Close()
 	}()
 	if _, err := place.Lstat(name); err == nil {
 		return Kept{}, ErrPlaceTaken
@@ -502,11 +509,15 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	helper := helperName(id)
 	place.Remove(helper) // from an earlier crash
 	defer place.Remove(helper)
-	note, err := copyOut(ctx, place, helper, k, content)
+	if err := copyOut(ctx, place, helper, k, content); err != nil {
+		return Kept{}, err
+	}
+	giveCreated, done := holdCreated(filepath.Join(place.Name(), helper), k.Marks)
+	defer done()
+	lost, err := dress(place, helper, k)
 	if err != nil {
 		return Kept{}, err
 	}
-	k.Note = note
 	q.step("written")
 	if err := renameNew(place, helper, name); errors.Is(err, fs.ErrExist) {
 		return Kept{}, ErrPlaceTaken
@@ -520,6 +531,12 @@ func (q *Quarantine) bringBack(ctx context.Context, id string) (Kept, error) {
 	if err := sumIn(context.WithoutCancel(ctx), place, name, k.SHA256); err != nil {
 		return Kept{}, errors.New("the file is gone again, or it changed. Maybe your antivirus program took it away. It is still in the quarantine too")
 	}
+	if !giveCreated(filepath.Join(place.Name(), name)) {
+		lost = append(lost, "it looks as if somebody made it at another time")
+	}
+	if len(lost) > 0 {
+		k.Note = "The file is back, but not everything is the same: " + strings.Join(lost, ", and ") + "."
+	}
 	k.ID = id
 	return k.Kept, nil
 }
@@ -530,9 +547,9 @@ func helperName(id string) string { return ".oopsdex-" + id + ".part" }
 // awayName is the name that a file has at its old place for a moment, right before it is deleted.
 func awayName(id string) string { return ".oopsdex-" + id + ".away" }
 
-// makePlace opens the folder where a file was, and makes it again if it is gone. undo removes what it made, if it is
-// still empty.
-func makePlace(folder string, o *owner) (place *os.Root, undo func(), err error) {
+// makePlace opens the folder where a file was, and makes it again if it is gone. final is where it really was, or "" if
+// nobody knows it. undo removes what it made, if it is still empty.
+func makePlace(folder, final string, o *owner) (place *os.Root, undo func(), err error) {
 	folder = filepath.Clean(folder)
 	there, missing := folder, []string(nil)
 	for {
@@ -543,6 +560,12 @@ func makePlace(folder string, o *owner) (place *os.Root, undo func(), err error)
 		there = filepath.Dir(there)
 	}
 	place, err = openPlace(there)
+	if err == nil && final != "" {
+		if now := finalPath(there); now != "" && !strings.EqualFold(filepath.Join(now, filepath.Join(missing...)), final) {
+			place.Close()
+			return nil, nil, ErrFileChanged
+		}
+	}
 	if err != nil || len(missing) == 0 {
 		return place, func() {}, err
 	}
@@ -571,10 +594,10 @@ func makePlace(folder string, o *owner) (place *os.Root, undo func(), err error)
 }
 
 // copyOut writes the file next to its old place, and checks it.
-func copyOut(ctx context.Context, place *os.Root, helper string, k keptFile, content io.Reader) (note string, err error) {
+func copyOut(ctx context.Context, place *os.Root, helper string, k keptFile, content io.Reader) error {
 	f, err := place.OpenFile(helper, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
-		return "", err
+		return err
 	}
 	h := sha256.New()
 	_, err = io.Copy(io.MultiWriter(f, h), untilStopped{ctx, content})
@@ -584,35 +607,40 @@ func copyOut(ctx context.Context, place *os.Root, helper string, k keptFile, con
 	if err == nil {
 		err = f.Sync()
 	}
-	if err := errors.Join(err, f.Close()); err != nil {
-		return "", err
-	}
-	return dress(place, helper, k)
+	return errors.Join(err, f.Close())
 }
 
-// dress gives a file its owner, its marks, its time and its rights back. note says what isn't possible. An error is only
+// These are what can get lost on the way back.
+const (
+	lostOwner  = "it belongs to you now, and not to its owner from before"
+	lostRights = "some of its special rights or marks are gone"
+)
+
+// dress gives a file its owner, its marks, its times and its rights back. lost says what isn't possible. An error is only
 // for the mark about where the file came from.
-func dress(place *os.Root, name string, k keptFile) (note string, err error) {
+func dress(place *os.Root, name string, k keptFile) (lost []string, err error) {
+	file := filepath.Join(place.Name(), name)
 	mode := k.Mode & keptMode
-	var lost []string
 	if !giveOwner(place, name, k.Owner) {
-		lost, mode = append(lost, "it belongs to you now, and not to its owner from before"), mode.Perm()
+		lost, mode = append(lost, lostOwner), mode.Perm()
 	}
-	missing, err := writeMarks(filepath.Join(place.Name(), name), k.Marks)
+	missing, err := writeMarks(file, k.Marks)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if err := place.Chmod(name, mode); err != nil {
-		return "", err
-	}
-	if !writeRights(filepath.Join(place.Name(), name), k.Marks) || len(missing) > 0 {
-		lost = append(lost, "some of its special rights or marks are gone")
-	}
+	// The rights come last, because they can forbid the other changes.
 	place.Chtimes(name, time.Time{}, k.Modified)
-	if len(lost) > 0 {
-		note = "The file is back, but not everything is the same: " + strings.Join(lost, ", and ") + "."
+	if err := place.Chmod(name, mode); err != nil {
+		return nil, err
 	}
-	return note, nil
+	lost = append(lost, writeRights(file, k.Marks)...)
+	if len(missing) > 0 && !slices.Contains(lost, lostRights) {
+		lost = append(lost, lostRights)
+	}
+	if info, err := place.Lstat(name); err != nil || !info.ModTime().Equal(k.Modified) {
+		lost = append(lost, "it looks as if somebody changed it at another time")
+	}
+	return lost, nil
 }
 
 // sumIn says whether a file is there and has this SHA-256.

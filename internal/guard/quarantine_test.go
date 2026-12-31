@@ -58,7 +58,6 @@ func TestQuarantine(t *testing.T) {
 	q, p, root := quarantineExample(t, "invoice.pdf.exe", eicar+"malware")
 	modified := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
 	os.Chmod(p.File, 0o755)
-	os.Chtimes(p.File, modified, modified)
 	marks := map[string][]byte{"user.xdg.origin.url": []byte("https://203.0.113.24/a.exe")}
 	switch runtime.GOOS {
 	case "windows":
@@ -69,7 +68,17 @@ func TestQuarantine(t *testing.T) {
 	if _, err := writeMarks(p.File, marks); err != nil {
 		t.Skip("this disk has no marks: ", err)
 	}
+	os.Chtimes(p.File, modified, modified) // after the marks, because on Windows a new mark also changes this time
 	before, _ := os.Lstat(p.File)
+	all, err := readMarks(p.File) // on Windows, this also has its rights
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range marks {
+		if !bytes.Equal(all[name], data) {
+			t.Errorf("%s: %q", name, all[name])
+		}
+	}
 
 	k, err := q.Move(ctx, p)
 	if err != nil {
@@ -95,15 +104,15 @@ func TestQuarantine(t *testing.T) {
 		t.Fatalf("%v %v %+v", err, broken, list)
 	}
 
-	if _, err := q.Restore(ctx, k.ID); err != nil {
-		t.Fatal(err)
+	if back, err := q.Restore(ctx, k.ID); err != nil || back.Note != "" {
+		t.Fatal(err, back.Note)
 	}
 	after, err := os.Lstat(p.File)
 	if err != nil || after.Mode() != before.Mode() || !after.ModTime().Equal(modified) {
 		t.Errorf("%v: %v, was %v", err, after, before)
 	}
-	if got, _ := readMarks(p.File); !maps.EqualFunc(got, marks, bytes.Equal) {
-		t.Errorf("marks: %q", got)
+	if got, _ := readMarks(p.File); !maps.EqualFunc(got, all, bytes.Equal) {
+		t.Errorf("marks: %q, was %q", got, all)
 	}
 	if got := everything(t, root); len(got) != 1 || got["downloads/invoice.pdf.exe"] != eicar+"malware" {
 		t.Errorf("%q", got)

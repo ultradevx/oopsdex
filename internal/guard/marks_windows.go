@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -15,9 +17,16 @@ import (
 const (
 	// zoneMark is the stream where Windows keeps where a file came from.
 	zoneMark = "Zone.Identifier"
-	// rightsMark is no stream, because these can't have such a name. It has who may do what with the file.
-	rightsMark = "/rights"
+
+	// These are no streams, because a stream can't have such a name.
+	rightsMark     = "/rights"     // whose file it is, and who may do what with it
+	createdMark    = "/created"    // when somebody made it
+	attributesMark = "/attributes" // whether it is hidden, for example
 )
+
+// keptAttributes are the ones that belong to the file itself. Oopsdex can give all of them back, except the last one.
+const keptAttributes = windows.FILE_ATTRIBUTE_READONLY | windows.FILE_ATTRIBUTE_HIDDEN | windows.FILE_ATTRIBUTE_SYSTEM | windows.FILE_ATTRIBUTE_ARCHIVE |
+	windows.FILE_ATTRIBUTE_TEMPORARY | windows.FILE_ATTRIBUTE_NOT_CONTENT_INDEXED | windows.FILE_ATTRIBUTE_ENCRYPTED
 
 var (
 	kernel32    = windows.NewLazySystemDLL("kernel32.dll")
@@ -81,26 +90,45 @@ func readMarks(file string) (map[string][]byte, error) {
 		}
 		out[name] = data
 	}
-	if rights := rightsOf(file); rights != "" {
-		out[rightsMark] = []byte(rights)
+	out[rightsMark] = []byte(rightsOf(file))
+	created, attributes, err := basicsOf(file)
+	if err != nil {
+		return nil, err
 	}
+	out[createdMark], out[attributesMark] = []byte(created), []byte(attributes)
 	return out, nil
 }
 
-// rightsOf gives who may do what with a file. "" if Windows doesn't say it.
-func rightsOf(file string) string {
-	about, err := windows.GetNamedSecurityInfo(file, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+// basicsOf gives when somebody made a file, and its attributes.
+func basicsOf(file string) (created, attributes string, err error) {
+	info, err := os.Lstat(file)
 	if err != nil {
-		return ""
+		return "", "", err
 	}
-	return about.String()
+	about, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	if !ok {
+		return "", "", errors.ErrUnsupported
+	}
+	return time.Unix(0, about.CreationTime.Nanoseconds()).UTC().Format(time.RFC3339Nano), strconv.FormatUint(uint64(about.FileAttributes&keptAttributes), 10), nil
+}
+
+// rightsOf gives whose file it is, and who may do what with it. The label is a part of that: a program with a low one
+// can change less. "" if Windows doesn't say it.
+func rightsOf(file string) string {
+	const usual = windows.OWNER_SECURITY_INFORMATION | windows.GROUP_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION
+	for _, what := range []windows.SECURITY_INFORMATION{usual | windows.LABEL_SECURITY_INFORMATION, usual} {
+		if about, err := windows.GetNamedSecurityInfo(file, windows.SE_FILE_OBJECT, what); err == nil {
+			return about.String()
+		}
+	}
+	return ""
 }
 
 // writeMarks writes them again, and gives the names that aren't possible. An error is only for the one about where it
 // came from: without it, Windows wouldn't warn about the file any more.
 func writeMarks(file string, marks map[string][]byte) (missing []string, failed error) {
 	for name, data := range marks {
-		if name == rightsMark {
+		if strings.HasPrefix(name, "/") {
 			continue
 		}
 		if err := os.WriteFile(file+":"+name, data, 0o600); err != nil && name == zoneMark {
@@ -112,23 +140,113 @@ func writeMarks(file string, marks map[string][]byte) (missing []string, failed 
 	return missing, failed
 }
 
-// writeRights changes nothing if the folder gave the file the same rights as before. That is the usual case.
-func writeRights(file string, marks map[string][]byte) (ok bool) {
-	was := string(marks[rightsMark])
-	if was == "" || rightsOf(file) == was {
+// writeRights gives a file its attributes and its rights back, and says what isn't possible. It changes nothing if the
+// folder gave the file the same rights as before. That is the usual case.
+func writeRights(file string, marks map[string][]byte) (lost []string) {
+	if was, has := marks[attributesMark]; has && !giveAttributes(file, string(was)) {
+		lost = append(lost, "it isn't hidden or encrypted in the same way as before")
+	}
+	was, has := marks[rightsMark]
+	if !has || rightsOf(file) == string(was) {
+		return lost
+	}
+	before, err := windows.SecurityDescriptorFromString(string(was))
+	if len(was) == 0 || err != nil {
+		return append(lost, lostRights)
+	}
+	want := before.String()
+	giveRights(file, before)
+	text := rightsOf(file)
+	if text == want {
+		return lost
+	}
+	now, err := windows.SecurityDescriptorFromString(text)
+	if text == "" || err != nil {
+		return append(lost, lostRights)
+	}
+	a, _, errA := before.Owner()
+	b, _, errB := now.Owner()
+	if errA != nil || errB != nil || a == nil || b == nil || !a.Equals(b) {
+		lost = append(lost, lostOwner)
+	}
+	if _, rest, _ := strings.Cut(want, "G:"); !strings.HasSuffix(text, "G:"+rest) { // what comes after the owner
+		lost = append(lost, lostRights)
+	}
+	return lost
+}
+
+func giveAttributes(file, was string) bool {
+	if _, now, err := basicsOf(file); err == nil && now == was {
 		return true
 	}
-	about, err := windows.SecurityDescriptorFromString(was)
+	attributes, err := strconv.ParseUint(was, 10, 32)
 	if err != nil {
 		return false
 	}
-	list, _, err := about.DACL()
+	name, err := windows.UTF16PtrFromString(file)
 	if err != nil {
 		return false
 	}
-	what := windows.SECURITY_INFORMATION(windows.DACL_SECURITY_INFORMATION)
-	if control, _, err := about.Control(); err == nil && control&windows.SE_DACL_PROTECTED != 0 {
-		what |= windows.PROTECTED_DACL_SECURITY_INFORMATION
+	if attributes &^= windows.FILE_ATTRIBUTE_ENCRYPTED; attributes == 0 {
+		attributes = windows.FILE_ATTRIBUTE_NORMAL // this means none
 	}
-	return windows.SetNamedSecurityInfo(file, windows.SE_FILE_OBJECT, what, nil, nil, list, nil) == nil
+	windows.SetFileAttributes(name, uint32(attributes))
+	_, now, err := basicsOf(file)
+	return err == nil && now == was
+}
+
+// giveRights writes the rights exactly as they were, also the ones that came from the folder. SetNamedSecurityInfo would
+// take these from the folder of today. All of it needs one handle, because each change can take away the right for the next one.
+func giveRights(file string, before *windows.SECURITY_DESCRIPTOR) {
+	h, err := openMore(file, windows.READ_CONTROL|windows.WRITE_DAC|windows.WRITE_OWNER)
+	if err != nil {
+		if h, err = openMore(file, windows.READ_CONTROL|windows.WRITE_DAC); err != nil {
+			return
+		}
+	}
+	defer windows.CloseHandle(h)
+	parts := []windows.SECURITY_INFORMATION{windows.GROUP_SECURITY_INFORMATION, windows.DACL_SECURITY_INFORMATION, windows.OWNER_SECURITY_INFORMATION}
+	if control, _, err := before.Control(); err == nil {
+		if control&windows.SE_DACL_AUTO_INHERITED != 0 {
+			before.SetControl(windows.SE_DACL_AUTO_INHERIT_REQ, windows.SE_DACL_AUTO_INHERIT_REQ) // without it, Windows leaves that sign out
+		}
+		if control&windows.SE_SACL_PRESENT != 0 {
+			parts = append(parts, windows.LABEL_SECURITY_INFORMATION)
+		}
+	}
+	for _, part := range parts {
+		windows.SetKernelObjectSecurity(h, part, before) // writeRights looks at what is there afterwards
+	}
+}
+
+// holdCreated gives a file the time back when somebody made it. After the file got its name, somebody has to call give:
+// Windows gives a new name the time of the last file with this name, if that one was there some seconds ago. The file
+// stays open until then, because its rights can forbid to open it for this later.
+func holdCreated(file string, marks map[string][]byte) (give func(file string) bool, done func()) {
+	was, has := marks[createdMark]
+	at, err := time.Parse(time.RFC3339Nano, string(was))
+	if !has || err != nil {
+		return func(string) bool { return !has }, func() {}
+	}
+	h, err := openMore(file, windows.FILE_WRITE_ATTRIBUTES)
+	if err != nil {
+		return func(string) bool { return false }, func() {}
+	}
+	created := windows.NsecToFiletime(at.UnixNano())
+	give = func(file string) bool {
+		windows.SetFileTime(h, &created, nil, nil)
+		now, _, err := basicsOf(file)
+		return err == nil && now == string(was)
+	}
+	give(file)
+	return give, func() { windows.CloseHandle(h) }
+}
+
+// openMore opens a file for a change of what isn't its content.
+func openMore(file string, access uint32) (windows.Handle, error) {
+	name, err := windows.UTF16PtrFromString(file)
+	if err != nil {
+		return windows.InvalidHandle, err
+	}
+	return windows.CreateFile(name, access, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
 }
