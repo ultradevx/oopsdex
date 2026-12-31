@@ -15,6 +15,7 @@ setup_old() { new_app 15; }
 
 new_app() {
   npm init -y
+  npm pkg delete type # newer versions of npm write "commonjs", but a real Next.js project has no type
   npm pkg set scripts.build="next build" scripts.start="next start"
   npm install "next@$1" react@latest react-dom@latest
   mkdir app public
