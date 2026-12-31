@@ -76,6 +76,86 @@ async function visitOnce(path, change, options) {
   }
 }
 
+// drive opens a page in Chrome like visit, but the test then uses it from outside, with real keys,
+// clicks and sizes. It speaks the DevTools protocol: https://chromedevtools.github.io/devtools-protocol/.
+async function drive(path, change, use) {
+  const { server, address } = await listen((request, response) => {
+    const name = new URL(request.url, "http://x").pathname;
+    const file = join(files, name.endsWith("/") ? `${name}index.html` : name);
+    if (!existsSync(file)) return response.writeHead(404).end();
+    const data = readFileSync(file);
+    response.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+    response.end(change(name, TYPES[extname(file)] ? data.toString() : data));
+  });
+  const profile = mkdtempSync(join(tmpdir(), "oopsdex-chrome-"));
+  const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-proxy-server", `--user-data-dir=${profile}`,
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+  const closed = new Promise((resolve) => { browser.on("close", resolve); });
+  // until waits until something is there, or fails.
+  const until = async (look, what) => {
+    for (const end = Date.now() + 30_000; Date.now() < end; await new Promise((done) => setTimeout(done, 50))) {
+      const found = await look();
+      if (found) return found;
+    }
+    throw new Error(`waited too long for ${what}`);
+  };
+  let socket;
+  try {
+    const port = await until(() => existsSync(join(profile, "DevToolsActivePort")) && readFileSync(join(profile, "DevToolsActivePort"), "utf8").match(/^\d+(?=\n)/)?.[0], "Chrome");
+    const tab = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type }) => type === "page"), "a tab");
+    socket = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    const open = new Map();
+    let last = 0;
+    socket.onmessage = ({ data }) => {
+      const { id, result, error } = JSON.parse(data);
+      if (error) open.get(id)?.reject(new Error(error.message));
+      else open.get(id)?.resolve(result);
+      open.delete(id);
+    };
+    const ask = (method, params = {}) => new Promise((resolve, reject) => {
+      open.set(++last, { resolve, reject });
+      socket.send(JSON.stringify({ id: last, method, params }));
+    });
+    const run = async (expression) => {
+      const { result, exceptionDetails } = await ask("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+      return result.value;
+    };
+    const keys = { Tab: 9, Enter: 13, Escape: 27 };
+    const mouse = async (x, y) => {
+      for (const type of ["mousePressed", "mouseReleased"]) await ask("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    };
+    await use({
+      run,
+      until: (expression) => until(() => run(expression).catch(() => false), expression),
+      size: (width, height) => ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 700 }),
+      go: (to) => ask("Page.navigate", { url: address + to }),
+      type: (text) => ask("Input.insertText", { text }),
+      press: async (key, modifiers = 0) => {
+        const event = { key, code: key, windowsVirtualKeyCode: keys[key], modifiers, ...(key === "Enter" && { text: "\r" }) };
+        await ask("Input.dispatchKeyEvent", { type: "keyDown", ...event });
+        await ask("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+      },
+      clickAt: mouse,
+      click: async (selector) => {
+        const [x, y] = await run(`(() => { const all = document.querySelector(${JSON.stringify(selector)}); all.scrollIntoView({ block: "center" });
+          const box = all.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; })()`);
+        await mouse(x, y);
+      },
+    }, path);
+  } finally {
+    socket?.close();
+    browser.kill();
+    await closed;
+    server.closeAllConnections();
+    server.close();
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    } catch {} // see visitOnce
+  }
+}
+
 test("the search works in a browser that can't read every pattern", { skip }, async () => {
   const page = await visit("/", (name, data) => {
     if (name === "/search.json") {
@@ -511,6 +591,172 @@ test("the thank-you list of donate/ has pages", { skip }, async () => {
   assert.deepEqual([first.teas, first.pages, first.address], [["1", "2", "3", "4", "5"], "1* 2 3 Next", "#thanks"]);
 });
 
+// Somebody who sent a tea adds a name. The bot is only played here: nothing leaves this computer.
+test("the window for a name on the thank-you list", { skip }, async () => {
+  // This stands in front of tea.js, so the page thinks that it talks to our bot.
+  const bot = `
+    globalThis.asked = JSON.parse(sessionStorage.getItem("asked") ?? "[]");
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url, options) => {
+      if (url !== "https://oopsdex-mcp.ultradevx.dev/tea") return real(url, options);
+      asked.push(JSON.parse(options.body));
+      sessionStorage.setItem("asked", JSON.stringify(asked));
+      if (globalThis.works === undefined) throw new TypeError("Failed to fetch");
+      return new Response(null, { status: works });
+    };
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } });`;
+  const page = (name, data) => name === "/tea.js" ? data.replace("const BOT", `${bot}\nconst BOT`) : data;
+  await drive("/donate/", page, async ({ run, until, size, go, type, press, click, clickAt }) => {
+    const $ = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+    const ready = async (path) => {
+      await go(path);
+      await until(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete" && globalThis.asked`);
+    };
+    const isOpen = () => run(`${$("#name")}.open`);
+    const text = (selector) => run(`${$(selector)}.innerText`);
+    const box = () => run(`${$("#yours")}.checkVisibility()`);
+
+    await size(390, 740);
+    await ready("/donate/");
+    assert.equal(await box(), false, "before a copy, nobody is asked");
+
+    // Copy the address, twice: the button stays.
+    await click('label:has([value="usdc"])');
+    await click("#copy");
+    await until(`${$("#yours")}.checkVisibility()`);
+    const first = await run('JSON.parse(localStorage.getItem("tea"))');
+    assert.deepEqual([first.coin, first.network, first.name], ["usdc", "solana", ""]);
+    await run('localStorage.setItem("tea", JSON.stringify({ ...JSON.parse(localStorage.getItem("tea")), since: JSON.parse(localStorage.getItem("tea")).since - 500 }))');
+    await ready("/donate/");
+    await click("#copy");
+    assert.equal(await run('JSON.parse(localStorage.getItem("tea")).since'), first.since - 500, "the time of the first copy counts");
+
+    // The window: the cursor is in the field, an empty name and a link aren't sent.
+    const before = await run(`${$("#sent")}.scrollIntoView({ block: "center" }), scrollY`);
+    await click("#sent");
+    assert.deepEqual([await isOpen(), await run("document.activeElement.id"), await text("#count"), await run("scrollY")], [true, "nick", "0 of 30", before]);
+    await press("Enter");
+    assert.deepEqual([await isOpen(), await text("#wrong"), await run(`${$("#nick")}.ariaInvalid`)], [true, "Please write a name, or close this.", "true"]);
+    await type("Sa");
+    assert.deepEqual([await text("#wrong"), await text("#count")], ["", "2 of 30"]);
+    await type("ra.com");
+    await press("Enter");
+    assert.match(await text("#wrong"), /no link/);
+    await run(`${$("#nick")}.select()`);
+    await type("Sara");
+    assert.deepEqual(await run("asked"), []);
+
+    // A click beside it does nothing. Escape closes it, and the keyboard is back at the button.
+    await clickAt(5, 5);
+    assert.equal(await isOpen(), true, "a click beside the window closed it");
+    await press("Escape");
+    assert.deepEqual([await isOpen(), await run("document.activeElement.id"), await run("scrollY")], [false, "sent", before]);
+
+    // After a reload, the coin, the network and the name are still there.
+    await ready("/donate/");
+    assert.equal(await run('document.querySelector("[name=coin]:checked").value'), "usdc");
+    assert.match(await text("#yours"), /We kept what you wrote/);
+    await click("#yours button");
+    assert.deepEqual([await isOpen(), await run(`${$("#nick")}.value`), await text("#count")], [true, "Sara", "4 of 30"]);
+
+    // It fails, without internet and with a bot that says no. What was typed stays.
+    await press("Enter");
+    await until(`${$("#wrong")}.textContent`);
+    assert.match(await text("#wrong"), /That didn't work\. Your name is still here/);
+    await run("globalThis.works = 429");
+    await click("#ask button");
+    await until("asked.length === 2");
+    await until(`${$("#wrong")}.textContent && ${$("#ask button")}.textContent === "Add my name"`);
+    assert.deepEqual([await isOpen(), await run(`${$("#nick")}.value`)], [true, "Sara"]);
+
+    // Only with the keyboard: from the field to the button, then the X, and not out of the window.
+    await run(`${$("#nick")}.focus()`);
+    const stops = [];
+    for (let i = 0; i < 2; i++) {
+      await press("Tab");
+      stops.push(await run("document.activeElement.ariaLabel ?? document.activeElement.textContent"));
+    }
+    assert.deepEqual(stops, ["Add my name", "Close"]);
+    await press("Tab", 8);
+    await run("globalThis.works = 204");
+    await press("Enter");
+    await until(`${$("#done")}.checkVisibility()`);
+    assert.equal((await text("#thanked")).replace(/[\u2068\u2069]/g, ""), "Thank you, Sara!");
+    assert.equal(await run("document.activeElement.id"), "thanked", "a screen reader has to say it");
+    assert.deepEqual((await run("asked")).at(-1), { name: "Sara", coin: "usdc", network: "solana", since: first.since - 500 });
+    await click("#done button");
+    await until('document.activeElement.id === "thanks"'); // the button in the box is gone
+    assert.deepEqual([await isOpen(), await box(), await run('localStorage.getItem("tea")')], [false, false, null]);
+
+    // It was sent once. The button says thanks again, until there is another tea.
+    await click("#sent");
+    assert.deepEqual([await isOpen(), await run(`${$("#done")}.checkVisibility()`), await run(`${$("#ask")}.checkVisibility()`)], [true, true, false]);
+    await press("Escape");
+    assert.equal((await run("asked")).length, 3);
+    await ready("/donate/");
+    assert.equal(await box(), false);
+
+    // Without a copy, for example after a scan of the code: the page was opened before the payment.
+    await click("#sent");
+    await type("Ana");
+    await run("globalThis.works = 204");
+    await press("Enter");
+    await until("asked.length === 4");
+    const scanned = (await run("asked")).at(-1);
+    const ago = Date.now() / 1000 - scanned.since;
+    assert.ok(scanned.name === "Ana" && ago >= 30 * 60 && ago < 32 * 60, JSON.stringify(scanned));
+
+    // After 30 days, it is forgotten.
+    await run('localStorage.setItem("tea", JSON.stringify({ coin: "usdc", network: "solana", since: Math.floor(Date.now() / 1000) - 31 * 86400, name: "Old" }))');
+    await ready("/donate/");
+    assert.deepEqual([await box(), await run('localStorage.getItem("tea")')], [false, null]);
+
+    // The window fits on each phone, and its buttons are large enough for a finger.
+    for (const path of ["/donate/", "/ckb/donate/", "/ar/donate/", "/ku/donate/", "/pt-br/donate/", "/tr/donate/"]) {
+      for (const [width, height] of [[320, 568], [390, 740], [1366, 800]]) {
+        await size(width, height);
+        await ready(path);
+        await click("#sent");
+        await press("Enter");
+        const seen = await run(`(() => {
+          const window = ${$("#name")}.getBoundingClientRect(), all = [...document.querySelectorAll("#ask button, #nick, .close, #yours button, #sent")].filter((el) => el.checkVisibility());
+          return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: ${$("#name")}.scrollHeight > ${$("#name")}.clientHeight,
+            wide: document.documentElement.scrollWidth > innerWidth, small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44).map((el) => el.outerHTML), count: all.length };
+        })()`);
+        assert.deepEqual(seen, { inside: true, scrolls: false, wide: false, small: [], count: 5 }, `${path} ${width}`);
+      }
+    }
+  });
+});
+
+test("the window for a name works in a browser that keeps nothing", { skip }, async () => {
+  const seen = await visit("/donate/", (name, data) => {
+    if (name === "/tea.js") {
+      return data.replace("const BOT", `Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("not allowed"); } });
+        const blocked = [];
+        document.addEventListener("securitypolicyviolation", ({ blockedURI }) => blocked.push(blockedURI));
+        globalThis.blocked = blocked;\nconst BOT`);
+    }
+    return name !== "/donate.js" ? data : `${data}
+      const wait = () => new Promise((done) => setTimeout(done, 50));
+      document.getElementById("sent").click();
+      const field = document.getElementById("nick");
+      field.value = "Sara";
+      field.dispatchEvent(new Event("input"));
+      document.querySelector("#name .close").click();
+      const box = document.getElementById("yours").checkVisibility();
+      document.querySelector("#yours button").click();
+      document.querySelector("#ask button").click(); // the real address, but this Chrome can't reach it
+      while (!document.getElementById("wrong").textContent) await wait();
+      const names = [...blocked];
+      await fetch("https://oopsdex-mcp.ultradevx.dev/other").catch(() => {});
+      await fetch("https://example.com/").catch(() => {});
+      await wait();
+      await fetch("/told", { method: "POST", body: JSON.stringify({ box, name: field.value, names, others: blocked.length }) });`;
+  });
+  assert.deepEqual(seen, { box: true, name: "Sara", names: [], others: 2 }, "the rule of the page allows only the address for the names");
+});
+
 // axe-core knows the rules for people who use a keyboard or a screen reader, or who can't see
 // well: https://github.com/dequelabs/axe-core. It can't find everything, so also try a new page
 // yourself, with only the Tab key.
@@ -522,6 +768,8 @@ const PAGES = {
   "/share/?example": '!document.getElementById("fixes").hidden',
   // With the first error of a long log
   "/?example": '(text.value || (text.value = "ok\\n".repeat(50) + "TypeError: x is not a function\\n", text.dispatchEvent(new Event("input")))) && document.querySelector(".lines .main")',
+  // With the window for the name
+  "/ckb/donate/": 'document.getElementById("sent").click() ?? document.getElementById("name").open',
   // From right to left, and with a menu for the languages
   "/ar/": "true", "/ar/errors/": "true", "/ar/check/?example": 'document.querySelector("#top.done")',
 };

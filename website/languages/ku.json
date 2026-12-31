@@ -517,20 +517,28 @@
       "Koda QR ya navnîşanê",
     "Copy address":
       "Navnîşanê kopî bike",
+    "I sent it":
+      "Min şand",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Ji bo hilbijartina koînê JavaScript pêwîst e. Ev hemû navnîşanên me ne:",
     "Thank you":
       "Spas",
     "{1} so far. The newest is at the top.":
       "Heta niha {1}. Ya herî nû li jor e.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Hê kesî çayek nekirîye. Yê yekem di vê lîsteyê de cihê yekem digire.",
+    "You sent a tea? Add your name":
+      "Te çayek şand? Navê xwe lê zêde bike",
+    "We kept what you wrote. You can do it today or later.":
+      "Me ya ku te nivîsand hilanî. Tu dikarî îro an paşê bikî.",
+    "Add my name":
+      "Navê min lê zêde bike",
     "Somebody":
       "Kesek",
     "More teas":
       "Çayên din",
-    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
-      "Tu dixwazî navê te li vir be? <1>Li ser Discordê ji me re bêje</1>. Heke nav tune be, em navnîşana kurt nîşan didin.",
-    "Nobody bought a tea yet. The first one gets the first place in this list.":
-      "Hê kesî çayek nekirîye. Yê yekem di vê lîsteyê de cihê yekem digire.",
+    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Heke nav tune be, em navnîşana kurt nîşan didin. Navek şaş e, an divê were rakirin? <1>Li ser Discordê ji me re bêje</1>.",
     "What your tea helps with":
       "Çaya te alîkariya çi dike",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -543,12 +551,38 @@
       "Diyarî diyarî ye: tu ji bo wê tiştekî zêde nastînî, û em nikarin wê vegerînin. Dayînên bi krîptoyê ji her kesî re xuya ne. <strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Krîptoya te tune? <1>Stêrkek an hevalek jî alîkariya me dike</1>.",
+    "Your name on the list":
+      "Navê te di lîsteyê de",
+    "Thank you for the tea! We find your payment ourselves.":
+      "Spas ji bo çayê! Em bi xwe dayîna te dibînin.",
+    "Name":
+      "Nav",
+    "Your name or nickname":
+      "Navê te an bernavkê te",
+    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
+      "Dema ku pere bigihîje û em lê binêrin, navê te li kêleka çaya te xuya dibe. Dibe ku çend saetan bikişîne.",
+    "Close":
+      "Bigire",
     "Your browser didn't allow it. Select the address and copy it.":
       "Geroka te destûr neda. Navnîşanê hilbijêre û kopî bike.",
     "Copied. Thank you!":
       "Hat kopîkirin. Spas!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
+    "You can do it today or later.":
+      "Tu dikarî îro an paşê bikî.",
+    "{1} of 30":
+      "{1} ji 30",
+    "Please write a name, or close this.":
+      "Ji kerema xwe navekî binivîse, an vê bigire.",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "Ji kerema xwe tenê tîp, hejmar û nîşanên hêsan bi kar bîne, bê girêdan.",
+    "Sending…":
+      "Tê şandin…",
+    "Thank you, {1}!":
+      "Spas, {1}!",
+    "That didn't work. Your name is still here, so try it again in a minute.":
+      "Bi ser neket. Navê te hê li vir e, piştî deqeyekê dîsa biceribîne.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":

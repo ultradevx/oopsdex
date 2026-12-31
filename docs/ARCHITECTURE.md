@@ -461,6 +461,16 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
 - **If something in an answer is unexpected, nothing of it gets into the list.** The build warns, and
   the next one reads the same part again.
 - **We never show a text from the sender,** like a memo.
+- **A name comes from the page itself.** Somebody types it, `/tea` of our bot (`bot/tea.js`) gets it, and the
+  owner of our Discord server says yes or no in a direct message. Nothing is saved for that: the buttons of
+  the message hold the name, the coin, the network and the time. After a yes, the bot starts
+  `website.yml` with the ID of the payment and the name, and the build writes it into `gifts.json`.
+- **A name must not get lost,** because nobody else has it. Builds run one after the other, but GitHub drops
+  one that waits when a newer one comes. So the bot reads `gifts.json` every hour, and starts the build
+  again if a name is missing. After a day, it asks the owner to look at it. If our website doesn't answer
+  a build, the build uses the copy that the last one left in the cache of GitHub Actions.
+- **The rules for a name are there twice,** in `bot/names.js` for the page and the bot, and in
+  `internal/gifts/names.go` for the build. Both have the same tests, in `testdata/names.json`.
 
 ## How the data for other tools is made
 
@@ -538,7 +548,7 @@ The start page and `share/` start the same program for a log. Their rules, `star
 `sharePolicy`, allow no other website at all.
 
 All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
-anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and
+anywhere. Only the page `donate/` can also send a name to our bot, to one address (`donatePolicy`). `pagePolicy` also blocks scripts and styles inside the HTML, so put them into `page.js` and
 `style.css`.
 
 The page check/ only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
@@ -757,6 +767,7 @@ it there.
 [`bot/`](../bot) answers commands like `/explain` in our Discord server. Discord sends
 each command as a web request to Cloudflare Workers, a free service that runs small
 programs. So there is no server that has to stay on, and nothing that people paste is saved.
+It also takes the names for the [thank-you list](#how-the-thank-you-list-works) from our website.
 
 It is written in JavaScript, because Go programs are too large for the free plan. Both
 use the same handbook: `go run ./bot` turns it into JSON. The tests check that every

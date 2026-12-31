@@ -517,20 +517,28 @@
       "Código QR com o endereço",
     "Copy address":
       "Copiar endereço",
+    "I sent it":
+      "Já enviei",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
     "Thank you":
       "Obrigado",
     "{1} so far. The newest is at the top.":
       "{1} até agora. O mais recente fica no topo.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Ninguém pagou um chá ainda. O primeiro fica com o primeiro lugar desta lista.",
+    "You sent a tea? Add your name":
+      "Você enviou um chá? Adicione seu nome",
+    "We kept what you wrote. You can do it today or later.":
+      "Guardamos o que você escreveu. Você pode fazer isso hoje ou depois.",
+    "Add my name":
+      "Adicionar meu nome",
     "Somebody":
       "Alguém",
     "More teas":
       "Mais chás",
-    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
-      "Quer seu nome aqui? <1>Avise a gente no Discord</1>. Sem um nome, mostramos o endereço curto.",
-    "Nobody bought a tea yet. The first one gets the first place in this list.":
-      "Ninguém pagou um chá ainda. O primeiro fica com o primeiro lugar desta lista.",
+    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Sem um nome, mostramos o endereço curto. Um nome está errado ou deve sair? <1>Avise a gente no Discord</1>.",
     "What your tea helps with":
       "Com o que o seu chá ajuda",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -543,12 +551,38 @@
       "Um presente é um presente: você não recebe nada extra por ele, e não podemos devolvê-lo. Pagamentos com criptomoedas são públicos. <strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Não tem criptomoedas? <1>Uma estrela ou um amigo também ajuda</1>.",
+    "Your name on the list":
+      "Seu nome na lista",
+    "Thank you for the tea! We find your payment ourselves.":
+      "Obrigado pelo chá! Nós mesmos encontramos o seu pagamento.",
+    "Name":
+      "Nome",
+    "Your name or nickname":
+      "Seu nome ou apelido",
+    "Your name comes next to your tea when the payment arrives and we have looked at it. That can take some hours.":
+      "Seu nome aparece ao lado do seu chá quando o pagamento chegar e nós o conferirmos. Isso pode levar algumas horas.",
+    "Close":
+      "Fechar",
     "Your browser didn't allow it. Select the address and copy it.":
       "Seu navegador não permitiu. Selecione o endereço e copie.",
     "Copied. Thank you!":
       "Copiado. Obrigado!",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
+    "You can do it today or later.":
+      "Você pode fazer isso hoje ou depois.",
+    "{1} of 30":
+      "{1} de 30",
+    "Please write a name, or close this.":
+      "Escreva um nome, ou feche esta janela.",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "Use só letras, números e sinais simples, sem links.",
+    "Sending…":
+      "Enviando…",
+    "Thank you, {1}!":
+      "Obrigado, {1}!",
+    "That didn't work. Your name is still here, so try it again in a minute.":
+      "Não funcionou. Seu nome ainda está aqui, então tente de novo em um minuto.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
