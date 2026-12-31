@@ -96,6 +96,13 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
   script from there. On Windows, it also shows one that nobody signed in a folder of the user.
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
+- **Extensions of Chrome, Edge and Brave** that didn't come from the store, or that a policy installed,
+  in all profiles. It is a question, not a warning. Of a profile, it reads only `Preferences`, `Secure
+  Preferences`, and the `manifest.json` and translations of an extension, never cookies, passwords or
+  the history. Malware can write into these files, so they can lie. An extension from the store isn't
+  listed, which doesn't mean that it is fine. If an extension is in a folder on another computer, you only
+  see its ID and the folder, because Oopsdex opens nothing there. Firefox and Safari are missing.
+  `--watch` looks at these extensions only once, at the start.
 - **Extensions of your editor** that came from a file and not from the store.
 - **The hosts file:** a line that changes where the updates of Windows or Microsoft Defender come from,
   or that sends a public name to a public address. Lines for your own computer and network, and of ad
