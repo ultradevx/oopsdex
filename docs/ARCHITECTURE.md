@@ -18,6 +18,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
+| `handbook/guard/` | One file per sign of malware, for `oopsdex guard` |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
 | `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
@@ -43,6 +44,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts and editor extensions |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |

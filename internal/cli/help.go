@@ -25,6 +25,7 @@ Your project
   oopsdex packages [folder]    packages with known security problems
   oopsdex watch [folder]       the outside addresses in your code
   oopsdex changes [folder]     what an update of your framework changes without an error
+  oopsdex guard [folder]       signs of malware on this computer and in the npm packages
   oopsdex doctor [folder]      all of it, in a few lines
   oopsdex dashboard [folder]   errors and security problems in one screen
 
