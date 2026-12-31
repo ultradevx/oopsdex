@@ -23,6 +23,10 @@ type Scan struct {
 	Locked  bool   // it says that the file has a password
 	Threats []Threat
 	Problem string
+
+	// NoAntivirus means that there is no antivirus program that can answer: it isn't there, it is off, or it has no
+	// list of malware. Then AntivirusGuide helps.
+	NoAntivirus bool
 }
 
 // Threat is one name that the antivirus program gives a file.
@@ -39,7 +43,12 @@ var errTooLong = errors.New("too long")
 // ask runs a program and gives what it prints and its exit code. It uses no shell, so a file name can't
 // become a command. err is only for a program that didn't come to its end.
 func ask(ctx context.Context, program string, args ...string) (out []byte, code int, err error) {
-	limited, cancel := context.WithTimeoutCause(ctx, scanLimit, errTooLong)
+	return askFor(ctx, scanLimit, program, args...)
+}
+
+// askFor is ask with another time limit.
+func askFor(ctx context.Context, limit time.Duration, program string, args ...string) (out []byte, code int, err error) {
+	limited, cancel := context.WithTimeoutCause(ctx, limit, errTooLong)
 	defer cancel()
 	cmd := exec.CommandContext(limited, program, args...)
 	hideWindow(cmd)
@@ -63,7 +72,7 @@ func notLooked(by string, err error) Scan {
 	if errors.Is(err, errTooLong) {
 		return Scan{By: by, Problem: fmt.Sprintf("%s didn't finish in %d minutes.", by, int(scanLimit.Minutes()))}
 	}
-	return Scan{By: by, Problem: by + " couldn't start."}
+	return Scan{By: by, Problem: by + " couldn't start.", NoAntivirus: true}
 }
 
 const defenderName = "Microsoft Defender"
@@ -109,11 +118,13 @@ func readDefender(out []byte, code int, file string) Scan {
 	case code == 0:
 		s.Looked = true
 	case number != nil:
+		s.NoAntivirus = true
 		s.Problem = fmt.Sprintf("Microsoft Defender gave no answer (error %s). Maybe it is off, or you have another antivirus program.", number[1])
 	case code == defenderFound:
 		s.Looked, s.Found = true, true
 		s.Problem = "Microsoft Defender ended as if it found malware in this file, but gave no name. To see more, click on the file with the right mouse button, and scan it with Microsoft Defender."
 	default:
+		s.NoAntivirus = true
 		s.Problem = fmt.Sprintf("Microsoft Defender gave no answer (exit code %d). Maybe it is off, or you have another antivirus program.", code)
 	}
 	return s
@@ -155,50 +166,57 @@ const (
 	clamLocked = "Heuristics.Encrypted."
 )
 
-// readClam reads what clamscan and clamdscan print about a file or a folder. They end with 1 if they found
-// something, and with 2 after an error, also if it is only the size of a file.
+const (
+	clamLeft   = "It is too big for ClamAV, or has too much in it."
+	clamBig    = "The file is too big for ClamAV."
+	clamSilent = "ClamAV gave no answer. Maybe it has no list of malware yet: the program freshclam gets it."
+)
+
+// clam adds what ClamAV found. left is true if it isn't a threat: ClamAV left out a part.
+func (s *Scan) clam(name string) (left bool) {
+	switch {
+	case strings.HasPrefix(name, clamLimit):
+		return true
+	case strings.HasPrefix(name, clamLocked):
+		s.Locked = true
+	default:
+		s.add(name)
+	}
+	return false
+}
+
+// readClam reads what clamscan and clamdscan print about a file. They end with 1 if they found something, and with 2
+// after an error, also if it is only the size of a file.
 //
 // They print a line like "/home/sara/setup.exe: Win.Malware.Lumma-10012345-0 FOUND". The name of a file can
 // have a line break in it and look like such a line. So a line only counts if it begins with the file that
-// they were asked about. unsure means that a file in the folder has such a name: then no line counts.
-func readClam(out []byte, code int, file string, unsure bool) Scan {
+// they were asked about.
+func readClam(out []byte, code int, file string) Scan {
 	s := Scan{By: clamName}
 	left := false
-	for rest := string(out); rest != "" && code != 0 && !unsure; {
+	for rest := string(out); rest != "" && code != 0; {
 		name := ""
 		if after, ok := strings.CutPrefix(rest, file+": "); ok {
 			name, rest, _ = strings.Cut(after, "\n")
 		} else {
-			inFolder := strings.HasPrefix(rest, file+"/")
-			var line string
-			line, rest, _ = strings.Cut(rest, "\n")
-			if i := strings.LastIndex(line, ": "); inFolder && i >= 0 {
-				name = line[i+2:]
-			}
+			_, rest, _ = strings.Cut(rest, "\n")
 		}
-		name, found := strings.CutSuffix(strings.TrimSuffix(name, "\r"), " FOUND")
-		switch {
-		case !found:
-		case strings.HasPrefix(name, clamLimit):
-			left = true
-		case strings.HasPrefix(name, clamLocked):
-			s.Locked = true
-		default:
-			s.add(name)
+		if name, found := strings.CutSuffix(strings.TrimSuffix(name, "\r"), " FOUND"); found {
+			left = s.clam(name) || left
 		}
 	}
 	switch {
 	case len(s.Threats) > 0:
 		s.Looked, s.Found = true, true
 	case left:
-		s.Partly, s.Problem = true, "It is too big for ClamAV, or has too much in it."
+		s.Partly, s.Problem = true, clamLeft
 	case code == 0, code == 1 && s.Locked:
 		s.Looked = true
 	case code == 1:
 		s.Looked, s.Found = true, true
 		s.Problem = "ClamAV ended as if it found malware in this file, but Oopsdex can't read which."
 	default:
-		s.Problem = "ClamAV gave no answer. Maybe it has no list of malware yet: the program freshclam gets it."
+		s.Problem, s.NoAntivirus = clamSilent, true
 	}
 	return s
 }

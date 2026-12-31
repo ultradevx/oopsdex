@@ -29,8 +29,7 @@ func Starts() (starts []Start, unread []string) {
 		r.unread = append(r.unread, "crontab")
 	}
 	r.cronFile("/etc/crontab")
-	files, _ := filepath.Glob("/etc/cron.d/*")
-	for _, f := range files {
+	for _, f := range filesIn("/etc/cron.d", "", &r.unread) {
 		r.cronFile(f)
 	}
 	return r.starts, r.unread
@@ -70,8 +69,7 @@ func (r *unixReader) add(name, command, from string) {
 }
 
 func (r *unixReader) desktop(folder string) {
-	files, _ := filepath.Glob(filepath.Join(folder, "*.desktop"))
-	for _, f := range files {
+	for _, f := range filesIn(folder, ".desktop", &r.unread) {
 		if name, command, on := readDesktop(r.read(f)); on {
 			if name == "" {
 				name = strings.TrimSuffix(filepath.Base(f), ".desktop")
@@ -82,8 +80,7 @@ func (r *unixReader) desktop(folder string) {
 }
 
 func (r *unixReader) units(folder string) {
-	files, _ := filepath.Glob(filepath.Join(folder, "*.service"))
-	for _, f := range files {
+	for _, f := range filesIn(folder, ".service", &r.unread) {
 		for _, command := range readUnit(r.read(f)) {
 			r.add(strings.TrimSuffix(filepath.Base(f), ".service"), command, f)
 		}
