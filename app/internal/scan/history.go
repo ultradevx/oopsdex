@@ -111,7 +111,7 @@ func isScan(r guard.Record) bool { return r.What == guard.WhatScan || r.What == 
 
 // week counts what really happened. It never says that everything is fine.
 func (s *Scan) week(records []guard.Record, kept int) string {
-	var quicks, chosen, downloads, found, open, partly int
+	var quicks, chosen, downloads, found, tests, open, partly int
 	from := s.now().AddDate(0, 0, -7)
 	for _, r := range records {
 		if !isScan(r) || r.Time.Before(from) {
@@ -125,7 +125,11 @@ func (s *Scan) week(records []guard.Record, kept int) string {
 		default:
 			chosen++
 		}
-		found += r.Findings
+		if r.Result == guard.TestFile {
+			tests++
+		} else {
+			found += r.Findings
+		}
 		open += r.Open
 		if r.Open == 0 && (r.Stopped || r.Result == guard.NotScanned) {
 			partly++
@@ -155,6 +159,8 @@ func (s *Scan) week(records []guard.Record, kept int) string {
 	case len(places) == 0:
 	case found > 0:
 		say("It found %s to look at.", counted(found, "thing", "things"))
+	case tests > 0:
+		say("It only found a harmless test file.")
 	case open+partly == 0:
 		say("It found nothing. New malware is often unknown for some days.")
 	default:

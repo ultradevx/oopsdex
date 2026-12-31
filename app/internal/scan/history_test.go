@@ -94,6 +94,10 @@ func TestWeek(t *testing.T) {
 	if got := c.week([]guard.Record{fine}, 1); got != "In the last seven days, Oopsdex looked at this computer 1 time. It found nothing. New malware is often unknown for some days. 1 file is in the quarantine." {
 		t.Errorf("got %q", got)
 	}
+	test := guard.Record{What: guard.WhatDownload, Time: time.Now(), Result: guard.TestFile, Antivirus: defender, Findings: 1}
+	if got := c.week([]guard.Record{fine, test}, 0); !strings.HasSuffix(got, "at 1 new download. It only found a harmless test file.") {
+		t.Errorf("got %q", got)
+	}
 	if got := c.week([]guard.Record{fine, gap}, 0); !strings.Contains(got, "In what it could look at, it found nothing. Nobody could look at 4 files.") {
 		t.Errorf("got %q", got)
 	}
