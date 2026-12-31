@@ -97,7 +97,8 @@ page asks the same worker ([tea.js](tea.js)):
    changes the amount. A tea starts at 10 cents. With Bitcoin nobody can send so little, so then the
    answer has the smallest amount that works, and the page says so.
 2. `/tea/look` gets the ticket, and looks for a payment with exactly this amount in public lists of the
-   networks ([payments.js](payments.js)). The page asks again until it is there.
+   networks ([payments.js](payments.js)). For Solana it has three, and asks the next one if one doesn't work.
+   The page asks again until it is there.
 3. Only then, Oopsie writes a direct message to the owner of our Discord server:
 
 | Button | What it does |

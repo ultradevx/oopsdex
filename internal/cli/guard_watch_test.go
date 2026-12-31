@@ -185,16 +185,17 @@ It couldn't read these. Mostly, they need an administrator:
 }
 
 func TestGuardConnectionsWithNames(t *testing.T) {
-	w := &watched{settings: t.TempDir(), connections: []guard.Connection{
-		talks("/usr/bin/node", 7, "203.0.113.12:5432"), talks("/usr/bin/node", 7, "203.0.113.13:443")}}
+	list := []guard.Connection{talks("/usr/bin/node", 7, "203.0.113.12:5432"), talks("/usr/bin/node", 7, "203.0.113.13:443")}
 	var out bytes.Buffer
-	c := &Computer{
-		Connections: func() ([]guard.Connection, []string) { return w.connections, nil },
+	settings := t.TempDir()
+	c := &Computer{Home: settings, Known: filepath.Join(settings, "guard.json"),
+		Connections: func() ([]guard.Connection, []string) { return list, nil },
 		Names: func([]netip.Addr) (map[netip.Addr][]string, string) {
 			return map[netip.Addr][]string{netip.MustParseAddr("203.0.113.12"): {"a.example", "b.example", "c.example", "d.example"}}, "Some names are missing."
 		}}
-	if err := printConnections(&out, false, c); err != nil {
-		t.Fatal(err)
+	app := App{Handbook: os.DirFS("../.."), Computer: c, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &out}
+	if code := app.Run([]string{"guard", "--connections"}); code != exitOK {
+		t.Fatalf("exit code %d\n%s", code, out.String())
 	}
 	for _, want := range []string{"203.0.113.12:5432  probably a.example, b.example, c.example and 1 more\n",
 		"203.0.113.13:443\n", "\nSome names are missing.\n"} {

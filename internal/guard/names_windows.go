@@ -8,7 +8,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ultradevx/oopsdex/internal/project"
 	"golang.org/x/sys/windows"
 )
 
@@ -19,10 +18,7 @@ func Names(addresses []netip.Addr) (names map[netip.Addr][]string, why string) {
 	if err != nil {
 		return nil, "Oopsdex couldn't find the names of the addresses: " + err.Error()
 	}
-	var records []nameRecord
-	if hosts, err := project.ReadFile(filepath.Join(system, `drivers\etc\hosts`), 1<<20); err == nil {
-		records = parseHosts(string(hosts))
-	}
+	records := hostsNames()
 	// PowerShell takes a moment to start, but Microsoft documents this command. The function of
 	// dnsapi.dll that lists the cache is not documented.
 	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)

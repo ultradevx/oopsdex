@@ -130,7 +130,7 @@ func TestDirectoryPlugin(t *testing.T) {
 		t.Errorf("the icon %q isn't in %s", plugin.Icon, folder)
 	}
 	// The same address as in Claude's directory. Otherwise people who have both get each tool twice.
-	if s := servers.MCPServers["oopsdex"]; len(servers.MCPServers) != 1 || s.Type != "http" || s.URL != "https://oopsdex-mcp.ultradevx.dev/mcp" {
+	if s := servers.MCPServers["oopsdex"]; len(servers.MCPServers) != 1 || s.Type != "http" || s.URL != "https://mcp.oopsdex.com/mcp" {
 		t.Errorf("%s.mcp.json has %+v", folder, servers.MCPServers)
 	}
 }

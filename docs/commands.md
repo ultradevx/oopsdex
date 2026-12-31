@@ -92,10 +92,23 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
 - **Programs that start by themselves:** from the Windows registry, the startup folders and the task
   scheduler, from `LaunchAgents` on macOS, and from the desktop, systemd and cron on Linux. It shows a
   program that hides its command, loads something from the internet at each start, or starts from a
-  folder for temporary files. On Windows, it also shows one that nobody signed in a folder of the user.
+  folder for temporary files or from your downloads. It also shows one like Node.js or Python that runs a
+  script from there. On Windows, it also shows one that nobody signed in a folder of the user.
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
+- **Extensions of Chrome, Edge and Brave** that didn't come from the store, or that a policy installed,
+  in all profiles. It is a question, not a warning. Of a profile, it reads only `Preferences`, `Secure
+  Preferences`, and the `manifest.json` and translations of an extension, never cookies, passwords or
+  the history. Malware can write into these files, so they can lie. An extension from the store isn't
+  listed, which doesn't mean that it is fine. If an extension is in a folder on another computer, you only
+  see its ID and the folder, because Oopsdex opens nothing there. Firefox and Safari are missing.
+  `--watch` looks at these extensions only once, at the start.
 - **Extensions of your editor** that came from a file and not from the store.
+- **The hosts file:** a line that changes where the updates of Windows or Microsoft Defender come from,
+  or that sends a public name to a public address. Lines for your own computer and network, and of ad
+  blockers, are normal. A line of your own for a website can be shown too. For the updates, Oopsdex knows
+  only four names: `windowsupdate.microsoft.com`, `update.microsoft.com`, `download.windowsupdate.com` and
+  `definitionupdates.microsoft.com`. Windows uses more of them, and a line that blocks one of those isn't shown.
 
 ```console
 $ oopsdex guard
@@ -139,6 +152,7 @@ After that, it says what to do, with the commands for it.
 - **Who made it:** the name in the signature, on Windows and macOS. Linux has no signatures for programs.
   Oopsdex uses no internet, so it can't see whether somebody took a signature back. Criminals sometimes
   sign malware with a certificate that they stole.
+  Many files of Windows have their signature in a catalog of Windows and not inside, and count too.
 - **Where it came from:** the browser saves the address with the file on Windows and macOS. On Linux, only
   a few programs do, like `curl --xattr`.
 - **Which malware it is:** Oopsdex knows no viruses itself. It asks Microsoft Defender on Windows, and
@@ -382,11 +396,12 @@ its file changes.
 It doesn't see everything:
 
 - A connection that is open for less than 5 seconds can be missing.
-- It sees which file runs. If a script runs in Python, Node.js or PowerShell, it only sees Python,
-  Node.js or PowerShell.
+- In the open connections, it sees which file runs. If a script runs in Python, Node.js or PowerShell, it
+  only sees Python, Node.js or PowerShell. For the programs that start by themselves, it shows the script
+  too, but not one inside of another command, like in `sh -c "node agent.js"` or `cmd /c`.
 - Without an administrator, it can't see the programs of other users. On Linux, the programs in containers
   are missing too.
-- It looks at the npm packages and the extensions only once, at the start.
+- It looks at the npm packages, the extensions and the hosts file only once, at the start.
 
 ### Which program talks to whom?
 
@@ -413,8 +428,6 @@ warning away. Names are missing:
 
 - on Linux and macOS, except those in the `hosts` file
 - when the cache has forgotten them, or a browser uses its own DNS, like DNS over HTTPS
-
-### What it can't do
 
 ### What it can't do
 

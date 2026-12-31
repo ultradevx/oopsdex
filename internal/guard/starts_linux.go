@@ -65,7 +65,7 @@ func (r *unixReader) add(name, command, from string) {
 	if w := words(command); len(w) > 0 {
 		program = w[0]
 	}
-	r.starts = append(r.starts, Start{Name: name, Command: command, Program: program, From: from})
+	r.starts = append(r.starts, Start{Name: name, Command: command, Program: program, Script: scriptIn(command), From: from})
 }
 
 func (r *unixReader) desktop(folder string) {

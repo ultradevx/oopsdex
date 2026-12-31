@@ -9,10 +9,24 @@ unsafe:
   - 'handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;'
   - 'ServicePointManager.ServerCertificateValidationCallback += (s, cert, chain, errors) => { return true; };'
   - 'ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };'
+  - 'handler.ServerCertificateCustomValidationCallback = delegate (HttpRequestMessage m, X509Certificate2 c, X509Chain ch, SslPolicyErrors e) { return true; };'
   - 'handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;'
 safe:
   - 'var client = new HttpClient();'
   - 'handler.ServerCertificateCustomValidationCallback = CheckCompanyCertificate;'
+fix:
+  title: Check the certificate again
+  replace: '(Certificate(Custom)?ValidationCallback\s*=\s*)((\([^()]*\)|\w+)\s*=>\s*true|delegate\s*(\([^()]*\)\s*)?\{\s*return\s+true;\s*\}|(HttpClientHandler\.)?DangerousAcceptAnyServerCertificateValidator)\s*;'
+  with: '${1}null;'
+  fixed:
+    - unsafe: 'handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;'
+      fixed: 'handler.ServerCertificateCustomValidationCallback = null;'
+    - unsafe: 'handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;'
+      fixed: 'handler.ServerCertificateCustomValidationCallback = null;'
+    - unsafe: 'ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };'
+      fixed: 'ServicePointManager.ServerCertificateValidationCallback = null;'
+    - unsafe: 'handler.ServerCertificateCustomValidationCallback = delegate (HttpRequestMessage m, X509Certificate2 c, X509Chain ch, SslPolicyErrors e) { return true; };'
+      fixed: 'handler.ServerCertificateCustomValidationCallback = null;'
 links: https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclienthandler.servercertificatecustomvalidationcallback
 ---
 

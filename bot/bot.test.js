@@ -19,7 +19,7 @@ import { APP } from "./discord.js";
 import { explainRun, output, tail } from "./github.js";
 import { serve as serveMCP } from "./mcp.js";
 import { clean, fits } from "./names.js";
-import { readEthereum, readSolana, search } from "./payments.js";
+import { readEthereum, readRpc, readSolana, search } from "./payments.js";
 import { matches } from "./queue.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
@@ -372,38 +372,48 @@ test("a name has letters and simple signs, and no link", () => {
   assert.ok(fits(clean("Jose\u0301")) && clean("Jose\u0301").length === 4);
 });
 
+// hurry makes the pauses between two questions (payments.js) as short as possible.
+function hurry(t) {
+  const real = setTimeout;
+  t.mock.method(globalThis, "setTimeout", (work, time, ...more) => real(work, [100, 750, 1500, 2250].includes(time) ? 0 : time, ...more));
+}
+
 // The tests in internal/gifts wrote down what the sources of the payments said, and what Go found there.
 test("reads the payments like the website does", async (t) => {
   const seconds = (time) => Date.parse(time) / 1000;
   const wanted = (list) => list.map((gift) => ({ ...gift, time: seconds(gift.time) }));
   let left = [];
+  hurry(t);
   t.mock.method(globalThis, "fetch", async () => {
     const text = left.shift() ?? "status 418";
     return text.startsWith("status ") ? new Response(null, { status: Number(text.slice(7)) }) : new Response(text);
   });
   const kinds = {};
   for (const { name, kind, network, address, coins, next, gifts, after, problem, ...one } of answers.cases) {
-    if (one.answers.includes("status 503")) continue; // only Go tries it again right away. Here, the page asks once more
-    const s = { network, address, coins, next, list: [], since: seconds(answers.since), now: seconds(answers.now), own: answers.own };
+    const s = { network, address, coins, next, list: [], since: seconds(answers.since), now: seconds(answers.now), own: answers.own, end: Date.now() + 20_000, asked: 0 };
     let error = null;
     try {
       left = [...one.answers];
       if (kind === "ethereum") s.list = readEthereum(JSON.parse(left[0]), s);
       else if (kind === "solana") s.list = readSolana(JSON.parse(left[0]), s);
+      else if (kind === "rpc") await readRpc(s, "https://rpc.test");
       else await search(s);
     } catch (e) {
       error = e;
     }
     assert.deepEqual([s.list, s.next, Boolean(error)], [wanted(gifts), after || next, problem], `${kind}, ${name}: ${error}`);
+    if (kind !== "ethereum" && kind !== "solana") assert.equal(left.length, 0, `${kind}, ${name}: it must ask for everything`);
     kinds[kind] = (kinds[kind] ?? 0) + 1;
   }
-  assert.ok(Object.values(kinds).length === 5 && Object.values(kinds).every((n) => n > 5), JSON.stringify(kinds));
+  assert.ok(Object.values(kinds).length === 6 && Object.values(kinds).every((n) => n > 5), JSON.stringify(kinds));
 });
 
 const OWNER = "7", DM = "555", SITE = "oopsdex.com";
-const PORTAL = "portal.sqd.dev", COINBASE = "api.coinbase.com", KRAKEN = "api.kraken.com";
+const PORTAL = "portal.sqd.dev", RPC = "api.mainnet-beta.solana.com", RPC2 = "solana-rpc.publicnode.com", COINBASE = "api.coinbase.com", KRAKEN = "api.kraken.com";
 const WALLET = { bitcoin: "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf", solana: "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE",
   tron: "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS", ethereum: "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5" };
+// everywhere is the same answer from all sources for Solana.
+const everywhere = (status) => ({ [RPC]: status, [RPC2]: status, [PORTAL]: status });
 const now = () => Math.floor(Date.now() / 1000);
 const rules = handbook.payments;
 const unitsOf = (amount, coin, network) => { // "0.993172" in the smallest unit
@@ -437,6 +447,7 @@ function teaWorld(t) {
   const world = { paid: [], gifts: [], status: {}, messages: [], started: [], logs: [], asked: [], later: [], written: 0, prices: { BTC: "94123.456", ETH: "3012.5", SOL: "121.07" } };
   let time = Math.floor(Date.now() / 1000) * 1000;
   t.mock.method(Date, "now", () => time);
+  hurry(t);
   world.wait = (seconds) => { time += seconds * 1000; };
   // pay sends an amount like "0.993172". The letter makes the ID of the payment.
   world.pay = (letter, amount, { coin = "usdt", network = "solana", ago = 0 } = {}) => {
@@ -459,7 +470,30 @@ function teaWorld(t) {
     return { header, transactions: all((one) => ({ hash: one.id, from: friend, to: contract || WALLET.ethereum, value: contract ? "0x0" : `0x${one.units.toString(16)}`, status: 1 })),
       ...(contract && { logs: all((one) => ({ transactionHash: one.id, address: contract, topics: [rules.transfer, topic(friend), topic(WALLET.ethereum)], data: `0x${one.units.toString(16).padStart(64, "0")}` })) }) };
   };
+  // rpc is Solana's own JSON-RPC. Each token has one account of ours, with the name of its coin.
+  const rpc = ({ method, params: [first, second] }) => {
+    const mine = world.paid.filter((one) => one.network === "solana");
+    const account = (coin) => (coin === "sol" ? WALLET.solana : `Tea${coin.toUpperCase()}${"1".repeat(34)}`);
+    const coin = Object.keys(rules.coins.solana).find((one) => rules.coins.solana[one].contract === second?.mint);
+    if (method === "getSlot") return now();
+    if (method === "getFirstAvailableBlock") return 0;
+    if (method === "getTokenAccountsByOwner") return { context: { slot: now() }, value: [{ pubkey: account(coin), account: { data: { parsed: { info: { mint: second.mint, owner: first } } } } }] };
+    if (method === "getSignaturesForAddress") {
+      const list = mine.filter((one) => account(one.coin) === first).sort((a, b) => b.time - a.time);
+      return list.slice(second.before ? list.findIndex((one) => one.id === second.before) + 1 : 0).slice(0, second.limit)
+        .map((one) => ({ signature: one.id, slot: one.time, blockTime: one.time, err: null, confirmationStatus: "finalized" }));
+    }
+    assert.equal(method, "getTransaction");
+    const one = mine.find(({ id }) => id === first), sol = one.coin === "sol";
+    return { slot: one.time, blockTime: one.time, transaction: { signatures: [one.id], message: { accountKeys: ["7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", account(one.coin)].map((pubkey, i) => ({ pubkey, signer: i === 0 })) } },
+      meta: { err: null, preBalances: [5, 5], postBalances: [5, sol ? 5 + Number(one.units) : 5], preTokenBalances: [],
+        postTokenBalances: sol ? [] : [{ accountIndex: 1, mint: rules.coins.solana[one.coin].contract, owner: WALLET.solana, uiTokenAmount: { amount: String(one.units), decimals: 6 } }] } };
+  };
   const source = ({ host, pathname, searchParams }, question) => {
+    if (host === RPC || host === RPC2) {
+      world.asked.push(`${host} ${question.method}`);
+      return Response.json({ jsonrpc: "2.0", id: question.id, result: rpc(question) });
+    }
     world.asked.push(host + pathname);
     const last = pathname.split("/").at(-1);
     if (host === COINBASE) return Response.json({ data: { amount: world.prices[last === "spot" && pathname.split("/").at(-2).slice(0, 3)], currency: "USD" } });
@@ -1063,7 +1097,7 @@ test("a busy source, Discord or website is no missing payment", async (t) => {
   const world = teaWorld(t);
   const tea = await world.tea("Hidden");
   world.pay("1", tea.amount);
-  world.status = { [PORTAL]: 503 };
+  world.status = everywhere(503);
   assert.deepEqual(await world.look(tea), { status: 503 });
   world.status = { [SITE]: 500 };
   assert.deepEqual(await world.look(tea), { status: 502 });
@@ -1071,7 +1105,7 @@ test("a busy source, Discord or website is no missing payment", async (t) => {
   assert.deepEqual(await world.look(tea), { status: 502 });
   assert.deepEqual(world.messages, []);
   assert.deepEqual(world.logs, [
-    "Failed to look for usdt on solana: portal.sqd.dev said 503",
+    "Failed to look for usdt on solana: api.mainnet-beta.solana.com said 503, solana-rpc.publicnode.com said 503, portal.sqd.dev said 503",
     "A name didn't reach the owner: The website said 500",
     "A name didn't reach the owner: Discord said 403",
   ], "the log has no name");
@@ -1093,15 +1127,15 @@ test("nobody can keep the sources busy", async (t) => {
   world.wait(3600);
   const tea = await world.tea("Sara");
   assert.deepEqual(await look(tea), WAITING);
-  assert.equal(world.asked.length, 3);
+  assert.deepEqual(world.asked, ["getSlot", "getTokenAccountsByOwner", "getSignaturesForAddress", "getFirstAvailableBlock"].map((method) => `${RPC} ${method}`));
   world.wait(5);
   world.pay("1", tea.amount);
   for (let i = 0; i < 5; i++) assert.deepEqual(await look(await world.tea("Tom")), WAITING);
-  assert.equal(world.asked.length, 3, "one search in ten seconds for everybody");
+  assert.equal(world.asked.length, 4, "one search in ten seconds for everybody");
   world.wait(6);
   assert.deepEqual(await look(tea), came(tea.amount));
-  assert.equal(world.asked.length, 5, "it goes on where the last one ended");
-  world.status = { [PORTAL]: 429 };
+  assert.equal(world.asked.length, 10, "it goes on where the last one ended");
+  world.status = everywhere(429);
   world.wait(11);
   assert.deepEqual(await look(tea), came(tea.amount), "what it found before is still there");
   assert.deepEqual(await look(await world.tea("Tom")), { status: 503 });
@@ -1126,7 +1160,110 @@ test("nobody can keep the sources busy", async (t) => {
   world.wait(61);
   await price();
   assert.equal(world.asked.length, before + 2);
-  assert.deepEqual([...new Set(keys)], ["portal", "tron", "price"]);
+  assert.deepEqual([...new Set(keys)], ["solana", "portal", "tron", "price"]);
+});
+
+// Each source for Solana stops once, before the first question or in the middle. The next one goes on there.
+test("another source helps with Solana, and no payment is lost", async (t) => {
+  const world = teaWorld(t);
+  const rows = ["1", "2", "3"].map((letter, i) => world.pay(letter, "3", { ago: 30 - i * 10 })), start = now();
+  const { fetch } = globalThis;
+  const hosts = [];
+  // stops says how many transactions or pages a source gives before it only answers with this code.
+  const run = async (stops, s, code = 429) => {
+    const left = { [RPC]: Infinity, [RPC2]: Infinity, [PORTAL]: Infinity, ...stops };
+    hosts.length = 0;
+    t.mock.method(globalThis, "fetch", async (address, init) => {
+      const { host, pathname } = new URL(address), { method } = JSON.parse(init.body ?? "{}");
+      if (hosts.at(-1) !== host) hosts.push(host);
+      const counts = method === "getTransaction" || pathname.endsWith("finalized-stream");
+      if (left[host] === 0 || (counts && left[host]-- <= 0)) return new Response("{}", { status: code });
+      if (!pathname.endsWith("finalized-stream")) return fetch(address, init);
+      const question = JSON.parse(init.body); // on such an evening, an answer has only some blocks
+      return fetch(address, { ...init, body: JSON.stringify({ ...question, toBlock: Math.min(question.toBlock, question.fromBlock + 10) }) });
+    });
+    let error = null;
+    try { await search(s); } catch (e) { error = e.message; }
+    return [s.list.map((one) => rows.indexOf(one.id)).sort(), s.next, error];
+  };
+  const from = (next) => ({ network: "solana", address: WALLET.solana, coins: ["usdt"], next, list: [], since: start - 3600, now: start, own: Object.values(WALLET) });
+  const end = start - rules.behind + 1; // the RPC reads the last seconds once more
+
+  assert.deepEqual(await run({}, from(start - 100)), [[0, 1, 2], end, null]);
+  assert.deepEqual(hosts, [RPC]);
+  assert.deepEqual(await run({ [RPC]: 0 }, from(start - 100), 403), [[0, 1, 2], end, null]);
+  assert.deepEqual(hosts, [RPC, RPC2]);
+  assert.deepEqual(await run({ [RPC]: 1, [RPC2]: 1 }, from(start - 100)), [[0, 1, 2], start + 1, null], "nothing is there twice");
+  assert.deepEqual(hosts, [RPC, RPC2, PORTAL]);
+
+  // Nothing works any more in the middle of the Portal. What it said stays, and the RPC goes on there.
+  const s = from(start - 35);
+  const [found, next, problem] = await run({ [RPC]: 0, [RPC2]: 0, [PORTAL]: 1 }, s, 529);
+  assert.deepEqual([found, next], [[0], start - 24]);
+  assert.match(problem, /^api\.mainnet-beta\.solana\.com said 529, solana-rpc\.publicnode\.com said 529, portal\.sqd\.dev said 529$/);
+  assert.deepEqual(await run({}, from(next)), [[1, 2], next, null]);
+
+  // Without a start, a source that stops must not move it.
+  assert.deepEqual((await run({ [RPC]: 0, [RPC2]: 0, [PORTAL]: 0 }, from(0))).slice(0, 2), [[], 0]);
+});
+
+test("a busy Portal gets some more tries, for all networks", async (t) => {
+  const world = teaWorld(t);
+  const { fetch } = globalThis;
+  for (const [i, code] of [429, 503, 529].entries()) {
+    const tea = await world.tea("Sara", "1", { coin: "usdc", network: "base" });
+    world.pay(String(i), tea.amount, { coin: "usdc", network: "base" });
+    let busy = 0;
+    t.mock.method(globalThis, "fetch", async (address, init) => {
+      if (new URL(address).host === PORTAL && busy++ % 4 < 3) return new Response("{}", { status: code });
+      return fetch(address, init);
+    });
+    assert.deepEqual(await world.look(tea), came(tea.amount, true, "usdc"), String(code));
+    assert.equal(busy, 12, "three questions with four tries");
+  }
+  assert.deepEqual(world.logs, []);
+});
+
+test("an answer of the Portal that takes too long is not lost", async (t) => {
+  const world = teaWorld(t);
+  const { fetch } = globalThis;
+  world.pay("1", "3", { coin: "usdc", network: "base", ago: 50 });
+  world.pay("2", "3", { coin: "usdc", network: "base", ago: 20 });
+  let broken = true, answers = 0;
+  // The first answer stops in the middle of its second block. The next ones have nothing complete.
+  const cut = (text) => text.slice(0, answers++ === 0 ? text.indexOf("\n") + 20 : 20);
+  t.mock.method(globalThis, "fetch", async (address, init) => {
+    const response = await fetch(address, init);
+    if (!address.endsWith("finalized-stream") || !broken) return response;
+    const text = cut(await response.text());
+    let sent = false;
+    return new Response(new ReadableStream({
+      pull(stream) {
+        if (sent) stream.error(new DOMException("too late", "TimeoutError"));
+        else stream.enqueue(new TextEncoder().encode(text));
+        sent = true;
+      },
+    }));
+  });
+  const s = { network: "base", address: WALLET.ethereum, coins: ["usdc"], next: now() - 100, list: [], since: now() - 3600, now: now(), own: Object.values(WALLET) };
+  const letters = () => s.list.map((one) => one.id[2]).join("");
+  await assert.rejects(search(s), { name: "TimeoutError" });
+  assert.deepEqual([letters(), s.next], ["1", now() - 49]);
+  broken = false;
+  await search(s);
+  assert.deepEqual([letters(), s.next], ["12", now() + 1]);
+});
+
+test("a search for Solana ends when there is too much to read", async (t) => {
+  const world = teaWorld(t);
+  const ids = [..."ABCDEFGHJKLM"].map((letter, i) => world.pay(letter, "3", { ago: 90 - i }));
+  const s = { network: "solana", address: WALLET.solana, coins: ["usdt"], next: now() - 100, list: [], since: now() - 3600, now: now(), own: Object.values(WALLET) };
+  await assert.rejects(search(s), /there is more to read/);
+  const found = () => s.list.map((one) => one.id).sort();
+  assert.deepEqual([found(), s.next], [[...ids.slice(0, 7), ids.at(-4), ids.at(-2), ids.at(-1)], now() - 83], "the end of the first three pages, and then from the oldest one on");
+  assert.ok(world.asked.every((one) => one.split(/[ /]/)[0] === RPC), "this is no reason for another source");
+  await search(s);
+  assert.deepEqual(found(), ids);
 });
 
 test("takes only a real name from our own website", async (t) => {

@@ -47,6 +47,20 @@ func isHostName(name string) bool {
 	})
 }
 
+// hostsNames gives the names in the hosts file of this computer. If nobody can read it, or if it is on
+// another computer, there are none.
+func hostsNames() []nameRecord {
+	file, err := hostsFile()
+	if err != nil {
+		return nil
+	}
+	text, err := readHosts(file)
+	if err != nil {
+		return nil
+	}
+	return parseHosts(text)
+}
+
 // parseHosts reads a hosts file: an address, then its names.
 func parseHosts(text string) []nameRecord {
 	var out []nameRecord

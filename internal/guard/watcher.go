@@ -3,6 +3,7 @@ package guard
 import (
 	"fmt"
 	"maps"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -50,7 +51,7 @@ func (w *Watcher) LookAtStarts(starts []Start, unread []string) []Event {
 			if f.Sign != nil {
 				why = f.Sign.ID
 			}
-			if !w.first("finding", s.Name, s.From, s.Command, versionOf(s.Program), why) {
+			if !w.first("finding", s.Name, s.From, s.Command, versionOf(s.Program), versionOf(s.Script), why) {
 				continue
 			}
 			if w.known.Has(f) {
@@ -130,6 +131,9 @@ func withoutVersion(text string) string { return version.ReplaceAllString(text, 
 // versionOf changes when somebody replaces the file. It doesn't read the content, because that takes
 // long.
 func versionOf(program string) string {
+	if !filepath.IsAbs(program) {
+		return "" // it would be another file in the folder of Oopsdex
+	}
 	info, err := stat(program)
 	if err != nil {
 		return ""
