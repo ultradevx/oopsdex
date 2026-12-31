@@ -1,17 +1,21 @@
 ---
 title: SvelteKit keeps server code out of the browser
-match: 'Cannot import [$#]lib/\S+ into (code that runs in the browser|client-side code)'
+match: 'Cannot import \S+ into (code that runs in the browser|client-side code)'
 example:
   - 'Cannot import $lib/server/db.js into client-side code'
   - 'Cannot import $lib/server/db.js into code that runs in the browser, as this could leak sensitive information.'
+  - 'Cannot import `#lib/server/db.js` into code that runs in the browser, as this could leak sensitive information.'
+  - 'Cannot import $env/static/private into code that runs in the browser, as this could leak sensitive information.'
+  - 'Cannot import src/routes/shop.server.js into code that runs in the browser, as this could leak sensitive information.'
 links:
   - https://svelte.dev/docs/kit/server-only-modules
   - https://svelte.dev/docs/kit/load
 ---
 
 ## Cause
-A page or component imports a file from `lib/server`, or a file that ends in `.server.js`
-or `.server.ts`. It would be sent to every visitor, together with its passwords and keys.
+A page or component imports a file from `lib/server`, a file that ends in `.server.js` or
+`.server.ts`, or the keys in `$env/static/private` (`$app/env/private` in SvelteKit 3).
+It would be sent to every visitor, together with its passwords and keys.
 
 ## Fix
 1. Get the data on the server, and give only the result to the page:
