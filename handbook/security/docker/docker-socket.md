@@ -5,7 +5,7 @@ files:
   - '*compose*.yaml'
 yaml:
   - 'services.*.volumes[]: ^(/var)?/run/docker\.sock(:|$)'
-  - 'services.*.volumes[].source: ^/var/run/docker\.sock$'
+  - 'services.*.volumes[].source: ^(/var)?/run/docker\.sock$'
 unsafe:
   - |
     services:
