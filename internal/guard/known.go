@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 )
@@ -17,27 +18,39 @@ type Known struct {
 	list map[string]string // the key of a finding → its name
 }
 
-// OpenKnown reads the file. If it isn't there, nothing is known yet.
+// OpenKnown reads the file. If it isn't there, nothing is known yet. With an error, too: a program
+// that wants to go on can use the empty list.
 func OpenKnown(file string) (*Known, error) {
 	k := &Known{file: file, list: map[string]string{}}
-	data, err := os.ReadFile(file)
+	return k, k.Reload()
+}
+
+// Reload adds what is in the file now. The command line program and the app use the same one, and both
+// can run at the same time.
+func (k *Known) Reload() error {
+	data, err := os.ReadFile(k.file)
 	if errors.Is(err, os.ErrNotExist) {
-		return k, nil
+		return nil
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := json.Unmarshal(data, &k.list); err != nil {
-		return nil, fmt.Errorf("%s can't be read, delete it to start again: %w", file, err)
+	var list map[string]string
+	if err := json.Unmarshal(data, &list); err != nil {
+		return fmt.Errorf("%s can't be read, delete it to start again: %w", k.file, err)
 	}
-	return k, nil
+	maps.Copy(k.list, list)
+	return nil
 }
 
 // Has says whether somebody knows this one.
 func (k *Known) Has(f Finding) bool { _, ok := k.list[f.key()]; return ok }
 
-// Add remembers findings.
+// Add remembers findings, together with what is in the file by now.
 func (k *Known) Add(findings ...Finding) error {
+	if err := k.Reload(); err != nil {
+		return err
+	}
 	for _, f := range findings {
 		k.list[f.key()] = f.Name()
 	}
@@ -48,7 +61,12 @@ func (k *Known) Add(findings ...Finding) error {
 	if err := os.MkdirAll(filepath.Dir(k.file), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(k.file, append(data, '\n'), 0o600)
+	// In two steps, so that the other program never reads half a file.
+	part := k.file + ".part"
+	if err := os.WriteFile(part, append(data, '\n'), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(part, k.file)
 }
 
 // Name is what somebody types to say that they know it.

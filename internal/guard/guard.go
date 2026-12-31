@@ -76,7 +76,7 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 	return out
 }
 
-const doUnknown = "Do you know this program, and did you install it yourself? Then everything is fine. If not, scan the file with your antivirus program before you do anything else."
+const doUnknown = "Do you know this program, and did you install it yourself? Then that is normal. If not, scan the file with your antivirus program before you do anything else."
 
 type place int
 
