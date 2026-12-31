@@ -26,7 +26,7 @@
 <p>After we say yes, everybody can see the name on the list. Do you want it to go away? Tell us on <a href="https://discord.gg/KgAMnmDbje">Discord</a>, and we take it off the list. A public log of that update on GitHub can still have it for up to 90 days.</p>
 
 <h2>The program</h2>
-<p>Oopsdex works on your computer, without the internet. It sends nothing about you or your project, and it has no telemetry. It only goes online for these commands, and only when you run them:</p>
+<p>Oopsdex works on your computer, without the internet. It sends nothing about you or your project, and it has no telemetry. The program for the terminal only goes online for these commands, and only when you run them:</p>
 <ul>
 <li><code>oopsdex update</code> asks GitHub for the newest version.</li>
 <li><code>oopsdex check --online</code> downloads our list of news from this website, and sends nothing.</li>
@@ -34,6 +34,7 @@
 <li><code>oopsdex status</code>, <code>scan</code> and <code>serve</code> ask the public status pages of cloud services whether they are down. They send nothing about your project.</li>
 <li><code>oopsdex doctor</code> does the same as the four above, together. With <code>--offline</code>, it doesn't go online at all.</li>
 </ul>
+<p>The app for the desktop asks GitHub once a day which version is the newest. This question has nothing in it about you or your computer. If you click on <strong>Update</strong>, it downloads the new version from GitHub. You can turn the question off in the settings of the app, and then it doesn't go online at all. A click on a link in the app opens it in your browser.</p>
 <p>What <code>oopsdex watch</code> and the dashboard show stays on your computer, in memory, and secrets are hidden before anything is kept.</p>
 
 <h2>The online MCP server</h2>

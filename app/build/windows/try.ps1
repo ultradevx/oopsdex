@@ -235,6 +235,26 @@ part "Install it with everything, and update it while it is open" {
   closed $setupTitle
 }
 
+part "Update it with the button" {
+  # The release only knows the server of GitHub, so a test does what the button does, with a server on this computer.
+  # Then the installer runs without a window, and opens the new Oopsdex.
+  $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--window" -PassThru
+  until "its window comes" 30 { [Win]::Window("Oopsdex") -ne 0 } | Out-Null
+  $env:REAL_FILE, $env:REAL_PLACE, $env:REAL_KIND = $setup, "$folder\Oopsdex.exe", "installer"
+  $env:REAL_VERSION = (Get-Item $setup).Name -replace "^Oopsdex-|-setup.exe$"
+  go test -count=1 -run "^TestReal$" -v ./internal/newer | Write-Host
+  check "the update starts" ($LASTEXITCODE -eq 0)
+  check "the old one ends" ($app.WaitForExit(60000))
+  $new = until "the new one opens" 60 { Get-Process Oopsdex -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $app.Id } }
+  until "its window comes" 30 { [Win]::Window("Oopsdex") -ne 0 } | Out-Null
+  check "no window of the installer is there" ([Win]::Window($setupTitle) -eq 0)
+  check "the choices are the same" ((starts) -and (menu) -and (Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$folder\bin\oopsdex.exe"))
+  check "the settings are the same" ((Get-Content "$settings\app.json" -Raw) -match '"look": *"dark"')
+  Start-Process "$folder\Oopsdex.exe" -ArgumentList "--quit" -Wait
+  check "the new one ends" ($new.WaitForExit(10000))
+  Remove-Item -Recurse -Force (Join-Path ([IO.Path]::GetTempPath()) "try-update")
+}
+
 part "Remove it, but a file can't go back" {
   Set-Content (Join-Path $work "one.exe") "another file"
   $app = Start-Process "$folder\Oopsdex.exe" -PassThru

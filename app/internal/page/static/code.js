@@ -1,4 +1,4 @@
-// "Check your code": what the security checks of Oopsdex found in a project. Go does the work, see internal/code. This page
+// The page Your code: what the security checks of Oopsdex found in a project. Go does the work, see internal/code. This page
 // only says which place it means by its number, and never a path.
 "use strict";
 
@@ -25,67 +25,61 @@ pages.code = async () => {
   if (v.state === "running" && page === "code" && !document.hidden) codeTimer = setTimeout(pages.code, scanPause);
 };
 
-// checkAgain starts a new list.
+// checkCode starts a new list.
 async function checkCode() {
   await ask("code/again");
   if (failed) return;
   mostProblems = stepProblems;
   morePlaces = {};
   shownFixes = new Set();
-  document.querySelector("#code .scroll").scrollTop = 0;
+  delete picks.code;
 }
 const chooseProject = () => ask("code/choose"); // Go opens the window of the system, and then this page
 
 function drawCode() {
+  if (!code) return;
   const v = code, runs = v.state === "running";
-  part("code-title", v.title, () => ($("code-title").textContent = v.title));
-  part("code-hero", [v.state, v.text, v.file, v.mark, v.stopping], () => fill($("code-hero"), codeHero(v)));
+  $("code-choose").hidden = runs;
+  $("code-again").hidden = v.state !== "done";
+  $("code-stop").hidden = !runs || v.stopping;
+  part("code-result", [v.state, v.title, v.text, v.file, v.mark], () => {
+    const sign = v.mark || (v.findings.length ? "bad" : "");
+    fill($("code-result"), [sign ? mark(sign) : "", make("div", "", make("b", "", v.title), make("p", runs ? "file" : "", v.state === "ready" ? v.text + " Oopsdex reads it, and looks for passwords in the code, SQL injection, open databases and more. This needs no internet." : v.file || v.text))]);
+  });
   $("code-bar").hidden = !runs;
-  $("code-drop").hidden = runs;
   if (runs) bar($("code-bar"), v.percent);
-  list("code-missed", v.missed, missed);
-  part("code-found", [v.findings, morePlaces], () => {
-    $("code-found").hidden = !v.findings.length;
-    fill($("code-found").querySelector("ul"), v.findings.map(problemOf));
+  const rows = [
+    ...v.findings.map((f) => ({ key: "problem " + f.id, sign: "bad", name: f.title, cells: [f.count === 1 ? where(f.places[0]) : f.places[0].file + " and more", f.count.toLocaleString("en")], finding: f })),
+    ...v.missed.map((m, n) => ({ key: "missed " + n, sign: "ask", name: "Not read: " + m.where, cells: [m.why, m.count], missed: m })),
+    ...v.left.map((m, n) => ({ key: "left " + n, sign: "wait", name: "Left out on purpose: " + m.where, cells: [m.why, m.count], missed: m })),
+  ];
+  table("code", rows, {
+    best: v.findings.length && !runs ? "problem " + v.findings[0].id : null, empty: runs ? "Reading." : make("p", "drop", "You can also drop a project here."),
+    shows: (r) => details("code", r && [r, morePlaces, r.finding && shownFixes.has(r.finding.id)], () => (r.finding ? problemOf(r.finding) : [detailTitle(r.sign, r.name + ", " + r.missed.count), make("p", "", r.missed.why), filesOf(r.missed) || ""])),
   });
   $("code-more").hidden = !v.more;
   $("code-more").textContent = "Show " + many(Math.min(v.more, stepProblems), "more problem") + (v.more > stepProblems ? " of " + v.more : "");
-  part("code-left", v.left, () => again($("code-left"), leftOut(v.left)));
 }
 
-function codeHero(v) {
-  if (v.state === "running") return [make("p", "file", v.file || v.text), acts(v.stopping ? make("span", "note", "Stopping") : button("Stop", "", () => ask("code/stop")))];
-  if (v.state === "ready") return [make("p", "", v.text), acts(button("Choose a project", "main", chooseProject))];
-  const says = v.mark ? make("p", "state", mark(v.mark), make("span", "", v.text)) : make("p", "", v.text);
-  return [says, acts(button("Check again", "main", checkCode), button("Another project", "", chooseProject))];
-}
-
-// problemOf is one kind of problem. If it is only in one place, the place is next to its title.
+// problemOf is one kind of problem: where it is, why it is dangerous, and how to fix it.
 function problemOf(f) {
-  const one = f.count === 1 ? f.places[0] : null;
-  const row = make("li", "", make("h3", "", f.title + " ", make("span", "q path", one ? where(one) : f.count.toLocaleString("en") + " places")));
-  if (one) row.append(...line(one));
-  row.append(make("p", "", ...text(f.risk)));
-  const fix = make("div", "fix", ...fixOf(f, one));
-  const shows = button("", "main", () => {
+  const one = f.count === 1 ? f.places[0] : null, open = shownFixes.has(f.id);
+  const out = [detailTitle("bad", f.title), make("p", "", ...text(f.risk))];
+  if (one) out.push(make("p", "q path", where(one)), ...line(one));
+  const shows = button(open ? "Hide the fix" : "Show me the fix", "main", () => {
     if (!shownFixes.delete(f.id)) shownFixes.add(f.id);
-    show();
+    drawCode();
   });
-  const show = () => {
-    const open = shownFixes.has(f.id);
-    fix.hidden = !open;
-    shows.textContent = open ? "Hide the fix" : "Show me the fix";
-    shows.setAttribute("aria-expanded", String(open));
-  };
-  show();
-  row.append(acts(shows, one ? showFile(one) : null), fix);
-  if (one) return row;
-
-  const places = [...f.places, ...(morePlaces[f.id] || [])];
-  row.append(make("ul", "places", ...places.map((p) => make("li", "", make("b", "path", where(p)), showFile(p), make("div", "", ...line(p))))));
-  const rest = f.count - places.length;
-  if (rest > 0) row.append(button("Show more places. " + rest.toLocaleString("en") + " are left", "link", () => showPlaces(f, places.length)));
-  return row;
+  shows.setAttribute("aria-expanded", String(open));
+  out.push(acts(shows, one ? showFile(one) : null));
+  if (open) out.push(make("div", "fix", ...fixOf(f, one)));
+  if (!one) {
+    const places = [...f.places, ...(morePlaces[f.id] || [])], rest = f.count - places.length;
+    out.push(make("ul", "places", ...places.map((p) => make("li", "", make("b", "path", where(p)), showFile(p), make("div", "", ...line(p))))));
+    if (rest > 0) out.push(button("Show more places. " + rest.toLocaleString("en") + " are left", "link", () => showPlaces(f, places.length)));
+  }
+  out.push(make("p", "q", "Is this line fine? Write this comment on it, with your reason, and Oopsdex leaves it out: ", make("code", "", "oopsdex:ignore")));
+  return out;
 }
 
 const where = (p) => p.file + ", line " + p.line;
@@ -142,19 +136,19 @@ async function showPlaces(f, from) {
 
 // focusOn lets the keyboard go on at the first new row.
 function focusOn(label) {
-  const next = [...$("code-found").querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === label);
+  const next = [...$("code-details").querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === label);
   if (next) next.focus({ preventScroll: true });
 }
 
 $("code-more").onclick = async () => {
-  const from = code.findings.length;
+  const next = code.findings.length;
   mostProblems += stepProblems;
   await pages.code();
-  const next = [...$("code-found").querySelector("ul").children][from];
-  if (next) next.querySelector("button").focus({ preventScroll: true });
+  if (code.findings[next]) pick("code", "problem " + code.findings[next].id, true);
 };
 $("code-choose").onclick = chooseProject;
-$("code-last").onclick = () => go("code");
+$("code-again").onclick = checkCode;
+$("code-stop").onclick = () => ask("code/stop");
 
 // ---- Somebody dropped a project ----
 
@@ -168,7 +162,7 @@ async function answerWhich(is, opens) {
   await ask("code/answer?is=" + is);
   if (!failed && opens) go(opens);
 }
-$("which-malware").onclick = () => answerWhich("malware", "scan");
+$("which-malware").onclick = () => answerWhich("malware", "files");
 $("which-code").onclick = () => answerWhich("code", "code");
 $("which-no").onclick = () => answerWhich("no");
 $("which").oncancel = () => answerWhich("no"); // the Esc key

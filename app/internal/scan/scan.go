@@ -72,7 +72,7 @@ type Scan struct {
 	ended   bool // the app is ending
 	running *run
 	latest  *run // the same, also after its end
-	last    *result
+	last    map[Tab]*result
 	found   []*finding
 	nextID  int
 	said    string        // see say
@@ -89,6 +89,25 @@ const (
 	chosen kind = "chosen" // files or folders
 	all    kind = "all"    // everything in the folder of the user
 )
+
+// Tab is a part of the page Scan. Each one has its own last scan.
+type Tab string
+
+const (
+	TabComputer  Tab = "computer"
+	TabFiles     Tab = "files" // that somebody chose
+	TabDownloads Tab = "downloads"
+)
+
+func (k kind) tab() Tab {
+	switch k {
+	case chosen:
+		return TabFiles
+	case download:
+		return TabDownloads
+	}
+	return TabComputer
+}
 
 // run is a scan while it works.
 type run struct {
@@ -113,7 +132,7 @@ const mostPlaces = 20
 
 // New makes a Scan. It looks at nothing before somebody wants it.
 func New(o Options) *Scan {
-	s := &Scan{o: o, now: time.Now, pause: lookPause, nextID: 1}
+	s := &Scan{o: o, now: time.Now, pause: lookPause, nextID: 1, last: map[Tab]*result{}}
 	s.readLast()
 	return s
 }
@@ -161,6 +180,18 @@ func (s *Scan) Stop() {
 	}
 	s.mu.Unlock()
 	s.o.Changed()
+}
+
+// Busy says whether a scan runs, or a file is on its way to the quarantine or back.
+func (s *Scan) Busy() bool {
+	s.mu.Lock()
+	runs := s.running != nil
+	s.mu.Unlock()
+	if runs || !s.files.TryLock() {
+		return true
+	}
+	s.files.Unlock()
+	return false
 }
 
 // End is for the end of the app. It waits a moment, so that the antivirus program doesn't go on alone.
@@ -232,7 +263,7 @@ func (s *Scan) work(ctx context.Context, r *run) {
 	// The history can be slow, and somebody waits for the result.
 	s.mu.Lock()
 	ended := s.ended
-	s.running, s.last = nil, &result{r.kind, report}
+	s.running, s.last[r.kind.tab()] = nil, &result{r.kind, report}
 	s.keep(r, report)
 	if r.kind == quick {
 		record := report.Record()
@@ -350,7 +381,8 @@ func (s *Scan) readLast() {
 type finding struct {
 	id      int
 	from    kind // of the scan that found it
-	current bool // from the last scan, and not from one before
+	at      time.Time
+	current bool // from the last scan of its tab, and not from one before
 	guard.Found
 
 	kept   *guard.Kept // it is in the quarantine
@@ -377,7 +409,7 @@ func (f *finding) open() bool {
 func (s *Scan) keep(r *run, report guard.Report) {
 	var list []*finding
 	for _, f := range report.Findings {
-		list = append(list, &finding{id: s.nextID, from: r.kind, current: true, Found: f})
+		list = append(list, &finding{id: s.nextID, from: r.kind, at: report.Ended, current: true, Found: f})
 		s.nextID++
 	}
 	again := func(old *finding) bool {
@@ -390,10 +422,11 @@ func (s *Scan) keep(r *run, report guard.Report) {
 		return r.kind == quick && (old.from == quick || old.from == download) || slices.ContainsFunc(r.places, func(place string) bool { return within(place, old.file()) })
 	}
 	for _, old := range s.found {
-		old.current = false
+		here := old.from.tab() == r.kind.tab()
+		old.current = old.current && !here
 		switch {
 		case old.hidden:
-		case old.kept != nil, !again(old) && !covered(old) && !old.Weak && there(old.file()):
+		case old.kept != nil, !again(old) && !covered(old) && !(old.Weak && here) && there(old.file()):
 			list = append(list, old)
 		}
 	}

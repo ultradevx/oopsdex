@@ -110,7 +110,7 @@ func (d *desktop) newWindow(closed func()) frame {
 	bar := &application.WindowTheme{TitleBarColour: ink, BorderColour: ink, TitleTextColour: application.NewRGBPtr(255, 255, 255)}
 	o := application.WebviewWindowOptions{
 		Name: "main", Title: "Oopsdex", URL: "/",
-		Width: 1020, Height: 660, MinWidth: 720, MinHeight: 480,
+		Width: 1060, Height: 700, MinWidth: 720, MinHeight: 480,
 		BackgroundColour: application.NewRGB(15, 17, 24),
 		Zoom:             d.watch.Zoom(),
 		EnableFileDrop:   true,

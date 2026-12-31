@@ -44,7 +44,8 @@ type View struct {
 
 	Looked   string   `json:"looked"`   // what Oopsdex looked at
 	LookedAt string   `json:"lookedAt"` // the time of the last look
-	All      []Looked `json:"all"`      // the same, one by one
+	Starts   []Start  `json:"starts"`   // what starts by itself, one by one
+	Editors  []Editor `json:"editors"`  // every extension of an editor
 	Unread   []string `json:"unread"`   // what it couldn't read
 	Starting Line     `json:"starting"` // about the programs that start by themselves
 	Known    []Known  `json:"known"`    // what somebody knows
@@ -63,10 +64,22 @@ const (
 	TopAnswer = "answer" // somebody just said that they know a program
 )
 
-// Looked is one thing that Oopsdex looked at.
-type Looked struct {
-	Name string `json:"name"`
-	From string `json:"from"`
+// Start is a program that starts by itself.
+type Start struct {
+	Name    string `json:"name"`
+	Command string `json:"command"`
+	From    string `json:"from"`
+	Signed  string `json:"signed"` // "yes", "no", or "" if the system doesn't say it
+	Item    int    `json:"item"`   // the item about it, or 0
+	New     string `json:"new"`    // since when, or "" if it was there before Oopsdex started
+}
+
+// Editor is an extension of an editor.
+type Editor struct {
+	Name   string `json:"name"`
+	Editor string `json:"editor"`
+	Mark   string `json:"mark"` // see mark in page.js
+	Says   string `json:"says"`
 }
 
 // Known is a program or an extension that somebody knows.
@@ -134,7 +147,7 @@ func (w *Watch) View() View {
 	v := View{
 		First: !w.o.Settings.Asked, Tea: !w.o.Settings.Tea, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
 		OnlyWarnings: w.o.Settings.OnlyWarnings, Weekly: w.o.Settings.Weekly, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
-		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, All: []Looked{}, Known: []Known{},
+		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, Starts: []Start{}, Editors: []Editor{}, Known: []Known{},
 		Programs: w.programs(),
 	}
 	if p := w.problem; p != nil {
@@ -157,14 +170,17 @@ func (w *Watch) View() View {
 		v.Extensions = append(v.Extensions, Extension{w.clean(e.ID+" "+e.Version, maxName), e.Editor})
 	}
 	for _, s := range w.starts {
-		v.All = append(v.All, Looked{w.clean(s.Name, maxName), w.clean(s.From, maxText)})
+		v.Starts = append(v.Starts, w.startView(s))
 	}
 	for _, e := range w.extensions {
-		from := "Extension of " + e.Editor
+		one := Editor{Name: w.clean(e.ID+" "+e.Version, maxName), Editor: e.Editor, Mark: "ok", Says: "From the store"}
 		if e.FromFile {
-			from += ", came from a file"
+			one.Mark, one.Says = "ask", "Came from a file"
+			if slices.Contains(w.o.Settings.Extensions, extensionKey(e)) {
+				one.Mark, one.Says = "ok", "Came from a file, and you know it"
+			}
 		}
-		v.All = append(v.All, Looked{w.clean(e.ID+" "+e.Version, maxName), from})
+		v.Editors = append(v.Editors, one)
 	}
 	for _, u := range w.unseen {
 		v.Unseen = append(v.Unseen, w.clean(u, maxText))
@@ -188,6 +204,28 @@ func (w *Watch) View() View {
 		v.Note = "Paused until " + v.Until
 	}
 	return v
+}
+
+func (w *Watch) startView(s guard.Start) Start {
+	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), From: w.clean(s.From, maxText)}
+	switch s.Signed {
+	case guard.Valid:
+		out.Signed = "yes"
+	case guard.Unsigned:
+		out.Signed = "no"
+	}
+	same := func(o *guard.Start) bool { return o != nil && o.Name == s.Name && o.From == s.From }
+	for _, group := range w.groups() {
+		if slices.ContainsFunc(group, func(i *item) bool { return same(i.Start) && i.gone.IsZero() }) {
+			out.Item = group[0].id
+		}
+	}
+	for _, n := range w.news {
+		if same(n.Start) {
+			out.New = w.clock(n.at)
+		}
+	}
+	return out
 }
 
 // headline says in one sentence what is going on. It never says that everything is fine: Oopsdex only

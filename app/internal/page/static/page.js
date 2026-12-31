@@ -1,4 +1,4 @@
-// The menu, and the pages Home and Connections. Go gives them everything as text, see View in
+// The menu, the bar at the bottom, and the page Home. Go gives them everything as text, see View in
 // internal/watch. Text from outside, like the name of a program, only goes into the page with
 // textContent. So it never becomes HTML.
 "use strict";
@@ -37,7 +37,7 @@ function copier(name, copies, b = make("button", "", name)) {
 
 // mark is a small picture in front of a line. The words next to it say the same, so nobody has to see it.
 // "ask" means that nobody knows it, which is never the same as "ok".
-const shapes = { ok: ["M4 10.5l4 4 8-9"], bad: ["M10 4v8", "M10 15.6v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
+const shapes = { info: ["M10 2.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4", "M10 9.2v4.4", "M10 6.4v.1"], ok: ["M4 10.5l4 4 8-9"], bad: ["M10 3L18 16.6H2z", "M10 8v4", "M10 14.2v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
 function mark(name) {
   const svg = shape("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, "mark " + name);
   svg.append(...shapes[name].map((d) => shape("path", { d })));
@@ -52,8 +52,6 @@ const calm = 1000;
 let calmUntil = 0;
 
 let view = null;
-let chosen = 0; // the id of the item at the top
-let open = new Set(); // the programs that show all their addresses
 
 // refresh gets the newest view. Go calls it when something is new.
 let asked = 0, got = 0;
@@ -151,15 +149,17 @@ function fill(e, children) {
 const pages = {};
 let page = "home"; // the id of its <main>
 
+const alone = (name) => ["first", "tea", "remove"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
+
 function show(name) {
   page = name;
-  $("menu").hidden = name === "first" || name === "tea" || name === "remove" || (name === "guide" && from === "first"); // back is on the page
+  $("menu").hidden = $("status").hidden = alone(name);
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
   for (const b of $("menu").querySelectorAll("button")) {
-    if (b.id === "to-" + (name === "code" ? "scan" : name)) b.setAttribute("aria-current", "page");
+    if (b.id === "to-" + name) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   }
-  document.querySelector("#" + name + " .scroll").scrollTop = 0;
+  for (const part of $(name).querySelectorAll(".scroll")) part.scrollTop = 0;
   scrollTo(0, 0); // in a very low window, everything scrolls
   drawPage();
 }
@@ -170,8 +170,13 @@ function drawPage() {
 
 const heading = () => document.querySelector("#" + page + " h1");
 
-// go is for somebody who chose the page. The keyboard and a screen reader go on at its start.
+// go is for somebody who chose the page. The keyboard and a screen reader go on at its start. Go also calls it, with the
+// name of a page or of a tab of the page Scan.
 function go(name) {
+  if (name === "files" || name === "computer" || name === "downloads") {
+    setTab("scan", name);
+    name = "scan";
+  }
   show(name);
   heading().focus({ preventScroll: true });
 }
@@ -181,44 +186,14 @@ for (const b of $("menu").querySelectorAll("button")) b.onclick = () => go(b.id.
 let homeTimer = 0;
 function draw() {
   const v = view;
-  if (!v.items.some((i) => i.id === chosen)) chosen = 0;
-  const item = v.top === "item" ? v.items.find((i) => i.id === chosen) || v.items[0] : null;
-  const others = v.items.filter((i) => i !== item);
-  // What the scan found comes after what the watcher found: that one is on the computer already.
-  const found = item || v.top === "answer" ? null : v.scan.first;
-  const last = drawn.top;
-  part("top", [v.top, item ? item.id : v.top === "answer" ? v.title : "", found && found.id], () => {
-    if (last !== undefined) calmUntil = performance.now() + calm;
-  });
-
-  const title = found ? found.title : v.title;
-  part("title", title, () => ($("title").textContent = title));
-  part("note", v.note, () => {
-    $("note").textContent = v.note;
-    $("note").hidden = !v.note;
-  });
-  part("hero", [v.top, v.stopped, v.text, item, item && v.items.indexOf(item), v.items.length, found, v.scan], () => fill($("hero"), hero(v, item, found)));
   problem();
-  const toLook = v.scan.first && !found ? [...others, { ...v.scan.first, short: v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), scan: true }] : others;
-  list("more", toLook, (i) => [named(i.name), make("span", "q", i.short), button("Look", "", () => (i.scan ? lookAt(i.id) : choose(i.id)))]);
-  protection(v);
-  list("news", v.news, (n) => [named(n.name), make("div", "q", n.says, n.command ? command(n) : null), make("span", "", n.at)]);
-  online(v);
-  list("extensions", v.extensions, (e) => [named(e.name), make("span", "q", e.editor)]);
-  part("looked", [v.looked, v.lookedAt], () => ($("looked").querySelector("p").textContent = v.looked + "." + (v.lookedAt ? " The last look was at " + v.lookedAt + "." : "")));
-  part("all", v.all, () => again($("all"), v.all.length ? [more("Show all of them (" + v.all.length + ")", v.all.map((l) => make("li", "", named(l.name), make("span", "q", l.from))))] : []));
-  part("unread", v.unread, () => again($("unread"), v.unread.length ? [more("What it couldn't read (" + v.unread.length + "). Mostly, this needs an administrator", codes(v.unread))] : []));
-
-  const count = v.items.length + v.scan.count;
-  part("count", count, () => {
-    $("count").hidden = !count;
-    $("count").querySelector("span").textContent = count;
-  });
+  count("scan", v.scan.count);
+  count("starts", v.items.filter(isStart).length);
+  count("net", v.items.filter((i) => !isStart(i)).length);
   clearTimeout(homeTimer);
-  if (v.scan.running && page === "home" && !document.hidden) homeTimer = setTimeout(refresh, 2000); // it says where the scan is
+  if (v.scan.running && page !== "scan" && !document.hidden) homeTimer = setTimeout(refresh, 2000); // the bar at the bottom says where the scan is
   part("colors", v.colors, () => (document.documentElement.dataset.colors = v.colors));
-  $("stop").textContent = v.stopped ? "Watch again" : "Stop watching for 1 hour";
-  $("quit").hidden = v.tray;
+  statusBar(v);
   $("closing-text").textContent = v.stopped ? "It is paused until " + v.until + ". After that, it watches again, also when this window is closed." : "It keeps watching when this window is closed.";
   if (v.scan.running) $("closing-text").textContent += " The scan goes on too.";
   $("closing-tray").hidden = !v.tray;
@@ -229,43 +204,114 @@ function draw() {
   drawPage();
 }
 
+// statusBar is always at the bottom: does Oopsdex watch, when was the last scan, and is the antivirus program on?
+function statusBar(v) {
+  const c = v.protection.checks.find((c) => c.id === "antivirus");
+  part("status", [v.stopped, v.until, v.scan, c], () => {
+    $("status-watch").className = v.stopped ? "off" : "on";
+    $("status-watch").textContent = v.stopped ? "Paused until " + v.until : "Watching";
+    $("status-scan").textContent = v.scan.running ? v.scan.now : v.scan.when ? "Last scan: " + v.scan.when + ", " + many(v.scan.files, "file") : "No scan yet";
+    $("status-antivirus").hidden = !c;
+    if (c) $("status-antivirus").textContent = c.name + ": " + ({ on: "on", off: "off", old: "needs an update" }[c.state] || "nobody knows");
+  });
+  $("stop").textContent = v.stopped ? "Watch again" : "Pause for 1 hour";
+  $("quit").hidden = v.tray;
+  updateBar(v.update);
+}
+
+// ---- Home ----
+
+const isStart = (i) => i.from !== ""; // otherwise it is a program that was online
+
+pages.home = () => {
+  const v = view;
+  const item = v.top === "item" ? v.items[0] : null;
+  // What the scan found comes after what the watcher found: that one is on the computer already.
+  const found = item || v.top === "answer" ? null : v.scan.first;
+  const title = found ? found.title : v.title;
+  part("title", title, () => ($("title").textContent = title));
+  part("note", v.note, () => {
+    $("note").textContent = v.note;
+    $("note").hidden = !v.note;
+  });
+  part("top", [v.top, item && item.id, found && found.id], () => {
+    const calms = drawn.greeted; // not at the first look
+    drawn.greeted = "yes";
+    if (calms) calmUntil = performance.now() + calm;
+  });
+  part("hero", [v.top, v.stopped, v.text, item, v.items.length, found, v.scan], () => {
+    fill($("hero"), hero(v, item, found));
+    fill($("hero-acts"), heroActs(v, item, found));
+  });
+  const also = v.items.filter((i) => i !== item).map((i) => [i.name, i.short, () => lookAtItem(i)]);
+  if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
+  part("more", also, () => {
+    $("more").hidden = !also.length;
+    fill($("more").querySelector("ul"), also.map(([name, says, does]) => make("li", "", named(name), make("span", "q", says), button("Look", "", does))));
+  });
+  protection(v);
+  updateHome(v.update);
+  drawToday();
+  pages.history(); // for the table of today
+};
+
+function hero(v, item, found) {
+  if (v.scan.running) return [make("p", "", "A scan is running. " + v.scan.now + ".")];
+  if (found) {
+    const says = [found.about || (found.reasons[0] ? found.reasons[0].why : ""), found.calls].filter(Boolean).join(" ");
+    return [make("p", "", says), v.scan.count > 1 ? make("p", "", "The scan found " + v.scan.count + " things to look at.") : ""];
+  }
+  if (item) return [make("p", "", make("code", "", item.name), " " + item.says + ". ", ...text(item.why))];
+  return [make("p", "", v.text)];
+}
+
+// heroActs are the buttons of the box. The first one is yellow, because nothing on the page is more important.
+function heroActs(v, item, found) {
+  if (v.top === "answer") return answered(v);
+  if (item) return [button("See what to do", "main", () => lookAtItem(item))];
+  if (found) return [button("See what to do", "main", () => lookAt(found))];
+  if (v.scan.running) return [button("Show the scan", "main", () => go(v.scan.tab || "computer"))];
+  return [button("Scan now", "main", startQuick), v.stopped ? button("Watch again", "", () => ask("start")) : button("Check a file", "", () => choosePlace("file"))];
+}
+
+// lookAtItem opens the page where a program is that the watcher found.
+function lookAtItem(i) {
+  const on = isStart(i) ? "starts" : "net";
+  setTab(on, on === "starts" ? "programs" : "list");
+  picks[on] = "item " + i.id;
+  calmUntil = performance.now() + calm;
+  go(on);
+}
+
 // answered is for the moment after "I know this program". Until somebody goes on, the next program
 // doesn't take its place.
 function answered(v) {
   return [button("Undo", "main", () => ask("undo")), button(v.items.length ? "Show the next one" : "OK", "", () => ask("next"))];
 }
 
-// scanButtons are the ones of the page Home. look is "main" if nothing on the page is more important.
-function scanButtons(v, look) {
-  if (v.scan.running) return [button("Show the scan", look, () => go("scan"))];
-  return [button("Scan now", look, startQuick), button("Check a file", "", () => choosePlace("file"))];
+// answer is the same on the other pages, in a line above the table.
+function answer(id) {
+  const v = view;
+  part(id + "-answer", v.top === "answer" ? [v.title, v.text, v.items.length] : null, () => {
+    $(id + "-answer").hidden = v.top !== "answer";
+    if (v.top !== "answer") return;
+    calmUntil = performance.now() + calm;
+    fill($(id + "-answer"), [make("p", "", make("b", "", v.title + ". "), v.text), ...answered(v)]);
+  });
 }
 
-// hero is what the page Home says next to Oopsie.
-function hero(v, item, found) {
-  const runs = v.scan.running ? make("p", "note", "A scan is running. " + v.scan.now + ".") : null;
-  if (found) {
-    const says = [found.about || (found.reasons[0] ? found.reasons[0].why : ""), found.calls].filter(Boolean).join(" ");
-    return [
-      ...(v.scan.count > 1 ? [make("p", "note", "The scan found " + v.scan.count + " things to look at.")] : []), ...(runs ? [runs] : []), make("p", "", says),
-      make("div", "acts", button("See what to do", "main", () => lookAt(found.id)), ...scanButtons(v, "")),
-    ];
-  }
-  if (!item) {
-    const acts = make("div", "acts");
-    if (v.top === "answer") acts.append(...answered(v));
-    else acts.append(...scanButtons(v, "main"), ...(v.stopped ? [button("Watch again", "", () => ask("start"))] : []));
-    return [...(runs ? [runs] : v.top === "text" ? [make("p", "", v.scan.last)] : []), make("p", "", v.text), acts];
-  }
-  const count = v.items.length > 1 ? v.items.indexOf(item) + 1 + " of " + v.items.length + ": " : null;
-  const out = [make("p", "", count, make("code", "", item.name), " " + item.says + ". ", ...text(item.why)), ...paragraphs(item.do)];
-  if (item.also.length) out[0].append(" " + item.also.join(" "));
-  const acts = make("div", "acts");
-  if (item.folder) acts.append(button("Open its folder", "main", () => ask("folder?id=" + item.id)));
-  acts.append(button("I know this program", "", () => ask("know?id=" + item.id)));
-  if (item.gone) acts.append(button("OK, hide it", "", () => ask("hide?id=" + item.id)));
-  out.push(command(item), acts);
-  return out;
+// itemDetails are the details of a program that the watcher found: why, what to do, and the buttons.
+function itemDetails(i) {
+  const says = make("p", "", make("code", "", i.name), " " + i.says + ". ", ...text(i.why));
+  if (i.also.length) says.append(" " + i.also.join(" "));
+  return [
+    detailTitle("bad", i.name), says, make("div", "acts",
+      i.folder ? button("Open its folder", "main", () => ask("folder?id=" + i.id)) : null,
+      button("I know this program", "", () => ask("know?id=" + i.id)),
+      i.gone ? button("OK, hide it", "", () => ask("hide?id=" + i.id)) : null,
+    ),
+    make("h3", "", "What to do"), ...paragraphs(i.do), command(i),
+  ];
 }
 
 // command is the command of a program, for somebody who wants to see it.
@@ -293,6 +339,15 @@ function text(markdown) {
   return markdown.replace(/\s+/g, " ").trim().split("`").map((part, n) => (n % 2 ? make("code", "", part) : part));
 }
 
+// today is the part of the history that is from today, and what is new since Oopsdex started.
+function drawToday() {
+  if (!past) return;
+  const day = past.days[0] && past.days[0].name === "Today" ? past.days[0].rows : [];
+  const news = view.news.map((n) => ({ time: n.at, mark: "info", name: n.name, where: "Starts by itself", result: "New", text: n.name + " " + n.says + "." }));
+  const rows = [...news, ...day].slice(0, 12);
+  table("today", rows.map((r, n) => ({ key: "today " + n, sign: r.mark, name: r.name, cells: [r.where, r.result, r.time] })), { empty: "Nothing happened yet." });
+}
+
 function list(id, rows, row) {
   part(id, rows, () => {
     $(id).hidden = rows.length === 0;
@@ -315,40 +370,22 @@ function named(name, title) {
   return b;
 }
 
-const mostOnline = 6;
-
-function online(v) {
-  part("online", [v.programs, v.noProgram, v.hidden], () => {
-    const rows = v.programs.slice(0, mostOnline).map((p) => {
-      const some = [...new Set(p.addresses.map((a) => a.address))];
-      const rest = some.length > 3 ? some.length - 2 : 0;
-      const addresses = make("span", "q", rest ? some.slice(0, 2).join(", ") + " and " + rest + " more" : some.join(", "));
-      addresses.title = some.slice(0, 30).join("\n");
-      const times = p.addresses.reduce((n, a) => n + a.times, 0);
-      return make("li", "", named(p.name, p.file), addresses, p.item ? make("span", "red", p.short) : make("span", "", many(times, "connection")));
-    });
-    const rest = v.programs.length - rows.length;
-    if (rest > 0) rows.push(make("li", "rest", "and " + many(rest, "more program")));
-    for (const says of [v.noProgram, v.hidden]) if (says) rows.push(make("li", "rest", says));
-    fill($("online").querySelector("ul"), rows);
-  });
-}
-
 // protection is what this computer does to protect itself. A question mark means that nobody knows it: that isn't the
 // same as off.
 function protection(v) {
-  part("protection", [v.protection, v.starting, v.scan.downloads], () => {
-    const p = v.protection;
+  part("protection", [v.protection, v.starting, v.scan.downloads, v.extensions.length], () => {
+    const p = v.protection, n = v.extensions.length;
     $("protection-about").textContent = p.looked ? p.about : "Oopsdex is asking your computer.";
     const rows = protectionRows(p);
     rows.push(marked(v.scan.downloads.mark, "Downloads", v.scan.downloads.text, v.downloads ? null : button("Turn it on", "", () => ask("downloads?on=true"))));
     rows.push(marked(v.starting.mark, "Start of the computer", v.starting.text));
+    if (n) rows.push(marked("ask", "Editor extensions", n === 1 ? "1 came from a file. Do you know it?" : n + " came from a file. Do you know them?", button("Look", "", () => { openTab("starts", "editors"); go("starts"); })));
     fill($("protection").querySelector("ul"), rows);
   });
 }
 
 function protectionRows(p) {
-  return p.checks.map((c) => marked(marks[c.state], c.name, c.text + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
+  return p.checks.map((c) => marked(marks[c.state], c.name, upper(c.text) + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
 }
 
 function many(n, what) {
@@ -371,127 +408,10 @@ function again(e, children) {
   fill(e, children);
 }
 
-function choose(id) {
-  chosen = id;
-  draw();
-  go("home");
-}
-
-// ---- The page with the connections ----
-
-pages.net = net;
-
-const mostAddresses = 5;
-const rowHeight = 38; // of one address
-const least = 74; // for a program with its folder
-
-function net() {
-  const v = view;
-  part("map", [v.programs, v.noProgram, v.hidden, v.stopped, [...open], $("map").clientWidth], () => {
-    if (v.programs.length) {
-      fill($("map"), map(v.programs, $("map").clientWidth));
-      return;
-    }
-    const empty = make("div", "net-empty", v.noProgram || v.hidden);
-    if (v.stopped) empty.append(button("Watch again", "", () => ask("start")));
-    $("map").style.height = "";
-    fill($("map"), [empty]);
-  });
-  // Without a program, the sentence is above already.
-  part("unseen", [v.unseen, v.hidden, !v.programs.length && !v.noProgram], () => {
-    const says = v.hidden && (v.programs.length || v.noProgram) ? make("p", "", v.hidden) : null;
-    again($("unseen"), v.unseen.length ? [more("Show the details (" + v.unseen.length + ")", codes(v.unseen))] : []);
-    if (says) $("unseen").prepend(says);
-  });
-  const item = v.items.find((i) => v.programs.some((p) => p.item === i.id)) || v.items[0];
-  part("card", v.top === "answer" ? [v.title, v.text, v.items.length] : item, () => {
-    $("card").hidden = !item && v.top !== "answer";
-    if (v.top === "answer") {
-      fill($("card"), [says(v.title, [v.text]), make("div", "acts", ...answered(v))]);
-    } else if (item) {
-      fill($("card"), [says("Look at " + item.name, text(item.why)), make("div", "acts", button("See what to do", "main", () => choose(item.id)), button("I know it", "", () => ask("know?id=" + item.id)))]);
-    }
-  });
-}
-
-function says(title, sentences) {
-  return make("div", "", make("b", "", title), make("p", "q", ...sentences));
-}
-
-// map draws a line from each program to each of its addresses. Each program is next to its own ones.
-function map(programs, width) {
-  const narrow = width < 640; // then the names need the place more than the lines
-  const from = Math.round(width * (narrow ? 0.37 : 0.257)), to = Math.round(width * (narrow ? 0.5 : 0.608));
-  const svg = shape("svg", { "aria-hidden": "true" });
-  const labels = [];
-  let top = 0;
-  for (const p of programs) {
-    const key = p.name + p.file;
-    const long = p.addresses.length > mostAddresses;
-    const rows = !long || open.has(key) ? [...p.addresses] : p.addresses.slice(0, mostAddresses - 1);
-    const rest = p.addresses.length - rows.length;
-    if (long) rows.push(null); // the button
-    const height = Math.max(least, rows.length * rowHeight + 20);
-    const at = (n) => top + height / 2 + (n - (rows.length - 1) / 2) * rowHeight;
-    // In the middle of its addresses. In a very long list, nobody would see it there.
-    const y = rows.length <= mostAddresses ? top + height / 2 : at(2);
-
-    const group = shape("g", {}, p.item ? "look" : "");
-    const label = make("div", "program" + (p.item ? " look" : ""), named(p.name, p.file), make("span", "", p.item ? p.short : end(p.folder)));
-    label.title = p.file || p.name;
-    put(label, y, 14, from - 18 - 14);
-    labels.push(label);
-    rows.forEach((a, n) => {
-      const half = (to - from) / 2;
-      group.append(shape("path", { d: `M${from + 5} ${y} C${from + half * 0.9} ${y}, ${from + half * 1.15} ${at(n)}, ${to - 5} ${at(n)}` }));
-      group.append(shape("circle", { cx: to, cy: at(n), r: 5 }, "ring"));
-      const address = make("div", "address" + (p.item ? " look" : ""));
-      if (a) {
-        const notes = [a.port === 443 ? "" : "port " + a.port, a.near ? "in your network" : "", a.times > 1 ? a.times + " times" : ""].filter(Boolean).join(", ");
-        address.append(a.address, ...(notes ? [make("span", "", "  " + notes)] : []));
-        address.title = a.address + (notes ? ", " + notes : "");
-      } else {
-        address.append(button(!rest ? "Show less" : rest === 1 ? "1 more address" : rest + " more addresses", "link", () => {
-          const scroll = document.querySelector("#net .scroll"), at = scroll.scrollTop;
-          const less = open.delete(key);
-          if (!less) open.add(key);
-          net();
-          if (!less) scroll.scrollTop = at; // not to the button at the end of the list
-        }));
-      }
-      put(address, at(n), to + 18, width - to - 18 - 14);
-      labels.push(address);
-    });
-    group.append(shape("circle", { cx: from, cy: y, r: 5 }, "dot"));
-    svg.append(group);
-    top += height;
-  }
-  $("map").style.height = top + "px";
-  return [svg, ...labels];
-}
-
-function put(e, y, left, width) {
-  e.style.top = y + "px";
-  e.style.left = left + "px";
-  e.style.width = width + "px";
-}
-
-function shape(tag, values, look) {
-  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [name, value] of Object.entries(values)) e.setAttribute(name, value);
-  if (look) e.setAttribute("class", look);
-  return e;
-}
-
-// end keeps the end of a long folder, because that says more than its start.
-function end(folder) {
-  return folder.length > 28 ? "…" + folder.slice(-27) : folder;
-}
-
 // ---- The keyboard ----
 
 function controls(e) {
-  return [...e.querySelectorAll("button, input, summary, li")].filter((c) => c.tabIndex >= 0 && c.checkVisibility());
+  return [...e.querySelectorAll("button, input, summary, li, tr")].filter((c) => c.tabIndex >= 0 && c.checkVisibility());
 }
 
 // After the last button, WebKit on Linux would give the keyboard to nobody, and it wouldn't come back.
@@ -515,6 +435,14 @@ const zoom = (by) => fetch("/api/zoom?by=" + by, { method: "POST" }).catch(() =>
 addEventListener("keydown", (e) => {
   if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) return tab(e);
   if ((!e.ctrlKey && !e.metaKey) || e.altKey) return;
+  if (e.key === "f") {
+    const field = $(page === "malware" ? "search" : page + "-find");
+    if (field) {
+      e.preventDefault();
+      field.focus();
+    }
+    return;
+  }
   const by = { "+": 1, "=": 1, "-": -1, "_": -1, 0: 0 }[e.key];
   if (by === undefined) return;
   e.preventDefault();
@@ -530,9 +458,7 @@ addEventListener("wheel", (e) => {
   zoom(e.deltaY < 0 ? 1 : -1);
 }, { passive: false });
 
-$("online-net").onclick = () => go("net");
 $("protection-again").onclick = () => ask("protection");
-$("know-extensions").onclick = () => ask("extensions");
 $("stop").onclick = () => ask(view.stopped ? "start" : "stop");
 $("quit").onclick = $("closing-quit").onclick = () => ask("quit");
 $("closing-close").onclick = () => ask("close");
@@ -544,4 +470,4 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 // Without this, the window would open a file that somebody drops on it.
 for (const drag of ["dragover", "drop"]) addEventListener(drag, (e) => e.preventDefault());
-refresh();
+addEventListener("DOMContentLoaded", refresh); // when the other files are there too

@@ -89,11 +89,11 @@ func TestDownloads(t *testing.T) {
 		line("ok", "is checked")
 
 		comes("fine.exe")
-		if len(c.notices) != 0 || c.Summary().Count != 0 || c.View().State != StateReady {
+		if len(c.notices) != 0 || c.Summary().Count != 0 || c.Scan.View(TabDownloads).State != StateReady {
 			t.Errorf("it isn't quiet: %q", c.notices)
 		}
 		bad := comes("bad.exe")
-		v := c.View()
+		v := c.Scan.View(TabDownloads)
 		if len(v.Findings) != 1 || v.Findings[0].Result != guard.Malware || !v.Findings[0].Current || !strings.Contains(v.Findings[0].Title, "is in your downloads") {
 			t.Fatalf("got %+v", v.Findings)
 		}

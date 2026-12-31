@@ -1,0 +1,135 @@
+// The page Connections: which program talks to whom, as a table and as a map.
+"use strict";
+
+let open = new Set(); // the programs that show all their addresses on the map
+
+pages.net = () => {
+  const v = view, map = tabNow.net === "map";
+  $("net-list").hidden = map;
+  $("net-map").hidden = !map;
+  if (map) return drawMap();
+  part("net-lead", [v.hidden, v.stopped, v.until], () => ($("net-lead").textContent = v.stopped ? "Paused until " + v.until + "." : v.hidden || "Who your computer talks to right now."));
+  answer("net");
+  const online = v.programs.map((p) => {
+    const some = [...new Set(p.addresses.map((a) => a.address))];
+    return {
+      key: p.item ? "item " + p.item : "program " + p.name + p.file, sign: p.item ? "bad" : "", name: p.name, program: p,
+      cells: [some.length > 2 ? some[0] + " and " + (some.length - 1) + " more" : some.join(", "), p.item ? upper(p.short) : "No warning sign", String(p.addresses.reduce((n, a) => n + a.times, 0))],
+    };
+  });
+  // A program that somebody should look at stays in the list, also when it isn't online any more.
+  const gone = v.items.filter((i) => !isStart(i) && !v.programs.some((p) => p.item === i.id));
+  const rows = [...gone.map((i) => ({ key: "item " + i.id, sign: "bad", name: i.name, cells: ["Not online now", upper(i.short), "0"] })), ...online];
+  const item = v.items.find((i) => !isStart(i));
+  table("net", rows, {
+    best: item ? "item " + item.id : null,
+    empty: [v.noProgram || v.hidden, ...(v.stopped ? [" ", button("Watch again", "link", () => ask("start"))] : [])],
+    shows: (r) => details("net", r && [r, r.program, v.items], () => netDetails(r)),
+  });
+};
+
+function netDetails(r) {
+  const p = r.program, item = r.key.startsWith("item ") ? view.items.find((i) => "item " + i.id === r.key) : null;
+  const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", notesOf(a)))))] : [];
+  if (item) return [...itemDetails(item), ...where];
+  return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...where];
+}
+
+const notesOf = (a) => [a.port === 443 ? "" : "port " + a.port, a.near ? "in your network" : "", a.times > 1 ? a.times + " times" : ""].filter(Boolean).join(", ");
+const upper = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
+
+// ---- The map ----
+
+const mostAddresses = 5;
+const rowHeight = 38; // of one address
+const least = 74; // for a program with its folder
+
+function drawMap() {
+  const v = view;
+  part("map", [v.programs, v.noProgram, v.hidden, v.stopped, [...open], $("map").clientWidth], () => {
+    if (v.programs.length) {
+      fill($("map"), map(v.programs, $("map").clientWidth));
+      return;
+    }
+    const none = make("div", "net-empty", v.noProgram || v.hidden);
+    if (v.stopped) none.append(button("Watch again", "", () => ask("start")));
+    $("map").style.height = "";
+    fill($("map"), [none]);
+  });
+  // Without a program, the sentence is above already.
+  part("unseen", [v.unseen, v.hidden, !v.programs.length && !v.noProgram], () => {
+    const says = v.hidden && (v.programs.length || v.noProgram) ? make("p", "", v.hidden) : null;
+    again($("unseen"), v.unseen.length ? [more("Show the details (" + v.unseen.length + ")", codes(v.unseen))] : []);
+    if (says) $("unseen").prepend(says);
+  });
+}
+
+// map draws a line from each program to each of its addresses. Each program is next to its own ones.
+function map(programs, width) {
+  const narrow = width < 640; // then the names need the place more than the lines
+  const from = Math.round(width * (narrow ? 0.37 : 0.257)), to = Math.round(width * (narrow ? 0.5 : 0.608));
+  const svg = shape("svg", { "aria-hidden": "true" });
+  const labels = [];
+  let top = 0;
+  for (const p of programs) {
+    const key = p.name + p.file;
+    const long = p.addresses.length > mostAddresses;
+    const rows = !long || open.has(key) ? [...p.addresses] : p.addresses.slice(0, mostAddresses - 1);
+    const rest = p.addresses.length - rows.length;
+    if (long) rows.push(null); // the button
+    const height = Math.max(least, rows.length * rowHeight + 20);
+    const at = (n) => top + height / 2 + (n - (rows.length - 1) / 2) * rowHeight;
+    // In the middle of its addresses. In a very long list, nobody would see it there.
+    const y = rows.length <= mostAddresses ? top + height / 2 : at(2);
+
+    const group = shape("g", {}, p.item ? "look" : "");
+    const label = make("div", "program" + (p.item ? " look" : ""), named(p.name, p.file), make("span", "", p.item ? p.short : end(p.folder)));
+    label.title = p.file || p.name;
+    put(label, y, 14, from - 18 - 14);
+    labels.push(label);
+    rows.forEach((a, n) => {
+      const half = (to - from) / 2;
+      group.append(shape("path", { d: `M${from + 5} ${y} C${from + half * 0.9} ${y}, ${from + half * 1.15} ${at(n)}, ${to - 5} ${at(n)}` }));
+      group.append(shape("circle", { cx: to, cy: at(n), r: 5 }, "ring"));
+      const address = make("div", "address" + (p.item ? " look" : ""));
+      if (a) {
+        const notes = notesOf(a);
+        address.append(a.address, ...(notes ? [make("span", "", "  " + notes)] : []));
+        address.title = a.address + (notes ? ", " + notes : "");
+      } else {
+        address.append(button(!rest ? "Show less" : rest === 1 ? "1 more address" : rest + " more addresses", "link", () => {
+          const scroll = document.querySelector("#net-map .scroll"), at = scroll.scrollTop;
+          const less = open.delete(key);
+          if (!less) open.add(key);
+          drawMap();
+          if (!less) scroll.scrollTop = at; // not to the button at the end of the list
+        }));
+      }
+      put(address, at(n), to + 18, width - to - 18 - 14);
+      labels.push(address);
+    });
+    group.append(shape("circle", { cx: from, cy: y, r: 5 }, "dot"));
+    svg.append(group);
+    top += height;
+  }
+  $("map").style.height = top + "px";
+  return [svg, ...labels];
+}
+
+function put(e, y, left, width) {
+  e.style.top = y + "px";
+  e.style.left = left + "px";
+  e.style.width = width + "px";
+}
+
+function shape(tag, values, look) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(values)) e.setAttribute(name, value);
+  if (look) e.setAttribute("class", look);
+  return e;
+}
+
+// end keeps the end of a long folder, because that says more than its start.
+function end(folder) {
+  return folder.length > 28 ? "…" + folder.slice(-27) : folder;
+}

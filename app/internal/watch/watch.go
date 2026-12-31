@@ -833,6 +833,19 @@ func (w *Watch) Downloads() bool {
 	return !w.o.Settings.NoDownloads
 }
 
+// Updates is what is known about new versions of the app. ready says that the first start is over, where somebody can
+// read that Oopsdex asks for them.
+func (w *Watch) Updates() (u settings.Updates, ready bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.o.Settings.Updates, w.o.Settings.Asked
+}
+
+// SetUpdates changes that.
+func (w *Watch) SetUpdates(change func(*settings.Updates)) error {
+	return w.set(func(s *settings.Settings) { change(&s.Updates) })
+}
+
 // SetLook changes the colors of the pages. "" is the same as the computer.
 func (w *Watch) SetLook(look string) error {
 	if !slices.Contains([]string{"", settings.Light, settings.Dark}, look) {

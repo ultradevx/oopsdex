@@ -72,6 +72,17 @@ func newComputer(t *testing.T, engine Engine) *computer {
 	return c
 }
 
+// View gives the tab of the last scan.
+func (c *computer) View() View {
+	c.mu.Lock()
+	tab := TabComputer
+	if c.latest != nil {
+		tab = c.latest.kind.tab()
+	}
+	c.mu.Unlock()
+	return c.Scan.View(tab)
+}
+
 // wait waits for the end of the scan.
 func (c *computer) wait(t *testing.T) View {
 	t.Helper()
@@ -414,19 +425,22 @@ func TestOldFindings(t *testing.T) {
 	c.Quick()
 	id := c.wait(t).Findings[0].ID
 	c.Look(at("b.exe"))
-	if v := c.wait(t); len(v.Findings) != 1 || v.Findings[0].ID != id || v.Findings[0].Current || v.Title != "Nothing found" || c.Summary().Count != 1 {
+	if v := c.wait(t); len(v.Findings) != 0 || v.Title != "Nothing found" || v.Tabs[TabComputer] != 1 || c.Summary().Count != 1 {
 		t.Errorf("after another file: %+v", v)
 	}
+	if v := c.Scan.View(TabComputer); len(v.Findings) != 1 || v.Findings[0].ID != id || !v.Findings[0].Current || v.Title != "1 thing to look at" {
+		t.Errorf("the other tab lost its finding: %+v", v)
+	}
 	c.Look(folder)
-	if v := c.wait(t); len(v.Findings) != 0 {
-		t.Errorf("after its folder: %+v", v.Findings)
+	if c.wait(t); len(c.Scan.View(TabComputer).Findings) != 0 {
+		t.Error("after its folder")
 	}
 	c.Quick()
 	c.wait(t)
 	os.Remove(at("a.exe"))
 	c.Look(at("b.exe"))
-	if v := c.wait(t); len(v.Findings) != 0 {
-		t.Errorf("its file is gone: %+v", v.Findings)
+	if c.wait(t); len(c.Scan.View(TabComputer).Findings) != 0 {
+		t.Error("its file is gone")
 	}
 }
 

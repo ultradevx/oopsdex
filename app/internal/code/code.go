@@ -1,4 +1,4 @@
-// Package code is "Check your code" on the page Scan. It runs the same security checks as "oopsdex check" on a project
+// Package code is the page Your code. It runs the same security checks as "oopsdex check" on a project
 // that somebody chose, and keeps what they found for the page. It only reads, and needs no internet.
 package code
 

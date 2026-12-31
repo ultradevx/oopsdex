@@ -40,7 +40,7 @@ jobs:
         with:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
-      - run: sudo apt-get update -qq && sudo apt-get install -qq -y libgtk-4-dev libwebkitgtk-6.0-dev rpm xvfb > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y libgtk-4-dev libwebkitgtk-6.0-dev rpm xvfb strace > /dev/null
       - run: test -z "$(gofmt -l .)"
       - run: node --test internal/page/page.test.js # Go doesn't read page.js, so its tests wouldn't see a mistake
       - run: go vet ./...
@@ -78,6 +78,12 @@ jobs:
           printf '[Desktop Entry]\nExec=/usr/bin/oopsdex-app --hidden\n' > ~/.config/autostart/oopsdex-app.desktop
           sudo apt-get remove -qq -y oopsdex-app > /dev/null
           [ ! -e ~/.config/autostart/oopsdex-app.desktop ]
+      - name: Look at every connection, with updates off and on
+        run: |
+          sudo apt-get install -qq -y ./dist/*.deb > /dev/null
+          xvfb-run --auto-servernum dbus-run-session -- build/try-private.sh /usr/bin/oopsdex-app
+      - name: Update the AppImage like the button does
+        run: APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run --auto-servernum dbus-run-session -- build/try-update.sh "$VERSION" dist/*.AppImage "$(mktemp -d)/Oopsdex.AppImage"
       - name: Uninstall it like somebody in the app
         run: |
           sudo apt-get install -qq -y ./dist/*.deb > /dev/null
@@ -175,6 +181,8 @@ jobs:
             for _ in $(seq 20); do kill -0 $pid 2> /dev/null || break; sleep 0.5; done
             if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
           done
+      - name: Update it like the button does
+        run: build/try-update.sh "$VERSION" dist/*.dmg ~/Applications-Oopsdex.app
       - name: Uninstall it like somebody in the app
         run: build/try-remove.sh ~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex ~/Applications-Oopsdex.app
 

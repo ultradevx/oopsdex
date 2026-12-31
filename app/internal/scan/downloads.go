@@ -135,7 +135,7 @@ func (s *Scan) lookAtNew(ctx context.Context, file string) {
 		if slices.ContainsFunc(s.found, func(old *finding) bool { return same(old) && old.current }) {
 			continue // the scan before found it already, and somebody can be busy with it
 		}
-		s.found = append(slices.DeleteFunc(s.found, same), &finding{id: s.nextID, from: download, current: true, Found: f})
+		s.found = append(slices.DeleteFunc(s.found, same), &finding{id: s.nextID, from: download, at: s.now(), current: true, Found: f})
 		s.nextID++
 		fresh.Findings = append(fresh.Findings, f)
 	}

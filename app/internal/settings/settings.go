@@ -27,7 +27,17 @@ type Settings struct {
 	Weekly   bool      `json:"weekly,omitempty"`  // a notice with a summary, once a week
 	WeekFrom time.Time `json:"weekFrom,omitzero"` // when the last one was, or when somebody turned it on
 
+	Updates Updates `json:"updates,omitzero"`
+
 	file string
+}
+
+// Updates is what is known about new versions of the app.
+type Updates struct {
+	Off    bool      `json:"off,omitempty"`    // nobody asks GitHub
+	Looked time.Time `json:"looked,omitzero"`  // when GitHub answered the last time
+	Newest string    `json:"newest,omitempty"` // the newest version then, like v0.28.0
+	Told   string    `json:"told,omitempty"`   // the last version with a notification
 }
 
 // File is a file by its content. With another content, it is another file, so a new version of it is new.

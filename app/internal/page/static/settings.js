@@ -1,7 +1,8 @@
-// The page Settings. Its links have a name, and Go knows the address, see links in page.go.
+// The page Settings, and the page Buy Oopsie a tea. Their links have a name, and Go knows the address, see links in page.go.
 "use strict";
 
 pages.settings = () => {
+  for (const tab of ["general", "updates", "about"]) $("settings-" + tab).hidden = tabNow.settings !== tab;
   $("startup").checked = view.startup;
   $("downloads").checked = view.downloads;
   $("weekly").checked = view.weekly;
@@ -13,6 +14,7 @@ pages.settings = () => {
   $("menu-line").hidden = !view.menu;
   $("right-click").checked = view.menu === "on";
   $("version").textContent = view.version;
+  updateSettings(view.update);
 };
 
 $("startup").onchange = (e) => ask("startup?on=" + e.target.checked);

@@ -30,7 +30,8 @@ type Kept struct {
 	Why   string `json:"why"`
 	Where string `json:"where"` // where it was
 	When  string `json:"when"`
-	Ask   bool   `json:"ask"` // the antivirus program warns about it, so the page asks before it comes back
+	Time  string `json:"time"` // the same for a table
+	Ask   bool   `json:"ask"`  // the antivirus program warns about it, so the page asks before it comes back
 }
 
 // Day has the lines of one day.
@@ -41,10 +42,13 @@ type Day struct {
 
 // Row is one line of the history.
 type Row struct {
-	Time string   `json:"time"`
-	Mark string   `json:"mark"` // see mark in page.js
-	Text string   `json:"text"`
-	More []string `json:"more"` // what a scan found
+	Time   string   `json:"time"`
+	Mark   string   `json:"mark"` // see mark in page.js
+	Name   string   `json:"name"`
+	Where  string   `json:"where"` // or what happened with it
+	Result string   `json:"result"`
+	Text   string   `json:"text"` // all of it in one sentence
+	More   []string `json:"more"` // what a scan found
 }
 
 // History gives the newest lines, at most this many.
@@ -55,7 +59,7 @@ func (s *Scan) History(most int) HistoryView {
 		v.Problems = append(v.Problems, "Oopsdex couldn't read the quarantine. "+s.line(sentence(err)))
 	}
 	for _, k := range kept {
-		v.Kept = append(v.Kept, Kept{ID: k.ID, Name: s.o.Clean.Name(k.Name()), Why: s.line(k.Why), Where: s.o.Clean.Text(k.File), When: "Moved " + s.when(k.Moved) + ".", Ask: k.Result.Warned()})
+		v.Kept = append(v.Kept, Kept{ID: k.ID, Name: s.o.Clean.Name(k.Name()), Why: s.line(k.Why), Where: s.o.Clean.Text(k.File), When: "Moved " + s.when(k.Moved) + ".", Time: s.clock(k.Moved), Ask: k.Result.Warned()})
 	}
 	for _, name := range broken {
 		v.Broken = append(v.Broken, s.o.Clean.Text(name))
@@ -215,14 +219,20 @@ func (s *Scan) row(r guard.Record) Row {
 	switch r.What {
 	case guard.WhatScan, guard.WhatDownload:
 		what := "Scan of this computer"
+		row.Name, row.Where = "This computer", "Scan"
+		if r.Place != "" {
+			row.Name = s.o.Clean.Name(base(r.Place))
+			what = "Scan of " + row.Name
+		}
 		if r.What == guard.WhatDownload {
-			what = "New download " + s.o.Clean.Name(base(r.Place))
-		} else if r.Place != "" {
-			what = "Scan of " + s.o.Clean.Name(base(r.Place))
+			row.Where, what = "New download", "New download "+row.Name
 		}
 		outcome := ""
 		row.Mark, outcome = outcomeOf(r)
-		row.Text = what + ": " + outcome
+		row.Text, row.Result = what+": "+outcome, upper(outcome)
+		if r.Findings > 0 && r.What == guard.WhatScan && r.Result != guard.TestFile {
+			row.Result = fmt.Sprintf("%d to look at", r.Findings)
+		}
 		for _, f := range r.Found {
 			line := s.o.Clean.Cut(f.Title, mostTitle)
 			if f.File != "" {
@@ -234,17 +244,29 @@ func (s *Scan) row(r guard.Record) Row {
 			row.More = append(row.More, fmt.Sprintf("and %d more", n))
 		}
 	case guard.WhatMoved:
+		row.Name, row.Where, row.Result = name, "Quarantine", "Moved into it"
 		row.Text = name + " went into the quarantine"
 	case guard.WhatRestored:
+		row.Name, row.Where, row.Result = name, "Quarantine", "Back at its place"
 		row.Text = name + " came back to its place"
 	case guard.WhatDeleted:
+		row.Name, row.Where, row.Result = name, "Quarantine", "Deleted for good"
 		row.Text = name + " was deleted for good"
 	case guard.WhatKnown:
+		row.Name, row.Where, row.Result = name, "What you know", "You know it"
 		row.Text = "You know " + name + " now, so Oopsdex doesn't show it again"
 	default: // from a newer version
+		row.Name, row.Result = name, s.line(string(r.What))
 		row.Text = s.line(string(r.What) + " " + name)
 	}
 	return row
+}
+
+func upper(text string) string {
+	if text == "" {
+		return ""
+	}
+	return strings.ToUpper(text[:1]) + text[1:]
 }
 
 // outcomeOf has other words and another mark for each result, like the page Scan.

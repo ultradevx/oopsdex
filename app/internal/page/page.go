@@ -19,6 +19,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
@@ -61,6 +62,8 @@ var links = map[string]string{
 	"star":    "https://github.com/ultradevx/oopsdex",
 	"tasks":   Website + "contribute/",
 	"report":  "https://github.com/ultradevx/oopsdex/issues/new/choose",
+	"news":    Website + "news/",
+	"install": newer.Page,
 	"privacy": Website + "privacy/",
 	"donate":  Website + "donate/", // never an address of a wallet: an old version would show an old one
 	"license": "https://github.com/ultradevx/oopsdex/blob/main/LICENSE",
@@ -81,6 +84,7 @@ type Parts struct {
 	Code    *code.Code
 	Malware *malware.List
 	Remove  *remove.Remover
+	Update  *newer.Updater
 	Menu    Menu
 	Version string
 	Window  Window
@@ -107,7 +111,8 @@ func Handler(p Parts) http.Handler {
 			Scan       scan.Summary    `json:"scan"`
 			Code       code.Summary    `json:"code"`
 			Menu       string          `json:"menu"` // "on" or "off", or "" if this system has none
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.menu()})
+			Update     newer.View      `json:"update"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.menu(), p.Update.View()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -124,7 +129,7 @@ func Handler(p Parts) http.Handler {
 	get("malware", func(r *http.Request) (any, error) {
 		return p.Malware.Look(r.FormValue("text"), r.FormValue("kind"), number(r, "most"))
 	})
-	get("scan", func(*http.Request) (any, error) { return p.Scan.View(), nil })
+	get("scan", func(r *http.Request) (any, error) { return p.Scan.View(scan.Tab(r.FormValue("tab"))), nil })
 	get("code", func(r *http.Request) (any, error) { return p.Code.View(number(r, "most")), nil })
 	get("code/places", func(r *http.Request) (any, error) { return p.Code.Places(id(r), number(r, "from")) })
 	get("history", func(r *http.Request) (any, error) { return p.Scan.History(max(1, number(r, "most"))), nil })
@@ -265,6 +270,15 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	})
+	// These two take longer than the question of the page.
+	do("update/look", func(r *http.Request) error { go p.Update.Look(context.WithoutCancel(r.Context())); return nil })
+	do("update/on", func(r *http.Request) error { return p.Update.Turn(r.FormValue("on") == "true") })
+	do("update/install", func(r *http.Request) error {
+		if p.Update.ByHand() {
+			return open(links["install"])
+		}
+		return p.Update.Install(context.WithoutCancel(r.Context()))
+	})
 	do("remove", func(r *http.Request) error { // the page asks for the result after that
 		c := remove.Choice{Files: remove.Files(r.FormValue("files")), Settings: r.FormValue("settings") == "true", Known: r.FormValue("known") == "true"}
 		if !sure(r) || !slices.Contains([]remove.Files{remove.Keep, remove.Delete, remove.Back}, c.Files) {
@@ -397,5 +411,5 @@ func (p Parts) look(places []string) {
 		p.Watch.Say(watch.ProblemOf("Oopsdex couldn't look at this.", err))
 		return
 	}
-	p.Window.Go("scan")
+	p.Window.Go(string(scan.TabFiles))
 }

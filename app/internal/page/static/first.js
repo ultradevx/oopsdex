@@ -13,7 +13,7 @@ const steps = [
       marked("ok", "I scan", "your downloads, the programs that run, and what starts by itself"),
       marked("ok", "I explain", "which malware it is, what it does, and what to do step by step"),
       marked("ok", "I ask first", "I never move or delete a file without your click"),
-      marked("ok", "I send nothing", "no account, no tracking, and everybody can read the code"),
+      marked("ok", "I send nothing about you", "no account and no tracking. I only ask GitHub once a day if there is a new version, and you can turn that off"),
     ],
     note: "You can't break anything here.",
     next: "Start",
@@ -37,16 +37,16 @@ const steps = [
   }),
   () => ({
     title: "Your first scan",
-    text: "I look at what starts by itself, the programs that run, your downloads and your desktop. This only reads, and sends nothing.",
+    text: "I look at what starts by itself, the programs that run, your downloads and your desktop. The scan only reads, and sends nothing.",
     acts: view.scan.running
-      ? [button("Show the scan", "main", () => endFirst("scan"))]
+      ? [button("Show the scan", "main", () => endFirst("computer"))]
       : [button("Start the scan", "main", firstScan), button("Not now", "", () => endFirst("home", true))],
     rows: [
       marked("ok", "Keep working", "it takes some minutes, and goes on when you close the window"),
       marked("ok", "If I find something", "I explain it, and you decide what happens to the file"),
       marked("ok", "If I find nothing", "stay careful: new malware is often unknown for some days"),
     ],
-    note: "You can scan at any time, on the page Home.",
+    note: "You can scan at any time, on the page Scan.",
   }),
 ];
 
@@ -119,7 +119,7 @@ async function endFirst(to, asks) {
 async function firstScan() {
   if (view.first) await ask("first/done");
   await ask("scan/start");
-  if (!failed && !(await askForTea("scan"))) go("scan");
+  if (!failed && !(await askForTea("computer"))) go("computer");
 }
 
 // ---- A tea ----

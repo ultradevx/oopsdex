@@ -1,5 +1,6 @@
 // Oopsdex is a small app that watches what is new on the computer: programs that start by themselves,
-// and programs in unusual places that talk to the internet. It only reads, and sends nothing.
+// and programs in unusual places that talk to the internet. It scans files, and moves or deletes one only after a click.
+// It sends nothing about the user. The only question that goes out is the one for a new version, see internal/newer.
 //
 // This file connects the parts. What the app knows is in internal/watch, and the pages are in
 // internal/page. See README.md.
@@ -23,6 +24,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
@@ -33,6 +35,7 @@ import (
 	files "github.com/ultradevx/oopsdex/handbook"
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/update"
 )
 
 // version is set when the installers are built (see build).
@@ -118,8 +121,12 @@ func run(hidden bool) error {
 		Trash: moveToTrash, Rest: endWindow, Last: sweepLater,
 	})
 	defer d.remover.Sweep()
+	updater := newer.NewUpdater(newer.Options{
+		Version: version, Releases: update.Releases, Program: remove.Find(runtime.GOOS, program), Folder: filepath.Join(data, remove.Downloaded), Memory: d.watch,
+		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
+	})
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Remove: d.remover, Menu: rightClick{program}, Version: version, Window: d,
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Remove: d.remover, Update: updater, Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 
@@ -194,6 +201,7 @@ func run(hidden bool) error {
 	go d.watch.Run(ctx)
 	go scanner.WatchDownloads()
 	go scanner.WatchWeek()
+	go updater.Run(ctx)
 	return d.app.Run()
 }
 

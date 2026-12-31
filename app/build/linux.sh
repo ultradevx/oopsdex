@@ -15,8 +15,9 @@ mkdir -p dist
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH
 summary="Shows what is new on your computer"
-text="It tells you when a program starts to run by itself, or when a program in an
- unusual place talks to the internet. It only reads, and sends nothing."
+text="It looks for malware together with your antivirus program, and tells you when a
+ program starts by itself, or talks to the internet from an unusual place. It never
+ moves or deletes a file without your click, and sends nothing about you."
 website=https://oopsdex.ultradevx.dev
 
 go build -tags production -trimpath -ldflags "-s -w -X main.version=$version" -o "$work/oopsdex-app" .

@@ -2,6 +2,7 @@ package scan
 
 import (
 	"fmt"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -19,13 +20,18 @@ type Summary struct {
 	Running bool     `json:"running"`
 	Now     string   `json:"now"`   // what the scan looks at, like "Looking at your downloads"
 	Last    string   `json:"last"`  // about the last scan of this computer, in one or two sentences
+	When    string   `json:"when"`  // the time of it, or ""
+	Files   int      `json:"files"` // how many files there were
 	Count   int      `json:"count"` // how many findings somebody should look at
+	Tab     Tab      `json:"tab"`   // of the scan that runs
 	First   *Finding `json:"first"` // the worst one of them
 }
 
 // View is what the page Scan shows, as JSON. Everything in it is plain text.
 type View struct {
 	State string       `json:"state"` // one of the words below
+	Tabs  map[Tab]int  `json:"tabs"`  // how many findings of each tab somebody should look at
+	Busy  string       `json:"busy"`  // what a scan of another tab does
 	Title string       `json:"title"`
 	Text  string       `json:"text"`
 	Mark  guard.Result `json:"mark"` // the result of a scan that is over
@@ -77,11 +83,14 @@ type Extension struct {
 type Finding struct {
 	ID      int          `json:"id"`
 	Result  guard.Result `json:"result"`
-	Current bool         `json:"current"` // from the last scan
+	Current bool         `json:"current"` // from the last scan of its tab
 	Weak    bool         `json:"weak"`    // the only reason is that nobody signed it
 	Title   string       `json:"title"`
 	Name    string       `json:"name"`
 	Short   string       `json:"short"` // for a list
+	Tab     Tab          `json:"tab"`
+	Where   string       `json:"where"`
+	Time    string       `json:"time"`
 	About   string       `json:"about"` // what this malware does
 	Calls   string       `json:"calls"` // how the antivirus program calls it
 	Note    string       `json:"note"`
@@ -138,7 +147,10 @@ func (s *Scan) Summary() Summary {
 	defer s.mu.Unlock()
 	out := Summary{Running: s.running != nil, Last: s.lastScan(), Downloads: s.downloadsView()}
 	if s.running != nil {
-		out.Now = s.runningTitle(s.running)
+		out.Now, out.Tab = s.runningTitle(s.running), s.running.kind.tab()
+	}
+	if s.quick != nil {
+		out.When, out.Files = s.when(s.quick.Time), s.quick.Total
 	}
 	for _, f := range s.sorted() {
 		if !f.open() {
@@ -208,19 +220,36 @@ func (s *Scan) sorted() []*finding {
 	return list
 }
 
-// View gives what the page Scan shows now.
-func (s *Scan) View() View {
+// View gives what a tab of the page Scan shows now.
+func (s *Scan) View(tab Tab) View {
+	if tab != TabFiles && tab != TabDownloads {
+		tab = TabComputer
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v := View{State: StateReady, Percent: -1, Parts: []Part{}, Findings: []Finding{}, Extensions: []Extension{}, Missed: []Missed{}, Left: []Missed{}}
+	v := View{State: StateReady, Percent: -1, Tabs: map[Tab]int{}, Parts: []Part{}, Findings: []Finding{}, Extensions: []Extension{}, Missed: []Missed{}, Left: []Missed{}}
 	for _, f := range s.sorted() {
-		v.Findings = append(v.Findings, s.findingView(f))
+		if f.open() {
+			v.Tabs[f.from.tab()]++
+		}
+		if f.from.tab() == tab {
+			v.Findings = append(v.Findings, s.findingView(f))
+		}
+	}
+	if s.running != nil && s.running.kind.tab() != tab {
+		v.Busy = s.runningTitle(s.running)
 	}
 	switch {
-	case s.running != nil:
+	case s.running != nil && v.Busy == "":
 		s.runningView(&v, s.running)
-	case s.last != nil:
-		s.doneView(&v, s.last)
+	case s.last[tab] != nil:
+		s.doneView(&v, s.last[tab])
+	case tab == TabFiles:
+		v.Title = "Check a file or a folder"
+		v.Text = "Choose it, or drop it on this window. This only reads, and sends nothing."
+	case tab == TabDownloads:
+		line := s.downloadsView()
+		v.Title, v.Text = "New downloads", line.Text+"."
 	default:
 		v.Title = "Scan this computer"
 		v.Text = "Oopsdex looks at what starts by itself, at the programs that run, at your downloads and your desktop. Your antivirus program looks at the files too, if there is one. This only reads, and sends nothing."
@@ -321,6 +350,9 @@ func (s *Scan) doneView(v *View, last *result) {
 	v.State, v.Mark, v.When = StateDone, r.Result(), s.when(r.Ended)
 	v.Text = s.line(r.About())
 	v.Title = s.doneTitle(last)
+	if open := s.openIn(last.kind.tab()); open > 0 && !r.Stopped {
+		v.Title = counted(open, "thing", "things") + " to look at"
+	}
 	if g := r.AntivirusGuide(s.o.Guides); g != nil {
 		v.Guide = g.ID
 	}
@@ -346,12 +378,22 @@ func (s *Scan) doneView(v *View, last *result) {
 	}
 }
 
-// doneTitle says how the scan went. The page shows it when no finding is at the top.
+// openIn counts what somebody should still look at in a tab.
+func (s *Scan) openIn(tab Tab) (n int) {
+	for _, f := range s.found {
+		if f.open() && f.from.tab() == tab {
+			n++
+		}
+	}
+	return n
+}
+
+// doneTitle says how the scan went, if nothing is left to look at.
 func (s *Scan) doneTitle(last *result) string {
 	r := last.report
 	weak := 0
 	for _, f := range s.found {
-		if f.current && !f.hidden && f.Weak {
+		if f.current && !f.hidden && f.Weak && f.from.tab() == last.kind.tab() {
 			weak++
 		}
 	}
@@ -464,7 +506,7 @@ func (s *Scan) findingView(f *finding) Finding {
 		ID: f.id, Result: f.Result(), Current: f.current, Weak: f.Weak, Title: s.title(f.Found), Name: s.o.Clean.Name(f.Name()), Note: s.line(f.note),
 		Reasons: []Reason{}, Steps: []Step{}, Facts: []Fact{}, Moved: f.kept != nil, Know: f.mayKnow(), Hide: f.mayHide(), Folder: f.hasFolder(), Busy: f.busy,
 	}
-	v.Short = s.short(f)
+	v.Short, v.Tab, v.Where, v.Time = s.short(f), f.from.tab(), s.where(f), s.clock(f.at)
 	if f.kept != nil {
 		v.Title = v.Name + " is in the quarantine"
 	}
@@ -489,6 +531,31 @@ func (s *Scan) findingView(f *finding) Finding {
 	}
 	v.Steps = s.steps(f)
 	return v
+}
+
+// where names the part of the computer in one or two words.
+func (s *Scan) where(f *finding) string {
+	names := map[guard.PartID]string{
+		guard.PartStarts: "Starts by itself", guard.PartRunning: "Running now", guard.PartDownloads: "Downloads", guard.PartDesktop: "Desktop", guard.PartExtensions: "Editor extensions",
+	}
+	for _, p := range f.Parts {
+		if names[p] != "" {
+			return names[p]
+		}
+	}
+	return s.o.Clean.Name(base(path.Dir(strings.ReplaceAll(f.file(), `\`, "/"))))
+}
+
+// clock is a time for a table: only the day if it isn't today.
+func (s *Scan) clock(t time.Time) string {
+	now := s.now()
+	switch t = t.In(now.Location()); {
+	case t.IsZero():
+		return ""
+	case t.Year() == now.Year() && t.YearDay() == now.YearDay():
+		return t.Format("15:04")
+	}
+	return t.Format("2 Jan")
 }
 
 // about says what the malware does, or what else the antivirus program says about it.
@@ -549,10 +616,10 @@ func (s *Scan) facts(p *guard.Program) (facts []Fact) {
 			facts = append(facts, Fact{name, text})
 		}
 	}
-	add("Where it is", s.o.Clean.Text(p.File))
+	add("Place", s.o.Clean.Text(p.File))
 	add("What it is", s.line(p.What()))
-	add("Who made it", s.line(p.Maker()))
-	add("Where it came from", s.line(p.From()))
+	add("Made by", s.line(p.Maker()))
+	add("Came from", s.line(p.From()))
 	add("SHA-256", p.SHA256)
 	return facts
 }

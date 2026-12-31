@@ -12,6 +12,7 @@ ManifestSupportedOS Win10
 XPStyle on
 SetFont "Segoe UI" 9
 !include look.nsh
+!include FileFunc.nsh
 !insertmacro Look ""
 !insertmacro Look "un."
 
@@ -283,6 +284,14 @@ Section
     MessageBox MB_OK|MB_ICONINFORMATION "Oopsdex is installed, but Windows didn't take all of your choices. You can choose them again on the page Settings of Oopsdex." /SD IDOK
   ${EndIf}
   Call AskForWebView2
+  ${If} ${Silent} ; Oopsdex updates itself with /S /OPEN, see internal/newer
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/OPEN" $1
+    ${IfNot} ${Errors}
+      Exec '"$INSTDIR\Oopsdex.exe"'
+    ${EndIf}
+  ${EndIf}
 SectionEnd
 
 ; ---- The uninstaller ----
@@ -511,6 +520,7 @@ Section "Uninstall"
   ${Else}
     Call un.WithoutProgram
   ${EndIf}
+  RMDir /r "${DATA}\update" ; the download of an update
   RMDir "${DATA}"
 
   ; The start with the computer, and the right-click menu

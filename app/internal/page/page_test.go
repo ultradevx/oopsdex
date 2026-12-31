@@ -24,6 +24,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
+	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
@@ -134,7 +135,7 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Remove: remover, Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -281,10 +282,10 @@ func TestMalware(t *testing.T) {
 func TestScan(t *testing.T) {
 	_, win, get := start(t)
 	// done waits for the end of a scan.
-	done := func() (v scan.View) {
+	done := func(tab string) (v scan.View) {
 		t.Helper()
 		for range 500 {
-			_, body, _ := get("GET", "/api/scan")
+			_, body, _ := get("GET", "/api/scan?tab="+tab)
 			v = scan.View{}
 			decode(t, body, &v)
 			if v.State == scan.StateDone {
@@ -298,24 +299,24 @@ func TestScan(t *testing.T) {
 	if code, _, _ := get("POST", "/api/scan/start"); code != http.StatusNoContent && code != 200 {
 		t.Fatalf("got %d", code)
 	}
-	v := done()
+	v := done("computer")
 	if len(v.Findings) != 1 || v.Findings[0].Name != "a.pdf.exe" {
 		t.Fatalf("got %+v", v)
 	}
 	id := fmt.Sprint(v.Findings[0].ID)
 	get("POST", "/api/found/folder?id="+id)
 	get("POST", "/api/found/know?id="+id)
-	if v := done(); len(v.Findings) > 0 {
+	if v := done("computer"); len(v.Findings) > 0 {
 		t.Errorf("after I know it: %+v", v.Findings)
 	}
 	win.chooses = []string{"/a/b.exe"}
 	get("POST", "/api/scan/choose?what=file")
-	if v := done(); v.Parts[0].Title != "What you chose" || v.Title != "Nothing found" {
+	if v := done("files"); v.Parts[0].Title != "What you chose" || v.Title != "Nothing found" {
 		t.Errorf("a chosen file: %+v", v)
 	}
 	win.chooses = nil // somebody closed the window for the folder
 	get("POST", "/api/scan/choose?what=folder")
-	if want := []string{"folder a.pdf.exe", "choose false", "go scan", "choose true"}; !slices.Equal(win.did, want) {
+	if want := []string{"folder a.pdf.exe", "choose false", "go files", "choose true"}; !slices.Equal(win.did, want) {
 		t.Errorf("the window did %q, want %q", win.did, want)
 	}
 	var past scan.HistoryView
@@ -433,7 +434,7 @@ func TestCode(t *testing.T) {
 	scanned(4)
 	Dropped(win.parts, []string{t.TempDir()})
 	scanned(5)
-	if s := summary(); s.Asks != "" || !slices.Equal(win.did, []string{"go scan", "go scan", "go scan"}) {
+	if s := summary(); s.Asks != "" || !slices.Equal(win.did, []string{"go files", "go files", "go files"}) {
 		t.Errorf("got %+v, %q", s, win.did)
 	}
 }
@@ -478,7 +479,8 @@ func TestLinks(t *testing.T) {
 			t.Errorf("%s: %d, %q", name, code, win.did)
 		}
 		page, _ := static.ReadFile("static/index.html")
-		if !strings.Contains(string(page), `id="`+name+`"`) {
+		update, _ := static.ReadFile("static/update.js")
+		if !strings.Contains(string(page), `id="`+name+`"`) && !strings.Contains(string(update), `"link?to=`+name+`"`) {
 			t.Errorf("no button for %s", name)
 		}
 	}
@@ -678,8 +680,8 @@ func TestSupportWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	page, _ := static.ReadFile("static/index.html")
-	_, part, _ := strings.Cut(string(page), `<section id="support">`)
-	part, _, _ = strings.Cut(part, "</section>")
+	_, part, _ := strings.Cut(string(page), `id="helps">`)
+	part, _, _ = strings.Cut(part, "</ul>")
 	texts := regexp.MustCompile(`>([^<>]+)<`).FindAllStringSubmatch(part, -1)
 	for _, m := range texts {
 		text := strings.TrimSpace(m[1])
@@ -690,7 +692,7 @@ func TestSupportWords(t *testing.T) {
 			t.Errorf("the website doesn't say %q", text)
 		}
 	}
-	if len(texts) < 10 {
+	if len(texts) < 9 {
 		t.Errorf("only %d texts in the part of the app", len(texts))
 	}
 }

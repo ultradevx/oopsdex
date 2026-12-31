@@ -37,6 +37,9 @@ type Choice struct {
 	Known    bool // also delete the list of programs that somebody knows
 }
 
+// Downloaded is the folder for the download of an update, next to the quarantine. See package newer.
+const Downloaded = "update"
+
 // ReadMe is a text next to the quarantine, if it stays.
 const ReadMe = "READ ME.txt"
 
@@ -329,6 +332,9 @@ func Clear(config, data string, c Choice, left int) error {
 		if err := os.RemoveAll(filepath.Join(data, "check")); err != nil {
 			return err
 		}
+	}
+	if err := os.RemoveAll(filepath.Join(data, Downloaded)); err != nil {
+		return err
 	}
 	files = append(files, filepath.Join(data, ReadMe))
 	if left == 0 {
