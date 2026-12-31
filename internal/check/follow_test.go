@@ -74,6 +74,19 @@ app.get("/", (req, res) => {
 		"template.js": "const TABLE = 'users';\nfunction a(req) {\n\tdb.query(`SELECT a FROM ${TABLE}\n\t\tWHERE id = ${req.query.id}`);\n" +
 			"\tdb.query(`SELECT a FROM ${TABLE}\n\t\tWHERE id = ${Number(req.query.id)}`);\n" +
 			"\tconst ID = req.query.id;\n\tdb.query(`SELECT ${ID} FROM a\n\t\tWHERE id = ${ID + req.query.id}`);\n}\n",
+		"sort.js": `const COLUMNS = ["name", "age"];
+app.get("/a", (req, res) => {
+	const { sort } = req.query;
+	if (!COLUMNS.includes(sort)) return res.sendStatus(400);
+	db.query("SELECT a FROM b ORDER BY " + sort);
+	db.query("SELECT a FROM b ORDER BY ".concat(sort));
+});
+app.get("/b", (req, res) => {
+	const { sort } = req.query;
+	if (!COLUMNS.includes(sort)) console.log("unknown column");
+	db.query("SELECT a FROM b ORDER BY " + sort);
+});
+`,
 		"broken.js": `const page = 1;
 db.query("SELECT a FROM b LIMIT " + page;
 `,
@@ -91,6 +104,7 @@ db.query("SELECT a FROM b LIMIT " + page;
 		{File: "pattern.js", Line: 2, Text: `const sql = "SELECT a FROM b WHERE id = " + req.query.id;`},
 		{File: "rows.js", Line: 3, Text: `return db.query("SELECT a FROM " + table +`},
 		{File: "rows.js", Line: 11, Text: `db.query("SELECT a FROM " + table +`, From: 12},
+		{File: "sort.js", Line: 11, Text: `db.query("SELECT a FROM b ORDER BY " + sort);`},
 		{File: "template.js", Line: 3, Text: "db.query(`SELECT a FROM ${TABLE}", From: 4},
 		{File: "template.js", Line: 8, Text: "db.query(`SELECT ${ID} FROM a", From: 7},
 	}

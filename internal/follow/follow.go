@@ -12,7 +12,8 @@
 //
 // This file has what all languages share: what is known about a value, and about the lines that put
 // one into a text. JavaScript has no full parser: tokens.go splits the code into words and signs, and
-// statements.go and values.go walk through them. Python has a tree: python_tokens.go and
+// statements.go and values.go walk through them. guards.go understands checks like
+// if (!allowed.includes(sort)) return. Python has a tree: python_tokens.go and
 // python_parse.go make it, and python.go and python_values.go walk through it.
 package follow
 
@@ -107,7 +108,10 @@ func addLines(lines []int, more ...int) []int {
 // variable is a name in the code.
 type variable struct {
 	value
-	scope *scope // where it was declared
+	scope   *scope   // where it was declared
+	version int      // it gets higher with each new value that isn't safe
+	list    listKind // it starts as a list in which everything is fixed. See listAt
+	frozen  bool     // the list can't change
 }
 
 // scope is a block, like the lines after an if.
@@ -116,10 +120,14 @@ type scope struct {
 	parent   *scope
 	function int // the number of the function around it
 	checked  map[string]bool
+	trusted  map[string]trusted // values that are safe in this block, because a check let them through
+	exits    bool               // what comes after it doesn't run, because of a return or throw
+	hoisted  bool               // a function that can run before the lines above it
+	depth    int
 }
 
 func (s *scope) block() *scope {
-	return &scope{parent: s, function: s.function, checked: s.checked}
+	return &scope{parent: s, function: s.function, checked: s.checked, depth: s.depth + 1}
 }
 
 func (s *scope) find(name string) *variable {
@@ -136,7 +144,7 @@ func (s *scope) declare(name string, v value) {
 		s.vars = map[string]*variable{}
 	}
 	v.literal, v.path, v.pieces = false, "", nil
-	s.vars[name] = &variable{v, s}
+	s.vars[name] = &variable{value: v, scope: s}
 }
 
 // texts knows what was put into the texts of a file, and where a value from a visitor arrived.
@@ -189,6 +197,7 @@ type walker struct {
 	start     int              // where the statement starts that is read now
 	seen      []bool           // each + and ${ that was looked at
 	inside    map[string]state // variables that a function inside of theirs changes → the worst new value
+	gotFixed  map[int]bool     // the statements like a = "b", where a gets a safe value
 	round     int              // how often the code was read
 	functions int
 	depth     int
@@ -212,6 +221,7 @@ func JavaScript(code []byte, rules Rules) (Result, bool) {
 		w.round++
 		before := maps.Clone(w.inside)
 		w.seen, w.worst, w.found, w.functions = make([]bool, size), map[int]state{}, nil, 0
+		w.gotFixed = map[int]bool{}
 		w.statements(0, size, &scope{checked: map[string]bool{}})
 		again = !maps.Equal(before, w.inside)
 	}
@@ -275,6 +285,10 @@ func (w *walker) isGiven(i int) bool {
 	switch before.text {
 	case ".", "?.", "...", "+", "${":
 		return false
+	case "(":
+		if w.is(i-2, "Set") && w.is(i-3, "new") { // it makes a copy
+			return false
+		}
 	}
 	if after.kind != sign {
 		return after.first // the end of the line
@@ -329,6 +343,9 @@ func declares(word string) bool { return word == "const" || word == "let" || wor
 // lookup returns what is known about a variable at a place in the code.
 func (w *walker) lookup(word string, s *scope) value {
 	v := s.find(word)
+	if w.isTrusted(word, s) {
+		return value{state: safe, isText: v != nil && v.isText}
+	}
 	if v == nil {
 		return value{state: unknown}
 	}
@@ -378,6 +395,9 @@ func (w *walker) assign(word string, v value, certain bool, s *scope) {
 		return
 	}
 	w.changeInside(word, old, v.state, s)
+	if v.state > safe {
+		old.version++
+	}
 	if old.scope != s {
 		v = join(old.value, v)
 	} else if !certain && old.state > v.state {

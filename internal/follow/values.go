@@ -62,6 +62,14 @@ func (w *walker) expression(i, end int, s *scope) (value, int) {
 	var parts []part
 	hasResult, isAnswer := false, false
 	questions := 0 // how many ? wait for their :
+	// After a && b and in a ? b : c, a check says more about b and c.
+	type way struct {
+		s  *scope
+		no []trusted
+	}
+	var ways []way
+	outer := s // without what is on the left of &&
+	last := i  // where that starts
 	flush := func() {
 		if len(parts) > 0 {
 			v := w.sum(parts, isAnswer)
@@ -114,11 +122,20 @@ func (w *walker) expression(i, end int, s *scope) (value, int) {
 			w.seen[i] = true
 		case "==", "===", "!=", "!==", "<", ">", "<=", ">=":
 			isAnswer = true
-		case "&&", "||", "??":
+		case "&&":
 			flush()
+			yes, _ := w.guards(last, i, s)
+			s, last = s.with(yes), i+1
+		case "||", "??":
+			flush()
+			s, last = outer, i+1
 		case "?":
 			flush()
 			w.checks(start, i, s)
+			yes, no := w.guards(start, i, outer)
+			ways = append(ways, way{outer, no})
+			outer = outer.with(yes)
+			s, last = outer, i+1
 			start = i + 1
 			result, hasResult = value{}, false // it only decides
 			questions++
@@ -130,6 +147,10 @@ func (w *walker) expression(i, end int, s *scope) (value, int) {
 			questions--
 			start = i + 1
 			flush()
+			way := ways[len(ways)-1]
+			ways = ways[:len(ways)-1]
+			outer = way.s.with(way.no)
+			s, last = outer, i+1
 		default:
 			if changes[t.text] { // a.b = c
 				v, j := w.expression(i+1, end, s)
@@ -140,6 +161,7 @@ func (w *walker) expression(i, end int, s *scope) (value, int) {
 				if base := w.base(start); base != "" {
 					if old := s.find(base); old != nil {
 						w.changeInside(base, old, v.state, s)
+						old.version++
 						old.value = join(old.value, value{state: v.state, from: v.from})
 					}
 				} else {
@@ -410,6 +432,9 @@ func (w *walker) change(i, end int, s *scope) (value, int) {
 		v = value{state: safe}
 	}
 	w.assign(word, v, certain, s)
+	if certain && op == "=" && v.state <= safe {
+		w.gotFixed[i] = true
+	}
 	return v, j
 }
 
@@ -563,7 +588,7 @@ func (w *walker) callback(i, end int, s *scope, element value) (value, int) {
 const maxPath = 60
 
 // property returns the value of v.key.
-func (w *walker) property(v value, key string) value {
+func (w *walker) property(v value, key string, s *scope) value {
 	path := v.path
 	if len(path) > maxPath {
 		path = "()"
@@ -572,6 +597,8 @@ func (w *walker) property(v value, key string) value {
 		path += "." + key
 	}
 	switch {
+	case path != "" && w.isTrusted(path, s):
+		return value{state: safe, isText: v.isText, path: path}
 	case path != "" && w.From.MatchString(path):
 		return value{state: visitor, path: path, from: w.line}
 	case key == "length" && (v.state != visitor || v.isText || v.object): // a visitor can send { length: "text" }
@@ -602,7 +629,7 @@ func (w *walker) chain(v value, path string, i, end int, s *scope) (value, int) 
 				continue
 			}
 			before := v
-			if v = w.property(v, next.text); v.path == "" {
+			if v = w.property(v, next.text, s); v.path == "" {
 				v.path = "()." + next.text
 			}
 			i += 2
@@ -622,6 +649,7 @@ func (w *walker) chain(v value, path string, i, end int, s *scope) (value, int) 
 			w.expressions(i+1, t.pair, s)
 			v.path = ""
 			v.literal = false
+			v.object = v.object && v.state > safe // with an object in it, the state is unknown. See inObject
 			i = t.pair + 1
 		case "(":
 			v = w.call(value{state: unknown}, v.path, w.at(i-1), i, start, s)
@@ -679,6 +707,9 @@ func (w *walker) call(object value, path string, word token, open int, start str
 		return value{state: unknown}
 	}
 
+	if v := s.find(w.at(open + 1).text); path == "Object.assign" && v != nil {
+		v.version++
+	}
 	element := object
 	element.path, element.literal = "", false
 	if path == "Array.from" {

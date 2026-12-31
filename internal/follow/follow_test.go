@@ -421,6 +421,9 @@ func TestFast(t *testing.T) {
 		{"let a = `", "${a}", "`"}, {"", "a<b, ", "c"}, {"[", "a,", "]"}, {"({", "a: b,", "})"}, {"", "a.includes(a) || ", "a"}, {"", "a => ", "a"},
 		{"", "while (a) { a += b; }", ""}, {"", "const a = [b, a]; ", ""}, {"", "x.query(a, () => {", ""}, {"let a: ", "b | ", "c"}, {"", "a as b, ", "c"},
 		{"function a(", "{b, c: [d]}, ", ") {}"}, {"", "if (a === 'b') ", "c"}, {"", "/", ""}, {"", "'", ""}, {"", "/*", ""}, {"", "a!", ""},
+		{"", "if (a !== 'b') return; a = c; ", ""}, {"", "a === 'b' ? c : ", "d"}, {"", "a === 'b' && ", "c"}, {"", "a === 'b' ? ", strings.Repeat(": a", size/12)},
+		{"if (", "a === 'b' || !(b === 'c' && d) && ", "c) { a }"}, {"const a = [", "'b', ", "]; if (a.includes(b)) b"}, {"", "if (a === 'b') { a } else ", "b"},
+		{"if (", "a.b !== 'c' || ", "d) return; a.b"}, {"", "function a(b) { if (!['c'].includes(b)) return; b } ", ""},
 		{"let a = `", "${a}\n", "`"}, {"a = ''", " + b\n", ""}, {"a = ''", ".concat(\n'b' + 1 + a)", ""}, {"a = [", "'b' + 1,\n", "a].join()"},
 	} {
 		code := tt.start + strings.Repeat(tt.again, size/len(tt.again)) + tt.end

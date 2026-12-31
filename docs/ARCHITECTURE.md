@@ -263,7 +263,9 @@ with a call that the check knows are read like this, so a big project takes abou
 and what is found. Each language has its own way to read the code:
 
 - **JavaScript and TypeScript** have no full parser. The code is split into words and signs, and the
-  walk goes through these.
+  walk goes through these. `guards.go` reads a condition like `!allowed.includes(sort)`, and says which
+  values are safe if it is true, and which if it is false. That is remembered for one block, together with
+  the version of the variable, so it ends with a new value. For all other checks, the value gets unknown.
 - **Python** has a small parser, because its blocks are made of spaces, and `[a for a in b if c]` is
   used before it is explained. `python_tokens.go` splits the code, and `python_parse.go` makes a tree
   (`python_tree.go`) of it. `python.go` walks through the statements, and `python_values.go` knows what

@@ -24,7 +24,7 @@ type token struct {
 	line  int
 	first bool   // the first one on its line
 	pair  int    // for brackets, and the start of ${ }: where the other one is
-	raw   []byte // what is in a text, or in a template before this ${ or the end
+	raw   []byte // what is in a text, or in a template before this ${ or the end, and how a number is written
 }
 
 // signs with more than one letter, the longest first.
@@ -105,9 +105,11 @@ func tokenize(code []byte) ([]token, bool) {
 			}
 			add(name, string(code[start:i]))
 		case isDigit(c) || c == '.' && i+1 < len(code) && isDigit(code[i+1]):
+			start := i
 			for i++; i < len(code) && (isLetter(code[i]) || isDigit(code[i]) || code[i] == '.'); i++ {
 			}
 			add(number, "0")
+			list[len(list)-1].raw = code[start:i]
 		case c == '"' || c == '\'':
 			size := quoted(code[i:])
 			if size < 0 {

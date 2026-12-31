@@ -51,6 +51,11 @@ safe:
     const id = parseInt(req.query.id, 10);
     const rows = await db.query("SELECT * FROM users WHERE id = " + id);
   - |
+    const allowed = ["name", "created_at"];
+    const sort = req.query.sort;
+    if (!allowed.includes(sort)) throw new Error("Unknown column");
+    const rows = await db.query("SELECT * FROM users ORDER BY " + sort);
+  - |
     const direction = req.query.sort === "new" ? "DESC" : "ASC";
     const rows = await db.query(`SELECT * FROM users ORDER BY created_at ${direction}`);
 links: https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html

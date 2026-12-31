@@ -72,15 +72,45 @@ It also sees when a query is fine, and doesn't report it:
 - The value is only text or numbers from the code, like `const TABLE = "users"`.
 - It went through a function that cleans it, like `parseInt`, `Number` or `mysql.escape`. In Python, that
   is `int`, `float` or `connection.ops.quote_name`, for example.
+- In JavaScript and TypeScript: a check only lets fixed values or numbers through, like
+  `if (!allowed.includes(sort)) return`. See [below](#checks-that-it-understands).
 
 | It follows a value through | It doesn't follow it |
 | --- | --- |
 | Variables, also with `+=`, and `const { id } = req.query` | Into another function or file. The arguments of a function are unknown |
 | `` `…${id}` ``, `+`, `join`, `concat`, `trim` and the like | Through functions it doesn't know, like `clean(id)` |
 | `if`, loops, and functions inside of the function | In files with JSX, or with code that it can't read |
-| Lists with `push`, and objects | Through a check, like `if (!allowed.includes(sort)) return`. Then the value counts as unknown |
+| Lists with `push`, and objects | Through a check that it doesn't understand, like `if (!isAllowed(sort)) return`. Then the value counts as unknown |
 
 If it isn't sure about a value, the patterns decide, as for all other code.
+
+### Checks that it understands
+
+A column name can't be a `?` in SQL. The right way is to only accept names from a fixed list, and
+then Oopsdex reports nothing:
+
+```js
+const allowed = ["name", "age"];
+const sort = req.query.sort;
+if (!allowed.includes(sort)) return res.sendStatus(400);
+db.query("SELECT * FROM users ORDER BY " + sort); // fine
+```
+
+| The check | Good to know |
+| --- | --- |
+| `allowed.includes(sort)`, `allowed.indexOf(sort) !== -1`, `new Set(["name", "age"]).has(sort)` | The list has only fixed values, and nothing in the file changes it or gives it to another function. With `Object.freeze(["name"])`, it can be given away. A list from another file is unknown |
+| `sort === "name" \|\| sort === "age"` | Also with `!==` and `&&` |
+| `typeof id === "number"`, `Number.isInteger(id)`, `isNaN(id)` | `typeof id === "string"` says nothing about what is in the text |
+| `{ name: "users.name", age: "users.age" }[sort]` | The result is always one of the fixed values |
+
+- The value is only safe where the check holds: inside of `if (allowed.includes(sort)) { … }`, or after
+  `if (!allowed.includes(sort))` with `return`, `throw`, `break`, `continue` or `sort = "name"`. If the
+  code only writes a message there and goes on, the line is reported.
+- It works in `allowed.includes(sort) ? sort : "name"` too.
+- After a new value, like `sort = req.query.other`, the check doesn't count anymore.
+- `"name,age".includes(sort)` also lets `e,a` through, so it isn't a check.
+- It doesn't understand a regular expression like `/^\w+$/.test(sort)`, or a function of your own. Then
+  the value is unknown.
 
 ### In Python
 

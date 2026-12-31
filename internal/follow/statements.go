@@ -25,7 +25,13 @@ func (w *walker) statement(i, end int, s *scope) int {
 	case t.text == ";" || t.text == ",":
 		return i + 1
 	case t.text == "{" && t.kind == sign:
-		w.statements(i+1, t.pair, s.block())
+		inside := s.block()
+		w.statements(i+1, t.pair, inside)
+		switch w.at(i - 1).text {
+		case "try", "catch", "finally", ":": // the code behind it can still run, also after break with a label
+		default:
+			s.exits = s.exits || inside.exits
+		}
 		return t.pair + 1
 	case t.text == "@": // like @Get("/")
 		for i++; w.at(i).kind == name || w.is(i, "."); i++ {
@@ -37,6 +43,9 @@ func (w *walker) statement(i, end int, s *scope) int {
 	case t.kind != name:
 		return w.expressions(i, end, s)
 	case next.text == ":" && next.kind == sign: // a label
+		if t.text == "default" {
+			s.trusted = nil // like case
+		}
 		return i + 2
 	}
 	switch t.text {
@@ -53,12 +62,27 @@ func (w *walker) statement(i, end int, s *scope) int {
 			break
 		}
 		w.condition(i+2, next.pair, s)
-		i = w.statement(next.pair+1, end, s.block())
+		yes, no := w.guards(i+2, next.pair, s)
+		then, otherwise := s.block(), s.block()
+		then.trust(yes)
+		otherwise.trust(no)
+		i = w.statement(next.pair+1, end, then)
 		if i < end && w.is(i, ";") && w.is(i+1, "else") {
 			i++
 		}
+		w.afterIf(no, next.pair+1, s)
 		if i < end && w.is(i, "else") {
-			i = w.statement(i+1, end, s.block())
+			start := i + 1
+			i = w.statement(start, end, otherwise)
+			w.afterIf(yes, start, s)
+		}
+		switch {
+		case then.exits && otherwise.exits:
+			s.exits = true
+		case then.exits:
+			s.trust(no)
+		case otherwise.exits:
+			s.trust(yes)
 		}
 		return i
 	case "while", "switch", "with":
@@ -93,18 +117,21 @@ func (w *walker) statement(i, end int, s *scope) int {
 		}
 		return i + 1
 	case "case":
+		s.trusted = nil // it can come here without the checks of the case above
 		v, j := w.expression(i+1, end, s)
 		_ = v
 		return j + 1
 	case "return", "throw":
+		s.exits = true
 		if next.first {
 			return i + 1
 		}
 		return w.expressions(i+1, end, s)
 	case "break", "continue", "debugger":
 		if next.kind == name && !next.first {
-			return i + 2
+			return i + 2 // with a label, it can go on right behind the if
 		}
+		s.exits = s.exits || t.text != "debugger"
 		return i + 1
 	case "import":
 		if next.text != "(" && next.text != "." {
@@ -178,6 +205,9 @@ func (w *walker) loop(i, end int, s *scope) {
 		if t.kind == name && w.changed[t.text] > fixed {
 			if v := s.find(t.text); v != nil {
 				v.state = max(v.state, w.changed[t.text])
+				if w.changed[t.text] > safe {
+					v.version++
+				}
 			}
 		}
 	}
@@ -238,10 +268,17 @@ func (w *walker) declarations(i, end int, isVar bool, s *scope) int {
 			i = w.skipType(i+1, end)
 		}
 		v := value{state: unknown}
+		list, frozen := noList, false
 		if i < end && w.is(i, "=") {
-			v, i = w.expression(i+1, end, s)
+			start := i + 1
+			v, i = w.expression(start, end, s)
+			list = w.listAt(start, i, s)
+			frozen = list == array && w.isFreeze(start) // a Set can still change
 		}
 		w.pattern(target, v, s)
+		if made := s.vars[w.at(target).text]; made != nil && w.at(target).kind == name {
+			made.list, made.frozen = list, frozen
+		}
 		if isVar {
 			w.hoist(target, s)
 		}
@@ -311,7 +348,7 @@ func (w *walker) pattern(i int, v value, s *scope) {
 				if key.kind == text { // like { "x-id": a }
 					word = string(key.raw)
 				}
-				if part = w.property(v, word); word == "length" {
+				if part = w.property(v, word, s); word == "length" {
 					part.state = v.state // more likely a field with this name than how long a list is
 				}
 			case key.kind == number:
@@ -376,7 +413,7 @@ func (w *walker) parameters(i, end int, s *scope) {
 
 func (w *walker) newFunction(s *scope) *scope {
 	w.functions++
-	return &scope{parent: s, function: w.functions, checked: map[string]bool{}}
+	return &scope{parent: s, function: w.functions, checked: map[string]bool{}, depth: s.depth + 1}
 }
 
 // function reads function a(b) { } from the word function on, or a(b) { } of a class from the
@@ -396,6 +433,7 @@ func (w *walker) function(i int, s *scope) int {
 		return i + 1
 	}
 	inside := w.newFunction(s)
+	inside.hoisted = w.is(i, "function") && !w.is(i+1, "(")
 	pair := w.at(open).pair
 	w.parameters(open+1, pair, inside)
 	body := pair + 1
