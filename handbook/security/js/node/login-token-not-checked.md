@@ -11,16 +11,23 @@ match:
   - '\b(jwt|JWT|jsonwebtoken)\.decode\('
   - '\b(jwtDecode|jwt_decode|decodeJwt)\(.*\breq\.'
   - 'algorithms:\s*\[[^\]]*["'']none["'']'
-except: '\bheader\b'
+except:
+  - 'complete:\s*true\b[^{}]*\}\s*\)[?!]?\.header\b'
+  - '(\w|\{\s*header\b[^,]*\})\s*=\s*(jwt|JWT|jsonwebtoken)\.decode\(.*complete:\s*true\b[^{}]*\}\s*\)(\s*as\s[^;]*)?\s*;?\s*$'
 unsafe:
   - 'const user = jwt.decode(req.headers.authorization);'
+  - 'const user = jwt.decode(req.header("Authorization"));'
   - 'const user = jwtDecode(req.cookies.token);'
   - 'const user = jwt.verify(token, key, { algorithms: ["none"] });'
   - 'const user = jwt.decode(req.cookies.token, { complete: true }).payload;'
+  - 'const { payload } = jwt.decode(req.header("Authorization"), { complete: true });'
+  - 'const { header, payload } = jwt.decode(req.cookies.token, { complete: true });'
 safe:
   - 'const kid = jwt.decode(token, { complete: true }).header.kid;'
   - 'const user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });'
   - 'const { header } = jwt.decode(token, { complete: true });'
+  - 'const decoded = jwt.decode(token, { complete: true });'
+  - 'const decoded = jwt.decode(token, { complete: true, json: true }) as jwt.Jwt | null;'
   - 'const user = jwtDecode(token);'
 links: https://github.com/auth0/node-jsonwebtoken#readme
 ---
