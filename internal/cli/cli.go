@@ -36,35 +36,11 @@ import (
 	"github.com/ultradevx/oopsdex/internal/watch"
 )
 
-const usage = `Oopsdex tells you what is wrong with your app, why, and how to fix it.
+const usage = `Oopsdex finds security problems in your code and signs of malware on your computer.
+It explains errors, and how to fix them.
 
 Usage:
   oopsdex                          open the start screen: paste an error, or choose from a menu
-  oopsdex explain <file>...        explain the errors in one or more logs
-  oopsdex explain "<error text>"   explain an error you paste, or search with a few words
-  oopsdex explain --clipboard      explain the error you copied
-  oopsdex explain                  explain the last command that failed, with the hook below.
-                                   Without it, paste the error
-  <command> 2>&1 | oopsdex explain explain what a command prints
-  oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
-                                   explain each one once. Ctrl+C ends it
-  oopsdex cause <file>             name the first real error in a long log: the one that made the
-                                   rest fail. For the log of a CI job, a build or a server
-  <command> 2>&1 | oopsdex cause   the same for what a command prints. --clipboard reads the
-                                   text you copied
-  oopsdex run [--json] [--log <file>] -- <command>
-                                   run a command as usual, and explain its errors if it fails,
-                                   like: oopsdex run -- npm run build
-                                   --log also explains the errors that the command added to
-                                   this log, like storage/logs/laravel.log
-  oopsdex run --watch -- <command> run it again after each change in this folder, like:
-                                   oopsdex run --watch -- npm test. Ctrl+C ends it
-  oopsdex redact <file>            the log without passwords, keys, emails and public IP
-                                   addresses, to share it. --output safe.log writes a file.
-                                   --keep ips,emails,users leaves those in
-  oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
-                                   versions, services. --offline leaves out what needs internet
-                                   --markdown prints a table for a GitHub job summary
   oopsdex check [folder]           find possible security problems and passwords in your code
   oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
                                    It downloads our list of news, and sends nothing
@@ -87,18 +63,6 @@ Usage:
   oopsdex check --sarif > results.sarif
                                    the same problems as SARIF, for the security tab of GitHub,
                                    for GitLab and for editors
-  oopsdex watch [folder]           list the outside addresses in your code
-  oopsdex watch --exclude <pattern>
-                                   leave out files and folders, like in check
-  oopsdex watch -- <command>       start your app and show which ones it contacts
-  oopsdex watch --docker <container>
-                                   wait for new errors in the log of a Docker container, and
-                                   explain each one once. Ctrl+C ends it
-  oopsdex dashboard [folder]       errors and security problems in one terminal screen
-  oopsdex dashboard --app 8000     also the requests to your app on this port
-  oopsdex changes [folder]         what works differently after an update of your framework,
-                                   without an error. For the versions in your project, with
-                                   the lines to look at, and it sends nothing
   oopsdex guard [folder]           signs of malware that steals passwords and keys: in the programs
                                    that start by themselves, in the install scripts of the npm
                                    packages in this folder, and in the extensions of your editor.
@@ -132,6 +96,43 @@ Usage:
                                    only looks, and shows step by step how to turn on what is off
   oopsdex guard --protection firewall
                                    only this one, always with its steps
+  oopsdex watch [folder]           list the outside addresses in your code
+  oopsdex watch --exclude <pattern>
+                                   leave out files and folders, like in check
+  oopsdex watch -- <command>       start your app and show which ones it contacts
+  oopsdex watch --docker <container>
+                                   wait for new errors in the log of a Docker container, and
+                                   explain each one once. Ctrl+C ends it
+  oopsdex explain <file>...        explain the errors in one or more logs
+  oopsdex explain "<error text>"   explain an error you paste, or search with a few words
+  oopsdex explain --clipboard      explain the error you copied
+  oopsdex explain                  explain the last command that failed, with the hook below.
+                                   Without it, paste the error
+  <command> 2>&1 | oopsdex explain explain what a command prints
+  oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
+                                   explain each one once. Ctrl+C ends it
+  oopsdex cause <file>             name the first real error in a long log: the one that made the
+                                   rest fail. For the log of a CI job, a build or a server
+  <command> 2>&1 | oopsdex cause   the same for what a command prints. --clipboard reads the
+                                   text you copied
+  oopsdex run [--json] [--log <file>] -- <command>
+                                   run a command as usual, and explain its errors if it fails,
+                                   like: oopsdex run -- npm run build
+                                   --log also explains the errors that the command added to
+                                   this log, like storage/logs/laravel.log
+  oopsdex run --watch -- <command> run it again after each change in this folder, like:
+                                   oopsdex run --watch -- npm test. Ctrl+C ends it
+  oopsdex redact <file>            the log without passwords, keys, emails and public IP
+                                   addresses, to share it. --output safe.log writes a file.
+                                   --keep ips,emails,users leaves those in
+  oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
+                                   versions, services. --offline leaves out what needs internet
+                                   --markdown prints a table for a GitHub job summary
+  oopsdex dashboard [folder]       security problems and errors in one terminal screen
+  oopsdex dashboard --app 8000     also the requests to your app on this port
+  oopsdex changes [folder]         what works differently after an update of your framework,
+                                   without an error. For the versions in your project, with
+                                   the lines to look at, and it sends nothing
   oopsdex list [stack] [--json]    list everything in the handbook
   oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
                                    on the website, and prints the address if no browser opens

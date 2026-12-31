@@ -29,13 +29,13 @@ import (
 // The website has a page for each error and security check.
 const website = "https://oopsdex.ultradevx.dev/"
 
-const mcpInstructions = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
+const mcpInstructions = `Oopsdex is a handbook of security problems and errors, written and reviewed by developers.
+- Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
+- Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.
 - When a command, a build, a test or an app fails, call explain_error with the error message or the end of the output, before you guess a fix. Developers reviewed its fixes.
 - When the log is long, like a whole CI log, build output or server log, call find_cause first. It names the first real error, the one that made the rest fail.
 - In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. A second line with "✓ Works with" and "✗ Doesn't work with" says how it went with other versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
 - To find an entry by a few words, call search_handbook. Then get_entry gives the whole entry.
-- Before a commit or a review, call check_project for possible security problems, like SQL injection or passwords in the code. Each result is possible, not certain: look at the line before you change it.
-- Before a release, and after packages were added or updated, call check_packages for known security problems in the installed packages. It is the only tool that uses the internet: it sends the names and versions of the public packages to OSV.dev, and for PHP to Packagist. Say that to the user before the first call.
 - Before you put a log or the output of a command into an issue, a pull request, a chat or a message for others, call redact. It hides passwords, keys, tokens, email addresses and public IP addresses, and keeps the errors.`
 
 // runMCP lets AI tools use the handbook through the Model Context Protocol. It only reads, and
@@ -138,7 +138,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "search_handbook",
 			Title: "Search the handbook",
-			Description: "Searches the handbook of errors, security checks, services and updates (what works differently after an update, like Laravel 13, without an error) with a few words, like \"laravel csrf\" or \"python circular import\". " +
+			Description: "Searches the handbook of security checks, errors, services and updates (what works differently after an update, like Laravel 13, without an error) with a few words, like \"laravel csrf\" or \"python circular import\". " +
 				"Returns the best matching entries with their ID. Use get_entry for the whole entry. To explain a real error message, explain_error is better.",
 			Input:    schema(map[string]any{"query": text("A few words, like the name of a framework and of the problem.")}, "query"),
 			ReadOnly: true,

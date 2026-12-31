@@ -82,8 +82,8 @@ header nav a:hover { text-decoration: underline; }
 header nav [aria-current] { color: #ffcf33; }
 header nav svg { flex: none; width: 23px; height: 23px; fill: currentColor; }
 header nav .far { display: inline-flex; align-items: center; }
-.download { flex: none; padding: 11px 19px; border-radius: 13px; background: #3fcf6e; color: #0f1118; font-weight: 600; line-height: 1.35; text-decoration: none; }
-.download:hover { background: #6be092; }
+.download { flex: none; padding: 11px 19px; border-radius: 13px; background: #ffcf33; color: #0f1118; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.download:hover { background: #ffdc66; }
 .others { position: relative; margin: 0; }
 .others summary { display: flex; align-items: center; gap: 7px; margin: 0; padding: 10px 0; font: inherit; font-weight: 600; cursor: pointer; list-style: none; }
 .others summary::-webkit-details-marker { display: none; }
@@ -152,6 +152,9 @@ header nav .far { display: inline-flex; align-items: center; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-top: 14px; font-size: 15px; color: #c9cad1; }
 button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; border-radius: 15px; background: #ffcf33; color: #0f1118; padding: 15px 26px; cursor: pointer; }
 .button:hover { background: #ffdc66; }
+/* The header has the yellow button. So the main one on the dark top of a page is white. */
+.hero :is(.button, #hide) { background: #fff; }
+.hero :is(.button, #hide):hover { background: #e4e5ea; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 #log { min-height: 150px; font-size: 15px; white-space: pre; overflow-x: auto; }
 .share h1 { max-width: 15ch; margin-inline: auto; font-size: clamp(40px, 6vw, 76px); text-wrap: balance; }
@@ -304,6 +307,24 @@ button, .button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; border: 0; bo
 .lines .main b { box-shadow: inset 4px 0 #ffcf33; color: #ffcf33; font-weight: 700; }
 .hits .then { margin-top: 14px; }
 .hits .then + ul:not(:empty) { margin-top: 8px; }
+.ask { position: relative; max-width: 940px; margin-inline: auto; padding: 26px 24px; border: 2px solid #4a4f60; border-radius: 28px; background: #1e212c; font-size: 20px; text-wrap: balance; }
+.ask p { margin: 0; }
+.ask .doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 20px 0 16px; }
+.doors a:not(.button) { display: flex; align-items: center; min-height: 54px; padding: 0 24px; border-radius: 16px; background: #353a49; font-weight: 700; text-decoration: none; }
+.doors .button { min-height: 54px; font-size: 20px; font-weight: 700; }
+.ask .quiet { color: #c9cad1; font-size: 16px; }
+.ask .quiet span { display: inline-block; }
+.ask .quiet .low { display: none; }
+@media (max-width: 699px) and (max-height: 800px), (min-width: 700px) and (max-height: 940px) { .ask .quiet .low { display: inline-block; } }
+/* On a low phone, that line has to fit too. svh is the height without the bars of the browser. */
+@media (max-width: 699px) and (max-height: 700px) {
+  .hero h1:has(+ .face + .ask) { font-size: min(46px, 13vw); }
+  .hero .face:has(+ .ask) { width: clamp(90px, 100svh - 460px, min(62%, 260px)); margin-top: 14px; }
+  .ask { padding-block: 18px; font-size: 18px; }
+  .ask .doors { margin: 14px 0 12px; }
+}
+.error { text-align: center; text-wrap: balance; }
+.error #search { margin-top: 24px; }
 .try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 24px 0 0; font-weight: 500; }
 .try a { padding: 9px 17px; border-radius: 99px; background: #262a36; font-size: 16px; font-weight: 600; text-decoration: none; }
 .try a:hover { background: #353a49; }
@@ -586,6 +607,19 @@ main > .near { padding-block: 4px 56px; }
 .near a:hover { background: #353a49; }
 .near code { display: block; margin-top: 7px; overflow: hidden; color: #c9cad1; font-size: 14.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 
+/* support/ */
+.ways { list-style: none; margin: -26px 0 0; padding: 0; }
+.ways li { display: grid; gap: 10px 44px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.ways h2 { margin: 0; font-size: 26px; }
+.ways p { margin: 0; max-width: 56ch; text-wrap: pretty; }
+.ways .button { justify-self: start; }
+.ways li + li .button { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.ways .code { margin: 0; min-width: 0; }
+@media (min-width: 900px) {
+  .ways li { grid-template-columns: 300px 1fr minmax(260px, auto); align-items: center; }
+  .ways .button { justify-self: end; }
+}
+.asked { margin: 34px 0 52px; max-width: 70ch; }
 footer { border-top: 2px solid var(--line); font-size: 16px; }
 footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 40px; padding-block: 26px; }
 footer p { margin: 6px 0; }
@@ -654,7 +688,7 @@ footer a[href$="privacy/"] { font-weight: 700; }
   #box { padding: 20px; border-radius: 24px; }
   #box .buttons button { width: 100%; }
   /* A phone often has a ZIP or a lock file, and rarely a folder. */
-  #box .buttons button:nth-child(2) { order: -1; background: #ffcf33; color: #0f1118; box-shadow: none; }
+  #box .buttons button:nth-child(2) { order: -1; background: #fff; color: #0f1118; box-shadow: none; }
   #box .buttons button:nth-child(1) { background: none; color: #fff; box-shadow: inset 0 0 0 2px #4a4f60; }
   .rows summary { flex-wrap: wrap; }
   .rows summary strong { flex: 1 1 70%; }

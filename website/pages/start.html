@@ -1,8 +1,20 @@
 {{define "main"}}
 <section class="hero">
 <div class="wide">
-<h1>Paste your error</h1>
+<h1>Is your code safe?</h1>
 {{template "face"}}
+<div class="ask">
+<p>Find passwords, risky code and packages with known problems.</p>
+<p class="doors"><a class="button" href="check/">Check your project</a><a href="{{.Root}}malware/">Look up malware</a></p>
+<!-- On a low screen, the box for errors is out of sight. Only there, style.css shows the link to it. -->
+<p class="quiet"><span class="low">Or <a href="#error">paste an error</a>.</span> <span>Your code stays in your browser.</span></p>
+</div>
+</div>
+</section>
+<section class="ink error" id="error">
+<div class="wide">
+<h2>Or did you get an error?</h2>
+<p>Paste it, and see what it means and how to fix it.</p>
 <!-- method="dialog" never sends the text anywhere, even when page.js doesn't load. -->
 <form method="dialog" id="search">
 <label class="hidden" for="text">Your error or log</label>
@@ -14,25 +26,51 @@
 <div id="result" class="hits" hidden><p role="status"></p><pre class="lines" translate="no" hidden><code></code></pre><p class="then" hidden></p><ul></ul></div>
 <noscript><p class="note">The box needs JavaScript. You can also choose your error from <a href="errors/">the list</a>.</p></noscript>
 <p class="try">Or look at one: <a href="{{.Root}}errors/js/npm/eresolve/">npm ERESOLVE</a> <a href="{{.Root}}errors/js/blocked-by-cors/">CORS policy</a> <a href="{{.Root}}errors/git/permission-denied-publickey/">Permission denied (publickey)</a></p>
-<p class="more"><a href="check/">Check your whole project for security problems</a> or <a href="share/">share a log without its secrets</a></p>
+<p class="more"><a href="share/">Share a log without its secrets</a></p>
 </div>
 </section>
 <section class="ink">
 <div class="wide halves show">
 <div>
 <h2>Use it in your terminal</h2>
-<p>Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.</p>
+<p>Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.</p>
 <!-- page.js turns the link for this computer into a download. -->
 <p class="get">
 {{range .Systems}}<a class="button" href="install/#{{.ID}}" data-system="{{.ID}}" data-file="{{(index .Files 0).URL}}" data-label="{{text (index .Files 0).Label}}">{{template "icon" .ID}}<span>{{.Name}}</span></a>
 {{end}}</p>
 <p class="next" hidden>After the download, <a href="install/">install it with one command</a>.</p>
 <p class="desk">Then run this in the folder of your project:</p>
-<div class="code desk"><pre><code>oopsdex</code></pre></div>
-<p class="desk">Paste an error, or choose from the menu.</p>
+<div class="code desk"><pre><code>oopsdex check</code></pre></div>
+<p>It has <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
 <p>It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <a href="install/#ai">add it in one step</a>.</p>
 </div>
 <!-- The videos come from scripts/demos/make.sh. page.js plays them while they are on the screen. -->
+<div class="demo"><video src="{{.Root}}demos/check.mp4" poster="{{.Root}}demos/check.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix."></video></div>
+</div>
+</section>
+<section class="ink">
+<div class="wide halves">
+<div>
+<h2>Look for signs of malware</h2>
+<p>This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.</p>
+<div class="code"><pre><code>oopsdex guard</code></pre></div>
+<p>Do you know a name, like Lumma? <a href="{{.Root}}malware/">Look up what it does</a> in our list of {{.Site.FamilyCount}} families.</p>
+</div>
+<div>
+<h2>Look at a program before you start it</h2>
+<p>What is it, who made it, and where did it come from? Oopsdex also asks Microsoft Defender about it, or ClamAV on macOS and Linux if you have it. It never starts the file.</p>
+<div class="code"><pre><code>oopsdex guard --file setup.exe</code></pre></div>
+<p>Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.</p>
+</div>
+</div>
+</section>
+<section class="ink tip">
+<div class="wide beside">
+<div class="follow">
+<h2>Paste an error into the terminal</h2>
+<p>Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.</p>
+<div class="code"><pre><code>oopsdex</code></pre></div>
+</div>
 <div class="demo"><video src="{{.Root}}demos/start.mp4" poster="{{.Root}}demos/start.jpg" width="908" height="836" muted loop playsinline preload="none" aria-label="Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix."></video></div>
 </div>
 </section>
@@ -62,7 +100,6 @@
 {{range slice .Choices 0 12}}<li><a href="errors/{{.Link}}"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">{{logo .Logo}}</svg><span>{{.Title}}</span> <b>{{len .Entries}}</b></a></li>
 {{end}}</ul></div>
 <p><a class="button" href="errors/">All errors</a></p>
-<p>There are also <a href="security/">{{len .Site.Checks}} security checks</a> that show risky code and how to write it safely.</p>
 </section>
 {{with .Site.Board}}<section class="ink join">
 <div class="wide">
@@ -80,6 +117,6 @@
 {{end}}<li><a href="contribute/"><span class="you" aria-hidden="true">+</span><span>You?</span></a></li>
 </ul>
 <p>Did you solve an error today? Add it, and you are here a few minutes after the merge.</p>
-<p>Did Oopsdex help you? A star on <a href="https://github.com/ultradevx/oopsdex">GitHub</a> helps other developers find it.</p>
+<p>Did Oopsdex help you? <a href="support/">Here is how you can help it</a>.</p>
 </section>
 {{end}}{{end}}

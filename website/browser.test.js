@@ -225,6 +225,58 @@ test("the start page finds the first error in a long log", { skip }, async () =>
   assert.deepEqual(asked.filter((name) => name.endsWith(".gz")), ["/check/program.wasm.gz"], "it loads the program only once");
 });
 
+// People also drop code on the page that asks whether it is safe. "No error" must not sound like an answer to that.
+test("the start page leads from a dropped file without an error to the check", { skip }, async () => {
+  const code = 'const rows = await db.query("SELECT * FROM orders WHERE user_id=" + req.query.user);\n';
+  const dropped = {
+    "orders.js": code, ".env": "DB_PASSWORD=Winter-2024\n", "long.js": "app.use(express.json());\n".repeat(60) + code,
+    "shop.zip": "PK\u0003\u0004" + "\u0000\u0001\u0002\u0003".repeat(100), shop: "", "npm.log": "npm error code ERESOLVE\n",
+  };
+  const seen = await visit("/ku/", (name, data) => (name !== "/page.js" ? data : `${data}
+    const say = document.querySelector("#result p"), then = document.querySelector(".then"), box = document.getElementById("search");
+    const drag = (type, dataTransfer) => document.querySelector("h1").dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }));
+    const seen = {};
+    for (const [name, text] of Object.entries(${JSON.stringify(dropped)})) {
+      const files = new DataTransfer();
+      files.items.add(new File([text], name));
+      say.textContent = "";
+      scrollTo(0, 0);
+      drag("dragenter", files);
+      const { top, bottom } = box.getBoundingClientRect();
+      drag("drop", files);
+      while (!say.textContent || say.textContent.endsWith("…")) await new Promise((done) => setTimeout(done, 50));
+      seen[name] = { then: then.textContent, link: then.querySelector("a") && new URL(then.querySelector("a").href).pathname, inSight: top >= 0 && bottom < innerHeight + 1 }; // browsers round where they scroll to
+    }
+    fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
+  const { "npm.log": log, ...others } = seen;
+  assert.deepEqual(log, { then: "", link: null, inSight: true });
+  assert.equal(Object.keys(others).length, 5);
+  for (const [name, { then, link, inSight }] of Object.entries(others)) {
+    assert.match(then, /^Ev qutî tenê çewtiyan rave dike\./, name);
+    assert.equal(link, "/ku/check/", name);
+    assert.equal(inSight, true, `${name}: the box is out of sight while the file is over the page`);
+  }
+});
+
+test("a link to the box for errors puts the cursor into it", { skip }, async () => {
+  const tell = `const tell = () => fetch("/told", { method: "POST", body: JSON.stringify({ active: document.activeElement.id, box: scrollY > 0,
+    heading: document.querySelector("#error h2").getBoundingClientRect().top >= 0 }) });`;
+  const right = { active: "text", box: true, heading: true };
+  // The second click must work like the first one.
+  assert.deepEqual(await visit("/", (name, data) => (name !== "/page.js" ? data : `${data}\n${tell}
+    addEventListener("load", async () => {
+      for (const _ of [1, 2]) {
+        document.activeElement.blur();
+        scrollTo(0, 0);
+        document.querySelector(".ask .low a").click();
+        await new Promise((done) => setTimeout(done, 200));
+      }
+      tell();
+    });`), ["--window-size=1366,768"]), right);
+  // From another page, like the one for wrong addresses
+  assert.deepEqual(await visit("/#error", (name, data) => (name !== "/page.js" ? data : `${data}\n${tell} addEventListener("load", () => setTimeout(tell, 500));`)), right);
+});
+
 test("a page that can't load its scripts says it", { skip }, async () => {
   const { say } = await visit("/check/?example", (name, data) => {
     if (name === "/check/run.js") return "this is not JavaScript";
@@ -326,7 +378,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
       const straight = Math.abs(middle(summary) - middle(links[0])) < 2 && Math.abs(middle(download) - middle(inside.querySelector(".brand"))) < 5;
       summary.click();
       const box = list.querySelector("ul").getBoundingClientRect();
-      const inSight = list.open && box.left >= 0 && box.right <= width && list.querySelectorAll("li a").length === 4;
+      const inSight = list.open && box.left >= 0 && box.right <= width && list.querySelectorAll("li a").length === 5;
       summary.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       return { download: download.offsetParent !== null, straight, inSight, closes: !list.open };
     }
@@ -368,28 +420,33 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
   }
 });
 
-test("the box and its button are in sight on a low screen, and the page grows on a very large one", { skip }, async () => {
-  // A browser on a TV that shows everything at 150%, a small laptop, a normal screen, a large monitor and a 4K one
+test("the box and its buttons are in sight on a low screen, and the page grows on a very large one", { skip }, async () => {
+  // A browser on a TV that shows everything at 150%, a small laptop, a normal screen, a large monitor and a 4K one.
+  // On the start page also phones, and there the box for errors, or a link to it, must be in sight too.
   const seen = await visit("/privacy/", (name, data) => (name !== "/privacy/index.html" && name !== "/privacy/" ? data : withoutPolicy(data).replace("</body>", `<script type="module">
     if (self === top) {
       const seen = {};
-      for (const [page, box] of [["/", "#search"], ["/share/", "#clean"], ["/ckb/", "#search"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000]]) {
+      const phones = [[320, 568], [360, 640], [375, 553], [390, 664], [390, 844]];
+      for (const [page, box] of [["/", ".ask"], ["/share/", "#clean"], ["/ckb/", ".ask"], ["/ku/", ".ask"]]) for (const [width, height] of [[1280, 560], [1366, 650], [1920, 900], [2560, 1300], [3840, 2000], ...(box === ".ask" ? phones : [])]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:" + height + "px;border:0";
         frame.src = page;
         await new Promise((resolve) => { frame.onload = resolve; document.body.append(frame); });
         await frame.contentWindow.document.fonts.ready;
         const inside = frame.contentDocument;
-        const end = Math.max(...[...inside.querySelectorAll(box + " .buttons button")].map((b) => b.getBoundingClientRect().bottom));
-        seen[page + " " + width] = { left: Math.round(height - end), part: inside.querySelector(box).getBoundingClientRect().width / width, wide: inside.documentElement.scrollWidth > width };
+        const end = Math.max(...[...inside.querySelectorAll(box + " .doors a, " + box + " .buttons button")].map((b) => b.getBoundingClientRect().bottom));
+        const toErrors = [...inside.querySelectorAll(".ask .low a, #error h2")].filter((el) => el.offsetParent).map((el) => el.getBoundingClientRect().bottom);
+        const first = box === ".ask" ? Math.min(9999, ...toErrors) : 0;
+        seen[page + " " + width + "x" + height] = { left: Math.round(height - end), errors: Math.round(height - first), part: inside.querySelector(box).getBoundingClientRect().width / width, wide: inside.documentElement.scrollWidth > width };
         frame.remove();
       }
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
     }
   </script></body>`)));
-  assert.equal(Object.keys(seen).length, 15);
-  for (const [where, { left, part, wide }] of Object.entries(seen)) {
+  assert.equal(Object.keys(seen).length, 35);
+  for (const [where, { left, errors, part, wide }] of Object.entries(seen)) {
     assert.ok(left >= 0, `${where}: the button is ${-left} pixels below the screen`);
+    assert.ok(errors >= 0, `${where}: nothing on the screen leads to the box for errors, it is ${-errors} pixels lower`);
     assert.ok(part > 0.4, `${where}: the box takes only ${Math.round(part * 100)}% of the screen`);
     assert.equal(wide, false, `${where}: the page is wider than its window`);
   }

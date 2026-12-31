@@ -1,5 +1,5 @@
-// Oopsdex tells developers what is wrong with their app, why, and how to fix
-// it. See docs/ARCHITECTURE.md for how the code is organized.
+// Oopsdex finds security problems in code and signs of malware on a computer, and explains
+// errors and how to fix them. See docs/ARCHITECTURE.md for how the code is organized.
 package main
 
 import (

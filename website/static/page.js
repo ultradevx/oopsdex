@@ -1,4 +1,4 @@
-// The box on the start page, and the copy buttons.
+// The box for errors on the start page, and the copy buttons.
 import { explain, prepare } from "./search.js";
 import { around, t } from "./texts.js";
 
@@ -238,7 +238,7 @@ if (find) {
     else if (sum) found.replaceChildren(t("{1} found", sum));
     else {
       if (lists.dataset.nothing) return found.replaceChildren(lists.dataset.nothing); // a list without errors
-      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: document.querySelector(".brand").href })), " ",
+      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: `${document.querySelector(".brand").href}#error` })), " ",
         ...around(t("You can also <1>tell us about it</1>."), node("a", { href: ADD })));
       showSimilar(find.value);
     }
@@ -322,13 +322,13 @@ if (form) {
 
   // showLong returns false if the log couldn't be read. Then the page searches in it as in a short text.
   // It returns null if a newer log came.
-  const showLong = async (log, value, still, note = "") => {
+  const showLong = async (log, value, still, note = "", healthy = []) => {
     if (still()) show([t("Looking for the first error…")]);
     try {
       const search = await loadSearch();
       const found = await (await long).readLong(log, value, search, node("a", { href: ADD }));
       if (!found || !still()) return null;
-      show([note, ...found.words], found.entries, found.mood, found);
+      show([note, ...found.words], found.entries, found.mood, { more: found.entries.length ? [] : healthy, ...found });
       result.scrollIntoView({ block: "nearest" });
       return true;
     } catch {
@@ -355,13 +355,18 @@ if (form) {
     return sure;
   };
 
+  // The page asks whether your code is safe, so people also drop their code here. "No error" isn't an answer to that.
+  const onlyErrors = () => around(t("This box only explains errors. To look for security problems, <1>check your project</1>."), node("a", { href: "check/" }));
+
   // openFile looks for errors in a log file. Like the text in the box, it stays in the browser.
   let wait;
   let opened = 0;
   const openFile = async (file, note = "") => {
     const mine = ++opened;
-    const say = (words, entries, mood) => {
-      if (mine === opened) show(words, entries, mood); // or somebody went on with something else
+    const say = (words, entries, mood, more) => {
+      if (mine !== opened) return; // somebody went on with something else
+      show(words, entries, mood, { more });
+      result.scrollIntoView({ block: "nearest" }); // a file can be dropped anywhere on the page
     };
     clearTimeout(wait);
     const name = file.name;
@@ -369,12 +374,12 @@ if (form) {
     try {
       log = await readLog(file);
     } catch {
-      return say([note + t("{1} couldn't be read. You can also paste the error into the box.", name)]);
+      return say([note + t("{1} couldn't be read. You can also paste the error into the box.", name)], [], "", onlyErrors()); // also for most folders
     }
-    if (!file.size) return say([note + t("{1} is empty, or it is a folder. Open a log file.", name)]);
-    if (!log.text) return say([note + t("{1} doesn't look like text. Open a log file, or paste the error into the box.", name)]);
+    if (!file.size) return say([note + t("{1} is empty, or it is a folder. Open a log file.", name)], [], "", onlyErrors());
+    if (!log.text) return say([note + t("{1} doesn't look like text. Open a log file, or paste the error into the box.", name)], [], "", onlyErrors());
     shown = "";
-    if (file.size <= MAX_LONG && (await long).isLong(log.text) && await showLong(file, log.text, () => mine === opened, `${note}${name}: `) !== false) {
+    if (file.size <= MAX_LONG && (await long).isLong(log.text) && await showLong(file, log.text, () => mine === opened, `${note}${name}: `, onlyErrors()) !== false) {
       if (mine === opened) list.querySelector("a")?.focus();
       return;
     }
@@ -388,10 +393,10 @@ if (form) {
     const similar = known.length ? [] : search.similar(log.text);
     if (known.length === 1) say([note + t("Found it in {1}:", name)], known, "found");
     else if (known.length) say([note + t("Found {1} errors in {2}. Start with the first one:", known.length, name)], known, "found");
-    else if (similar.length) say([note + (similar.length === 1 ? t("Found no known error in {1}, but this looks similar:", name) : t("Found no known error in {1}, but these look similar:", name))], similar, "similar");
+    else if (similar.length) say([note, ...onlyErrors(), " ", similar.length === 1 ? t("Found no known error in {1}, but this looks similar:", name) : t("Found no known error in {1}, but these look similar:", name)], similar, "similar");
     else {
       say([note, ...around(t("Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.", name),
-        node("a", { href: ADD }))], [], "unknown");
+        node("a", { href: ADD }))], [], "unknown", onlyErrors());
     }
     if (mine === opened) list.querySelector("a")?.focus();
   };
@@ -427,7 +432,9 @@ if (form) {
   const hasFile = (event) => event.dataTransfer?.types.includes("Files");
   let inside = 0; // these two events come for every element under the mouse
   addEventListener("dragenter", (event) => {
-    if (hasFile(event)) form.classList.toggle("over", ++inside > 0);
+    if (!hasFile(event)) return;
+    form.classList.toggle("over", ++inside > 0);
+    if (inside === 1) form.scrollIntoView({ block: "nearest" }); // so people see where the file goes
   });
   addEventListener("dragleave", (event) => {
     if (hasFile(event)) form.classList.toggle("over", --inside > 0);
@@ -445,6 +452,18 @@ if (form) {
   });
 
   text.addEventListener("focus", () => loadSearch().catch(() => {}));
+  // Who comes through a link to #error wants to paste. The heading above the box stays in sight.
+  const toBox = () => {
+    if (location.hash === "#error") text.focus({ preventScroll: true });
+  };
+  document.querySelector('.ask a[href="#error"]').addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
+    event.preventDefault(); // the browser would take the focus away again
+    location.hash = "error";
+    form.closest("section").scrollIntoView(); // the second click doesn't change the address, so nothing would scroll
+    toBox();
+  });
+  addEventListener("load", toBox); // not before, for the same reason
   text.addEventListener("input", () => {
     opened++; // what the file says is old now
     clearTimeout(wait);

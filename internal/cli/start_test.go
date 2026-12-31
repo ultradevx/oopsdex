@@ -10,7 +10,7 @@ import (
 
 func TestTypedCommand(t *testing.T) {
 	for text, want := range map[string][]string{
-		"check": {"check"}, "/doctor": {"doctor"}, "oopsdex list laravel": {"list", "laravel"}, "oopsdex": {"help"}, "quit": {"exit"},
+		"check": {"check"}, "guard": {"guard"}, "/doctor": {"doctor"}, "oopsdex list laravel": {"list", "laravel"}, "oopsdex": {"help"}, "quit": {"exit"},
 		"econnrefused": nil, "check failed": nil, "npm ERR!": nil, "check\nfailed": nil,
 	} {
 		if got := typedCommand(text); !reflect.DeepEqual(got, want) {

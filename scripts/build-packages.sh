@@ -15,7 +15,7 @@ umask 022
 # The time of the commit instead of now, so everybody gets the same packages with the same tools.
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH
-summary="Explains errors and finds possible security problems in your code"
+summary="Finds possible security problems and signs of malware, and explains errors"
 website=https://oopsdex.ultradevx.dev
 
 # files <folder> <amd64 or arm64> <deb or rpm> <folder of zsh>: what a package installs
