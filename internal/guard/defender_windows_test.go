@@ -46,11 +46,8 @@ func TestScanWithDefender(t *testing.T) {
 		if err := os.WriteFile(file, []byte(tt.data), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		out, code, err := ask(context.Background(), defender(), "-Scan", "-ScanType", "3", "-File", file, "-DisableRemediation")
-		t.Logf("%s: exit code %d, %v\n%q", name, code, err, out)
 		s := scan(context.Background(), file, int64(len(tt.data)))
-		t.Logf("%+v", s)
-		if !s.Looked || s.Found != tt.found {
+		if !s.Looked || s.Found != tt.found || s.Found && names(s) != "Virus:DOS/EICAR_Test_File" {
 			t.Errorf("%s: %+v", name, s)
 		}
 		if _, err := os.Stat(file); err != nil {
