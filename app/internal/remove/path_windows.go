@@ -39,13 +39,13 @@ func UserPath(folder string, on bool) error {
 		err = key.SetExpandStringValue("Path", now)
 	}
 	if err == nil {
-		tellPath()
+		TellPath()
 	}
 	return err
 }
 
-// tellPath lets new terminals see it. Without it, that would need a new login.
-func tellPath() {
+// TellPath lets new terminals see it. Without it, that would need a new login.
+func TellPath() {
 	const broadcast, settingChange, abortIfHung = 0xffff, 0x1a, 2
 	what, _ := windows.UTF16PtrFromString("Environment")
 	windows.NewLazySystemDLL("user32.dll").NewProc("SendMessageTimeoutW").Call(broadcast, settingChange, 0, uintptr(unsafe.Pointer(what)), abortIfHung, 2000, 0)
