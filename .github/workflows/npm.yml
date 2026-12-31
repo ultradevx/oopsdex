@@ -1,7 +1,8 @@
 name: npm
 
-# Publishes a release on npm, so that "npx oopsdex" works. The release starts it. It can also
-# be started by hand, for a release that isn't on npm yet: Actions > npm > Run workflow.
+# Hands a release to npm, so that "npx oopsdex" works. The release starts it. Then one of us says
+# yes to it on npm: security tools may not publish without that. It can also be started by hand,
+# for a release that isn't on npm yet: Actions > npm > Run workflow.
 # See scripts/npm/README.md for the settings that it needs.
 on:
   workflow_dispatch:
@@ -37,7 +38,16 @@ jobs:
           sha256sum --check --strict --ignore-missing checksums.txt
       - name: Make the packages
         run: node scripts/npm/build.js "$VERSION" programs packages > names.txt
-      - name: Publish
+      - name: Hand them to npm
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # only for the first time
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # until npm trusts this workflow
         run: ./scripts/npm/publish.sh names.txt packages
+      - name: Say what is left to do
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## $VERSION waits for your yes on npm
+
+          1. Sign in on [npmjs.com](https://www.npmjs.com), and open the tab **Staged Packages** in the settings of your account.
+          2. Say yes to the packages of the systems first, and to \`oopsdex\` last: it needs the others.
+          3. Until then, \`npx oopsdex\` starts the version before.
+          EOF
