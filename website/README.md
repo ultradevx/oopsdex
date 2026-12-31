@@ -62,6 +62,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
 | `static/app.webp`, `static/app-large.webp` | The window of the app on the start page, with 1060 x 690 and 2120 x 1380 pixels. A new picture needs the same shape |
 | `preview.html` | The source of the preview picture |
+| `google.html` | The source of the picture for the results of Google |
 | `share.go` | Makes the picture of each error and security check, with its title |
 | `share/` | The card and the letters for these pictures, and the files that make them |
 

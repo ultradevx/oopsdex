@@ -2,10 +2,10 @@
   "name": "کوردی (سۆرانی)",
   "rightToLeft": true,
   "texts": {
-    "Oopsdex: check your computer and your code":
-      "Oopsdex: کۆمپیوتەرەکەت و کۆدەکەت بپشکنە",
-    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
-      "ئەپێکی بەخۆڕایی کە پڕۆگرام و داگرتن و کۆدەکانت دەپشکنێت، و ئەوەی دەیدۆزێتەوە بە وشەی سادە ڕوونی دەکاتەوە. بۆ Windows، macOS و Linux. یان هەڵەیەک دابنێ و ببینە چۆن چارەسەری دەکەیت.",
+    "Oopsdex: free malware check for Windows, macOS and Linux":
+      "Oopsdex: پشکنینی بەخۆڕایی مالوێر بۆ Windows، macOS و Linux",
+    "A free app that looks for malware in your programs and downloads, checks your code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "ئەپێکی بەخۆڕایی کە لە پڕۆگرام و داگرتنەکانتدا بەدوای مالوێردا دەگەڕێت، کۆدەکەت دەپشکنێت، و ئەوەی دەیدۆزێتەوە بە وشەی سادە ڕوونی دەکاتەوە. بۆ Windows، macOS و Linux. یان هەڵەیەک دابنێ و ببینە چۆن چارەسەری دەکەیت.",
     "Skip to the content":
       "بڕۆ بۆ ناوەڕۆک",
     "Oopsdex":

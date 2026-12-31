@@ -291,13 +291,23 @@ func TestSharedLinks(t *testing.T) {
 			t.Errorf("the page has no %s", want)
 		}
 	}
-	for _, name := range []string{"preview.png", "errors/php/laravel/missing-app-key/share.png"} {
+	for _, name := range []string{"preview.png", "google.png", "errors/php/laravel/missing-app-key/share.png"} {
 		if len(files[name]) == 0 {
 			t.Errorf("%s is missing", name)
 		}
 	}
 	if !strings.Contains(string(files["index.html"]), `property="og:image" content="`+testURL+`preview.png"`) {
 		t.Error("the start page must keep the picture of the website")
+	}
+	// Google chooses its own picture of a page if nothing says which one is ours.
+	for name, picture := range map[string]bool{"index.html": true, "install/index.html": true, "errors/php/laravel/missing-app-key/index.html": false} {
+		page := strings.ReplaceAll(string(files[name]), `\/`, "/")
+		if !strings.Contains(page, `name="robots" content="max-image-preview:large"`) {
+			t.Errorf("%s doesn't allow a large picture", name)
+		}
+		if strings.Contains(page, `"primaryImageOfPage": {"@type": "ImageObject", "url": "`+testURL+`google.png"`) != picture {
+			t.Errorf("%s has the wrong picture for Google", name)
+		}
 	}
 	if strings.Contains(string(files["404.html"]), "og:") {
 		t.Error("404.html must not look like a page to share")

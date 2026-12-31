@@ -7,7 +7,10 @@
 <meta http-equiv="Content-Security-Policy" content="{{.Policy}}">
 <title>{{or .SearchTitle .Title}}{{if .Path}}{{" | Oopsdex"}}{{end}}</title>
 {{with .Description}}<meta name="description" content="{{.}}">
-<link rel="canonical" href="{{$.URL}}">
+<meta name="robots" content="max-image-preview:large"><!-- Without this, Google shows only a small picture -->
+{{if not $.Entry.Path}}<!-- The picture for this page in the results of Google -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": {{$.URL}}, "primaryImageOfPage": {"@type": "ImageObject", "url": {{print $.Site.URL "google.png"}}, "width": 1200, "height": 630}}</script>
+{{end}}<link rel="canonical" href="{{$.URL}}">
 {{range $.Languages}}<link rel="alternate" hreflang="{{.ID}}" href="{{.URL}}">
 {{if eq .ID "en"}}<link rel="alternate" hreflang="x-default" href="{{.URL}}">
 {{end}}{{end}}<meta property="og:type" content="website">
