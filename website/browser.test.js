@@ -245,7 +245,7 @@ test("the start page leads from a dropped file without an error to the check", {
       const { top, bottom } = box.getBoundingClientRect();
       drag("drop", files);
       while (!say.textContent || say.textContent.endsWith("…")) await new Promise((done) => setTimeout(done, 50));
-      seen[name] = { then: then.textContent, link: then.querySelector("a") && new URL(then.querySelector("a").href).pathname, inSight: top >= 0 && bottom <= innerHeight };
+      seen[name] = { then: then.textContent, link: then.querySelector("a") && new URL(then.querySelector("a").href).pathname, inSight: top >= 0 && bottom < innerHeight + 1 }; // browsers round where they scroll to
     }
     fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
   const { "npm.log": log, ...others } = seen;
@@ -378,7 +378,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
       const straight = Math.abs(middle(summary) - middle(links[0])) < 2 && Math.abs(middle(download) - middle(inside.querySelector(".brand"))) < 5;
       summary.click();
       const box = list.querySelector("ul").getBoundingClientRect();
-      const inSight = list.open && box.left >= 0 && box.right <= width && list.querySelectorAll("li a").length === 4;
+      const inSight = list.open && box.left >= 0 && box.right <= width && list.querySelectorAll("li a").length === 5;
       summary.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       return { download: download.offsetParent !== null, straight, inSight, closes: !list.open };
     }
