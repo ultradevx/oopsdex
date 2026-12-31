@@ -225,7 +225,22 @@ func TestListAndShow(t *testing.T) {
 			t.Errorf("list %s:\n%s", stack, out)
 		}
 	}
-	if code, _, errOut := oopsdex("", "list", "cobol"); code != exitFailure || !strings.Contains(errOut, "cobol") {
+	// Capital letters and second names find the same stack.
+	for stack, want := range map[string]string{
+		"Laravel":    "missing-app-key",
+		"PostgreSQL": "postgres/",
+		"golang":     "go/",
+		"JavaScript": "js/",
+		"Node.js":    "node/",
+		"nodejs":     "node/",
+		"k8s":        "kubernetes/",
+	} {
+		if code, out, errOut := oopsdex("", "list", stack); code != exitOK || !strings.Contains(out, want) {
+			t.Errorf("list %s: %d %s %s", stack, code, out, errOut)
+		}
+	}
+	// An unknown stack keeps the spelling the person wrote.
+	if code, _, errOut := oopsdex("", "list", "Cobol"); code != exitFailure || !strings.Contains(errOut, "Cobol") {
 		t.Errorf("list of an unknown stack: %d %s", code, errOut)
 	}
 	for _, id := range []string{"php/laravel/missing-app-key", "missing-app-key"} {

@@ -1164,6 +1164,7 @@ var updateNumber = regexp.MustCompile(`-[0-9.]+/`)
 func runList(args []string, entries []handbook.Entry, checks []handbook.Check, services []handbook.Service, changes []handbook.Change, stdout io.Writer) (int, error) {
 	asJSON := false
 	prefix := ""
+	typed := ""
 	for _, arg := range args {
 		switch {
 		case arg == "--json":
@@ -1173,7 +1174,19 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		case prefix != "":
 			return 0, errors.New("give at most one stack")
 		default:
-			prefix = strings.Trim(arg, "/")
+			typed = strings.Trim(arg, "/")
+			prefix = strings.ToLower(typed)
+			// Some tools have a second name, like golang for the go folder.
+			if alias, ok := map[string]string{
+				"postgresql": "postgres",
+				"golang":     "go",
+				"javascript": "js",
+				"nodejs":     "node",
+				"node.js":    "node",
+				"k8s":        "kubernetes",
+			}[prefix]; ok {
+				prefix = alias
+			}
 		}
 	}
 	count := 0
@@ -1207,7 +1220,7 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		list(c.ID, c.Title, "update", "")
 	}
 	if count == 0 {
-		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", prefix)
+		return exitNothing, fmt.Errorf("the handbook has nothing for %q yet", typed)
 	}
 	if asJSON {
 		return exitOK, printHandbookJSON(stdout, rows)
