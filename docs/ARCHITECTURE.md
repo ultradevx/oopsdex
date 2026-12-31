@@ -461,6 +461,36 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
 - **If something in an answer is unexpected, nothing of it gets into the list.** The build warns, and
   the next one reads the same part again.
 - **We never show a text from the sender,** like a memo.
+- **The amount says whose payment it is.** Everybody can see all payments, so nobody can prove later who sent
+  one. That's why the name comes first: `/tea` of our bot (`bot/tea.js`) gives it an amount with its own
+  last digits, like 0.993172 USDT, and only a payment with exactly this amount after that moment is sure.
+- **The last digits are counted, not random,** so 1000 people can ask at the same moment. Cloudflare runs one
+  counter for each coin (`bot/counter.js`), and the same amount only comes again after all the others.
+- **It isn't a perfect proof.** A satoshi is the smallest part of a Bitcoin, so there are only 90 amounts for
+  each price, and two people can have the same one. That does no harm: each payment gets one name, and both
+  sent the same. Somebody could also collect many amounts and wait for a payment. So the owner of our Discord
+  server still says yes or no.
+- **Nothing about people is saved for that.** The page keeps a ticket with the name, the amount and the time of
+  the server, signed by the bot. The counter holds only numbers. The message to the owner holds the name and
+  the payment. After a yes, the bot starts `website.yml` with the ID of the payment and the name, and the build
+  writes it into `gifts.json`.
+- **Nothing reaches the owner without a real payment.** The bot looks for it first, in the same sources
+  (`bot/payments.js`), and reads its last messages before it writes one, so each payment gets only one.
+- **An amount that is only close is a guess,** and the message says so. An exchange can take its fee from the
+  amount, some people don't type the last digits, and some change the amount and tell the page. An amount
+  with the last digits of somebody else doesn't count, if the bot can see that.
+- **The bot follows the same rules as the build.** `go run ./bot` gives it the contracts and the smallest
+  amounts of `coins.go`. The Go tests write what the sources said and what they found into
+  `testdata/answers.json`, and the tests of the bot must find the same. After a change of a rule, run
+  `OOPSDEX_WRITE=1 go test ./internal/gifts`.
+- **Only final payments count,** for the bot too. With Bitcoin that takes three blocks, and with Ethereum,
+  Base and Arbitrum it can take about 15 minutes or more. The page says then: come back later.
+- **A name must not get lost,** because nobody else has it. Builds run one after the other, but GitHub drops
+  one that waits when a newer one comes. So the bot reads `gifts.json` every hour, and starts the build
+  again if a name is missing. After a day, it asks the owner to look at it. If our website doesn't answer
+  a build, the build uses the copy that the last one left in the cache of GitHub Actions.
+- **The rules for a name are there twice,** in `bot/names.js` for the page and the bot, and in
+  `internal/gifts/names.go` for the build. Both have the same tests, in `testdata/names.json`.
 
 ## How the data for other tools is made
 
@@ -538,7 +568,7 @@ The start page and `share/` start the same program for a log. Their rules, `star
 `sharePolicy`, allow no other website at all.
 
 All other pages have `pagePolicy`: they can only load files from our own website, and send nothing
-anywhere. It also blocks scripts and styles inside the HTML, so put them into `page.js` and
+anywhere. Only the page `donate/` can also send a name to our bot, to one address (`donatePolicy`). `pagePolicy` also blocks scripts and styles inside the HTML, so put them into `page.js` and
 `style.css`.
 
 The page check/ only sees what people open, so no `.npmrc` in the home folder or in a folder above, and
@@ -757,6 +787,7 @@ it there.
 [`bot/`](../bot) answers commands like `/explain` in our Discord server. Discord sends
 each command as a web request to Cloudflare Workers, a free service that runs small
 programs. So there is no server that has to stay on, and nothing that people paste is saved.
+It also takes the names for the [thank-you list](#how-the-thank-you-list-works) from our website.
 
 It is written in JavaScript, because Go programs are too large for the free plan. Both
 use the same handbook: `go run ./bot` turns it into JSON. The tests check that every

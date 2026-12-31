@@ -505,32 +505,26 @@
       "Ji Oopsie re çayekê bikire",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex belaş e û em wê di dema xwe ya vala de çêdikin. Heke alîkariya te kir, bila çaya din ji te be.",
-    "Choose your coin":
-      "Koîna xwe hilbijêre",
-    "Choose the network":
-      "Torê hilbijêre",
-    "Send {1} on {2}":
-      "{1} li ser tora {2} bişîne",
-    "Only {1}, and only on {2}. Something else can be lost.":
-      "Tenê {1}, û tenê li ser {2}. Tiştekî din dikare winda bibe.",
-    "QR code with the address":
-      "Koda QR ya navnîşanê",
-    "Copy address":
-      "Navnîşanê kopî bike",
+    "Pay with":
+      "Bi vê bide",
+    "Continue to pay":
+      "Ber bi dayînê ve",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Ji bo hilbijartina koînê JavaScript pêwîst e. Ev hemû navnîşanên me ne:",
     "Thank you":
       "Spas",
     "{1} so far. The newest is at the top.":
       "Heta niha {1}. Ya herî nû li jor e.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Hê kesî çayek nekirîye. Yê yekem di vê lîsteyê de cihê yekem digire.",
+    "Show it again":
+      "Dîsa nîşan bide",
     "Somebody":
       "Kesek",
     "More teas":
       "Çayên din",
-    "Do you want your name here? <1>Tell us on Discord</1>. Without a name, we show the short address.":
-      "Tu dixwazî navê te li vir be? <1>Li ser Discordê ji me re bêje</1>. Heke nav tune be, em navnîşana kurt nîşan didin.",
-    "Nobody bought a tea yet. The first one gets the first place in this list.":
-      "Hê kesî çayek nekirîye. Yê yekem di vê lîsteyê de cihê yekem digire.",
+    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Heke nav tune be, em navnîşana kurt nîşan didin. Navek şaş e, an divê were rakirin? <1>Li ser Discordê ji me re bêje</1>.",
     "What your tea helps with":
       "Çaya te alîkariya çi dike",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -543,10 +537,104 @@
       "Diyarî diyarî ye: tu ji bo wê tiştekî zêde nastînî, û em nikarin wê vegerînin. Dayînên bi krîptoyê ji her kesî re xuya ne. <strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Krîptoya te tune? <1>Stêrkek an hevalek jî alîkariya me dike</1>.",
-    "Your browser didn't allow it. Select the address and copy it.":
-      "Geroka te destûr neda. Navnîşanê hilbijêre û kopî bike.",
-    "Copied. Thank you!":
-      "Hat kopîkirin. Spas!",
+    "Which tea?":
+      "Kîjan çay?",
+    "Small tea":
+      "Çaya biçûk",
+    "4 teas":
+      "4 çay",
+    "Mug":
+      "Kûpa",
+    "Teapot":
+      "Çaydank",
+    "Or your own amount":
+      "An jî mîqdara xwe binivîse",
+    "Your name on the list":
+      "Navê te di lîsteyê de",
+    "We thank you with this name when your tea arrives.":
+      "Dema çaya te gihîşt, em bi vî navî spasiya te dikin.",
+    "Name":
+      "Nav",
+    "Your name or nickname":
+      "Navê te an bernavkê te",
+    "Without a name":
+      "Bê nav",
+    "low fee":
+      "xerca kêm",
+    "Change":
+      "Biguherîne",
+    "Choose the network":
+      "Torê hilbijêre",
+    "QR code with the address":
+      "Koda QR ya navnîşanê",
+    "Only {1}, and only on {2}. Something else can be lost.":
+      "Tenê {1}, û tenê li ser {2}. Tiştekî din dikare winda bibe.",
+    "I sent another amount":
+      "Min mîqdareke din şand",
+    "Copy address":
+      "Navnîşanê kopî bike",
+    "Copy amount":
+      "Mîqdarê kopî bike",
+    "Change amount or name":
+      "Mîqdar an navî biguherîne",
+    "What did you send?":
+      "Te çiqas şand?",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "Wê mîqdarê binivîse ku berîka te an borsa nîşan dide. Em lê digerin.",
+    "Amount":
+      "Mîqdar",
+    "Look for it":
+      "Lê bigere",
+    "Close":
+      "Bigire",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "Xerca {1} dikare ji çaya te zêdetir be. USDT li ser Solana erzantir e.",
+    "Send {1} {2}":
+      "{1} {2} bişîne",
+    "Send ${1} in {2}":
+      "Bi nirxê ${1} {2} bişîne",
+    "One moment…":
+      "Kêliyekê…",
+    "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
+      "Em niha nikarin mîqdareke taybet bidin {1}. Dîsa biceribîne, an jî bê nav bişîne.",
+    "Try again":
+      "Dîsa biceribîne",
+    "You sent {1} {2}":
+      "Te {1} {2} şand",
+    "You don't have to send anything again.":
+      "Ne hewce ye ku tu tiştekî dîsa bişînî.",
+    "Send exactly this amount. Its last digits are only for {1}.":
+      "Tam vê mîqdarê bişîne. Hejmarên dawî tenê ji bo {1} ne.",
+    "Looking for {1}…":
+      "Em li {1} digerin…",
+    "Waiting for your tea…":
+      "Li benda çaya te ne…",
+    "It isn't here yet. We keep your amount for 3 days, so you can come back later.":
+      "Hê negihîştiye. Em mîqdara te 3 rojan diparêzin, ji ber vê yekê tu dikarî paşê vegerî.",
+    "Look again":
+      "Dîsa lê bigere",
+    "Thank you, {1}!":
+      "Spas, {1}!",
+    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
+      "{1} gihîşt. Piştî ku me lê nihêrî, navê te di lîsteyê de li kêleka wê tê. Dibe ku çend saetan bikişîne.",
+    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
+      "{1} gihîşt. Ew ne tam ew mîqdar e, ji ber vê yekê em bi xwe lê dinêrin berî ku navê te bikeve lîsteyê.",
+    "Your tea, {1}":
+      "Çaya te, {1}",
+    "We look for {1}.":
+      "Em li {1} digerin.",
+    "Please write only a number, like 10.":
+      "Ji kerema xwe tenê hejmarekê binivîse, wek 10.",
+    "Please write at least {1}.":
+      "Ji kerema xwe herî kêm {1} binivîse.",
+    "Please write a name, or choose “Without a name”.":
+      "Ji kerema xwe navekî binivîse, an jî “Bê nav” hilbijêre.",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "Ji kerema xwe tenê tîp, hejmar û nîşanên hêsan bi kar bîne, bê girêdan.",
+    "{1} of 30":
+      "{1} ji 30",
+    "Your browser didn't allow it. Select it and copy it.":
+      "Geroka te destûr neda. Hilbijêre û kopî bike.",
     "Compare it after you paste it, because some malware changes a copied address.":
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":

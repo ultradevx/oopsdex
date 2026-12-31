@@ -36,21 +36,23 @@ type network struct {
 	Standard string // how wallet apps call it, like "TRC-20"
 	Icon     string // in static/coins/
 	Wallet   string
+	LowFee   bool // sending costs only some cents
 }
 
 var (
-	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin"}
-	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum"}
-	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum"}
-	solana   = network{"solana", "Solana", "", "sol", "solana"}
+	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false}
+	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum", false}
+	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum", true}
+	solana   = network{"solana", "Solana", "", "sol", "solana", true}
 	// These three have the same addresses as Ethereum too.
-	base     = network{"base", "Base", "", "base", "ethereum"}
-	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum"}
-	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum"}
-	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron"}
+	base     = network{"base", "Base", "", "base", "ethereum", true}
+	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum", true}
+	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum", true}
+	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron", false}
 )
 
-// A coin is what people can give, and its networks. The first one is chosen at first.
+// A coin is what people can give, and its networks. The first one is chosen at first, so it has a
+// low fee, if the coin has such a network.
 type coin struct {
 	ID, Short, Name string
 	Networks        []network
@@ -58,10 +60,10 @@ type coin struct {
 
 var coins = []coin{
 	{"btc", "BTC", "Bitcoin", []network{bitcoin}},
-	{"eth", "ETH", "Ethereum", []network{ethereum, base, arbitrum}},
+	{"eth", "ETH", "Ethereum", []network{base, arbitrum, ethereum}},
 	{"sol", "SOL", "Solana", []network{solana}},
-	{"usdt", "USDT", "Tether", []network{tron, ethereum, bnbChain, solana, arbitrum, polygon}},
-	{"usdc", "USDC", "USD Coin", []network{solana, ethereum, base, arbitrum, polygon, bnbChain}},
+	{"usdt", "USDT", "Tether", []network{solana, tron, bnbChain, ethereum, arbitrum, polygon}},
+	{"usdc", "USDC", "USD Coin", []network{solana, base, bnbChain, ethereum, arbitrum, polygon}},
 }
 
 // gifts are the wallets and coins of the page donate/. It only exists if there is an address.
@@ -86,11 +88,26 @@ func newGifts(wallets []wallet) gifts {
 			continue
 		}
 		g.Coins = append(g.Coins, c)
-		if g.First == "" || c.ID == "sol" { // sending SOL costs the least
+		if g.First == "" || c.ID == "usdt" { // most people have it, and its price is always the same
 			g.First = c.ID
 		}
 	}
 	return g
+}
+
+// Stable says that one coin is always worth about one dollar.
+func (c coin) Stable() bool { return c.ID == "usdt" || c.ID == "usdc" }
+
+// A drink is one of the teas to choose. People can also type another amount.
+type drink struct {
+	Price string // in dollars
+	Cup   string // the names are in donate.html, for the translations
+}
+
+// Drinks are the choices. Nobody can give less than the first one, and the second one is chosen
+// at first.
+func (gifts) Drinks() []drink {
+	return []drink{{"0.25", "cup"}, {"1", "tray"}, {"3", "mug"}, {"5", "teapot"}}
 }
 
 // Gifts is for the pages.
@@ -101,6 +118,6 @@ func donate(translated func(name, template string, p page) error, l *locale) err
 	if len(newGifts(wallets).Coins) == 0 {
 		return nil
 	}
-	return translated("donate/index.html", "donate.html", page{Path: "donate/", Title: l.text("Donate to Oopsdex"), Script: "donate.js",
+	return translated("donate/index.html", "donate.html", page{Path: "donate/", Title: l.text("Donate to Oopsdex"), Script: "donate.js", Uses: "tea.js", Policy: donatePolicy,
 		Description: l.text("Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.")})
 }

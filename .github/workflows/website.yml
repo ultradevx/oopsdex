@@ -17,13 +17,21 @@ on:
     types: [opened, closed, reopened, assigned, unassigned]
   schedule:
     - cron: "17 * * * *" # only a backup for the bot
+  # Our bot also starts it with a name for the thank-you list, see website/README.md.
   workflow_dispatch:
+    inputs:
+      payment:
+        description: "A name for the thank-you list: the ID of the payment, from gifts.json"
+      name:
+        description: "The name for this payment. Empty takes its name away"
 
 permissions:
   contents: read
 
 # One after the other. If more than one waits, only the newest runs. An issue that isn't a task
-# gets its own name, because it would push out an update that waits, and then do nothing.
+# gets its own name, because it would push out an update that waits, and then do nothing. If an
+# update with a name for the thank-you list is pushed out, our bot sees it and starts it again
+# (lost in bot/tea.js).
 concurrency: website${{ github.event_name == 'issues' && !contains(github.event.issue.labels.*.name, 'help wanted') && '-not-a-task' || '' }}
 
 jobs:
@@ -40,10 +48,25 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./website ./internal/news ./internal/gifts ./internal/discord
+      # Only for a moment when our own website doesn't answer: nobody else has the names in it.
+      - name: Get the last thank-you list
+        uses: actions/cache/restore@v6
+        with:
+          path: gifts.json
+          key: gifts-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gifts- # the newest one
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
+          TEA_PAYMENT: ${{ inputs.payment }}
+          TEA_NAME: ${{ inputs.name }}
         run: go run ./website -online
+      - run: cp website/public/gifts.json gifts.json
+      - name: Remember the thank-you list
+        uses: actions/cache/save@v6
+        with:
+          path: gifts.json
+          key: gifts-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/public

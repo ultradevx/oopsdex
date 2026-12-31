@@ -1,27 +1,129 @@
-// The page donate/: shows the address of the coin and network that somebody chose, and copies it.
-// Oopsie looks at the choice, and the glass of tea gets full. Every address is already in the page.
+// The page donate/: somebody chooses a coin, and the window asks for the amount and the name, and
+// shows what to send. Every address is already in the page. tea.js gets the exact amount, and looks
+// for the payment. Oopsie looks at the coin, and the glass of tea gets full when it arrives.
+import { clean, fits } from "./names.js";
 import { pageLinks } from "./pages.js";
+import { also, forget, order, tea, watch } from "./tea.js";
 import { t } from "./texts.js";
 
-const [scene, form, button, copied] = ["scene", "gift", "copy", "copied"].map((id) => document.getElementById(id));
-const chosen = (name) => form.querySelector(`input[name="${name}"]:checked`);
+const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, waits, copied, much, again, other, differs, real, unit, off, done, thanked, arrived, yours] =
+  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "waits", "copied", "much", "again", "other", "differs", "real", "unit", "off", "done", "thanked", "arrived", "yours"].map((id) => document.getElementById(id));
+const steps = [amount, ask, send, differs, done];
+const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
+const least = amount.elements.teas[0].value; // nobody can give less
+// The invisible signs keep a name or an amount in its place in a language from right to left.
+const apart = (text) => `\u2068${text}\u2069`;
 let address, timer;
+let name = ""; // for the list, or nothing
 
+// show puts the coin, its network and its address into the last step, and returns what somebody
+// wants to send.
 function show() {
-  const coin = chosen("coin").value;
-  for (const box of form.querySelectorAll("[data-coin]")) box.hidden = box.dataset.coin !== coin;
-  const pays = [...form.querySelectorAll("[data-pay]")];
-  const network = chosen(coin)?.value; // a coin with only one network has no choice
-  const pay = pays.find((box) => box.dataset.pay === `${coin} ${network}`) ?? pays.find((box) => box.dataset.pay.startsWith(`${coin} `));
+  const coin = chosen("coin");
+  const pays = [...send.querySelectorAll("[data-pay]")];
+  const network = chosen(coin.value)?.value; // a coin with only one network has no choice
+  const pay = pays.find((box) => box.dataset.pay === `${coin.value} ${network}`) ?? pays.find((box) => box.dataset.pay.startsWith(`${coin.value} `));
   for (const box of pays) box.hidden = box !== pay;
-  for (const box of form.querySelectorAll("[data-address]")) {
+  for (const box of send.querySelectorAll("[data-coin]")) box.hidden = box.dataset.coin !== coin.value;
+  for (const box of send.querySelectorAll("[data-address]")) {
     box.hidden = box.dataset.address !== pay.dataset.wallet;
     if (!box.hidden) address = box.querySelector("code").textContent;
   }
-  clearTimeout(timer);
-  button.textContent = t("Copy address");
-  copied.textContent = "";
+  const short = coin.parentElement.textContent.trim();
+  const price = read(dollars.value);
+  fee.hidden = "low" in pay.dataset || price >= 5;
+  fee.textContent = t("The fee for {1} can be higher than your tea. USDT on Solana costs less.", short);
+  say(copied, "");
   scene.classList.remove("happy");
+  return { coin, short, price, wish: { name, coin: coin.value, network: pay.dataset.pay.split(" ")[1], dollars: String(price) } };
+}
+
+// title is the line at the top of the last step.
+const title = (coin, text) => sum.replaceChildren(coin.parentElement.querySelector("img").cloneNode(), text);
+
+function say(line, text) {
+  line.textContent = text;
+  line.hidden = !text;
+}
+
+// prepare fills the last step. A name needs an exact amount from our bot, which can take a moment.
+async function prepare() {
+  const { coin, short, price, wish } = show();
+  const round = "stable" in coin.dataset ? t("Send {1} {2}", price, short) : t("Send ${1} in {2}", price, short);
+  much.hidden = again.hidden = other.hidden = true;
+  unit.textContent = short;
+  send.classList.remove("sent");
+  say(exact, "");
+  say(waits, "");
+  if (!name) {
+    forget();
+    showBox();
+    return title(coin, round);
+  }
+  if (!tea) title(coin, t("One moment…"));
+  send.classList.toggle("busy", !tea);
+  const works = await order(wish);
+  if (works === undefined) return;
+  send.classList.remove("busy");
+  showBox();
+  if (!works) {
+    title(coin, round);
+    say(exact, t("We can't give {1} an exact amount right now. Try it again, or send it without a name.", apart(name)));
+    again.textContent = t("Try again");
+    again.hidden = false;
+    return;
+  }
+  if (tea.sent) {
+    send.classList.add("sent");
+    title(coin, t("You sent {1} {2}", tea.sent, short));
+    say(exact, t("You don't have to send anything again."));
+  } else {
+    title(coin, t("Send {1} {2}", tea.amount, short));
+    say(exact, t("Send exactly this amount. Its last digits are only for {1}.", apart(name)));
+  }
+  much.hidden = other.hidden = false;
+  watch(tell);
+}
+
+// tell shows how the search for the payment goes, in the window and in the box on the page.
+function tell(state, gift) {
+  again.hidden = state !== "later";
+  if (state === "waiting") say(waits, tea.sent ? t("Looking for {1}…", apart(`${tea.sent} ${tea.coin.toUpperCase()}`)) : t("Waiting for your tea…"));
+  if (state === "later") {
+    say(waits, t("It isn't here yet. We keep your amount for 3 days, so you can come back later."));
+    again.textContent = t("Look again");
+  }
+  waits.classList.toggle("now", state === "waiting");
+  if (state === "old") step(amount);
+  if (state === "here") {
+    thanked.textContent = t("Thank you, {1}!", apart(gift.name));
+    const what = apart(`${gift.amount} ${gift.coin.toUpperCase()}`);
+    arrived.textContent = gift.sure
+      ? t("Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.", what)
+      : t("{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.", what);
+    scene.classList.add("happy");
+    step(done);
+  }
+  showBox(state === "here" && !dialog.open);
+}
+
+// showBox is for a tea that isn't there yet, when the window is closed. Or it says thanks.
+function showBox(thanks = false) {
+  const [head, text, button] = yours.children;
+  yours.hidden = !tea && !thanks;
+  button.hidden = thanks;
+  if (thanks) [head.textContent, text.textContent] = [thanked.textContent, arrived.textContent];
+  else if (tea) [head.textContent, text.textContent] = [t("Your tea, {1}", apart(tea.name)), t("We look for {1}.", apart(`${tea.sent ?? tea.amount} ${tea.coin.toUpperCase()}`))];
+}
+
+// read gives the number that somebody wrote, also with a comma or with Arabic numbers, or NaN.
+function read(text) {
+  const number = plain(text);
+  return /^\d{1,5}(\.\d{0,2})?$/.test(number) ? Number(number) : NaN;
+}
+
+function plain(text) {
+  return text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => digit.charCodeAt(0) & 15).replace(/[,\u066b]/, ".").replace(/[\s$]/g, "");
 }
 
 function look(input) {
@@ -31,43 +133,181 @@ function look(input) {
 }
 
 form.addEventListener("change", ({ target }) => {
-  show();
+  scene.classList.remove("happy");
   look(target);
-  scene.style.setProperty("--empty", target.name === "coin" ? "34px" : "22px");
+  scene.style.setProperty("--empty", "22px");
 });
-form.addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  open();
+});
 
-button.addEventListener("click", async () => {
+// open shows the step from the last time. The coin can be another one now.
+function open() {
+  if (!done.hidden) step(amount);
+  dialog.showModal();
+  if (!send.hidden) prepare();
+  start();
+}
+
+function step(next) {
+  for (const one of steps) one.hidden = one !== next;
+  dialog.setAttribute("aria-labelledby", next.querySelector("h2").id);
+  dialog.scrollTop = 0;
+  if (dialog.open) start();
+}
+
+// start puts the keyboard where this step begins.
+function start() {
+  if (!amount.hidden) (chosen("teas") ?? dollars).focus();
+  else if (!ask.hidden) nick.focus();
+  else if (!differs.hidden) real.focus();
+  else steps.find((one) => !one.hidden).querySelector("h2").focus();
+}
+
+amount.addEventListener("change", ({ target }) => {
+  if (target.name !== "teas") return;
+  dollars.value = target.value;
+  problem("");
+});
+dollars.addEventListener("input", () => {
+  for (const choice of amount.elements.teas) choice.checked = Number(choice.value) === read(dollars.value);
+  problem("");
+});
+amount.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const price = read(dollars.value);
+  if (Number.isNaN(price)) return problem(t("Please write only a number, like 10."));
+  if (price < Number(least)) return problem(t("Please write at least {1}.", least));
+  step(ask);
+});
+
+function problem(text) {
+  odd.textContent = text;
+  dollars.ariaInvalid = text ? "true" : null;
+  if (text) dollars.focus();
+}
+
+nick.addEventListener("input", () => {
+  counted();
+  unfit("");
+});
+ask.addEventListener("submit", (event) => {
+  event.preventDefault();
+  name = clean(nick.value);
+  if (!name) return unfit(t("Please write a name, or choose “Without a name”."));
+  if (!fits(name)) return unfit(t("Please use only letters, numbers and simple signs, and no link."));
+  step(send);
+  prepare();
+});
+document.getElementById("without").addEventListener("click", () => {
+  name = "";
+  step(send);
+  prepare();
+});
+
+function counted() {
+  count.textContent = t("{1} of 30", [...nick.value].length);
+}
+
+function unfit(text) {
+  wrong.textContent = text;
+  nick.ariaInvalid = text ? "true" : null;
+  if (text) nick.focus();
+}
+
+send.addEventListener("change", ({ target }) => {
+  const [box, picked] = [target.closest("details"), target.parentElement];
+  const line = box.querySelector("summary");
+  line.querySelector("img").src = picked.querySelector("img").src;
+  line.querySelector("b").textContent = picked.querySelector("b").firstChild.textContent;
+  line.querySelector("small").hidden = !picked.querySelector(".low");
+  if (dialog.open) prepare();
+});
+// The arrow keys go from one network to the next, so only a click or Enter closes the list.
+send.addEventListener("click", ({ target, detail }) => {
+  if (detail && target.type === "radio") target.closest("details").open = false;
+});
+send.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.target.type !== "radio") return;
+  const box = event.target.closest("details");
+  box.open = false;
+  box.querySelector("summary").focus();
+});
+
+// copy saves a text, and its button says so for some seconds.
+async function copy(button, text, hint) {
   clearTimeout(timer);
+  reset();
   try {
-    await navigator.clipboard.writeText(address);
+    await navigator.clipboard.writeText(text);
   } catch {
-    copied.textContent = t("Your browser didn't allow it. Select the address and copy it.");
-    return;
+    return say(copied, t("Your browser didn't allow it. Select it and copy it."));
   }
-  button.textContent = t("Copied. Thank you!");
-  copied.textContent = t("Compare it after you paste it, because some malware changes a copied address.");
-  scene.classList.add("happy");
-  if (scene.getBoundingClientRect().top < 0) {
-    scene.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }
-  timer = setTimeout(() => { button.textContent = t("Copy address"); }, 4000);
+  button.textContent = t("Copied");
+  say(copied, hint);
+  timer = setTimeout(reset, 4000);
+}
+const [where, reset] = [document.getElementById("copy"), () => {
+  where.textContent = t("Copy address");
+  much.textContent = t("Copy amount");
+}];
+where.addEventListener("click", () => copy(where, address, t("Compare it after you paste it, because some malware changes a copied address.")));
+much.addEventListener("click", () => copy(much, tea.amount, ""));
+again.addEventListener("click", prepare);
+other.addEventListener("click", () => step(differs));
+differs.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const sent = plain(real.value).replace(/\.$/, "");
+  if (!/^\d{1,9}(\.\d{1,9})?$/.test(sent) || !Number(sent)) return missed(t("Please write only a number, like 10."));
+  also(sent);
+  step(send);
+  prepare();
+});
+real.addEventListener("input", () => missed(""));
+
+function missed(text) {
+  off.textContent = text;
+  real.ariaInvalid = text ? "true" : null;
+  if (text) real.focus();
+}
+document.getElementById("return").addEventListener("click", () => step(send));
+document.getElementById("back").addEventListener("click", () => {
+  if (tea?.sent) also(); // maybe it was a mistake, and the exact amount is needed again
+  step(amount);
+});
+dialog.querySelector(".close").addEventListener("click", () => dialog.close());
+yours.querySelector("button").addEventListener("click", open);
+dialog.addEventListener("close", () => {
+  // The button in the box can be gone now.
+  if (!document.activeElement?.checkVisibility() || document.activeElement === document.body) form.querySelector("button").focus({ preventScroll: true });
 });
 
-show();
+// Whoever comes back sees the same tea again, and we look for it.
+if (tea) {
+  [name, nick.value, dollars.value] = [tea.name, tea.name, tea.dollars];
+  for (const choice of document.querySelectorAll('[name="coin"], #send input')) {
+    if (choice.value === tea.coin || (choice.name === tea.coin && choice.value === tea.network)) choice.click();
+  }
+  for (const choice of amount.elements.teas) choice.checked = choice.value === tea.dollars;
+  step(send);
+  prepare();
+}
+dollars.value ||= chosen("teas").value;
+counted();
 look(chosen("coin"));
 
 // The thank-you list, five at a time. Without this script, all of it is shown.
 const pages = document.getElementById("pages");
 if (pages) {
   const teas = [...document.querySelectorAll(".teas li")];
-  const last = Math.ceil(teas.length / 5);
+  const most = Math.ceil(teas.length / 5);
   const address = (number) => number > 1 ? `?page=${number}#thanks` : "?#thanks";
   const turn = () => {
-    const page = Math.min(last, Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1));
+    const page = Math.min(most, Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1));
     teas.forEach((tea, i) => { tea.hidden = Math.floor(i / 5) + 1 !== page; });
-    pages.hidden = last === 1;
-    pages.replaceChildren(...pageLinks(page, last, address));
+    pages.hidden = most === 1;
+    pages.replaceChildren(...pageLinks(page, most, address));
   };
   pages.addEventListener("click", (event) => {
     const link = event.target.closest("a");

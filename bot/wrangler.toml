@@ -9,6 +9,31 @@ compatibility_date = "2026-12-01"
 [triggers]
 crons = ["* * * * *", "47 * * * *"]
 
+# How often one person can ask for an amount or a payment (tea.js), at each location of Cloudflare. The
+# page asks three times in a minute whether the payment is there.
+[[ratelimits]]
+name = "TEA_LIMIT"
+namespace_id = "1585" # any number that no other worker of the account uses
+simple = { limit = 10, period = 60 }
+
+# How often all people together can make Oopsie ask the same source for payments or prices. The
+# Portal of SQD allows 20 questions in 10 seconds, and most searches need two.
+[[ratelimits]]
+name = "SOURCE_LIMIT"
+namespace_id = "1586"
+simple = { limit = 5, period = 10 }
+
+# Counts the endings of the amounts for a tea (counter.js). It has its own small database at Cloudflare.
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+# Cloudflare makes this database at the first publishing. Never change or remove this part: a change of
+# the class needs a new one below it.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]
+
 [vars]
 # Not a secret: it only proves that a request comes from Discord.
 DISCORD_PUBLIC_KEY = "8ced64771c5881228a6b10b440e1e4717408a8e6bf9cfaf4a51a5972b8c16aef"

@@ -56,6 +56,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
 | `donate.go`, `qr.go` | The page `donate/`: the public addresses for gifts, their coins and networks, and the QR codes. `donate_test.go` has the addresses once more, so nobody can change one unseen |
 | `thanks.go` | The thank-you list on that page. [internal/gifts](../internal/gifts) finds the gifts, see [below](#the-thank-you-list) |
+| `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -78,13 +79,32 @@ The page `donate/` thanks for each gift, the newest first. Nobody writes this li
 the build looks for payments to our addresses in public lists of the networks, and goes on from
 `gifts.json`, which the last build put on the website. If a list can't be reached, the old gifts
 stay, the build says so in a warning, and the next one tries it again. Only real coins count, and
-only payments of about one dollar or more. How it works is in
+only payments of about 20 cents or more. How it works is in
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-thank-you-list-works).
 
-**Add a name:** the list shows the short address of the sender. If somebody asks us for their name,
-let them tell you the transaction ID of their payment. It must be in
-[gifts.json](https://oopsdex.ultradevx.dev/gifts.json), with the same amount and time. Then add one
-line to `names` in `thanks.go`, exactly with that ID:
+**Names:** the list shows the short address of the sender, or a name:
+
+1. Somebody types a name on the page, and [our bot](../bot/tea.js) gives this name its own exact amount,
+   like 0.993172 USDT.
+2. The bot [looks for a payment](../bot/payments.js) with exactly this amount. Until it is there, the page
+   asks again every 20 seconds, for 15 minutes at most. Whoever doesn't pay only waits.
+3. Then the bot asks the owner of our Discord server in a direct message, once for each payment. Some
+   exchanges take their fee from the amount, and some people send another one. Then the message starts
+   with 🤔, and you decide.
+4. After a click on **Show**, it starts `website.yml` with the ID of the payment and the name.
+5. That build writes the name into `gifts.json`, and every later one keeps it.
+
+The exact amount makes it very likely that the name is right, but it's no proof. So look at the name before
+you click. How it works is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
+
+**Change a name, or take it away:** on GitHub, open **Actions** > **Website** > **Run workflow**. Copy the
+ID of the payment from [gifts.json](https://oopsdex.ultradevx.dev/gifts.json) into the first field, and
+write the new name into the second one. If that stays empty, the name goes away. Wait with this until
+Oopsie says that the list shows the name, or it can come back. If a newer run cancels yours, start it
+again.
+
+You can also write a name into `names` in `thanks.go`, by the ID of the payment. It wins over the one in
+`gifts.json`:
 
 ```go
 var names = map[string]string{
@@ -92,8 +112,7 @@ var names = map[string]string{
 }
 ```
 
-Everybody can see that ID, so also ask for something that only the sender knows before you believe
-it, for example a second small payment. Never add a name that nobody asked for.
+Never add a name that nobody asked for.
 
 **Hide a payment:** our own money, like a move between our wallets, is no gift. Add its transaction ID to
 `ours` in `thanks.go`.

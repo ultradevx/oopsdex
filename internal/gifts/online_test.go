@@ -42,7 +42,7 @@ func TestOnline(t *testing.T) {
 			w, now := b.Wallet, time.Now()
 			since := now.Add(-b.enough)
 			// The first address isn't there, like before our first build.
-			g, warnings := Find("https://oopsdex.ultradevx.dev/no-gifts.json", []Wallet{w}, since, now)
+			g, warnings := Find("https://oopsdex.ultradevx.dev/no-gifts.json", "", []Wallet{w}, since, now)
 			for _, err := range warnings {
 				if text := err.Error(); strings.Contains(text, ": 429 ") || strings.Contains(text, ": 5") {
 					t.Skip("the source is busy, which says nothing about its answers:", err)
