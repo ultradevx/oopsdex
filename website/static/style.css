@@ -666,6 +666,7 @@ main > .near { padding-block: 4px 56px; }
 .networks div { display: flex; flex-wrap: wrap; gap: 10px; }
 .networks label { gap: 9px; min-height: 46px; padding: 8px 16px 8px 9px; border-radius: 23px; }
 .networks label:has(:checked) { font-weight: 600; }
+.networks img { border-radius: 50%; }
 .networks small { font-size: 14.5px; font-weight: 400; }
 .address { display: grid; grid-template: "qr title title" auto "qr code code" auto "qr copy note" auto / 164px auto 1fr; align-items: center; gap: 8px 20px; margin-top: 22px; padding-top: 22px; border-top: 2px solid #383d4e; }
 .address > div { display: contents; }

@@ -13,7 +13,7 @@ type wallet struct {
 
 var wallets = []wallet{
 	{"bitcoin", "Bitcoin", "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf"},
-	{"ethereum", "Ethereum, BNB Chain", "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5"}, // BNB Chain has the same addresses
+	{"ethereum", "Ethereum, BNB Chain, Base, Arbitrum, Polygon", "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5"}, // the others have the same addresses
 	{"solana", "Solana", "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE"},
 	{"tron", "Tron", "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS"},
 }
@@ -43,6 +43,10 @@ var (
 	ethereum = network{"ethereum", "Ethereum", "ERC-20", "eth", "ethereum"}
 	bnbChain = network{"bnb", "BNB Chain", "BEP-20", "bnb", "ethereum"}
 	solana   = network{"solana", "Solana", "", "sol", "solana"}
+	// These three have the same addresses as Ethereum too.
+	base     = network{"base", "Base", "", "base", "ethereum"}
+	arbitrum = network{"arbitrum", "Arbitrum", "", "arbitrum", "ethereum"}
+	polygon  = network{"polygon", "Polygon", "", "polygon", "ethereum"}
 	tron     = network{"tron", "Tron", "TRC-20", "trx", "tron"}
 )
 
@@ -56,8 +60,8 @@ var coins = []coin{
 	{"btc", "BTC", "Bitcoin", []network{bitcoin}},
 	{"eth", "ETH", "Ethereum", []network{ethereum}},
 	{"sol", "SOL", "Solana", []network{solana}},
-	{"usdt", "USDT", "Tether", []network{tron, ethereum, bnbChain, solana}},
-	{"usdc", "USDC", "USD Coin", []network{solana, ethereum, bnbChain}},
+	{"usdt", "USDT", "Tether", []network{tron, ethereum, bnbChain, solana, arbitrum, polygon}},
+	{"usdc", "USDC", "USD Coin", []network{solana, ethereum, base, arbitrum, polygon, bnbChain}},
 }
 
 // gifts are the wallets and coins of the page donate/. It only exists if there is an address.

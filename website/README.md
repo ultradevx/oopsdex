@@ -84,7 +84,8 @@ The fonts are [Rubik](static/fonts/rubik-LICENSE.txt),
 [Noto Kufi Arabic](static/fonts/noto-kufi-arabic-LICENSE.txt) for Kurdish and Arabic, with only the
 letters that we need. All are under the SIL Open Font License.
 
-The coins in `static/coins/` are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0).
+The coins in `static/coins/` are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0),
+and Arbitrum and Polygon from [web3icons](https://github.com/0xa3k5/web3icons), under the MIT License.
 The names and logos belong to their owners.
 
 Most flags in `static/flags/` are from [flag-icons](https://github.com/lipis/flag-icons), under the MIT License.
