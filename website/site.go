@@ -322,6 +322,7 @@ type page struct {
 	Groups      []group
 	Entry       entry
 	Systems     []system
+	Apps        []appFile
 	Hint        string // example words for the search in a list
 	News        *newsPage
 	Update      *updatePage
@@ -462,14 +463,14 @@ func (s *site) build() (map[string][]byte, error) {
 			return add(name, template, p)
 		}
 		err = errors.Join(err,
-			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: check your code for security problems"), Groups: groups(s.Errors), Systems: systems,
-				Description: l.text("Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.")}),
+			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: check your computer and your code"), Groups: groups(s.Errors), Systems: systems, Apps: appFiles,
+				Description: l.text("A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.")}),
 			translated("errors/index.html", "list.html", page{Path: "errors/", Title: l.text("All errors"), Groups: groups(s.Errors), Hint: "module, port",
 				Description: l.text("{1} errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 			translated("security/index.html", "list.html", page{Path: "security/", Title: l.text("All security checks"), Groups: groups(s.Checks), Hint: "SQL, HTML",
 				Description: l.text("{1} security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
-			translated("install/index.html", "install.html", page{Path: "install/", Title: l.text("Install Oopsdex"), Systems: systems,
-				Description: l.text("Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.")}),
+			translated("install/index.html", "install.html", page{Path: "install/", Title: l.text("Install Oopsdex"), Systems: systems, Apps: appFiles,
+				Description: l.text("Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.")}),
 			translated("contribute/index.html", "contribute.html", page{Path: "contribute/", Title: l.text("Help build Oopsdex"),
 				Description: l.text("Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.")}),
 			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),

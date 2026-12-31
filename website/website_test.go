@@ -434,10 +434,20 @@ func TestDownloads(t *testing.T) {
 	if start := `tmp=$(mktemp) &amp;&amp; curl -fL -o &#34;$tmp&#34; `; strings.Count(page, start) != 4 || strings.Contains(page, "/tmp/") {
 		t.Error("the commands for macOS and Linux must download to a new file")
 	}
+	for _, app := range appFiles {
+		for _, name := range []string{"index.html", "install/index.html"} {
+			if !strings.Contains(string(files[name]), `<a class="button" id="get-`+app.ID+`" aria-labelledby="get-`+app.ID+` for-`+app.ID+`" href="`+app.URL()+`">`) {
+				t.Errorf("%s has no button for %s", name, app.File)
+			}
+		}
+		if !slices.ContainsFunc(systems, func(s system) bool { return s.ID == app.System }) {
+			t.Errorf("%s is for %q, which isn't a system", app.File, app.System)
+		}
+	}
 	// page.js and style.css know the systems by their names.
 	for _, system := range systems {
-		if !strings.Contains(string(files["index.html"]), `data-file="`+system.Files[0].URL()+`"`) {
-			t.Errorf("the start page has no download for %s", system.Name)
+		if !strings.Contains(string(files["index.html"]), `<p class="get" data-system="`+system.ID+`"`) {
+			t.Errorf("the start page has no buttons for %s", system.Name)
 		}
 		for _, name := range []string{"page.js", "style.css"} {
 			if !strings.Contains(string(files[name]), `"`+system.ID+`"`) {

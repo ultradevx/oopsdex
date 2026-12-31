@@ -1,10 +1,10 @@
 {
   "name": "Türkçe",
   "texts": {
-    "Oopsdex: check your code for security problems":
-      "Oopsdex: kodunda güvenlik sorunu ara",
-    "Find passwords, risky code, packages with known problems and signs of malware. Or paste an error and see how to fix it. Free and open source.":
-      "Parolaları, riskli kodu, bilinen sorunları olan paketleri ve zararlı yazılım belirtilerini bul. Ya da bir hata yapıştır ve nasıl düzeltileceğini gör. Ücretsiz ve açık kaynak.",
+    "Oopsdex: check your computer and your code":
+      "Oopsdex: bilgisayarını ve kodunu kontrol et",
+    "A free app that checks your programs, downloads and code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "Programlarını, indirdiklerini ve kodunu kontrol eden ve bulduklarını basit sözlerle açıklayan ücretsiz bir uygulama. Windows, macOS ve Linux için. Ya da bir hata yapıştır ve nasıl çözüleceğini gör.",
     "Skip to the content":
       "İçeriğe geç",
     "Oopsdex":
@@ -65,18 +65,50 @@
       "1 açık görev",
     "{1} open tasks":
       "{1} açık görev",
-    "Is your code safe?":
-      "Kodun güvenli mi?",
-    "Find passwords, risky code and packages with known problems.":
-      "Parolaları, riskli kodu ve bilinen sorunları olan paketleri bul.",
-    "Check your project":
-      "Projeni kontrol et",
-    "Look up malware":
-      "Zararlı yazılımlara bak",
-    "Or <1>paste an error</1>.":
-      "Ya da <1>bir hata yapıştır</1>.",
-    "Your code stays in your browser.":
-      "Kodun tarayıcında kalır.",
+    "Is your computer hiding something?":
+      "Bilgisayarın bir şey mi saklıyor?",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "Oopsdex programlarını, indirdiklerini ve kodunu kontrol eder, bulduklarını basit sözlerle açıklar.",
+    "Download for {1}":
+      "{1} için indir",
+    "Free and open source. No account. It never collects your data.":
+      "Ücretsiz ve açık kaynak. Hesap yok. Verilerini asla toplamaz.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "Sadece hızlı bir kontrol mü lazım? <1>Kodunu burada kontrol et</1> veya <2>bir hata yapıştır</2>",
+    "The window of the Oopsdex app":
+      "Oopsdex uygulamasının penceresi",
+    "Desktop app":
+      "Masaüstü uygulaması",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "Herkes için. Bilgisayarını izler, dosyaları tarar ve sana yardım eder.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "Windows ve macOS ilk açılıştan önce sorar, çünkü dosyalarımızın henüz ücretli imzası yok. <1>Neye tıklayacağın burada</1>",
+    "Tools for developers":
+      "Geliştiriciler için araçlar",
+    "They check your code and explain errors, right where you work.":
+      "Tam çalıştığın yerde kodunu kontrol eder ve hataları açıklar.",
+    "Terminal":
+      "Terminal",
+    "One program: <code>oopsdex check</code>":
+      "Tek program: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "Sen yazarken sorunları gösterir",
+    "Your AI tool":
+      "Yapay zekâ aracın",
+    "Claude, Codex, Cursor and more":
+      "Claude, Codex, Cursor ve daha fazlası",
+    "Add it":
+      "Ekle",
+    "In the browser":
+      "Tarayıcıda",
+    "Check a project without installing":
+      "Bir projeyi kurulum yapmadan kontrol et",
+    "Open":
+      "Aç",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "Geliştirici misin? İkisini de al. Windows yükleyicisi terminal programını da ekleyebilir.",
     "Or did you get an error?":
       "Yoksa bir hata mı aldın?",
     "Paste it, and see what it means and how to fix it.":
@@ -99,24 +131,12 @@
       "Veya birine göz at: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
     "Share a log without its secrets":
       "Log'unu gizli bilgiler olmadan paylaş",
-    "Use it in your terminal":
-      "Terminalinde kullan",
-    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
-      "Oopsdex aynı zamanda küçük ve ücretsiz bir program. İnternet olmadan bile kodundaki güvenlik sorunlarını bulur ve hataları açıklar.",
-    "After the download, <1>install it with one command</1>.":
-      "İndirdikten sonra <1>tek komutla kur</1>.",
-    "Then run this in the folder of your project:":
-      "Sonra projenin klasöründe şunu çalıştır:",
-    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "Riskli kodu ve bunun güvenli hâlini gösteren <1>{1} güvenlik kontrolü</1> var.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "Claude, Codex, Cursor veya VS Code gibi yapay zekâ araçlarında da çalışır: <1>tek adımda ekle</1>.",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex küçük bir projeyi kontrol ediyor ve src/orders.js dosyasında bir SQL injection buluyor; riskini ve çözümünü gösteriyor.",
     "Look for signs of malware":
       "Zararlı yazılım belirtilerini ara",
     "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
       "Bu komut, bilgisayarında kendiliğinden başlayan programlara, npm paketlerine ve editörünün eklentilerine bakar.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "Masaüstü uygulaması da bunları arar. Terminalde şunu çalıştır:",
     "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
       "Lumma gibi bir isim mi duydun? <1>Ne yaptığına</1> {1} ailelik listemizden bak.",
     "Look at a program before you start it":
@@ -125,6 +145,18 @@
       "Nedir, kim yapmış, nereden gelmiş? Oopsdex bunu Microsoft Defender'a da sorar, macOS ve Linux'ta ise varsa ClamAV'e. Dosyayı asla çalıştırmaz.",
     "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
       "Oopsdex bir antivirüs programı değildir. Hiçbir şey bulmaması her şeyin yolunda olduğunu kanıtlamaz.",
+    "Use it in your terminal":
+      "Terminalinde kullan",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex aynı zamanda küçük ve ücretsiz bir program. İnternet olmadan bile kodundaki güvenlik sorunlarını bulur ve hataları açıklar.",
+    "Then run this in the folder of your project:":
+      "Sonra projenin klasöründe şunu çalıştır:",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "Riskli kodu ve bunun güvenli hâlini gösteren <1>{1} güvenlik kontrolü</1> var.",
+    "Install it with one command":
+      "Tek komutla kur",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex küçük bir projeyi kontrol ediyor ve src/orders.js dosyasında bir SQL injection buluyor; riskini ve çözümünü gösteriyor.",
     "Paste an error into the terminal":
       "Terminale bir hata yapıştır",
     "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
@@ -167,8 +199,6 @@
       "Kopyalandı",
     "Not allowed":
       "İzin verilmedi",
-    "Download for":
-      "İndir:",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Hatalar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     "Found it:":
@@ -243,10 +273,32 @@
       "Anlamı şu:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex bu hatayı henüz bilmiyor, ama bu log'daki ilk hata bu. Çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
-    "Most computers":
-      "Çoğu bilgisayar",
-    "Apple chip (M1 or newer)":
-      "Apple çipi (M1 veya daha yeni)",
+    "macOS and Linux":
+      "macOS ve Linux",
+    "Windows and Linux":
+      "Windows ve Linux",
+    "Windows and macOS":
+      "Windows ve macOS",
+    "Windows 10 and 11":
+      "Windows 10 ve 11",
+    ".exe installer":
+      ".exe yükleyici",
+    "macOS 13 and newer":
+      "macOS 13 ve üstü",
+    ".dmg, for Apple and Intel chips":
+      ".dmg, Apple ve Intel çipleri için",
+    "Ubuntu and Debian":
+      "Ubuntu ve Debian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      ".deb, Ubuntu 24.04 ve Debian 13'ten itibaren",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      ".rpm paketi",
+    "Other Linux":
+      "Diğer Linux sistemleri",
+    ".AppImage, without installing":
+      ".AppImage, kurulum yok",
     "{1} errors, explained in simple words: the cause and the fix.":
       "Basit sözlerle açıklanmış {1} hata: nedeni ve çözümü.",
     "Check your project with all of them":
@@ -269,12 +321,46 @@
       "Koddaki {1} güvenlik sorunu: riski ve güvenli yazımı.",
     "Install Oopsdex":
       "Oopsdex'i kur",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "Oopsdex'i Windows, macOS veya Linux için indir ya da tek komutla kur. Ücretsiz ve açık kaynak.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "Oopsdex uygulamasını Windows, macOS veya Linux için indir ya da terminaline, VS Code'a ve yapay zekâ aracına ekle. Ücretsiz ve açık kaynak.",
     "Free, for Windows, macOS and Linux.":
       "Windows, macOS ve Linux için ücretsiz.",
     "The newest version is {1}.":
       "En yeni sürüm: {1}.",
+    "The files for Windows and Linux are made for Intel and AMD chips.":
+      "Windows ve Linux dosyaları Intel ve AMD çipleri için yapıldı.",
+    "The first start":
+      "İlk açılış",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "Dosyalarımızın henüz ücretli imzası yok. Bu yüzden Windows ve macOS onları kimin yaptığını bilmez ve önce sana sorar.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "<code>Oopsdex-setup.exe</code> dosyasını aç.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "Windows bir uyarı gösterirse önce <strong>Ek bilgi</strong>'yi, sonra <strong>Yine de çalıştır</strong>'ı seç.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "İstediklerini seç; örneğin bilgisayarla birlikte başlamasını veya terminal programını.",
+    "It installs only for you, so you don't need an administrator.":
+      "Yalnızca senin için kurulur, bu yüzden yönetici gerekmez.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "<code>Oopsdex.dmg</code> dosyasını aç ve uygulamayı Uygulamalar klasörüne taşı.",
+    "Open the app. macOS blocks it the first time.":
+      "Uygulamayı aç. macOS ilk seferde onu engeller.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "Sistem Ayarları'nı aç, <strong>Gizlilik ve Güvenlik</strong>'e gir ve <strong>Yine de Aç</strong>'ı seç.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "Dosyana uygun satırı bir terminale yapıştır:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "Ubuntu'da .deb dosyasını al, çünkü Ubuntu bir AppImage'ın bu pencereyi göstermesine izin vermez. Fedora'da GNOME saatin yanında simge göstermez: pencereyi yeniden açmak için Oopsdex'i tekrar başlat.",
+    "For the terminal":
+      "Terminal için",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "Geliştiriciler için küçük bir program. Kodunu kontrol eder, hataları açıklar ve zararlı yazılım belirtilerini arar.",
     "Your computer":
       "Bilgisayarın",
     "Download and install":
@@ -373,8 +459,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "Bunu projende <code>.cursor/mcp.json</code> olarak kaydet:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "Bunu projende <code>.vscode/mcp.json</code> olarak kaydet:",
     "Claude Desktop":
@@ -387,16 +471,18 @@
       "Ya da projenin klasörünü yazarak bunu <code>claude_desktop_config.json</code> dosyasına kendin ekle:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "Yapay zekâ aracın <code>oopsdex</code> komutunu bulamazsa <code>command</code> alanına tam yolunu yaz. Yapay zekâ aracı, Oopsdex'in verdiği yanıtı kendi yapay zekâ modeline gönderir. <1>Yapay zekâ araçları hakkında daha fazlası</1>",
+    "Most computers":
+      "Çoğu bilgisayar",
     "ARM computers":
       "ARM bilgisayarlar",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "Oopsdex henüz imzalı değil, bu yüzden Windows ilk seferde seni uyarabilir. Önce Ek bilgi'yi, sonra Yine de çalıştır'ı seç.",
+    "Apple chip (M1 or newer)":
+      "Apple çipi (M1 veya daha yeni)",
     "Intel chip":
       "Intel çipi",
-    "Terminal":
-      "Terminal",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "Oopsdex henüz imzalı değil, bu yüzden macOS ilk seferde onu engelleyebilir. Sistem Ayarları'nda Gizlilik ve Güvenlik bölümünden izin ver.",
     "a terminal":
@@ -693,6 +779,8 @@
       "Projende güvenlik sorunu ara",
     "Open a folder, a ZIP or a lock file and see passwords, risky code and packages with known problems. Your code stays on your device.":
       "Bir klasör, ZIP ya da kilit (lock) dosyası aç; parolaları, riskli kodu ve bilinen sorunları olan paketleri gör. Kodun cihazında kalır.",
+    "Check your project":
+      "Projeni kontrol et",
     "Finds passwords in your code, risky lines, and packages with known security problems.":
       "Kodundaki parolaları, riskli satırları ve bilinen güvenlik sorunları olan paketleri bulur.",
     "Your code stays on this device.":

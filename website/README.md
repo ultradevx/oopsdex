@@ -2,8 +2,8 @@
 
 **https://oopsdex.ultradevx.dev/**
 
-It checks a project for security problems in the browser, and has a box to paste an error or open
-a log file. There is one page for each security check and each error in the [handbook](../handbook).
+It has the downloads of the desktop app and the tools for developers. It also checks a project for security
+problems in the browser, and has a box to paste an error or open a log file. There is one page for each security check and each error in the [handbook](../handbook).
 Nobody has to write a page: add an entry to the handbook, and its page goes online a few minutes
 after the merge.
 
@@ -43,7 +43,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `site.go` | Reads the handbook and fills the pages |
 | `lists.go` | Sorts the lists by language and framework |
 | `logos/` | The logos in these lists. A new folder in the handbook works without one |
-| `install.go` | The files and commands on the install page |
+| `install.go` | The files and commands on the install page, and the files of the desktop app on the start page |
 | `languages.go` | Finds the texts of the pages, and replaces them with those of another language |
 | `languages/` | One file for each other language |
 | `near.go` | Finds the similar errors for the end of each page |
@@ -60,7 +60,8 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
-| `preview.html` | The source of that picture |
+| `static/app.webp`, `static/app-large.webp` | The window of the app on the start page, with 1060 x 690 and 2120 x 1380 pixels. A new picture needs the same shape |
+| `preview.html` | The source of the preview picture |
 | `share.go` | Makes the picture of each error and security check, with its title |
 | `share/` | The card and the letters for these pictures, and the files that make them |
 
