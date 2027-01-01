@@ -70,13 +70,17 @@ func (s *Scan) History(most int) HistoryView {
 	}
 	v.Week, _ = s.week(records, len(kept))
 	v.More = max(0, len(records)-most)
-	for _, r := range records[:len(records)-v.More] {
+	for n, r := range records[:len(records)-v.More] {
 		day := s.day(r.Time)
-		if n := len(v.Days); n == 0 || v.Days[n-1].Name != day {
+		if days := len(v.Days); days == 0 || v.Days[days-1].Name != day {
 			v.Days = append(v.Days, Day{Name: day})
 		}
 		last := &v.Days[len(v.Days)-1]
-		last.Rows = append(last.Rows, s.row(r))
+		row := s.row(r)
+		if r.What == guard.WhatCode {
+			s.codeRow(&row, r, records[n+1:])
+		}
+		last.Rows = append(last.Rows, row)
 	}
 	s.mu.Lock()
 	v.Said = s.said
@@ -262,6 +266,47 @@ func (s *Scan) row(r guard.Record) Row {
 	return row
 }
 
+// codeRow is for a check of somebody's code. older are the lines before it, the newest first: they say whether the project
+// has fewer problems now.
+func (s *Scan) codeRow(row *Row, r guard.Record, older []guard.Record) {
+	row.Name, row.Where = s.o.Clean.Name(base(r.Place)), "Your code"
+	outcome := ""
+	switch {
+	case r.Findings > 0:
+		row.Mark, outcome = "bad", counted(r.Findings, "possible problem", "possible problems")
+	case r.Stopped:
+	case r.Result == guard.NothingToScan:
+		row.Mark, outcome = "wait", "there was no code that Oopsdex can read"
+	case r.Result == guard.NotScanned:
+		row.Mark, outcome = "ask", "nobody could read its code"
+	case r.Open > 0:
+		row.Mark, outcome = "ask", "no known problem in what Oopsdex could read"
+	default:
+		row.Mark, outcome = "ok", "no known problem"
+	}
+	if r.Stopped { // then nobody can compare it
+		if outcome != "" {
+			outcome += ", "
+		} else {
+			row.Mark = "ask"
+		}
+		outcome += "stopped before the end"
+	}
+	row.Result, row.Text = upper(outcome), "Check of "+row.Name+": "+outcome
+	before := slices.IndexFunc(older, func(o guard.Record) bool { return o.What == guard.WhatCode && o.Place == r.Place && !o.Stopped })
+	if r.Stopped || before < 0 {
+		return
+	}
+	switch more := r.Findings - older[before].Findings; {
+	case more > 0:
+		row.Text += fmt.Sprintf(", %d more than the last time", more)
+	case more < 0:
+		row.Text += fmt.Sprintf(", %d fewer than the last time", -more)
+	case r.Findings > 0:
+		row.Text += ", as many as the last time"
+	}
+}
+
 func upper(text string) string {
 	if text == "" {
 		return ""
@@ -372,6 +417,9 @@ func (s *Scan) ClearHistory(sure bool) error {
 	s.say("The history is deleted.")
 	return nil
 }
+
+// Remember writes a line of another page into the history.
+func (s *Scan) Remember(r guard.Record) { s.remember(r) }
 
 // Knows writes into the history that somebody knows a program.
 func (s *Scan) Knows(name string) {
