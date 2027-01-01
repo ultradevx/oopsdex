@@ -348,6 +348,26 @@ const fires = (more) => ({
 const rule = (p, id) => p.document.getElementById("rule-" + id);
 const change = (p, id, value) => { rule(p, id).value = value; rule(p, id).onchange(); };
 
+test("from a connection, one click leads to the program in the firewall", async () => {
+  const p = await opened(views({ programs: [program("old.exe", 1, { file: "C:\\Games\\old.exe" }), program("new.exe", 1)] }));
+  const one = fires().programs[0];
+  p.gives.firewall = () => fires({ programs: [{ ...one, id: 9, name: "chat.exe", file: "C:\\chat.exe" }, one] });
+  await p.to("to-net");
+  p.row("net", 0).onclick(); // new.exe or old.exe: the order is the one of Go
+  await p.click("Show it in the firewall");
+  assert.deepEqual(visible(p), ["firewall"]);
+  assert.match(p.$("firewall-details").textContent, /^old\.exe/);
+  assert.deepEqual(p.asked, []); // it only shows it
+  await p.to("to-net");
+  p.row("net", 1).onclick();
+  await p.click("Show it in the firewall");
+  assert.equal(p.$("firewall-details").hidden, true); // the firewall doesn't know new.exe yet, so it shows no other program
+  await p.to("to-net");
+  await p.show(views({ programs: [program("old.exe", 1)], control: control({ has: false }) }));
+  p.row("net", 0).onclick();
+  assert.equal(p.button("Show it in the firewall"), undefined);
+});
+
 test("only Windows has the pages Firewall, Users and Rules", async () => {
   const p = await opened(views({ control: control({ has: false }) }));
   for (const id of ["control", "to-firewall", "to-users", "to-rules"]) assert.equal(p.$(id).hidden, true, id);
