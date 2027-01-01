@@ -409,11 +409,16 @@ func TestBrowsers(t *testing.T) {
 	}
 
 	// A file that can be read again brings no news.
-	c.browsers, c.closed = nil, []string{"/home/sara/Preferences"}
+	c.browsers, c.closed = nil, []string{"/home/sara/Default/Preferences"}
 	c.watch.lookAtBrowsers()
-	if v = c.watch.View(); !slices.Contains(v.Unread, "/home/sara/Preferences") {
-		t.Errorf("got %q", v.Unread)
+	if v = c.watch.View(); !slices.Contains(v.Unread, "/home/sara/Default/Preferences") || !v.BrowsersClosed {
+		t.Errorf("got %q, %v", v.Unread, v.BrowsersClosed)
 	}
+	// But one broken profile hides no news about the others.
+	fresh := guard.BrowserExtension{ID: "ccc", Name: "Fresh", Browser: "Chrome", Profile: "Profile 7", How: guard.FromFolder}
+	c.browsers = []guard.BrowserExtension{fresh}
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t, "Fresh is new in Chrome")
 	shop.Version = "4"
 	c.browsers, c.closed = []guard.BrowserExtension{shop}, nil
 	c.watch.lookAtBrowsers()
@@ -467,10 +472,11 @@ func TestHosts(t *testing.T) {
 		t.Errorf("got %q and %q", v.Title, v.Text)
 	}
 
+	// Nobody can read the file now. So nobody knows that the lines are gone, and the warning stays.
 	c.hosts, c.hostsClosed = nil, []string{"/etc/hosts"}
 	c.later()
-	if v = c.watch.View(); !slices.Contains(v.Unread, "/etc/hosts") {
-		t.Errorf("got %q", v.Unread)
+	if v = c.watch.View(); !slices.Contains(v.Unread, "/etc/hosts") || !v.HostsClosed || v.Top != TopHosts || len(v.Hosts) != 2 {
+		t.Errorf("got %q, %v, %s and %+v", v.Unread, v.HostsClosed, v.Top, v.Hosts)
 	}
 	c.hosts, c.hostsClosed = []guard.Finding{update}, nil
 	c.later()
@@ -1281,6 +1287,23 @@ func TestFileChanged(t *testing.T) {
 		if s.Changed != want[n] {
 			t.Errorf("%s: got %q, want %q", s.Name, s.Changed, want[n])
 		}
+	}
+}
+
+// The clock that Go uses for two times of the same run stands still while the computer sleeps. A week would take a month then.
+func TestWeekOfTheWall(t *testing.T) {
+	c := newComputer(t)
+	c.watch.now = time.Now
+	c.watch.SetScanWeekly(true)
+	c.watch.SetWeekly(true)
+	for range 2 {
+		for what, at := range map[string]time.Time{"the scan": c.watch.o.Settings.ScanFrom, "the summary": c.watch.o.Settings.WeekFrom} {
+			if strings.Contains(at.String(), " m=") {
+				t.Errorf("%s: %s", what, at)
+			}
+		}
+		c.watch.ScanBegins()
+		c.watch.SayWeek("")
 	}
 }
 

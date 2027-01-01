@@ -49,10 +49,12 @@ type View struct {
 	Editors        []Editor  `json:"editors"`  // every extension of an editor
 	Browsers       []Browser `json:"browsers"` // extensions of browsers from outside of the store
 	BrowsersLooked bool      `json:"browsersLooked"`
-	Hosts          []Host    `json:"hosts"`    // strange lines in the hosts file
-	Unread         []string  `json:"unread"`   // what it couldn't read
-	Starting       Line      `json:"starting"` // about the programs that start by themselves
-	Known          []Known   `json:"known"`    // what somebody knows
+	Hosts          []Host    `json:"hosts"`          // strange lines in the hosts file
+	HostsClosed    bool      `json:"hostsClosed"`    // nobody can read this file now
+	BrowsersClosed bool      `json:"browsersClosed"` // nobody can read some files of the browsers
+	Unread         []string  `json:"unread"`         // what it couldn't read
+	Starting       Line      `json:"starting"`       // about the programs that start by themselves
+	Known          []Known   `json:"known"`          // what somebody knows
 }
 
 // Line is one line about the computer. Its mark is a picture, see mark in page.js.
@@ -212,6 +214,7 @@ func (w *Watch) View() View {
 		v.Unread = append(v.Unread, w.clean(u, maxText))
 	}
 	v.Hosts = w.hostsView()
+	v.HostsClosed, v.BrowsersClosed = len(w.hostsUnread) > 0, len(w.browsersUnread) > 0
 	v.Browsers, v.BrowsersLooked = w.browsersView(), w.browsersSeen != nil
 	v.Known = append(v.Known, w.knownView()...)
 	v.NoProgram, v.Hidden = w.onlineView()

@@ -13,7 +13,8 @@ func (s *Scan) WatchScan() {
 		s.mu.Lock()
 		ended, busy := s.ended, s.running != nil
 		// Somebody who scans by hand needs no second one.
-		fresh := s.quick != nil && !s.quick.Stopped && s.now().Sub(s.quick.Time) < scanWeek && !s.quick.Time.After(s.now())
+		now := s.now().Round(0) // the other clock of Go stands still while the computer sleeps
+		fresh := s.quick != nil && !s.quick.Stopped && now.Sub(s.quick.Time.Round(0)) < scanWeek && !s.quick.Time.After(now)
 		s.mu.Unlock()
 		if ended {
 			return

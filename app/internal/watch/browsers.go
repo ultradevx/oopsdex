@@ -1,6 +1,7 @@
 package watch
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -53,8 +54,7 @@ func (w *Watch) lookAtBrowsers() {
 	list, unread := w.o.Computer.Browsers()
 	w.mu.Lock()
 	first := w.browsersSeen == nil
-	// What nobody could read the last time isn't new now, only because it can be read again.
-	quiet := first || len(w.browsersUnread) > 0
+	before := w.browsersUnread
 	if first {
 		w.browsersSeen = map[string]bool{}
 	}
@@ -64,7 +64,7 @@ func (w *Watch) lookAtBrowsers() {
 		known := knownBrowser(e)
 		if key := browserKey(known); !w.browsersSeen[key] {
 			w.browsersSeen[key] = true
-			if quiet || slices.Contains(w.o.Settings.Browsers, known) {
+			if first || wasClosed(e, before) || slices.Contains(w.o.Settings.Browsers, known) {
 				continue
 			}
 			w.addNews(news{at: w.now(), browser: &e})
@@ -78,6 +78,15 @@ func (w *Watch) lookAtBrowsers() {
 	w.mu.Unlock()
 	w.Notify(notices...)
 	w.o.Changed()
+}
+
+// wasClosed says whether nobody could read the profile of an extension the last time. Then the extension isn't new, only
+// because the file can be read again. unread has files like …/Default/Preferences, or the folder of a whole browser.
+func wasClosed(e guard.BrowserExtension, unread []string) bool {
+	return slices.ContainsFunc(unread, func(file string) bool {
+		name, profile := filepath.Base(file), filepath.Base(filepath.Dir(file))
+		return profile == e.Profile || name != "Preferences" && name != "Secure Preferences"
+	})
 }
 
 func (w *Watch) browsersView() []Browser {

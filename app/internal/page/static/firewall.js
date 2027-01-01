@@ -11,9 +11,11 @@ pages.firewall = async () => {
   const v = await controlled("firewall", (n) => (n ? (fireGot = n) : [++fireAsked, fireGot]));
   if (v) fire = v;
   if (v && fireWants) {
-    const { file, name } = fireWants, same = v.programs.filter((p) => p.name === name);
-    const one = v.programs.find((p) => p.file === file) || (same.length === 1 ? same[0] : null); // the same file can have a short path
-    picks.firewall = one ? "program " + one.id : null; // never the details of another program
+    // Only exactly this file: another program can have the same name.
+    const { file, name } = fireWants, one = v.programs.find((p) => p.file.toLowerCase() === file.toLowerCase());
+    if (one) picks.firewall = "program " + one.id;
+    else words.firewall = $("firewall-find").value = name; // then only programs with this name are there, and somebody chooses
+    calmUntil = performance.now() + calm; // the details come now, and a click was for something else
     fireWants = null;
   }
   if (fire && page === "firewall") drawFire();
@@ -23,6 +25,7 @@ pages.firewall = async () => {
 function inFirewall(file, name) {
   fireWants = { file, name };
   words.firewall = $("firewall-find").value = "";
+  picks.firewall = null; // until the answer is there, no program is chosen, also not the last one
   setTab("firewall", "allowed");
   go("firewall");
 }

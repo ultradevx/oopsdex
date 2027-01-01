@@ -61,6 +61,9 @@ func (s *Scan) Text(tab Tab, version string) (text, name string, err error) {
 			}
 		}
 		for _, fact := range f.Facts {
+			if fact.Name == cameFrom {
+				continue // its address says which website somebody visited, and can have a name in it
+			}
 			line("   %s: %s", fact.Name, fact.Text)
 		}
 	}

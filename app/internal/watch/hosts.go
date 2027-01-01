@@ -54,10 +54,10 @@ func (w *Watch) lookAtHosts() (notices []notice.Notice) {
 		}
 		notices = append(notices, notice.Notice{Title: w.clean(h.Setting.Name, maxName) + " leads somewhere else", Text: "A line in your hosts file does this. Open Oopsdex to see why you should look at it.", Look: true})
 	}
-	if len(unread) == 0 {
-		w.hostsSeen = there // a line that goes away and comes back is new again
+	if w.hostsUnread = unread; len(unread) > 0 {
+		return notices // nobody knows whether the lines are still there, so they stay
 	}
-	w.hosts, w.hostsUnread = hosts, unread
+	w.hosts, w.hostsSeen = hosts, there // a line that goes away and comes back is new again
 	return notices
 }
 

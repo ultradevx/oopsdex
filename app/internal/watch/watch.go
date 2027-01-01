@@ -851,7 +851,7 @@ const week = 7 * 24 * time.Hour
 func (w *Watch) SetWeekly(on bool) error {
 	return w.set(func(s *settings.Settings) {
 		if on && !s.Weekly {
-			s.WeekFrom = w.now()
+			s.WeekFrom = w.now().Round(0)
 		}
 		s.Weekly = on
 	})
@@ -861,7 +861,7 @@ func (w *Watch) SetWeekly(on bool) error {
 func (w *Watch) SetScanWeekly(on bool) error {
 	return w.set(func(s *settings.Settings) {
 		if on && !s.ScanWeekly {
-			s.ScanFrom = w.now()
+			s.ScanFrom = w.now().Round(0)
 		}
 		s.ScanWeekly = on
 	})
@@ -870,7 +870,7 @@ func (w *Watch) SetScanWeekly(on bool) error {
 // ScanIsDue says whether it is time for this scan. If the computer was off then, it comes later, and only once.
 func (w *Watch) ScanIsDue() bool {
 	w.mu.Lock()
-	s, now := *w.o.Settings, w.now()
+	s, now := *w.o.Settings, w.now().Round(0) // the other clock of Go stands still while the computer sleeps
 	stopped := !w.until.IsZero()
 	w.mu.Unlock()
 	if !s.ScanWeekly || !s.Asked || stopped {
@@ -885,14 +885,14 @@ func (w *Watch) ScanIsDue() bool {
 
 // ScanBegins remembers that this scan begins now.
 func (w *Watch) ScanBegins() error {
-	return w.set(func(s *settings.Settings) { s.ScanFrom = w.now() })
+	return w.set(func(s *settings.Settings) { s.ScanFrom = w.now().Round(0) })
 }
 
 // WeekIsOver says whether it is time for the summary. It never is in the first start, or while somebody stopped the
 // looks.
 func (w *Watch) WeekIsOver() bool {
 	w.mu.Lock()
-	s, now := *w.o.Settings, w.now()
+	s, now := *w.o.Settings, w.now().Round(0) // the other clock of Go stands still while the computer sleeps
 	stopped := !w.until.IsZero()
 	w.mu.Unlock()
 	if !s.Weekly || !s.Asked || stopped {
@@ -909,7 +909,7 @@ func (w *Watch) WeekIsOver() bool {
 // happened, and there is no notice. In both cases, the next one comes a week later.
 func (w *Watch) SayWeek(text string) {
 	// First, it remembers the time. If it can't, the same notice would come again and again.
-	if err := w.set(func(s *settings.Settings) { s.WeekFrom = w.now() }); err != nil || text == "" {
+	if err := w.set(func(s *settings.Settings) { s.WeekFrom = w.now().Round(0) }); err != nil || text == "" {
 		return
 	}
 	w.o.Notify(notice.Notice{Title: "Weekly summary", Text: text, Alone: true})

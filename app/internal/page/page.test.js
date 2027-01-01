@@ -349,19 +349,30 @@ const rule = (p, id) => p.document.getElementById("rule-" + id);
 const change = (p, id, value) => { rule(p, id).value = value; rule(p, id).onchange(); };
 
 test("from a connection, one click leads to the program in the firewall", async () => {
-  const p = await opened(views({ programs: [program("old.exe", 1, { file: "C:\\Games\\old.exe" }), program("new.exe", 1)] }));
-  const one = fires().programs[0];
-  p.gives.firewall = () => fires({ programs: [{ ...one, id: 9, name: "chat.exe", file: "C:\\chat.exe" }, one] });
+  const p = await opened(views({ programs: [program("old.exe", 1, { file: "C:\\Games\\old.exe" }), program("old.exe", 1, { file: "Z:\\old.exe" })] }));
+  const one = fires().programs[0], chat = { ...one, id: 9, name: "chat.exe", file: "C:\\chat.exe" };
+  p.gives.firewall = () => fires({ programs: [chat, { ...one, file: "c:\\games\\OLD.exe" }] });
+  await p.to("to-firewall");
+  p.row("firewall", 0).onclick(); // they looked at chat.exe before
+  assert.match(p.$("firewall-details").textContent, /^chat\.exe/);
   await p.to("to-net");
-  p.row("net", 0).onclick(); // new.exe or old.exe: the order is the one of Go
-  await p.click("Show it in the firewall");
+  p.row("net", 0).onclick();
+  p.now += 2000;
+  p.button("Show it in the firewall").onclick();
   assert.deepEqual(visible(p), ["firewall"]);
+  assert.equal(p.$("firewall-details").hidden, true); // the answer isn't there, and chat.exe isn't what they want
+  await p.settle();
   assert.match(p.$("firewall-details").textContent, /^old\.exe/);
-  assert.deepEqual(p.asked, []); // it only shows it
+  p.button("Block it").onclick(); // this click began before they could read it
+  await p.settle();
+  assert.deepEqual(p.asked, []);
+  // Another program with the same name, which the firewall doesn't know: nothing is chosen.
   await p.to("to-net");
   p.row("net", 1).onclick();
   await p.click("Show it in the firewall");
-  assert.equal(p.$("firewall-details").hidden, true); // the firewall doesn't know new.exe yet, so it shows no other program
+  assert.equal(p.$("firewall-details").hidden, true);
+  assert.equal(p.$("firewall-find").value, "old.exe");
+  assert.equal(p.rows("firewall").length, 1);
   await p.to("to-net");
   await p.show(views({ programs: [program("old.exe", 1)], control: control({ has: false }) }));
   p.row("net", 0).onclick();
@@ -652,6 +663,28 @@ test("somebody can turn a program off, and on again", async () => {
   assert.equal(p.asked.at(-1), "turn?off=true&id=7");
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user", gone: true })] }));
   assert.equal(p.button("Turn it off"), undefined);
+});
+
+test("a double click doesn't turn a program on again", async () => {
+  const p = await opened(views({ starts: [start("alpha", { turn: 5, turns: "user" })] }), "to-starts");
+  p.row("starts", 0).onclick();
+  p.now += 2000;
+  p.view = views({ starts: [start("alpha", { turn: 5, turns: "user", off: true })] });
+  p.button("Turn it off").onclick();
+  await p.settle();
+  p.now += 300;
+  p.button("Turn it on again").onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, ["turn?off=true&id=5"]);
+  await p.click("Turn it on again"); // later, it is what somebody wants
+  assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=5"]);
+});
+
+test("what nobody could read is never the same as nothing found", async () => {
+  const p = await opened(views({ hostsClosed: true, browsersClosed: true }), "to-net", "tab-hosts");
+  assert.equal(p.$("net-empty").textContent, "Oopsdex couldn't read the hosts file, so nobody knows.");
+  await p.to("to-starts", "tab-browsers");
+  assert.match(p.$("starts-empty").textContent, /couldn't read all of your browsers, so nobody knows/);
 });
 
 test("browser extensions from outside of the store are a question", async () => {
