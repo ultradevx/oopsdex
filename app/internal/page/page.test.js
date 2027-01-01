@@ -109,7 +109,7 @@ function page(view, search = () => null) {
 
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
-  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], editors: [], starts: [],
+  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], browsers: [], browsersLooked: true, editors: [], starts: [],
   programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), control: control(), ...more,
 });
 const control = (more) => ({ has: true, rules: 0, fire: 0, busy: "", said: "", ...more }); // only Windows has these pages
@@ -611,6 +611,30 @@ test("extensions that came from a file, and places that nobody could read", asyn
   await p.show(views()); // everything can be read now
   assert.equal(p.$("tab-unread").hidden, true);
   assert.equal(p.$("tab-programs").values["aria-selected"], "true");
+});
+
+test("browser extensions from outside of the store are a question", async () => {
+  const pdf = { id: 7, name: "Quick PDF 1.2.0", browser: "Chrome", profiles: "Default", says: "From a folder", why: "Somebody loaded it.", folder: "C:\\Temp\\pdf", all: true, page: "chrome://extensions" };
+  const known = { ...pdf, id: 0, name: "My own", folder: "", all: false };
+  const p = await opened(views({ browsers: [known, pdf] }));
+  assert.match(p.$("protection").textContent, /Browser extensions1 didn't come in the normal way\. Do you know it\?/);
+  await p.click("Look", p.$("protection"));
+  assert.equal(p.$("tab-browsers").values["aria-selected"], "true");
+  assert.equal(p.$("count-browsers").querySelector("span").textContent, "1");
+  assert.deepEqual(p.rows("starts"), ["Nobody knows: Quick PDF 1.2.0 | Chrome | From a folder | All websites", "My own | Chrome | From a folder, and you know it | Some"]);
+  assert.match(p.$("starts-details").textContent, /Somebody loaded it\..*All websites.*chrome:\/\/extensions/);
+  await p.click("I know it");
+  assert.deepEqual(p.asked, ["browser?id=7"]);
+  p.row("starts", 1).onclick();
+  assert.equal(p.button("I know it"), undefined);
+  assert.match(p.$("starts-details").textContent, /There you can turn it off or remove it/);
+  await p.show(views({ browsers: [{ ...pdf, id: 9, fixed: true }] }));
+  p.row("starts", 0).onclick();
+  assert.match(p.$("starts-details").textContent, /only who made the policy can remove it/);
+  await p.show(views({ browsersLooked: false }));
+  assert.equal(p.$("starts-empty").textContent, "Oopsdex is looking.");
+  await p.show(views());
+  assert.equal(p.$("starts-empty").textContent, "Oopsdex found none that came from outside the store.");
 });
 
 // ---- A new version ----

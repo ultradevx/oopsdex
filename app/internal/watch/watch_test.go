@@ -28,6 +28,8 @@ type computer struct {
 	connections []guard.Connection
 	unseen      []string
 	extensions  []guard.Extension
+	browsers    []guard.BrowserExtension
+	closed      []string // files of browsers that nobody can read
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -65,6 +67,7 @@ func newComputer(t *testing.T) *computer {
 			Starts:      func() ([]guard.Start, []string) { return c.starts, c.unread },
 			Connections: func() ([]guard.Connection, []string) { return c.connections, c.unseen },
 			Extensions:  func() []guard.Extension { return c.extensions },
+			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),
@@ -350,6 +353,80 @@ func TestExtensions(t *testing.T) {
 	}
 	if v := c.watch.View(); len(v.Extensions) != 1 || len(v.Known) != 1 {
 		t.Errorf("got %+v and %+v", v.Extensions, v.Known)
+	}
+}
+
+func TestBrowsers(t *testing.T) {
+	c := newComputer(t)
+	pdf := guard.BrowserExtension{ID: "aaa", Name: "Quick PDF", Version: "1.2.0", Browser: "Chrome", Profile: "Default", Folder: `C:\Temp\pdf`, How: guard.FromFolder}
+	c.browsers = []guard.BrowserExtension{pdf}
+	if v := c.watch.View(); v.BrowsersLooked || len(v.Browsers) > 0 {
+		t.Errorf("it hasn't looked yet: %+v", v.Browsers)
+	}
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t) // it was already there
+	again := pdf
+	again.Profile, again.AllWebsites = "Profile 2", true
+	shop := guard.BrowserExtension{ID: "bbb", Name: "Shop Helper", Version: "3", Browser: "Edge", Profile: "Default", How: guard.ByPolicy}
+	c.browsers = []guard.BrowserExtension{pdf, again, shop}
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t, "Shop Helper is new in Edge")
+	v := c.watch.View()
+	if len(v.News) != 1 || v.News[0].Says != "is an extension of Edge that a policy installed" {
+		t.Errorf("got %+v", v.News)
+	}
+	if len(v.Browsers) != 2 || v.Browsers[0].Name != "Quick PDF 1.2.0" || v.Browsers[0].Profiles != "Default, Profile 2" || !v.Browsers[0].All || v.Browsers[0].Folder != `C:\Temp\pdf` || v.Browsers[1].Says != "By a policy" || v.Browsers[1].All {
+		t.Fatalf("got %+v", v.Browsers)
+	}
+
+	id := v.Browsers[0].ID
+	if err := c.watch.KnowBrowser(id); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.watch.KnowBrowser(0); err == nil {
+		t.Error("0 is no extension")
+	}
+	if v = c.watch.View(); v.Browsers[0].ID != 0 || v.Browsers[1].ID == 0 || len(v.Known) != 1 || v.Known[0].Name != "Quick PDF 1.2.0" || v.Known[0].Note != "Extension of Chrome" {
+		t.Errorf("got %+v and %+v", v.Browsers, v.Known)
+	}
+	// The same name from another folder, or in a new version, is another extension.
+	other, newer := pdf, pdf
+	other.Folder, newer.Version = `C:\Downloads\pdf`, "1.3.0"
+	c.browsers = []guard.BrowserExtension{pdf, other, newer}
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t, "Quick PDF is new in Chrome", "Quick PDF is new in Chrome")
+	if v = c.watch.View(); v.Browsers[0].ID != 0 || v.Browsers[1].ID == 0 || v.Browsers[2].ID == 0 {
+		t.Errorf("got %+v", v.Browsers)
+	}
+	if err := c.watch.TakeBack(v.Known[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if v = c.watch.View(); v.Browsers[0].ID == 0 || len(v.Known) > 0 {
+		t.Errorf("got %+v and %+v", v.Browsers, v.Known)
+	}
+
+	// A file that can be read again brings no news.
+	c.browsers, c.closed = nil, []string{"/home/sara/Preferences"}
+	c.watch.lookAtBrowsers()
+	if v = c.watch.View(); !slices.Contains(v.Unread, "/home/sara/Preferences") {
+		t.Errorf("got %q", v.Unread)
+	}
+	shop.Version = "4"
+	c.browsers, c.closed = []guard.BrowserExtension{shop}, nil
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t)
+}
+
+// TestBrowsersRarely is about the files of the browsers, which can be large.
+func TestBrowsersRarely(t *testing.T) {
+	c := newComputer(t)
+	looks := 0
+	c.watch.o.Computer.Browsers = func() ([]guard.BrowserExtension, []string) { looks++; return nil, nil }
+	for look := range 2*looksPerBrowser + 1 {
+		c.watch.tick(look)
+	}
+	if looks != 3 {
+		t.Errorf("it looked %d times in 10 minutes", looks)
 	}
 }
 

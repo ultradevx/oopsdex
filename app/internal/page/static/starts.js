@@ -1,18 +1,20 @@
-// The page Starts by itself: the programs that start with the computer, and the extensions of the editors.
+// The page Starts by itself: the programs that start with the computer, and the extensions of the editors and the browsers.
 "use strict";
 
 pages.starts = () => {
   const v = view, on = tabNow.starts;
   count("editors", v.extensions.length);
+  count("browsers", v.browsers.filter((b) => b.id).length);
   $("tab-unread").hidden = !v.unread.length;
   if (on === "unread" && !v.unread.length) return openTab("starts", "programs");
-  heads("starts", { programs: ["Name", "Started by", "Status", "Signed"], editors: ["Name", "Editor", "Where it came from"], unread: ["Place"] }[on]);
+  heads("starts", { programs: ["Name", "Started by", "Status", "Signed"], editors: ["Name", "Editor", "Where it came from"], browsers: ["Name", "Browser", "Where it came from", "May read"], unread: ["Place"] }[on]);
   const last = v.lookedAt ? " The last look was at " + v.lookedAt + "." : "";
-  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", unread: "Mostly, this needs an administrator. So nobody knows what starts there." }[on];
+  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge and Brave.", unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
   part("starts-lead", lead, () => ($("starts-lead").textContent = lead));
   answer("starts");
   if (on === "programs") return startRows(v);
   if (on === "unread") return table("starts", v.unread.map((place) => ({ key: place, sign: "ask", name: place, cells: [] })), { shows: () => details("starts", null) });
+  if (on === "browsers") return browserRows(v);
   table("starts", v.editors.map((e, n) => ({ key: "editor " + n, sign: e.mark, name: e.name, cells: [e.editor, e.says] })), {
     empty: "Oopsdex found no editor with extensions.",
     shows: () => details("starts", v.extensions.length ? v.extensions : null, () => [
@@ -49,3 +51,20 @@ function startRows(v) {
 }
 
 const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff + ". You can turn it on again in the Task Manager." : ""]]), make("code", "box", s.command)];
+
+function browserRows(v) {
+  const rows = v.browsers.map((b, n) => ({ key: b.id ? "browser " + b.id : "known " + n + b.name, sign: b.id ? "ask" : "", name: b.name, cells: [b.browser, b.says + (b.id ? "" : ", and you know it"), b.all ? "All websites" : "Some"], browser: b }));
+  rows.sort((a, b) => (a.browser.id ? 0 : 1) - (b.browser.id ? 0 : 1));
+  table("starts", rows, {
+    best: rows.length && rows[0].browser.id ? rows[0].key : null,
+    empty: v.browsersLooked ? "Oopsdex found none that came from outside the store." : "Oopsdex is looking.",
+    shows: (r) => details("starts", r && r.browser, () => browserDetails(r.browser)),
+  });
+}
+
+const browserDetails = (b) => [
+  detailTitle(b.id ? "ask" : "", b.name), make("p", "", b.why),
+  facts([["Browser", b.browser], ["Profile", b.profiles], ["Folder", b.folder], ["May read", b.all ? "All websites. So it sees your emails there, and what you type" : "Only some websites"]]),
+  b.id ? make("div", "acts", button("I know it", "main", () => ask("browser?id=" + b.id))) : null,
+  make("h3", "", "If you don't know it"), make("p", "", "Type ", make("code", "", b.page), " into the address bar of " + b.browser + (b.fixed ? ". There you can see it, but only who made the policy can remove it. If this is your own computer, scan it with your antivirus program." : ". There you can turn it off or remove it.") + " Oopsdex never changes your browser."),
+];
