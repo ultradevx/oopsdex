@@ -22,6 +22,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/names/` | Names that antivirus programs give to many different things, like Wacatac. They have a page on the website, but the app and `oopsdex guard` don't take them for one family |
 | `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran, or after somebody stole a password. The desktop app leads through them, one step at a time |
 | `handbook/guard/` | One file per sign of malware, for `oopsdex guard`. The ones in `paste/` are for the desktop app: a command that a website wants somebody to paste |
+| `handbook/scam/` | One file per sign of a scam in a message, for the page "Is this a scam?" of the desktop app |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
 | `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
@@ -38,7 +39,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `editors/zed/` | The extension for Zed. It gets the program and starts `oopsdex lsp` |
 | `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
 | `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` and `internal/check/` find in a window. It has its own `go.mod`, see its [README](../app/README.md) |
-| `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/` and `handbook/malware/` |
+| `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/`, `handbook/scam/` and `handbook/malware/` |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
@@ -49,6 +50,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
+| `internal/scam/` | Looks for the signs of `handbook/scam/` in a message, and finds out where its links really go. It never goes online |
 | `internal/qr/` | Makes a QR code, for the addresses on the page `donate/` and for the steps in the desktop app |
 | `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |

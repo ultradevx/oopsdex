@@ -325,6 +325,21 @@ It needs a test that runs the old version, the new version, and the new version 
 [Add a change that gives no error](labs/README.md#add-a-change-that-gives-no-error). Try to find a
 case where your sentence isn't true: an older app, a new app, or another way to write the code.
 
+## Adding a sign of a scam
+
+The page "Is this a scam?" of the app looks for signs in a message. Each one is a file in [`handbook/scam/`](handbook/scam). Copy
+[`_template.md`](handbook/scam/_template.md). You don't need Go for it.
+
+- `match` finds the words. Stay in one sentence: `[^.!?\n]` is every letter until its end.
+- `except` is for sentences with the same words that are fine, like "Never send this code to anybody".
+- `strong: yes` is only for something that nobody good ever writes. Without it, one sign alone only says "Be careful".
+- `scam` has invented messages with the sign, at least one for each `match`. `fine` has normal messages that look similar. **Never use a
+  real message:** it can have a name, a number or a harmful link.
+
+A false warning is worse than a missed one, because people stop reading. So add normal messages to `examFine` in
+[`internal/scam/exam_test.go`](internal/scam/exam_test.go) too. The companies that criminals imitate are in
+[`internal/scam/names.go`](internal/scam/names.go).
+
 ## Adding a sign of malware
 
 `oopsdex guard` looks for things that malware does and good programs almost never. Each sign is a file in

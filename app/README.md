@@ -5,6 +5,9 @@ This app looks for malware on your computer, and explains in simple words what t
 - **I think I have been hacked**, on Home, is for the moment when something bad happened. It asks one question, and then shows one step
   at a time, from [`handbook/guides/opened/`](../handbook/guides/opened). It works without the internet, remembers the step also after a
   restart, and has a QR code, so that somebody can go on with their phone. It changes nothing on the computer.
+- **Is this a scam?**, on Home, looks at a message, an email or a link that somebody pastes. It marks what is strange, and shows which
+  part of a link says where it really goes. The signs are in [`handbook/scam/`](../handbook/scam), for now only in English. It opens no
+  link, sends nothing, and forgets the text. It knows only the common tricks, so it never says that a message is real.
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
   (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.

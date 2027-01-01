@@ -114,9 +114,9 @@ async function lookForMe() {
 function homeHacked(h) {
   part("sos", h, () => {
     $("sos-title").textContent = h.what ? wordsOf(h.what) : "Is something wrong?";
-    $("sos-text").textContent = !h.what ? "Tell me what happened, and I show you what to do."
+    $("sos-text").textContent = !h.what ? "Check a strange message, or tell me what happened."
       : h.step < h.steps ? "You are at step " + (h.step + 1) + " of " + h.steps + "." : h.left.length ? "Some steps are still open." : "You did every step.";
     fill($("sos-acts"), h.what ? [button("Go on", "", openHacked), button("Stop", "", () => sure("Do you want to stop?", "Oopsdex forgets where you are. You can begin again at any time.", "Stop", () => ask("hacked/end")))]
-      : [button("I think I have been hacked", "", openHacked)]);
+      : [button("I think I have been hacked", "", openHacked), button("Is this a scam?", "", openScam)]);
   });
 }

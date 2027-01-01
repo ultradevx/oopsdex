@@ -28,10 +28,13 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
+	"github.com/ultradevx/oopsdex/app/internal/scams"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/scam"
 )
 
 //go:embed static
@@ -43,6 +46,7 @@ type Window interface {
 	OpenLink(address string) error  // in the browser of the computer
 	OpenPanel(address string) error // a page of the settings of the computer
 	Copy(text string) error
+	Pasted() string                                         // the text in the clipboard. Only somebody who clicks asks for it
 	Choose(folder bool, chosen func(places []string)) error // asks for files, or for a folder. It doesn't wait
 	Save(name string, saves func(place string)) error       // asks where a new file should be. It doesn't wait either
 	Go(page string)                                         // shows a page
@@ -100,6 +104,7 @@ type Parts struct {
 	Control *control.Panel
 	Copied  *copied.Copied
 	Hacked  *hacked.Way
+	Scams   []handbook.Scam // the signs of a scam
 	Menu    Menu
 	Version string
 	Window  Window
@@ -192,6 +197,19 @@ func Handler(p Parts) http.Handler {
 		})
 	}
 	get("errors", func(*http.Request) (any, error) { return p.Errors.View(), nil })
+	take("scam/look", func(_ *http.Request, text string) (any, error) { return scams.Look(text, p.Scams) })
+	take("scam/paste", func(*http.Request, string) (any, error) { // a page of the internet can't ask for it
+		text := window.Pasted()
+		if strings.TrimSpace(text) == "" {
+			return nil, &watch.Problem{Says: "There is no text in the clipboard. Copy the message first."}
+		}
+		if len(text) > scam.Most {
+			return nil, &watch.Problem{Says: "This is too long for a message. Copy only the important part, with its link."}
+		}
+		return struct {
+			Text string `json:"text"`
+		}{text}, nil
+	})
 	take("errors/look", func(_ *http.Request, text string) (any, error) { return p.Errors.Look(text) })
 	// Only the address says what stays, because the body is the text.
 	keeps := func(r *http.Request) secrets.Keep {

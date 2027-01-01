@@ -18,6 +18,7 @@
 <script src="update.js" defer></script>
 <script src="guide.js" defer></script>
 <script src="hacked.js" defer></script>
+<script src="scam.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="errors.js" defer></script>
@@ -436,6 +437,27 @@
     <section class="lists" id="hacked-left" hidden><h2>You couldn't do these yet</h2><ul class="lines"></ul></section>
   </div>
   <footer class="next"><span id="hacked-note"></span><div class="acts" id="hacked-foot"></div></footer>
+</main>
+
+<!-- "Is this a scam?" on the page Home opens it, see scam.js. -->
+<main id="scam" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says"><h1 id="scam-title" tabindex="-1"></h1><p id="scam-says"></p></div>
+    </section>
+    <div id="scam-ask">
+      <textarea id="scam-text" dir="auto" aria-labelledby="scam-title" placeholder="Paste it here" spellcheck="false" autocomplete="off"></textarea>
+      <div class="acts"><button class="main" id="scam-look">Look at it</button><button id="scam-paste">Paste from the clipboard</button></div>
+      <p class="q"><b>Good for:</b> WhatsApp, SMS, email, Instagram, job offers, a link from a friend</p>
+    </div>
+    <div id="scam-answer" hidden>
+      <div><h2>Your message</h2><div id="scam-message"></div><div id="scam-links"></div></div>
+      <div><h2 id="scam-strange"></h2><ul id="scam-why"></ul><p class="q" id="scam-foreign" hidden>I only know the words of scams in English. In this message, I could mostly look at the links only.</p></div>
+      <p id="scam-sure"></p>
+    </div>
+  </div>
+  <footer class="next"><span id="scam-note"></span><div class="acts" id="scam-foot"></div></footer>
 </main>
 
 <main id="guide" hidden>
