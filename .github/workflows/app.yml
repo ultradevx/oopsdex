@@ -59,8 +59,12 @@ defaults:
 
 jobs:
   linux:
-    # Not ubuntu-latest: a program from a newer system doesn't start on an older one.
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Not ubuntu-latest: a program from a newer system doesn't start on an older one. There is no AppImage for ARM.
+        system: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -79,7 +83,7 @@ jobs:
       # Before trying it, so that somebody can look at it if that fails.
       - uses: actions/upload-artifact@v7
         with:
-          name: linux
+          name: linux${{ matrix.system == 'ubuntu-24.04-arm' && '-arm' || '' }}
           path: app/dist/*
           retention-days: 14
       - name: Try the package and the AppImage
@@ -103,7 +107,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
           try /usr/bin/oopsdex-app
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          APPIMAGE_EXTRACT_AND_RUN=1 try "$PWD/$(ls dist/*.AppImage)"
+          if [ "$(uname -m)" = x86_64 ]; then APPIMAGE_EXTRACT_AND_RUN=1 try "$PWD/$(ls dist/*.AppImage)"; fi
           mkdir -p ~/.config/autostart
           printf '[Desktop Entry]\nExec=/usr/bin/oopsdex-app --hidden\n' > ~/.config/autostart/oopsdex-app.desktop
           sudo apt-get remove -qq -y oopsdex-app > /dev/null
@@ -115,6 +119,7 @@ jobs:
           sudo apt-get install -qq -y ./dist/*.deb > /dev/null
           xvfb-run --auto-servernum dbus-run-session -- build/try-private.sh /usr/bin/oopsdex-app
       - name: Update the AppImage like the button does
+        if: matrix.system == 'ubuntu-24.04'
         run: APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run --auto-servernum dbus-run-session -- build/try-update.sh "$VERSION" dist/*.AppImage "$(mktemp -d)/Oopsdex.AppImage"
       - name: Uninstall it like somebody in the app
         run: |
@@ -123,6 +128,7 @@ jobs:
           remove /usr/bin/oopsdex-app
           sudo apt-get remove -qq -y oopsdex-app > /dev/null
           [ ! -e /usr/bin/oopsdex-app ]
+          if [ "$(uname -m)" != x86_64 ]; then exit; fi
           cp dist/*.AppImage /tmp/Oopsdex.AppImage
           APPIMAGE_EXTRACT_AND_RUN=1 remove /tmp/Oopsdex.AppImage /tmp/Oopsdex.AppImage
 
@@ -254,7 +260,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: "{linux,windows,macos}"
+          pattern: "{linux,linux-arm,windows,macos}"
           merge-multiple: true
           path: files
       - run: ./scripts/app-files.sh "$VERSION" files

@@ -32,7 +32,7 @@ bad=0
 while read -r _ file; do
   case $file in
     */* | .*) echo "checksums.txt has a strange name: $file" >&2; exit 1 ;;
-    Oopsdex-setup*.exe | Oopsdex.dmg | Oopsdex.AppImage | oopsdex-app.*)
+    Oopsdex-setup*.exe | Oopsdex.dmg | Oopsdex.AppImage | oopsdex-app*)
       echo "not built  $file (the desktop app needs the tools of its own system)"
       continue
       ;;
