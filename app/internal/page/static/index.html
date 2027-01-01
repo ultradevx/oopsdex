@@ -17,6 +17,7 @@
 <script src="settings.js" defer></script>
 <script src="update.js" defer></script>
 <script src="guide.js" defer></script>
+<script src="hacked.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="errors.js" defer></script>
@@ -120,6 +121,7 @@
       <div class="acts" id="hero-acts"></div>
     </section>
     <section id="danger" hidden></section>
+    <section id="sos"><div><h2 id="sos-title">Is something wrong?</h2><p class="q" id="sos-text"></p></div><div class="acts" id="sos-acts"></div></section>
     <section class="hero update" id="home-update" hidden></section>
     <section id="more" hidden><h2>Also look at</h2><ul class="lines"></ul></section>
     <div class="cols">
@@ -415,6 +417,27 @@
 </main>
 
 <!-- A guide has no button in the menu. Other pages open it, see guide.js. -->
+<!-- "I think I have been hacked" on the page Home opens it, see hacked.js. -->
+<main id="hacked" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="hacked-title" tabindex="-1"></h1>
+        <p id="hacked-text"></p>
+        <progress id="hacked-bar" aria-labelledby="hacked-text" hidden></progress>
+      </div>
+    </section>
+    <div id="hacked-what" role="group" aria-labelledby="hacked-title"></div>
+    <div id="hacked-step" hidden>
+      <div><h2 id="hacked-do"></h2><div id="hacked-how"></div><p class="q" id="hacked-next"></p></div>
+      <figure><img id="hacked-phone" alt="A QR code with the address of these steps on oopsdex.com"><figcaption><b>Go on with your phone</b><span class="q">The same steps, on our website</span></figcaption></figure>
+    </div>
+    <section class="lists" id="hacked-left" hidden><h2>You couldn't do these yet</h2><ul class="lines"></ul></section>
+  </div>
+  <footer class="next"><span id="hacked-note"></span><div class="acts" id="hacked-foot"></div></footer>
+</main>
+
 <main id="guide" hidden>
   <h1 id="guide-title" tabindex="-1"></h1>
   <div class="scroll page">

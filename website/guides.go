@@ -35,8 +35,8 @@ type guideFolder struct {
 // them. In each one, the most important protection comes first.
 func loadGuides(list []handbook.Guide) []guide {
 	folders := []string{handbook.GuideOpened, "windows", "macos", "debian", "fedora", "linux"}
-	things := append([]string{handbook.GuideOther}, handbook.GuideThings...)
-	things = slices.Insert(things, 2, handbook.GuideScanner)
+	things := append([]string{handbook.GuideOther, handbook.GuidePassword}, handbook.GuideThings...)
+	things = slices.Insert(things, 3, handbook.GuideScanner)
 	for _, k := range handbook.FamilyKinds {
 		things = append(things, k.ID)
 	}

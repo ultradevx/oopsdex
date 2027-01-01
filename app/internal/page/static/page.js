@@ -185,7 +185,7 @@ function fill(e, children) {
 const pages = {};
 let page = "home"; // the id of its <main>
 
-const alone = (name) => ["first", "tea", "remove"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
+const alone = (name) => ["first", "tea", "remove", "hacked"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
   page = name;
@@ -309,6 +309,7 @@ pages.home = () => {
     fill($("more").querySelector("ul"), also.map(([name, says, does, disk, copied]) => make("li", "", named(name), make("span", "q", says), copied ? make("div", "both", button("Yes, warn me", "main", () => ask("copied?on=true")), button("No", "", () => ask("copied?on=false"))) : disk ? make("div", "both", button("Scan it", "main", () => scanDisk(disk)), button("No", "", () => ask("scan/disk?yes=false&id=" + disk))) : button("Look", "", does))));
   });
   protection(v);
+  homeHacked(v.hacked);
   updateHome(v.update);
   drawToday();
   pages.history(); // for the table of today
@@ -318,7 +319,7 @@ pages.home = () => {
 function dangerActs(d) {
   return [
     d.there ? button("Empty the clipboard", "main", () => ask("copied/empty")) : button("OK", "main", () => ask("copied/close")),
-    button("I pasted it already", "", () => openGuide("guides/opened/stealer")),
+    button("I pasted it already", "", () => startHacked("command")),
   ];
 }
 

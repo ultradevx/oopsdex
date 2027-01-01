@@ -2,6 +2,9 @@
 
 This app looks for malware on your computer, and explains in simple words what to do.
 
+- **I think I have been hacked**, on Home, is for the moment when something bad happened. It asks one question, and then shows one step
+  at a time, from [`handbook/guides/opened/`](../handbook/guides/opened). It works without the internet, remembers the step also after a
+  restart, and has a QR code, so that somebody can go on with their phone. It changes nothing on the computer.
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
   (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.

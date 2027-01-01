@@ -7,7 +7,8 @@
 /* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The bar and the
    menu are dark in both looks. */
 :root {
-  --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --alarm: #c42c19; --pad: 22px;
+  --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --sos: #ff4b33; --alarm: #c42c19; --pad: 22px;
+  /* --sos is only for somebody who needs help now, see hacked.js. */
   /* The frame, the menu and the tabs. --here is the red of Oopsie, and only shows where somebody is. A warning has --red or
      --alarm, its triangle, and words. */
   --frame: var(--ink); --menu: var(--ink); --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
@@ -234,6 +235,11 @@ section > .link { position: absolute; top: 1px; right: 0; }
 .hero h2 { font-size: 19px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
 .hero p { color: var(--quiet); margin-top: 3px; max-width: 76ch; overflow-wrap: anywhere; }
 .hero .note { color: var(--text); margin: 0 0 2px; }
+#sos { display: flex; align-items: center; gap: 12px 17px; flex-wrap: wrap; margin-top: 10px; padding: 11px 16px; border: 1.5px solid var(--sos); border-radius: 5px; }
+#sos > div:first-child { flex: 1 1 260px; }
+#sos h2 { font-size: 15px; margin: 0; }
+#sos .acts { margin: 0; }
+#sos button:first-child { background: var(--sos); border-color: #c9341f; color: #16171d; font-weight: 600; }
 #danger { margin-top: 10px; }
 #danger h2 { margin-top: 14px; }
 #danger .acts { margin-top: 9px; }
@@ -391,6 +397,32 @@ label.choice .q { display: block; font-weight: 400; }
 .wizard .marked li > button { grid-column: 4; grid-row: 1; min-height: 30px; padding: 3px 12px; }
 .wizard .marked b { font-weight: 600; white-space: normal; }
 .wizard footer { position: sticky; bottom: 0; flex: none; background: var(--paper); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 13px 44px; border-top: 1px solid var(--line); }
+#hacked .hero { min-height: 0; }
+#hacked .hero > img { width: 88px; }
+#hacked .says { flex: 1; }
+#hacked-bar { display: block; width: 100%; height: 5px; margin-top: 14px; appearance: none; border: 0; border-radius: 3px; background: #33363f; overflow: hidden; }
+#hacked-bar[hidden] { display: none; }
+#hacked-bar::-webkit-progress-bar { background: #33363f; }
+#hacked-bar::-webkit-progress-value { background: var(--yellow); }
+#hacked-what { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 10px; padding: 20px 44px; }
+#hacked-left li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#hacked-what[hidden] { display: none; }
+#hacked-what button { display: flex; align-items: center; gap: 15px; min-height: 82px; padding: 12px 18px; border-radius: 7px; text-align: left; white-space: normal; }
+#hacked-what .ic { flex: none; width: 26px; height: 26px; color: var(--sos); }
+#hacked-what b { display: block; font-size: 16.5px; font-weight: 650; }
+#hacked-what .q { font-size: 14px; font-weight: 400; }
+#hacked-step { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 40px; padding: 26px 44px; }
+#hacked-step[hidden] { display: none; }
+#hacked-step h2 { font-size: 27px; font-weight: 750; line-height: 1.15; margin-bottom: 10px; text-wrap: balance; }
+#hacked-how > p { font-size: 17px; line-height: 1.5; max-width: 58ch; }
+#hacked-how .box { padding: 10px 14px; border-radius: 5px; background: var(--ink); color: #f2f2f4; white-space: pre-wrap; width: fit-content; max-width: 100%; }
+#hacked-how .acts { margin-top: 20px; }
+#hacked-how .acts button { min-height: 44px; padding: 8px 22px; font-size: 16px; }
+#hacked-next { margin-top: 24px; }
+#hacked-step figure { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 7px; text-align: center; align-self: start; }
+#hacked-step figure img { width: 140px; height: 140px; }
+#hacked-step figcaption b { display: block; margin-top: 6px; }
+#hacked-step figcaption .q { font-size: 13px; }
 #remove-command { width: fit-content; margin-top: 11px; }
 #remove-list ul { margin-top: 8px; }
 #remove-acts, #remove-why .acts { margin-top: 11px; }
