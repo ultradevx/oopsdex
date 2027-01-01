@@ -9,7 +9,7 @@ pages.starts = () => {
   if (on === "unread" && !v.unread.length) return openTab("starts", "programs");
   heads("starts", { programs: ["Name", "Started by", "Status", "Signed"], editors: ["Name", "Editor", "Where it came from"], browsers: ["Name", "Browser", "Where it came from", "May read"], unread: ["Place"] }[on]);
   const last = v.lookedAt ? " The last look was at " + v.lookedAt + "." : "";
-  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge and Brave." + (v.browsersClosed && v.browsers.length ? " It couldn't read all of them." : ""), unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
+  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge, Brave and Firefox." + (v.browsersClosed && v.browsers.length ? " It couldn't read all of them." : ""), unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
   part("starts-lead", lead, () => ($("starts-lead").textContent = lead));
   answer("starts");
   if (on === "programs") return startRows(v);
@@ -25,7 +25,7 @@ pages.starts = () => {
   });
 };
 
-const turnedOff = "Turned off in Windows";
+const turnedOff = "Turned off";
 const signedSays = { yes: "Yes", no: "No", "": "Not known" };
 
 function startRows(v) {
@@ -52,18 +52,23 @@ function startRows(v) {
 
 const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff : ""]]), make("code", "box", s.command), ...turner(s)];
 
-// turner is the switch of Windows for a program that starts by itself. Most of its programs have none.
+// turner is the switch of the system for a program that starts by itself. Most of its programs have none.
 function turner(s, main = "") {
   if (s.turns === "admin") return [make("p", "q", "It is for all users of this computer. Only an administrator can turn it " + (s.off ? "on again" : "off") + ", in the Task Manager under Startup apps.")];
   if (!s.turn) return [];
   return [
-    make("div", "acts", button(s.off ? "Turn it on again" : "Turn it off", main, async () => {
-      calmUntil = performance.now() + calm;
-      await ask("turn?off=" + !s.off + "&id=" + s.turn);
-      calmUntil = performance.now() + calm; // the other button is at the same place now, and somebody can click twice
+    make("div", "acts", button(s.off ? "Turn it on again" : "Turn it off", main, () => {
+      if (s.off) return turnNow(s);
+      sure("Turn off " + s.name + "?", "Then it doesn't start with the computer any more. If you need it, for example for a backup, it's missing after the next start. You can turn it on again here. It starts with: " + s.command, "Turn it off", () => turnNow(s));
     })),
-    make("p", "q", s.off ? "Windows doesn't start it with the computer now." : "Then Windows doesn't start it with the computer any more. What runs right now goes on. You can turn it on again here."),
+    make("p", "q", s.off ? "It doesn't start with the computer now." : "Then it doesn't start with the computer any more. What runs right now goes on. You can turn it on again here."),
   ];
+}
+
+async function turnNow(s) {
+  calmUntil = performance.now() + calm;
+  await ask("turn?off=" + !s.off + "&id=" + s.turn);
+  calmUntil = performance.now() + calm; // the other button is at the same place now, and somebody can click twice
 }
 
 function browserRows(v) {

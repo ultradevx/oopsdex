@@ -333,8 +333,8 @@
       "Windows, macOS ve Linux için ücretsiz.",
     "The newest version is {1}.":
       "En yeni sürüm: {1}.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "Windows ve Linux dosyaları Intel ve AMD çipleri için yapıldı.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "Bilgisayarında Snapdragon veya Raspberry Pi gibi bir ARM çipi mi var? O zaman şu dosyayı al: <1>Windows 11</1>, <2>Ubuntu ve Debian</2> veya <3>Fedora</3>. Windows ve Linux için diğer dosyalar Intel ve AMD içindir.",
     "The first start":
       "İlk açılış",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
@@ -595,6 +595,8 @@
       "Oopsdex ücretsiz ve onu boş zamanımızda geliştiriyoruz. Sana yardımcı olduysa bir sonraki çay senden olsun.",
     "Pay with":
       "Şununla öde",
+    "Crypto":
+      "Kripto",
     "Buy a tea":
       "Çay ısmarla",
     "Choosing a coin needs JavaScript. These are all our addresses:":

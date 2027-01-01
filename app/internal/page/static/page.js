@@ -339,7 +339,7 @@ function answer(id) {
 function itemDetails(i) {
   const says = make("p", "", make("code", "", i.name), " " + i.says + ". ", ...text(i.why));
   if (i.also.length) says.append(" " + i.also.join(" "));
-  if (i.off) says.append(" Somebody turned it off in Windows, so it doesn't start right now. Anybody can turn it on again.");
+  if (i.off) says.append(" Somebody turned it off, so it doesn't start right now. Anybody can turn it on again.");
   return [
     detailTitle("bad", i.name), says, make("div", "acts",
       i.folder ? button("Open its folder", "main", () => ask("folder?id=" + i.id)) : null,

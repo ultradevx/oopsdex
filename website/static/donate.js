@@ -1,15 +1,15 @@
-// The page donate/: somebody chooses a coin, and the window asks for the amount and the name, and
+// The page donate/: somebody chooses a tea, and the window asks how to pay and for the name, and
 // shows what to send. Every address is already in the page. tea.js gets the exact amount, and looks
-// for the payment. After "I sent it", the last step shows how far the tea is. Oopsie looks at the coin, and
-// the glass of tea gets full when it arrives.
+// for the payment. After "I sent it", the last step shows how far the tea is. Oopsie looks at what
+// somebody chooses, and is happy when the tea arrives.
 import { clean, fits } from "./names.js";
 import { also, forget, order, paid, tea, watch } from "./tea.js";
 import { live } from "./teas.js"; // the thank-you list
 import { t } from "./texts.js";
 
-const [scene, form, dialog, amount, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, copied, much, again, other, token, whole, roll, differs, real, unit, off, after, thanked, arrived, way, ready, discord, retry, yours] =
-  ["scene", "gift", "pay", "amount", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "copied", "much", "again", "other", "token", "whole", "roll", "differs", "real", "unit", "off", "after", "thanked", "arrived", "way", "ready", "discord", "retry", "yours"].map((id) => document.getElementById(id));
-const steps = [amount, ask, send, after, differs];
+const [scene, form, dialog, method, own, dollars, odd, ask, nick, count, wrong, send, sum, exact, fee, copied, much, again, other, token, whole, roll, differs, real, unit, off, after, thanked, arrived, way, ready, discord, retry, yours] =
+  ["scene", "gift", "pay", "method", "own", "dollars", "odd", "ask", "nick", "count", "wrong", "send", "sum", "exact", "fee", "copied", "much", "again", "other", "token", "whole", "roll", "differs", "real", "unit", "off", "after", "thanked", "arrived", "way", "ready", "discord", "retry", "yours"].map((id) => document.getElementById(id));
+const steps = [method, ask, send, after, differs];
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`);
 const { least } = dollars.dataset; // nobody can give less
 const DIGITS = { btc: 2, eth: 3, sol: 4, usdt: 4, usdc: 4 }; // so many at the end are for one person, like in bot/amount.js
@@ -36,7 +36,7 @@ function show() {
     if (!code.hidden) address = code.textContent;
   }
   for (const part of send.querySelectorAll("[data-short]")) part.hidden = part.dataset.short !== pay.dataset.wallet;
-  const short = coin.parentElement.textContent.trim();
+  const short = coin.parentElement.querySelector("span").textContent;
   token.src = coin.parentElement.querySelector("img").src;
   fee.hidden = "low" in pay.dataset || price >= 5;
   fee.textContent = t("The fee for {1} can be higher than your tea. USDT on Solana costs less.", short);
@@ -49,7 +49,7 @@ function show() {
 // "more", our bot had to ask for more dollars than that, because the coin can't be sent in such small parts.
 function drink(short, price, network, more = false) {
   const box = send.querySelector("[data-coin]:not([hidden]) .buy");
-  const teas = [...amount.elements.teas], tea = teas.findLast((one) => Number(one.value) <= price) ?? teas[0];
+  const teas = [...form.elements.teas], tea = teas.findLast((one) => Number(one.value) <= price) ?? teas[0];
   box.querySelector("use").setAttribute("href", tea.parentElement.querySelector("use").getAttribute("href"));
   box.querySelector("b").textContent = Number(tea.value) === price ? tea.parentElement.querySelector("b").textContent : t("Your tea");
   box.querySelector("small").textContent = more ? t("The smallest amount of {1} that works", short)
@@ -115,7 +115,7 @@ async function prepare() {
 
 // tell hears from tea.js how the search for the payment goes.
 function tell(state, gift) {
-  if (state === "old") step(amount);
+  if (state === "old") step(method);
   else progress(state);
   if (state === "here") {
     scene.classList.add("happy");
@@ -204,19 +204,25 @@ function look(input) {
 }
 
 form.addEventListener("change", ({ target }) => {
+  if (target.name !== "teas") return;
   scene.classList.remove("happy");
   look(target);
-  scene.style.setProperty("--empty", "22px");
+  dollars.value = target.value;
+  problem("");
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  const wanted = read(dollars.value);
+  if (Number.isNaN(wanted)) return problem(t("Please write only a number, like 10."));
+  if (wanted < Number(least)) return problem(t("Please write at least {1}.", least));
+  price = wanted;
   open();
 });
 
 // open shows the step from the last time. The coin can be another one now. If we don't wait for a tea any
 // more, the next one starts.
 function open() {
-  if (!after.hidden && !tea) step(amount);
+  if (!after.hidden && !tea) step(method);
   dialog.showModal();
   if (!send.hidden) prepare();
   if (!after.hidden) watch(tell);
@@ -233,35 +239,30 @@ function step(next) {
 
 // start puts the keyboard where this step begins.
 function start() {
-  if (!amount.hidden) (chosen("teas") ?? dollars).focus();
+  if (!method.hidden) chosen("coin").focus();
   else if (!ask.hidden) nick.focus();
   else if (!differs.hidden) real.focus();
   else steps.find((one) => !one.hidden).querySelector("h2").focus();
 }
 
-amount.addEventListener("change", ({ target }) => {
-  if (target.name !== "teas") return;
-  dollars.value = target.value;
-  problem("");
-});
 dollars.addEventListener("input", () => {
-  for (const choice of amount.elements.teas) choice.checked = Number(choice.value) === read(dollars.value);
+  for (const choice of form.elements.teas) choice.checked = Number(choice.value) === read(dollars.value);
   problem("");
-});
-amount.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const wanted = read(dollars.value);
-  if (Number.isNaN(wanted)) return problem(t("Please write only a number, like 10."));
-  if (wanted < Number(least)) return problem(t("Please write at least {1}.", least));
-  price = wanted;
-  step(ask);
 });
 
 function problem(text) {
   odd.textContent = text;
   dollars.ariaInvalid = text ? "true" : null;
-  if (text) dollars.focus();
+  if (!text) return;
+  own.open = true;
+  dollars.focus();
 }
+
+method.addEventListener("submit", (event) => {
+  event.preventDefault();
+  step(ask);
+});
+document.getElementById("change").addEventListener("click", () => step(method));
 
 nick.addEventListener("input", () => {
   counted();
@@ -348,7 +349,7 @@ function missed(text) {
   if (text) real.focus();
 }
 document.getElementById("return").addEventListener("click", () => step(after));
-document.getElementById("back").addEventListener("click", () => step(amount));
+document.getElementById("back").addEventListener("click", () => step(ask));
 document.getElementById("paid").addEventListener("click", () => {
   paid(true);
   if (!tea) progress("alone"); // or tell filled it already
@@ -387,7 +388,8 @@ if (tea) {
     if (choice.value === tea.coin || (choice.name === tea.coin && choice.value === tea.network)) choice.click();
   }
   price = Number(tea.dollars);
-  for (const choice of amount.elements.teas) choice.checked = Number(choice.value) === price;
+  for (const choice of form.elements.teas) choice.checked = Number(choice.value) === price;
+  own.open = !chosen("teas");
   if (tea.paid || tea.sent) {
     step(after);
     watch(tell);
@@ -396,10 +398,10 @@ if (tea) {
     prepare();
   }
 }
-const fill = () => { dollars.value ||= Number.isNaN(price) ? (chosen("teas") ?? amount.elements.teas[0]).value : String(price); };
+const fill = () => { dollars.value ||= Number.isNaN(price) ? (chosen("teas") ?? form.elements.teas[0]).value : String(price); };
 fill();
 addEventListener("pageshow", ({ persisted }) => {
   if (persisted) fill();
 });
 counted();
-look(chosen("coin"));
+look(chosen("teas") ?? form.elements.teas[0]);

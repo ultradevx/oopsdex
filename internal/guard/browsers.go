@@ -47,8 +47,8 @@ var chromium = []struct{ name, windows, darwin, linux string }{
 	{"Brave", "AppData/Local/BraveSoftware/Brave-Browser/User Data", "Library/Application Support/BraveSoftware/Brave-Browser", ".config/BraveSoftware/Brave-Browser"},
 }
 
-// BrowserExtensions reads the extensions of Chrome, Edge and Brave that didn't come from the store or
-// that a policy installed, in all profiles. Of each profile, it only reads the two files with the
+// BrowserExtensions reads the extensions of Chrome, Edge, Brave and Firefox that didn't come from the store or
+// that a policy installed, in all profiles. Of each profile, it only reads the files with the
 // settings, and only the part about extensions. unread has the files that couldn't be read.
 func BrowserExtensions(home, system string) (list []BrowserExtension, unread []string) {
 	for _, b := range chromium {
@@ -74,7 +74,8 @@ func BrowserExtensions(home, system string) (list []BrowserExtension, unread []s
 			}
 		}
 	}
-	return list, unread
+	found, bad := firefoxExtensions(home, system)
+	return append(list, found...), append(unread, bad...)
 }
 
 // isProfile says whether a folder of a browser is a profile. Its name can be anything, because
@@ -240,14 +241,16 @@ func localName(folder string, m *extensionManifest) string {
 	return ""
 }
 
-func readsAllWebsites(active hostPermissions, m *extensionManifest) bool {
-	all := func(pattern string) bool {
-		switch pattern {
-		case "<all_urls>", "*://*/*", "https://*/*", "http://*/*":
-			return true
-		}
-		return false
+func isAllWebsites(pattern string) bool {
+	switch pattern {
+	case "<all_urls>", "*://*/*", "https://*/*", "http://*/*":
+		return true
 	}
+	return false
+}
+
+func readsAllWebsites(active hostPermissions, m *extensionManifest) bool {
+	all := isAllWebsites
 	for _, list := range [][]any{active.API, m.Permissions, m.Hosts} {
 		for _, p := range list {
 			if text, ok := p.(string); ok && all(text) {
