@@ -692,6 +692,68 @@ test("the start page and install/ mark the download for this computer", { skip }
   }
 });
 
+test("a computer with an ARM chip gets the files for it", { skip }, async () => {
+  const ask = '{ getHighEntropyValues: async () => ({ architecture: "arm" }) }';
+  for (const [platform, chrome, button, files] of [
+    ["Linux aarch64", "undefined", "#download", ["Oopsdex-setup-arm64.exe", "Oopsdex.dmg", "oopsdex-app-arm64.deb", "oopsdex-app-arm64.rpm"]],
+    ["Win32", ask, "Oopsdex-setup-arm64.exe", ["Oopsdex-setup-arm64.exe", "Oopsdex.dmg", "oopsdex-app-arm64.deb", "oopsdex-app-arm64.rpm"]],
+    ["MacIntel", ask, "Oopsdex.dmg", ["Oopsdex-setup.exe", "Oopsdex.dmg", "oopsdex-app.deb", "oopsdex-app.rpm", "Oopsdex.AppImage"]],
+  ]) {
+    const seen = await visit("/", (name, data) => (name !== "/page.js" ? data : `
+      Object.defineProperty(navigator, "userAgentData", { value: ${chrome} });
+      Object.defineProperty(navigator, "platform", { value: "${platform}" });
+      ${data}
+      const last = (all) => [...document.querySelectorAll(all)].filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href").split("/").pop());
+      setTimeout(() => fetch("/told", { method: "POST", body: JSON.stringify({ button: last(".get .button:first-child")[0], files: last('.files [id^="get-"]') }) }), 100);`));
+    assert.deepEqual(seen, { button, files }, platform);
+  }
+});
+
+test("a button stops the videos, and a phone loads nothing of them", { skip }, async () => {
+  const loaded = [];
+  const count = (name, data) => {
+    if (name.startsWith("/demos/")) loaded.push(name);
+    return data;
+  };
+  await drive("/", count, async ({ run, until, size, go, click, still }) => {
+    await size(390, 844);
+    await go("/");
+    await until(`document.readyState === "complete" && document.querySelectorAll(".stop").length === 4`);
+    await run("scrollTo(0, document.body.scrollHeight), 0");
+    await new Promise((done) => setTimeout(done, 500));
+    assert.deepEqual(loaded, [], "a phone hides the videos, but it loads something of them");
+
+    await size(1280, 900);
+    await until(`document.querySelectorAll(".stop").length === 4`);
+    const now = () => run(`[".demo video", ".stop"].map((all) => document.querySelector(all)).map((one) => one.ariaLabel?.startsWith("P") ? one.ariaLabel : one.paused)`);
+    await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
+    await until(`!document.querySelector(".demo video").paused`);
+    assert.deepEqual(await now(), [false, "Pause the video"]);
+    for (let i = 0; i < 100 && !loaded.includes("/demos/check.jpg"); i++) await new Promise((done) => setTimeout(done, 50));
+    assert.ok(loaded.includes("/demos/check.jpg"), loaded.join());
+    await click(".stop");
+    assert.deepEqual(await now(), [true, "Play the video"]);
+    // It stays like that after somebody scrolls away and back.
+    await run("scrollTo(0, 0), 0");
+    await new Promise((done) => setTimeout(done, 300));
+    await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
+    await new Promise((done) => setTimeout(done, 300));
+    assert.deepEqual(await now(), [true, "Play the video"]);
+    await click(".stop");
+    await until(`!document.querySelector(".demo video").paused`);
+
+    // Who wants less motion can start one, and nothing moves before.
+    await still();
+    await go("/?still");
+    await until(`location.search === "?still" && document.querySelectorAll(".stop").length === 4`);
+    await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
+    await new Promise((done) => setTimeout(done, 300));
+    assert.deepEqual(await now(), [true, "Play the video"]);
+    await click(".stop");
+    await until(`!document.querySelector(".demo video").paused`);
+  });
+});
+
 // People send money to what this page shows and copies, so it must be the address of the chosen network.
 test("the page donate/ shows and copies the right address", { skip }, async () => {
   const seen = await visit("/donate/", (name, data) => (name !== "/donate.js" ? data : `

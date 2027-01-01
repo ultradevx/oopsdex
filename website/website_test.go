@@ -474,6 +474,10 @@ func TestDownloads(t *testing.T) {
 				t.Errorf("%s has no button for %s", name, app.File)
 			}
 		}
+		// page.js takes this one on a computer with an ARM chip.
+		if arm := app.ArmURL(); len(arm) > 1 && !strings.Contains(string(files["index.html"]), ` data-arm="`+arm+`"`) {
+			t.Errorf("the start page doesn't know %s", arm)
+		}
 		if !slices.ContainsFunc(systems, func(s system) bool { return s.ID == app.System }) {
 			t.Errorf("%s is for %q, which isn't a system", app.File, app.System)
 		}
@@ -596,6 +600,9 @@ func TestMarkdown(t *testing.T) {
 		{"command at the end", "Run it: `go test`", "<p>Run it:</p>\n" + code("go test")},
 		{"command on the next line", "Run it:\n`go test`", "<p>Run it:</p>\n" + code("go test")},
 		{"names are not commands", "`cv2`: `opencv-python`", "<p><code>cv2</code>: <code>opencv-python</code></p>\n"},
+		{"bold", "**Careful:** it deletes `**/*.js` in **this** and **that one**.", "<p><strong>Careful:</strong> it deletes <code>**/*.js</code> in <strong>this</strong> and <strong>that one</strong>.</p>\n"},
+		{"stars stay stars", "2 ** 3 ** 4, and ** a **.", "<p>2 ** 3 ** 4, and ** a **.</p>\n"},
+		{"HTML in bold stays text", "**<b onclick=x>**", "<p><strong>&lt;b onclick=x&gt;</strong></p>\n"},
 		{"HTML stays text", "A <script> & `<b>`.", "<p>A &lt;script&gt; &amp; <code>&lt;b&gt;</code>.</p>\n"},
 		{"list in a list", "1. One:\n   - a\n   - b\n2. Two\n   lines\n\nEnd.",
 			"<ol><li><p>One:</p>\n<ul><li><p>a</p>\n</li>\n<li><p>b</p>\n</li></ul>\n</li>\n<li><p>Two lines</p>\n</li></ol>\n<p>End.</p>\n"},
