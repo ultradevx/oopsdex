@@ -229,6 +229,7 @@ func Handler(p Parts) http.Handler {
 			window.Go("code")
 		})
 	})
+	do("code/know", func(r *http.Request) error { return p.Code.Know(id(r)) })
 	do("code/again", func(*http.Request) error { return p.Code.Again() })
 	do("code/stop", func(*http.Request) error { p.Code.Stop(); return nil })
 	do("code/folder", func(r *http.Request) error { return p.openFolder(p.Code.File(id(r))) })

@@ -43,23 +43,32 @@ function drawCode() {
   $("code-again").hidden = v.state !== "done";
   $("code-stop").hidden = !runs || v.stopping;
   part("code-result", [v.state, v.title, v.text, v.file, v.mark], () => {
-    const sign = v.mark || (v.findings.length ? "bad" : "");
+    const sign = v.mark || (v.findings.length || v.packages.length ? "bad" : "");
     fill($("code-result"), [sign ? mark(sign) : "", make("div", "", make("b", "", v.title), make("p", runs ? "file" : "", v.state === "ready" ? v.text + " Oopsdex reads it, and looks for passwords in the code, SQL injection, open databases and more. This needs no internet." : v.file || v.text))]);
   });
   $("code-bar").hidden = !runs;
   if (runs) bar($("code-bar"), v.percent);
   const rows = [
+    ...v.packages.map((p) => ({ key: "package " + p.id, sign: "bad", name: p.name, cells: ["Runs a strange command at the installation", ""], pack: p })),
     ...v.findings.map((f) => ({ key: "problem " + f.id, sign: "bad", name: f.title, cells: [f.count === 1 ? where(f.places[0]) : f.places[0].file + " and more", f.count.toLocaleString("en")], finding: f })),
     ...v.missed.map((m, n) => ({ key: "missed " + n, sign: "ask", name: "Not read: " + m.where, cells: [m.why, m.count], missed: m })),
     ...v.left.map((m, n) => ({ key: "left " + n, sign: "wait", name: "Left out on purpose: " + m.where, cells: [m.why, m.count], missed: m })),
   ];
   table("code", rows, {
-    best: v.findings.length && !runs ? "problem " + v.findings[0].id : null, empty: runs ? "Reading." : make("p", "drop", "You can also drop a project here."),
-    shows: (r) => details("code", r && [r, morePlaces, r.finding && shownFixes.has(r.finding.id)], () => (r.finding ? problemOf(r.finding) : [detailTitle(r.sign, r.name + ", " + r.missed.count), make("p", "", r.missed.why), filesOf(r.missed) || ""])),
+    best: runs ? null : v.packages.length ? "package " + v.packages[0].id : v.findings.length ? "problem " + v.findings[0].id : null, empty: runs ? "Reading." : make("p", "drop", "You can also drop a project here."),
+    shows: (r) => details("code", r && [r, morePlaces, r.finding && shownFixes.has(r.finding.id)], () => (r.pack ? packageOf(r.pack) : r.finding ? problemOf(r.finding) : [detailTitle(r.sign, r.name + ", " + r.missed.count), make("p", "", r.missed.why), filesOf(r.missed) || ""])),
   });
   $("code-more").hidden = !v.more;
   $("code-more").textContent = "Show " + many(Math.min(v.more, stepProblems), "more problem") + (v.more > stepProblems ? " of " + v.more : "");
 }
+
+// packageOf is an npm package that runs something strange. It ran already, when somebody installed it.
+const packageOf = (p) => [
+  detailTitle("bad", p.name),
+  ...p.commands.flatMap((c) => [make("p", "", ...text(c.why)), make("code", "box", c.text), make("p", "q path", "The script " + c.when + " in " + p.file)]),
+  acts(button("I know this package", "", () => ask("code/know?id=" + p.id))),
+  make("h3", "", "What to do"), ...paragraphs(p.do),
+];
 
 // problemOf is one kind of problem: where it is, why it is dangerous, and how to fix it.
 function problemOf(f) {
