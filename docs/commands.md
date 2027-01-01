@@ -178,6 +178,12 @@ After that, it says what to do, with the commands for it.
 - **Other warnings:** a name that hides what the file is, a script that loads and runs something from the
   internet, a download that nobody signed, or an archive with a password. On macOS, also an app that macOS
   itself doesn't accept.
+- **Macros in documents of Office:** a macro is a small program in a Word, Excel or PowerPoint file. Many companies
+  have such documents, so a macro alone is no warning. It is one if the macro runs by itself and also starts a
+  program, loads something from the internet or hides what it uses, also in another macro that it calls. It only reads the text of the macros, and never
+  runs them. It says if it can't read them, for example because of a password. It can't read the very old macros in
+  the cells of Excel, and no macros in an old `.ppt` file. Somebody can also write a harmless text over a bad macro,
+  and what Office compiled from it still runs. Nobody sees that here, so scan the file too.
 
 For a link, it looks at the file that the link leads to. For a macOS app, the SHA-256 is from the program in
 it that starts. If there is something that Oopsdex can't look into, like a RAR file, it says so.
