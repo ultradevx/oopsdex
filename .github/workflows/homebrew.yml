@@ -53,7 +53,8 @@ jobs:
       - name: Check both with the rules of Homebrew
         if: matrix.os == 'macos-latest' # once is enough, and only a Mac knows the apps
         run: |
-          brew style ultradevx/oopsdex
+          cd "$(brew --repository ultradevx/oopsdex)" # only these two: the other files here aren't for Homebrew
+          brew style Formula/oopsdex.rb Casks/oopsdex-app.rb
           brew audit --strict --formula ultradevx/oopsdex/oopsdex
           brew audit --strict --cask ultradevx/oopsdex/oopsdex-app || echo "::warning::The app has no paid signature, so Homebrew complains."
       - name: Try the Tab key
