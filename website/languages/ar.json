@@ -590,36 +590,40 @@
       "<strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong> إذا فعل شخص ذلك باسمنا، فأخبرنا من فضلك <1>على Discord</1>.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex مجاني. إذا ساعدك، فادعمنا بـ Bitcoin أو Ethereum أو Solana أو USDT أو USDC.",
-    "1 tea":
-      "كأس شاي واحدة",
-    "{1} teas":
-      "عدد كؤوس الشاي: {1}",
     "Buy Oopsie a tea":
       "اشترِ لـ Oopsie كأس شاي",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex مجاني، ونبنيه في وقت فراغنا. إذا ساعدك، فليكن الشاي القادم منك.",
     "Pay with":
       "ادفع بـ",
-    "Continue to pay":
-      "تابع إلى الدفع",
+    "Buy a tea":
+      "اشترِ شايًا",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
-    "Thank you":
-      "شكرًا لكم",
-    "{1} so far. The newest is at the top.":
-      "{1} حتى الآن. الأحدث في الأعلى.",
+    "They bought a tea":
+      "من اشتروا الشاي",
+    "Thank you! The newest is at the top.":
+      "شكرًا! الأحدث في الأعلى.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "لم يشترِ أحد شايًا بعد. أول شخص يحصل على المكان الأول في هذه القائمة.",
     "Show it again":
       "اعرضه مجددًا",
     "Somebody":
       "شخص ما",
+    "bought a small tea":
+      "اشترى شايًا صغيرًا",
+    "bought 4 teas":
+      "اشترى 4 كؤوس شاي",
+    "bought a mug":
+      "اشترى كوبًا كبيرًا من الشاي",
+    "bought a teapot":
+      "اشترى إبريق شاي",
     "See the payment":
       "شاهد الدفعة",
     "More teas":
       "المزيد من كؤوس الشاي",
-    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
-      "بدون اسم، نعرض العنوان المختصر. هل هناك اسم خاطئ أو يجب حذفه؟ <1>أخبرنا على Discord</1>.",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "هل هناك اسم خاطئ أو يجب حذفه؟ <1>أخبرنا على Discord</1>.",
     "What your tea helps with":
       "بماذا يساعد شايك",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -648,8 +652,8 @@
       "من ⁦${1}⁩",
     "Your name on the list":
       "اسمك في القائمة",
-    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
-      "نشكرك بهذا الاسم عندما يصل شايك. نحتفظ به حتى 4 أيام، لنجد شايك أيضًا إذا أرسلت مبلغًا آخر.",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "نشكرك بهذا الاسم عندما يصل شايك. وحتى ذلك الحين، نحتفظ به لمدة تصل إلى 4 أيام، لنجد شايك أيضًا إذا أرسلت مبلغًا آخر.",
     "Name":
       "الاسم",
     "Your name or nickname":
@@ -676,6 +680,14 @@
       "انسخ العنوان",
     "Only {1} on {2}.":
       "‏{1} فقط على {2}.",
+    "Try again":
+      "حاول مجددًا",
+    "I sent it":
+      "لقد أرسلته",
+    "You sent it":
+      "أرسلتَه",
+    "Look again":
+      "ابحث مجددًا",
     "Other amount?":
       "مبلغ آخر؟",
     "What did you send?":
@@ -704,32 +716,56 @@
       "لحظة…",
     "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
       "لا يمكننا الآن تخصيص مبلغ محدد لـ {1}. حاول مجددًا، أو أرسل بدون اسم.",
-    "Try again":
-      "حاول مجددًا",
-    "You sent {1} {2}":
-      "أرسلتَ {1} {2}",
-    "You don't have to send anything again.":
-      "لا تحتاج إلى إرسال أي شيء مرة أخرى.",
     "The last digits are yours, {1}.":
       "الأرقام الأخيرة لك يا {1}.",
-    "Looking for {1}…":
-      "نبحث عن {1}…",
-    "Waiting for your tea":
-      "ننتظر الشاي",
-    "It isn't here yet. You can close this page, because we look for it for 3 days.":
-      "لم يصل بعد. يمكنك إغلاق هذه الصفحة، لأننا نبحث عنه لمدة 3 أيام.",
-    "Look again":
-      "ابحث مجددًا",
+    "Show me the list":
+      "أرني القائمة",
+    "Done":
+      "تم",
+    "See it on Discord":
+      "شاهده على Discord",
+    "Open our Discord":
+      "افتح Discord الخاص بنا",
+    "It's on the list, and on our Discord":
+      "موجود في القائمة وعلى Discord الخاص بنا",
+    "Your tea is here!":
+      "وصل الشاي!",
+    "Thank you! Your name is on the list now.":
+      "شكرًا! اسمك الآن في القائمة.",
+    "Thank you! It's on the list in a moment.":
+      "شكرًا! سيظهر في القائمة بعد قليل.",
+    "We found your payment":
+      "وجدنا دفعتك",
+    "It's on its way to the list":
+      "في طريقه إلى القائمة",
+    "We look at the name before it's there and on our Discord.":
+      "نراجع الاسم قبل أن يظهر هناك وعلى Discord الخاص بنا.",
     "Thank you, {1}!":
       "شكرًا لك، {1}!",
-    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
-      "وصل {1}. سيظهر اسمك بجانبه في القائمة بعد أن نراجعه. قد يستغرق ذلك بضع ساعات.",
-    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
-      "وصل {1}. هذا ليس المبلغ المطلوب بالضبط، لذلك نراجعه بأنفسنا قبل أن يظهر اسمك في القائمة.",
-    "Your tea, {1}":
-      "الشاي الخاص بك، {1}",
+    "Thank you!":
+      "شكرًا!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "لا نعرف بعد أن هذا الشاي من {1}. أخبرنا على Discord وسنضيف الاسم.",
+    "You don't need this page any more.":
+      "لم تعد بحاجة إلى هذه الصفحة.",
+    "We look for your payment":
+      "نبحث عن دفعتك",
+    "Without an exact amount, this page can't see it.":
+      "بدون مبلغ محدد، لا يمكن لهذه الصفحة رؤيتها.",
+    "Usually within some hours":
+      "عادةً خلال بضع ساعات",
     "We look for {1}.":
       "نبحث عن {1}.",
+    "Oopsie is waiting for your tea now.":
+      "Oopsie ينتظر الشاي الآن.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "لم يصل بعد. يمكنك إغلاق هذه الصفحة، لأننا نبحث عنه لمدة 3 أيام.",
+    "An exchange can take some minutes":
+      "قد تستغرق المنصة بضع دقائق",
+    "Usually within 20 minutes":
+      "عادةً خلال 20 دقيقة",
+    "Your tea, {1}":
+      "الشاي الخاص بك، {1}",
     "Please write only a number, like 10.":
       "اكتب رقمًا فقط من فضلك، مثل 10.",
     "Please write at least {1}.":
@@ -746,6 +782,30 @@
       "قارنه بعد اللصق، لأن بعض البرامج الخبيثة تغيّر العنوان المنسوخ.",
     "The amount is copied.":
       "نُسخ المبلغ.",
+    "{1} January":
+      "{1} يناير",
+    "{1} February":
+      "{1} فبراير",
+    "{1} March":
+      "{1} مارس",
+    "{1} April":
+      "{1} أبريل",
+    "{1} May":
+      "{1} مايو",
+    "{1} June":
+      "{1} يونيو",
+    "{1} July":
+      "{1} يوليو",
+    "{1} August":
+      "{1} أغسطس",
+    "{1} September":
+      "{1} سبتمبر",
+    "{1} October":
+      "{1} أكتوبر",
+    "{1} November":
+      "{1} نوفمبر",
+    "{1} December":
+      "{1} ديسمبر",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "الصق سجلًا وأخفِ كلمات المرور والمفاتيح والرموز المميزة وعناوين البريد الإلكتروني وعناوين IP العامة فيه قبل أن تشاركه. يبقى في متصفحك.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -905,30 +965,6 @@
     "Tools":
       "أدوات",
     "Website":
-      "الموقع",
-    "{1} January":
-      "{1} يناير",
-    "{1} February":
-      "{1} فبراير",
-    "{1} March":
-      "{1} مارس",
-    "{1} April":
-      "{1} أبريل",
-    "{1} May":
-      "{1} مايو",
-    "{1} June":
-      "{1} يونيو",
-    "{1} July":
-      "{1} يوليو",
-    "{1} August":
-      "{1} أغسطس",
-    "{1} September":
-      "{1} سبتمبر",
-    "{1} October":
-      "{1} أكتوبر",
-    "{1} November":
-      "{1} نوفمبر",
-    "{1} December":
-      "{1} ديسمبر"
+      "الموقع"
   }
 }

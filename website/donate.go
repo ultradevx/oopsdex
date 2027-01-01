@@ -1,6 +1,10 @@
 package main
 
-import "slices"
+import (
+	"slices"
+
+	payments "github.com/ultradevx/oopsdex/internal/gifts"
+)
 
 // A wallet is a public address for gifts. Whoever changes one gets all the money, so compare each
 // letter with the owner of Oopsdex first. donate_test.go has the same addresses once more: a change
@@ -45,6 +49,9 @@ type network struct {
 	Wallet   string
 	LowFee   bool // sending costs only some cents
 }
+
+// Explorer is the public page of the network. The ID of a payment comes after it.
+func (n network) Explorer() string { return payments.Explorers[n.ID] }
 
 var (
 	bitcoin  = network{"bitcoin", "Bitcoin", "", "btc", "bitcoin", false}
@@ -105,20 +112,12 @@ func newGifts(wallets []wallet) giftPage {
 // Stable says that one coin is always worth about one dollar.
 func (c coin) Stable() bool { return c.ID == "usdt" || c.ID == "usdc" }
 
-// A drink is one of the teas to choose. People can also type another amount.
-type drink struct {
-	Price string // in dollars
-	Cup   string // the names are in donate.html, for the translations
-}
-
 // Least is the smallest amount that somebody can type, in dollars. OKX sends no USDT below 2, and an exact amount
 // is up to one cent below the dollars, so 2 dollars aren't enough. Our bot would also take less (bot/amount.js).
 func (giftPage) Least() string { return "2.50" }
 
 // Drinks are the choices. The first one is chosen at first.
-func (giftPage) Drinks() []drink {
-	return []drink{{"2.50", "cup"}, {"5", "tray"}, {"7.50", "mug"}, {"10", "teapot"}}
-}
+func (giftPage) Drinks() []payments.Drink { return payments.Drinks }
 
 // Gifts is for the pages.
 func (*site) Gifts() giftPage { return newGifts(wallets) }
@@ -128,6 +127,6 @@ func donate(translated func(name, template string, p page) error, l *locale) err
 	if len(newGifts(wallets).Coins) == 0 {
 		return nil
 	}
-	return translated("donate/index.html", "donate.html", page{Path: "donate/", Title: l.text("Donate to Oopsdex"), Script: "donate.js", Uses: "tea.js", Policy: donatePolicy,
+	return translated("donate/index.html", "donate.html", page{Path: "donate/", Title: l.text("Donate to Oopsdex"), Script: "donate.js", Uses: "tea.js teas.js", Policy: donatePolicy,
 		Description: l.text("Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.")})
 }

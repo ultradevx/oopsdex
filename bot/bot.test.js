@@ -12,6 +12,8 @@ import handbook from "./handbook.json" with { type: "json" };
 import logs from "../handbook/logs.json" with { type: "json" };
 import searches from "../internal/explain/testdata/searches.json" with { type: "json" };
 import labels from "../internal/handbook/testdata/labels.json" with { type: "json" };
+import cups from "../internal/gifts/testdata/cups.json" with { type: "json" };
+import teasExample from "../internal/gifts/testdata/teas.json" with { type: "json" };
 import nameExamples from "../internal/gifts/testdata/names.json" with { type: "json" };
 import answers from "../internal/gifts/testdata/answers.json" with { type: "json" };
 import { commands } from "./commands.js";
@@ -21,6 +23,8 @@ import { serve as serveMCP } from "./mcp.js";
 import { clean, fits } from "./names.js";
 import { readEthereum, readRpc, readSolana, search } from "./payments.js";
 import { matches } from "./queue.js";
+import { much, cupOf } from "./cups.js";
+import { DONATIONS } from "./thanks.js";
 import { checked, explained, flow, task } from "./reply.js";
 import { CHANNEL, board, chosen, forget, groups } from "./roles.js";
 import { check, explain, prepare } from "./search.js";
@@ -408,7 +412,11 @@ test("reads the payments like the website does", async (t) => {
   assert.ok(Object.values(kinds).length === 6 && Object.values(kinds).every((n) => n > 5), JSON.stringify(kinds));
 });
 
-const OWNER = "7", DM = "555", SITE = "oopsdex.com";
+const OWNER = "7", DM = "555", NAMES = "1588328508806139986", SITE = "oopsdex.com";
+// Who clicks: in our server, Discord says what somebody may do. The numbers are the ones of real roles.
+const inServer = (id, permissions) => ({ guild_id: "1585292852852957276", member: { user: { id }, permissions } });
+const EVERYBODY = "2222085186637377", MAINTAINER = "1099780071440", ADMINISTRATOR = "8", MANAGER = "32";
+const boss = inServer(OWNER, "9007199254740991");
 const PORTAL = "portal.sqd.dev", RPC = "api.mainnet-beta.solana.com", RPC2 = "solana-rpc.publicnode.com", COINBASE = "api.coinbase.com", KRAKEN = "api.kraken.com";
 const WALLET = { bitcoin: "bc1pc5zwwn6hna0wfe34m56gr77y5ww0hmdn9vt49kl0s0dpzfrl23ks3q4dgf", solana: "DVR8Wcfn3scPsPriXoZqadn3KU76WSdzQezAojXAgdcE",
   tron: "TFXz9hV2fpSLMAeroogTn6ShrgNkNWAVgS", ethereum: "0xa99daea41a930b3bc5ca6846b8c79a12cfb799a5" };
@@ -444,7 +452,8 @@ const always = (answer) => ({ idFromName: String, get: () => ({ fetch: async (_,
 // teaWorld plays Discord, GitHub, our website, the prices, and the sources of the payments. In its
 // networks, each second has one block. The clock only moves when a test says so.
 function teaWorld(t) {
-  const world = { paid: [], gifts: [], status: {}, messages: [], started: [], logs: [], asked: [], later: [], written: 0, prices: { BTC: "94123.456", ETH: "3012.5", SOL: "121.07" } };
+  // messages are in the channel for the names, direct ones go to the owner, and thanks are for everybody.
+  const world = { paid: [], gifts: [], status: {}, closed: {}, messages: [], direct: [], thanks: [], times: [], started: [], logs: [], asked: [], later: [], written: 0, prices: { BTC: "94123.456", ETH: "3012.5", SOL: "121.07" } };
   let time = Math.floor(Date.now() / 1000) * 1000;
   t.mock.method(Date, "now", () => time);
   hurry(t);
@@ -522,32 +531,42 @@ function teaWorld(t) {
     const code = world.status[host];
     if (code) return new Response("{}", { status: code });
     const data = body && JSON.parse(body);
-    if (host === SITE) return Response.json({ gifts: world.gifts, next: {} });
+    if (host === SITE) return Response.json({ gifts: world.gifts, next: {}, checked: new Date(world.checked ?? time).toISOString() });
     if (host === "api.github.com") {
       assert.equal(headers.Authorization, "Bearer key");
+      if (data.inputs) {
+        assert.match(data.inputs.time, /^\d{10}$/);
+        world.times.push(data.inputs.time);
+        delete data.inputs.time;
+      }
       world.started.push(data);
       return new Response(null, { status: 204 });
     }
     if (host !== "discord.com") return source(url, data);
-    if (pathname.startsWith("/api/v10/channels/") && !pathname.includes(`/channels/${DM}/`)) return Response.json([]); // the channel for new people
+    const [channel, rest] = pathname.match(/\/channels\/(\d+)(.*)/)?.slice(1) ?? [];
+    const room = { [NAMES]: world.messages, [DM]: world.direct, [DONATIONS]: world.thanks }[channel];
+    if (channel && !room) return Response.json([]); // the channel for new people
+    const no = world.closed[`${method} ${channel}`] ?? world.closed[channel];
+    if (no) return new Response("{}", { status: no });
     assert.equal(headers.Authorization, "Bot secret");
     const path = `${method} ${pathname.replace("/api/v10", "")}`;
     if (path === "GET /guilds/1585292852852957276") return Response.json({ owner_id: OWNER });
     if (path === "POST /users/@me/channels") return Response.json({ id: data.recipient_id === OWNER ? DM : "wrong" });
-    if (path === `GET /channels/${DM}/messages`) return Response.json(world.messages);
-    if (path === `POST /channels/${DM}/messages`) {
+    if (method === "GET" && rest === "/messages") return Response.json(room.slice(0, 100));
+    if (method === "POST" && rest === "/messages") {
       assert.ok(data.enforce_nonce && data.nonce.length <= 25 && data.content.length <= 2000);
-      const before = world.messages.find((m) => m.nonce === data.nonce);
+      const before = [world.messages, world.direct, world.thanks].flat().find((m) => m.nonce === data.nonce); // Discord doesn't look at the channel
       if (before) return Response.json(before);
-      world.messages.unshift({ id: String(world.written++), author: { id: APP }, timestamp: new Date(time).toISOString(), edited_timestamp: null, ...data });
-      return Response.json(world.messages[0]);
+      room.unshift({ id: String(world.written++), channel_id: channel, author: { id: APP }, timestamp: new Date(time).toISOString(), edited_timestamp: null, ...data });
+      return Response.json(room[0]);
     }
-    const old = ["PATCH", "DELETE"].includes(method) && world.messages.find((m) => pathname.endsWith(`/channels/${DM}/messages/${m.id}`));
+    const old = ["PATCH", "DELETE"].includes(method) && room.find((m) => rest === `/messages/${m.id}`);
     if (old && method === "DELETE") {
-      world.messages.splice(world.messages.indexOf(old), 1);
+      room.splice(room.indexOf(old), 1);
       return new Response(null, { status: 204 });
     }
-    if (old) return Response.json(Object.assign(old, data));
+    if (old) return Response.json(Object.assign(old, data, { edited_timestamp: new Date(time).toISOString() }));
+    if (method === "PATCH" || method === "DELETE") return new Response("{}", { status: 404 });
     throw new Error(`a strange request: ${path}`);
   });
   world.counter = counterOf();
@@ -572,13 +591,17 @@ function teaWorld(t) {
   };
   world.look = (tea, settings, sent) => world.send("/tea/look", { ticket: tea.ticket, sent }, settings);
   world.said = (tea, sent) => world.look(tea, {}, sent);
-  world.buttons = (i = 0) => world.messages[i].components.flatMap((row) => row.components);
+  world.buttons = (i = 0, room = world.messages) => room[i].components.flatMap((row) => row.components);
   // click uses a button, and changes the message if Oopsie says so.
-  world.click = async (label, { user = { id: OWNER }, i = 0 } = {}) => {
-    const { custom_id } = world.buttons(i).find((one) => one.label === label);
-    const answer = await respond({ type: 3, data: { custom_id }, user, channel_id: DM, message: world.messages[i] }, env, (work) => world.later.push(work));
+  world.click = async (label, { who = boss, i = 0, room = world.messages } = {}) => {
+    const { custom_id } = world.buttons(i, room).find((one) => one.label === label);
+    return world.answer({ type: 3, data: { custom_id }, ...who }, room[i]);
+  };
+  world.answer = async (interaction, message) => {
+    const answer = await respond({ ...interaction, channel_id: message.channel_id, message: structuredClone(message) }, env, (work) => world.later.push(work));
     await Promise.all(world.later);
-    if (answer.type === 7) Object.assign(world.messages[i], answer.data, { edited_timestamp: new Date(time).toISOString() });
+    if (answer.type === 9) return answer.data;
+    if (answer.type === 7) Object.assign(message, answer.data, { edited_timestamp: new Date(time).toISOString() });
     else assert.deepEqual([answer.type, answer.data.flags], [4, 64]);
     assert.deepEqual(answer.data.allowed_mentions, { parse: [] });
     return answer.data.content;
@@ -586,14 +609,16 @@ function teaWorld(t) {
   world.hour = () => worker.scheduled({ cron: EVERY_HOUR }, env);
   // sweep is what Oopsie does every ten minutes. The website has all payments then, and the names that
   // it got.
-  world.names = {};
+  Object.assign(world, { names: {}, named: {}, fixed: {}, ours: {} });
   world.sweep = async () => {
-    world.gifts = world.paid.map(({ id, coin, network, units, code, time }) => ({ id, coin, network, amount: "1", units: String(units), code, time: new Date(time * 1000).toISOString(), name: world.names[id] }));
+    world.gifts = world.paid.map(({ id, coin, network, units, code, time }) => ({ id, coin, network, amount: "1", units: String(units), code, time: new Date(time * 1000).toISOString(), name: world.names[id], named: world.named[id] ? new Date(world.named[id] * 1000).toISOString() : undefined, fixed: world.fixed[id], ours: world.ours[id], from: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" }));
     await worker.scheduled({ cron: "*/5 * * * *", scheduledTime: Math.floor(Date.now() / 3_600_000) * 3_600_000 + 5 * 60_000 }, env);
     return world.messages[0]?.content;
   };
   world.saved = (table) => world.counter.all.get("queue").base.prepare(`SELECT * FROM ${table}`).all();
-  world.type = (text, i = 0) => respond({ type: 5, data: { custom_id: "tea-other", components: [{ type: 18, component: { type: 4, custom_id: "text", value: text } }] }, user: { id: OWNER }, channel_id: DM, message: world.messages[i] }, env, (work) => world.later.push(work));
+  // type writes a name into the window, and returns what Oopsie says.
+  world.type = (text, { who = boss, i = 0, room = world.messages } = {}) => world.answer({ type: 5, data: { custom_id: "tea-other", components: [{ type: 18, component: { type: 4, custom_id: "text", value: text } }] }, ...who }, room[i]);
+  world.live = async () => (await world.send("/teas", null, { method: "GET" })).teas;
   return world;
 }
 
@@ -709,8 +734,8 @@ test("knows the payment by its exact amount, with each coin", async (t) => {
     assert.deepEqual(await world.look(tea), came(tea.amount, true, coin), `${coin} on ${network}`);
     const [{ content, allowed_mentions }] = world.messages;
     const line = `${tea.amount} ${coin.toUpperCase()} on ${{ bnb: "BNB Chain" }[network] ?? network[0].toUpperCase() + network.slice(1)}`;
-    assert.equal(content, `🍵 **\u2068Sa\\_ra\u2069** sent ${line}, exactly the amount we gave this name.\n-# ${line}, <t:${now()}:f>\n-# Payment \`${id}\`\n-# We asked for ${tea.amount} ${coin.toUpperCase()} <t:${now() - 20}:f>`);
-    assert.deepEqual([allowed_mentions, world.buttons().map((one) => one.label)], [{ parse: [] }, ["Show", "No"]]);
+    assert.equal(content, `🍵 **\u2068Sa\\_ra\u2069** sent ${line}, exactly the amount we gave this name.\n-# ${line}, <t:${now()}:f>\n-# Payment \`${id}\`\n-# We asked for ${tea.amount} ${coin.toUpperCase()} <t:${now() - 20}:f>\n<@${OWNER}>`);
+    assert.deepEqual([allowed_mentions, world.buttons().map((one) => one.label)], [{ users: [OWNER] }, ["Show", "No"]]);
     world.wait(3600);
   }
   assert.deepEqual(world.logs, []);
@@ -884,7 +909,7 @@ test("somebody can say that they sent another amount", async (t) => {
   for (const wrong of ["4", "50", "5.000001", "5.000000001", "0.5"]) assert.deepEqual(await world.said(sara, wrong), WAITING, wrong);
   assert.deepEqual(world.messages, []);
   assert.deepEqual(await world.said(sara, "05.000000000"), came("5", false));
-  assert.equal(world.messages[0].content, `🤔 **\u2068Sara\u2069** says that they sent 5 USDT. We asked for 0.993172 USDT, and 5 USDT came.\nEverybody can see this amount, so it's no proof. It came 1 minute after we gave the amount.\n-# 5 USDT on Solana, <t:${now()}:f>\n-# Payment \`${"2".repeat(87)}\`\n-# We asked for 0.993172 USDT <t:${now() - 60}:f>`);
+  assert.equal(world.messages[0].content, `🤔 **\u2068Sara\u2069** says that they sent 5 USDT. We asked for 0.993172 USDT, and 5 USDT came.\nEverybody can see this amount, so it's no proof. It came 1 minute after we gave the amount.\n-# 5 USDT on Solana, <t:${now()}:f>\n-# Payment \`${"2".repeat(87)}\`\n-# We asked for 0.993172 USDT <t:${now() - 60}:f>\n<@${OWNER}>`);
   assert.deepEqual(world.buttons().map((one) => one.custom_id), ["tea-show:Sara", "tea-no:Sara", "tea-other", "tea-list"]);
 
   // One message for each payment, also if two people say the same. Then it has both names.
@@ -988,9 +1013,9 @@ test("shows all names that fit, and never chooses", async (t) => {
   const text = await world.sweep();
   assert.match(text, /^🤔 0\.99 USDT came, and 2 names fit\. The best one is first, but only you can say who it was\.\n1\. \*\*\u2068Tom\u2069\*\*: our amount without its last digits, 1 minute after .*\n2\. \*\*\u2068Sara\u2069\*\*: our amount without its last digits, 2 minutes after/);
   assert.deepEqual(world.buttons().map((one) => one.label), ["Tom", "Sara", "Nobody of them", "Another name", "All open teas"]);
-  assert.match(await world.click("Sara", { user: { id: "8" } }), /Only the owner/);
+  assert.match(await world.click("Sara", { who: inServer("8", MAINTAINER) }), /Only the owner/);
   assert.deepEqual(world.started, []);
-  assert.match(await world.click("Sara"), /^⏳ The list will show \*\*\u2068Sara\u2069/);
+  assert.match(await world.click("Sara"), /^⏳ The list shows \*\*\u2068Sara\u2069/);
   assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: id, name: "Sara" }]);
   assert.deepEqual(world.saved("wishes").map((one) => one.name).sort(), ["Max", "Tom", "Tom"], "the queue forgets the name");
 });
@@ -1006,13 +1031,12 @@ test("a tea without a name gets thanks too, and the owner can write a name", asy
   const ids = [world.pay("1", "3"), world.pay("2", "5", { network: "bnb" })];
   await world.sweep();
   assert.equal(world.messages.length, 2);
-  assert.match(world.messages[0].content, /^🫖 .* The list thanks for it with the short address\./);
-  assert.match(await world.click("Keep it without a name"), /^🫖 No name: the list thanks for this tea/);
-  const window = await respond({ type: 3, data: { custom_id: "tea-other" }, user: { id: OWNER }, channel_id: DM, message: world.messages[1] }, { DISCORD_BOT_TOKEN: "secret", WEBSITE_KEY: "key" });
-  assert.deepEqual([window.type, window.data.custom_id], [9, "tea-other"]);
-  assert.match((await world.type("evil.com", 1)).data.content, /can't show this name/);
+  assert.match(world.messages[0].content, /^🫖 .* The list says “Somebody”\./);
+  assert.match(await world.click("Keep it without a name"), /^🫖 No name: the list says “Somebody”/);
+  assert.equal((await world.click("Another name", { i: 1 })).custom_id, "tea-other");
+  for (const bad of ["evil.com", " ", "\u200b", "@everyone"]) assert.match(await world.type(bad, { i: 1 }), /can't show this name/);
   assert.deepEqual(world.started, []);
-  assert.match((await world.type(" Ana ", 1)).data.content, /^⏳ The list will show \*\*\u2068Ana\u2069/);
+  assert.match(await world.type(" Ana ", { i: 1 }), /^⏳ The list shows \*\*\u2068Ana\u2069/);
   assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: ids[0], name: "Ana" }]);
 });
 
@@ -1038,14 +1062,14 @@ test("an open tea comes back every day until it has an answer", async (t) => {
   assert.equal(world.messages.length, 2);
   world.wait(2 * 3600);
   const text = await world.sweep();
-  assert.match(text, /^📋 2 teas wait for your answer:\n- \[3 USDT on Solana\]\(https:\/\/discord\.com\/channels\/@me\/555\/0\), <t:\d+:R>\n- \[5 USDT on Solana\]\(https:\/\/discord\.com\/channels\/@me\/555\/1\)/);
-  assert.equal(await world.click("All open teas", { i: 1 }), text);
+  assert.match(text, /^📋 2 teas wait for your answer:\n- \[3 USDT on Solana\]\(https:\/\/discord\.com\/channels\/1585292852852957276\/1588328508806139986\/0\), <t:\d+:R>\n- \[5 USDT on Solana\]\(https:\/\/discord\.com\/channels\/1585292852852957276\/1588328508806139986\/1\)/);
+  assert.equal(`${await world.click("All open teas", { i: 1 })}\n<@${OWNER}>`, text);
   await world.click("Keep it without a name", { i: 1 });
   assert.match(await world.sweep(), /^📋 1 tea waits for your answer:\n- \[3 USDT/);
   world.wait(25 * 3600);
   await world.sweep();
   assert.equal(world.messages.filter((one) => one.content.startsWith("📋")).length, 1, "the old list goes away");
-  assert.equal(world.messages[0].id, "3");
+  assert.equal(world.messages[0].id, "4"); // number 3 is a thank-you
   await world.click("Keep it without a name", { i: 2 });
   assert.equal(await world.sweep(), "✅ Every tea has your answer.");
   world.wait(30 * 3600);
@@ -1053,7 +1077,7 @@ test("an open tea comes back every day until it has an answer", async (t) => {
   assert.equal(world.messages.length, 3);
 });
 
-test("names stay in the queue for four days, and payments never have one there", async (t) => {
+test("the queue forgets names after four days, and payments that left the list", async (t) => {
   const world = teaWorld(t);
   await world.tea("Sara");
   world.wait(3 * 24 * 3600);
@@ -1066,16 +1090,19 @@ test("names stay in the queue for four days, and payments never have one there",
   assert.deepEqual(world.saved("wishes").map((one) => one.name), ["Tom"]);
   assert.deepEqual(Object.keys(world.saved("teas")[0]), ["id", "coin", "network", "units", "code", "time", "message", "asked", "state"]);
 
-  // An answer is forgotten 30 days after the payment. Without one, the payment stays.
+  // A payment stays as long as it is on the list. That has at most 200.
   world.pay("2", "4");
   world.names["2".repeat(87)] = "Tom"; // the website has this name already
   await world.sweep();
   world.wait(40 * 24 * 3600);
   await world.sweep();
-  assert.equal(world.saved("teas").length, 1);
   await world.click("No", { i: world.messages.findIndex((one) => one.content.startsWith("🤔")) });
   await world.sweep();
-  assert.equal(world.saved("teas").length, 0);
+  assert.deepEqual([world.saved("teas").length, world.saved("names").length], [1, 1]);
+  const [one] = world.paid.splice(0);
+  for (let i = 0; i < 200; i++) world.paid.push({ ...one, id: `a${i}`, time: now() - 35 * 24 * 3600 }); // too old for a question
+  await world.sweep();
+  assert.deepEqual([world.saved("teas"), world.saved("thanks"), world.saved("names")], [[], [], []]);
 });
 
 test("many payments at once come one after the other, and a broken Discord loses none", async (t) => {
@@ -1301,17 +1328,396 @@ test("shows a name after the owner said yes", async (t) => {
   const payment = world.pay("1", tea.amount);
   assert.deepEqual(await world.look(tea), came(tea.amount));
   assert.ok(world.buttons().every((one) => one.custom_id.length <= 100));
-  for (const label of ["Show", "No"]) assert.match(await world.click(label, { user: { id: "8" } }), /Only the owner/);
+  for (const label of ["Show", "No"]) assert.match(await world.click(label, { who: inServer("8", EVERYBODY) }), /Only the owner/);
   world.status = { "api.github.com": 401 };
   assert.match(await world.click("Show"), /GitHub didn't start/);
   world.status = { "discord.com": 500 };
-  assert.match(await world.click("Show"), /didn't answer/);
+  assert.match(await world.click("Show", { who: { user: { id: OWNER } } }), /didn't answer/, "without a server, it has to ask who the owner is");
   world.status = {};
   assert.deepEqual([world.buttons().length, world.started], [2, []], "the buttons stay after a problem");
 
-  assert.match(await world.click("Show"), /^⏳ The list will show \*\*\u2068𠮷+\u2069\*\*\. That takes some minutes\.\n-# 12\.49\d+ USDT on Solana/u);
+  assert.match(await world.click("Show"), /^⏳ The list shows \*\*\u2068𠮷+\u2069\*\* in about a minute\. Then the next build of the website keeps it\.\n-# 12\.49\d+ USDT on Solana/u);
   assert.deepEqual(world.started, [{ ref: "main", inputs: { payment, name } }]);
-  assert.ok(world.buttons().every((one) => one.disabled));
+  assert.deepEqual(world.buttons().map((one) => [one.label, Boolean(one.disabled)]), [["Show", true], ["Change the name", false]]);
+});
+
+test("only the owner and those who manage the server can decide about a name", async (t) => {
+  const world = teaWorld(t);
+  const id = world.pay("1", "3");
+  await world.sweep();
+  for (const who of [inServer("8", EVERYBODY), inServer("8", MAINTAINER), inServer("8", "0"), inServer("8", undefined), inServer("8", "x"), { user: { id: "8" } }, {},
+    { ...inServer("8", ADMINISTRATOR), guild_id: "1" }, { member: inServer("8", ADMINISTRATOR).member }]) {
+    for (const label of ["Keep it without a name", "Another name", "All open teas"]) assert.match(await world.click(label, { who }), /^Only the owner of the server can do this, or somebody who manages it\.$/, JSON.stringify(who));
+    assert.match(await world.type("Eve", { who }), /^Only the owner/, "the window counts as a click too");
+  }
+  assert.deepEqual([world.started, world.thanks, world.saved("teas")[0].state, world.saved("names")], [[], [], 0, []]);
+  for (const who of [inServer("8", ADMINISTRATOR), inServer("8", MANAGER), inServer(OWNER, EVERYBODY), { user: { id: OWNER } }]) {
+    assert.match(await world.type("Ana", { who }), /^⏳ The list shows/, JSON.stringify(who));
+  }
+  assert.deepEqual(world.started.map((one) => one.inputs), Array(4).fill({ payment: id, name: "Ana" }));
+});
+
+test("without the channel for the names, the questions are direct messages", async (t) => {
+  for (const [closed, log] of [[{ [NAMES]: 404 }, "The channel for the names doesn't work: Discord said 404"], [{ [NAMES]: 403 }, "The channel for the names doesn't work: Discord said 403"],
+    [{ [`POST ${NAMES}`]: 403 }, "Oopsie can't write into the channel for the names: Discord said 403"]]) {
+    await t.test(JSON.stringify(closed), async (t) => {
+      const world = teaWorld(t);
+      world.closed = closed;
+      const tea = await world.tea("Sara");
+      const id = world.pay("1", tea.amount);
+      assert.deepEqual(await world.look(tea), came(tea.amount));
+      assert.deepEqual([world.messages.length, world.direct.length], [0, 1]);
+      assert.deepEqual(world.logs, [log]);
+      const [{ content, allowed_mentions }] = world.direct;
+      assert.ok(content.startsWith("🍵") && !content.includes("<@"), "a direct message makes a sound anyway");
+      assert.deepEqual(allowed_mentions, { parse: [] });
+
+      // The channel works again. The question stays where it is, and nobody is asked twice.
+      world.closed = {};
+      assert.deepEqual(await world.look(tea), came(tea.amount));
+      await world.sweep();
+      assert.deepEqual([world.messages.length, world.direct.length], [0, 1]);
+      await world.click("Show", { room: world.direct, who: { user: { id: OWNER } } });
+      assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: id, name: "Sara" }]);
+      assert.equal(world.thanks.length, 1);
+    });
+  }
+});
+
+test("a problem for a moment doesn't move a question, and a deleted channel loses none", async (t) => {
+  const world = teaWorld(t);
+  const tea = await world.tea("Sara");
+  world.pay("1", tea.amount);
+  world.closed = { [NAMES]: 500 };
+  assert.deepEqual(await world.look(tea), { status: 502 });
+  world.closed = { [DM]: 403 }; // the owner takes no direct messages
+  assert.deepEqual(await world.look(tea), came(tea.amount));
+  assert.deepEqual([world.messages.length, world.direct.length], [1, 0]);
+
+  world.closed = { [NAMES]: 403 }; // the owner still sees the question there
+  await world.sweep();
+  assert.equal(world.direct.length, 0);
+  world.closed = { [NAMES]: 404 };
+  world.messages.length = 0;
+  for (let i = 0; i < 3; i++) await world.sweep();
+  assert.equal(world.direct.length, 1);
+  assert.match(world.direct[0].content, /^🍵 \*\*\u2068Sara/);
+  world.wait(25 * 3600);
+  await world.sweep();
+  assert.match(world.direct[0].content, /^📋 1 tea waits for your answer:\n- \[0\.99\d+ USDT on Solana\]\(https:\/\/discord\.com\/channels\/@me\/555\/\d+\)/);
+  assert.match(await world.click("Show", { room: world.direct, i: 1 }), /^⏳/);
+});
+
+test("an old question in the direct messages still works, and isn't asked again", async (t) => {
+  const world = teaWorld(t);
+  const tea = await world.tea("Sara");
+  const id = world.pay("1", tea.amount), other = world.pay("2", "3");
+  // Oopsie wrote both before there was a channel, and the queue only had the number of the message.
+  const old = (number, content, ...ids) => world.direct.unshift({ id: number, channel_id: DM, author: { id: APP }, timestamp: new Date(now() * 1000).toISOString(), edited_timestamp: null, content, components: [{ type: 1, components: ids.map((one) => ({ type: 2, label: one, custom_id: one })) }] });
+  old("90", `🍵 **\u2068Sara\u2069** sent ${tea.amount} USDT on Solana, exactly the amount we gave this name.\n-# ${tea.amount} USDT on Solana, <t:${now()}:f>\n-# Payment \`${id}\`\n-# We asked for ${tea.amount} USDT <t:${now()}:f>`, "tea-show:Sara", "tea-no:Sara");
+  old("91", `🫖 3 USDT came without a name.\n-# 3 USDT on Solana, <t:${now()}:f>\n-# Payment \`${other}\``, "tea-keep", "tea-other", "tea-list");
+  assert.deepEqual(await world.look(tea), came(tea.amount), "it finds its old question");
+  await world.sweep();
+  world.counter.all.get("queue").base.prepare("UPDATE teas SET message = '91' WHERE id = ?").run(other);
+  world.wait(25 * 3600);
+  await world.sweep();
+  assert.deepEqual([world.messages.length, world.direct.length], [1, 2], "only the list of the open teas is new");
+  assert.match(world.messages[0].content, /^📋 2 teas wait .*\/channels\/@me\/555\/91\)/s);
+  assert.match(await world.click("tea-show:Sara", { room: world.direct, i: 1, who: { user: { id: OWNER } } }), /^⏳ The list shows \*\*\u2068Sara/);
+  assert.match(await world.type("Tom", { room: world.direct, who: { user: { id: OWNER } } }), /^⏳ The list shows \*\*\u2068Tom/);
+  assert.deepEqual(thanksOf(world), ["🍵 **\u2068Tom\u2069** bought Oopsie a small tea. Thank you! 💛", "🍵 **\u2068Sara\u2069** bought Oopsie a small tea. Thank you! 💛"]);
+});
+const thanksOf = (world) => world.thanks.map((one) => one.content.split("\n")[0]);
+
+test("a tea from before the channels keeps its name, and gets its thank-you", async (t) => {
+  for (const state of [1, 2]) {
+    const world = teaWorld(t);
+    const id = world.pay("1", "2.493594");
+    world.names[id] = "ultradevx";
+    world.checked = 0; // the old build doesn't say when it looked
+    await world.live(); // makes the tables
+    // The old bot asked in a direct message, and its answer has no button.
+    world.direct.push({ id: "90", channel_id: DM, author: { id: APP }, timestamp: new Date(now() * 1000).toISOString(), edited_timestamp: null, components: [],
+      content: `✅ The list shows **\u2068ultradevx\u2069** now.\n-# 2.493594 USDT on Solana, <t:${now()}:f>\n-# Payment \`${id}\`` });
+    world.counter.all.get("queue").base.prepare("INSERT INTO teas VALUES (?, 'usdt', 'solana', '2493594', NULL, ?, '90', ?, ?)").run(id, now(), now(), state);
+    for (let i = 0; i < 3; i++) await world.sweep();
+    await world.hour();
+    assert.deepEqual(thanksOf(world), ["🍵 **\u2068ultradevx\u2069** bought Oopsie a small tea. Thank you! 💛"]);
+    assert.deepEqual([world.messages, world.direct.length, world.saved("names")[0].name, world.saved("teas")[0].state], [[], 1, "ultradevx", 2]);
+    assert.equal((await world.live())[0].name, "ultradevx");
+    t.mock.restoreAll();
+  }
+});
+
+test("the owner can change a name again and again, also after days", async (t) => {
+  const world = teaWorld(t);
+  const tea = await world.tea("Sara", "5");
+  const id = world.pay("1", tea.amount);
+  await world.look(tea);
+  await world.click("Show");
+  const build = async (name, named = now()) => { // a build that has this name since a moment, and what Oopsie does after it
+    world.wait(600);
+    [world.names[id], world.named[id]] = [name, named];
+    await world.sweep();
+    await world.hour();
+  };
+  await build("Sara");
+  assert.match(world.messages[0].content, /^✅ The list shows \*\*\u2068Sara\u2069\*\* now\./);
+
+  world.wait(45 * 24 * 3600);
+  await world.sweep();
+  const window = await world.click("Change the name");
+  assert.deepEqual([window.custom_id, window.components[0].component.value, window.components[0].component.required], ["tea-other", "Sara", false]);
+  assert.ok(window.components[0].description.length <= 100);
+  world.started.length = 0;
+  assert.match(await world.type("Sara M."), /^⏳ The list shows \*\*\u2068Sara M\.\u2069/);
+  const first = now();
+  assert.equal((await world.live())[0].name, "Sara M.");
+  world.wait(5);
+  assert.match(await world.type("Tom"), /^⏳ The list shows \*\*\u2068Tom\u2069/);
+  const second = now();
+  assert.deepEqual(world.times.slice(-2), [first, second].map(String), "the build gets the time of the answer");
+  const tom = ["🍵 **\u2068Tom\u2069** bought Oopsie four teas. Thank you! 💛"];
+  assert.deepEqual(thanksOf(world), tom, "one message for each tea");
+  await build("Sara M.", first); // the build of the first change is ready at first
+  assert.equal(world.saved("teas")[0].state, 1);
+  assert.equal((await world.live())[0].name, "Tom");
+  assert.deepEqual(thanksOf(world), tom);
+  await build("Tom", second);
+  assert.equal(world.saved("teas")[0].state, 2);
+
+  // Without a name
+  assert.match(await world.type(""), /^⏳ The list shows this tea without a name in about a minute\./);
+  assert.deepEqual(world.started.map((one) => one.inputs?.name), ["Sara M.", "Tom", "Tom", undefined, ""]);
+  assert.deepEqual(thanksOf(world), ["🍵 Somebody bought Oopsie four teas. Thank you! 💛"]);
+  assert.deepEqual([(await world.live())[0].name, (await world.live())[0].fresh], [undefined, true]);
+  await build(undefined);
+  assert.match(world.messages[0].content, /^✅ The list shows this tea without a name now\./);
+  assert.deepEqual([world.saved("teas")[0].state, world.buttons().map((one) => one.custom_id)], [2, ["tea-other"]]);
+  world.wait(60);
+  await world.type("Zoe");
+  await build("Zoe");
+  // Somebody can also change it on GitHub, and that is right too.
+  await build("Zoe K.");
+  assert.deepEqual(thanksOf(world), ["🍵 **\u2068Zoe K.\u2069** bought Oopsie four teas. Thank you! 💛"]);
+  assert.deepEqual([world.messages.length, world.thanks.length, world.logs], [1, 1, []]);
+});
+
+test("the owner sees it when the website keeps a name that should go away", async (t) => {
+  const world = teaWorld(t);
+  const id = world.pay("1", "3");
+  world.names[id] = "Sara";
+  await world.sweep();
+  delete world.names[id];
+  await world.sweep();
+  assert.deepEqual(world.messages, [], "the name isn't gone only because one copy lost it");
+  const tea = await world.tea("Tom");
+  const other = world.pay("2", tea.amount);
+  await world.look(tea);
+  await world.click("Show");
+  world.names[other] = "Tom";
+  world.wait(60);
+  await world.type("");
+  world.wait(25 * 3600);
+  await world.sweep();
+  await world.hour();
+  assert.match(world.messages[0].content, /^⚠️ The website still shows a name after a day\./);
+  world.started.length = 0;
+  assert.match(await world.click("Take the name away"), /^⏳ The list shows this tea without a name/);
+  assert.deepEqual(world.started.map((one) => one.inputs), [{ payment: other, name: "" }]);
+});
+
+test("a name is never lost, and one that was taken away doesn't come back", async (t) => {
+  const world = teaWorld(t);
+  const teas = [];
+  for (const [letter, name] of [["1", "Sara"], ["2", "Tom"], ["3", "Ana"]]) {
+    const tea = await world.tea(name);
+    teas.push(world.pay(letter, tea.amount));
+    await world.look(tea);
+    await world.click("Show");
+    world.wait(10);
+  }
+  const [sara, tom, ana] = teas;
+  await world.type(""); // Ana doesn't want to be there
+  const kept = () => Object.fromEntries(world.saved("names").map((one) => [one.id, one.name]));
+  const wanted = { [sara]: "Sara", [tom]: "Tom", [ana]: "" };
+  assert.deepEqual(kept(), wanted);
+  // gifts.json is empty. The next build finds the payments again, and here are the names for it. A Go test
+  // reads the same answer.
+  const answer = async () => { const { teas: list, names } = await world.send("/teas", null, { method: "GET" }); return { list, names }; };
+  world.gifts = [];
+  assert.deepEqual((await answer()).names, world.saved("names").map(({ paid, ...one }) => one).sort((a, b) => b.time - a.time));
+  assert.deepEqual([Object.keys(await world.send("/teas", null, { method: "GET" })).slice(1), Object.keys((await answer()).names[0])], [Object.keys(teasExample), Object.keys(teasExample.names[0])]);
+  world.status = { [SITE]: 500 };
+  assert.equal((await answer()).names.length, 3, "also if the website doesn't answer");
+  assert.equal((await answer()).list, undefined);
+  world.status = {};
+  world.wait(100 * 24 * 3600);
+  const paid = world.paid.splice(0);
+  await world.sweep();
+  await world.hour();
+  assert.deepEqual(kept(), wanted, "an empty list deletes nothing");
+  world.paid.push(...paid);
+  await world.sweep();
+  assert.deepEqual((await answer()).list.map((one) => one.name), [undefined, "Tom", "Sara"]);
+
+  // The database is empty. The names and the one that went away are in gifts.json.
+  Object.assign(world.names, { [sara]: "Sara", [tom]: "Tom" });
+  Object.assign(world.named, { [sara]: now() - 60, [tom]: 0, [ana]: now() - 60 });
+  world.counter.all.clear();
+  await world.sweep();
+  assert.deepEqual(kept(), wanted);
+  const count = [world.messages.length, world.thanks.length];
+  // An old copy of gifts.json still has the name.
+  Object.assign(world.names, { [ana]: "Ana" });
+  world.named[ana] = now() - 5000;
+  await world.sweep();
+  assert.deepEqual(kept(), wanted);
+  assert.deepEqual((await answer()).list.map((one) => one.name), [undefined, "Tom", "Sara"]);
+  assert.deepEqual([world.messages.length, world.thanks.length], count, "nobody is asked again");
+});
+
+test("each tea gets one thank-you in the channel for everybody", async (t) => {
+  const world = teaWorld(t);
+  const teas = [["1", "2.493172", {}, "a small tea", "2.5 USDT on Solana", "https://explorer.solana.com/tx/"], ["2", "4.9931", { network: "tron" }, "four teas", "5 USDT on Tron", "https://tronscan.org/#/transaction/"],
+    ["3", "7.5", { network: "bnb" }, "a mug of tea", "7.5 USDT on BNB Chain", "https://bscscan.com/tx/"], ["4", "0.0001", { coin: "btc", network: "bitcoin" }, "a mug of tea", "0.0001 BTC on Bitcoin", "https://mempool.space/tx/"],
+    ["5", "10", { coin: "usdc", network: "base" }, "a whole teapot", "10 USDC on Base", "https://basescan.org/tx/"]];
+  const ids = teas.map(([letter, amount, options]) => world.pay(letter, amount, options));
+  await world.sweep();
+  assert.deepEqual(world.thanks, [], "not before the answer");
+  const at = (id) => world.messages.findIndex((one) => one.content.includes(id));
+  for (const [i, [,,, words, amount, explorer]] of teas.entries()) {
+    await world.click("Keep it without a name", { i: at(ids[i]) });
+    const [{ content, flags, allowed_mentions }] = world.thanks;
+    assert.equal(content, `🍵 Somebody bought Oopsie ${words}. Thank you! 💛\n-# ${amount} · [See the payment](<${explorer}${ids[i]}>)`);
+    assert.deepEqual([flags, allowed_mentions], [4, { parse: [] }], "no preview, and nobody gets a message");
+  }
+  for (let i = 0; i < 3; i++) await world.sweep();
+  assert.equal(world.thanks.length, 5);
+
+  // The queue forgot everything, and the message is still there.
+  world.counter.all.clear();
+  world.wait(3600);
+  await world.type("Ana", { i: at(ids[4]) });
+  await world.sweep();
+  assert.equal(world.thanks.length, 5);
+  assert.match(world.thanks[0].content, /^🍵 \*\*\u2068Ana\u2069\*\* bought Oopsie a whole teapot/);
+  // Somebody deleted it: it doesn't come back.
+  world.thanks.shift();
+  await world.type("Tom", { i: at(ids[4]) });
+  await world.sweep();
+  assert.equal(world.thanks.length, 4);
+});
+
+test("a thank-you that didn't work comes later, and two at the same time are one", async (t) => {
+  const world = teaWorld(t);
+  world.pay("1", "0.02", { coin: "sol" });
+  await world.sweep();
+  world.closed = { [DONATIONS]: 500 };
+  world.prices = { SOL: "1", kraken: "1" }; // no sensible price
+  assert.match(await world.click("Keep it without a name"), /^🫖 No name/);
+  assert.deepEqual([world.thanks.length, world.logs.at(-1)], [0, "No thank-you yet: Discord said 500"]);
+  world.closed = {};
+  await world.sweep();
+  assert.equal(world.thanks.length, 0, "maybe somebody else is still writing it");
+  world.wait(61);
+  await Promise.all([world.sweep(), world.sweep(), world.type("Ana")]);
+  await world.sweep();
+  assert.equal(world.thanks.length, 1);
+  assert.match(world.thanks[0].content, /^🍵 \*\*\u2068Ana\u2069\*\* bought Oopsie a tea\. Thank you! 💛\n-# 0\.02 SOL on Solana/);
+});
+
+test("a name can't mention anybody or change how a message looks", async (t) => {
+  const world = teaWorld(t);
+  const id = world.pay("1", "3");
+  await world.sweep();
+  assert.match(await world.type("a_a __b__ !"), /^⏳ The list shows \*\*\u2068a\\_a \\_\\_b\\_\\_ !\u2069\*\*/);
+  // Nobody can type this one. If the list ever has it, it's still only text.
+  const evil = "**@everyone** <@7> [x](https://evil.example) `a` ~~b~~ ||c|| <t:1:R> :tea:";
+  assert.ok(!fits(evil));
+  world.fixed = { [id]: evil };
+  await world.sweep();
+  assert.equal(thanksOf(world)[0], "🍵 **\u2068\\*\\*\\@\u200beveryone\\*\\* \\<\\@\u200b7\\> \\[x\\]\\(https\\://evil.example\\) \\`a\\` \\~\\~b\\~\\~ \\|\\|c\\|\\| \\<t\\:1\\:R\\> \\:tea\\:\u2069** bought Oopsie a small tea. Thank you! 💛");
+  assert.deepEqual([world.thanks.length, world.thanks[0].allowed_mentions], [1, { parse: [] }]);
+});
+
+test("the live list has what the page has, with the newest names", async (t) => {
+  const world = teaWorld(t);
+  const [old, own] = [world.pay("1", "3", { ago: 7200 }), world.pay("2", "77", { ago: 3600 })];
+  world.names[old] = "Zoe";
+  world.ours = { [own]: true };
+  await world.sweep();
+  const checked = world.checked = now() * 1000;
+  const tea = await world.tea("Sara", "2.50");
+  world.wait(60);
+  const id = world.pay("3", tea.amount);
+  await world.look(tea);
+  const all = () => world.send("/teas", null, { method: "GET" });
+  const zoe = { id: old, coin: "usdt", network: "solana", amount: "1", time: now() - 60 - 7200, name: "Zoe" };
+  const row = { id, coin: "usdt", network: "solana", amount: tea.amount, time: now() };
+  assert.deepEqual(await all(), { status: 200, checked: checked / 1000, teas: [{ ...row, fresh: true }, zoe], names: [{ id: old, name: "Zoe", time: 0 }] }, "without an answer, it has no name");
+  await world.click("Show");
+  assert.deepEqual((await all()).teas, [{ ...row, name: "Sara", fresh: true }, zoe]);
+  const everything = JSON.stringify([await all(), world.saved("thanks"), world.saved("teas")]);
+  assert.ok(!everything.includes("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"), "nobody gets an address from here");
+
+  // The build has it now.
+  [world.names[id], world.named[id], world.checked] = ["Sara", now(), undefined];
+  await world.sweep();
+  assert.deepEqual((await all()).teas, [{ ...row, amount: "1", name: "Sara" }, zoe]);
+  world.fixed = { [id]: "Sara from Izmir" }; // in the code of the website
+  await world.sweep();
+  assert.equal((await all()).teas[0].name, "Sara from Izmir");
+  assert.match(thanksOf(world)[0], /Sara from Izmir/);
+  world.ours[id] = true;
+  await world.sweep();
+  assert.deepEqual((await all()).teas.map((one) => one.id), [old]);
+
+  assert.deepEqual(await world.send("/teas", null, { method: "GET", COUNTER: undefined }), { status: 503 });
+  assert.equal((await world.send("/teas", {})).status, 405);
+  assert.equal((await world.send("/teas", null, { method: "OPTIONS" })).status, 204);
+  assert.equal((await world.send("/teas", null, { method: "GET", origin: "https://evil.example" })).status, 200, "send looks that no browser shows it to this website");
+});
+
+test("our own money is no tea: nobody asks about it, and nobody thanks", async (t) => {
+  const world = teaWorld(t);
+  const id = world.pay("1", "50");
+  await world.sweep();
+  assert.equal(world.messages.length, 1);
+  world.gifts[0].ours = true;
+  await world.type("Me");
+  assert.deepEqual(world.thanks, []);
+  world.ours = { [id]: true };
+  await world.sweep();
+  await world.sweep();
+  assert.deepEqual([world.messages.length, world.thanks, world.saved("teas"), world.saved("names")], [1, [], [], []]);
+});
+
+test("many people get the live list from the cache", async (t) => {
+  const world = teaWorld(t);
+  const kept = new Map();
+  const before = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  t.after(() => (before ? Object.defineProperty(globalThis, "caches", before) : delete globalThis.caches));
+  Object.defineProperty(globalThis, "caches", { configurable: true, value: { open: async () => ({ match: async (key) => kept.get(key)?.clone(), put: async (key, value) => { kept.set(key, value); } }) } });
+  world.pay("1", "3");
+  await world.sweep();
+  const count = () => fetch.mock.calls.filter((call) => String(call.arguments[0]).endsWith("/gifts.json")).length;
+  const start = count();
+  for (let i = 0; i < 20; i++) assert.equal((await world.live()).length, 1);
+  assert.equal(count(), start + 1);
+  world.wait(31);
+  await world.live();
+  assert.equal(count(), start + 2);
+});
+
+// internal/gifts/testdata/cups.json has the same examples for the build of the website.
+test("an amount looks like on the page, and buys the same tea", () => {
+  const { drinks, explorers, coins } = handbook.payments;
+  for (const { coin, amount, much: wanted, cup } of cups.teas) {
+    assert.equal(much(coin, amount), wanted, amount);
+    assert.equal(cupOf(coin.startsWith("usd") ? Number(amount) : 0, drinks), cup, amount);
+  }
+  assert.deepEqual(Object.keys(explorers).sort(), Object.keys(coins).sort(), "each network has a page for its payments");
 });
 
 // GitHub drops an update that waits when a newer one comes, so Oopsie looks every hour.
@@ -1335,7 +1741,7 @@ test("starts the website again if it lost a name", async (t) => {
   await world.hour();
   assert.deepEqual(world.started.map((one) => one.inputs.name), ["Tom"]);
   assert.match(world.messages[1].content, /^✅ The list shows \*\*\u2068Sara\u2069\*\* now\.\n-# 0\.99\d+ USDT on Solana, /);
-  assert.deepEqual(world.buttons(1), []);
+  assert.deepEqual(world.buttons(1).map((one) => one.label), ["Change the name"]);
   assert.deepEqual(await world.look(sara), came(sara.amount), "the message still says which ticket it was");
 
   // After a day, the owner has to look at it.
@@ -1345,7 +1751,7 @@ test("starts the website again if it lost a name", async (t) => {
   assert.deepEqual(world.started, [{ ref: "main" }]);
   assert.match(world.messages[0].content, /^⚠️ The website didn't take the name \*\*\u2068Tom\u2069\*\* for a day/);
   assert.deepEqual(world.buttons().map((one) => one.label), ["Show", "No"]);
-  assert.match(await world.click("Show"), /will show/);
+  assert.match(await world.click("Show"), /^⏳ The list shows/);
   assert.equal(world.started.length, 2);
 
   // And without Discord, the website is still updated.

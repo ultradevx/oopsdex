@@ -589,36 +589,40 @@
       "<strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong> Biri bunu bizim adımıza yaparsa lütfen bize <1>Discord'da</1> haber ver.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex ücretsiz. Sana yardımcı olduysa Bitcoin, Ethereum, Solana, USDT ya da USDC ile destek ol.",
-    "1 tea":
-      "1 çay",
-    "{1} teas":
-      "{1} çay",
     "Buy Oopsie a tea":
       "Oopsie'ye bir çay ısmarla",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex ücretsiz ve onu boş zamanımızda geliştiriyoruz. Sana yardımcı olduysa bir sonraki çay senden olsun.",
     "Pay with":
       "Şununla öde",
-    "Continue to pay":
-      "Ödemeye geç",
+    "Buy a tea":
+      "Çay ısmarla",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
-    "Thank you":
-      "Teşekkürler",
-    "{1} so far. The newest is at the top.":
-      "Şu ana kadar {1}. En yenisi en üstte.",
+    "They bought a tea":
+      "Çay ısmarlayanlar",
+    "Thank you! The newest is at the top.":
+      "Teşekkürler! En yenisi en üstte.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "Henüz kimse çay ısmarlamadı. İlk çay bu listede ilk sırayı alır.",
     "Show it again":
       "Tekrar göster",
     "Somebody":
       "Biri",
+    "bought a small tea":
+      "küçük bir çay ısmarladı",
+    "bought 4 teas":
+      "4 çay ısmarladı",
+    "bought a mug":
+      "bir kupa çay ısmarladı",
+    "bought a teapot":
+      "bir çaydanlık çay ısmarladı",
     "See the payment":
       "Ödemeyi gör",
     "More teas":
       "Diğer çaylar",
-    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
-      "İsim yoksa kısa adresi gösteririz. Bir isim yanlış mı, yoksa kaldırılsın mı? <1>Discord'da bize söyle</1>.",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Bir isim yanlış mı, yoksa kaldırılsın mı? <1>Discord'da bize söyle</1>.",
     "What your tea helps with":
       "Çayın neye yardım ediyor",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -647,8 +651,8 @@
       "En az ${1}",
     "Your name on the list":
       "Listede adın",
-    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
-      "Çayın ulaştığında sana bu isimle teşekkür ederiz. İsmi en fazla 4 gün saklıyoruz, böylece başka bir tutar göndersen de çayını buluruz.",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Çayın ulaştığında sana bu isimle teşekkür ederiz. O zamana kadar ismi en fazla 4 gün saklıyoruz, böylece başka bir tutar göndersen de çayını buluruz.",
     "Name":
       "Ad",
     "Your name or nickname":
@@ -675,6 +679,14 @@
       "Adresi kopyala",
     "Only {1} on {2}.":
       "Yalnızca {2} ağında {1}.",
+    "Try again":
+      "Tekrar dene",
+    "I sent it":
+      "Gönderdim",
+    "You sent it":
+      "Gönderdin",
+    "Look again":
+      "Tekrar bak",
     "Other amount?":
       "Başka tutar mı?",
     "What did you send?":
@@ -703,32 +715,56 @@
       "Bir saniye…",
     "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
       "Şu anda {1} için özel bir tutar veremiyoruz. Tekrar dene ya da isimsiz gönder.",
-    "Try again":
-      "Tekrar dene",
-    "You sent {1} {2}":
-      "{1} {2} gönderdin",
-    "You don't have to send anything again.":
-      "Tekrar bir şey göndermene gerek yok.",
     "The last digits are yours, {1}.":
       "Son rakamlar senin, {1}.",
-    "Looking for {1}…":
-      "{1} aranıyor…",
-    "Waiting for your tea":
-      "Çayını bekliyoruz",
-    "It isn't here yet. You can close this page, because we look for it for 3 days.":
-      "Henüz gelmedi. Bu sayfayı kapatabilirsin, çünkü 3 gün boyunca arıyoruz.",
-    "Look again":
-      "Tekrar bak",
+    "Show me the list":
+      "Listeyi göster",
+    "Done":
+      "Tamam",
+    "See it on Discord":
+      "Discord'da gör",
+    "Open our Discord":
+      "Discord'umuzu aç",
+    "It's on the list, and on our Discord":
+      "Listede ve Discord'umuzda",
+    "Your tea is here!":
+      "Çayın geldi!",
+    "Thank you! Your name is on the list now.":
+      "Teşekkürler! Adın artık listede.",
+    "Thank you! It's on the list in a moment.":
+      "Teşekkürler! Birazdan listede.",
+    "We found your payment":
+      "Ödemeni bulduk",
+    "It's on its way to the list":
+      "Listeye doğru yolda",
+    "We look at the name before it's there and on our Discord.":
+      "İsim orada ve Discord'umuzda görünmeden önce ona bakıyoruz.",
     "Thank you, {1}!":
       "Teşekkürler, {1}!",
-    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
-      "{1} ulaştı. Biz baktıktan sonra adın listede onun yanında görünür. Bu birkaç saat sürebilir.",
-    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
-      "{1} ulaştı. Tam tutar bu değil, bu yüzden adın listeye girmeden önce kendimiz bakıyoruz.",
-    "Your tea, {1}":
-      "Çayın, {1}",
+    "Thank you!":
+      "Teşekkürler!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "Bu çayın {1} adına olduğunu henüz bilmiyoruz. Discord'da bize söyle, adı ekleyelim.",
+    "You don't need this page any more.":
+      "Bu sayfaya artık ihtiyacın yok.",
+    "We look for your payment":
+      "Ödemeni arıyoruz",
+    "Without an exact amount, this page can't see it.":
+      "Özel bir tutar olmadan bu sayfa ödemeyi göremez.",
+    "Usually within some hours":
+      "Genellikle birkaç saat içinde",
     "We look for {1}.":
       "{1} arıyoruz.",
+    "Oopsie is waiting for your tea now.":
+      "Oopsie şimdi çayını bekliyor.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Henüz gelmedi. Bu sayfayı kapatabilirsin, çünkü 3 gün boyunca arıyoruz.",
+    "An exchange can take some minutes":
+      "Bir borsada birkaç dakika sürebilir",
+    "Usually within 20 minutes":
+      "Genellikle 20 dakika içinde",
+    "Your tea, {1}":
+      "Çayın, {1}",
     "Please write only a number, like 10.":
       "Lütfen yalnızca bir sayı yaz, örneğin 10.",
     "Please write at least {1}.":
@@ -745,6 +781,30 @@
       "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
     "The amount is copied.":
       "Tutar kopyalandı.",
+    "{1} January":
+      "{1} Ocak",
+    "{1} February":
+      "{1} Şubat",
+    "{1} March":
+      "{1} Mart",
+    "{1} April":
+      "{1} Nisan",
+    "{1} May":
+      "{1} Mayıs",
+    "{1} June":
+      "{1} Haziran",
+    "{1} July":
+      "{1} Temmuz",
+    "{1} August":
+      "{1} Ağustos",
+    "{1} September":
+      "{1} Eylül",
+    "{1} October":
+      "{1} Ekim",
+    "{1} November":
+      "{1} Kasım",
+    "{1} December":
+      "{1} Aralık",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -904,30 +964,6 @@
     "Tools":
       "Araçlar",
     "Website":
-      "Web sitesi",
-    "{1} January":
-      "{1} Ocak",
-    "{1} February":
-      "{1} Şubat",
-    "{1} March":
-      "{1} Mart",
-    "{1} April":
-      "{1} Nisan",
-    "{1} May":
-      "{1} Mayıs",
-    "{1} June":
-      "{1} Haziran",
-    "{1} July":
-      "{1} Temmuz",
-    "{1} August":
-      "{1} Ağustos",
-    "{1} September":
-      "{1} Eylül",
-    "{1} October":
-      "{1} Ekim",
-    "{1} November":
-      "{1} Kasım",
-    "{1} December":
-      "{1} Aralık"
+      "Web sitesi"
   }
 }

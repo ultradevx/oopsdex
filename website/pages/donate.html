@@ -20,7 +20,7 @@
 <legend>Pay with</legend>
 {{range $gifts.Coins}}<label><input type="radio" name="coin" value="{{.ID}}"{{if .Stable}} data-stable{{end}}{{if eq .ID $gifts.First}} checked{{end}}><img src="{{$root}}coins/{{.ID}}.svg" alt="" width="60" height="60"><span translate="no">{{.Short}}</span></label>
 {{end}}</fieldset>
-<button aria-haspopup="dialog">Continue to pay</button>
+<button aria-haspopup="dialog"><svg aria-hidden="true"><use href="#cup"/></svg>Buy a tea</button>
 </form>
 <noscript>
 <p>Choosing a coin needs JavaScript. These are all our addresses:</p>
@@ -31,26 +31,36 @@
 </section>
 <section class="below">
 <div class="thanks" id="thanks" tabindex="-1">
-<h2>Thank you <svg class="heart" viewBox="0 0 24 22" width="30" height="28" aria-hidden="true"><path d="M12 20.5C5 15 1.5 11.5 1.5 7.2A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10.5 2.2C22.5 11.5 19 15 12 20.5Z"/></svg></h2>
-{{with .Site.Teas}}<p>{{count (len .) "tea" "teas"}} so far. The newest is at the top.</p>
-{{else}}<p>Nobody bought a tea yet. The first one gets the first place in this list.</p>
-{{end}}<div class="yours" id="yours" hidden>
+<h2>They bought a tea</h2>
+<!-- teas.js puts the newest teas into this list, also when this page has none yet -->
+<p id="far"{{if not .Site.Teas}} hidden{{end}}>Thank you! The newest is at the top.</p>
+<p id="nobody"{{if .Site.Teas}} hidden{{end}}>Nobody bought a tea yet. The first one gets the first place in this list.</p>
+<div class="yours" id="yours" hidden>
 <h3></h3>
 <p role="status"></p>
 <button type="button" aria-haspopup="dialog">Show it again</button>
 </div>
-{{with .Site.Teas}}<ul class="teas">
-{{range .}}<li>
-<img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="52" height="52">
-{{if .Name}}<b class="who" dir="auto">{{.Name}}</b>{{else if .From}}<b class="who" translate="no" dir="ltr">{{.Short}}</b>{{else}}<b class="who">Somebody</b>{{end}}
-<span class="when">{{day .Time}}{{with .On}}, {{.}}{{end}}{{with .Link}} <a href="{{.}}" rel="noopener">See the payment</a>{{end}}</span>
-<span class="much" translate="no" dir="ltr">{{.Much}} <small>{{.Unit}}</small></span>
-<svg class="cup" width="42" height="44" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
+<ul class="teas" id="teas" data-checked="{{.Site.Checked}}"{{if not .Site.Teas}} hidden{{end}}>
+{{range .Site.Teas}}<li data-tea="{{.Coin}} {{.ID}}">
+<svg class="cup" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
+<p><b dir="auto">{{if .Name}}{{.Name}}{{else}}Somebody{{end}}</b>
+<span>{{if eq .Cup "cup"}}bought a small tea{{else if eq .Cup "tray"}}bought 4 teas{{else if eq .Cup "mug"}}bought a mug{{else}}bought a teapot{{end}}</span>
+<span>{{day .Time}}{{with .On}}, {{.}}{{end}}</span></p>
+<p class="paid"><span class="much" translate="no" dir="ltr"><img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="28" height="28">{{.Much}} <small>{{.Unit}}</small></span>
+{{with .Link}}<a href="{{.}}" rel="noopener">See the payment</a>{{end}}</p>
 </li>
 {{end}}</ul>
+<template id="tea"><li data-tea>
+<svg class="cup" aria-hidden="true"><use/></svg>
+<p><b dir="auto"></b>
+<span></span>
+<span></span></p>
+<p class="paid"><span class="much" translate="no" dir="ltr"><img src="{{$root}}coins/{{$gifts.First}}.svg" alt="" width="28" height="28"> <small></small></span>
+<a href="#" rel="noopener"></a></p>
+</li></template>
 <nav class="pages" id="pages" aria-label="More teas" hidden></nav>
-<p class="quiet">Without a name, we show the short address. Is a name wrong, or should it go away? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>.</p>
-{{end}}</div>
+<p class="quiet" id="unnamed"{{if not .Site.Teas}} hidden{{end}}>Is a name wrong, or should it go away? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>.</p>
+</div>
 <div class="helps">
 <h2>What your tea helps with</h2>
 <ul class="uses">
@@ -104,7 +114,7 @@
 </form>
 <form id="ask" novalidate hidden>
 <h2 id="asks" tabindex="-1">Your name on the list</h2>
-<p>We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.</p>
+<p>We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.</p>
 <div class="field">
 <label for="nick">Name</label>
 <small id="count"></small>
@@ -137,16 +147,30 @@
 {{range $gifts.Wallets}}<code data-address="{{.ID}}" translate="no" dir="ltr" hidden>{{range .Parts}}<span>{{.}}</span>{{end}}</code>
 {{end}}<p>With another coin or network, your tea can be lost.</p>
 </div>
-<button type="button" id="copy"><span>Copy address</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}</button>
+<button type="button" class="thin" id="copy"><span>Copy address</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}</button>
 </div>
-<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
+<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-explorer="{{.Explorer}}" data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
 {{end}}{{end}}<span id="exact" hidden></span></p>
 <p class="only" id="copied" role="status"></p>
-<div class="line">
-<p class="waits" id="waits" role="status" hidden></p>
-<button type="button" class="back" id="other" hidden>Other amount?</button>
+<button type="button" class="back" id="again" hidden>Try again</button>
+<button type="button" class="next" id="paid">I sent it</button>
 </div>
-<button type="button" class="back" id="again" hidden></button>
+<div id="after" hidden>
+<button type="button" class="corner" id="address" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6"/></svg></button>
+<svg class="glass" aria-hidden="true"><use href="#cup"/></svg>
+<div role="status">
+<h2 id="thanked" tabindex="-1"></h2>
+<p id="arrived"></p>
+</div>
+<!-- donate.js writes how far each of them is -->
+<ol id="way">
+<li class="ok"><i></i><span>You sent it</span></li>
+<li><i></i><span></span></li>
+<li><i></i><span></span></li>
+</ol>
+<button type="button" class="next" id="ready"></button>
+<a class="button thin" id="discord" href="https://discord.gg/KgAMnmDbje" target="_blank" rel="noopener"></a>
+<p class="more"><button type="button" id="retry" hidden>Look again</button> <button type="button" id="other" hidden>Other amount?</button></p>
 </div>
 <form id="differs" novalidate hidden>
 <h2 id="which" tabindex="-1">What did you send?</h2>
@@ -158,12 +182,6 @@
 </div>
 <button>Look for it</button>
 <button type="button" class="back" id="return">Back</button>
-</form>
-<form method="dialog" id="done" hidden>
-<svg aria-hidden="true"><use href="#teapot"/></svg>
-<h2 id="thanked" tabindex="-1"></h2>
-<p id="arrived"></p>
-<button>Close</button>
 </form>
 </div>
 <button type="button" class="corner close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>

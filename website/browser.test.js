@@ -652,7 +652,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
         await new Promise((done) => setTimeout(done));
         seen.push({ coin: coin.value, title: sum.ariaLabel ?? sum.textContent, tea: shown(".buy b").map((name) => name.textContent), of: shown(".buy small").map((part) => part.textContent), network: network?.parentElement.querySelector("b").textContent, only: shown(".only").map((part) => part.innerText.trim()),
           short: [...send.querySelectorAll("[data-short]:not([hidden])")].map((part) => part.textContent),
-          codes: shown("code").map((code) => code.textContent), pictures: shown(".qr").length, copied: saved, fee: !fee.hidden, buttons: shown("button").map((part) => part.id) });
+          codes: shown("code").map((code) => code.textContent), pictures: shown(".qr").length, copied: saved, fee: !fee.hidden, buttons: shown("button").map((part) => part.id).filter((id) => id !== "paid") });
       }
       dialog.close();
     }
@@ -716,17 +716,15 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
     "7.50": ["Send 7.5 USDT", "7.50", "Mug $7.50 in USDT, on Solana Change", "#mug"], "2.50": ["Send 2.5 USDT", "2.50", "Small tea $2.50 in USDT, on Solana Change", "#cup"], 2.6: ["Send 2.6 USDT", null, "Your tea $2.60 in USDT, on Solana Change", "#cup"],
     "4,99": ["Send 4.99 USDT", null, "Your tea $4.99 in USDT, on Solana Change", "#cup"], 5: ["Send 5 USDT", "5", "4 teas $5 in USDT, on Solana Change", "#tray"], "12,5": ["Send 12.5 USDT", null, "Your tea $12.50 in USDT, on Solana Change", "#teapot"],
     "\u0661\u0662": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "\u06f1\u06f2": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "$ 20": ["Send 20 USDT", null, "Your tea $20 in USDT, on Solana Change", "#teapot"],
-    closed: [false, "Continue to pay"], again: [true, "send", "sum", "Send 20 USDT"], back: [true, "amount", "dollars", "$ 20"], safari: ["Send 20 USDT", "20"],
+    closed: [false, "Buy a tea"], again: [true, "send", "sum", "Send 20 USDT"], back: [true, "amount", "dollars", "$ 20"], safari: ["Send 20 USDT", "20"],
   });
 });
 
 test("the thank-you list of donate/ has pages", { skip }, async () => {
   // The website of a test has no gifts, so this one gets its own 12, without any address.
-  const template = readFileSync(join(fileURLToPath(new URL("pages", import.meta.url)), "donate.html"), "utf8");
-  const [nav] = template.match(/<nav class="pages" id="pages".*<\/nav>/);
-  const list = `<ul class="teas">${Array.from({ length: 12 }, (_, i) => `<li>Tea ${i + 1}</li>`).join("")}</ul>${nav}`;
+  const list = `<ul class="teas" id="teas" data-checked="0">${Array.from({ length: 12 }, (_, i) => `<li>Tea ${i + 1}</li>`).join("")}</ul>`;
   const steps = await visit("/donate/?page=2", (name, data) => name !== "/donate/" ? data : withoutPolicy(data)
-    .replace(/<p>Nobody bought a tea yet[^<]*<\/p>/, list)
+    .replace(/<ul class="teas"[^>]*>\s*<\/ul>/, list)
     .replace("</body>", `<script type="module">
       const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
       const say = () => ({ address: location.search + location.hash, focus: document.activeElement.textContent,
@@ -747,6 +745,108 @@ test("the thank-you list of donate/ has pages", { skip }, async () => {
   assert.deepEqual([first.teas, first.pages, first.address], [["1", "2", "3", "4", "5"], "1* 2 3 Next", "#thanks"]);
 });
 
+// The build writes the list, and our bot has the names that are newer. It is only played here.
+test("the thank-you list of donate/ takes the newest names from our bot", { skip }, async () => {
+  const id = (letter) => letter.repeat(87), now = Math.floor(Date.now() / 1000), year = new Date().getUTCFullYear();
+  const day = Date.UTC(year, 0, 5) / 1000, older = Date.UTC(2025, 11, 25) / 1000;
+  const sara = { id: id("1"), coin: "usdt", network: "solana", amount: "4.993172", time: day, name: "Sara", fresh: true };
+  const teas = [sara, { id: `0x${"a1".repeat(32)}`, coin: "eth", network: "base", amount: "0.002", time: older }, { id: "b2".repeat(32), coin: "btc", network: "bitcoin", amount: "0.0001", time: older },
+    { id: id("4"), coin: "doge", network: "dogecoin", amount: "5", time: older }]; // a coin that this page doesn't have
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...sara, id: id("ABCDEFGHJKLM"[i]), name: `Tea ${i + 1}` }));
+  const built = `<ul class="teas" id="teas" data-checked="${now}"><li data-tea="usdt ${sara.id}">old</li><li data-tea="usdt ${id("9")}">other</li></ul>`;
+  let answer, own; // what the bot says, and what the build wrote
+  const page = (name, data) => {
+    if (name === "/teas.js") {
+      assert.ok(data.includes('const BOT = "https://mcp.oopsdex.com/teas";'));
+      return `const answer = ${JSON.stringify(answer)};
+        globalThis.fetch = async (url, options) => {
+          globalThis.asked = [url, options.method ?? "GET", options.credentials, options.referrerPolicy];
+          setTimeout(() => { globalThis.done = true; }, 50);
+          if (!answer) throw new TypeError("Failed to fetch");
+          return new Response(answer[1], { status: answer[0] });
+        };
+        ${data}`;
+    }
+    return name.endsWith("/donate/") && own ? data.replace(/<ul class="teas"[^>]*>\s*<\/ul>/, own).replace('<p id="far" hidden>', '<p id="far">').replace('<p id="nobody">', '<p id="nobody" hidden>') : data;
+  };
+  await drive("/donate/", page, async ({ run, until, go, size }) => {
+    const open = async (path, says, list) => {
+      [answer, own] = [says && [says.status ?? 200, typeof says.body === "string" ? says.body : JSON.stringify(says)], list];
+      await go("/404.html");
+      await until('location.pathname === "/404.html"');
+      await go(path);
+      await until(`location.pathname === ${JSON.stringify(path.split("?")[0])} && document.readyState === "complete" && globalThis.done`);
+      return run(`({
+        rows: [...document.querySelectorAll("#teas li")].filter((li) => li.checkVisibility()).map((li) => li.innerText.replace(/\\s+/g, " ").trim()),
+        links: [...document.querySelectorAll("#teas a")].map((a) => a.getAttribute("href")),
+        cups: [...document.querySelectorAll("#teas use")].map((use) => use.getAttribute("href")).join(),
+        text: [...document.querySelectorAll("#far, #nobody, #unnamed")].filter((one) => one.checkVisibility()).map((one) => one.id),
+        pages: [...document.querySelectorAll("#pages > *")].filter((one) => one.checkVisibility()).map((one) => one.textContent).join(" "),
+        html: document.querySelector("#teas li")?.outerHTML.replace(/\\s+/g, " "), evil: globalThis.evil ?? 0 })`);
+    };
+    // The first tea comes from the bot, also if this build had none.
+    let seen = await open("/donate/", { checked: now, teas, names: [] });
+    assert.deepEqual(seen.rows, ["Sara bought 4 teas 5 January, Solana 5 USDT See the payment", "Somebody bought a small tea 25 December 2025, Base 0.002 ETH See the payment", "Somebody bought a small tea 25 December 2025 0.0001 BTC See the payment"]);
+    assert.deepEqual(seen.links, [`https://explorer.solana.com/tx/${sara.id}`, `https://basescan.org/tx/${teas[1].id}`, `https://mempool.space/tx/${teas[2].id}`]);
+    assert.deepEqual([seen.cups, seen.text, seen.pages], ["#tray,#cup,#cup", ["far", "unnamed"], ""]);
+    // Exactly what donate.html writes, see TestThanksPage.
+    assert.equal(seen.html, `<li data-tea="usdt ${sara.id}"> <svg class="cup" aria-hidden="true"><use href="#tray"></use></svg> <p><b dir="auto">Sara</b> <span>bought 4 teas</span> <span>5 January, Solana</span></p> <p class="paid"><span class="much" translate="no" dir="ltr"><img src="../coins/usdt.svg" alt="" width="28" height="28">5 <small>USDT</small></span> <a href="https://explorer.solana.com/tx/${sara.id}" rel="noopener">See the payment</a></p> </li>`);
+    assert.deepEqual(await run("asked"), ["https://mcp.oopsdex.com/teas", "GET", "omit", "no-referrer"]);
+
+    // In the other languages, all words come from the page.
+    seen = await open("/ar/donate/", { checked: now, teas });
+    assert.match(seen.rows[0], /يناير/);
+    assert.doesNotMatch(seen.rows.join(), /Somebody|bought|December|See the/);
+    assert.deepEqual(await run(`[document.documentElement.dir, document.querySelector(".much").getBoundingClientRect().left < document.querySelector("#teas b").getBoundingClientRect().left]`), ["rtl", true]);
+
+    seen = await open("/donate/?page=2", { checked: now, teas: many });
+    assert.deepEqual([seen.rows.map((row) => row.split(" ")[1]), seen.pages], [["6", "7", "8", "9", "10"], "Back 1 2 3 Next"]);
+
+    // Long names and amounts break nothing, also on a small phone.
+    const long = [{ ...sara, name: "W".repeat(30) }, { ...sara, id: "c3".repeat(32), coin: "btc", network: "bitcoin", amount: "0.00004217", name: "هێمن کەریم" }, { ...sara, id: id("7"), amount: "99999.993172", name: undefined }];
+    for (const path of ["/donate/", "/ar/donate/", "/ckb/donate/", "/ku/donate/", "/pt-br/donate/", "/tr/donate/"]) {
+      for (const width of [320, 390, 1440]) {
+        await size(width, 800);
+        await open(path, { checked: now, teas: long });
+        assert.deepEqual(await run(`(() => {
+          const box = (one) => one.getBoundingClientRect(), rows = [...document.querySelectorAll("#teas li")];
+          const inside = (a, b) => a.left >= b.left && a.right <= b.right + .5 && a.top >= b.top && a.bottom <= b.bottom;
+          const meet = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          return [document.documentElement.scrollWidth > innerWidth, rows.length, rows.every((row) => [...row.querySelectorAll("b, span, a, svg, img, small")].every((one) => inside(box(one), box(row)))),
+            rows.some((row) => meet(box(row.querySelector(".paid")), box(row.querySelector("p"))))];
+        })()`), [false, 3, true, false], `${path} ${width}`);
+      }
+    }
+    await size(1200, 900);
+
+    // Which list is newer?
+    const both = { checked: now, teas: [sara, { ...sara, id: id("9"), name: "Tom", fresh: undefined }, { ...sara, id: id("8"), name: "Our own money" }] };
+    const first = (rows) => rows.map((row) => row.split(" ")[0]);
+    seen = await open("/donate/", both, built);
+    assert.deepEqual(first(seen.rows), ["Sara", "Tom", "Our"], "the same build, or a newer one");
+    seen = await open("/donate/", { ...both, checked: now - 600 }, built);
+    assert.deepEqual(first(seen.rows), ["Sara", "other"], "this page is newer, so only a name that no build has counts");
+    seen = await open("/donate/", { checked: now + 5, teas: [] }, built);
+    assert.deepEqual([seen.rows, seen.text], [[], ["nobody"]], "the only tea was our own money");
+
+    // If the bot is down, or says something strange, the list of the build stays.
+    const evil = '<img src=x onerror="globalThis.evil = 1">';
+    for (const [why, says] of Object.entries({
+      down: null, busy: { status: 503, body: "" }, page: { body: "<html>" }, nothing: { body: "null" }, text: { body: '"teas"' }, "without a time": { teas }, "only names": { names: [] }, "no list": { checked: now, teas: {} },
+      "a tea that is null": { checked: now, teas: [null] }, "too many": { checked: now, teas: Array(201).fill(sara) },
+      ...Object.fromEntries([{ id: "javascript:alert(1)" }, { id: `${id("1")}/../../evil` }, { id: 5 }, { amount: "1e5" }, { amount: evil }, { time: "2027" }, { time: 1e15 }, { name: evil }, { name: "evil.com" }, { name: "a".repeat(31) }, { name: ["Sara"] }, { coin: null }, { network: {} }]
+        .map((change) => [JSON.stringify(change), { checked: now, teas: [sara, { ...sara, ...change }] }])),
+    })) {
+      seen = await open("/donate/", says, built);
+      assert.deepEqual([seen.rows, seen.evil], [["old", "other"], 0], why);
+    }
+    for (const change of [{ coin: '"]' }, { network: '"]' }, { coin: "constructor" }, { network: "tron2" }]) {
+      seen = await open("/donate/", { checked: now, teas: [sara, { ...sara, ...change }] }, built);
+      assert.equal(seen.rows.length, 1, "the page doesn't know this coin or network");
+    }
+  });
+});
+
 // Somebody who sent a tea adds a name. The bot is only played here: nothing leaves this computer.
 test("a name on the thank-you list gets its own amount, and the page waits for it", { skip }, async () => {
   // A pretend bot, because the tests never reach the real one. "works" says what it answers next.
@@ -756,6 +856,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     globalThis.works = Number(sessionStorage.getItem("works"));
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { globalThis.copied = text; } } });
     globalThis.fetch = async (url, options) => {
+      if (url === "https://mcp.oopsdex.com/teas") return Response.json({ checked: 4e9, teas: globalThis.teas ?? [] });
       if (!url.startsWith("https://mcp.oopsdex.com/tea")) return real(url, options);
       const wish = JSON.parse(options.body);
       asked.push(wish);
@@ -767,6 +868,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     };`;
   // The page asks every 0.2 seconds here, and only 8 times.
   const page = (name, data) => {
+    if (name === "/donate.js") return data.replace("30_000", "100");
     if (name !== "/tea.js") return data;
     assert.ok(data.includes("const AGAIN = 20_000;") && data.includes("const MOST = 45;"));
     return data.replace("const BOT", `${bot}\nconst BOT`).replace("20_000", "200").replace("MOST = 45", "MOST = 8");
@@ -811,7 +913,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await clickAt(5, 5);
     assert.equal(await run(`${$("#pay")}.open`), true, "a click beside the window closed it");
     await press("Escape");
-    assert.deepEqual([await run(`${$("#pay")}.open`), await run("document.activeElement.textContent")], [false, "Continue to pay"]);
+    assert.deepEqual([await run(`${$("#pay")}.open`), await run("document.activeElement.textContent")], [false, "Buy a tea"]);
     await press("Enter");
     assert.deepEqual([await focus(), await run(`${$("#nick")}.value`)], ["nick", "Sara"]);
 
@@ -820,13 +922,13 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await until(`${$("#again")}.checkVisibility()`);
     assert.match(await text("#exact"), /^We can't give Sara an exact amount/);
-    assert.deepEqual([await sum(), await sees("#waits"), await stored()], ["Send 2.5 USDT", false, null]);
+    assert.deepEqual([await sum(), await stored()], ["Send 2.5 USDT", null]);
 
     // The exact amount
     await works(202);
     await click("#again");
-    await until(`${$("#other")}.checkVisibility()`);
-    assert.deepEqual([await sum(), await text("#sum"), await text("#sum em"), await text(".only"), await text("#waits")], ["Send 2.493172 USDT", "2.493172", "3172", "Only USDT on Solana. The last digits are yours, Sara.", "Waiting for your tea"]);
+    await until(`${$("#exact")}.textContent.startsWith("The last digits")`);
+    assert.deepEqual([await sum(), await text("#sum"), await text("#sum em"), await text(".only"), await sees("#again")], ["Send 2.493172 USDT", "2.493172", "3172", "Only USDT on Solana. The last digits are yours, Sara.", false]);
     assert.deepEqual((await run("asked")).slice(1, 3), [{ name: "Sara", coin: "usdt", network: "solana", dollars: "2.5" }, { ticket: "ticket of Sara solana" }]);
     await click("#much");
     const says = `getComputedStyle(${$("#much b")}).visibility`;
@@ -843,15 +945,27 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await run("navigator.clipboard.writeText = write, 0");
     await run(`${$("#whole")}.hidden = true, 0`);
 
+    // "I sent it": the last step says how far the tea is, and never more than we know.
+    const way = async () => (await run(`[...document.querySelectorAll("#way li")].map((li) => li.className + ": " + li.innerText.replace("\\n", " / "))`)).map(plain);
+    const buttons = () => run(`[...document.querySelectorAll("#after button, #after a")].filter((one) => one.checkVisibility()).map((one) => one.ariaLabel ?? one.textContent)`);
+    const LIST = "It's on the list, and on our Discord / Usually within 20 minutes";
+    await click("#paid");
+    assert.deepEqual([await focus(), await text("#thanked"), await text("#arrived"), (await stored()).paid], ["thanked", "Thank you, Sara!", "Oopsie is waiting for your tea now.", true]);
+    assert.deepEqual(await way(), ["ok: You sent it", "now: We look for your payment / An exchange can take some minutes", `: ${LIST}`]);
+    assert.deepEqual([await buttons(), await run(`${$("#way .now")}.ariaCurrent`), await run(`${$("#thanked")}.parentElement.role`)], [["Back", "Done", "Open our Discord", "Other amount?"], "step", "status"]);
+
     // It asks again, also when something is busy, and then stops. A click starts it again.
     await works(503);
     await until("asked.length >= 5");
     await works(202);
-    await until(`${$("#waits")}.textContent.startsWith("It isn't here yet")`);
-    assert.deepEqual([await run("asked.length"), await text("#again")], [10, "Look again"]);
-    await click("#again");
+    await until(`${$("#retry")}.checkVisibility()`);
+    assert.deepEqual([await run("asked.length"), (await way())[1]], [10, ": We look for your payment / It isn't here yet. You can close this page, because we look for it for 3 days."]);
+    await click("#retry");
     await until("asked.length === 12");
-    assert.deepEqual([await text("#waits"), await sees("#again"), (await run("asked")).at(-1)], ["Waiting for your tea", false, { ticket: "ticket of Sara solana" }]);
+    assert.deepEqual([(await way())[1].slice(0, 4), await sees("#retry"), await focus(), (await run("asked")).at(-1)], ["now:", false, "ready", { ticket: "ticket of Sara solana" }]);
+    // The click was a mistake: the address is still there.
+    await click("#address");
+    assert.deepEqual([await sees("#copy"), await sum(), (await stored()).paid], [true, "Send 2.493172 USDT", false]);
 
     // Another network needs another amount.
     assert.equal(await run(`${$('[name="usdt"][value="tron"]')}.click(), getComputedStyle(${$("#send .scan")}).visibility`), "hidden", "the old code stays next to the new network");
@@ -872,6 +986,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     assert.deepEqual([await sum(), await text('[data-coin="usdt"] .buy small'), await run("asked.findLast(({ name }) => name).network")], ["Send 2.493172 USDT", "$2.50 in USDT, on Tron", "tron"]);
 
     // Who sent another amount says which one, and nobody has to pay twice.
+    await click("#paid");
     await click("#other");
     assert.deepEqual([await focus(), await text("#unit")], ["real", "USDT"]);
     await type("many");
@@ -881,30 +996,36 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await type("٤٫٩٨");
     await press("Enter");
     await until("asked.at(-1).sent");
-    assert.deepEqual([await sum(), await text("#exact"), await text("#waits")], ["You sent 4.98 USDT", "You don't have to send anything again.", "Looking for 4.98 USDT…"]);
-    assert.deepEqual([(await run("asked")).at(-1), await sees("#copy"), await sees("#much"), await sees(".qr"), await sees("#send .buy")], [{ ticket: "ticket of Sara tron", sent: "4.98" }, false, false, false, false]);
+    assert.deepEqual([await text("#arrived"), await sees("#after"), (await run("asked")).at(-1)], ["We look for 4.98 USDT.", true, { ticket: "ticket of Sara tron", sent: "4.98" }]);
     await ready("/donate/");
     assert.equal(await text("#yours p"), "We look for 4.98 USDT.");
     await click("#yours button");
-    assert.equal(await sum(), "You sent 4.98 USDT");
+    assert.deepEqual([await sees("#after"), await text("#arrived")], [true, "We look for 4.98 USDT."]);
 
     // It was a mistake: the exact amount is still the same.
-    await click("#back");
-    await press("Enter");
-    await press("Enter");
-    await until(`${$("#copy")}.checkVisibility()`);
+    await click("#address");
     await until("asked.length && !asked.at(-1).sent");
-    assert.deepEqual([await sum(), (await run("asked")).at(-1)], ["Send 2.493172 USDT", { ticket: "ticket of Sara tron" }]);
+    assert.deepEqual([await sees("#copy"), await sum(), (await run("asked")).at(-1)], [true, "Send 2.493172 USDT", { ticket: "ticket of Sara tron" }]);
 
-    // It arrives.
+    // It arrives while the address is still there. The name isn't on the list yet, so nothing says that.
     await works(200);
-    await until(`${$("#done")}.checkVisibility()`);
+    await until(`${$("#after")}.checkVisibility()`);
     assert.ok(await run("asked.length") > before);
-    assert.deepEqual([await text("#thanked"), await focus(), await stored()], ["Thank you, Sara!", "thanked", null]);
-    assert.match(await text("#arrived"), /^Your 2\.493172 USDT arrived\. Your name comes next to it/);
+    assert.deepEqual([await text("#thanked"), await text("#arrived"), await focus(), await stored()], ["Your tea is here!", "Thank you! It's on the list in a moment.", "thanked", null]);
+    assert.deepEqual([await way(), await buttons()], [["ok: You sent it", "ok: We found your payment", "ok: It's on its way to the list / We look at the name before it's there and on our Discord."], ["Show me the list", "See it on Discord"]]);
     assert.equal(await run(`${$("#scene")}.classList.contains("happy")`), true);
-    await click("#done button");
-    assert.deepEqual([await run(`${$("#pay")}.open`), await sees("#yours")], [false, false]);
+    const tea = (change) => run(`globalThis.teas = [${JSON.stringify({ id: "1".repeat(87), coin: "usdt", network: "tron", amount: "2.493172", time: Math.floor(Date.now() / 1000), name: "Sara", ...change })}], 0`);
+    for (const other of [{ name: undefined }, { name: "Tom" }, { amount: "2.49" }, { network: "solana" }, { time: 1_700_000_000 }]) {
+      await tea(other);
+      await until(`document.querySelectorAll("#teas li").length === 1`);
+      await new Promise((done) => setTimeout(done, 250));
+      assert.equal(await text("#arrived"), "Thank you! It's on the list in a moment.", JSON.stringify(other));
+    }
+    await tea({});
+    await until(`${$("#arrived")}.textContent === "Thank you! Your name is on the list now."`);
+    assert.equal((await way())[2], "ok: It's on the list, and on our Discord");
+    await click("#ready");
+    assert.deepEqual([await run(`${$("#pay")}.open`), await sees("#yours"), await focus(), await text("#teas b")], [false, false, "thanks", "Sara"]);
 
     // Another tea starts at the first step. It arrives when the window is closed, and isn't exact.
     await works(202);
@@ -914,12 +1035,14 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await run(`${$("#nick")}.select()`);
     await type("هێمن");
     await press("Enter");
-    await until(`${$("#other")}.checkVisibility()`);
-    await press("Escape");
+    await until(`${$("#exact")}.textContent.startsWith("The last digits")`);
+    await click("#paid");
+    assert.equal(await text("#thanked"), "Thank you, هێمن!");
+    await click("#ready");
+    assert.deepEqual([await run(`${$("#pay")}.open`), await text("#yours h3"), await sees("#yours button")], [false, "Your tea, هێمن", true]);
     await works(201);
-    await until(`${$("#yours h3")}.textContent.startsWith("Thank you")`);
-    assert.deepEqual([await text("#yours h3"), await sees("#yours button")], ["Thank you, هێمن!", false]);
-    assert.match(await text("#yours p"), /^0\.9 USDT arrived\. That isn't the exact amount/);
+    await until(`${$("#yours h3")}.textContent === "Your tea is here!"`);
+    assert.deepEqual([await text("#yours p"), await sees("#yours button")], ["Thank you! It's on the list in a moment.", false]);
 
     // Without a name, nothing goes to our bot.
     await ready("/donate/");
@@ -928,17 +1051,33 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     await press("Enter");
     await click("#without");
     await new Promise((done) => setTimeout(done, 300));
-    assert.deepEqual([await sum(), await sees("#other"), await sees("#much"), await run("asked.length")], ["Send 2.5 USDT", false, true, quiet]);
+    assert.deepEqual([await sum(), await sees("#much"), await run("asked.length")], ["Send 2.5 USDT", true, quiet]);
+    await click("#paid");
+    assert.deepEqual([await text("#thanked"), await text("#arrived"), await way(), await buttons(), await focus()], ["Thank you!", "You don't need this page any more.",
+      ["ok: You sent it", ": We look for your payment / Without an exact amount, this page can't see it.", ": It's on the list, and on our Discord / Usually within some hours"], ["Back", "Done", "Open our Discord"], "thanked"]);
+    await click("#ready");
+    assert.deepEqual([await sees("#yours"), await run("asked.length")], [false, quiet]);
+    // And when our bot didn't have an exact amount, we don't know the name.
+    await works(503);
+    await click("#gift button");
+    assert.equal(await sees("#amount"), true, "the next tea starts at the first step");
+    await press("Enter");
+    await type("Sara");
+    await press("Enter");
+    await until(`${$("#again")}.checkVisibility()`);
+    await click("#paid");
+    assert.match(await text("#arrived"), /^We don't know yet that this tea is from Sara\. Tell us on Discord/);
+    const asks = await run("asked.length");
 
     // After 3 days, or when our bot says so, it is forgotten.
     const old = (days) => run(`localStorage.setItem("tea", JSON.stringify({ name: "Old", coin: "usdc", network: "base", dollars: "3", amount: "2.993172", ticket: "x", since: Math.floor(Date.now() / 1000) - ${days} * 86400 }))`);
     await old(4);
     await ready("/donate/");
-    assert.deepEqual([await sees("#yours"), await stored(), await run("asked.length")], [false, null, quiet]);
+    assert.deepEqual([await sees("#yours"), await stored(), await run("asked.length")], [false, null, asks]);
     await old(1);
     await works(410);
     await ready("/donate/");
-    await until(`asked.length === ${quiet + 1} && !${$("#yours")}.checkVisibility()`);
+    await until(`asked.length === ${asks + 1} && !${$("#yours")}.checkVisibility()`);
     assert.deepEqual([await stored(), await run('document.querySelector("[name=coin]:checked").value')], [null, "usdc"]);
 
     // Every step fits on each phone, and its buttons are large enough for a finger. The last one can scroll
@@ -950,15 +1089,15 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
         await run("localStorage.clear()");
         await ready(path);
         await click("#gift button");
-        for (const step of ["#amount", "#ask", "#send"]) {
+        for (const step of ["#amount", "#ask", "#send", "#after"]) {
           await until(`${$(step)}.checkVisibility() && !${$("#send")}.classList.contains("busy")`);
           const seen = await run(`(() => {
             const window = ${$("#pay")}.getBoundingClientRect(), all = [...document.querySelectorAll("#pay button, #pay .field input, #pay summary, #pay a")].filter((el) => el.checkVisibility());
             const roll = ${$("#roll")}, box = (el) => el.getBoundingClientRect(), hands = [...document.querySelectorAll(".holder i")].map(box);
-            const main = [...document.querySelectorAll(${step === "#send" ? '"#send .qr, #send .buy, #sum, #much, #copy"' : '"#pay h2, #pay form button"'})].filter((el) => el.checkVisibility()).map(box);
-            const line = ${$("#send .line")}.checkVisibility() ? box(${$("#send .line")}).top : innerHeight;
-            return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: (${step !== "#send"} || innerHeight > 700) && roll.scrollHeight > roll.clientHeight,
-              hidden: main.filter((one) => one.top < box(roll).top || one.bottom > Math.min(box(roll).bottom, line)).length, held: hands.length === 6 && !hands.some((hand) => main.some((one) => one.top < hand.bottom && one.left < hand.right && one.right > hand.left)),
+            const meet = (a, b) => a.top < b.bottom && a.bottom > b.top;
+            const main = [...document.querySelectorAll(${step === "#send" ? '"#send .qr, #send .buy, #sum, #much, #copy, #paid"' : '"#pay h2, #pay form button, #ready"'})].filter((el) => el.checkVisibility()).map(box);
+            return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: (${!["#send", "#after"].includes(step)} || innerHeight > 700) && roll.scrollHeight > roll.clientHeight,
+              hidden: main.filter((one) => one.top < box(roll).top || one.bottom > box(roll).bottom).length + (${step === "#send"} && meet(box(${$("#copy")}), box(${$("#paid")})) ? 1 : 0), held: hands.length === 6 && !hands.some((hand) => main.some((one) => one.top < hand.bottom && one.left < hand.right && one.right > hand.left)),
               sideways: roll.scrollWidth > roll.clientWidth, wide: document.documentElement.scrollWidth > innerWidth, small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44).map((el) => el.outerHTML) };
           })()`);
           assert.deepEqual(seen, { inside: true, scrolls: false, hidden: 0, held: true, sideways: false, wide: false, small: [] }, `${path} ${width} ${step}`);
@@ -986,7 +1125,10 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
             assert.deepEqual(await run(`[${$("#pay")}, ${$("#back")}].map((el) => { el.focus(); return [document.activeElement === el, getComputedStyle(el).outlineStyle]; })`), [[true, "none"], [true, "solid"]]);
           }
           if (step === "#ask") await type("Sara");
-          if (step !== "#send") await press("Enter");
+          if (step === "#send") {
+            await run(`${$('[name="usdt"][value="solana"]')}.click(), ${$("#paid")}.click()`);
+            await run(`${$("#roll")}.scrollTop = 0`);
+          } else if (step !== "#after") await press("Enter");
         }
       }
     }
@@ -1038,7 +1180,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
       nick.value = "Sara";
       ask.requestSubmit(); // the real address, but this Chrome can't reach it
       while (again.hidden) await wait();
-      await fetch("https://mcp.oopsdex.com/tea/look").catch(() => {});
+      for (const path of ["tea/look", "teas"]) await fetch("https://mcp.oopsdex.com/" + path).catch(() => {});
       const names = [...blocked];
       await fetch("https://mcp.oopsdex.com/other").catch(() => {});
       await fetch("https://example.com/").catch(() => {});
@@ -1062,6 +1204,8 @@ const PAGES = {
   // With the window, at the name and at the address
   "/ckb/donate/": 'document.querySelector("#gift button").click() ?? document.getElementById("without").checkVisibility() ? true : document.querySelector("#amount button").click()',
   "/ar/donate/": '(document.getElementById("pay").open || document.querySelector("#gift button").click(), document.getElementById("send").checkVisibility() || (document.querySelector("#amount button").click(), document.getElementById("without").click()), true)',
+  // With the step after "I sent it"
+  "/tr/donate/": '(document.getElementById("pay").open || document.querySelector("#gift button").click(), document.getElementById("after").checkVisibility() || (document.querySelector("#amount button").click(), document.getElementById("without").click(), document.getElementById("paid").click()), true)',
   // From right to left, and with a menu for the languages
   "/ar/": "true", "/ar/errors/": "true", "/ar/check/?example": 'document.querySelector("#top.done")',
 };

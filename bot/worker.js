@@ -1,8 +1,8 @@
 // Oopsie, our Discord bot. It runs on Cloudflare Workers: Discord sends each command
 // as a web request, and the answer goes back in the response. Nothing about people is saved, except the
 // name of somebody who wants to buy us a tea, for some days (queue.js). Our
-// GitHub App (github.js), the online MCP server (mcp.js) and the names for the thank-you list (tea.js)
-// are here too.
+// GitHub App (github.js), the online MCP server (mcp.js), the names for the thank-you list (tea.js) and the
+// list itself (thanks.js) are here too.
 import handbook from "./handbook.json" with { type: "json" };
 import { check, explain, prepare } from "./search.js";
 import { receive } from "./github.js";
@@ -11,6 +11,7 @@ import { GLAMA, serve as serveMCP } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
 import { decide, lost, receive as receiveTea, sweep } from "./tea.js";
+import { serve as serveTeas } from "./thanks.js";
 import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { welcomeAll } from "./welcome.js";
 
@@ -40,6 +41,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
     if (["/tea", "/tea/look"].includes(pathname)) return receiveTea(request, env);
+    if (pathname === "/teas") return serveTeas(request, env);
     if (Object.hasOwn(ICONS, pathname)) return fetch(WEBSITE + ICONS[pathname]);
     // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and
     // /register. We have none, and only a 404 tells them so.
@@ -84,14 +86,14 @@ export default {
 };
 
 // updateAll starts the update of the website, or once for each name that it has lost.
-async function updateAll({ DISCORD_BOT_TOKEN: token, WEBSITE_KEY: key }) {
+async function updateAll(env) {
   let names = [];
   try {
-    if (token) names = await lost(token);
+    if (env.DISCORD_BOT_TOKEN) names = await lost(env);
   } catch (error) {
     console.error("Failed to check the names:", error.message); // the next hour tries it again
   }
-  for (const inputs of names.length > 0 ? names : [undefined]) await updateWebsite(key, inputs);
+  for (const inputs of names.length > 0 ? names : [undefined]) await updateWebsite(env.WEBSITE_KEY, inputs);
 }
 
 // fromDiscord checks the signature. Without this, anybody could pretend to be Discord.

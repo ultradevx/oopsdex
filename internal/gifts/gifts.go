@@ -36,16 +36,26 @@ type Gift struct {
 	Time    time.Time `json:"time"`
 	Name    string    `json:"name,omitempty"` // only if the person asked for it, see SetName
 
+	// When the name changed the last time, also if it went away. So an old copy never wins over a newer one.
+	Named time.Time `json:"named,omitzero"`
+
 	// Both are for our bot, which looks whose payment it is (bot/queue.js). The amount above has no more
 	// than 6 decimals, and this one has all of them.
 	Units string `json:"units,omitempty"` // in the smallest unit of the coin
 	Code  string `json:"code,omitempty"`  // of the QR code that somebody scanned, see codeOf
+
+	// Both come from the lists in website/thanks.go, again in each build. Our bot needs them to show the same.
+	Fixed string `json:"fixed,omitempty"` // a name that wins over the one above
+	Ours  bool   `json:"ours,omitempty"`  // this is no gift, and nobody shows it
 }
 
 // Gifts is everything that we know.
 type Gifts struct {
 	List []Gift           `json:"gifts"` // the newest first
 	Next map[string]int64 `json:"next"`  // where to go on in each network: a block, or a time for Tron
+
+	// When this build looked. The page and our bot compare it, so that the newer list wins.
+	Checked time.Time `json:"checked,omitzero"`
 }
 
 // Wallet is one of our addresses on one network, and the coins that the page offers there.
@@ -134,6 +144,7 @@ func find(ctx context.Context, wallets []Wallet, since, now time.Time, from sour
 		})
 	}
 	searches.Wait()
+	g.Checked = now.Truncate(time.Second)
 	for i, w := range wallets {
 		// Also after an error, everything before it is right.
 		g.add(found[i])
@@ -177,8 +188,8 @@ func parse(data []byte) (*Gifts, error) {
 		return nil, errors.New("the file isn't complete")
 	}
 	for i := range g.List {
-		if !fits(g.List[i].Name) {
-			g.List[i].Name = ""
+		if name := g.List[i].Name; name != "" && !fits(name) {
+			g.List[i].Name, g.List[i].Named = "", time.Time{} // nobody took it away, so our bot may still know it
 		}
 	}
 	return &g, nil

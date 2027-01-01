@@ -589,36 +589,40 @@
       "<strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong> Heke kesek bi navê me vê bike, ji kerema xwe <1>li ser Discordê</1> ji me re bêje.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "Oopsdex belaş e. Heke alîkariya te kir, bi Bitcoin, Ethereum, Solana, USDT an USDC piştgiriyê bide me.",
-    "1 tea":
-      "1 çay",
-    "{1} teas":
-      "{1} çay",
     "Buy Oopsie a tea":
       "Ji Oopsie re çayekê bikire",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex belaş e û em wê di dema xwe ya vala de çêdikin. Heke alîkariya te kir, bila çaya din ji te be.",
     "Pay with":
       "Bi vê bide",
-    "Continue to pay":
-      "Ber bi dayînê ve",
+    "Buy a tea":
+      "Çayekê bikire",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Ji bo hilbijartina koînê JavaScript pêwîst e. Ev hemû navnîşanên me ne:",
-    "Thank you":
-      "Spas",
-    "{1} so far. The newest is at the top.":
-      "Heta niha {1}. Ya herî nû li jor e.",
+    "They bought a tea":
+      "Wan çay kirî",
+    "Thank you! The newest is at the top.":
+      "Spas! Ya herî nû li jor e.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "Hê kesî çayek nekirîye. Yê yekem di vê lîsteyê de cihê yekem digire.",
     "Show it again":
       "Dîsa nîşan bide",
     "Somebody":
       "Kesek",
+    "bought a small tea":
+      "çayeke biçûk kirî",
+    "bought 4 teas":
+      "4 çay kirîn",
+    "bought a mug":
+      "kûpayek çay kirî",
+    "bought a teapot":
+      "çaydankek çay kirî",
     "See the payment":
       "Dayînê bibîne",
     "More teas":
       "Çayên din",
-    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
-      "Heke nav tune be, em navnîşana kurt nîşan didin. Navek şaş e, an divê were rakirin? <1>Li ser Discordê ji me re bêje</1>.",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Navek şaş e, an divê were rakirin? <1>Li ser Discordê ji me re bêje</1>.",
     "What your tea helps with":
       "Çaya te alîkariya çi dike",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -647,8 +651,8 @@
       "Herî kêm ${1}",
     "Your name on the list":
       "Navê te di lîsteyê de",
-    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
-      "Dema çaya te bigihîje, em bi vî navî spasiya te dikin. Em wî heta 4 rojan diparêzin, da ku çaya te bibînin heke te mîqdareke din şandibe jî.",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Dema çaya te bigihîje, em bi vî navî spasiya te dikin. Heta wê demê, em wî herî zêde 4 rojan diparêzin, da ku çaya te bibînin heke te mîqdareke din şandibe jî.",
     "Name":
       "Nav",
     "Your name or nickname":
@@ -675,6 +679,14 @@
       "Navnîşanê kopî bike",
     "Only {1} on {2}.":
       "Tenê {1} li ser {2}.",
+    "Try again":
+      "Dîsa biceribîne",
+    "I sent it":
+      "Min şand",
+    "You sent it":
+      "Te şand",
+    "Look again":
+      "Dîsa lê bigere",
     "Other amount?":
       "Mîqdareke din?",
     "What did you send?":
@@ -703,32 +715,56 @@
       "Kêliyekê…",
     "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
       "Em niha nikarin mîqdareke taybet bidin {1}. Dîsa biceribîne, an jî bê nav bişîne.",
-    "Try again":
-      "Dîsa biceribîne",
-    "You sent {1} {2}":
-      "Te {1} {2} şand",
-    "You don't have to send anything again.":
-      "Ne hewce ye ku tu tiştekî dîsa bişînî.",
     "The last digits are yours, {1}.":
       "Reqemên dawî yên te ne, {1}.",
-    "Looking for {1}…":
-      "Em li {1} digerin…",
-    "Waiting for your tea":
-      "Li benda çaya te ne",
-    "It isn't here yet. You can close this page, because we look for it for 3 days.":
-      "Hê negihîştiye. Tu dikarî vê rûpelê bigirî, ji ber ku em 3 rojan lê digerin.",
-    "Look again":
-      "Dîsa lê bigere",
+    "Show me the list":
+      "Lîsteyê nîşan bide",
+    "Done":
+      "Temam",
+    "See it on Discord":
+      "Li ser Discordê bibîne",
+    "Open our Discord":
+      "Discorda me veke",
+    "It's on the list, and on our Discord":
+      "Di lîsteyê û li ser Discorda me de ye",
+    "Your tea is here!":
+      "Çaya te gihîşt!",
+    "Thank you! Your name is on the list now.":
+      "Spas! Navê te niha di lîsteyê de ye.",
+    "Thank you! It's on the list in a moment.":
+      "Spas! Di demeke kin de dikeve lîsteyê.",
+    "We found your payment":
+      "Me dayîna te dît",
+    "It's on its way to the list":
+      "Ber bi lîsteyê ve diçe",
+    "We look at the name before it's there and on our Discord.":
+      "Berî ku nav li wir û li ser Discorda me xuya bibe, em lê dinêrin.",
     "Thank you, {1}!":
       "Spas, {1}!",
-    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
-      "{1} gihîşt. Piştî ku me lê nihêrî, navê te di lîsteyê de li kêleka wê tê. Dibe ku çend saetan bikişîne.",
-    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
-      "{1} gihîşt. Ew ne tam ew mîqdar e, ji ber vê yekê em bi xwe lê dinêrin berî ku navê te bikeve lîsteyê.",
-    "Your tea, {1}":
-      "Çaya te, {1}",
+    "Thank you!":
+      "Spas!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "Em hê nizanin ku ev çay ji {1} ye. Li ser Discordê ji me re bêje, û em navê lê zêde dikin.",
+    "You don't need this page any more.":
+      "Êdî hewcedariya te bi vê rûpelê tune ye.",
+    "We look for your payment":
+      "Em li dayîna te digerin",
+    "Without an exact amount, this page can't see it.":
+      "Bêyî mîqdareke taybet, ev rûpel nikare wê bibîne.",
+    "Usually within some hours":
+      "Bi gelemperî di nav çend saetan de",
     "We look for {1}.":
       "Em li {1} digerin.",
+    "Oopsie is waiting for your tea now.":
+      "Oopsie niha li benda çaya te ye.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Hê negihîştiye. Tu dikarî vê rûpelê bigirî, ji ber ku em 3 rojan lê digerin.",
+    "An exchange can take some minutes":
+      "Li borsayekê dibe ku çend deqeyan bikişîne",
+    "Usually within 20 minutes":
+      "Bi gelemperî di nav 20 deqeyan de",
+    "Your tea, {1}":
+      "Çaya te, {1}",
     "Please write only a number, like 10.":
       "Ji kerema xwe tenê hejmarekê binivîse, wek 10.",
     "Please write at least {1}.":
@@ -745,6 +781,30 @@
       "Piştî pêvekirinê bide ber hev, ji ber ku hin nermalavên xerab navnîşana kopîkirî diguherînin.",
     "The amount is copied.":
       "Mîqdar hat kopîkirin.",
+    "{1} January":
+      "{1} Rêbendan",
+    "{1} February":
+      "{1} Reşemî",
+    "{1} March":
+      "{1} Adar",
+    "{1} April":
+      "{1} Avrêl",
+    "{1} May":
+      "{1} Gulan",
+    "{1} June":
+      "{1} Pûşper",
+    "{1} July":
+      "{1} Tîrmeh",
+    "{1} August":
+      "{1} Gelawêj",
+    "{1} September":
+      "{1} Rezber",
+    "{1} October":
+      "{1} Kewçêr",
+    "{1} November":
+      "{1} Sermawez",
+    "{1} December":
+      "{1} Berfanbar",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Logekê pêve bike û şîfre, kilît, token, navnîşanên e-nameyê û navnîşanên IP yên giştî veşêre berî ku tu wê parve bikî. Ew di geroka te de dimîne.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -904,30 +964,6 @@
     "Tools":
       "Amûr",
     "Website":
-      "Malper",
-    "{1} January":
-      "{1} Rêbendan",
-    "{1} February":
-      "{1} Reşemî",
-    "{1} March":
-      "{1} Adar",
-    "{1} April":
-      "{1} Avrêl",
-    "{1} May":
-      "{1} Gulan",
-    "{1} June":
-      "{1} Pûşper",
-    "{1} July":
-      "{1} Tîrmeh",
-    "{1} August":
-      "{1} Gelawêj",
-    "{1} September":
-      "{1} Rezber",
-    "{1} October":
-      "{1} Kewçêr",
-    "{1} November":
-      "{1} Sermawez",
-    "{1} December":
-      "{1} Berfanbar"
+      "Malper"
   }
 }

@@ -7,7 +7,7 @@
 
 :root {
   --page: #fff; --ink: #0f1118; --quiet: #55565e; --line: #0f1118;
-  --accent: #c42c19; --code: #0f1118; --good: #1c7a45;
+  --accent: #c42c19; --code: #0f1118; --good: #1c7a45; --money: #107542;
   /* How hard a task is: the bars, then the text of its label. */
   --easy: #1c9a52; --medium: #b88a00; --hard: #d93a24;
   --easy-ink: #1c7a45; --medium-ink: #8a6100; --hard-ink: #c42c19;
@@ -26,7 +26,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-look="light"]) {
     --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
-    --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e;
+    --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e; --money: #4ade80;
     --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
     --easy-ink: #7ee8a0; --medium-ink: #ffdf73; --hard-ink: #ff9a8c;
     --expert: #b98cff; --expert-ink: #d4b8ff;
@@ -39,7 +39,7 @@
 }
 :root[data-look="dark"] {
   --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
-  --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e;
+  --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e; --money: #4ade80;
   --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
   --easy-ink: #7ee8a0; --medium-ink: #ffdf73; --hard-ink: #ff9a8c;
   --expert: #b98cff; --expert-ink: #d4b8ff;
@@ -763,7 +763,8 @@ main > .near { padding-block: 4px 56px; }
 @keyframes hop { 40% { transform: translateY(-16px); } }
 @keyframes steam { 50% { transform: translateY(-9px); } }
 .gift { max-width: 540px; margin: 12px auto 0; }
-.gift button { width: 100%; min-height: 60px; margin-top: 10px; font-size: 20px; font-weight: 700; }
+.gift button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 10px; padding-block: 10px; font-size: 22px; font-weight: 700; }
+.gift button svg { flex: none; width: 34px; height: 36px; }
 .gift button:hover { background: #f5c11d; }
 .coins { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0; border: 0; }
 .coins legend { position: absolute; clip-path: inset(50%); }
@@ -845,64 +846,76 @@ summary.buy::-webkit-details-marker { display: none; }
 .only > span { display: inline-block; }
 .only:has(+ #copied:not([hidden], .unseen)) { display: none; }
 .unseen { position: absolute; clip-path: inset(50%); }
-/* The bar at the bottom of the window, over its whole width: what happens now, and what somebody can do about it */
-.line { position: sticky; bottom: -6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 64px; margin: 12px calc(-1 * var(--side)) -6px; padding: 8px var(--side); border-radius: 0 0 14px 14px; background: #e9eaee; }
-.line:not(:has(> :not([hidden]))) { display: none; }
-#send:not(:has(.line > :not([hidden]))) { padding-bottom: 12px; }
-@media (max-height: 620px) { .line { position: static; } } /* the button needs the space */
 @media (max-height: 700px) {
-  .line { min-height: 56px; padding-block: 5px; }
   .buy svg { width: 41px; height: 44px; }
   .buy { min-height: 54px; padding-block: 3px; }
   .sum { min-height: 50px; }
-  #copy { min-height: 48px; }
+  #copy { min-height: 46px; }
 }
 @media (max-width: 400px) {
   .buy { gap: 9px; }
   .buy small { font-size: 14px; }
   .pay u { padding: 4px 8px; font-size: 13.5px; }
 }
-#send.sent > :is([data-coin], .fee, .scan, .address) { display: none; }
-.sent .only [data-pay], .sent .sum img { display: none; }
-.pay .waits { flex: 1; min-width: 0; margin: 0; font-size: 15.5px; font-weight: 500; color: inherit; }
-.pay .line .back { width: auto; margin: 0; padding: 6px 14px; background: var(--page); font-size: 15px; }
-.waits.now { display: flex; align-items: center; gap: 10px; padding-inline-start: 3px; }
-.waits.now::before { content: ""; flex: none; width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #ffcf33; animation: wait 1.8s ease-out infinite; }
-@keyframes wait { from { box-shadow: 0 0 0 0 #ffcf33; } 80%, to { box-shadow: 0 0 0 9px #ffcf3300; } }
 .busy :is(.address, .fee, .scan, .only) { visibility: hidden; }
-#done > svg { display: block; width: 96px; height: 101px; margin-bottom: 14px; }
+/* What somebody does next, and the other thing below it. The first one stays in sight on a short screen. */
+.pay .next, .pay .thin { display: grid; place-items: center; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 14px; font-size: 18.5px; font-weight: 700; text-align: center; }
+.pay .thin { border: 2px solid var(--ink); background: none; color: inherit; }
+.pay .thin:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.pay .next:hover { background: #f5c11d; }
+#send .next { position: sticky; bottom: 4px; margin: 14px 0 12px; }
+#after .next { position: sticky; bottom: 4px; margin-top: 14px; }
+/* After "I sent it": how far the tea is */
+#after { padding-bottom: 8px; text-align: center; }
+.glass { display: block; width: 104px; height: 110px; margin: 2px auto 8px; }
+@media (max-height: 700px) { .glass { width: 60px; height: 63px; margin-bottom: 2px; } }
+.pay #after h2 { margin: 0; }
+#after p { color: inherit; text-wrap: balance; }
+#way { margin: 18px 0 0; padding: 0; list-style: none; text-align: start; font-size: 16.5px; line-height: 1.35; }
+#way li { display: flex; align-items: center; gap: 13px; min-height: 52px; padding: 9px 0; border-top: 1px solid #d9dadf; }
+#way i { flex: none; width: 28px; height: 28px; border: 2.5px solid #b9bbc5; border-radius: 50%; }
+#way .ok i { border-color: var(--good); background: var(--good); display: grid; place-items: center; }
+#way .ok i::before { content: ""; width: 7px; height: 12px; margin-top: -3px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+#way .now i { border-color: #ffcf33; border-top-color: var(--ink); animation: turn 1.1s linear infinite; }
+#way small { display: block; font-size: 15px; color: var(--quiet); }
+@keyframes turn { to { transform: rotate(1turn); } }
+#after .thin { min-height: 52px; margin-top: 10px; font-size: 17px; font-weight: 600; }
+.pay .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin: 2px 0 0; }
+.more button { min-height: 44px; padding: 8px 10px; background: none; color: var(--quiet); font-size: 15.5px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.more button:hover { color: var(--ink); }
 .pay .fee { margin: 0 3px 9px; color: inherit; font-size: 14.5px; line-height: 1.35; }
 .pay .fee::before { content: "! "; color: var(--accent); font-weight: 700; }
 .pay button.back { display: block; width: 100%; min-height: 46px; margin: 9px 0 0; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 12px; background: none; color: inherit; font-size: 16px; font-weight: 600; }
 .pay button.back[hidden] { display: none; }
 .pay form > .back:last-child { margin-bottom: 14px; }
 .pay button.back:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
-.below { max-width: 980px; margin: auto; padding: 44px 20px 56px; }
+.below { max-width: 760px; margin: auto; padding: 44px 20px 56px; }
 .thanks { scroll-margin-top: 20px; }
 .thanks:focus { outline: 0; box-shadow: none; }
-.thanks > svg { position: absolute; }
-.below h2 { display: flex; align-items: center; gap: 12px; font-size: clamp(28px, 3.4vw, 36px); letter-spacing: -.02em; }
+.below h2 { font-size: clamp(28px, 3.4vw, 36px); letter-spacing: -.02em; }
 .below p { margin: 6px 0 0; }
-.heart { fill: #ffcf33; stroke: #0f1118; stroke-width: 2.4; stroke-linejoin: round; }
-.teas { margin: 22px 0 0; padding: 0; list-style: none; border: 2px solid var(--line); border-radius: 24px; overflow: hidden; }
-.teas li { display: grid; grid-template: "coin who much cup" "coin when much cup" / 52px 1fr auto auto; column-gap: 18px; align-items: center; padding: 14px 24px; }
-.teas li:not(:first-child) { border-top: 1px solid color-mix(in srgb, var(--line) 22%, var(--page)); }
-.teas li[hidden] { display: none; }
-.teas img { grid-area: coin; }
-.cup { grid-area: cup; }
-.who { grid-area: who; align-self: end; justify-self: start; min-width: 0; overflow-wrap: anywhere; font-size: 19px; font-weight: 600; line-height: 1.3; }
-.when { grid-area: when; align-self: start; font-size: 16px; color: var(--quiet); }
-.when a { display: inline-block; margin-inline-start: 8px; padding: 6px 0; color: var(--ink); white-space: nowrap; }
-.much { grid-area: much; font-size: 26px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.much small { font-size: 17px; font-weight: 600; letter-spacing: 0; }
+#far { color: var(--quiet); }
+/* Each tea has its own box. A long amount, or a narrow screen, puts the money below the name. */
+.teas { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.teas li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 14px 22px 14px 14px; border-radius: 18px; background: var(--box); }
+[dir="rtl"] .teas li { padding: 14px 14px 14px 22px; }
+.teas[hidden], .teas li[hidden] { display: none; }
+.teas p { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--quiet); }
+.teas b { display: block; width: fit-content; font-size: 21px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.teas p:not(.paid) span { display: block; }
+.cup { flex: none; width: 70px; height: 74px; }
+.teas .paid { display: grid; justify-items: end; flex: none; margin-inline-start: auto; }
+.much { display: flex; align-items: center; gap: 8px; font-size: 27px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; color: var(--money); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.much img { border-radius: 50%; }
+.much small { font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.paid a { padding: 6px 0; color: inherit; }
 .thanks .pages { margin-top: 20px; }
 .below .quiet { margin-top: 20px; font-size: 16.5px; color: var(--quiet); }
 .helps { margin-top: 48px; }
 .helps h2 { margin-bottom: 14px; }
 .helps p { max-width: 70ch; margin: 24px 0 0; }
 .helps p + p { margin-top: 10px; }
-.uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 40px; margin: 0; padding: 0; list-style: none; }
-.uses strong { display: block; font-size: 19px; }
+.uses { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 @media (max-width: 760px) {
   .treat { padding: 8px 16px 26px; }
   .scene { height: 132px; margin-top: 14px; }
@@ -911,24 +924,25 @@ summary.buy::-webkit-details-marker { display: none; }
   .coins label { gap: 7px; font-size: 14.5px; }
   .coins img { width: 52px; height: 52px; }
   .coins span { padding-inline: 7px; }
-  .teas li { grid-template: "coin who much" "coin when much" / 52px 1fr auto; column-gap: 12px; padding: 13px 14px; }
-  .cup { display: none; }
-  .much { font-size: 21px; }
-  .much small { font-size: 15px; }
-  .who { font-size: 17.5px; }
-  .when { font-size: 15px; }
-  .when a { display: block; width: fit-content; margin: 0; padding: 5px 0 7px; }
+  .teas li { column-gap: 12px; padding: 12px 14px 12px 10px; }
+  [dir="rtl"] .teas li { padding: 12px 10px 12px 14px; }
+  .teas p { flex-basis: 120px; font-size: 15px; }
+  .teas b { font-size: 18px; }
+  .cup { width: 48px; height: 51px; }
+  .much { gap: 6px; font-size: 22px; }
+  .much img { width: 22px; height: 22px; }
+  .much small { font-size: 14.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .treat *, .pay *, .pay ::before { animation: none; transition: none !important; } }
 /* donate/: the box that opens the window again, and the window itself */
-.yours { margin-top: 22px; padding: 20px 22px; border: 2px solid var(--line); border-radius: 24px; background: var(--code); color: #fff; }
+.yours { margin-top: 22px; padding: 20px 22px; border: 2px solid var(--line); border-radius: 24px; background: var(--box); color: var(--bright); }
 .yours[hidden] { display: none; }
 .yours h3 { margin: 0; font-size: 19px; line-height: 1.3; }
 .yours h3 + p { margin: 2px 0 14px; line-height: 1.4; }
 .yours p:has(+ [hidden]) { margin-bottom: 0; }
 /* Always light, because the QR code needs white around it. Oopsie looks over the edge, and gets
    smaller if the screen is short. The part that scrolls starts below his hands. */
-.pay { --page: #fff; --ink: #0f1118; --quiet: #50525c; --line: #0f1118; --accent: #c42c19; width: min(430px, 100% - 24px); max-width: none; max-height: calc(100% - 20px); margin: auto; padding: 0; border: 0; background: none; color: var(--ink); color-scheme: light; overflow: visible; }
+.pay { --page: #fff; --ink: #0f1118; --quiet: #50525c; --line: #0f1118; --accent: #c42c19; --good: #1c7a45; width: min(430px, 100% - 24px); max-width: none; max-height: calc(100% - 20px); margin: auto; padding: 0; border: 0; background: none; color: var(--ink); color-scheme: light; overflow: visible; }
 .pay[open] { display: flex; flex-direction: column; }
 .pay:focus-visible { outline: 0; box-shadow: none; } /* only its buttons and fields need a frame */
 .pay::backdrop { background: #0f1118e6; }
@@ -951,12 +965,13 @@ summary.buy::-webkit-details-marker { display: none; }
 .field input[aria-invalid] { border-color: var(--accent); }
 .field .wrong { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--accent); }
 .field .wrong:empty { display: none; }
-#amount, #done { padding-bottom: 12px; }
+#amount { padding-bottom: 12px; }
 .pay form button { width: 100%; min-height: 56px; margin-top: 22px; padding-inline: 10px; font-size: 18.5px; font-weight: 700; }
-.pay form button:hover, #copy:hover { background: #f5c11d; }
+.pay form button:hover { background: #f5c11d; }
 .pay .corner { position: absolute; z-index: 1; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; background: none; color: inherit; }
-#back { inset-inline: 8px auto; }
-[dir="rtl"] #back svg { transform: scaleX(-1); }
+#back, #address { inset-inline: 8px auto; }
+[dir="rtl"] :is(#back, #address) svg { transform: scaleX(-1); }
+.pay .corner[hidden] { display: none; }
 .pay .corner:hover { background: color-mix(in srgb, var(--ink) 8%, var(--page)); }
 .corner svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 760px) {

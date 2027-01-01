@@ -9,7 +9,7 @@ const seconds = () => Math.floor(Date.now() / 1000);
 
 // tea is what this browser keeps until the payment is there, like
 // { name: "Sara", coin: "usdt", network: "solana", dollars: "1", amount: "0.993172", ticket: "…",
-// since: 1798718400 }. Only our bot can make a ticket.
+// since: 1798718400 }. "paid" says that somebody clicked on "I sent it". Only our bot can make a ticket.
 export let tea = null;
 try {
   const old = JSON.parse(localStorage.getItem("tea"));
@@ -64,6 +64,10 @@ export function also(sent) {
   keep({ ...tea, sent });
 }
 
+export function paid(yes) {
+  if (tea) keep({ ...tea, paid: yes });
+}
+
 let round = null; // the questions that are running: { left, timer, late, tell }
 
 function stop() {
@@ -91,9 +95,9 @@ async function look(mine) {
   } catch {} // no internet
   if (mine !== round) return; // it is for another order now
   if (gift || status === 400 || status === 410) {
-    const { name } = tea;
+    const { name, network, since } = tea;
     forget();
-    return mine.tell(gift ? "here" : "old", { name, ...gift });
+    return mine.tell(gift ? "here" : "old", { name, network, since, ...gift });
   }
   // It isn't there yet (202), or something is busy, and then a later question can work.
   if (mine.left === 0) {
