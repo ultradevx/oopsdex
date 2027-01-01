@@ -247,20 +247,47 @@ part "Install it with everything, and update it while it is open" {
   check "the choices are the same" ((starts) -and (menu) -and (Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$folder\bin\oopsdex.exe"))
   check "it isn't in the PATH twice" (@([Environment]::GetEnvironmentVariable("Path", "User") -split ";" -eq "$folder\bin").Count -eq 1)
   Start-Process $setup
-  page $setupTitle "A new version" "update-1"
+  page $setupTitle "Oopsdex is already here" "again-1"
   click $setupTitle "Cancel"
   closed $setupTitle
 
-  # The first versions didn't ask everybody about the icon on the desktop, so an update offers it once. Who said no
+  # Something broke the program, and somebody repairs it with the installer
+  $good = (Get-FileHash "$folder\Oopsdex.exe").Hash
+  Set-Content "$folder\Oopsdex.exe" "broken"
+  Remove-Item "$start\Oopsdex.lnk"
+  Start-Process $setup
+  page $setupTitle "Oopsdex is already here"
+  click $setupTitle "Next" # "Repair it" is chosen
+  page $setupTitle "Oopsdex is repaired" "again-4-repaired"
+  click $setupTitle "Open Oopsdex"
+  click $setupTitle "Finish"
+  closed $setupTitle
+  check "the program works again" ((Get-FileHash "$folder\Oopsdex.exe").Hash -eq $good)
+  check "it is in the Start menu again" (Test-Path "$start\Oopsdex.lnk")
+  check "the settings, the history and the quarantine are the same after the repair" (-not (Compare-Object $was ($files + (Get-ChildItem "$data\quarantine\*.kept").FullName | Get-FileHash).Hash))
+  check "the choices are the same after the repair" ((starts) -and (menu) -and (Test-Path "$desktop\Oopsdex.lnk") -and (Test-Path "$folder\bin\oopsdex.exe"))
+
+  # Uninstall opens the uninstaller
+  Start-Process $setup
+  page $setupTitle "Oopsdex is already here"
+  click $setupTitle "Uninstall it"
+  click $setupTitle "Next"
+  page $goneTitle "Remove Oopsdex?"
+  click $goneTitle "Cancel"
+  closed $goneTitle
+  check "nothing is gone without a yes" ((Test-Path "$folder\Oopsdex.exe") -and (starts))
+
+  # The first versions didn't ask everybody about the icon on the desktop, so "Change what is installed" offers it once. Who said no
   # isn't asked again.
   foreach ($answer in $null, "0") {
     Remove-Item "$desktop\Oopsdex.lnk"
     if ($answer) { Set-ItemProperty "HKCU:\Software\Oopsdex" Icon $answer } else { Remove-ItemProperty "HKCU:\Software\Oopsdex" Icon }
     Start-Process $setup
-    page $setupTitle "A new version"
+    page $setupTitle "Oopsdex is already here"
+    click $setupTitle "Change what is installed"
     click $setupTitle "Next"
     page $setupTitle "What do you want?"
-    click $setupTitle "Install"
+    click $setupTitle "Change"
     page $setupTitle "Oopsdex is ready"
     click $setupTitle "Open Oopsdex"
     click $setupTitle "Finish"

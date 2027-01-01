@@ -765,6 +765,19 @@ func (w *Watch) Program(id int) (string, error) {
 	return program, nil
 }
 
+// Health says if the looks work, for package checkup.
+type Health struct {
+	Stopped bool // somebody stopped them
+	Late    bool // they don't end, because something doesn't answer
+}
+
+// Health says if the looks work.
+func (w *Watch) Health() Health {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return Health{Stopped: !w.until.IsZero(), Late: w.late}
+}
+
 // Stop ends the looks for some time.
 func (w *Watch) Stop(d time.Duration) {
 	w.mu.Lock()

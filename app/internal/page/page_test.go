@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/checkup"
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
@@ -52,6 +53,12 @@ type window struct {
 	saves   string   // the place for a new file
 	parts   Parts    // what the pages show
 }
+
+type noStart struct{}
+
+func (noStart) Has() bool      { return false }
+func (noStart) On() bool       { return false }
+func (noStart) Set(bool) error { return nil }
 
 func (w *window) OpenFolder(program string) error {
 	w.did = append(w.did, "folder "+filepath.Base(program))
@@ -154,7 +161,9 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 	if err != nil {
 		t.Fatal(err)
 	}
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Scams: scamSigns, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	checker2 := checkup.New(checkup.Options{Version: "1.2.3", System: "linux", Config: t.TempDir(), Data: t.TempDir(), Health: w.Health, Start: w.Start, Startup: noStart{}, Changed: func() {},
+		Antivirus: func(context.Context) (string, bool, bool) { return "ClamAV", true, true }, Online: func(context.Context) (bool, bool) { return true, true }, Download: func() error { return nil }})
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Scams: scamSigns, Checkup: checker2, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -946,5 +955,25 @@ func TestNoWallet(t *testing.T) {
 	}
 	if links["donate"] != "https://oopsdex.com/donate/" {
 		t.Errorf("the button opens %q", links["donate"])
+	}
+}
+
+// TestCheckup looks at Oopsdex itself, and saves the report.
+func TestCheckup(t *testing.T) {
+	_, win, get := start(t)
+	if code, _, _ := get("POST", "/api/checkup/save"); code == 200 {
+		t.Error("there is nothing to save yet")
+	}
+	win.parts.Checkup.Look(t.Context())
+	if _, body, _ := get("GET", "/api/checkup"); !strings.Contains(body, `"title":"Oopsdex works"`) || !strings.Contains(body, "ClamAV is on") {
+		t.Errorf("got %s", body)
+	}
+	win.saves = filepath.Join(t.TempDir(), "report.txt")
+	get("POST", "/api/checkup/save")
+	if data, err := os.ReadFile(win.saves); err != nil || !strings.Contains(string(data), "[good] The quarantine works") {
+		t.Errorf("got %q, %v", data, err)
+	}
+	if code, _, _ := get("POST", "/api/checkup/repair?id=antivirus"); code == 200 {
+		t.Error("it can't repair this")
 	}
 }

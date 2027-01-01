@@ -274,7 +274,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   const p = await opened(views());
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked", "to-scam"]; // these open in another way
+  const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked", "to-scam", "to-checkup"]; // these open in another way
   assert.deepEqual(buttons.map((b) => b.id).sort(), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !others.includes(id)).sort());
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
@@ -1121,6 +1121,29 @@ test("somebody pastes a message, and sees what is strange", async () => {
 
   await p.click("I already clicked or answered");
   assert.deepEqual([visible(p), p.$("hacked-title").textContent, p.$("scam-text").value], [["hacked"], "What happened?", ""]);
+});
+
+test("Oopsdex looks at itself, and says what to do", async () => {
+  const p = await opened(views(), "to-settings", "tab-about");
+  const line = (id, state, button) => ({ id, state, title: "Line " + id, text: "Because.", button });
+  p.gives.checkup = () => ({ looking: true, title: "I look at Oopsdex itself", text: "It takes some seconds.", checks: [] });
+  await p.click("Check Oopsdex");
+  assert.deepEqual([visible(p), p.$("menu").hidden, p.$("checkup-title").textContent, p.$("checkup-wait").hidden], [["checkup"], true, "I look at Oopsdex itself", false]);
+  assert.deepEqual(p.asked, ["checkup/look"]);
+
+  p.gives.checkup = () => ({ looking: false, title: "1 thing doesn't work", text: "Look at the red line below.", checks: [line("watching", "good", ""), line("starts", "look", "Turn it on"), line("files", "bad", "Get the installer")] });
+  p.later();
+  await p.settle();
+  assert.equal(p.$("checkup-title").textContent, "1 thing doesn't work");
+  assert.equal(p.$("checkup-list").querySelectorAll("li").length, 3);
+  // What is broken has the yellow button, and not what is only nice to have.
+  assert.deepEqual(p.$("checkup").querySelectorAll("button").filter((b) => b.className === "main").map((b) => b.textContent), ["Get the installer"]);
+  await p.click("Turn it on");
+  assert.equal(p.asked.at(-1), "checkup/repair?id=starts");
+  await p.click("Save a report");
+  assert.equal(p.asked.at(-1), "checkup/save");
+  await p.click("Back");
+  assert.deepEqual(visible(p), ["settings"]);
 });
 
 test("a message without a sign is never called real", async () => {

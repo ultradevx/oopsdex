@@ -63,6 +63,10 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
 - **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
   is an administrator, and which programs may use the internet. See [Rules, users and the firewall](#rules-users-and-the-firewall).
+- **Check Oopsdex**, in Settings, About, is for somebody who has the feeling that Oopsdex itself doesn't work. It looks at its files, if it
+  watches and starts with the computer, the antivirus program, the folders, the quarantine and the connection to GitHub. For each one, it
+  says what it means and what to do. **Save a report** writes the answers into a text file, without names and folders.
+- **The installer for Windows**, started again, asks: repair it, change what is installed, or uninstall it.
 - **Updates**: once a day, it asks GitHub which version is the newest. If there is a new one, the button **Update**
   installs it. You can turn the question off in the settings, see [Updates](#updates).
 

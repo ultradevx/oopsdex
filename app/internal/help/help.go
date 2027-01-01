@@ -107,6 +107,19 @@ func (h *Help) Antivirus() (on, known bool) {
 	return false, false
 }
 
+// AntivirusNow asks the computer again, and waits for the answer. name is what the program is called.
+func (h *Help) AntivirusNow(context.Context) (name string, on, known bool) {
+	h.Look()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, c := range h.checks {
+		if c.ID == "antivirus" {
+			return c.Name, c.State == guard.StateOn, c.State != guard.StateUnknown
+		}
+	}
+	return "", false, false
+}
+
 // Guide is one of them, for the page. The page only gets the names of links, and never an address.
 type Guide struct {
 	ID      string `json:"id"`

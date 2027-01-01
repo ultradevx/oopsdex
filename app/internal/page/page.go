@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/checkup"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/copied"
@@ -105,6 +106,7 @@ type Parts struct {
 	Copied  *copied.Copied
 	Hacked  *hacked.Way
 	Scams   []handbook.Scam // the signs of a scam
+	Checkup *checkup.Checkup
 	Menu    Menu
 	Version string
 	Window  Window
@@ -441,6 +443,16 @@ func Handler(p Parts) http.Handler {
 		return nil
 	})
 	do("first/done", func(r *http.Request) error { return w.EndFirstStart(r.FormValue("copied") == "true") })
+	get("checkup", func(*http.Request) (any, error) { return p.Checkup.View(), nil })
+	do("checkup/look", func(*http.Request) error { go p.Checkup.Look(context.Background()); return nil })
+	do("checkup/repair", func(r *http.Request) error { return p.Checkup.Repair(context.Background(), r.FormValue("id")) })
+	do("checkup/save", func(*http.Request) error {
+		text, name, ok := p.Checkup.Report()
+		if !ok {
+			return &watch.Problem{Says: "Oopsdex still looks at itself. Try it again in a moment."}
+		}
+		return window.Save(name, func(place string) { p.save(place, text) })
+	})
 	do("hacked/start", func(r *http.Request) error { return p.Hacked.Start(r.FormValue("what")) })
 	do("hacked/done", func(r *http.Request) error { return p.Hacked.Done(number(r, "n"), r.FormValue("left") != "true") })
 	do("hacked/show", func(r *http.Request) error { return p.Hacked.Show(number(r, "n")) })
