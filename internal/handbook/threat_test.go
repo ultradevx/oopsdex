@@ -173,3 +173,29 @@ func TestFamilyForNeverAnother(t *testing.T) {
 		t.Errorf("only %d names find their family", found)
 	}
 }
+
+// TestNamesAreNoFamily checks that nobody reads "this is Wacatac" about a file: the name says nothing about it.
+func TestNamesAreNoFamily(t *testing.T) {
+	families, err := LoadFamilies(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := LoadNames(os.DirFS("../.."))
+	if err != nil || len(names) == 0 {
+		t.Fatal(err, "or there are no names")
+	}
+	for _, n := range names {
+		for _, threat := range n.Defender {
+			if f := FamilyFor(families, threat); f != nil {
+				t.Errorf("%s is the family %s", threat, f.Title)
+			}
+		}
+	}
+	for _, f := range families {
+		for _, threat := range f.Defender {
+			if got := FamilyFor(families, threat); got == nil || got.ID != f.ID {
+				t.Errorf("%s isn't found as %s", threat, f.Title)
+			}
+		}
+	}
+}
