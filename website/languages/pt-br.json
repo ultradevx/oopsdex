@@ -205,22 +205,22 @@
       "Copiado",
     "Not allowed":
       "Não permitido",
-    "The errors couldn't be loaded. Check your connection and try again.":
-      "Não foi possível carregar os erros. Confira sua conexão e tente de novo.",
     "Guides":
       "Guias",
     "Page":
       "Página",
-    "Nothing found. Try another word, or paste the whole error.":
-      "Nada encontrado. Tente outra palavra ou cole o erro inteiro.",
     "Found it:":
       "Encontrado:",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "Não foi possível carregar os erros. Confira sua conexão e tente de novo.",
     "Found {1} errors. Start with the first one:":
       "{1} erros encontrados. Comece pelo primeiro:",
     "This looks similar:":
       "Este é parecido:",
     "These look similar:":
       "Estes são parecidos:",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Nada encontrado. Tente outra palavra ou cole o erro inteiro.",
     "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "O Oopsdex ainda não conhece este erro. Você colou a mensagem inteira? Se resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
     "{1} found":
@@ -623,6 +623,10 @@
       "Mínimo ${1}",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
+    "${1} of ${2}":
+      "US$ {1} de US$ {2}",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "Quando o copo estiver cheio, pagamos um ano à Apple. Então o macOS não bloqueia mais o Oopsdex.",
     "They bought a tea":
       "Quem pagou um chá",
     "Thank you! The newest is at the top.":

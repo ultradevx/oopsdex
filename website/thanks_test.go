@@ -67,10 +67,10 @@ func TestThanksPage(t *testing.T) {
 	day := time.Date(2025, 12, 25, 23, 30, 0, 0, time.UTC)
 	found := &payments.Gifts{Next: map[string]int64{"tron": 6}, List: []payments.Gift{
 		{ID: "with-a-name", Coin: "usdc", Network: "solana", Amount: "10", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "Not this one"},
-		{ID: "0x" + strings.Repeat("a1", 32), Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day},
+		{ID: "0x" + strings.Repeat("a1", 32), Coin: "eth", Network: "base", Amount: "0.002", From: "0x3f00000000000000000000000000000000a91c", Time: day, Dollars: 6.55},
 		{ID: "c", Coin: "btc", Network: "bitcoin", Amount: "0.0001", Time: day},
 		{ID: "d", Coin: "doge", Network: "dogecoin", Amount: "5", From: "a coin that we don't take any more", Time: day},
-		{ID: "our-own", Coin: "sol", Network: "solana", Amount: "77", Time: day},
+		{ID: "our-own", Coin: "sol", Network: "solana", Amount: "77", Time: day, Dollars: 5000},
 		{ID: "e", Coin: "usdt", Network: "tron", Amount: "25", From: "<script>alert(1)</script>", Time: day},
 		{ID: "f", Coin: "sol", Network: "solana", Amount: "0.5", From: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", Time: day, Name: "سارا"},
 	}}
@@ -106,6 +106,13 @@ func TestThanksPage(t *testing.T) {
 		if n := strings.Count(page, `<svg class="cup"`); n != 6 {
 			t.Errorf("%sdonate/ shows %d gifts, want 5 and the one that teas.js copies", folder, n)
 		}
+	}
+	// The glass has 10 + 25 dollars and the 6.55 of that day. Our own payment isn't in it, and a gift without a price waits.
+	if page := string(files["donate/index.html"]); !strings.Contains(page, `data-goal="99" data-raised="41.55"`) || !strings.Contains(page, "<h2>$41 of $99</h2>") || strings.Count(page, ` y="72.7"`) != 2 {
+		t.Error("the glass doesn't show what people gave")
+	}
+	if page := string(empty["donate/index.html"]); !strings.Contains(page, "<h2>$0 of $99</h2>") || strings.Count(page, ` y="108.0"`) != 2 {
+		t.Error("the glass isn't empty before the first gift")
 	}
 	// The next build needs everything, also what the page doesn't show.
 	var saved payments.Gifts

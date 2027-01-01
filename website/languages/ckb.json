@@ -206,22 +206,22 @@
       "کۆپی کرا",
     "Not allowed":
       "ڕێگەپێدراو نییە",
-    "The errors couldn't be loaded. Check your connection and try again.":
-      "نەتوانرا هەڵەکان باربکرێن. هێڵی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.",
     "Guides":
       "ڕێبەرەکان",
     "Page":
       "پەڕە",
-    "Nothing found. Try another word, or paste the whole error.":
-      "هیچ نەدۆزرایەوە. وشەیەکی تر تاقی بکەرەوە، یان هەموو هەڵەکە لێرە دابنێ.",
     "Found it:":
       "دۆزرایەوە:",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "نەتوانرا هەڵەکان باربکرێن. هێڵی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.",
     "Found {1} errors. Start with the first one:":
       "{1} هەڵە دۆزرانەوە. لە یەکەمیانەوە دەست پێ بکە:",
     "This looks similar:":
       "ئەمە لێکچووە:",
     "These look similar:":
       "ئەمانە لێکچوون:",
+    "Nothing found. Try another word, or paste the whole error.":
+      "هیچ نەدۆزرایەوە. وشەیەکی تر تاقی بکەرەوە، یان هەموو هەڵەکە لێرە دابنێ.",
     "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex هێشتا ئەم هەڵەیە ناناسێت. هەموو پەیامەکەت دانا؟ ئەگەر چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
     "{1} found":
@@ -624,6 +624,10 @@
       "لانیکەم ⁦${1}⁩",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "هەڵبژاردنی دراو پێویستی بە JavaScript هەیە. ئەمانە هەموو ناونیشانەکانمانن:",
+    "${1} of ${2}":
+      "{1} لە {2} دۆلار",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "کە پەرداخەکە پڕ بوو، پارەی یەک ساڵ دەدەین بە Apple. ئەو کات macOS چیتر Oopsdex بلۆک ناکات.",
     "They bought a tea":
       "ئەوانەی چایان کڕی",
     "Thank you! The newest is at the top.":
