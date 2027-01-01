@@ -9,7 +9,7 @@ pages.starts = () => {
   if (on === "unread" && !v.unread.length) return openTab("starts", "programs");
   heads("starts", { programs: ["Name", "Started by", "Status", "Signed"], editors: ["Name", "Editor", "Where it came from"], browsers: ["Name", "Browser", "Where it came from", "May read"], unread: ["Place"] }[on]);
   const last = v.lookedAt ? " The last look was at " + v.lookedAt + "." : "";
-  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge and Brave.", unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
+  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge and Brave." + (v.browsersClosed && v.browsers.length ? " It couldn't read all of them." : ""), unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
   part("starts-lead", lead, () => ($("starts-lead").textContent = lead));
   answer("starts");
   if (on === "programs") return startRows(v);
@@ -57,7 +57,10 @@ function turner(s, main = "") {
   if (s.turns === "admin") return [make("p", "q", "It is for all users of this computer. Only an administrator can turn it " + (s.off ? "on again" : "off") + ", in the Task Manager under Startup apps.")];
   if (!s.turn) return [];
   return [
-    make("div", "acts", button(s.off ? "Turn it on again" : "Turn it off", main, () => ask("turn?off=" + !s.off + "&id=" + s.turn))),
+    make("div", "acts", button(s.off ? "Turn it on again" : "Turn it off", main, async () => {
+      await ask("turn?off=" + !s.off + "&id=" + s.turn);
+      calmUntil = performance.now() + calm; // the other button is at the same place now, and somebody can click twice
+    })),
     make("p", "q", s.off ? "Windows doesn't start it with the computer now." : "Then Windows doesn't start it with the computer any more. What runs right now goes on. You can turn it on again here."),
   ];
 }
@@ -67,7 +70,7 @@ function browserRows(v) {
   rows.sort((a, b) => (a.browser.id ? 0 : 1) - (b.browser.id ? 0 : 1));
   table("starts", rows, {
     best: rows.length && rows[0].browser.id ? rows[0].key : null,
-    empty: v.browsersLooked ? "Oopsdex found none that came from outside the store." : "Oopsdex is looking.",
+    empty: !v.browsersLooked ? "Oopsdex is looking." : v.browsersClosed ? "Oopsdex couldn't read all of your browsers, so nobody knows. The tab Not readable has the files." : "Oopsdex found none that came from outside the store.",
     shows: (r) => details("starts", r && r.browser, () => browserDetails(r.browser)),
   });
 }

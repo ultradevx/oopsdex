@@ -614,6 +614,9 @@ func small(title string) string {
 	return strings.ToLower(title[:1]) + title[1:]
 }
 
+// cameFrom is the fact with the address of a download. It is only on the page, see Text.
+const cameFrom = "Came from"
+
 func (s *Scan) facts(p *guard.Program) (facts []Fact) {
 	add := func(name, text string) {
 		if text != "" {
@@ -623,7 +626,7 @@ func (s *Scan) facts(p *guard.Program) (facts []Fact) {
 	add("Place", s.o.Clean.Text(p.File))
 	add("What it is", s.line(p.What()))
 	add("Made by", s.line(p.Maker()))
-	add("Came from", s.line(p.From()))
+	add(cameFrom, s.line(p.From()))
 	add("SHA-256", p.SHA256)
 	return facts
 }

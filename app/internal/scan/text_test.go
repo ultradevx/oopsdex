@@ -1,6 +1,7 @@
 package scan
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 // Somebody sends this file to another person. So it has the same careful words as the page, and not the folder of the user.
 func TestText(t *testing.T) {
 	strange := file("invoice.pdf.exe", 1)
+	strange.Program.Origin = guard.Origin{Internet: true, URL: "https://private-clinic.example/patients/4711/invoice.pdf.exe", Page: "https://private-clinic.example/sara"}
 	program := homeFile("old.exe")
 	strange.Reasons = []guard.Finding{{Why: "It is in a folder for temporary files.", Start: &guard.Start{Name: "Updater", Command: program + " --password=hunter2hunter2", Program: program, From: "HKCU Run"}}}
 	c := newComputer(t, Engine{})
@@ -33,8 +35,14 @@ func TestText(t *testing.T) {
 	if strings.Contains(text, c.o.Home) {
 		t.Errorf("the folder of the user is in it:\n%s", text)
 	}
-	// Each system has other words for who made a file, and where it came from.
-	got := regexp.MustCompile(`(?m)^   (Made by|Came from): .+\n`).ReplaceAllString(strings.ReplaceAll(text, `\`, "/"), "")
+	if strings.Contains(text, "private-clinic") {
+		t.Errorf("it says which website somebody visited:\n%s", text)
+	}
+	if v := c.View(); !strings.Contains(fmt.Sprint(v.Findings[0].Facts), "private-clinic") {
+		t.Error("the page doesn't say where it came from, so this test proves nothing")
+	}
+	// Each system has other words for who made a file.
+	got := regexp.MustCompile(`(?m)^   Made by: .+\n`).ReplaceAllString(strings.ReplaceAll(text, `\`, "/"), "")
 	if got != wantText {
 		t.Errorf("got:\n%s", got)
 	}

@@ -48,7 +48,7 @@ function hostRows(v) {
   const rows = v.hosts.map((h, n) => ({ key: h.id ? "host " + h.id : "known host " + n, sign: h.id ? "bad" : "", name: h.name, cells: [h.text.split(" ")[0], String(h.line), h.id ? "Look at it" : "You know it"], host: h }));
   rows.sort((a, b) => (a.host.id ? 0 : 1) - (b.host.id ? 0 : 1));
   table("net", rows, {
-    best: rows.length && rows[0].host.id ? rows[0].key : null, empty: v.lookedAt ? "Oopsdex found no strange line in the hosts file." : "Oopsdex is looking.",
+    best: rows.length && rows[0].host.id ? rows[0].key : null, empty: !v.lookedAt ? "Oopsdex is looking." : v.hostsClosed ? "Oopsdex couldn't read the hosts file, so nobody knows." : "Oopsdex found no strange line in the hosts file.",
     shows: (r) => details("net", r && r.host, () => [
       detailTitle(r.host.id ? "bad" : "", r.host.name), make("p", "", r.host.why),
       r.host.id ? make("div", "acts", button("I know this line", "main", () => ask("host?id=" + r.host.id))) : null,
