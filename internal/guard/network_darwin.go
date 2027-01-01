@@ -2,7 +2,7 @@ package guard
 
 func networkSettings() (list []NetworkSetting, unread []string) {
 	if out, err := output(nil, "/usr/sbin/scutil", "--proxy"); err == nil {
-		list = readScutilProxy(string(out))
+		list, unread = readScutilProxy(string(out))
 	} else {
 		unread = append(unread, "the proxy")
 	}

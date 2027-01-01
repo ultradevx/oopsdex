@@ -5,7 +5,6 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -26,6 +25,7 @@ type NetworkKind string
 const (
 	NetworkProxy  NetworkKind = "proxy"
 	NetworkScript NetworkKind = "script" // a file with rules that says which proxy is for which address
+	NetworkAuto   NetworkKind = "auto"   // the computer asks the network whether there is a proxy
 	NetworkDNS    NetworkKind = "dns"
 )
 
@@ -34,11 +34,8 @@ func Network() (list []NetworkSetting, unread []string) {
 	list, unread = networkSettings()
 	var waits []Listener
 	for i, s := range list {
-		at, err := netip.ParseAddrPort(s.Address)
-		if host, port, e := net.SplitHostPort(s.Address); err != nil && e == nil && strings.EqualFold(host, "localhost") {
-			at, err = netip.ParseAddrPort("127.0.0.1:" + port)
-		}
-		if s.Kind != NetworkProxy || err != nil || !at.Addr().IsLoopback() {
+		at, ok := s.here()
+		if !ok {
 			continue
 		}
 		if waits == nil {
@@ -50,6 +47,26 @@ func Network() (list []NetworkSetting, unread []string) {
 	}
 	return list, unread
 }
+
+// here says whether a proxy or a DNS server is a program on this computer, and where it waits.
+func (s NetworkSetting) here() (at netip.AddrPort, ok bool) {
+	text := s.Address
+	switch s.Kind {
+	case NetworkDNS:
+		text = net.JoinHostPort(text, "53")
+	case NetworkProxy:
+		if host, port, err := net.SplitHostPort(text); err == nil && strings.EqualFold(host, "localhost") {
+			text = "127.0.0.1:" + port
+		}
+	default:
+		return at, false
+	}
+	at, err := netip.ParseAddrPort(text)
+	return at, err == nil && at.Addr().IsLoopback()
+}
+
+// Here says whether it is a program on this computer.
+func (s NetworkSetting) Here() bool { _, ok := s.here(); return ok }
 
 // listenerAt finds the program that waits at an address of this computer.
 func listenerAt(waits []Listener, at netip.AddrPort) (Listener, bool) {
@@ -89,14 +106,14 @@ func (s NetworkSetting) Maker() string {
 	return ""
 }
 
-// Near says whether the address is in one's own network, like the one of a router, or on this computer.
+// Near says whether the address is in one's own network, like the one of a router.
 func (s NetworkSetting) Near() bool {
 	text := s.Address
 	if at, err := netip.ParseAddrPort(text); err == nil {
 		text = at.Addr().String()
 	}
 	a, err := netip.ParseAddr(text)
-	return err == nil && (a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast())
+	return err == nil && (a.IsPrivate() || a.IsLinkLocalUnicast())
 }
 
 // proxyAddress takes everything out of a proxy that isn't its address: a name with a password, and what comes after
@@ -117,8 +134,25 @@ func proxyAddress(text string) string {
 }
 
 // hidesPassword is for an address like "http://sara:12#3@proxy". The "#" ends the address there, and "12" looks like a
-// port.
-func hidesPassword(text string, u *url.URL) bool { return strings.Contains(text, "@") && u.User == nil }
+// port. With more than one "@", a part of the password can look like the computer.
+func hidesPassword(text string, u *url.URL) bool {
+	return strings.Contains(text, "@") && (u.User == nil || strings.Contains(u.Host+u.Path+u.RawQuery+u.Fragment, "@"))
+}
+
+// hostAddress is for a system that keeps the computer and its port apart. Somebody can type a whole address there, also
+// with a password.
+func hostAddress(host, port string) string {
+	if _, err := netip.ParseAddr(host); err == nil {
+		if port == "" {
+			return host
+		}
+		return net.JoinHostPort(host, port)
+	}
+	if port != "" && port != "0" {
+		host = strings.TrimRight(host, "/") + ":" + port
+	}
+	return proxyAddress(host)
+}
 
 // scriptAddress is the same for the address of a file with rules. After a "?", there can be a key.
 func scriptAddress(text string) string {
@@ -153,6 +187,9 @@ func readWindowsProxy(text string) (list []NetworkSetting, ok bool) {
 	}
 	return list, ok
 }
+
+// looksForProxy reads the 9th byte of this value of Windows: 8 means that the computer asks the network for a proxy.
+func looksForProxy(data []byte) bool { return len(data) > 8 && data[8]&8 != 0 }
 
 // readProxyVariables reads the variables that programs for the terminal use, like "https_proxy".
 func readProxyVariables(get func(string) string) (list []NetworkSetting, unread []string) {
@@ -202,22 +239,31 @@ func appendSetting(list []NetworkSetting, s NetworkSetting) []NetworkSetting {
 }
 
 // readScutilProxy reads what "scutil --proxy" prints on macOS: lines like "  HTTPSProxy : proxy.example.com".
-func readScutilProxy(text string) (list []NetworkSetting) {
+func readScutilProxy(text string) (list []NetworkSetting, unread []string) {
 	values := scutilValues(text)
+	const where = unreadProxy + "the settings of macOS"
 	for _, kind := range []struct{ key, what string }{{"HTTP", "http"}, {"HTTPS", "https"}, {"SOCKS", "socks"}} {
 		host := values[kind.key+"Proxy"]
 		if values[kind.key+"Enable"] != "1" || host == "" {
 			continue
 		}
-		if port := values[kind.key+"Port"]; port != "" {
-			host = net.JoinHostPort(host, port)
+		if address := hostAddress(host, values[kind.key+"Port"]); address != "" {
+			list = append(list, NetworkSetting{Kind: NetworkProxy, Address: address, For: kind.what, ByHand: true})
+		} else {
+			unread = append(unread, where)
 		}
-		list = append(list, NetworkSetting{Kind: NetworkProxy, Address: host, For: kind.what, ByHand: true})
 	}
-	if script := scriptAddress(values["ProxyAutoConfigURLString"]); values["ProxyAutoConfigEnable"] == "1" && script != "" {
-		list = append(list, NetworkSetting{Kind: NetworkScript, Address: script, ByHand: true})
+	if values["ProxyAutoConfigEnable"] == "1" {
+		if script := scriptAddress(values["ProxyAutoConfigURLString"]); script != "" {
+			list = append(list, NetworkSetting{Kind: NetworkScript, Address: script, ByHand: true})
+		} else { // without an address, or the rules are in the settings themselves
+			unread = append(unread, where)
+		}
 	}
-	return list
+	if values["ProxyAutoDiscoveryEnable"] == "1" {
+		list = append(list, NetworkSetting{Kind: NetworkAuto, ByHand: true})
+	}
+	return list, unread
 }
 
 func scutilValues(text string) map[string]string {
@@ -262,7 +308,7 @@ func readScutilDNS(text string) (list []NetworkSetting) {
 
 // readGnomeProxy reads what "gsettings list-recursively org.gnome.system.proxy" prints, like
 // "org.gnome.system.proxy.https port 8080".
-func readGnomeProxy(text string) (list []NetworkSetting) {
+func readGnomeProxy(text string) (list []NetworkSetting, unread []string) {
 	values := map[string]string{}
 	for line := range strings.Lines(text) {
 		f := strings.SplitN(strings.TrimSpace(line), " ", 3)
@@ -270,19 +316,73 @@ func readGnomeProxy(text string) (list []NetworkSetting) {
 			values[strings.TrimPrefix(strings.TrimPrefix(f[0], "org.gnome.system.proxy"), ".")+" "+f[1]] = strings.Trim(strings.TrimSpace(f[2]), "'")
 		}
 	}
+	const where = unreadProxy + "the settings of GNOME"
 	switch values[" mode"] {
 	case "manual":
 		for _, what := range []string{"http", "https", "socks"} {
 			host, port := values[what+" host"], values[what+" port"]
-			if n, err := strconv.Atoi(port); host == "" || err != nil || n <= 0 {
+			if host == "" || port == "" || port == "0" {
 				continue
 			}
-			list = append(list, NetworkSetting{Kind: NetworkProxy, Address: net.JoinHostPort(host, port), For: what, ByHand: true})
+			if address := hostAddress(host, port); address != "" {
+				list = append(list, NetworkSetting{Kind: NetworkProxy, Address: address, For: what, ByHand: true})
+			} else {
+				unread = append(unread, where)
+			}
 		}
 	case "auto":
-		if script := scriptAddress(values[" autoconfig-url"]); script != "" {
-			list = append(list, NetworkSetting{Kind: NetworkScript, Address: script, ByHand: true})
+		switch address := values[" autoconfig-url"]; {
+		case address == "":
+			list = append(list, NetworkSetting{Kind: NetworkAuto, ByHand: true})
+		case scriptAddress(address) == "":
+			unread = append(unread, where)
+		default:
+			list = append(list, NetworkSetting{Kind: NetworkScript, Address: scriptAddress(address), ByHand: true})
 		}
 	}
-	return list
+	return list, unread
+}
+
+// readKDEProxy reads the file kioslaverc of KDE. Its proxies are like "http://proxy.example.com 8080".
+func readKDEProxy(text string) (list []NetworkSetting, unread []string) {
+	values, in := map[string]string{}, false
+	for line := range strings.Lines(text) {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			in = line == "[Proxy Settings]"
+			continue
+		}
+		if key, value, ok := strings.Cut(line, "="); in && ok {
+			key, _, _ = strings.Cut(key, "[") // like "ProxyType[$e]"
+			values[strings.TrimSpace(key)] = strings.TrimSpace(value)
+		}
+	}
+	const where = unreadProxy + "the settings of KDE"
+	switch values["ProxyType"] {
+	case "1":
+		for _, what := range []string{"http", "https", "socks"} {
+			value := values[what+"Proxy"]
+			if value == "" {
+				continue
+			}
+			host, port := value, ""
+			if i := strings.LastIndexByte(value, ' '); i > 0 {
+				host, port = value[:i], value[i+1:]
+			}
+			if address := hostAddress(host, port); address != "" {
+				list = append(list, NetworkSetting{Kind: NetworkProxy, Address: address, For: what, ByHand: true})
+			} else {
+				unread = append(unread, where)
+			}
+		}
+	case "2":
+		if script := scriptAddress(values["Proxy Config Script"]); script != "" {
+			list = append(list, NetworkSetting{Kind: NetworkScript, Address: script, ByHand: true})
+		} else {
+			unread = append(unread, where)
+		}
+	case "3":
+		list = append(list, NetworkSetting{Kind: NetworkAuto, ByHand: true})
+	}
+	return list, unread
 }
