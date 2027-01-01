@@ -25,6 +25,7 @@ bot/.wrangler/
 website/public/
 discord.json
 /gifts.json
+/github.json
 
 node_modules/
 

@@ -54,6 +54,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `news.go` | Sorts the [news](https://oopsdex.com/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
+| `memory.go` | Keeps the last answers of GitHub. If GitHub refuses a question, because there were too many in an hour, the build takes those, for at most three days |
 | `markdown.go` | Turns the text of an entry into HTML |
 | `data.go` | Writes the handbook with its tests into `data/oopsdex.json`, for other tools. [docs/data.md](../docs/data.md) explains it |
 | `check.go` | What the page `check/` needs: the program, the handbook, an example and its strict rule. The start page and `share/` use it for a log |
