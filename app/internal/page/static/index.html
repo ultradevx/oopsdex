@@ -18,6 +18,7 @@
 <script src="guide.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
+<script src="errors.js" defer></script>
 <script src="history.js" defer></script>
 <script src="rules.js" defer></script>
 <script src="users.js" defer></script>
@@ -57,6 +58,7 @@
     <button id="to-rules" title="Rules" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6.500a3 3 0 0 1 6 0V9"/></svg><span class="name">Rules</span><span class="count" id="count-rules" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <h2>For developers</h2>
     <button id="to-code" title="Your code"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"/></svg><span class="name">Your code</span></button>
+    <button id="to-errors" title="Errors"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14M10 6.5v4.5M10 13.5v.1"/></svg><span class="name">Errors</span></button>
     <button id="to-ports" title="Ports"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v5M13 3v5M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"/></svg><span class="name">Ports</span></button>
     <span class="space"></span>
     <button id="to-support" title="Buy Oopsie a tea"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8h9v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM14 9h1.5a2 2 0 0 1 0 4H14M8 3v2M11 3v2"/></svg><span class="name">Buy Oopsie a tea</span></button>
@@ -177,6 +179,18 @@
   </div>
   <div class="panel dark" id="net-map" hidden>
     <div class="scroll"><div class="map" id="map"></div><div class="unseen" id="unseen"></div></div>
+  </div>
+</main>
+
+<main id="errors" hidden>
+  <h1 id="errors-title" tabindex="-1">Errors</h1>
+  <div class="panel">
+    <p class="lead" id="errors-lead">Paste an error or a part of a log. Oopsdex looks it up on this computer, without the internet.</p>
+    <textarea class="paste" id="errors-text" rows="5" aria-label="The error" placeholder="npm error code ERESOLVE" autocomplete="off" spellcheck="false"></textarea>
+    <div class="tools"><button class="main" id="errors-look">Explain it</button><button id="errors-open">Open a log</button><button id="errors-stop" hidden>Stop</button></div>
+    <div class="result" id="errors-result" role="status" hidden></div>
+    <div class="frame" id="errors-frame" hidden><table id="errors-table" role="grid" class="wide3" aria-labelledby="errors-title"><thead><tr><th>Error</th><th>Line</th><th>How often</th></tr></thead><tbody></tbody></table><div class="empty" id="errors-empty" hidden></div></div>
+    <section class="details" id="errors-details" aria-label="Details" hidden></section>
   </div>
 </main>
 

@@ -132,7 +132,7 @@ function showRow(id) {
 
 // redraw doesn't ask Go again: only what somebody chose or searches is new.
 function redraw(id) {
-  ({ scan: drawScan, history: drawHistory, quarantine: drawQuarantine, code: drawCode, malware: drawFound }[id] || drawPage)();
+  ({ scan: drawScan, history: drawHistory, quarantine: drawQuarantine, code: drawCode, malware: drawFound, errors: drawErrors }[id] || drawPage)();
 }
 
 function pick(id, key, focus) {
