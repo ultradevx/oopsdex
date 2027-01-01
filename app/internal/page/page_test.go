@@ -24,11 +24,13 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/help"
+	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
+	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	files "github.com/ultradevx/oopsdex/handbook"
@@ -142,12 +144,59 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
 		return answer.Code, answer.Body.String(), answer.Header()
+	}
+}
+
+// What somebody pastes comes in the body, and only its answer goes back.
+func TestPaste(t *testing.T) {
+	_, win, get := start(t)
+	h := Handler(win.parts)
+	paste := func(what, text string) (int, string) {
+		answer := httptest.NewRecorder()
+		h.ServeHTTP(answer, httptest.NewRequest("POST", "/api/"+what, strings.NewReader(text)))
+		return answer.Code, answer.Body.String()
+	}
+	code, body := paste("errors/look", `exec: "python": executable file not found in $PATH: unknown`)
+	var v lookup.View
+	if err := json.Unmarshal([]byte(body), &v); code != 200 || err != nil || len(v.Findings) != 1 {
+		t.Fatalf("got %d, %v, %s", code, err, body)
+	}
+	if code, body, _ := get("POST", fmt.Sprintf("/api/errors/link?id=%d&n=0", v.Findings[0].ID)); code != 200 || !strings.HasPrefix(win.did[len(win.did)-1], "link https://") {
+		t.Errorf("got %d, %s, %q", code, body, win.did)
+	}
+	if code, body := paste("errors/look", strings.Repeat("x", lookup.MostText+1)); code == 200 || !strings.Contains(body, "Open it as a file") {
+		t.Errorf("a text that is too long: %d, %s", code, body)
+	}
+	if code, _ := paste("errors/look", ""); code == 200 {
+		t.Error("nothing is no error")
+	}
+	const log = "password=geheim123 of sara@my-shop.de\n"
+	if code, body := paste("secrets/hide?emails=keep", log); code != 200 || strings.Contains(body, "geheim123") || !strings.Contains(body, "sara@my-shop.de") {
+		t.Errorf("got %d, %s", code, body)
+	}
+	if code, body := paste("secrets/hide", log); code != 200 || strings.Contains(body, "sara@") {
+		t.Errorf("got %d, %s", code, body)
+	}
+	win.saves = filepath.Join(t.TempDir(), "safe.txt")
+	get("POST", "/api/secrets/copy")
+	get("POST", "/api/secrets/save")
+	if data, err := os.ReadFile(win.saves); err != nil || strings.Contains(string(data), "geheim123") || !slices.Contains(win.did, "copy "+string(data)) {
+		t.Errorf("got %q, %v, %q", data, err, win.did)
+	}
+	get("POST", "/api/secrets/forget")
+	if code, _, _ := get("POST", "/api/secrets/copy"); code == 200 {
+		t.Error("it still has the text")
+	}
+	win.chooses = []string{filepath.Join(t.TempDir(), "gone.log")}
+	get("POST", "/api/errors/open")
+	if _, body, _ := get("GET", "/api/view"); !strings.Contains(body, "can only read a normal file") {
+		t.Errorf("got %s", body)
 	}
 }
 
