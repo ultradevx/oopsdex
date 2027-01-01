@@ -1,0 +1,42 @@
+name: Try AMSI
+on:
+  push:
+    branches: [try/amsi]
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: |
+          go test -c -o try.exe ./internal/guard
+          function look($what) { Write-Host "==== $what"; ./try.exe "-test.v" "-test.run" "TestTryAmsi" | Select-String "amsi_try" }
+          Get-MpPreference | Format-List Exclusion*, Disable*
+          Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IoavProtectionEnabled, BehaviorMonitorEnabled, OnAccessProtectionEnabled
+          Get-ChildItem HKLM:\SOFTWARE\Microsoft\AMSI\Providers -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }
+          look "as it is"
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableScriptScanning $false
+          Start-Sleep 15
+          look "protection and scripts on"
+          Set-MpPreference -DisableIOAVProtection $false -DisableBehaviorMonitoring $false
+          Start-Sleep 15
+          look "all on"
+          $p = (Get-MpPreference).ExclusionPath
+          if ($p) { Remove-MpPreference -ExclusionPath $p }
+          Start-Sleep 15
+          look "without exclusions"
+          Start-Sleep 30
+          look "a bit later"
+          Get-MpComputerStatus | Format-List AMRunningMode, RealTimeProtectionEnabled, IoavProtectionEnabled, BehaviorMonitorEnabled, OnAccessProtectionEnabled

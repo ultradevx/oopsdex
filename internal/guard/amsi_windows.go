@@ -2,6 +2,7 @@ package guard
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -116,13 +117,13 @@ func amsi(file string) (warns bool, err error) {
 	}
 	var asks uintptr
 	if result, _, _ := amsiInitialize.Call(uintptr(unsafe.Pointer(own)), uintptr(unsafe.Pointer(&asks))); result != 0 {
-		return false, windows.Errno(result)
+		return false, fmt.Errorf("initialize %#x: %w", result, windows.Errno(result))
 	}
 	defer amsiEnd.Call(asks)
 	var answer uint32
 	result, _, _ := amsiScanBuffer.Call(asks, uintptr(unsafe.Pointer(&data[0])), uintptr(uint32(len(data))), uintptr(unsafe.Pointer(name)), 0, uintptr(unsafe.Pointer(&answer)))
 	if result != 0 { // also if no antivirus program supports this
-		return false, windows.Errno(result)
+		return false, fmt.Errorf("scan %#x, answer %d: %w", result, answer, windows.Errno(result))
 	}
 	return answer >= amsiMalware, nil
 }
