@@ -1,5 +1,6 @@
 ; The installer for Windows, in four steps, and the uninstaller, in three. Oopsdex is only for the user who
-; runs it, so it needs no administrator. build/windows.sh gives VERSION, PROGRAM, TERMINAL, PICTURES and OUT.
+; runs it, so it needs no administrator. build/windows.sh gives VERSION, PROGRAM, TERMINAL, PICTURES and OUT,
+; and ARM for the one with programs for an ARM chip. The installer itself is the same. Windows translates it there.
 ;
 ; NSIS can't handle some things well, like a long PATH or the quarantine. Oopsdex.exe does them, see setup.go.
 Unicode true
@@ -88,6 +89,13 @@ Function .onInit
     SetErrorLevel 2
     Quit
   ${EndIf}
+!ifdef ARM
+  ${IfNot} ${IsNativeARM64}
+    MessageBox MB_OK|MB_ICONINFORMATION "This Oopsdex is for computers with an ARM chip, and yours has another one. Take Oopsdex-setup.exe instead. Nothing was installed." /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+!endif
   ReadRegStr $Old HKCU "${UNINSTALL}" "DisplayVersion"
   ${If} $Old != "" ; an update keeps everything as it is
     StrCpy $Start 0
