@@ -30,6 +30,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
+	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	files "github.com/ultradevx/oopsdex/handbook"
@@ -143,7 +144,7 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -174,6 +175,23 @@ func TestPaste(t *testing.T) {
 	}
 	if code, _ := paste("errors/look", ""); code == 200 {
 		t.Error("nothing is no error")
+	}
+	const log = "password=geheim123 of sara@my-shop.de\n"
+	if code, body := paste("secrets/hide?emails=keep", log); code != 200 || strings.Contains(body, "geheim123") || !strings.Contains(body, "sara@my-shop.de") {
+		t.Errorf("got %d, %s", code, body)
+	}
+	if code, body := paste("secrets/hide", log); code != 200 || strings.Contains(body, "sara@") {
+		t.Errorf("got %d, %s", code, body)
+	}
+	win.saves = filepath.Join(t.TempDir(), "safe.txt")
+	get("POST", "/api/secrets/copy")
+	get("POST", "/api/secrets/save")
+	if data, err := os.ReadFile(win.saves); err != nil || strings.Contains(string(data), "geheim123") || !slices.Contains(win.did, "copy "+string(data)) {
+		t.Errorf("got %q, %v, %q", data, err, win.did)
+	}
+	get("POST", "/api/secrets/forget")
+	if code, _, _ := get("POST", "/api/secrets/copy"); code == 200 {
+		t.Error("it still has the text")
 	}
 	win.chooses = []string{filepath.Join(t.TempDir(), "gone.log")}
 	get("POST", "/api/errors/open")

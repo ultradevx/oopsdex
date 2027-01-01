@@ -62,7 +62,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }), secrets: () => ({ state: "ready", title: "", says: "", text: "", more: false }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -82,7 +82,7 @@ function page(view, search = () => null) {
     }
     const [name, about] = address.replace("/api/", "").split("?");
     if (how && how.body !== undefined) { // somebody pasted a text
-      p.pasted.push([name, how.body]);
+      p.pasted.push([about ? name + "?" + about : name, how.body]);
       return p.fails ? answer(false, p.fails) : answer(true, p.answers[name]());
     }
     if (name === "names" && !how) return answer(true, { names: p.names || {} });
@@ -802,6 +802,28 @@ test("somebody pastes an error, and sees its cause and its fix", async () => {
   p.$("errors-text").value = "";
   await p.click("Explain it");
   assert.match(p.$("problem").textContent, /Paste an error first/);
+});
+
+test("somebody pastes a log, and gets it back without secrets", async () => {
+  const p = await opened(views(), "to-secrets");
+  assert.equal(p.$("secrets-details").hidden, true);
+  p.gives.secrets = p.answers["secrets/hide"] = () => ({ state: "done", title: "This text is ready", says: "Hid 1 secret. Read it before you share it.", text: "password=[hidden] <b>", more: false });
+  p.$("secrets-text").value = "password=geheim123 <b>";
+  for (const what of ["emails", "ips", "users"]) p.$("secrets-" + what).checked = true;
+  p.$("secrets-ips").checked = false;
+  await p.click("Hide secrets", p.$("secrets"));
+  assert.deepEqual(p.pasted, [["secrets/hide?ips=keep", "password=geheim123 <b>"]]);
+  assert.match(p.$("secrets-result").textContent, /Hid 1 secret\. Read it before you share it/);
+  assert.match(p.$("secrets-details").textContent, /password=\[hidden\] <b>$/);
+  await p.click("Copy it");
+  await p.click("Save as a file");
+  await p.click("Open a log", p.$("secrets"));
+  p.gives.secrets = () => ({ state: "ready", title: "", says: "", text: "", more: false });
+  await p.click("Forget it");
+  assert.deepEqual(p.asked, ["secrets/copy", "secrets/save", "secrets/open?ips=keep", "secrets/forget"]);
+  assert.equal(p.$("secrets-text").value, ""); // the passwords were in there too
+  assert.equal(p.$("secrets-details").hidden, true);
+  assert.equal(p.$("secrets-result").hidden, true);
 });
 
 test("a log that Oopsdex reads can be stopped", async () => {

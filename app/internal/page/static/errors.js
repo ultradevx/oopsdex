@@ -18,25 +18,10 @@ pages.errors = async () => {
   if (v.state === "running" && page === "errors" && !document.hidden) knownTimer = setTimeout(pages.errors, 1000);
 };
 
-const mostPaste = 300000; // letters. The window can't send much more at once
-
 async function explain() {
-  const pasted = $("errors-text").value;
-  if (pasted.length > mostPaste) {
-    failed = { says: "This text is too long to paste. Open it as a file." };
-    return problem();
-  }
   const mine = ++knownAsked;
-  let v, ok;
-  try {
-    const r = await fetch("/api/errors/look", { method: "POST", body: pasted });
-    [ok, v] = [r.ok, await r.json()];
-  } catch {
-    return; // the program is ending
-  }
-  failed = ok ? null : v;
-  problem();
-  if (!ok || mine !== knownAsked) return;
+  const v = await sendText("errors/look", $("errors-text").value);
+  if (!v || mine !== knownAsked) return;
   known = v;
   delete picks.errors;
   drawErrors();
@@ -78,8 +63,4 @@ const otherDetails = (o) => [
 $("errors-look").onclick = explain;
 $("errors-open").onclick = () => ask("errors/open");
 $("errors-stop").onclick = () => ask("errors/stop");
-$("errors-text").onkeydown = (e) => {
-  if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey)) return;
-  e.preventDefault();
-  explain();
-};
+$("errors-text").onkeydown = (e) => sendsText(e, explain);

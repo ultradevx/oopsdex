@@ -14,6 +14,9 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Errors** explains an error that somebody pastes, or all the ones in a log: the cause, the fix and the pages about it, from
   [`handbook/errors/`](../handbook/errors). It does the same as [`oopsdex explain`](../docs/commands.md), needs no internet, and
   remembers the text only until you quit Oopsdex.
+- **Hide secrets** takes passwords, keys and personal data out of a log, before somebody shows it to others. It does the same as
+  [`oopsdex redact`](../docs/commands.md). The log itself never changes, and the result stays only in the memory. Oopsdex can miss
+  secrets that it doesn't know, so it says that somebody must read the result first.
 - **Ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
   only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
   this page is open. It can't see if your firewall stops others.
@@ -219,6 +222,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
+| `internal/secrets/` | The page **Hide secrets** |
 | `internal/blocks/` | Reads the steps, lists and code of the handbook for the pages |
 | `internal/control/` | The pages **Rules**, **Users** and **Firewall**, and the process that changes them |
 | `internal/help/` | The guides, and the protection of the computer |
