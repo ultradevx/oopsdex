@@ -119,13 +119,13 @@ const PAGES = {
   check: "scan code project github passwords", security: "risky code problems vulnerabilities checks", malware: "virus trojan stealer names", errors: "handbook list error",
   privacy: "data tracking cookies policy", install: "download setup app program windows macos linux terminal exe dmg deb", contribute: "help tasks github translate developers",
   news: "security cve packages updates", support: "sponsor star help donate", donate: "donation tea gift crypto bitcoin money pay coffee", guides: "guides protect protection firewall antivirus steps",
-  share: "redact hide secrets log passwords",
+  share: "redact hide secrets log passwords", help: "help question problem bug contact discord answer",
 };
 const sameLetters = (text) => text.toLocaleLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
 let pages;
 function findPages(text) {
   pages ??= Object.entries(PAGES).map(([name, more]) => {
-    const link = [...document.querySelectorAll(`header .wide a:not(.download)[href$="${name}/"]`)].find((a) => a.href.endsWith(`/${name}/`));
+    const link = [...document.querySelectorAll(`:is(header, footer) .wide a:not(.download)[href$="${name}/"]`)].find((a) => a.href.endsWith(`/${name}/`));
     const title = name === "guides" ? t("Guides") : name === "share" ? t("Share a log without its secrets") : link?.textContent.trim();
     const start = name === "guides" ? HOME : document.querySelector(".brand").href;
     return { title, url: link?.href ?? new URL(`${name}/`, start).href, words: sameLetters(`${title} ${name} ${more}`).split(/\s+/) };

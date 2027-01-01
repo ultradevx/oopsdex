@@ -420,8 +420,8 @@ test("a list shows one framework, one language, or what somebody searches", { sk
 
 test("the search at the top finds every page, in the language of the page", { skip }, async () => {
   for (const [page, asked] of [
-    ["/privacy/", { donate: "/donate/", "buy a tea": "/donate/", crypto: "/donate/", install: "/install/", download: "/install/", news: "/news/", support: "/support/", priv: "/privacy/", contribute: "/contribute/", guides: "/guides/", share: "/share/", Check: "/check/", malware: "/malware/", security: "/security/", errors: "/errors/" }],
-    ["/ckb/install/", { donate: "/ckb/donate/", "چایەک بکڕە": "/ckb/donate/", "هەواڵ": "/news/", install: "/ckb/install/", guides: "/guides/" }],
+    ["/privacy/", { donate: "/donate/", "buy a tea": "/donate/", crypto: "/donate/", install: "/install/", download: "/install/", news: "/news/", support: "/support/", "get help": "/help/", priv: "/privacy/", contribute: "/contribute/", guides: "/guides/", share: "/share/", Check: "/check/", malware: "/malware/", security: "/security/", errors: "/errors/" }],
+    ["/ckb/install/", { donate: "/ckb/donate/", question: "/help/", "چایەک بکڕە": "/ckb/donate/", "هەواڵ": "/news/", install: "/ckb/install/", guides: "/guides/" }],
     ["/tr/", { "çay": "/tr/donate/", cay: "/tr/donate/" }],
   ]) {
     const seen = await visit(page, (name, data) => (name !== "/page.js" ? data : `${data}
@@ -1344,7 +1344,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
   "/malware/": "true", "/malware/stealer/": "true", "/malware/package/": "true", "/malware/remote/asyncrat/": "true", "/malware/wacatac/": "true", "/malware/stealer/lumma-stealer/": "true", "/guides/": "true", "/guides/debian/firewall/": "true",
-  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/404.html": "true",
+  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/help/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
   // With the first error of a long log
