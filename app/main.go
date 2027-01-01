@@ -51,6 +51,9 @@ import (
 // version is set when the installers are built (see build).
 var version = "dev"
 
+// after is the release that a test version came after, see build/after.sh. "" for a release.
+var after string
+
 // id is the name of the app for the system. It is also in build/Info.plist.
 const id = "dev.ultradevx.oopsdex"
 
@@ -171,7 +174,7 @@ func run(hidden bool) error {
 		Signs: signs, Clean: texts, Watch: copies(), Empty: clipboard.Empty, Wanted: d.watch.LooksAtCopied, Notify: d.watch.Notify, Changed: d.somethingChanged,
 	})
 	updater := newer.NewUpdater(newer.Options{
-		Version: version, Releases: update.Releases, Program: remove.Find(runtime.GOOS, program), Folder: filepath.Join(data, remove.Downloaded), Memory: d.watch,
+		Version: version, After: after, Releases: update.Releases, Program: remove.Find(runtime.GOOS, program), Folder: filepath.Join(data, remove.Downloaded), Memory: d.watch,
 		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
 	})
 	d.parts = page.Parts{

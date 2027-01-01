@@ -162,6 +162,19 @@ func TestNothingNew(t *testing.T) {
 }
 
 // Nobody asks GitHub if somebody doesn't want that, before they could read about it, or for a copy without a version.
+// TestTestVersion checks that a test version never "updates" to the older release.
+func TestTestVersion(t *testing.T) {
+	for newest, want := range map[string]string{"v0.30.0": "", "v0.31.0": "0.31.0"} {
+		try := newTry(t, "0.0.171", newest)
+		try.Updater.o.After = "0.30.0"
+		try.Look(t.Context())
+		v := try.View()
+		if v.Version != want || want == "" && (v.State != "" || !strings.Contains(v.Says, "test version 0.0.171")) {
+			t.Errorf("%s: got %+v", newest, v)
+		}
+	}
+}
+
 func TestNoConnection(t *testing.T) {
 	for name, change := range map[string]func(*try){
 		"off":         func(y *try) { y.Turn(false) },
