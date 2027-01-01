@@ -42,6 +42,7 @@ type window struct {
 	broken error
 
 	chooses []string // the files that somebody chooses
+	saves   string   // the place for a new file
 	parts   Parts    // what the pages show
 }
 
@@ -64,6 +65,11 @@ func (w *window) Copy(text string) error {
 func (w *window) Choose(folder bool, chosen func([]string)) error {
 	w.did = append(w.did, fmt.Sprint("choose ", folder))
 	chosen(w.chooses)
+	return w.broken
+}
+func (w *window) Save(name string, saves func(string)) error {
+	w.did = append(w.did, "save "+name)
+	saves(w.saves)
 	return w.broken
 }
 func (w *window) Go(page string) { w.did = append(w.did, "go "+page) }
@@ -503,6 +509,28 @@ func TestLinks(t *testing.T) {
 		if code != http.StatusConflict || !strings.Contains(problem.Says, "https://oopsdex.com/") || problem.Detail != "no browser" {
 			t.Errorf("%s: %d %+v", what, code, problem)
 		}
+	}
+}
+
+func TestSaveResult(t *testing.T) {
+	_, win, get := start(t)
+	code, body, _ := get("POST", "/api/scan/save?tab=computer")
+	if code == http.StatusOK || !strings.Contains(body, "There is no result") || len(win.did) > 0 {
+		t.Errorf("there was no scan: %d %s %q", code, body, win.did)
+	}
+	place := filepath.Join(t.TempDir(), "result.txt")
+	p := win.parts
+	win.did = nil
+	p.Window = win
+	p.save("", "nothing") // somebody closed the window
+	p.save(place, "the result")
+	if text, err := os.ReadFile(place); err != nil || string(text) != "the result" || !slices.Equal(win.did, []string{"folder result.txt"}) {
+		t.Errorf("got %q, %v and %q", text, err, win.did)
+	}
+	win.did = nil
+	p.save(filepath.Join(t.TempDir(), "missing", "result.txt"), "the result")
+	if problem := p.Watch.View().Problem; problem == nil || !strings.Contains(problem.Says, "couldn't save this file") || len(win.did) > 0 {
+		t.Errorf("got %+v and %q", problem, win.did)
 	}
 }
 

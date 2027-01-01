@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ type Window interface {
 	OpenPanel(address string) error // a page of the settings of the computer
 	Copy(text string) error
 	Choose(folder bool, chosen func(places []string)) error // asks for files, or for a folder. It doesn't wait
+	Save(name string, saves func(place string)) error       // asks where a new file should be. It doesn't wait either
 	Go(page string)                                         // shows a page
 	Dark() bool                                             // the desktop is dark, but the pages can't know it by themselves
 	Zoom(by int)                                            // 1 makes the text larger, -1 smaller, and 0 normal again
@@ -199,6 +201,13 @@ func Handler(p Parts) http.Handler {
 	do("scan/stop", func(*http.Request) error { p.Scan.Stop(); return nil })
 	do("scan/choose", func(r *http.Request) error {
 		return window.Choose(r.FormValue("what") == "folder", func(places []string) { p.look(places) })
+	})
+	do("scan/save", func(r *http.Request) error {
+		text, name, err := p.Scan.Text(scan.Tab(r.FormValue("tab")), p.Version)
+		if err != nil {
+			return err
+		}
+		return window.Save(name, func(place string) { p.save(place, text) })
 	})
 	do("found/move", func(r *http.Request) error { return p.Scan.Move(id(r)) })
 	do("found/undo", func(r *http.Request) error { return p.Scan.Undo(id(r)) })
@@ -476,4 +485,16 @@ func (p Parts) look(places []string) {
 		return
 	}
 	p.Window.Go(string(scan.TabFiles))
+}
+
+// save writes a file that somebody wanted, and shows it in its folder.
+func (p Parts) save(place, text string) {
+	if place == "" {
+		return // they closed the window
+	}
+	if err := os.WriteFile(place, []byte(text), 0o600); err != nil {
+		p.Watch.Say(watch.ProblemOf("Oopsdex couldn't save this file. Choose another folder.", err))
+		return
+	}
+	p.Window.OpenFolder(place) // if this fails, they know where they put it
 }

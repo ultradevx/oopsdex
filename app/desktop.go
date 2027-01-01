@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 	"sync"
@@ -258,6 +259,33 @@ func (d *desktop) Choose(folder bool, chosen func(places []string)) error {
 			return
 		}
 		chosen(places)
+	}()
+	return nil
+}
+
+// Save asks for the place of a new file. The window of the system asks before it takes the name of a file that is there.
+func (d *desktop) Save(name string, saves func(place string)) error {
+	if !d.choosing.CompareAndSwap(false, true) {
+		return nil // a window like this is open already
+	}
+	dialog := d.app.Dialog.SaveFile().SetFilename(name).AddFilter("Text", "*.txt").CanCreateDirectories(true)
+	// Windows takes the last folder by itself. The others would begin where Oopsdex started.
+	if home, err := os.UserHomeDir(); err == nil && runtime.GOOS != "windows" {
+		dialog.SetDirectory(home)
+	}
+	if window := d.shown(); window != nil {
+		if w, ok := window.(application.Window); ok {
+			dialog.AttachToWindow(w)
+		}
+	}
+	go func() {
+		defer d.choosing.Store(false)
+		place, err := dialog.PromptForSingleSelection()
+		if err != nil && !cancelled(err) {
+			d.watch.Say(watch.ProblemOf("The window to save a file didn't open.", err))
+			return
+		}
+		saves(place)
 	}()
 	return nil
 }
