@@ -16,6 +16,7 @@ import (
 // BrowserExtension is an extension that didn't come from the store of its browser, or that a policy
 // installed.
 type BrowserExtension struct {
+	ID          string // of the browser, like "aapbdbdomjkkjkaonfhkkikfgjllcleb"
 	Name        string // like "Quick PDF"
 	Version     string
 	Browser     string // like "Chrome"
@@ -188,7 +189,7 @@ func profileExtensions(browser, profile string) (list []BrowserExtension, unread
 		if name == "" {
 			name = id
 		}
-		list = append(list, BrowserExtension{Name: name, Version: manifest.Version, Browser: browser, Profile: filepath.Base(profile),
+		list = append(list, BrowserExtension{ID: id, Name: name, Version: manifest.Version, Browser: browser, Profile: filepath.Base(profile),
 			Folder: folder, How: how, AllWebsites: readsAllWebsites(e.Active, manifest)})
 	}
 	return list, unread
