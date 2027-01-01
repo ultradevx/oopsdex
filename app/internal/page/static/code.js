@@ -64,8 +64,8 @@ function drawCode() {
 
 // packageOf is an npm package that runs something strange. It ran already, when somebody installed it.
 const packageOf = (p) => [
-  detailTitle("bad", p.name), make("p", "", ...text(p.why)),
-  make("code", "box", p.command), make("p", "q path", "The script " + p.when + " in " + p.file),
+  detailTitle("bad", p.name),
+  ...p.commands.flatMap((c) => [make("p", "", ...text(c.why)), make("code", "box", c.text), make("p", "q path", "The script " + c.when + " in " + p.file)]),
   acts(button("I know this package", "", () => ask("code/know?id=" + p.id))),
   make("h3", "", "What to do"), ...paragraphs(p.do),
 ];

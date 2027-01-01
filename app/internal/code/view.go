@@ -125,7 +125,15 @@ func (c *Code) doneView(v *View, last *result, most int) {
 		return
 	}
 	c.missed(v, r)
-	v.Packages = c.packagesView(last.packages)
+	v.Packages = c.packagesView(last.packages.strange)
+	if n := len(last.packages.unread); n > 0 {
+		m := Missed{Where: "npm packages", Count: counted(n, "file or folder", "files and folders"), Why: "Nobody knows what these packages run when somebody installs them.", Files: []string{}}
+		for _, name := range last.packages.unread[:min(n, mostNames)] {
+			m.Files = append(m.Files, c.text(name))
+		}
+		m.More = n - len(m.Files)
+		v.Missed = append([]Missed{m}, v.Missed...)
+	}
 	for _, g := range last.groups[:min(len(last.groups), max(1, most))] {
 		v.Findings = append(v.Findings, c.findingView(g))
 	}
@@ -171,10 +179,10 @@ func (c *Code) doneView(v *View, last *result, most int) {
 		}
 		v.Text = read + " It only knows the problems in its handbook, so there can be others."
 	}
-	if last.looked > 0 {
-		v.Text += " It also looked at what " + counted(last.looked, "npm package runs when somebody installs it.", "npm packages run when somebody installs them.")
+	if last.packages.looked > 0 {
+		v.Text += " It also looked at what " + counted(last.packages.looked, "npm package runs when somebody installs it.", "npm packages run when somebody installs them.")
 	}
-	if n := len(last.packages); n > 0 { // this can be malware, so it comes before everything else
+	if n := len(last.packages.strange); n > 0 { // this can be malware, so it comes before everything else
 		strange := counted(n, "npm package to look at", "npm packages to look at")
 		if v.Mark = ""; places > 0 {
 			strange += ", and " + counted(len(last.groups), "possible problem", "possible problems") + " in your code"
