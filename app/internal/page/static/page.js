@@ -89,6 +89,35 @@ async function ask(what) {
   problem();
 }
 
+const mostPaste = 300000; // letters. The window can't send much more at once
+
+// sendText sends what somebody pasted, and gives the answer. Without one, the page shows why.
+async function sendText(what, pasted) {
+  let answer = null, error = null;
+  if (pasted.length > mostPaste) {
+    error = { says: "This text is too long to paste. Open it as a file." };
+  } else {
+    try {
+      const r = await fetch("/api/" + what, { method: "POST", body: pasted });
+      const says = await r.json();
+      if (r.ok) answer = says;
+      else error = says;
+    } catch {
+      return null; // the program is ending
+    }
+  }
+  failed = error;
+  problem();
+  return answer;
+}
+
+// sendsText is for Ctrl and Enter in a large field, or Cmd and Enter on a Mac.
+function sendsText(e, sends) {
+  if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey)) return;
+  e.preventDefault();
+  sends();
+}
+
 // ---- What doesn't work ----
 
 let failed = null; // the last thing that somebody asked for
@@ -109,11 +138,18 @@ $("problem-ok").onclick = () => {
 };
 
 // sure asks before something that nobody can take back. The keyboard starts at "Cancel".
-function sure(title, text, yes, does) {
+// rows are for the details, like what exactly ends. The second half of a double click is never the answer.
+function sure(title, text, yes, does, rows = []) {
+  const opened = performance.now();
   $("sure-title").textContent = title;
   $("sure-text").textContent = text;
+  $("sure-facts").replaceChildren(...(rows.length ? [facts(rows)] : []));
   $("sure-yes").textContent = yes;
-  $("sure-yes").onclick = () => { $("sure").close(); does(); };
+  $("sure-yes").onclick = () => {
+    if (performance.now() - opened < 500) return;
+    $("sure").close();
+    does();
+  };
   $("sure").showModal();
   $("sure-no").focus();
 }
@@ -332,7 +368,7 @@ function answer(id) {
 function itemDetails(i) {
   const says = make("p", "", make("code", "", i.name), " " + i.says + ". ", ...text(i.why));
   if (i.also.length) says.append(" " + i.also.join(" "));
-  if (i.off) says.append(" Somebody turned it off in Windows, so it doesn't start right now. Anybody can turn it on again.");
+  if (i.off) says.append(" Somebody turned it off, so it doesn't start right now. Anybody can turn it on again.");
   return [
     detailTitle("bad", i.name), says, make("div", "acts",
       i.folder ? button("Open its folder", "main", () => ask("folder?id=" + i.id)) : null,

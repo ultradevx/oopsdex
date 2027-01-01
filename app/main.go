@@ -25,19 +25,23 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/deps"
 	"github.com/ultradevx/oopsdex/app/internal/help"
+	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
+	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/startup"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	files "github.com/ultradevx/oopsdex/handbook"
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/update"
 )
 
@@ -126,6 +130,8 @@ func run(hidden bool) error {
 				names, _ := guard.Names(list)
 				return names
 			},
+			Listeners: guard.Listeners, Network: guard.Network,
+			WhoStops: guard.WhoStops, Stop: guard.Running.Stop,
 			WhoTurnsOff: guard.WhoTurnsOff, TurnOff: guard.TurnOff,
 		},
 		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
@@ -159,7 +165,7 @@ func run(hidden bool) error {
 		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
 	})
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Remove: d.remover, Update: updater, Control: panel, Menu: rightClick{program}, Version: version, Window: d,
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 

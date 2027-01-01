@@ -125,7 +125,7 @@ nav[hidden] + .content > .bolt { display: none; }
 
 /* ---- A page with tabs, buttons, a table and its details ---- */
 
-.tabs { flex: none; display: flex; gap: 2px; margin: 7px var(--pad) 0; border-bottom: 1px solid var(--line); }
+.tabs { flex: none; display: flex; flex-wrap: wrap; gap: 2px; margin: 7px var(--pad) 0; border-bottom: 1px solid var(--line); }
 .tabs button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 0; background: none; font-weight: 400; color: var(--quiet); }
 .tabs button:hover { color: var(--text); }
 .tabs [aria-selected="true"] { color: var(--text); font-weight: 550; box-shadow: var(--tab-mark); }
@@ -135,6 +135,9 @@ nav[hidden] + .content > .bolt { display: none; }
 .tools .lead { flex: 1; min-width: 12em; }
 .find { margin-left: auto !important; width: 210px; height: 30px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 5px; background: var(--paper); color: inherit; font: 13.5px Rubik, sans-serif; user-select: text; -webkit-user-select: text; }
 .find::placeholder { color: var(--quiet); opacity: 1; }
+.paste { flex: none; display: block; width: 100%; height: 108px; margin-bottom: 10px; resize: none; padding: 9px 11px; border: 1px solid var(--edge); border-radius: 5px; background: var(--paper); color: inherit; font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; user-select: text; -webkit-user-select: text; }
+.details .log { white-space: pre-wrap; max-height: none; }
+.panel > .frame[hidden] + .details { flex: 1 1 0; max-height: none; min-height: 104px; margin-top: 0; } /* alone, it gets the whole place */
 .panel > .lead, .panel > .note, .panel > .red { flex: none; margin-bottom: 10px; }
 
 /* How the scan went */
@@ -152,6 +155,9 @@ nav[hidden] + .content > .bolt { display: none; }
 .frame { position: relative; flex: 1 1 0; min-height: 104px; overflow-y: auto; border: 1px solid var(--line); border-radius: 5px; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12.5px; font-weight: 550; color: var(--quiet); background: var(--bar); padding: 5px 10px; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+th button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+th button:hover, th[aria-sort] { color: var(--text); }
+th button:focus-visible { outline-offset: -2px; }
 th + th { border-left: 1px solid var(--line); }
 th:empty { border-left: 0; }
 td { padding: 5px 10px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -170,6 +176,7 @@ td .mark, .sign { display: block; height: 18px; }
 #quarantine-table th:nth-child(2) { width: 32%; }
 #net-table th:nth-child(2) { width: 27%; }
 #code-table th:nth-child(1) { width: 44%; } #code-table th:nth-child(2) { width: auto; } #code-table th:nth-child(3) { width: 80px; }
+#errors-table th:nth-child(1) { width: auto; } #errors-table th:nth-child(2), #errors-table th:nth-child(3) { width: 92px; }
 #malware-table th:nth-child(1) { width: 45%; } #malware-table th:nth-child(2) { width: auto; }
 b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 b.long { display: flex; white-space: pre; }
@@ -442,6 +449,7 @@ dialog .acts { margin-top: 16px; }
   .steps li:not([aria-current]) { font-size: 0; } /* a screen reader still says them */
   .scene img { width: 60px; } .scene img + img { width: 42px; margin: 0 0 -4px -8px; }
   .wide4 th:nth-child(2), .wide4 td:nth-child(2) { width: 0 !important; padding: 0; border: 0; font-size: 0; } /* the details have it too */
+  .wide4 th:nth-child(2) button { display: none; }
   .wide4 th:nth-child(1) { width: 44% !important; }
   .wide4 th:nth-child(4) { width: 86px; }
   .hero .acts { flex-basis: 100%; }

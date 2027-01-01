@@ -44,6 +44,10 @@ type Computer struct {
 	Browsers    func() (list []guard.BrowserExtension, unread []string)
 	Hosts       func() (found []guard.Finding, unread []string) // lines in the hosts file
 	Names       func([]netip.Addr) map[netip.Addr][]string      // of addresses, without asking a server
+	Listeners   func() (list []guard.Listener, unread []string) // programs that wait for a connection
+	Network     func() (list []guard.NetworkSetting, unread []string)
+	WhoStops    func(guard.Listener) (guard.Stops, guard.Running)
+	Stop        func(r guard.Running, force bool) error
 
 	WhoTurnsOff func(guard.Start) guard.TurnsOff
 	TurnOff     func(s guard.Start, off bool) error
@@ -88,6 +92,8 @@ type Watch struct {
 	naming       sync.Mutex // for addressNames. Nothing else waits for it
 	addressNames map[netip.Addr][]string
 
+	ports portStops // see stop.go
+
 	mu             sync.Mutex
 	names          []string  // what somebody knows
 	knownTime      time.Time // when the file with that was changed
@@ -100,8 +106,9 @@ type Watch struct {
 	pause          time.Duration
 	until          time.Time // no looks until then
 	starts         []guard.Start
-	changedAt      map[string]time.Time // startKey → when the file of this program was changed
-	signs          bool                 // one of them has a sign of malware
+	changedAt      map[string]time.Time      // startKey → when the file of this program was changed
+	turnsOff       map[string]guard.TurnsOff // startKey → who can turn it off
+	signs          bool                      // one of them has a sign of malware
 	unread         []string
 	extensions     []guard.Extension
 	browsers       []guard.BrowserExtension
@@ -264,7 +271,7 @@ func (w *Watch) lookAtStarts() {
 	w.readKnown()
 	w.trustMyself(starts)
 	starts = slices.DeleteFunc(slices.Clone(starts), w.o.Startup.Mine)
-	changedAt := w.timesOf(starts)
+	changedAt, turnsOff := w.timesOf(starts), w.whoOf(starts)
 	signs := slices.ContainsFunc(starts, func(s guard.Start) bool { return len(s.Judge(w.o.Signs)) > 0 })
 	items, others := itemsOf(w.watcher.LookAtStarts(starts, unread))
 
@@ -272,7 +279,7 @@ func (w *Watch) lookAtStarts() {
 
 	w.mu.Lock()
 	first := !w.looked
-	w.starts, w.unread, w.looked, w.signs, w.changedAt = starts, unread, true, signs, changedAt
+	w.starts, w.unread, w.looked, w.signs, w.changedAt, w.turnsOff = starts, unread, true, signs, changedAt, turnsOff
 	notices := w.remember(items, others, !first)
 	notices = append(notices, w.lookForGone(starts, unread)...)
 	notices = append(notices, w.lookAtExtensions(extensions, first)...)

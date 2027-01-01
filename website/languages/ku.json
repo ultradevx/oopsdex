@@ -29,6 +29,8 @@
       "Nûçe",
     "Support us":
       "Piştgirîya me bike",
+    "Language":
+      "Ziman",
     "Switch to the dark look":
       "Derbasî xuyanga tarî bibe",
     "Switch to the light look":
@@ -43,8 +45,6 @@
       "Li ewlehî û çewtiyan bigere, an çewtiyekê pêve bike",
     "Search":
       "Bigere",
-    "Language":
-      "Ziman",
     "Buy a tea":
       "Çayekê bikire",
     "Menu":
@@ -207,6 +207,12 @@
       "Destûr tune",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Çewtî nehatin barkirin. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "Guides":
+      "Rêber",
+    "Page":
+      "Rûpel",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Tiştek nehat dîtin. Peyveke din biceribîne, an jî hemû çewtiyê bipêçe.",
     "Found it:":
       "Hat dîtin:",
     "Found {1} errors. Start with the first one:":
@@ -249,6 +255,12 @@
       "Di {1} de çewtiyeke naskirî nehat dîtin, lê ev dişibin wê:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Di {1} de çewtiyeke naskirî nehat dîtin. Heke çewtiyek tê de hebe û tu wê çareser bikî, ji kerema xwe <1>ji me re bibêje çawa</1>, da ku kesê din wê li vir bibîne.",
+    "Only the first file was read.":
+      "Tenê pela yekem hat xwendin.",
+    "Play the video":
+      "Vîdyoyê bide destpêkirin",
+    "Pause the video":
+      "Vîdyoyê rawestîne",
     "{1} fits these filters":
       "{1} li van parzûnan tê",
     "{1} fit these filters":
@@ -333,8 +345,8 @@
       "Belaş, ji bo Windows, macOS û Linux.",
     "The newest version is {1}.":
       "Guhertoya herî nû {1} e.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "Pelên Windows û Linuxê ji bo çîpên Intel û AMD hatine çêkirin.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "Gelo çîpa ARM di komputera te de heye, wek Snapdragon an Raspberry Pi? Wê demê vê pelê ji bo <1>Windows 11</1>, <2>Ubuntu û Debian</2> an <3>Fedora</3> hilde. Pelên din ên Windows û Linuxê ji bo Intel û AMD ne.",
     "The first start":
       "Destpêka yekem",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
@@ -593,10 +605,22 @@
       "Ji Oopsie re çayekê bikire",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex belaş e û em wê di dema xwe ya vala de çêdikin. Heke alîkariya te kir, bila çaya din ji te be.",
-    "Pay with":
-      "Bi vê bide",
-    "Buy a tea":
-      "Çayekê bikire",
+    "Which tea?":
+      "Kîjan çay?",
+    "Small tea":
+      "Çaya biçûk",
+    "4 teas":
+      "4 çay",
+    "Mug":
+      "Kûpa",
+    "Teapot":
+      "Çaydank",
+    "Or your own amount":
+      "An jî mîqdara xwe binivîse",
+    "Amount":
+      "Mîqdar",
+    "From ${1}":
+      "Herî kêm ${1}",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Ji bo hilbijartina koînê JavaScript pêwîst e. Ev hemû navnîşanên me ne:",
     "They bought a tea":
@@ -635,20 +659,10 @@
       "Diyarî diyarî ye: tu ji bo wê tiştekî zêde nastînî, û em nikarin wê vegerînin. Dayînên bi krîptoyê ji her kesî re xuya ne. <strong>Em tu carî ji te re nanivîsin ku pere, krîpto an şîfreyê bixwazin.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Krîptoya te tune? <1>Stêrkek an hevalek jî alîkariya me dike</1>.",
-    "Which tea?":
-      "Kîjan çay?",
-    "Small tea":
-      "Çaya biçûk",
-    "4 teas":
-      "4 çay",
-    "Mug":
-      "Kûpa",
-    "Teapot":
-      "Çaydank",
-    "Or your own amount":
-      "An jî mîqdara xwe binivîse",
-    "From ${1}":
-      "Herî kêm ${1}",
+    "Pay with":
+      "Bi vê bide",
+    "Crypto":
+      "Krîpto",
     "Your name on the list":
       "Navê te di lîsteyê de",
     "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -659,8 +673,6 @@
       "Navê te an bernavkê te",
     "Without a name":
       "Bê nav",
-    "Change amount or name":
-      "Mîqdar an navî biguherîne",
     "QR code with the address":
       "Koda QR ya navnîşanê",
     "Change":
@@ -693,8 +705,6 @@
       "Te çiqas şand?",
     "Write the amount that your wallet or exchange shows. We look for it.":
       "Wê mîqdarê binivîse ku berîka te an borsa nîşan dide. Em lê digerin.",
-    "Amount":
-      "Mîqdar",
     "Look for it":
       "Lê bigere",
     "Close":

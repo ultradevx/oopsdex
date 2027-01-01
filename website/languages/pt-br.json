@@ -29,6 +29,8 @@
       "Novidades",
     "Support us":
       "Apoie-nos",
+    "Language":
+      "Idioma",
     "Switch to the dark look":
       "Mudar para o tema escuro",
     "Switch to the light look":
@@ -43,10 +45,8 @@
       "Busque segurança e erros, ou cole um erro",
     "Search":
       "Buscar",
-    "Language":
-      "Idioma",
     "Buy a tea":
-      "Pague um chá",
+      "Pagar um chá",
     "Menu":
       "Menu",
     "Download":
@@ -207,6 +207,12 @@
       "Não permitido",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Não foi possível carregar os erros. Confira sua conexão e tente de novo.",
+    "Guides":
+      "Guias",
+    "Page":
+      "Página",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Nada encontrado. Tente outra palavra ou cole o erro inteiro.",
     "Found it:":
       "Encontrado:",
     "Found {1} errors. Start with the first one:":
@@ -249,6 +255,12 @@
       "Nenhum erro conhecido em {1}, mas estes são parecidos:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Nenhum erro conhecido em {1}. Se houver um e você resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
+    "Only the first file was read.":
+      "Só o primeiro arquivo foi lido.",
+    "Play the video":
+      "Reproduzir o vídeo",
+    "Pause the video":
+      "Pausar o vídeo",
     "{1} fits these filters":
       "{1} corresponde a estes filtros",
     "{1} fit these filters":
@@ -333,8 +345,8 @@
       "Gratuito, para Windows, macOS e Linux.",
     "The newest version is {1}.":
       "A versão mais nova é a {1}.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "Os arquivos para Windows e Linux são feitos para chips Intel e AMD.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "Seu computador tem um chip ARM, como um Snapdragon ou um Raspberry Pi? Então use este arquivo para <1>Windows 11</1>, <2>Ubuntu e Debian</2> ou <3>Fedora</3>. Os outros arquivos para Windows e Linux são para Intel e AMD.",
     "The first start":
       "A primeira abertura",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
@@ -593,10 +605,22 @@
       "Pague um chá para o Oopsie",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "O Oopsdex é gratuito, e nós o fazemos no nosso tempo livre. Se ele ajudou você, o próximo chá pode ser por sua conta.",
-    "Pay with":
-      "Pagar com",
-    "Buy a tea":
-      "Pagar um chá",
+    "Which tea?":
+      "Qual chá?",
+    "Small tea":
+      "Chá pequeno",
+    "4 teas":
+      "4 chás",
+    "Mug":
+      "Caneca",
+    "Teapot":
+      "Bule de chá",
+    "Or your own amount":
+      "Ou outro valor",
+    "Amount":
+      "Valor",
+    "From ${1}":
+      "Mínimo ${1}",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
     "They bought a tea":
@@ -635,20 +659,10 @@
       "Um presente é um presente: você não recebe nada extra por ele, e não podemos devolvê-lo. Pagamentos com criptomoedas são públicos. <strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Não tem criptomoedas? <1>Uma estrela ou um amigo também ajuda</1>.",
-    "Which tea?":
-      "Qual chá?",
-    "Small tea":
-      "Chá pequeno",
-    "4 teas":
-      "4 chás",
-    "Mug":
-      "Caneca",
-    "Teapot":
-      "Bule de chá",
-    "Or your own amount":
-      "Ou outro valor",
-    "From ${1}":
-      "Mínimo ${1}",
+    "Pay with":
+      "Pagar com",
+    "Crypto":
+      "Cripto",
     "Your name on the list":
       "Seu nome na lista",
     "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -659,8 +673,6 @@
       "Seu nome ou apelido",
     "Without a name":
       "Sem nome",
-    "Change amount or name":
-      "Trocar valor ou nome",
     "QR code with the address":
       "Código QR com o endereço",
     "Change":
@@ -693,8 +705,6 @@
       "Quanto você enviou?",
     "Write the amount that your wallet or exchange shows. We look for it.":
       "Escreva o valor que a sua carteira ou corretora mostra. Nós procuramos.",
-    "Amount":
-      "Valor",
     "Look for it":
       "Procurar",
     "Close":

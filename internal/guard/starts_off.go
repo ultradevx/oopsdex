@@ -20,7 +20,7 @@ func TurnedOff(data []byte) bool {
 type TurnsOff int
 
 const (
-	Nobody        TurnsOff = iota // Windows has no switch for it, or this isn't Windows
+	Nobody        TurnsOff = iota // the system has no switch for it
 	User                          // the user, see TurnOff
 	Administrator                 // it is for all users of this computer
 )

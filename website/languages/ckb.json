@@ -30,6 +30,8 @@
       "هەواڵ",
     "Support us":
       "پشتگیریمان بکە",
+    "Language":
+      "زمان",
     "Switch to the dark look":
       "گۆڕین بۆ ڕووکاری تاریک",
     "Switch to the light look":
@@ -44,8 +46,6 @@
       "بەدوای ئاسایش و هەڵەدا بگەڕێ، یان هەڵەیەک دابنێ",
     "Search":
       "گەڕان",
-    "Language":
-      "زمان",
     "Buy a tea":
       "چایەک بکڕە",
     "Menu":
@@ -208,6 +208,12 @@
       "ڕێگەپێدراو نییە",
     "The errors couldn't be loaded. Check your connection and try again.":
       "نەتوانرا هەڵەکان باربکرێن. هێڵی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.",
+    "Guides":
+      "ڕێبەرەکان",
+    "Page":
+      "پەڕە",
+    "Nothing found. Try another word, or paste the whole error.":
+      "هیچ نەدۆزرایەوە. وشەیەکی تر تاقی بکەرەوە، یان هەموو هەڵەکە لێرە دابنێ.",
     "Found it:":
       "دۆزرایەوە:",
     "Found {1} errors. Start with the first one:":
@@ -250,6 +256,12 @@
       "هیچ هەڵەیەکی ناسراو لە {1} نەدۆزرایەوە، بەڵام ئەمانە لێکچوون:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "هیچ هەڵەیەکی ناسراو لە {1} نەدۆزرایەوە. ئەگەر هەڵەیەکی تێدایە و چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
+    "Only the first file was read.":
+      "تەنها یەکەم فایل خوێندرایەوە.",
+    "Play the video":
+      "ڤیدیۆکە لێ بدە",
+    "Pause the video":
+      "ڤیدیۆکە ڕابگرە",
     "{1} fits these filters":
       "{1} لەگەڵ ئەم فلتەرانە دەگونجێت",
     "{1} fit these filters":
@@ -334,8 +346,8 @@
       "بەخۆڕایی، بۆ Windows، macOS و Linux.",
     "The newest version is {1}.":
       "نوێترین وەشان {1} ـە.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "فایلەکانی Windows و Linux بۆ چیپی Intel و AMD دروستکراون.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "ئایا کۆمپیوتەرەکەت چیپی ARM ـی هەیە، وەک Snapdragon یان Raspberry Pi؟ کەواتە ئەم فایلە هەڵبژێرە بۆ <1>Windows 11</1>، <2>Ubuntu و Debian</2> یان <3>Fedora</3>. فایلەکانی تری Windows و Linux بۆ Intel و AMD ـن.",
     "The first start":
       "یەکەم کردنەوە",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
@@ -594,10 +606,22 @@
       "چایەک بۆ Oopsie بکڕە",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex بێبەرامبەرە و لە کاتی بەتاڵماندا دروستی دەکەین. ئەگەر یارمەتی دایت، با چایی داهاتوو لەسەر تۆ بێت.",
-    "Pay with":
-      "پارەدان بە",
-    "Buy a tea":
-      "چایەک بکڕە",
+    "Which tea?":
+      "کام چا؟",
+    "Small tea":
+      "چای بچووک",
+    "4 teas":
+      "4 چای",
+    "Mug":
+      "مەگ",
+    "Teapot":
+      "قۆری چا",
+    "Or your own amount":
+      "یان بڕێک کە خۆت دەتەوێت",
+    "Amount":
+      "بڕ",
+    "From ${1}":
+      "لانیکەم ⁦${1}⁩",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "هەڵبژاردنی دراو پێویستی بە JavaScript هەیە. ئەمانە هەموو ناونیشانەکانمانن:",
     "They bought a tea":
@@ -636,20 +660,10 @@
       "دیاری دیارییە: هیچ شتێکی زیادەی بۆ وەرناگریت و ناتوانین بیگەڕێنینەوە. پارەدان بە کریپتۆ ئاشکرایە. <strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "کریپتۆت نییە؟ <1>ئەستێرەیەک یان هاوڕێیەکیش یارمەتیمان دەدات</1>.",
-    "Which tea?":
-      "کام چا؟",
-    "Small tea":
-      "چای بچووک",
-    "4 teas":
-      "4 چای",
-    "Mug":
-      "مەگ",
-    "Teapot":
-      "قۆری چا",
-    "Or your own amount":
-      "یان بڕێک کە خۆت دەتەوێت",
-    "From ${1}":
-      "لانیکەم ⁦${1}⁩",
+    "Pay with":
+      "پارەدان بە",
+    "Crypto":
+      "کریپتۆ",
     "Your name on the list":
       "ناوت لە لیستەکەدا",
     "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -660,8 +674,6 @@
       "ناوت یان نازناوت",
     "Without a name":
       "بەبێ ناو",
-    "Change amount or name":
-      "بڕەکە یان ناوەکە بگۆڕە",
     "QR code with the address":
       "کۆدی QR ی ناونیشانەکە",
     "Change":
@@ -694,8 +706,6 @@
       "چەندت نارد؟",
     "Write the amount that your wallet or exchange shows. We look for it.":
       "ئەو بڕە بنووسە کە جزدان یان ئاڵوگۆڕەکەت پیشانی دەدات. بەدوایدا دەگەڕێین.",
-    "Amount":
-      "بڕ",
     "Look for it":
       "بەدوایدا بگەڕێ",
     "Close":

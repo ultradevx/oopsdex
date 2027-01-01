@@ -113,8 +113,8 @@ func TestLanguages(t *testing.T) {
 	for _, p := range pages {
 		english := string(files[p+"index.html"])
 		got := string(files["xx/"+p+"index.html"])
-		// A list of names has no "and" in another language, see names.
-		same := strings.NewReplacer("All errors", "TODOS", " and ", ", ")
+		// A list of names has no "and" in another language, see names. And the menu of a phone says which language this is.
+		same := strings.NewReplacer("All errors", "TODOS", " and ", ", ", "Language Nobody's", "Language English")
 		if want := same.Replace(visible(english)); same.Replace(visible(got)) != want {
 			t.Errorf("xx/%s has other texts than the English page:\n%s\n%s", p, visible(got), want)
 		}
@@ -136,7 +136,8 @@ func TestLanguages(t *testing.T) {
 					t.Errorf("%s%s: the menu has no %s", l.Folder(), p, other.Name)
 				}
 			}
-			if strings.Count(page, `aria-current="true"`) != 1 {
+			// Once in the row at the top, and once in the menu of a phone.
+			if strings.Count(page, `aria-current="true"`) != 2 || !strings.Contains(page, `<bdi lang="`+l.ID+`">`+html.EscapeString(l.Name)+"</bdi></summary>") {
 				t.Errorf("%s%s: the menu doesn't show the language of this page", l.Folder(), p)
 			}
 		}

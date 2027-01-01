@@ -20,7 +20,7 @@ const maxCode = 500
 // comments are how a line starts that doesn't run.
 var comments = map[string][]string{
 	"Shell": {"#"}, "Python": {"#"}, "PowerShell": {"#"}, "Ruby": {"#"}, "Perl": {"#"}, "Linux": {"#"}, "PHP": {"#", "//"}, "JavaScript": {"//"},
-	"Windows batch": {"::", "rem "}, "VBScript": {"'", "rem "}, "AppleScript": {"--"},
+	"Windows batch": {"::", "rem "}, "VBScript": {"'", "rem "}, "VBA": {"'", "rem "}, "AppleScript": {"--"},
 	"": {"#"}, // a text that doesn't say what it is, like "install"
 }
 
@@ -31,7 +31,7 @@ var ends = map[string][]string{
 }
 
 // continues is the sign at the end of a line that goes on in the next one.
-var continues = map[string]string{"Shell": `\`, "Windows batch": "^", "PowerShell": "`"}
+var continues = map[string]string{"Shell": `\`, "Windows batch": "^", "PowerShell": "`", "VBA": " _"}
 
 // isComment says whether nothing in a line runs.
 func isComment(of, line string) bool {

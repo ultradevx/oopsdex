@@ -16,8 +16,6 @@
   --bright: #0f1118; --soft: #3a3c46; --hint: #55565e; --here: #c42c19; --focus: #0f1118; --press: #353a49;
   --box: #eceef3; --edge: #eceef3; --chip: #eceef3; --pick: #e0e2e8; --seam: #dcdde2; --band: #0f1118;
   --tile: #eceef3; --list: #fff; --float: 0 0 0 2px #0f1118, 0 18px 50px #0f111838;
-  /* The tea of donate/. --rim is a line that only the light look needs, and --shade a shadow of the dark one. */
-  --glass: #fff; --steam: #a9abb6; --rim: #0f1118; --shade: transparent;
   --bleed: 0; /* for the videos */
   --around: #fff; /* the line around the lightning of Oopsie */
 }
@@ -34,7 +32,6 @@
     --bright: #fff; --soft: #c9cad1; --hint: #a9abb6; --here: #ffcf33; --focus: #ffcf33; --press: #e4e5ea;
     --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
     --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
-    --glass: #2c303e; --steam: #fff; --rim: transparent; --shade: #0000008c;
     --bleed: 1; --around: #0f1118;
   }
 }
@@ -47,7 +44,6 @@ header, :root[data-look="dark"] {
   --bright: #fff; --soft: #c9cad1; --hint: #a9abb6; --here: #ffcf33; --focus: #ffcf33; --press: #e4e5ea;
   --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
   --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
-  --glass: #2c303e; --steam: #fff; --rim: transparent; --shade: #0000008c;
   --bleed: 1; --around: #0f1118;
 }
 
@@ -115,7 +111,7 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .languages a:hover { background: var(--chip); }
 .languages [aria-current] { color: var(--here); }
 header nav a { font-weight: 600; text-decoration: none; padding-block: 10px; }
-header nav a:hover { text-decoration: underline; }
+header nav a:hover { color: var(--here); }
 header nav [aria-current] { color: var(--here); }
 header nav svg { flex: none; width: 23px; height: 23px; fill: currentColor; }
 header nav .far { display: inline-flex; align-items: center; }
@@ -135,8 +131,7 @@ header nav .far { display: inline-flex; align-items: center; }
 .look svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .look span span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (scripting: none) { .look { display: none !important; } }
-/* On a small phone, the glass wraps into a second line that nobody sees. So the words always fit. */
-.treats { flex: none; display: flex; flex-flow: row-reverse wrap; justify-content: center; gap: 0 9px; height: 46px; padding: 0 17px; overflow: hidden; border-radius: 13px; background: #ff4b33; color: #0f1118; font-weight: 600; line-height: 46px; white-space: nowrap; text-decoration: none; }
+.treats { flex: none; display: flex; flex-flow: row-reverse; justify-content: center; gap: 0 9px; height: 46px; padding: 0 17px; overflow: hidden; border-radius: 13px; background: #ff4b33; color: #0f1118; font-weight: 600; line-height: 46px; white-space: nowrap; text-decoration: none; }
 .treats:hover { background: #ff6b57; }
 .treats svg { flex: none; width: 28px; height: 46px; margin-inline-start: -4px; }
 .download { flex: none; padding: 11px 19px; border-radius: 13px; background: #ffcf33; color: #0f1118; font-weight: 600; line-height: 1.35; text-decoration: none; }
@@ -144,7 +139,7 @@ header nav .far { display: inline-flex; align-items: center; }
 .others { position: relative; margin: 0; }
 .others summary { display: flex; align-items: center; gap: 7px; margin: 0; padding: 10px 0; font: inherit; font-weight: 600; cursor: pointer; list-style: none; }
 .others summary::-webkit-details-marker { display: none; }
-.others summary:hover { text-decoration: underline; }
+.others summary:hover { color: var(--here); }
 .others:has(li:not(.tight) > [aria-current]) summary { color: var(--here); }
 .others summary svg { width: 15px; fill: none; stroke: #ffcf33; stroke-width: 4; stroke-linecap: round; transition: transform .18s; }
 .others[open] summary svg { transform: rotate(45deg); }
@@ -156,6 +151,9 @@ header nav .far { display: inline-flex; align-items: center; }
 @media (min-width: 861px) {
   header nav .near, header .tight { display: none; }
   .brand { margin-inline-end: auto; }
+  /* The page that is open has a gray field. Each link has room for it, so nothing moves. */
+  header nav > a, .others summary { margin-inline: -11px; padding: 8px 11px; border-radius: 12px; }
+  header nav > [aria-current], .others li [aria-current], .others:has(li:not(.tight) > [aria-current]) summary { background: var(--chip); }
 }
 @media (min-width: 861px) and (max-width: 1239px) { header .wide { column-gap: 14px; } .quick { flex-basis: 140px; } }
 /* On a computer, the menu is one line that stays in sight. */
@@ -168,7 +166,7 @@ header nav .far { display: inline-flex; align-items: center; }
 @media (min-width: 1240px) and (max-width: 1439px) {
   header .roomy { display: none; }
   header .tight { display: block; }
-  .others:has(.tight > [aria-current]) summary { color: var(--here); }
+  .others:has(.tight > [aria-current]) summary { background: var(--chip); color: var(--here); }
   .quick:is(:focus-within, :has(.hits:not([hidden]))) { flex: none; z-index: 1; width: 350px; margin-inline-start: -304px; }
 }
 @media (min-width: 1240px) and (min-height: 600px) {
@@ -437,6 +435,7 @@ main > .wide { padding-block: 44px; }
 .both .small { margin: 16px 0 0; font-size: 16px; text-wrap: pretty; }
 .files { margin: 28px 0 0; padding: 0; list-style: none; border-bottom: 1.5px solid color-mix(in srgb, currentColor 20%, transparent); }
 .files li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 16px 28px; align-items: center; padding-block: 15px; border-top: 1.5px solid color-mix(in srgb, currentColor 20%, transparent); }
+.files li[hidden] { display: none; }
 .files .icon { width: 30px; height: 30px; }
 .files .drawn { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .files p { margin: 0; line-height: 1.45; }
@@ -461,7 +460,13 @@ main > .wide { padding-block: 44px; }
    it, and this lines the terminal up with the text. In the light one it is the frame of the terminal (--bleed: 0). */
 .demo video { display: block; width: calc(100% + 6.83% * var(--bleed)); max-width: none; height: auto; margin: calc(-3.18% * var(--bleed)) calc(-3.41% * var(--bleed)) calc(-3.41% * var(--bleed)); border-radius: calc(18px * (1 - var(--bleed))); }
 .follow { max-width: 640px; }
-.demo { max-width: 920px; }
+.demo { position: relative; max-width: 920px; }
+.stop { position: absolute; inset: auto 14px 14px auto; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; border: 2px solid #4a4f60; border-radius: 50%; background: #0f1118; color: #fff; cursor: pointer; }
+.stop:hover { background: #353a49; }
+.stop svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.stop .play { fill: currentColor; stroke-width: 2; }
+.stop:not(.stopped) .play, .stop.stopped .pause { display: none; }
+@media (scripting: none) { .demo { display: none; } } /* page.js gives a video its picture */
 .follow + .demo, .demo.after { margin-top: 40px; }
 @media (min-width: 1240px) {
   .beside { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: center; }
@@ -640,7 +645,6 @@ main > .current { padding-top: 0; }
 #box .buttons button:nth-child(2):hover { background: var(--pick); }
 #note:not(:empty) { margin-top: 16px; color: var(--soft); font-size: 15.5px; }
 .more { margin: 18px 0 0; font-weight: 600; }
-.plain { padding: 10px 0; background: none; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .busy .eye { animation: read 1.6s ease-in-out infinite alternate; }
 @keyframes read { from { transform: translate(-22px, 14px); } to { transform: translate(22px, 14px); } }
 @media (prefers-reduced-motion: reduce) { .busy .eye { animation: none; } }
@@ -762,69 +766,70 @@ main > .near { padding-block: 4px 56px; }
 .asked { margin: 34px 0 52px; max-width: 70ch; }
 
 /* donate/ */
-.treat { padding: 20px 20px 34px; background: var(--page); color: var(--bright); overflow: hidden; }
-.treat h1 { font-size: clamp(38px, 6vw, 70px); line-height: 1; letter-spacing: -.03em; text-align: center; }
-.treat .lead { max-width: 40em; margin: 10px auto 0; text-align: center; text-wrap: balance; }
-.scene { position: relative; height: 190px; max-width: 540px; margin: 20px auto 0; border-bottom: 18px solid transparent; }
-.scene::after { content: ""; position: absolute; inset: 100% -100vw auto; height: 18px; border-top: 4px solid #e7b574; background: #c98f4e; }
-.scene svg { position: absolute; }
-.oopsie { bottom: -3px; inset-inline-start: 5%; height: 100%; }
-/* When he hops, there is more of him behind the table. Without it, a white page would show a gap. */
+.treat { padding: 34px 20px 10px; background: var(--page); color: var(--bright); overflow: hidden; }
+/* He looks over the card, and holds its edge. */
+.scene { display: flex; justify-content: center; height: 112px; }
+.scene > div { position: relative; display: flex; justify-content: center; height: 100%; }
+.scene .oopsie { height: 100%; }
+/* When he hops, there is more of him behind the card. Without it, there would be a gap. */
 .scene.happy .oopsie { overflow: visible; clip-path: inset(0 0 -15px); }
-.tea { bottom: -6px; inset-inline-end: 7%; height: 88%; }
-/* White glass on a white page needs a dark line around it, also below the saucer. */
-.tea .glass { fill: var(--glass); }
-.tea .round { stroke: var(--bright); }
-.tea .saucer { stroke: var(--rim); stroke-width: 3; }
-.tea .steam { stroke: var(--steam); }
-/* His hands, left and right of him. They hold the table, or the window. */
-.hands { position: absolute; z-index: 1; bottom: -15px; inset-inline-start: 5%; height: 26px; width: 255px; --finger: 15px; }
+.hands { position: absolute; z-index: 2; inset: auto 0 -13px; height: 22px; --finger: 12px; }
 .hands i { position: absolute; width: calc(var(--finger) + 2px); height: 100%; border: 2.5px solid #0f1118; border-radius: 9px; background: #ff4a36; }
 .hands i:nth-child(1) { right: calc(100% + 2 * var(--finger)); } .hands i:nth-child(2) { right: calc(100% + var(--finger)); } .hands i:nth-child(3) { right: 100%; }
 .hands i:nth-child(4) { left: 100%; } .hands i:nth-child(5) { left: calc(100% + var(--finger)); } .hands i:nth-child(6) { left: calc(100% + 2 * var(--finger)); }
 .eyes { transform: translate(var(--look, 0), 6px); transition: transform .25s ease-out; }
 .lids { transition: transform .4s cubic-bezier(.34, 1.5, .64, 1); }
-.tea .level { transform: translateY(var(--empty, 34px)); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
-.steam path { opacity: 0; transition: opacity .6s; }
 .happy .oopsie { animation: hop .55s ease-out; }
 .happy .eyes { transform: none; }
 .happy .lids { transform: translateY(-70px); }
-.happy .cut { mask: url(#gap); }
-.happy .tea .level { transform: none; }
-.happy .steam path { opacity: 1; animation: steam 2.4s ease-in-out infinite; }
-.happy .steam path + path { animation-delay: .5s; }
 @keyframes hop { 40% { transform: translateY(-16px); } }
-@keyframes steam { 50% { transform: translateY(-9px); } }
-.gift { max-width: 540px; margin: 12px auto 0; }
-.gift button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 10px; padding-block: 10px; font-size: 22px; font-weight: 700; }
-.gift button svg { flex: none; width: 34px; height: 36px; }
+.gift { position: relative; max-width: 500px; margin: 0 auto; padding: 26px 24px 22px; border: 2px solid var(--line); border-radius: 22px; background: var(--page); }
+.gift h1 { font-size: clamp(27px, 6vw, 36px); line-height: 1.1; letter-spacing: -.02em; text-align: center; }
+.gift .lead { margin: 9px auto 0; max-width: 34em; color: var(--quiet); font-size: 16.5px; font-weight: 400; line-height: 1.5; text-align: center; text-wrap: balance; }
+.gift h2 { margin: 0; padding: 0; font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.which { position: relative; margin-top: 20px; }
+.gift button { width: 100%; min-height: 58px; margin-top: 20px; padding-block: 8px; font-size: 19px; font-weight: 700; }
 .gift button:hover { background: #f5c11d; }
-.coins { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0; border: 0; }
-.coins legend { position: absolute; clip-path: inset(50%); }
-.coins label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: 21px 5px; border-radius: 16px; font-size: 16px; line-height: 1.3; color: var(--soft); cursor: pointer; }
-.coins img { width: 60px; height: 60px; border: 0 solid #fff; border-radius: 50%; box-shadow: 0 5px 0 var(--shade); transition: transform .35s cubic-bezier(.34, 1.7, .64, 1), box-shadow .2s; }
-.coins label:hover img { transform: translateY(-4px); }
+.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.sets label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 13px 2px 11px; border: 2px solid color-mix(in srgb, var(--bright) 17%, transparent); border-radius: 14px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+.sets label:hover { background: var(--box); }
+.sets label:has(:checked) { border-color: var(--bright); box-shadow: inset 0 0 0 1px var(--bright); }
+.sets label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sets svg { width: 50px; height: 53px; }
+.sets small { font-size: 16.5px; font-weight: 650; }
+.sets b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the picture shows it, and a screen reader says it */
 .coins input, .sets input, .networks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.coins :checked + img { transform: translateY(-9px) scale(1.1); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--focus), 0 13px 0 -2px var(--shade); }
-.coins label:hover :checked + img { transform: translateY(-9px) scale(1.1); }
-.coins span { padding: 1px 9px; border-radius: 9px; }
-.coins :checked ~ span { background: var(--bright); color: var(--page); font-weight: 700; }
-.coins label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.own { margin: 0; }
+/* A small button: a quiet gray pill. The see-through border makes it large enough for a finger. */
+.own summary, .yours button, .pay .more button, .plain { min-height: 46px; padding: 6px 14px; border: 5px solid transparent; border-radius: 999px; background: var(--box) padding-box; color: var(--bright); font: inherit; font-size: 15px; font-weight: 600; line-height: 24px; cursor: pointer; }
+:is(.own summary, .yours button, .pay .more button, .plain):hover { background-color: var(--pick); }
+/* In the line of "Which tea?", at its other end */
+.own summary { position: absolute; top: -12px; inset-inline-end: -5px; margin: 0; list-style: none; }
+.own summary::-webkit-details-marker { display: none; }
+.own .field { margin-top: 13px; }
+.own[open] summary { background-color: var(--pick); }
+@media (max-width: 370px) { .own summary { position: static; width: fit-content; margin: 5px -5px -8px; } } /* some languages need the whole line */
 /* Without JavaScript, only the list of the addresses can help. */
 @media (scripting: none) { .gift { display: none; } }
 .treat noscript { display: block; max-width: 940px; margin: 20px auto 0; }
 .treat noscript code { overflow-wrap: anywhere; }
 
-/* donate/: what is in the window (donate.js) */
-.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
-.sets label { position: relative; display: flex; flex-direction: column; padding: 11px 3px 10px; border: 2.5px solid transparent; border-radius: 18px; background: color-mix(in srgb, var(--ink) 8%, var(--page)); text-align: center; line-height: 1.35; cursor: pointer; }
-.sets label:hover { border-color: #8b8d98; }
-.sets label:has(:checked) { border-color: var(--ink); background: var(--page); }
-.sets label:has(:focus-visible), .networks label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.sets b { display: block; font-size: 15px; font-weight: 500; line-height: 1.2; }
-.sets small { margin-top: auto; padding-top: 3px; font-size: 18px; font-weight: 700; }
-.sets svg { display: block; width: min(62px, 100%); height: 65px; margin: 0 auto 7px; }
-.sets label:first-child svg { width: 42px; height: 44px; margin: 21px auto 7px; }
+/* donate/: what is in the window (donate.js), and the field for an own amount */
+/* The ways to pay: one list for each kind, and for now only crypto. */
+.coins { min-width: 0; margin: 12px 0 0; padding: 0; border: 0; }
+.coins legend { padding: 0 0 7px; font-size: 15px; font-weight: 600; color: var(--quiet); }
+.coins label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 14px; border: solid #d5d7de; border-width: 1.5px 1.5px 0; font-size: 17px; line-height: 1.3; cursor: pointer; }
+.coins label:first-of-type { border-radius: 14px 14px 0 0; }
+.coins label:last-of-type { border-bottom-width: 1.5px; border-radius: 0 0 14px 14px; }
+.coins label:hover { background: #f4f5f8; }
+.coins img { flex: none; width: 32px; height: 32px; border-radius: 50%; }
+.coins b { font-weight: 600; }
+.coins span { color: var(--quiet); font-size: 15px; }
+/* The circle at the end shows which one is chosen. */
+.coins label::after { content: ""; flex: none; box-sizing: border-box; width: 24px; height: 24px; margin-inline-start: auto; border: 2px solid #9a9da8; border-radius: 50%; }
+.coins label:has(:checked)::after { border: 7px solid var(--ink); }
+.coins label:has(:focus-visible) { z-index: 1; outline: 3px solid var(--ink); outline-offset: -2px; }
+.networks label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .dollars { position: relative; width: 100%; }
 .dollars span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 24px; color: var(--quiet); }
 .dollars #unit { left: auto; right: 16px; font-size: 18px; }
@@ -879,6 +884,7 @@ summary.buy::-webkit-details-marker { display: none; }
 .only > span { display: inline-block; }
 .only:has(+ #copied:not([hidden], .unseen)) { display: none; }
 .unseen { position: absolute; clip-path: inset(50%); }
+@media (max-height: 640px) { .coins label { min-height: 46px; padding-block: 4px; } }
 @media (max-height: 700px) {
   .buy svg { width: 41px; height: 44px; }
   .buy { min-height: 54px; padding-block: 3px; }
@@ -914,65 +920,63 @@ summary.buy::-webkit-details-marker { display: none; }
 @keyframes turn { to { transform: rotate(1turn); } }
 #after .thin { min-height: 52px; margin-top: 10px; font-size: 17px; font-weight: 600; }
 .pay .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin: 2px 0 0; }
-.more button { min-height: 44px; padding: 8px 10px; background: none; color: var(--quiet); font-size: 15.5px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-.more button:hover { color: var(--ink); }
+.pay .more button { margin: 0; background-color: #eceef3; color: var(--ink); } /* the window is always light */
+.pay .more button:hover { background-color: #e0e2e8; }
 .pay .fee { margin: 0 3px 9px; color: inherit; font-size: 14.5px; line-height: 1.35; }
 .pay .fee::before { content: "! "; color: var(--accent); font-weight: 700; }
 .pay button.back { display: block; width: 100%; min-height: 46px; margin: 9px 0 0; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 12px; background: none; color: inherit; font-size: 16px; font-weight: 600; }
 .pay button.back[hidden] { display: none; }
 .pay form > .back:last-child { margin-bottom: 14px; }
 .pay button.back:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
-.below { max-width: 760px; margin: auto; padding: 44px 20px 56px; }
+.below { max-width: 540px; margin: auto; padding: 38px 20px 56px; }
 .thanks { scroll-margin-top: 20px; }
 .thanks:focus { outline: 0; box-shadow: none; }
-.below h2 { font-size: clamp(28px, 3.4vw, 36px); letter-spacing: -.02em; }
+.below h2 { font-size: 24px; letter-spacing: -.015em; }
 .below p { margin: 6px 0 0; }
 #far { color: var(--quiet); }
-/* Each tea has its own box. A long amount, or a narrow screen, puts the money below the name. */
-.teas { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
-.teas li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 14px 22px 14px 14px; border-radius: 18px; background: var(--box); }
-[dir="rtl"] .teas li { padding: 14px 14px 14px 22px; }
+/* Each tea is one line. A long amount, or a narrow screen, puts the money below the name. */
+.teas { margin: 12px 0 0; padding: 0; list-style: none; }
+.teas li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 13px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+.teas li:last-child { border: 0; }
 .teas[hidden], .teas li[hidden] { display: none; }
-.teas p { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--quiet); }
-.teas b { display: block; width: fit-content; font-size: 21px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.teas p { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.4; color: var(--quiet); }
+.teas b { display: block; width: fit-content; font-size: 17.5px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
 .teas p:not(.paid) span { display: block; }
-.cup { flex: none; width: 70px; height: 74px; }
+.cup { flex: none; width: 38px; height: 40px; }
 .teas .paid { display: grid; justify-items: end; flex: none; margin-inline-start: auto; }
-.much { display: flex; align-items: center; gap: 8px; font-size: 27px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; color: var(--money); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.much img { border-radius: 50%; }
-.much small { font-size: 16px; font-weight: 700; letter-spacing: 0; }
-.paid a { padding: 6px 0; color: inherit; }
+.much { display: flex; align-items: center; gap: 6px; font-size: 17.5px; font-weight: 650; line-height: 1.35; color: var(--money); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.much img { width: 19px; height: 19px; border-radius: 50%; }
+.much small { font-size: 14px; font-weight: 600; }
+.paid a { padding: 3px 0; color: inherit; text-decoration: none; }
+.paid a::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline: 6px 1px; border: solid currentColor; border-width: 1.8px 1.8px 0 0; vertical-align: 2px; transform: rotate(45deg); }
+[dir="rtl"] .paid a::after { transform: rotate(-135deg); }
+.paid a:hover { color: var(--ink); }
 .thanks .pages { margin-top: 20px; }
-.below .quiet { margin-top: 20px; font-size: 16.5px; color: var(--quiet); }
-.helps { margin-top: 48px; }
-.helps h2 { margin-bottom: 14px; }
-.helps p { max-width: 70ch; margin: 24px 0 0; }
-.helps p + p { margin-top: 10px; }
-.uses { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-@media (max-width: 760px) {
-  .treat { padding: 8px 16px 26px; }
-  .scene { height: 132px; margin-top: 14px; }
-  .hands { bottom: -13px; width: 169px; height: 21px; --finger: 10px; }
-  .gift { margin-top: 13px; }
-  .coins label { gap: 7px; font-size: 14.5px; }
-  .coins img { width: 52px; height: 52px; }
-  .coins span { padding-inline: 7px; }
-  .teas li { column-gap: 12px; padding: 12px 14px 12px 10px; }
-  [dir="rtl"] .teas li { padding: 12px 10px 12px 14px; }
-  .teas p { flex-basis: 120px; font-size: 15px; }
-  .teas b { font-size: 18px; }
-  .cup { width: 48px; height: 51px; }
-  .much { gap: 6px; font-size: 22px; }
-  .much img { width: 22px; height: 22px; }
-  .much small { font-size: 14.5px; }
+.below .quiet { margin-top: 10px; padding-top: 10px; border-top-color: color-mix(in srgb, var(--ink) 15%, transparent); font-size: 15px; color: var(--quiet); }
+.helps { margin-top: 34px; }
+.helps p { max-width: 70ch; margin: 14px 0 0; font-size: 16.5px; }
+.for { margin: 0; }
+.for summary { padding: 8px 0; font-size: 18px; font-weight: 600; cursor: pointer; }
+.uses { display: grid; gap: 12px; margin: 8px 0 20px; padding: 0; list-style: none; }
+@media (max-width: 480px) {
+  .treat { padding: 16px 16px 6px; }
+  .scene { height: 78px; }
+  .hands { bottom: -12px; height: 19px; --finger: 10px; }
+  .gift { padding: 19px 15px 15px; }
+  .gift .lead { margin-top: 7px; font-size: 15.5px; }
+  .which { margin-top: 15px; }
+  .gift button { margin-top: 16px; }
+  .sets { gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .treat *, .pay *, .pay ::before { animation: none; transition: none !important; } }
 /* donate/: the box that opens the window again, and the window itself */
-.yours { margin-top: 22px; padding: 20px 22px; border: 2px solid var(--line); border-radius: 24px; background: var(--box); color: var(--bright); }
+/* Your own tea is one more line of the list, as long as we look for it. */
+.yours { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; margin-top: 12px; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
 .yours[hidden] { display: none; }
-.yours h3 { margin: 0; font-size: 19px; line-height: 1.3; }
-.yours h3 + p { margin: 2px 0 14px; line-height: 1.4; }
-.yours p:has(+ [hidden]) { margin-bottom: 0; }
+.yours h3 { margin: 0; font-size: 17.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.yours p { grid-column: 1; margin: 0; font-size: 15px; line-height: 1.4; color: var(--quiet); }
+.yours button { grid-area: 1 / 2 / 3; margin-inline-end: -5px; }
+.yours + .teas { margin-top: 0; }
 /* Always light, because the QR code needs white around it. Oopsie looks over the edge, and gets
    smaller if the screen is short. The part that scrolls starts below his hands. */
 .pay { --page: #fff; --ink: #0f1118; --quiet: #50525c; --line: #0f1118; --accent: #c42c19; --good: #1c7a45; width: min(430px, 100% - 24px); max-width: none; max-height: calc(100% - 20px); margin: auto; padding: 0; border: 0; background: none; color: var(--ink); color-scheme: light; overflow: visible; }
@@ -998,14 +1002,15 @@ summary.buy::-webkit-details-marker { display: none; }
 .field input[aria-invalid] { border-color: var(--accent); }
 .field .wrong { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--accent); }
 .field .wrong:empty { display: none; }
-#amount { padding-bottom: 12px; }
 .pay form button { width: 100%; min-height: 56px; margin-top: 22px; padding-inline: 10px; font-size: 18.5px; font-weight: 700; }
 .pay form button:hover { background: #f5c11d; }
-.pay .corner { position: absolute; z-index: 1; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; background: none; color: inherit; }
-#back, #address { inset-inline: 8px auto; }
-[dir="rtl"] :is(#back, #address) svg { transform: scaleX(-1); }
+.pay form .corner { width: 46px; min-height: 46px; margin: 0; }
+.pay .corner, .pay form .corner { position: absolute; z-index: 1; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; background: none; color: inherit; }
+#back, #address, #change { inset-inline: 8px auto; }
+.pay #ask h2 { margin-inline: 40px 56px; } /* between the two buttons */
+[dir="rtl"] :is(#back, #address, #change) svg { transform: scaleX(-1); }
 .pay .corner[hidden] { display: none; }
-.pay .corner:hover { background: color-mix(in srgb, var(--ink) 8%, var(--page)); }
+.pay .corner:hover, .pay form .corner:hover { background: color-mix(in srgb, var(--ink) 8%, var(--page)); }
 .corner svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 760px) {
   .roll { --side: 16px; padding-top: 2px; }
@@ -1014,10 +1019,8 @@ summary.buy::-webkit-details-marker { display: none; }
   .networks fieldset { padding-bottom: 10px; } /* with the 6 of .roll, as much as at the sides */
 }
 @media (max-width: 360px) {
-  .scene { height: 112px; }
-  .hands { width: 139px; height: 18px; --finger: 9px; }
   .pay h2 { font-size: 24px; }
-  .coins img { width: 46px; height: 46px; }
+  .sets small { font-size: 15px; }
   #sum b { font-size: 28px; }
   #sum .long { font-size: 24px; }
   .buy { gap: 9px; }
@@ -1053,7 +1056,6 @@ footer a[href$="privacy/"] { font-weight: 700; }
     header { position: sticky; top: 0; }
     header .wide { flex-wrap: nowrap; gap: min(6px, 1vw); height: 66px; padding-block: 0; }
     .brand { flex: none; margin-inline-end: auto; }
-    .treats { flex: 0 1 auto; }
     .quick { margin-inline-start: 10px; }
     .brand img { width: 40px; height: 40px; }
     .menu { display: grid; flex: none; place-items: center; width: 46px; height: 46px; margin-inline-end: -11px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
@@ -1064,22 +1066,38 @@ footer a[href$="privacy/"] { font-weight: 700; }
     header nav[popover] { display: none; }
     header nav[popover]:popover-open { position: fixed; inset: 66px 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; width: 100%; max-height: calc(100dvh - 66px); overflow-y: auto; padding: 6px max(20px, 4vw) 22px; border-radius: 0 0 24px 24px; box-shadow: 0 24px 50px #0009; background: var(--page); }
     header nav::backdrop { inset: 66px 0 0; background: #000a; }
-    header nav a { grid-column: 1 / -1; padding-block: 12px; border-bottom: 1px solid var(--seam); font-size: 21px; }
-    .download, .others, header .languages ~ .look { display: none; }
-    header nav .look { grid-column: 1 / -1; width: 100%; height: auto; padding: 12px 0; border-radius: 0; border-bottom: 1px solid var(--seam); font-size: 21px; line-height: 1.55; text-align: start; }
+    header nav a { grid-column: 1 / -1; margin-inline: -14px; padding: 10px 14px; border-radius: 14px; font-size: 21px; }
+    header nav > [aria-current] { background: var(--chip); }
+    .download, .others, header .wide > .languages, header .wide > .look { display: none; }
+    /* The language is a line of the menu, and opens its list below it. */
+    nav .languages { grid-column: 1 / -1; margin: 8px 0 0; border-top: 1px solid var(--seam); }
+    nav .languages summary { display: flex; align-items: center; gap: 14px; width: auto; height: auto; padding: 12px 0; border-radius: 0; background: none !important; font-size: 21px; font-weight: 600; line-height: 1.55; }
+    nav .languages summary bdi { margin-inline-start: auto; color: var(--soft); font-size: 17px; font-weight: 500; }
+    nav .languages summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -5px 5px 0 0; border: solid var(--soft); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+    nav .languages[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
+    nav .languages ul { position: static; width: auto; max-height: none; padding: 0 0 12px; box-shadow: none; background: none; }
+    nav .languages a { display: flex; gap: 12px; height: auto; min-height: 48px; margin: 0; padding: 9px 4px; border: 0; border-radius: 9px; background: none; color: inherit; font-size: 17px; }
+    nav .languages a[aria-current] { color: var(--here); }
+    nav .languages .only { max-width: none; padding-inline: 4px; }
+    header nav .look { grid-column: 1 / -1; width: 100%; height: auto; padding: 10px 0; border-radius: 0; font-size: 21px; line-height: 1.55; text-align: start; }
     header nav .look > span { justify-content: flex-start; gap: 14px; }
     header nav .look span span { position: static; width: auto; height: auto; clip-path: none; }
-    header nav .far { grid-column: auto; justify-content: center; gap: 10px; margin-top: 18px; border: 0; border-radius: 14px; background: var(--chip); font-size: 17px; text-align: center; }
+    header nav .far { grid-column: auto; justify-content: center; gap: 10px; margin: 14px 0 0; padding-inline: 4px; background: var(--chip); font-size: 17px; text-align: center; }
   }
   @media (max-width: 700px) {
+    /* Only what somebody needs at once: the search, the tea and the menu, each as its picture. */
     .quick { margin-inline-start: auto; }
+    .quick:not(:focus-within, :has(.hits:not([hidden]))) { border-color: transparent; background: none; }
+    .quick:not(:focus-within, :has(.hits:not([hidden]))) svg { width: 24px; margin-inline-start: -2px; stroke: var(--bright); }
+    .treats { position: relative; width: 46px; padding: 0; margin-inline: 2px 4px; }
+    .treats span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .treats svg { width: 27px; margin: 0; }
+    .brand { font-size: 21px; }
     .quick:is(:focus-within, :has(.hits:not([hidden]))) { position: absolute; z-index: 1; inset: 10px max(20px, 4vw) auto; max-width: none; }
     .quick .hits { inset: calc(100% + 10px) 0 auto; width: auto; }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 340px) {
     .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .treats { gap: 0 7px; padding: 0 12px; font-size: 16px; }
-    .treats svg { width: 24px; }
   }
 }
 @media (max-width: 480px) {

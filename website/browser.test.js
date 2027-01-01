@@ -418,6 +418,29 @@ test("a list shows one framework, one language, or what somebody searches", { sk
   assert.deepEqual(seen.start, { parts: [], choices: true });
 });
 
+test("the search at the top finds every page, in the language of the page", { skip }, async () => {
+  for (const [page, asked] of [
+    ["/privacy/", { donate: "/donate/", "buy a tea": "/donate/", crypto: "/donate/", install: "/install/", download: "/install/", news: "/news/", support: "/support/", priv: "/privacy/", contribute: "/contribute/", guides: "/guides/", share: "/share/", Check: "/check/", malware: "/malware/", security: "/security/", errors: "/errors/" }],
+    ["/ckb/install/", { donate: "/ckb/donate/", "چایەک بکڕە": "/ckb/donate/", "هەواڵ": "/news/", install: "/ckb/install/", guides: "/guides/" }],
+    ["/tr/", { "çay": "/tr/donate/", cay: "/tr/donate/" }],
+  ]) {
+    const seen = await visit(page, (name, data) => (name !== "/page.js" ? data : `${data}
+      (async () => {
+        const seen = {};
+        for (const words of ${JSON.stringify(Object.keys(asked))}) {
+          const { entries, words: says } = await lookUp(words, true);
+          seen[words] = [entries[0]?.url?.replace(location.origin, ""), says.length];
+        }
+        seen.error = (await lookUp("CSRF token mismatch.", true)).sure?.id;
+        seen.nothing = (await lookUp("qqqqq", true)).words[0];
+        await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
+      })();`));
+    for (const [words, want] of Object.entries(asked)) assert.deepEqual(seen[words], [want, 1], `${page}: ${words}`);
+    assert.equal(seen.error, "errors/php/laravel/csrf-token-mismatch", "an error is still the first thing");
+    if (page === "/privacy/") assert.match(seen.nothing, /^Nothing found/);
+  }
+});
+
 test("the search at the top finds malware and guides, and the page of a kind has its own search", { skip }, async () => {
   const seen = await visit("/malware/remote/", (name, data) => (name !== "/page.js" ? data : `${data}
     (async () => {
@@ -524,15 +547,19 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
         const [red, words, glass] = [".treats", ".treats span", ".treats svg"].map((name) => inside.querySelector(name).getBoundingClientRect());
         const fits = words.left >= red.left && words.right <= red.right && (glass.top < red.bottom || width < 480);
         if (button.offsetParent) button.click();
-        const opened = [...nav.querySelectorAll("a")].filter((a) => a.getBoundingClientRect().right <= width && a.offsetHeight >= 44 && a.offsetHeight < 62).length;
-        seen[page + " " + width] = { places, button: button.offsetParent !== null, closed, opened, apart, fits, look: [...inside.querySelectorAll(".look")].filter((el) => el.offsetParent).length, all: nav.querySelectorAll(":scope > a").length, ...more(inside, links, width), high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
+        const large = (all) => [...nav.querySelectorAll(all)].filter((a) => a.checkVisibility() && a.getBoundingClientRect().right <= width && a.offsetHeight >= 44 && a.offsetHeight < 62).length;
+        const opened = large(":scope > a");
+        // On a phone, the language is a line of the menu. A click opens its list.
+        nav.querySelector(".languages summary").click();
+        const languages = large(".languages a");
+        seen[page + " " + width] = { places, button: button.offsetParent !== null, closed, opened, apart, fits, look: [...inside.querySelectorAll(".look")].filter((el) => el.offsetParent).length, all: nav.querySelectorAll(":scope > a").length, languages, ...more(inside, links, width), high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
           broken: links.some((a) => a.offsetHeight > 50), beside: top(nav) < inside.querySelector(".brand").getBoundingClientRect().bottom - 5 };
         frame.remove();
       }
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
     }
   </script></body>`)));
-  for (const [where, { places, wide, lines, broken, beside, button, closed, opened, all, high, download, straight, inSight, inMore, closes, apart, fits, look }] of Object.entries(seen)) {
+  for (const [where, { places, wide, lines, broken, beside, button, closed, opened, all, languages, high, download, straight, inSight, inMore, closes, apart, fits, look }] of Object.entries(seen)) {
     const width = Number(where.split(" ")[1]);
     const start = where.replace(/^\/((?:ku|ckb|ar|tr|pt-br)\/)?.* /, "/$1 ");
     assert.deepEqual(places, seen[start].places, `${where}: something at the top jumps when somebody comes from the start page`);
@@ -542,7 +569,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
     assert.equal(button, width <= 860, `${where}: the button for the menu`);
     assert.equal(download, !button, `${where}: the button for the download`);
     if (button) {
-      assert.deepEqual([closed, opened, high], [0, all, 66], `${where}: the button shows all links, each large enough for a finger`);
+      assert.deepEqual([closed, opened, high, languages], [0, all, 66, 7], `${where}: the button shows all links and languages, each large enough for a finger`);
       continue;
     }
     assert.deepEqual([lines, broken], [1, false], `${where}: the menu has more than one line`);
@@ -665,6 +692,68 @@ test("the start page and install/ mark the download for this computer", { skip }
   }
 });
 
+test("a computer with an ARM chip gets the files for it", { skip }, async () => {
+  const ask = '{ getHighEntropyValues: async () => ({ architecture: "arm" }) }';
+  for (const [platform, chrome, button, files] of [
+    ["Linux aarch64", "undefined", "#download", ["Oopsdex-setup-arm64.exe", "Oopsdex.dmg", "oopsdex-app-arm64.deb", "oopsdex-app-arm64.rpm"]],
+    ["Win32", ask, "Oopsdex-setup-arm64.exe", ["Oopsdex-setup-arm64.exe", "Oopsdex.dmg", "oopsdex-app-arm64.deb", "oopsdex-app-arm64.rpm"]],
+    ["MacIntel", ask, "Oopsdex.dmg", ["Oopsdex-setup.exe", "Oopsdex.dmg", "oopsdex-app.deb", "oopsdex-app.rpm", "Oopsdex.AppImage"]],
+  ]) {
+    const seen = await visit("/", (name, data) => (name !== "/page.js" ? data : `
+      Object.defineProperty(navigator, "userAgentData", { value: ${chrome} });
+      Object.defineProperty(navigator, "platform", { value: "${platform}" });
+      ${data}
+      const last = (all) => [...document.querySelectorAll(all)].filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href").split("/").pop());
+      setTimeout(() => fetch("/told", { method: "POST", body: JSON.stringify({ button: last(".get .button:first-child")[0], files: last('.files [id^="get-"]') }) }), 100);`));
+    assert.deepEqual(seen, { button, files }, platform);
+  }
+});
+
+test("a button stops the videos, and a phone loads nothing of them", { skip }, async () => {
+  const loaded = [];
+  const count = (name, data) => {
+    if (name.startsWith("/demos/")) loaded.push(name);
+    return data;
+  };
+  await drive("/", count, async ({ run, until, size, go, click, still }) => {
+    await size(390, 844);
+    await go("/");
+    await until(`document.readyState === "complete" && document.querySelectorAll(".stop").length === 4`);
+    await run("scrollTo(0, document.body.scrollHeight), 0");
+    await new Promise((done) => setTimeout(done, 500));
+    assert.deepEqual(loaded, [], "a phone hides the videos, but it loads something of them");
+
+    await size(1280, 900);
+    await until(`document.querySelectorAll(".stop").length === 4`);
+    const now = () => run(`[".demo video", ".stop"].map((all) => document.querySelector(all)).map((one) => one.ariaLabel?.startsWith("P") ? one.ariaLabel : one.paused)`);
+    await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
+    await until(`!document.querySelector(".demo video").paused`);
+    assert.deepEqual(await now(), [false, "Pause the video"]);
+    for (let i = 0; i < 100 && !loaded.includes("/demos/check.jpg"); i++) await new Promise((done) => setTimeout(done, 50));
+    assert.ok(loaded.includes("/demos/check.jpg"), loaded.join());
+    await click(".stop");
+    assert.deepEqual(await now(), [true, "Play the video"]);
+    // It stays like that after somebody scrolls away and back.
+    await run("scrollTo(0, 0), 0");
+    await new Promise((done) => setTimeout(done, 300));
+    await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
+    await new Promise((done) => setTimeout(done, 300));
+    assert.deepEqual(await now(), [true, "Play the video"]);
+    await click(".stop");
+    await until(`!document.querySelector(".demo video").paused`);
+
+    // Who wants less motion can start one, and nothing moves before.
+    await still();
+    await go("/?still");
+    await until(`location.search === "?still" && document.querySelectorAll(".stop").length === 4`);
+    await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
+    await new Promise((done) => setTimeout(done, 300));
+    assert.deepEqual(await now(), [true, "Play the video"]);
+    await click(".stop");
+    await until(`!document.querySelector(".demo video").paused`);
+  });
+});
+
 // People send money to what this page shows and copies, so it must be the address of the chosen network.
 test("the page donate/ shows and copies the right address", { skip }, async () => {
   const seen = await visit("/donate/", (name, data) => (name !== "/donate.js" ? data : `
@@ -674,10 +763,10 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
     const seen = [];
     whole.hidden = false; // the whole address, which stays open for all of them
     const shown = (all) => [...send.querySelectorAll(all)].filter((part) => part.checkVisibility());
-    for (const coin of form.querySelectorAll('[name="coin"]')) {
+    for (const coin of method.querySelectorAll('[name="coin"]')) {
       coin.click();
       form.querySelector("button").click();
-      if (send.hidden) amount.requestSubmit();
+      if (send.hidden) method.requestSubmit();
       if (send.hidden) document.getElementById("without").click();
       const networks = [...send.querySelectorAll('[name="' + coin.value + '"]')];
       for (const network of networks.length ? networks : [null]) {
@@ -710,32 +799,37 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
   }
 });
 
-test("the window of donate/ asks for the amount, and keeps it", { skip }, async () => {
+test("donate/ asks for the amount before its window opens, and keeps it", { skip }, async () => {
   const seen = await visit("/donate/", (name, data) => (name !== "/donate.js" ? data : data + `
     const seen = {};
-    const write = (text) => { dollars.value = text; dollars.dispatchEvent(new Event("input", { bubbles: true })); amount.requestSubmit(); };
+    const write = (text) => { dollars.value = text; dollars.dispatchEvent(new Event("input", { bubbles: true })); form.requestSubmit(); };
     const now = () => [dialog.open, steps.find((one) => !one.hidden).id, document.activeElement.id || document.activeElement.value];
     const without = document.getElementById("without");
     form.querySelector("button").click();
     seen.first = [...now(), dollars.value];
-    amount.querySelector('[value="10"]').click();
+    method.requestSubmit();
+    seen.name = now();
+    document.getElementById("change").click();
+    seen.change = now();
+    dialog.close();
+    form.querySelector('[value="10"]').click();
     seen.pot = dollars.value;
-    for (const text of ["", "ten", "-5", "1e3", "2.49", "3.234"]) { write(text); seen[text] = [now()[1], odd.textContent, now()[2]]; }
+    seen.closed = own.open;
+    for (const text of ["", "ten", "-5", "1e3", "2.49", "3.234"]) { write(text); seen[text] = [dialog.open, own.open, odd.textContent, now()[2]]; }
     for (const text of ["7.50", "2.50", "2.6", "4,99", "5", "12,5", "\u0661\u0662", "\u06f1\u06f2", "$ 20"]) {
-      step(amount);
+      dialog.close();
       write(text);
-      without.click();
+      if (send.hidden) { method.requestSubmit(); without.click(); }
       seen[text] = [sum.ariaLabel, chosen("teas")?.value, send.querySelector("[data-coin]:not([hidden]) .buy").innerText.replaceAll("\\n", " ").trim(), send.querySelector("[data-coin]:not([hidden]) use").getAttribute("href")];
     }
     dialog.querySelector(".close").click();
     await new Promise((done) => setTimeout(done, 50));
-    seen.closed = [dialog.open, document.activeElement.textContent];
+    seen.left = [dialog.open, document.activeElement.id];
     form.querySelector("button").click();
     seen.again = [...now(), sum.ariaLabel];
     document.getElementById("back").click();
     seen.back = [...now(), dollars.value];
     // Safari empties the field when somebody comes back from another page, like the one of a wallet.
-    amount.requestSubmit();
     without.click();
     dollars.value = "";
     send.querySelector('[name="usdt"][value="polygon"]').click();
@@ -743,14 +837,14 @@ test("the window of donate/ asks for the amount, and keeps it", { skip }, async 
     dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
     seen.safari.push(dollars.value);
     await fetch("/told", { method: "POST", body: JSON.stringify(seen) });`));
-  const number = ["amount", "Please write only a number, like 10.", "dollars"];
+  const number = [false, true, "Please write only a number, like 10.", "dollars"];
   assert.deepEqual(seen, {
-    first: [true, "amount", "2.50", "2.50"], pot: "10",
-    "": number, ten: number, "-5": number, "1e3": number, 2.49: ["amount", "Please write at least 2.50.", "dollars"], 3.234: number,
+    first: [true, "method", "usdt", "2.50"], name: [true, "ask", "nick"], change: [true, "method", "usdt"], pot: "10", closed: false,
+    "": number, ten: number, "-5": number, "1e3": number, 2.49: [false, true, "Please write at least 2.50.", "dollars"], 3.234: number,
     "7.50": ["Send 7.5 USDT", "7.50", "Mug $7.50 in USDT, on Solana Change", "#mug"], "2.50": ["Send 2.5 USDT", "2.50", "Small tea $2.50 in USDT, on Solana Change", "#cup"], 2.6: ["Send 2.6 USDT", null, "Your tea $2.60 in USDT, on Solana Change", "#cup"],
     "4,99": ["Send 4.99 USDT", null, "Your tea $4.99 in USDT, on Solana Change", "#cup"], 5: ["Send 5 USDT", "5", "4 teas $5 in USDT, on Solana Change", "#tray"], "12,5": ["Send 12.5 USDT", null, "Your tea $12.50 in USDT, on Solana Change", "#teapot"],
     "\u0661\u0662": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "\u06f1\u06f2": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "$ 20": ["Send 20 USDT", null, "Your tea $20 in USDT, on Solana Change", "#teapot"],
-    closed: [false, "Buy a tea"], again: [true, "send", "sum", "Send 20 USDT"], back: [true, "amount", "dollars", "$ 20"], safari: ["Send 20 USDT", "20"],
+    left: [false, "dollars"], again: [true, "send", "sum", "Send 20 USDT"], back: [true, "ask", "nick", "$ 20"], safari: ["Send 20 USDT", "20"],
   });
 });
 
@@ -1064,7 +1158,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     // Another tea starts at the first step. It arrives when the window is closed, and isn't exact.
     await works(202);
     await click("#gift button");
-    assert.equal(await sees("#amount"), true);
+    assert.equal(await sees("#method"), true);
     await press("Enter");
     await run(`${$("#nick")}.select()`);
     await type("هێمن");
@@ -1094,7 +1188,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
     // And when our bot didn't have an exact amount, we don't know the name.
     await works(503);
     await click("#gift button");
-    assert.equal(await sees("#amount"), true, "the next tea starts at the first step");
+    assert.equal(await sees("#method"), true, "the next tea starts at the first step");
     await press("Enter");
     await type("Sara");
     await press("Enter");
@@ -1122,14 +1216,23 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
         await size(width, height);
         await run("localStorage.clear()");
         await ready(path);
+        // The card of the page: each box is large enough for a finger, and no text is wider than its place.
+        assert.deepEqual(await run(`(() => {
+          const all = [...document.querySelectorAll("#gift label:has(input[type=radio]), #gift button, #gift summary")], box = (el) => el.getBoundingClientRect(), card = box(${$("#gift")});
+          const title = document.createRange(), own = box(${$("#own summary")});
+          title.selectNodeContents(${$("#how")});
+          const words = box(title);
+          return { small: all.filter((el) => box(el).height < 44 || box(el).width < 44).length, out: all.filter((el) => box(el).left < card.left || box(el).right > card.right || el.scrollWidth > el.clientWidth + 1).length,
+            meet: words.left < own.right && words.right > own.left && words.top < own.bottom && words.bottom > own.top, wide: document.documentElement.scrollWidth > innerWidth };
+        })()`), { small: 0, out: 0, meet: false, wide: false }, `${path} ${width} the card`);
         await click("#gift button");
-        for (const step of ["#amount", "#ask", "#send", "#after"]) {
+        for (const step of ["#method", "#ask", "#send", "#after"]) {
           await until(`${$(step)}.checkVisibility() && !${$("#send")}.classList.contains("busy")`);
           const seen = await run(`(() => {
-            const window = ${$("#pay")}.getBoundingClientRect(), all = [...document.querySelectorAll("#pay button, #pay .field input, #pay summary, #pay a")].filter((el) => el.checkVisibility());
+            const window = ${$("#pay")}.getBoundingClientRect(), all = [...document.querySelectorAll("#pay button, #pay .field input, #pay summary, #pay a, #pay .coins label")].filter((el) => el.checkVisibility());
             const roll = ${$("#roll")}, box = (el) => el.getBoundingClientRect(), hands = [...document.querySelectorAll(".holder i")].map(box);
             const meet = (a, b) => a.top < b.bottom && a.bottom > b.top;
-            const main = [...document.querySelectorAll(${step === "#send" ? '"#send .qr, #send .buy, #sum, #much, #copy, #paid"' : '"#pay h2, #pay form button, #ready"'})].filter((el) => el.checkVisibility()).map(box);
+            const main = [...document.querySelectorAll(${step === "#send" ? '"#send .qr, #send .buy, #sum, #much, #copy, #paid"' : '"#pay h2, #pay form button:not(.corner), #ready"'})].filter((el) => el.checkVisibility()).map(box);
             return { inside: window.left >= 0 && window.right <= innerWidth && window.top >= 0 && window.bottom <= innerHeight, scrolls: (${!["#send", "#after"].includes(step)} || innerHeight > 700) && roll.scrollHeight > roll.clientHeight,
               hidden: main.filter((one) => one.top < box(roll).top || one.bottom > box(roll).bottom).length + (${step === "#send"} && meet(box(${$("#copy")}), box(${$("#paid")})) ? 1 : 0), held: hands.length === 6 && !hands.some((hand) => main.some((one) => one.top < hand.bottom && one.left < hand.right && one.right > hand.left)),
               sideways: roll.scrollWidth > roll.clientWidth, wide: document.documentElement.scrollWidth > innerWidth, small: all.filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44).map((el) => el.outerHTML) };
@@ -1169,7 +1272,7 @@ test("a name on the thank-you list gets its own amount, and the page waits for i
   });
 });
 
-test("Oopsie holds the table, and nothing on donate/ covers something else", { skip }, async () => {
+test("Oopsie holds the card, and nothing on donate/ covers something else", { skip }, async () => {
   await drive("/donate/", (name, data) => data, async ({ run, until, size, go, still, press }) => {
     await still();
     for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
@@ -1177,23 +1280,23 @@ test("Oopsie holds the table, and nothing on donate/ covers something else", { s
         await size(width, height);
         await go(path);
         await until(`location.pathname === "${path}" && document.readyState === "complete" && document.fonts.status === "loaded"`);
-        await run(`document.querySelector('[name="coin"]').focus()`);
+        await run(`document.querySelector('[name="teas"]').focus()`);
         await press("Tab", 8); // back and in again with the keyboard, for its outline
         await press("Tab");
         assert.deepEqual(await run(`(() => {
-          const box = (el) => el.getBoundingClientRect(), coin = document.querySelector('[name="coin"]:checked').parentElement;
+          const box = (el) => el.getBoundingClientRect(), tea = document.querySelector('[name="teas"]:checked').parentElement;
           const meet = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-          const hands = [...document.querySelectorAll(".scene .hands i")].map(box), frame = box(document.querySelector(".scene .oopsie")), tea = box(document.querySelector(".scene .tea"));
-          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(coin), gap = parseFloat(outlineOffset), more = gap + parseFloat(outlineWidth), { left, right, top, bottom } = box(coin);
-          const inside = [...coin.querySelectorAll("img, span")].map(box);
+          const hands = [...document.querySelectorAll(".scene .hands i")].map(box), frame = box(document.querySelector(".scene .oopsie"));
+          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(tea), gap = parseFloat(outlineOffset), more = gap + parseFloat(outlineWidth), { left, right, top, bottom } = box(tea);
+          const inside = [...tea.querySelectorAll("svg, small")].map(box);
           return {
-            hands: hands.length, seen: hands.every((hand) => hand.left >= 0 && hand.right <= innerWidth), tea: hands.some((hand) => meet(hand, tea)),
+            hands: hands.length, seen: hands.every((hand) => hand.left >= 0 && hand.right <= innerWidth),
             sides: hands.filter((hand) => hand.left < frame.left).length, outline: outlineStyle,
             around: inside.every((one) => one.left >= left - gap && one.right <= right + gap && one.top - 6 >= top - gap && one.bottom <= bottom + gap),
             free: !hands.some((hand) => meet(hand, { left: left - more, right: right + more, top: top - more, bottom: bottom + more })) && bottom + more <= box(document.querySelector("#gift button")).top,
             moves: document.getAnimations().length,
           };
-        })()`), { hands: 6, seen: true, tea: false, sides: 3, outline: "solid", around: true, free: true, moves: 0 }, `${path} ${width}`);
+        })()`), { hands: 6, seen: true, sides: 3, outline: "solid", around: true, free: true, moves: 0 }, `${path} ${width}`);
       }
     }
   });
@@ -1210,7 +1313,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
     return name !== "/donate.js" ? data : `${data}
       const wait = () => new Promise((done) => setTimeout(done, 50));
       form.querySelector("button").click();
-      amount.requestSubmit();
+      method.requestSubmit();
       nick.value = "Sara";
       ask.requestSubmit(); // the real address, but this Chrome can't reach it
       while (again.hidden) await wait();
@@ -1236,10 +1339,10 @@ const PAGES = {
   // With the first error of a long log
   "/?example": '(text.value || (text.value = "ok\\n".repeat(50) + "TypeError: x is not a function\\n", text.dispatchEvent(new Event("input")))) && document.querySelector(".lines .main")',
   // With the window, at the name and at the address
-  "/ckb/donate/": 'document.querySelector("#gift button").click() ?? document.getElementById("without").checkVisibility() ? true : document.querySelector("#amount button").click()',
-  "/ar/donate/": '(document.getElementById("pay").open || document.querySelector("#gift button").click(), document.getElementById("send").checkVisibility() || (document.querySelector("#amount button").click(), document.getElementById("without").click()), true)',
+  "/ckb/donate/": 'document.getElementById("pay").open || document.querySelector("#gift button").click(), true',
+  "/ar/donate/": '(document.getElementById("pay").open || document.querySelector("#gift button").click(), document.getElementById("send").checkVisibility() || (document.querySelector("#method button").click(), document.getElementById("without").click()), true)',
   // With the step after "I sent it"
-  "/tr/donate/": '(document.getElementById("pay").open || document.querySelector("#gift button").click(), document.getElementById("after").checkVisibility() || (document.querySelector("#amount button").click(), document.getElementById("without").click(), document.getElementById("paid").click()), true)',
+  "/tr/donate/": '(document.getElementById("pay").open || document.querySelector("#gift button").click(), document.getElementById("after").checkVisibility() || (document.querySelector("#method button").click(), document.getElementById("without").click(), document.getElementById("paid").click()), true)',
   // From right to left, and with a menu for the languages
   "/ar/": "true", "/ar/errors/": "true", "/ar/check/?example": 'document.querySelector("#top.done")',
 };

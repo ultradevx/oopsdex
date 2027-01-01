@@ -32,6 +32,9 @@ func TestPaths(t *testing.T) {
 	folders, _, _ = strings.Cut(folders, "\n")
 	want := []string{"app/**", "handbook/*.go"}
 	for _, folder := range strings.Fields(folders) {
+		if folder == "errors" {
+			continue // newcomers add one each day, and the other tests read them too. So they don't need four computers
+		}
 		want = append(want, "handbook/"+folder+"/**")
 	}
 	for _, system := range []string{"windows", "darwin", "linux"} {

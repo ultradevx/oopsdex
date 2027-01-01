@@ -31,7 +31,7 @@ type Browser struct {
 const browserID = "browser "
 
 // browserPages are the addresses with the list of all extensions.
-var browserPages = map[string]string{"Chrome": "chrome://extensions", "Edge": "edge://extensions", "Brave": "brave://extensions"}
+var browserPages = map[string]string{"Chrome": "chrome://extensions", "Edge": "edge://extensions", "Brave": "brave://extensions", "Firefox": "about:addons"}
 
 // knownBrowser is how the settings remember an extension. The folder is a part of it, because every folder can have an
 // extension with the same name. The profile isn't: it's the same extension in each one.
@@ -81,7 +81,7 @@ func (w *Watch) lookAtBrowsers() {
 }
 
 // foldersOf are parts of the folders of each browser, in small letters and with /, on all systems.
-var foldersOf = map[string][]string{"Chrome": {"/google/chrome", "/google-chrome"}, "Edge": {"/microsoft/edge", "/microsoft edge", "/microsoft-edge"}, "Brave": {"/brave-browser"}}
+var foldersOf = map[string][]string{"Chrome": {"/google/chrome", "/google-chrome"}, "Edge": {"/microsoft/edge", "/microsoft edge", "/microsoft-edge"}, "Brave": {"/brave-browser"}, "Firefox": {"/mozilla/firefox", "/.mozilla/firefox", "/application support/firefox"}}
 
 // isClosed says whether nobody can read the profile of an extension. unread has files like …/Default/Preferences, or the
 // folder of a whole browser.
@@ -92,7 +92,7 @@ func isClosed(e guard.BrowserExtension, unread []string) bool {
 			return false
 		}
 		name, profile := path.Base(file), path.Base(path.Dir(file))
-		return profile == strings.ToLower(e.Profile) || name != "preferences" && name != "secure preferences"
+		return profile == strings.ToLower(e.Profile) || name != "preferences" && name != "secure preferences" && name != "extensions.json"
 	})
 }
 

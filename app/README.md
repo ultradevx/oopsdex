@@ -4,7 +4,7 @@ This app looks for malware on your computer, and explains in simple words what t
 
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
-  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs.
+  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.
   **Save as a file** writes the result into a text file, for somebody who wants to show it to another person. Oopsdex never
   sends it.
 - **Your code** is for developers. It runs the same security checks as
@@ -12,6 +12,21 @@ This app looks for malware on your computer, and explains in simple words what t
   possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
   **History** says how many there were, and if it is fewer than the last time.
   It also looks at what the npm packages of the project run when somebody installs them, and shows a strange command.
+- **Errors** explains an error that somebody pastes, or all the ones in a log: the cause, the fix and the pages about it, from
+  [`handbook/errors/`](../handbook/errors). It does the same as [`oopsdex explain`](../docs/commands.md), needs no internet, and
+  remembers the text only until you quit Oopsdex.
+- **Hide secrets** takes passwords, keys and personal data out of a log, before somebody shows it to others. It does the same as
+  [`oopsdex redact`](../docs/commands.md). The log itself never changes, and the result stays only in the memory. Oopsdex can miss
+  secrets that it doesn't know, so it says that somebody must read the result first.
+- **Packages** finds the packages of a project, and says which of them have known security problems, how bad they are and which
+  version fixes them. First it only reads, and shows exactly what it would send. Only a click sends these names and versions to
+  [OSV.dev](https://osv.dev), and the names of PHP packages to Packagist. It leaves out private packages, and it does the same as
+  [`oopsdex packages`](../docs/commands.md).
+- **Ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
+  only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
+  this page is open. It can't see if your firewall stops others.
+  **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
+  program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
   the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
@@ -21,12 +36,16 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Home** shows the protection of the computer: antivirus, firewall, updates and more. **Show me how** opens a
   guide with steps, from [`handbook/guides/`](../handbook/guides).
 - **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
-  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
-  the store.
-  On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again.
+  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge, Brave and Firefox that didn't come
+  from the store.
+  On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again. On Linux, it
+  does the same as the settings of the desktop, for the programs in the autostart folders. Services and cron have no such button.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
-  It also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
+  **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is
+  a program on this computer, it says which one. It never shows a password of a proxy, and it asks no server.
+  On Linux, it knows the settings of GNOME and KDE, and the variables like `https_proxy`. If it can't read a proxy, it says so.
+  The page also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
@@ -48,6 +67,8 @@ at a file, it says so: that is never the same as "nothing found".
 - **Settings** has the notices (all, or only warnings), the look (like the computer, light or dark), and a weekly
   summary as a notice. The summary is off at first, and has the same words as the top of the page **History**.
 - What starts by itself for a short time only stays in the window until you have read it.
+- A click on the title of a column sorts the tables of **Starts by itself**, **Connections**, **Firewall** and **Your code**. A
+  second click turns the order around, and a third one brings the first order back.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 
 The files are in each [release](https://github.com/ultradevx/oopsdex/releases/latest) after v0.27.0. Each has a
@@ -208,6 +229,10 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
+| `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
+| `internal/deps/` | The page **Packages**: finds them, and asks OSV.dev after a click |
+| `internal/secrets/` | The page **Hide secrets** |
+| `internal/blocks/` | Reads the steps, lists and code of the handbook for the pages |
 | `internal/control/` | The pages **Rules**, **Users** and **Firewall**, and the process that changes them |
 | `internal/help/` | The guides, and the protection of the computer |
 | `internal/clean/` | Makes names and texts from outside ready for a page: no control characters, no letters that turn the direction, and not too long |
@@ -241,7 +266,8 @@ nobody needs Wails to build `oopsdex` for the terminal.
   window. Only one runs at a time, and the end of the app stops it, together with the antivirus program.
 - **The page never gives Go an address.** It only says which link it means. Go knows the address,
   from its own short list or from the handbook, and opens it in the browser.
-- **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection at all. A test on
+- **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection without a click. Only
+  `internal/deps/` goes online too, after the click on **Ask OSV.dev**. A test on
   GitHub watches that, see `build/try-private.sh`.
 - **To add a page**, add a button `to-<name>` and a part `<name>` to `index.html`, and
   `pages.<name>` with what draws it to a script.
@@ -269,8 +295,9 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. The history has only how many possible problems there were, and never the problems or a line of code. The
   results themselves stay only until you quit Oopsdex. To check only the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
+- **Ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
-- It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
+- It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.
 - **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.
 - On Linux and macOS, it can't see which program of another user is online. Then it says so.

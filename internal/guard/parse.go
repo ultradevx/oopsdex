@@ -76,7 +76,7 @@ func words(command string) []string {
 	return out
 }
 
-// readDesktop reads a file of ~/.config/autostart on Linux.
+// readDesktop reads a file of ~/.config/autostart on Linux. on is false if somebody turned it off.
 func readDesktop(data []byte) (name, command string, on bool) {
 	on = true
 	main := false
@@ -98,7 +98,7 @@ func readDesktop(data []byte) (name, command string, on bool) {
 			on = false
 		}
 	}
-	return name, command, on && command != ""
+	return name, command, on
 }
 
 // readUnit gives the commands of a systemd service.

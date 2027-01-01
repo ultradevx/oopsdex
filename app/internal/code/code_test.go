@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/blocks"
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	files "github.com/ultradevx/oopsdex/handbook"
@@ -347,13 +348,13 @@ func TestFixes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range checks {
-		blocks := blocksOf(&c)
+		parts := blocksOf(&c)
 		steps := 0
-		for i, b := range blocks {
+		for i, b := range parts {
 			switch {
 			case strings.TrimSpace(b.Text) == "" || strings.Contains(b.Text, "```"):
 				t.Errorf("%s: got the part %+v", c.ID, b)
-			case b.Kind == BlockStep:
+			case b.Kind == blocks.Step:
 				if steps++; b.Number != fmt.Sprint(steps) {
 					t.Errorf("%s: the step %s comes after %d", c.ID, b.Number, steps-1)
 				}

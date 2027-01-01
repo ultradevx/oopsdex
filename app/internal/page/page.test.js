@@ -62,7 +62,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires() }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }), secrets: () => ({ state: "ready", title: "", says: "", text: "", more: false }), packages: () => bought({ state: "ready", title: "Check your packages" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -81,6 +81,10 @@ function page(view, search = () => null) {
       return p.fails ? answer(false, p.fails) : answer(true, await search(asked));
     }
     const [name, about] = address.replace("/api/", "").split("?");
+    if (how && how.body !== undefined) { // somebody pasted a text
+      p.pasted.push([about ? name + "?" + about : name, how.body]);
+      return p.fails ? answer(false, p.fails) : answer(true, p.answers[name]());
+    }
     if (name === "names" && !how) return answer(true, { names: p.names || {} });
     if (p.gives[name] && !how) {
       const found = p.gives[name](Object.fromEntries(new URLSearchParams(about)));
@@ -108,6 +112,8 @@ function page(view, search = () => null) {
   return p;
 }
 
+const bought = (more) => ({ state: "done", title: "A title", text: "", mark: "", who: "OSV.dev", count: 0, notes: [], sends: [], more: 0, packages: [], ...more });
+const lookedUp = (more) => ({ state: "done", title: "Oopsdex knows this error", text: "", findings: [], others: [], similar: [], ...more });
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], browsers: [], browsersLooked: true, hosts: [], editors: [], starts: [],
@@ -492,6 +498,7 @@ test("a user only gets the buttons that are possible, and what takes something a
   await p.click("Turn off");
   assert.equal(p.$("sure").open, true);
   assert.deepEqual(p.asked, ["users/password?id=2"]);
+  p.now += 1000;
   await p.to("sure-yes");
   await p.to("users-add");
   assert.deepEqual(p.asked, ["users/password?id=2", "users/set?id=2&to=off", "users/add"]);
@@ -579,10 +586,10 @@ test("a search only shows the rows with this word, and says when there is none",
 test("a program that somebody turned off in Windows says so, and its warning stays", async () => {
   const off = start("gamma", { off: true, changed: "30 December 2026, 21:14" });
   const p = await opened(views({ top: "item", items: [item(1, "alpha", { off: true })], starts: [start("alpha", { item: 1, off: true }), start("beta"), off] }), "to-starts");
-  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off in Windows | Yes"]);
-  assert.match(p.$("starts-details").textContent, /Somebody turned it off in Windows/);
+  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off | Yes"]);
+  assert.match(p.$("starts-details").textContent, /Somebody turned it off, so/);
   p.row("starts", 2).onclick();
-  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off in Windows/);
+  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off/);
   p.row("starts", 1).onclick();
   assert.doesNotMatch(p.$("starts-details").textContent, /File changed|turned off/i); // nobody knows the time
 });
@@ -650,6 +657,11 @@ test("somebody can turn a program off, and on again", async () => {
   const p = await opened(views({ starts: all }), "to-starts");
   p.row("starts", 0).onclick();
   await p.click("Turn it off");
+  assert.match(p.$("sure").textContent, /Turn off alpha\?Then it doesn't start with the computer any more.*You can turn it on again here\. It starts with: \/opt\/alpha/);
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   p.row("starts", 1).onclick();
   await p.click("Turn it on again");
   assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=6"]);
@@ -660,6 +672,7 @@ test("somebody can turn a program off, and on again", async () => {
   // A program with a warning has it too, but not if it is gone.
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user" })] }));
   await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   assert.equal(p.asked.at(-1), "turn?off=true&id=7");
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user", gone: true })] }));
   assert.equal(p.button("Turn it off"), undefined);
@@ -671,6 +684,8 @@ test("a double click doesn't turn a program on again", async () => {
   p.now += 2000;
   p.view = views({ starts: [start("alpha", { turn: 5, turns: "user", off: true })] });
   p.button("Turn it off").onclick();
+  p.now += 1000;
+  p.button("Turn it off", p.$("sure")).onclick();
   await p.settle();
   p.now += 300;
   p.button("Turn it on again").onclick();
@@ -729,6 +744,209 @@ test("a strange line in the hosts file is on Home and on its own tab", async () 
   await p.show(views({ top: "item", items: [item(1, "alpha")], hosts: [one, { ...one, id: 5 }] }));
   await p.to("to-home");
   assert.match(p.$("more").textContent, /Your hosts file.*update\.microsoft\.com leads somewhere else, and 1 more/);
+});
+
+test("open ports: who waits for a connection, and only a database that others can reach is a question", async () => {
+  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "all addresses of this computer", open: true, service: "", risk: "" };
+  const p = await opened(views({ programs: [program("chat", 1)] }));
+  let asks = 0, now = { ports: [{ ...one, name: "", file: "", port: 5432, service: "PostgreSQL", risk: "It has data." }, one, { ...one, name: "redis", port: 6379, open: false, service: "Redis" }], hidden: "" };
+  p.gives.ports = () => (asks++, { title: "x", ...now });
+  await p.to("to-net");
+  assert.equal(asks, 0); // only this page looks at them
+  await p.to("to-ports");
+  assert.equal(asks, 1);
+  assert.deepEqual(p.rows("ports"), ["Nobody knows: Another program | PostgreSQL | Your network too | 5432", "node |  | Your network too | 3000", "redis | Redis | Only this computer | 6379"]);
+  const says = () => p.$("ports-details").textContent;
+  assert.match(says(), /Only an administrator can see which program it is\.This is the usual port of PostgreSQL\. It has data\..*like 127\.0\.0\.1:5432:5432\./);
+  p.row("ports", 1).onclick();
+  assert.doesNotMatch(says(), /What to do|administrator/);
+  assert.match(says(), /others in your network if your firewall allows it/);
+  p.row("ports", 2).onclick();
+  assert.match(says(), /Only programs on this computer/);
+  // A new look comes only after some seconds.
+  p.now = 20000;
+  await p.show(views());
+  assert.equal(asks, 2);
+  await p.show(views());
+  assert.equal(asks, 2);
+  p.now += 6000;
+  now = { ports: [], hidden: "Oopsdex couldn't see the programs of other users." };
+  await p.show(views());
+  assert.equal(p.$("ports-empty").textContent, now.hidden);
+  p.now += 6000;
+  now = { ports: [], hidden: "" };
+  await p.show(views());
+  assert.equal(p.$("ports-empty").textContent, "No program waits for a connection.");
+  assert.deepEqual(p.asked, []);
+});
+
+test("somebody pastes an error, and sees its cause and its fix", async () => {
+  const one = { id: 7, title: "Two versions", text: "npm error code ERESOLVE", line: 0, count: 1, cause: [{ kind: "text", text: "See `react`.", number: "", in: false }], fix: [{ kind: "step", text: "Install it:", number: "1", in: false }, { kind: "code", text: "npm install", number: "", in: true }], links: ["npmjs.com"] };
+  const p = await opened(views(), "to-errors");
+  assert.equal(p.$("errors-result").hidden, true);
+  p.gives.errors = p.answers["errors/look"] = () => lookedUp({ findings: [one] });
+  p.$("errors-text").value = "npm error <b>code</b> ERESOLVE";
+  await p.click("Explain it");
+  assert.deepEqual(p.pasted, [["errors/look", "npm error <b>code</b> ERESOLVE"]]);
+  assert.equal(p.$("errors-frame").hidden, true); // one alone needs no list
+  assert.match(p.$("errors-details").textContent, /^Two versionsnpm error code ERESOLVECauseSee react\.Fix1Install it:npm installRead more on npmjs\.com$/);
+  await p.click("Read more on npmjs.com");
+  assert.deepEqual(p.asked, ["errors/link?id=7&n=0"]);
+  // More than one is a list. A guess says that it is one, and an unknown error has a way to add it.
+  p.gives.errors = p.answers["errors/look"] = () => lookedUp({ similar: [{ ...one, id: 8, text: "" }], others: [{ text: "Error: flux", line: 1200 }] });
+  p.$("errors-text").onkeydown({ key: "Enter", ctrlKey: true, preventDefault() {} });
+  await p.settle();
+  assert.deepEqual(p.rows("errors"), ["Nobody knows: Two versions | Similar | ", "Nobody knows: Error: flux | 1200 | "]);
+  assert.match(p.$("errors-details").textContent, /This is a guess/);
+  p.row("errors", 1).onclick();
+  await p.click("Add it on GitHub");
+  assert.equal(p.asked.at(-1), "link?to=report");
+  // A very long text comes as a file.
+  p.pasted.length = 0;
+  p.$("errors-text").value = "x".repeat(300001);
+  await p.click("Explain it");
+  assert.deepEqual(p.pasted, []);
+  assert.match(p.$("problem").textContent, /Open it as a file/);
+  p.fails = { says: "Paste an error first." };
+  p.$("errors-text").value = "";
+  await p.click("Explain it");
+  assert.match(p.$("problem").textContent, /Paste an error first/);
+});
+
+test("packages: it shows what it would send, and sends it only after a click", async () => {
+  const p = await opened(views(), "to-packages");
+  assert.equal(p.$("packages-ask").hidden, true);
+  const found = bought({ state: "found", title: "shop has 1 package", text: "Nothing is sent yet.", count: 1, sends: [{ name: "lodash", version: "4.17.20", from: "npm" }], notes: ["1 package comes from another place."] });
+  p.gives.packages = () => found;
+  await p.click("Choose a project");
+  assert.deepEqual(p.asked, ["packages/choose"]);
+  assert.deepEqual(p.rows("packages"), ["lodash | 4.17.20 | npm"]);
+  assert.match(p.$("packages-result").textContent, /Nothing is sent yet\.1 package comes from another place/);
+  p.gives.packages = () => bought({ ...found, state: "asking", title: "Asking OSV.dev" });
+  await p.click("Ask OSV.dev");
+  assert.deepEqual(p.asked, ["packages/choose", "packages/ask?sure=true"]);
+  assert.equal(p.button("Ask OSV.dev"), undefined);
+  const one = { name: "lodash 4.17.20", files: "package-lock.json", how: "High", fixed: "4.17.21", bad: false, problems: [{ id: 3, title: "Command <b>Injection", how: "High", name: "CVE-2021-23337", use: "" }], more: 1, todo: ["Update to 4.17.21 or newer:"], updates: ["npm install lodash@4.17.21"], else: "" };
+  p.gives.packages = () => bought({ ...found, state: "done", packages: [one, { ...one, name: "evil 1.0.0", how: "Malware", bad: true, todo: ["Remove it now."], updates: [] }] });
+  await p.click("Stop", p.$("packages"));
+  assert.deepEqual(p.rows("packages"), ["Look at it: lodash 4.17.20 | 2 | High | 4.17.21", "Look at it: evil 1.0.0 | 2 | Malware | Remove it"]);
+  assert.match(p.$("packages-details").textContent, /Command <b>InjectionHigh, CVE-2021-23337.*And 1 more problem\.What to doUpdate to 4\.17\.21 or newer:npm install lodash@4\.17\.21$/);
+  await p.click("Read more about CVE-2021-23337");
+  assert.equal(p.asked.at(-1), "packages/link?id=3");
+  // Nothing found never looks like nobody asked.
+  p.gives.packages = () => bought({ ...found, state: "failed", title: "Nobody knows yet", mark: "ask" });
+  await p.show(views());
+  assert.match(p.$("packages-result").textContent, /^Nobody knows yet/);
+  assert.equal(p.button("Ask OSV.dev").hidden, false);
+});
+
+test("somebody pastes a log, and gets it back without secrets", async () => {
+  const p = await opened(views(), "to-secrets");
+  assert.equal(p.$("secrets-details").hidden, true);
+  p.gives.secrets = p.answers["secrets/hide"] = () => ({ state: "done", title: "This text is ready", says: "Hid 1 secret. Read it before you share it.", text: "password=[hidden] <b>", more: false });
+  p.$("secrets-text").value = "password=geheim123 <b>";
+  for (const what of ["emails", "ips", "users"]) p.$("secrets-" + what).checked = true;
+  p.$("secrets-ips").checked = false;
+  await p.click("Hide secrets", p.$("secrets"));
+  assert.deepEqual(p.pasted, [["secrets/hide?ips=keep", "password=geheim123 <b>"]]);
+  assert.match(p.$("secrets-result").textContent, /Hid 1 secret\. Read it before you share it/);
+  assert.match(p.$("secrets-details").textContent, /password=\[hidden\] <b>$/);
+  await p.click("Copy it");
+  await p.click("Save as a file");
+  await p.click("Open a log", p.$("secrets"));
+  p.gives.secrets = () => ({ state: "ready", title: "", says: "", text: "", more: false });
+  await p.click("Forget it");
+  assert.deepEqual(p.asked, ["secrets/copy", "secrets/save", "secrets/open?ips=keep", "secrets/forget"]);
+  assert.equal(p.$("secrets-text").value, ""); // the passwords were in there too
+  assert.equal(p.$("secrets-details").hidden, true);
+  assert.equal(p.$("secrets-result").hidden, true);
+});
+
+test("a log that Oopsdex reads can be stopped", async () => {
+  const p = await opened(views());
+  p.gives.errors = () => lookedUp({ state: "running", title: "Reading app.log" });
+  await p.to("to-errors");
+  await p.click("Stop");
+  await p.click("Open a log");
+  assert.deepEqual(p.asked, ["errors/stop", "errors/open"]);
+  p.gives.errors = () => lookedUp({ title: "Oopsdex found no error in app.log" });
+  await p.later();
+  await p.settle();
+  assert.equal(p.$("errors-stop").hidden, true);
+  assert.match(p.$("errors-result").textContent, /found no error in app\.log/);
+});
+
+test("a program stops only after a question that says everything that ends", async () => {
+  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "127.0.0.1", open: false, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [3001], stuck: false };
+  const p = await opened(views());
+  let now = { ports: [one, { ...one, name: "docker-proxy", port: 5432, pid: 9, stop: 0, stops: "docker", also: [], service: "PostgreSQL" }, { ...one, name: "other", port: 1, pid: 8, stop: 0, stops: "", also: [] }], hidden: "", said: "" };
+  p.gives.ports = () => ({ title: "x", ...now });
+  await p.to("to-ports");
+  p.row("ports", 0).onclick();
+  await p.click("Stop this program");
+  const box = () => p.$("sure").textContent;
+  assert.equal(p.$("sure").open, true);
+  assert.match(box(), /Stop node\?The program ends, and not only this port\..*What you didn't save in it is lost.*Program\/usr\/bin\/nodeNumber \(PID\)5Closes the ports3000, 3001/);
+  assert.equal(p.document.activeElement.id, "sure-no"); // the keyboard starts at Cancel
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  // The second half of a double click isn't the answer.
+  await p.click("Stop this program");
+  p.$("sure-yes").onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, []);
+  now = { ...now, said: "node is stopped. Its ports are free now.", ports: now.ports.slice(1) };
+  await p.click("Stop node", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/stop?sure=true&force=false&id=4"]);
+  assert.match(p.$("ports-lead").textContent, /^node is stopped\. Its ports are free now\. These programs wait/);
+  assert.equal(p.button("Stop this program"), undefined);
+  p.row("ports", 0).onclick();
+  assert.match(p.$("ports-details").textContent, /docker stop \$\(docker ps -q --filter publish=5432\)/);
+  p.row("ports", 1).onclick();
+  assert.doesNotMatch(p.$("ports-details").textContent, /Stop|docker/);
+  // By force is another button with another question, and a database has its own advice.
+  p.asked.length = 0;
+  p.now += 6000;
+  now = { ports: [{ ...one, stuck: true, service: "PostgreSQL", data: true }], hidden: "", said: "" };
+  await p.show(views());
+  p.row("ports", 0).onclick();
+  await p.click("Stop it by force");
+  assert.match(box(), /by force\?.*can be damaged\. This is the usual port of PostgreSQL\. For a database, its own command/);
+  await p.click("Stop it by force", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/stop?sure=true&force=true&id=4"]);
+});
+
+test("the proxy and the DNS servers are shown, and only a proxy in a strange folder is red", async () => {
+  const dns = { kind: "dns", address: "1.1.1.1", for: "Wi-Fi", hand: true, maker: "Cloudflare", near: false, here: false, program: "", file: "", strange: false };
+  const p = await opened(views());
+  let now = { settings: [dns, { ...dns, address: "192.168.1.1", hand: false, maker: "", near: true }], noProxy: true, hidden: "" };
+  p.gives.network = () => ({ title: "x", ...now });
+  await p.to("to-net", "tab-network");
+  assert.deepEqual(p.rows("net"), ["Proxy |  | Oopsdex found none | ", "DNS server | Wi-Fi | 1.1.1.1 | By hand", "DNS server | Wi-Fi | 192.168.1.1 | Your network"]);
+  const says = () => p.$("net-details").textContent;
+  assert.equal(p.$("net-details").hidden, true);
+  p.row("net", 1).onclick();
+  assert.match(says(), /Made byCloudflare/);
+  p.row("net", 2).onclick();
+  assert.match(says(), /mostly your router/);
+  p.now += 6000;
+  now = { settings: [dns, { ...dns, kind: "proxy", address: "127.0.0.1:8888", for: "", program: "proxy.exe", file: "C:\\Temp\\proxy.exe", near: false, here: true, maker: "", strange: true }], noProxy: false, hidden: "" };
+  await p.show(views());
+  assert.deepEqual(p.rows("net").slice(1), ["Look at it: Proxy | Everything | 127.0.0.1:8888 | By hand"]);
+  await p.to("to-home", "to-net");
+  assert.match(says(), /is the program proxy\.exe on this computer\. It is in a folder for downloads/);
+  // A DNS server on this computer isn't the router.
+  p.now += 6000;
+  now = { settings: [{ ...dns, kind: "auto", address: "", for: "" }, { ...dns, address: "127.0.0.1", maker: "", here: true, program: "dnsproxy" }], noProxy: false, hidden: "" };
+  await p.show(views());
+  assert.deepEqual(p.rows("net"), ["Proxy | Everything | Found automatically | By hand", "Nobody knows: DNS server | Wi-Fi | 127.0.0.1 | By hand"]);
+  p.row("net", 1).onclick();
+  assert.match(says(), /a program on this computer: dnsproxy\. .*Do you know why\?/);
+  assert.doesNotMatch(says(), /mostly your router/);
+  p.now += 6000;
+  now = { settings: [], noProxy: false, hidden: "Oopsdex couldn't read the proxy." };
+  await p.show(views());
+  assert.equal(p.$("net-empty").textContent, now.hidden);
 });
 
 test("an address has its name, if the computer knows it", async () => {
@@ -945,6 +1163,57 @@ test("without a result, the page doesn't calm anybody", async () => {
 });
 
 // ---- Settings ----
+
+test("a click on the title of a column sorts the table, and the third one brings the first order back", async () => {
+  const s = (name, from, more) => ({ ...start(name), name, from, ...more });
+  const starts = [s("beta", "Task 10"), s("Alpha", "Task 9"), s("gamma", "")];
+  const p = await opened(views({ starts }), "to-starts");
+  const names = () => p.rows("starts").map((r) => r.split(" | ")[0]), first = names();
+  const head = (n) => p.$("starts-table").querySelectorAll("th")[n];
+  const sort = async (n) => { head(n).querySelector("button").onclick(); await p.settle(); };
+  p.row("starts", 0).onclick();
+  const chosen = p.$("starts-details").textContent;
+  await sort(0);
+  assert.deepEqual(names(), ["Alpha", "beta", "gamma"]);
+  assert.equal(head(0).getAttribute("aria-sort"), "ascending");
+  await sort(0);
+  assert.deepEqual(names(), ["gamma", "beta", "Alpha"]);
+  assert.equal(p.$("starts-details").textContent, chosen); // what somebody chose stays
+  await sort(0);
+  assert.deepEqual(names(), first);
+  assert.equal(head(0).getAttribute("aria-sort"), null);
+  // Numbers go by their value, and an empty cell is at the end in both directions.
+  await sort(1);
+  assert.deepEqual(names(), ["Alpha", "beta", "gamma"]);
+  await sort(1);
+  assert.deepEqual(names(), ["beta", "Alpha", "gamma"]);
+  await p.show(views({ starts: [...starts, s("delta", "Task 11")] })); // the order stays with new data
+  assert.deepEqual(names(), ["delta", "beta", "Alpha", "gamma"]);
+  await p.to("tab-editors", "tab-programs");
+  assert.equal(names()[0], "beta");
+  assert.equal(head(1).textContent, "Started by");
+  for (const id of ["history", "scan", "quarantine", "today"]) assert.equal(p.$(id + "-table").querySelector("th").querySelector("button"), null);
+  assert.deepEqual(p.asked, []);
+});
+
+test("the page Firewall can be sorted too, and Your code gets all its problems first", async () => {
+  const p = await opened(views());
+  const old = fires().programs[0];
+  p.gives.firewall = () => fires({ programs: [{ ...old, id: 4, name: "beta" }, { ...old, id: 5, name: "alpha" }] });
+  await p.to("to-firewall");
+  const sort = async (id, n) => { p.$(id + "-table").querySelectorAll("th")[n].querySelector("button").onclick(); await p.settle(); };
+  const names = () => p.rows("firewall").map((r) => r.split(" | ")[0]);
+  await sort("firewall", 0);
+  const up = names();
+  await sort("firewall", 0);
+  assert.deepEqual(names(), [...up].reverse());
+  assert.ok(up.length > 1);
+  const asked = [];
+  p.gives.code = (about) => { asked.push(about.most); return checked({ findings: [], more: asked.length < 2 ? 30 : 0 }); };
+  await p.to("to-code");
+  await sort("code", 2);
+  assert.deepEqual(asked, ["20", "30"]);
+});
 
 test("the settings show what is chosen, and only say what changes", async () => {
   const p = page(views({ startup: true, onlyWarnings: true, weekly: true, scanWeekly: true, look: "dark", colors: "dark" }));
@@ -1444,6 +1713,7 @@ test("nothing is deleted or brought back without a clear yes", async () => {
     assert.equal(p.$("sure").open, false);
     assert.deepEqual(p.asked, []);
     await p.click(text);
+    p.now += 1000;
     await p.to("sure-yes");
     assert.deepEqual(p.asked, [asks]);
     p.asked.length = 0;

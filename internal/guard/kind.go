@@ -260,7 +260,7 @@ func zipFile(r io.ReaderAt, size int64, fileNames []string) contents {
 			c.kind, c.of = KindAndroid, "APK"
 		case "AppxManifest.xml", "AppxMetadata/AppxBundleManifest.xml":
 			c.kind, c.of = KindWindowsInstaller, "MSIX"
-		case "word/document.xml", "xl/workbook.xml", "ppt/presentation.xml":
+		case "word/document.xml", "xl/workbook.xml", "xl/workbook.bin", "ppt/presentation.xml": // .xlsb has the .bin
 			office = true
 		case "[Content_Types].xml":
 			types = true

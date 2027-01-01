@@ -106,12 +106,12 @@ function line(p) {
   return out;
 }
 
-function fixOf(f, one) {
+// blocksOf draws the parts of a text of the handbook: steps, lists and code.
+function blocksOf(list) {
   const out = [];
-  if (one && one.fixed) out.push(make("p", "", "You can change this line to:"), make("code", "box", one.fixed));
   let step = null; // the texts of the step that is open
   let steps = null;
-  for (const b of f.fix) {
+  for (const b of list) {
     const e = b.kind === "code" ? make("code", "box", b.text) : make(b.kind === "item" ? "div" : "p", b.kind === "item" ? "item" : b.kind === "label" ? "q" : "", ...text(b.text));
     if (b.kind === "step") {
       if (!steps) out.push((steps = make("ol", "do")));
@@ -124,6 +124,13 @@ function fixOf(f, one) {
       steps = step = null;
     }
   }
+  return out;
+}
+
+function fixOf(f, one) {
+  const out = [];
+  if (one && one.fixed) out.push(make("p", "", "You can change this line to:"), make("code", "box", one.fixed));
+  out.push(...blocksOf(f.fix));
   if (f.fine.length) out.push(make("p", "", "Code without this problem looks like this:"), ...f.fine.map((c) => make("code", "box", c)));
   if (f.links.length) out.push(acts(...f.links.map((site, n) => button("Read more on " + site, "", () => ask("code/link?id=" + f.id + "&n=" + n)))));
   return out;
@@ -155,6 +162,12 @@ $("code-more").onclick = async () => {
   await pages.code();
   if (code.findings[next]) pick("code", "problem " + code.findings[next].id, true);
 };
+// allProblems is for somebody who sorts: otherwise the largest number could be one that isn't there.
+function allProblems() {
+  if (!code || !code.more) return;
+  mostProblems = code.findings.length + code.more;
+  pages.code();
+}
 $("code-choose").onclick = chooseProject;
 $("code-again").onclick = checkCode;
 $("code-stop").onclick = () => ask("code/stop");

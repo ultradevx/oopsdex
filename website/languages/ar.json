@@ -30,6 +30,8 @@
       "الأخبار",
     "Support us":
       "ادعمنا",
+    "Language":
+      "اللغة",
     "Switch to the dark look":
       "التبديل إلى المظهر الداكن",
     "Switch to the light look":
@@ -44,8 +46,6 @@
       "ابحث في الأمان والأخطاء، أو الصق خطأ",
     "Search":
       "بحث",
-    "Language":
-      "اللغة",
     "Buy a tea":
       "اشترِ شايًا",
     "Menu":
@@ -208,6 +208,12 @@
       "غير مسموح",
     "The errors couldn't be loaded. Check your connection and try again.":
       "تعذر تحميل الأخطاء. تحقق من اتصالك وحاول مرة أخرى.",
+    "Guides":
+      "الأدلة",
+    "Page":
+      "صفحة",
+    "Nothing found. Try another word, or paste the whole error.":
+      "لم يُعثر على شيء. جرّب كلمة أخرى، أو الصق رسالة الخطأ كاملة.",
     "Found it:":
       "وجدناه:",
     "Found {1} errors. Start with the first one:":
@@ -250,6 +256,12 @@
       "لم نجد خطأ معروفًا في {1}، لكن هذه تبدو مشابهة:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "لم نجد خطأ معروفًا في {1}. إذا كان فيه خطأ وحللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
+    "Only the first file was read.":
+      "قُرئ الملف الأول فقط.",
+    "Play the video":
+      "شغّل الفيديو",
+    "Pause the video":
+      "أوقف الفيديو مؤقتًا",
     "{1} fits these filters":
       "{1} حسب هذه المرشحات",
     "{1} fit these filters":
@@ -334,8 +346,8 @@
       "مجاني، لأنظمة Windows وmacOS وLinux.",
     "The newest version is {1}.":
       "أحدث إصدار هو {1}.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "ملفات Windows وLinux مخصصة لشرائح Intel وAMD.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "هل في حاسوبك شريحة ARM، مثل Snapdragon أو Raspberry Pi؟ إذن خذ هذا الملف لـ<1>Windows 11</1> أو <2>Ubuntu وDebian</2> أو <3>Fedora</3>. ملفات Windows وLinux الأخرى مخصصة لـIntel وAMD.",
     "The first start":
       "التشغيل الأول",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
@@ -594,10 +606,22 @@
       "اشترِ لـ Oopsie كأس شاي",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex مجاني، ونبنيه في وقت فراغنا. إذا ساعدك، فليكن الشاي القادم منك.",
-    "Pay with":
-      "ادفع بـ",
-    "Buy a tea":
-      "اشترِ شايًا",
+    "Which tea?":
+      "أي شاي؟",
+    "Small tea":
+      "شاي صغير",
+    "4 teas":
+      "4 شاي",
+    "Mug":
+      "كوب كبير",
+    "Teapot":
+      "إبريق شاي",
+    "Or your own amount":
+      "أو مبلغ من اختيارك",
+    "Amount":
+      "المبلغ",
+    "From ${1}":
+      "من ⁦${1}⁩",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
     "They bought a tea":
@@ -636,20 +660,10 @@
       "الهدية هدية: لا تحصل على شيء إضافي مقابلها، ولا يمكننا إعادتها. المدفوعات بالعملات الرقمية علنية. <strong>لا نراسلك أبدًا لنطلب مالًا أو عملات رقمية أو كلمة مرور.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "لا تملك عملات رقمية؟ <1>نجمة أو صديق يساعدنا أيضًا</1>.",
-    "Which tea?":
-      "أي شاي؟",
-    "Small tea":
-      "شاي صغير",
-    "4 teas":
-      "4 شاي",
-    "Mug":
-      "كوب كبير",
-    "Teapot":
-      "إبريق شاي",
-    "Or your own amount":
-      "أو مبلغ من اختيارك",
-    "From ${1}":
-      "من ⁦${1}⁩",
+    "Pay with":
+      "ادفع بـ",
+    "Crypto":
+      "العملات الرقمية",
     "Your name on the list":
       "اسمك في القائمة",
     "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -660,8 +674,6 @@
       "اسمك أو لقبك",
     "Without a name":
       "بدون اسم",
-    "Change amount or name":
-      "غيّر المبلغ أو الاسم",
     "QR code with the address":
       "رمز QR يحتوي على العنوان",
     "Change":
@@ -694,8 +706,6 @@
       "كم أرسلت؟",
     "Write the amount that your wallet or exchange shows. We look for it.":
       "اكتب المبلغ الذي تعرضه محفظتك أو منصتك. سنبحث عنه.",
-    "Amount":
-      "المبلغ",
     "Look for it":
       "ابحث عنه",
     "Close":

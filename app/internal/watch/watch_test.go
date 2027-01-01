@@ -32,6 +32,13 @@ type computer struct {
 	closed      []string // files of browsers that nobody can read
 	hosts       []guard.Finding
 	hostsClosed []string
+	listeners   []guard.Listener
+	notSeen     []string // of the listeners
+	network     []guard.NetworkSetting
+	netClosed   []string
+	who         guard.Stops
+	stopped     []string
+	stopping    func(force bool) error // what happens when somebody stops a program
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -71,6 +78,18 @@ func newComputer(t *testing.T) *computer {
 			Extensions:  func() []guard.Extension { return c.extensions },
 			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
 			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
+			Listeners:   func() ([]guard.Listener, []string) { return c.listeners, c.notSeen },
+			Network:     func() ([]guard.NetworkSetting, []string) { return c.network, c.netClosed },
+			WhoStops: func(l guard.Listener) (guard.Stops, guard.Running) {
+				if l.PID == 0 || c.who != guard.StopsUser {
+					return c.who, guard.Running{}
+				}
+				return c.who, guard.Running{PID: l.PID, Program: l.Program, Started: uint64(l.PID) * 10}
+			},
+			Stop: func(r guard.Running, force bool) error {
+				c.stopped = append(c.stopped, fmt.Sprint(r.PID, " ", r.Program, " ", force))
+				return c.stopping(force)
+			},
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),
@@ -436,6 +455,20 @@ func TestBrowsers(t *testing.T) {
 	c.browsers, c.closed = []guard.BrowserExtension{shop}, nil
 	c.watch.lookAtBrowsers()
 	c.wantNotices(t)
+
+	// The same for the profiles of Firefox, on each system.
+	for n, folder := range []string{"/home/sara/.mozilla/firefox/", `C:\Users\Sara\AppData\Roaming\Mozilla\Firefox\Profiles\`, "/Users/sara/Library/Application Support/Firefox/Profiles/"} {
+		fox := guard.BrowserExtension{ID: fmt.Sprint("fox", n), Name: "Fox", Browser: "Firefox", Profile: "aB1.default", How: guard.NotFromStore}
+		other := guard.BrowserExtension{ID: fmt.Sprint("other", n), Name: "Other", Browser: "Firefox", Profile: "x.work", How: guard.NotFromStore}
+		c.browsers, c.closed = nil, []string{folder + "aB1.default" + folder[len(folder)-1:] + "extensions.json"}
+		c.watch.lookAtBrowsers()
+		c.browsers, c.closed = []guard.BrowserExtension{fox, other}, nil
+		c.watch.lookAtBrowsers()
+		c.wantNotices(t, "Other is new in Firefox")
+	}
+	if v := c.watch.View(); v.Browsers[0].Page != "about:addons" {
+		t.Errorf("got %+v", v.Browsers[0])
+	}
 }
 
 func line(name, address string, n int) guard.Finding {

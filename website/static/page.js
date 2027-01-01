@@ -56,6 +56,21 @@ if (own) {
   }
 }
 
+// An ARM chip needs other files. Firefox says it in the name of the system, and Chrome only when a page asks.
+function forArm() {
+  for (const file of document.querySelectorAll(".files [data-arm]")) {
+    if (file.dataset.arm === "-") file.hidden = true;
+    else file.querySelector(".button").href = file.dataset.arm;
+  }
+  const button = document.querySelector(`.get[data-system="${own}"] .button`);
+  const file = document.querySelector(`.files [data-system="${own}"][data-arm]`);
+  if (button && file && !button.hash) button.href = file.dataset.arm; // on Linux, it leads to the list
+}
+if (own === "linux" || own === "windows") {
+  if (/aarch64|arm/i.test(navigator.platform)) forArm();
+  else navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then(({ architecture }) => { if (architecture === "arm") forArm(); }, () => {});
+}
+
 // The install page shows one system. A link like install/#macos chooses it.
 const systems = [...document.querySelectorAll(".choose input")];
 function choose(name) {
@@ -99,15 +114,45 @@ function loadSearch() {
   return loading;
 }
 
+// Our own pages, with other words that people look for. The menu has their names in the language of this page.
+const PAGES = {
+  check: "scan code project github passwords", security: "risky code problems vulnerabilities checks", malware: "virus trojan stealer names", errors: "handbook list error",
+  privacy: "data tracking cookies policy", install: "download setup app program windows macos linux terminal exe dmg deb", contribute: "help tasks github translate developers",
+  news: "security cve packages updates", support: "sponsor star help donate", donate: "donation tea gift crypto bitcoin money pay coffee", guides: "guides protect protection firewall antivirus steps",
+  share: "redact hide secrets log passwords",
+};
+const sameLetters = (text) => text.toLocaleLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+let pages;
+function findPages(text) {
+  pages ??= Object.entries(PAGES).map(([name, more]) => {
+    const link = [...document.querySelectorAll(`header .wide a:not(.download)[href$="${name}/"]`)].find((a) => a.href.endsWith(`/${name}/`));
+    const title = name === "guides" ? t("Guides") : name === "share" ? t("Share a log without its secrets") : link?.textContent.trim();
+    const start = name === "guides" ? HOME : document.querySelector(".brand").href;
+    return { title, url: link?.href ?? new URL(`${name}/`, start).href, words: sameLetters(`${title} ${name} ${more}`).split(/\s+/) };
+  }).filter(({ title }) => title); // donate/ is only there with an address
+  const asked = sameLetters(text).trim().split(/\s+/);
+  if (asked.length > 3 || asked.join("").length < 2) return [];
+  const at = ({ words }) => words.findIndex((word) => word.startsWith(asked[0]));
+  return pages.filter(({ words }) => asked.every((part) => words.some((word) => word.startsWith(part)))).sort((a, b) => at(a) - at(b)).slice(0, 4);
+}
+
 // results makes the list of what a search found. Most malware is only one line on the page of its kind, so its id has a #.
 const HOME = new URL(".", import.meta.url);
-const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(entry.id.includes("#") ? entry.id : `${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
+const results = (entries) => entries.map((entry) => node("li", {}, entry.url ? node("a", { href: entry.url }, node("strong", {}, entry.title), " ", node("small", {}, t("Page"))) : node("a", { href: new URL(entry.id.includes("#") ? entry.id : `${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
   node("strong", {}, entry.title), " ", node("small", {}, entry.labels), ...entry.found.slice(0, 1).map((found) => node("code", {}, found)))));
 
 // lookUp searches a text. It returns what to say, the entries, the only entry if it is a
 // sure one, and the mood of Oopsie. While somebody types, it doesn't complain about half a
 // message.
 async function lookUp(text, typing) {
+  const own = findPages(text);
+  const result = await lookUpEntries(text, typing);
+  if (!own.length || result.mood === "found") return result;
+  const more = result.mood === "similar" ? result.entries : [];
+  return { words: [t("Found it:")], entries: [...own, ...more], mood: "found" };
+}
+
+async function lookUpEntries(text, typing) {
   let search;
   try {
     search = await loadSearch();
@@ -119,6 +164,8 @@ async function lookUp(text, typing) {
   if (known.length) return { words: [t("Found {1} errors. Start with the first one:", known.length)], entries: known, mood: "found" };
   const similar = search.similar(text);
   if (similar.length) return { words: [similar.length === 1 ? t("This looks similar:") : t("These look similar:")], entries: similar, mood: "similar" };
+  // One or two words are a search, and the rest can still become an error message.
+  if (/^\S{3,}(\s+\S+)?$/.test(text.trim())) return { words: [t("Nothing found. Try another word, or paste the whole error.")], entries: [], mood: "unknown" };
   if (typing) return { words: [], entries: [] };
   return {
     words: around(t("Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here."),
@@ -449,7 +496,7 @@ if (form) {
     inside = 0;
     form.classList.remove("over");
     const files = event.dataTransfer.files;
-    if (files[0]) openFile(files[0], files.length > 1 ? "Only the first file was read. " : "");
+    if (files[0]) openFile(files[0], files.length > 1 ? `${t("Only the first file was read.")} ` : "");
   });
 
   text.addEventListener("focus", () => loadSearch().catch(() => {}));
@@ -503,16 +550,45 @@ if (form) {
 }
 
 // The demo videos play while they are on the screen, unless the device asks for less motion.
-// Then they keep showing their picture.
+// Then they keep showing their picture. A button stops them, and they stay like that.
 const demos = document.querySelectorAll(".demo video");
-if (demos.length && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (demos.length && "IntersectionObserver" in window) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A phone hides the videos, so it never loads their pictures either.
+  const near = new IntersectionObserver((changes) => {
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) continue;
+      target.poster = target.dataset.poster;
+      near.unobserve(target);
+    }
+  }, { rootMargin: "600px" });
   const seen = new IntersectionObserver((changes) => {
-    for (const change of changes) {
-      if (change.isIntersecting) change.target.play().catch(() => {});
-      else change.target.pause();
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) target.pause();
+      else if (!target.stopped) target.play().catch(() => {});
     }
   }, { threshold: 0.4 });
-  demos.forEach((video) => seen.observe(video));
+  for (const video of demos) {
+    video.stopped = still;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stop";
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 4.5v15l12.5-7.5z"/></svg>';
+    const say = () => {
+      button.ariaLabel = button.title = video.stopped ? t("Play the video") : t("Pause the video");
+      button.classList.toggle("stopped", video.stopped);
+    };
+    button.addEventListener("click", () => {
+      video.stopped = !video.stopped;
+      if (video.stopped) video.pause();
+      else video.play().catch(() => {});
+      say();
+    });
+    say();
+    video.after(button);
+    near.observe(video);
+    seen.observe(video);
+  }
 }
 
 // A long list with filters: the tasks of contribute/, and the security problems of news/.

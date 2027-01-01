@@ -10,6 +10,8 @@
 <script src="page.js" defer></script>
 <script src="table.js" defer></script>
 <script src="connections.js" defer></script>
+<script src="ports.js" defer></script>
+<script src="secrets.js" defer></script>
 <script src="starts.js" defer></script>
 <script src="malware.js" defer></script>
 <script src="settings.js" defer></script>
@@ -17,6 +19,8 @@
 <script src="guide.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
+<script src="errors.js" defer></script>
+<script src="packages.js" defer></script>
 <script src="history.js" defer></script>
 <script src="rules.js" defer></script>
 <script src="users.js" defer></script>
@@ -48,14 +52,18 @@
     <button id="to-quarantine" title="Quarantine"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14v11H3zM3 6l2-3h10l2 3M8 10h4"/></svg><span class="name">Quarantine</span></button>
     <button id="to-starts" title="Starts by itself"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7M6 5.5a6 6 0 1 0 8 0"/></svg><span class="name">Starts by itself</span><span class="count" id="count-starts" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <button id="to-net" title="Connections"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 14h12M8 3L4 6l4 3M12 11l4 3-4 3"/></svg><span class="name">Connections</span><span class="count" id="count-net" hidden><span></span><span class="only-heard"> to look at</span></span></button>
+    <button id="to-malware" title="Malware"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h9a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z M8 7h5M8 10h5"/></svg><span class="name">Malware</span></button>
     <button id="to-history" title="History"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v5l3 2M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14"/></svg><span class="name">History</span></button>
     <h2 id="control" hidden>Control</h2>
     <button id="to-firewall" title="Firewall" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 2v5c0 4-2.600 6-6 7.500-3.400-1.500-6-3.500-6-7.500V5zM7.500 10l2 2 3.500-4"/></svg><span class="name">Firewall</span><span class="count" id="count-firewall" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <button id="to-users" title="Users" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 9.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2.500 16.500c0-3 2.500-4.500 5.500-4.500s5.500 1.500 5.500 4.500M13.500 3.800a3 3 0 0 1 0 5.500M15.500 12.500c1.500.700 2.300 2 2.300 4"/></svg><span class="name">Users</span></button>
     <button id="to-rules" title="Rules" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6.500a3 3 0 0 1 6 0V9"/></svg><span class="name">Rules</span><span class="count" id="count-rules" hidden><span></span><span class="only-heard"> to look at</span></span></button>
-    <h2>Tools</h2>
+    <h2>For developers</h2>
     <button id="to-code" title="Your code"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"/></svg><span class="name">Your code</span></button>
-    <button id="to-malware" title="Malware"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h9a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z M8 7h5M8 10h5"/></svg><span class="name">Malware</span></button>
+    <button id="to-errors" title="Errors"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14M10 6.5v4.5M10 13.5v.1"/></svg><span class="name">Errors</span></button>
+    <button id="to-packages" title="Packages"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 3.5v7L10 17l-6-3.5v-7zM4 6.5l6 3.5 6-3.5M10 10v7"/></svg><span class="name">Packages</span></button>
+    <button id="to-ports" title="Ports"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v5M13 3v5M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"/></svg><span class="name">Ports</span></button>
+    <button id="to-secrets" title="Hide secrets"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M8 5.2A8 8 0 0 1 18 10a10 10 0 0 1-2 2.700M5 6.500A10 10 0 0 0 2 10a8.500 8.500 0 0 0 11 4.300"/></svg><span class="name">Hide secrets</span></button>
     <span class="space"></span>
     <button id="to-support" title="Buy Oopsie a tea"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8h9v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM14 9h1.5a2 2 0 0 1 0 4H14M8 3v2M11 3v2"/></svg><span class="name">Buy Oopsie a tea</span></button>
     <button id="to-settings" title="Settings"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h7M15 6h1M4 14h1M9 14h7M13 4v4M7 12v4"/></svg><span class="name">Settings</span></button>
@@ -119,7 +127,7 @@
     <div class="frame"><table id="today-table" role="grid" class="wide4" aria-labelledby="today-title"><thead><tr><th>Name</th><th>What</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="today-empty" hidden></div></div>
       </section>
     </div>
-    <details class="limits"><summary>What Oopsdex doesn't see</summary><p>What a program sends, very short connections, the extensions of Firefox and Safari, and other programs that run without the internet. It only knows a few signs of malware, so keep your antivirus program on.</p></details>
+    <details class="limits"><summary>What Oopsdex doesn't see</summary><p>What a program sends, very short connections, the extensions of Safari, and other programs that run without the internet. It only knows a few signs of malware, so keep your antivirus program on.</p></details>
   </div>
 </main>
 
@@ -166,7 +174,7 @@
 
 <main id="net" hidden>
   <h1 id="net-title" tabindex="-1">Connections</h1>
-  <div class="tabs" id="net-tabs" role="tablist" aria-labelledby="net-title"><button role="tab" id="tab-list" aria-selected="true">Programs</button><button role="tab" id="tab-map" aria-selected="false">Map</button><button role="tab" id="tab-hosts" aria-selected="false">Hosts file<span class="count" id="count-hosts" hidden><span></span><span class="only-heard"> to look at</span></span></button></div>
+  <div class="tabs" id="net-tabs" role="tablist" aria-labelledby="net-title"><button role="tab" id="tab-list" aria-selected="true">Programs</button><button role="tab" id="tab-map" aria-selected="false">Map</button><button role="tab" id="tab-network" aria-selected="false">Proxy and DNS</button><button role="tab" id="tab-hosts" aria-selected="false">Hosts file<span class="count" id="count-hosts" hidden><span></span><span class="only-heard"> to look at</span></span></button></div>
   <div class="panel" id="net-list">
     <div class="tools"><p class="lead" id="net-lead"></p><input class="find" id="net-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
     <div class="answer" id="net-answer" role="status" hidden></div>
@@ -175,6 +183,50 @@
   </div>
   <div class="panel dark" id="net-map" hidden>
     <div class="scroll"><div class="map" id="map"></div><div class="unseen" id="unseen"></div></div>
+  </div>
+</main>
+
+<main id="errors" hidden>
+  <h1 id="errors-title" tabindex="-1">Errors</h1>
+  <div class="panel">
+    <p class="lead" id="errors-lead">Paste an error or a part of a log. Oopsdex looks it up on this computer, without the internet.</p>
+    <textarea class="paste" id="errors-text" rows="5" aria-label="The error" placeholder="npm error code ERESOLVE" autocomplete="off" spellcheck="false"></textarea>
+    <div class="tools"><button class="main" id="errors-look">Explain it</button><button id="errors-open">Open a log</button><button id="errors-stop" hidden>Stop</button></div>
+    <div class="result" id="errors-result" role="status" hidden></div>
+    <div class="frame" id="errors-frame" hidden><table id="errors-table" role="grid" class="wide3" aria-labelledby="errors-title"><thead><tr><th>Error</th><th>Line</th><th>How often</th></tr></thead><tbody></tbody></table><div class="empty" id="errors-empty" hidden></div></div>
+    <section class="details" id="errors-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="packages" hidden>
+  <h1 id="packages-title" tabindex="-1">Packages</h1>
+  <div class="panel">
+    <div class="tools"><button class="main" id="packages-ask" hidden></button><button id="packages-choose">Choose a project</button><button id="packages-stop" hidden>Stop</button><input class="find" id="packages-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="result" id="packages-result" role="status"></div>
+    <div class="frame"><table id="packages-table" role="grid" class="wide4" aria-labelledby="packages-title"><thead><tr><th>Package</th><th>Problems</th><th>How bad</th><th>Fixed in</th></tr></thead><tbody></tbody></table><div class="empty" id="packages-empty" hidden></div></div>
+    <section class="details" id="packages-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="ports" hidden>
+  <h1 id="ports-title" tabindex="-1">Ports</h1>
+  <div class="panel">
+    <div class="tools"><p class="lead" id="ports-lead"></p><input class="find" id="ports-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="frame"><table id="ports-table" role="grid" class="wide4" aria-labelledby="ports-title"><thead><tr><th>Program</th><th>Normally for</th><th>Who can reach it</th><th>Port</th></tr></thead><tbody></tbody></table><div class="empty" id="ports-empty" hidden></div></div>
+    <section class="details" id="ports-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="secrets" hidden>
+  <h1 id="secrets-title" tabindex="-1">Hide secrets</h1>
+  <div class="panel">
+    <p class="lead" id="secrets-lead">Paste a log before you show it to somebody. Oopsdex takes passwords and keys out, on this computer.</p>
+    <textarea class="paste" id="secrets-text" rows="5" aria-label="The log" autocomplete="off" spellcheck="false"></textarea>
+    <div class="tools"><button class="main" id="secrets-hide">Hide secrets</button><button id="secrets-open">Open a log</button><button id="secrets-stop" hidden>Stop</button>
+      <label class="choice"><input type="checkbox" id="secrets-emails" checked><span>Emails too</span></label><label class="choice"><input type="checkbox" id="secrets-ips" checked><span>IP addresses too</span></label><label class="choice"><input type="checkbox" id="secrets-users" checked><span>User names too</span></label></div>
+    <div class="result" id="secrets-result" role="status" hidden></div>
+    <div class="frame" id="secrets-frame" hidden></div>
+    <section class="details" id="secrets-details" aria-label="The result" hidden></section>
   </div>
 </main>
 
@@ -315,7 +367,7 @@
       <div class="acts" id="update-acts"></div>
       <label class="choice"><input type="checkbox" id="updates"><span>Look for a new version once a day<span class="q">Oopsdex asks GitHub which version is the newest. It never installs one without your click.</span></span></label>
     </section>
-    <section><h2>What Oopsdex sends</h2><p class="q">Nothing about you. It has no account and no tracking. Only the question for a new version goes to GitHub, and an update comes from there when you click on it. GitHub sees your internet address then, like every website.</p><div class="acts"><button id="privacy">Read our privacy page</button></div></section>
+    <section><h2>What Oopsdex sends</h2><p class="q">Nothing about you. It has no account and no tracking. The question for a new version goes to GitHub, and an update comes from there when you click on it. On the page Packages, the names and versions of your packages go to OSV.dev, only after your click. Both see your internet address then, like every website.</p><div class="acts"><button id="privacy">Read our privacy page</button></div></section>
   </div>
   <div class="scroll page" id="settings-about" hidden>
     <ul class="lines">
@@ -413,9 +465,10 @@
 </dialog>
 
 <!-- For what nobody can take back. See sure in page.js. -->
-<dialog id="sure" aria-labelledby="sure-title" aria-describedby="sure-text">
+<dialog id="sure" aria-labelledby="sure-title" aria-describedby="sure-text sure-facts">
   <h2 id="sure-title"></h2>
   <p id="sure-text"></p>
+  <div id="sure-facts"></div>
   <div class="acts"><button id="sure-no">Cancel</button><button class="main" id="sure-yes"></button></div>
 </dialog>
 
