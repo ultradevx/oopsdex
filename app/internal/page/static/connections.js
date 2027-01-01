@@ -8,17 +8,19 @@ pages.net = () => {
   $("net-list").hidden = map;
   $("net-map").hidden = !map;
   count("hosts", v.hosts.filter((h) => h.id).length);
-  if (map) return drawMap();
+  if (map) return askNames(v), drawMap();
   const onHosts = tabNow.net === "hosts";
   heads("net", onHosts ? ["Name", "Leads to", "Line", "Status"] : ["Program", "Talks to", "Status", "How many"]);
   if (onHosts) return hostRows(v);
+  askNames(v);
   part("net-lead", ["list", v.hidden, v.stopped, v.until], () => ($("net-lead").textContent = v.stopped ? "Paused until " + v.until + "." : v.hidden || "Who your computer talks to right now."));
   answer("net");
   const online = v.programs.map((p) => {
     const some = [...new Set(p.addresses.map((a) => a.address))];
     return {
       key: p.item ? "item " + p.item : "program " + p.name + p.file, sign: p.item ? "bad" : "", name: p.name, program: p,
-      cells: [some.length > 2 ? some[0] + " and " + (some.length - 1) + " more" : some.join(", "), p.item ? upper(p.short) : "No warning sign", String(p.addresses.reduce((n, a) => n + a.times, 0))],
+      finds: p.addresses.flatMap((a) => [a.address, ...namesOf(a.address)]).join(" "),
+      cells: [some.length > 2 ? withName(some[0]) + " and " + (some.length - 1) + " more" : some.map(withName).join(", "), p.item ? upper(p.short) : "No warning sign", String(p.addresses.reduce((n, a) => n + a.times, 0))],
     };
   });
   // A program that somebody should look at stays in the list, also when it isn't online any more.
@@ -28,13 +30,13 @@ pages.net = () => {
   table("net", rows, {
     best: item ? "item " + item.id : null,
     empty: [v.noProgram || v.hidden, ...(v.stopped ? [" ", button("Watch again", "link", () => ask("start"))] : [])],
-    shows: (r) => details("net", r && [r, r.program, v.items], () => netDetails(r)),
+    shows: (r) => details("net", r && [r, r.program, v.items, names], () => netDetails(r)),
   });
 };
 
 function netDetails(r) {
   const p = r.program, item = r.key.startsWith("item ") ? view.items.find((i) => "item " + i.id === r.key) : null;
-  const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", notesOf(a)))))] : [];
+  const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", [namesOf(a.address).join(" or "), notesOf(a)].filter(Boolean).join(", ")))))] : [];
   if (item) return [...itemDetails(item), ...where];
   return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...where];
 }
@@ -57,6 +59,34 @@ function hostRows(v) {
 }
 
 const notesOf = (a) => [a.port === 443 ? "" : "port " + a.port, a.near ? "in your network" : "", a.times > 1 ? a.times + " times" : ""].filter(Boolean).join(", ");
+
+// ---- The names of the addresses ----
+
+// Names say which websites somebody visited. So only this page asks for them, while it is open, and only if there is a new address.
+let names = {}, namesFor = "", naming = false;
+
+async function askNames(v) {
+  const want = [...new Set(v.programs.flatMap((p) => p.addresses.map((a) => a.address)))].sort().join(" ");
+  if (naming || want === namesFor) return;
+  naming = true;
+  let got = {};
+  try {
+    const r = await fetch("/api/names");
+    if (r.ok) got = (await r.json()).names;
+  } catch {} // then the page shows only the addresses
+  naming = false;
+  namesFor = want;
+  const same = JSON.stringify(got) === JSON.stringify(names);
+  names = got;
+  if (page !== "net") return;
+  if (same) askNames(view); // there can be a new address since then
+  else drawPage();
+}
+
+const namesOf = (address) => names[address] || [];
+// The table has no place for both. The address is in the details. If there are more names, nobody knows which one the
+// program asked for.
+const withName = (address) => (namesOf(address).length ? namesOf(address)[0] + (namesOf(address).length > 1 ? " or another name" : "") : address);
 const upper = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 
 // ---- The map ----
@@ -67,7 +97,7 @@ const least = 74; // for a program with its folder
 
 function drawMap() {
   const v = view;
-  part("map", [v.programs, v.noProgram, v.hidden, v.stopped, [...open], $("map").clientWidth], () => {
+  part("map", [names, v.programs, v.noProgram, v.hidden, v.stopped, [...open], $("map").clientWidth], () => {
     if (v.programs.length) {
       fill($("map"), map(v.programs, $("map").clientWidth));
       return;
@@ -114,9 +144,10 @@ function map(programs, width) {
       group.append(shape("circle", { cx: to, cy: at(n), r: 5 }, "ring"));
       const address = make("div", "address" + (p.item ? " look" : ""));
       if (a) {
-        const notes = notesOf(a);
-        address.append(a.address, ...(notes ? [make("span", "", "  " + notes)] : []));
-        address.title = a.address + (notes ? ", " + notes : "");
+        const name = namesOf(a.address)[0];
+        const notes = [name && a.address, notesOf(a)].filter(Boolean).join(", ");
+        address.append(name || a.address, ...(notes ? [make("span", "", "  " + notes)] : []));
+        address.title = [a.address, namesOf(a.address).join(" or "), notesOf(a)].filter(Boolean).join(", ");
       } else {
         address.append(button(!rest ? "Show less" : rest === 1 ? "1 more address" : rest + " more addresses", "link", () => {
           const scroll = document.querySelector("#net-map .scroll"), at = scroll.scrollTop;

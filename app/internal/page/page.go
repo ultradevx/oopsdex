@@ -149,6 +149,7 @@ func Handler(p Parts) http.Handler {
 	get("scan", func(r *http.Request) (any, error) { return p.Scan.View(scan.Tab(r.FormValue("tab"))), nil })
 	get("code", func(r *http.Request) (any, error) { return p.Code.View(number(r, "most")), nil })
 	get("code/places", func(r *http.Request) (any, error) { return p.Code.Places(id(r), number(r, "from")) })
+	get("names", func(*http.Request) (any, error) { return w.Names(), nil })
 	get("rules", func(*http.Request) (any, error) { return shows(p.Control, p.Control.Rules) })
 	get("users", func(*http.Request) (any, error) { return shows(p.Control, p.Control.Users) })
 	get("firewall", func(*http.Request) (any, error) { return shows(p.Control, p.Control.Firewall) })
