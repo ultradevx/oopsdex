@@ -94,6 +94,62 @@ func TestHistory(t *testing.T) {
 }
 
 // "It found nothing" is only there without a gap.
+func TestHistoryOfCode(t *testing.T) {
+	c := newComputer(t, Engine{})
+	now := time.Date(2026, 3, 5, 12, 0, 0, 0, time.Local)
+	c.now = func() time.Time { return now }
+	for n, r := range []guard.Record{
+		{Place: "/code/shop", Findings: 5, Result: guard.Look},
+		{Place: "/other/shop", Findings: 1, Result: guard.Look},
+		{Place: "/code/shop", Findings: 1, Result: guard.Look, Stopped: true},
+		{Place: "/code/shop", Findings: 3, Result: guard.Look},
+		{Place: "/code/shop", Findings: 3, Result: guard.Look},
+		{Place: "/code/shop", Result: guard.NothingFound, Open: 2},
+		{Place: "/code/shop", Result: guard.NothingFound},
+		{Place: "/code/shop", Findings: 1, Result: guard.Look},
+		{Place: "/code/shop", Result: guard.NothingFound, Stopped: true},
+		{Place: `C:\code\pictures`, Result: guard.NothingToScan},
+		{Place: "/code/big", Result: guard.NotScanned, Open: 2},
+		{Place: "/code/shop", Result: guard.NotScanned, Open: 2}, // after one with a problem
+		{Place: "/code/shop", Findings: 1, Result: guard.Look},
+	} {
+		r.What, r.File, r.Time = guard.WhatCode, base(r.Place), now.Add(time.Duration(n-60)*time.Minute)
+		c.Remember(r)
+	}
+	v := c.History(100)
+	var lines []string
+	for _, r := range v.Days[0].Rows {
+		lines = append(lines, r.Mark+" "+r.Text)
+	}
+	slices.Reverse(lines)
+	want := `bad Check of shop: 5 possible problems
+bad Check of shop: 1 possible problem
+bad Check of shop: 1 possible problem, stopped before the end
+bad Check of shop: 3 possible problems, 2 fewer than the last time
+bad Check of shop: 3 possible problems, as many as the last time
+ask Check of shop: no known problem in what Oopsdex could read
+ok Check of shop: no known problem
+bad Check of shop: 1 possible problem, 1 more than the last time
+ask Check of shop: stopped before the end
+wait Check of pictures: there was no code that Oopsdex can read
+ask Check of big: nobody could read its code
+ask Check of shop: nobody could read its code
+bad Check of shop: 1 possible problem, as many as the last time`
+	if got := strings.Join(lines, "\n"); got != want {
+		t.Errorf("got\n%s", got)
+	}
+	if row := v.Days[0].Rows[2]; row.Name != "big" || row.Where != "Your code" || row.Result != "Nobody could read its code" {
+		t.Errorf("got %+v", row)
+	}
+	if v.Week != "There was no scan in the last seven days." {
+		t.Errorf("a check of code is no scan for malware: %s", v.Week)
+	}
+	// The line before the first one on the page counts too.
+	if got := c.History(10).Days[0].Rows[9].Text; !strings.Contains(got, "2 fewer") {
+		t.Errorf("got %s", got)
+	}
+}
+
 func TestWeek(t *testing.T) {
 	c := newComputer(t, Engine{})
 	fine := guard.Record{What: guard.WhatScan, Time: time.Now(), Result: guard.NothingFound, Antivirus: defender}

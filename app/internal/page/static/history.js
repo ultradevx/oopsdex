@@ -81,7 +81,7 @@ function deleteKept(k) {
   sure("Delete " + k.name + " for good?", "After that, nobody can bring it back.", "Delete for good", () => ask("kept/delete?" + new URLSearchParams({ id: k.id, sure: true })));
 }
 
-$("history-delete").onclick = () => sure("Delete the history?", "Oopsdex forgets its scans and what happened to your files. The files in the quarantine stay, and Oopsdex still knows the programs that you know.", "Delete the history", () => ask("history/delete?sure=true"));
+$("history-delete").onclick = () => sure("Delete the history?", "Oopsdex forgets its scans, the checks of your code, and what happened to your files. The files in the quarantine stay, and Oopsdex still knows the programs that you know.", "Delete the history", () => ask("history/delete?sure=true"));
 $("days-more").onclick = () => {
   mostDays += stepDays;
   pages.history();

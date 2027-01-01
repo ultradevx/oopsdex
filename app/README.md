@@ -10,6 +10,7 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Your code** is for developers. It runs the same security checks as
   [`oopsdex check`](../docs/commands.md) on a project that you choose or drop, without the internet. For each
   possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
+  **History** says how many there were, and if it is fewer than the last time.
   It also looks at what the npm packages of the project run when somebody installs them, and shows a strange command.
 - **Errors** explains an error that somebody pastes, or all the ones in a log: the cause, the fix and the pages about it, from
   [`handbook/errors/`](../handbook/errors). It does the same as [`oopsdex explain`](../docs/commands.md), needs no internet, and
@@ -292,8 +293,8 @@ the hidden app.
 - On Windows, it shows the names of addresses that the computer still knows, like `github.com`. On macOS and Linux, it only
   knows the ones in the hosts file. For all others, it would have to ask the internet, so it shows only the address.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
-  out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
-  the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
+  out on purpose. The history has only how many possible problems there were, and never the problems or a line of code. The
+  results themselves stay only until you quit Oopsdex. To check only the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
 - **Ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Safari, and not at programs that run without the internet

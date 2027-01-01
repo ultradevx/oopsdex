@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -107,6 +108,10 @@ func (c *collector) add(number int, s seen) {
 		return
 	}
 	line := bytes.TrimSpace(s.line)
+	// An error can repeat 100,000 times. Looking for secrets is slow, and this line was shown already.
+	if len(line) <= maxLine && slices.ContainsFunc(c.lines, func(old string) bool { return old == string(line) }) {
+		return
+	}
 	text := c.show(line)
 	for _, u := range c.unknown {
 		if u.Text == text {
