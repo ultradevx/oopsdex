@@ -47,4 +47,4 @@ function startRows(v) {
   });
 }
 
-const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new]]), make("code", "box", s.command)];
+const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new]]), make("code", "box", s.command)];

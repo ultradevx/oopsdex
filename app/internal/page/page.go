@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/app/internal/code"
+	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
@@ -85,10 +86,25 @@ type Parts struct {
 	Malware *malware.List
 	Remove  *remove.Remover
 	Update  *newer.Updater
+	Control *control.Panel
 	Menu    Menu
 	Version string
 	Window  Window
 	Extra   http.Handler // is asked for what isn't here
+}
+
+var errOnlyWindows = &watch.Problem{Says: "Oopsdex only has this page on Windows."}
+
+// shows asks Windows something for a page.
+func shows[T any](c *control.Panel, ask func() (T, error)) (any, error) {
+	if !c.Has() {
+		return nil, errOnlyWindows
+	}
+	v, err := ask()
+	if err != nil {
+		return nil, watch.ProblemOf("Windows doesn't answer right now, so Oopsdex can't show this page.", err)
+	}
+	return v, nil
 }
 
 // Handler answers the pages.
@@ -112,7 +128,8 @@ func Handler(p Parts) http.Handler {
 			Code       code.Summary    `json:"code"`
 			Menu       string          `json:"menu"` // "on" or "off", or "" if this system has none
 			Update     newer.View      `json:"update"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.menu(), p.Update.View()})
+			Control    control.Summary `json:"control"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.menu(), p.Update.View(), p.Control.Summary()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -132,6 +149,9 @@ func Handler(p Parts) http.Handler {
 	get("scan", func(r *http.Request) (any, error) { return p.Scan.View(scan.Tab(r.FormValue("tab"))), nil })
 	get("code", func(r *http.Request) (any, error) { return p.Code.View(number(r, "most")), nil })
 	get("code/places", func(r *http.Request) (any, error) { return p.Code.Places(id(r), number(r, "from")) })
+	get("rules", func(*http.Request) (any, error) { return shows(p.Control, p.Control.Rules) })
+	get("users", func(*http.Request) (any, error) { return shows(p.Control, p.Control.Users) })
+	get("firewall", func(*http.Request) (any, error) { return shows(p.Control, p.Control.Firewall) })
 	get("history", func(r *http.Request) (any, error) { return p.Scan.History(max(1, number(r, "most"))), nil })
 	get("remove", func(*http.Request) (any, error) { return p.Remove.View(), nil })
 	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
@@ -269,6 +289,46 @@ func Handler(p Parts) http.Handler {
 			return watch.ProblemOf("Oopsdex couldn't change this menu.", err)
 		}
 		return nil
+	})
+	// change is a do for the pages Rules, Users and Firewall.
+	change := func(what string, f func(r *http.Request) error) {
+		do(what, func(r *http.Request) error {
+			if !p.Control.Has() {
+				return errOnlyWindows
+			}
+			return f(r)
+		})
+	}
+	change("rules/save", func(r *http.Request) error {
+		if err := r.ParseForm(); err != nil {
+			return err
+		}
+		chosen := map[string]string{}
+		for line := range r.Form {
+			chosen[line] = r.Form.Get(line)
+		}
+		return p.Control.Save(chosen)
+	})
+	change("rules/undo", func(r *http.Request) error { return p.Control.Undo(r.FormValue("line")) })
+	change("rules/lock", func(r *http.Request) error { return p.Control.Lock(number(r, "by")) })
+	change("rules/read", func(*http.Request) error { p.Control.Read(); return nil })
+	change("path/keep", func(*http.Request) error { return p.Control.KeepPath() })
+	change("path/back", func(*http.Request) error { return p.Control.BackPath() })
+	change("users/set", func(r *http.Request) error { return p.Control.SetUser(id(r), r.FormValue("to")) })
+	change("users/password", func(r *http.Request) error { return p.Control.Password(id(r)) })
+	change("users/add", func(*http.Request) error { return p.Control.Open(control.Accounts) })
+	change("rules/unknown", func(*http.Request) error { return p.Control.Open(control.Unknown) })
+	change("firewall/set", func(r *http.Request) error { return p.Control.SetProgram(id(r), r.FormValue("to")) })
+	change("firewall/again", func(r *http.Request) error { return p.Control.Again(id(r)) })
+	change("firewall/choose", func(*http.Request) error {
+		return window.Choose(false, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Control.BlockFile(places[0]); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't block this.", err))
+			}
+		})
 	})
 	// These two take longer than the question of the page.
 	do("update/look", func(r *http.Request) error { go p.Update.Look(context.WithoutCancel(r.Context())); return nil })

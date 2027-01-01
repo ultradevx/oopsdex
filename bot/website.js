@@ -4,7 +4,7 @@ export const EVERY_HOUR = "47 * * * *"; // the same as in wrangler.toml
 
 const START = "https://api.github.com/repos/ultradevx/oopsdex/actions/workflows/website.yml/dispatches";
 
-// inputs are a payment and the name for it, see tea.js.
+// inputs are a payment, the name for it, and when the owner said so, see tea.js.
 export async function updateWebsite(key, inputs, wait = 10_000) {
   const response = await fetch(START, {
     method: "POST",

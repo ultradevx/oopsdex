@@ -94,6 +94,20 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
   program that hides its command, loads something from the internet at each start, or starts from a
   folder for temporary files or from your downloads. It also shows one like Node.js or Python that runs a
   script from there. On Windows, it also shows one that nobody signed in a folder of the user.
+- **Other places on Windows where malware starts.** Many good programs use them too, so an entry alone gives
+  no warning:
+
+  | Place | When it warns |
+  | --- | --- |
+  | Services, also the file that `svchost.exe` loads for one. Drivers are left out | As for the programs above |
+  | Events of WMI, a part of Windows that can start something when something happens | As above, or if there is a whole script in the entry |
+  | `Image File Execution Options` and `SilentProcessExit`: a program starts in place of the one that you open, or after it | As above, or if nobody signed it. Also if `cmd.exe` or a similar program starts in place of a tool that works before the login |
+  | `Shell` and `Userinit` of Winlogon | There is something else than `explorer.exe` and `userinit.exe` |
+  | `AppInit_DLLs`: a file that is loaded into every program with a window | There is a file, and Windows is set to load it. It says if Secure Boot stops that |
+  | COM objects of the user, which other programs load | The computer has another file for the same object, and nobody signed the one of the user, or it is in a folder for temporary files or in the downloads |
+
+  Windows needs the entries of Winlogon, or nobody can log in any more. So Oopsdex never says to delete them, only
+  what Windows itself has there. What needs an administrator is in a list at the end of the result.
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
 - **Extensions of Chrome, Edge and Brave** that didn't come from the store, or that a policy installed,

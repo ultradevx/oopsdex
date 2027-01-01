@@ -73,7 +73,7 @@ func TestGuardWatch(t *testing.T) {
 			w.connections = append(w.connections, talks(`C:\Users\Sara\AppData\Local\Temp\a.exe`, 4242, "203.0.113.24:443"))
 		},
 		func() {
-			w.starts = append(w.starts, bad, guard.Start{Name: "Notes", Command: "notes.exe --key=ghp_" + strings.Repeat("a1B2", 9), Program: "notes.exe", From: "HKCU"})
+			w.starts = append(w.starts, bad, guard.Start{Name: "Notes", Command: "notes.exe --key=ghp_" + strings.Repeat("a1B2", 9), Program: "notes.exe", Script: `C:\Notes\a.js`, From: "HKCU"})
 		},
 		nil, nil, nil, nil,
 		func() {
@@ -92,6 +92,7 @@ func TestGuardWatch(t *testing.T) {
 		`oopsdex guard --trust "C:\Users\Sara\AppData\Local\Temp\a.exe"`,
 		"  Loader starts by itself: it loads a program from the internet at each start\n",
 		"  Notes starts by itself now\n",
+		"\n   Runs C:\\Notes\\a.js\n   Started by HKCU\n",
 		"It has no known sign of malware. If you just installed or updated something, this is normal.",
 		"  Editor starts with another command now\n",
 		"  Both starts by itself: it starts a hidden command\n",

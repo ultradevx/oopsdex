@@ -589,36 +589,40 @@
       "<strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong> Se alguém fizer isso em nosso nome, avise a gente <1>no Discord</1>.",
     "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
       "O Oopsdex é gratuito. Se ele ajudou você, retribua com Bitcoin, Ethereum, Solana, USDT ou USDC.",
-    "1 tea":
-      "1 chá",
-    "{1} teas":
-      "{1} chás",
     "Buy Oopsie a tea":
       "Pague um chá para o Oopsie",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "O Oopsdex é gratuito, e nós o fazemos no nosso tempo livre. Se ele ajudou você, o próximo chá pode ser por sua conta.",
     "Pay with":
       "Pagar com",
-    "Continue to pay":
-      "Continuar para o pagamento",
+    "Buy a tea":
+      "Pagar um chá",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
-    "Thank you":
-      "Obrigado",
-    "{1} so far. The newest is at the top.":
-      "{1} até agora. O mais recente fica no topo.",
+    "They bought a tea":
+      "Quem pagou um chá",
+    "Thank you! The newest is at the top.":
+      "Obrigado! O mais recente fica no topo.",
     "Nobody bought a tea yet. The first one gets the first place in this list.":
       "Ninguém pagou um chá ainda. O primeiro fica com o primeiro lugar desta lista.",
     "Show it again":
       "Mostrar de novo",
     "Somebody":
       "Alguém",
+    "bought a small tea":
+      "pagou um chá pequeno",
+    "bought 4 teas":
+      "pagou 4 chás",
+    "bought a mug":
+      "pagou uma caneca de chá",
+    "bought a teapot":
+      "pagou um bule de chá",
     "See the payment":
       "Ver o pagamento",
     "More teas":
       "Mais chás",
-    "Without a name, we show the short address. Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
-      "Sem um nome, mostramos o endereço curto. Um nome está errado ou deve sair? <1>Avise a gente no Discord</1>.",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Um nome está errado ou deve sair? <1>Avise a gente no Discord</1>.",
     "What your tea helps with":
       "Com o que o seu chá ajuda",
     "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
@@ -647,8 +651,8 @@
       "Mínimo ${1}",
     "Your name on the list":
       "Seu nome na lista",
-    "We thank you with this name when your tea arrives. We keep it for up to 4 days, so we also find your tea if you send another amount.":
-      "Agradecemos com este nome quando o seu chá chegar. Guardamos o nome por até 4 dias, para achar o seu chá mesmo se você enviar outro valor.",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Agradecemos com este nome quando o seu chá chegar. Até lá, guardamos o nome por até 4 dias, para achar o seu chá mesmo se você enviar outro valor.",
     "Name":
       "Nome",
     "Your name or nickname":
@@ -675,6 +679,14 @@
       "Copiar endereço",
     "Only {1} on {2}.":
       "Somente {1} na rede {2}.",
+    "Try again":
+      "Tentar de novo",
+    "I sent it":
+      "Já enviei",
+    "You sent it":
+      "Você enviou",
+    "Look again":
+      "Procurar de novo",
     "Other amount?":
       "Outro valor?",
     "What did you send?":
@@ -703,32 +715,56 @@
       "Um momento…",
     "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
       "Agora não conseguimos dar um valor exato para {1}. Tente de novo, ou envie sem nome.",
-    "Try again":
-      "Tentar de novo",
-    "You sent {1} {2}":
-      "Você enviou {1} {2}",
-    "You don't have to send anything again.":
-      "Você não precisa enviar nada de novo.",
     "The last digits are yours, {1}.":
       "Os últimos dígitos são seus, {1}.",
-    "Looking for {1}…":
-      "Procurando {1}…",
-    "Waiting for your tea":
-      "Esperando o seu chá",
-    "It isn't here yet. You can close this page, because we look for it for 3 days.":
-      "Ainda não chegou. Você pode fechar esta página, porque procuramos por 3 dias.",
-    "Look again":
-      "Procurar de novo",
+    "Show me the list":
+      "Mostrar a lista",
+    "Done":
+      "Pronto",
+    "See it on Discord":
+      "Ver no Discord",
+    "Open our Discord":
+      "Abrir o nosso Discord",
+    "It's on the list, and on our Discord":
+      "Está na lista e no nosso Discord",
+    "Your tea is here!":
+      "O seu chá chegou!",
+    "Thank you! Your name is on the list now.":
+      "Obrigado! O seu nome já está na lista.",
+    "Thank you! It's on the list in a moment.":
+      "Obrigado! Ele aparece na lista daqui a pouco.",
+    "We found your payment":
+      "Encontramos o seu pagamento",
+    "It's on its way to the list":
+      "Está a caminho da lista",
+    "We look at the name before it's there and on our Discord.":
+      "Olhamos o nome antes de ele aparecer lá e no nosso Discord.",
     "Thank you, {1}!":
       "Obrigado, {1}!",
-    "Your {1} arrived. Your name comes next to it on the list when we have looked at it. That can take some hours.":
-      "{1} chegou. O seu nome aparece ao lado na lista depois que olharmos. Isso pode levar algumas horas.",
-    "{1} arrived. That isn't the exact amount, so we look at it ourselves before your name comes on the list.":
-      "{1} chegou. Não é o valor exato, então nós mesmos olhamos antes de colocar o seu nome na lista.",
-    "Your tea, {1}":
-      "Seu chá, {1}",
+    "Thank you!":
+      "Obrigado!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "Ainda não sabemos que este chá é de {1}. Avise a gente no Discord, e colocamos o nome.",
+    "You don't need this page any more.":
+      "Você não precisa mais desta página.",
+    "We look for your payment":
+      "Procuramos o seu pagamento",
+    "Without an exact amount, this page can't see it.":
+      "Sem um valor exato, esta página não consegue ver o pagamento.",
+    "Usually within some hours":
+      "Normalmente em algumas horas",
     "We look for {1}.":
       "Procuramos {1}.",
+    "Oopsie is waiting for your tea now.":
+      "O Oopsie está esperando o seu chá agora.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Ainda não chegou. Você pode fechar esta página, porque procuramos por 3 dias.",
+    "An exchange can take some minutes":
+      "Uma corretora pode levar alguns minutos",
+    "Usually within 20 minutes":
+      "Normalmente em até 20 minutos",
+    "Your tea, {1}":
+      "Seu chá, {1}",
     "Please write only a number, like 10.":
       "Escreva só um número, como 10.",
     "Please write at least {1}.":
@@ -745,6 +781,30 @@
       "Compare depois de colar, porque alguns malwares trocam o endereço copiado.",
     "The amount is copied.":
       "O valor foi copiado.",
+    "{1} January":
+      "{1} de janeiro",
+    "{1} February":
+      "{1} de fevereiro",
+    "{1} March":
+      "{1} de março",
+    "{1} April":
+      "{1} de abril",
+    "{1} May":
+      "{1} de maio",
+    "{1} June":
+      "{1} de junho",
+    "{1} July":
+      "{1} de julho",
+    "{1} August":
+      "{1} de agosto",
+    "{1} September":
+      "{1} de setembro",
+    "{1} October":
+      "{1} de outubro",
+    "{1} November":
+      "{1} de novembro",
+    "{1} December":
+      "{1} de dezembro",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Cole um log e esconda as senhas, chaves, tokens, e-mails e endereços IP públicos antes de compartilhar. Ele fica no seu navegador.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -904,30 +964,6 @@
     "Tools":
       "Ferramentas",
     "Website":
-      "Site",
-    "{1} January":
-      "{1} de janeiro",
-    "{1} February":
-      "{1} de fevereiro",
-    "{1} March":
-      "{1} de março",
-    "{1} April":
-      "{1} de abril",
-    "{1} May":
-      "{1} de maio",
-    "{1} June":
-      "{1} de junho",
-    "{1} July":
-      "{1} de julho",
-    "{1} August":
-      "{1} de agosto",
-    "{1} September":
-      "{1} de setembro",
-    "{1} October":
-      "{1} de outubro",
-    "{1} November":
-      "{1} de novembro",
-    "{1} December":
-      "{1} de dezembro"
+      "Site"
   }
 }

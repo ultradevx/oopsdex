@@ -35,6 +35,7 @@ type Choice struct {
 	Files    Files
 	Settings bool // also delete the settings and the history
 	Known    bool // also delete the list of programs that somebody knows
+	Rules    int  // so many rules of Oopsdex stay in Windows, see internal/control
 }
 
 // Downloaded is the folder for the download of an update, next to the quarantine. See package newer.
@@ -42,6 +43,9 @@ const Downloaded = "update"
 
 // ReadMe is a text next to the quarantine, if it stays.
 const ReadMe = "READ ME.txt"
+
+// Control is the file with what was there before Oopsdex changed the rules of Windows. See internal/control.
+const Control = "control.json"
 
 // Startup is the entry that starts Oopsdex with the computer.
 type Startup interface {
@@ -321,6 +325,9 @@ func Clear(config, data string, c Choice, left int) error {
 	var files, folders []string
 	if c.Settings {
 		files = append(files, filepath.Join(config, "app.json"), filepath.Join(data, "history.jsonl"))
+		if c.Rules == 0 { // otherwise, an Oopsdex that comes back can still undo them
+			files = append(files, filepath.Join(config, Control))
+		}
 		files = append(files, parts(data)...)
 	}
 	if c.Known {
@@ -351,8 +358,11 @@ func Clear(config, data string, c Choice, left int) error {
 	for _, folder := range folders {
 		os.Remove(folder)
 	}
-	if left > 0 {
-		if err := os.WriteFile(filepath.Join(data, ReadMe), []byte(readMe(left)), 0o600); err != nil && first == nil {
+	if left > 0 || c.Rules > 0 {
+		if err := os.MkdirAll(data, 0o700); err != nil && first == nil {
+			first = err
+		}
+		if err := os.WriteFile(filepath.Join(data, ReadMe), []byte(readMe(left, c.Rules)), 0o600); err != nil && first == nil {
 			first = err
 		}
 	} else if onlyLock(data) {
@@ -382,17 +392,34 @@ func onlyLock(folder string) bool {
 	return err == nil && len(entries) == 1 && entries[0].Name() == "lock"
 }
 
-func readMe(n int) string {
-	files := "1 file is"
-	if n != 1 {
-		files = fmt.Sprintf("%d files are", n)
-	}
-	text := "Somebody removed Oopsdex, but " + files + ` still in its quarantine. That is the folder "quarantine" next to this text.
+func readMe(files, rules int) (text string) {
+	if files > 0 {
+		are := "1 file is"
+		if files != 1 {
+			are = fmt.Sprintf("%d files are", files)
+		}
+		text = "Somebody removed Oopsdex, but " + are + ` still in its quarantine. That is the folder "quarantine" next to this text.
 Nothing can start there.
 
 To bring the files back or to look at them, install Oopsdex again: https://oopsdex.com/
 To delete them for good, delete the whole folder where this text is.
 `
+	}
+	if rules > 0 {
+		are := "1 rule of Oopsdex is"
+		if rules != 1 {
+			are = fmt.Sprintf("%d rules of Oopsdex are", rules)
+		}
+		if text != "" {
+			text += "\n"
+		}
+		text += "Somebody removed Oopsdex, but " + are + ` still in Windows: what it asks before a change, or which programs can't
+use the internet.
+
+To take them back, install Oopsdex again and open its pages Rules and Firewall: https://oopsdex.ultradevx.dev/
+In Windows itself, the blocked programs are in the firewall, in the group "Oopsdex".
+`
+	}
 	if runtime.GOOS == "windows" {
 		text = strings.ReplaceAll(text, "\n", "\r\n")
 	}

@@ -190,6 +190,11 @@ function draw() {
   count("scan", v.scan.count);
   count("starts", v.items.filter(isStart).length);
   count("net", v.items.filter((i) => !isStart(i)).length);
+  part("control", v.control.has, () => { // only for Windows
+    for (const id of ["control", "to-firewall", "to-users", "to-rules"]) $(id).hidden = !v.control.has;
+  });
+  count("rules", v.control.rules);
+  count("firewall", v.control.fire);
   clearTimeout(homeTimer);
   if (v.scan.running && page !== "scan" && !document.hidden) homeTimer = setTimeout(refresh, 2000); // the bar at the bottom says where the scan is
   part("colors", v.colors, () => (document.documentElement.dataset.colors = v.colors));
@@ -244,6 +249,8 @@ pages.home = () => {
     fill($("hero-acts"), heroActs(v, item, found));
   });
   const also = v.items.filter((i) => i !== item).map((i) => [i.name, i.short, () => lookAtItem(i)]);
+  if (v.control.rules) also.push(["Your PATH", "changed", () => { ruleNow = "path"; go("rules"); }]);
+  if (v.control.fire) also.push([v.control.fire === 1 ? "A blocked program" : v.control.fire + " blocked programs", "in another folder now, so the rule does nothing", () => { openTab("firewall", "allowed"); go("firewall"); }]);
   if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
   part("more", also, () => {
     $("more").hidden = !also.length;
@@ -316,7 +323,7 @@ function itemDetails(i) {
 
 // command is the command of a program, for somebody who wants to see it.
 function command(item) {
-  const notes = [item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
+  const notes = [item.script && "It runs " + item.script + ".", item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
   return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), notes ? make("p", "", notes) : null);
 }
 
@@ -385,7 +392,9 @@ function protection(v) {
 }
 
 function protectionRows(p) {
-  return p.checks.map((c) => marked(marks[c.state], c.name, upper(c.text) + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
+  // One program can be the antivirus program and the firewall.
+  const name = (c) => c.name + (c.id === "firewall" && p.checks.some((o) => o !== c && o.name === c.name) ? " (firewall)" : "");
+  return p.checks.map((c) => marked(marks[c.state], name(c), upper(c.text) + (c.reason ? ". " + c.reason : ""), c.guide ? button("Show me how", "", () => openGuide(c.guide)) : null));
 }
 
 function many(n, what) {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/redact"
 )
 
 // guardRunner runs guard on a computer that a test made up.
@@ -42,6 +43,18 @@ func hasAll(t *testing.T, what string, code, wantCode int, out string, wants ...
 	for _, want := range wants {
 		if !strings.Contains(out, want) {
 			t.Errorf("%s: %q is missing in:\n%s", what, want, out)
+		}
+	}
+}
+
+func TestGuardScanPlaces(t *testing.T) {
+	start := guard.Start{Name: "x.exe", Command: `C:\Tools\x.exe a.js`, Script: "a.js", From: `HKLM\Options\app.exe`, Way: guard.WayInstead, Of: "app.exe", When: "Windows starts it each time somebody opens app.exe."}
+	found := guard.Found{Parts: []guard.PartID{guard.PartStarts}, Starts: []guard.Start{start}, Reasons: []guard.Finding{{Start: &start, Why: "Strange."}}}
+	var out bytes.Buffer
+	printFound(&out, redact.New(nil), []guard.Found{found})
+	for _, want := range []string{"! x.exe starts in place of app.exe\n", "     Runs a.js\n     Entry in HKLM\\Options\\app.exe\n     Windows starts it each time somebody opens app.exe.\n"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("%q is missing in:\n%s", want, out.String())
 		}
 	}
 }

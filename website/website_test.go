@@ -516,7 +516,7 @@ func TestLooks(t *testing.T) {
 		slices.Sort(found)
 		return found
 	}
-	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\n:root[data-look=\"dark\"] {")
+	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\nheader, :root[data-look=\"dark\"] {")
 	if computer != chosen {
 		t.Errorf("the two lists of the dark look are different:\n%s\n%s", computer, chosen)
 	}
@@ -531,7 +531,7 @@ func TestLooks(t *testing.T) {
 		}
 		page := string(data)
 		script := regexp.MustCompile(`<script src="[^"]*look\.js\?v=[0-9a-f]+"></script>`).FindStringIndex(page)
-		if script == nil || script[0] < strings.Index(page, `<meta name="theme-color"`) || script[0] > strings.Index(page, "<body") {
+		if script == nil || script[0] < strings.Index(page, `<meta name="color-scheme"`) || script[0] > strings.Index(page, "<body") {
 			t.Errorf("%s must ask for look.js in its head, after the colors for the browser", name)
 		}
 		if strings.Count(page, `class="treats" href="`) != 1 {
@@ -693,7 +693,7 @@ func TestCheckPolicy(t *testing.T) {
 
 // TestPagePolicy checks that no page can send something to another website. The start page and the
 // pages check/ and share/ have their own rule, because they also start a program. Only the page
-// donate/ can send a name to our bot.
+// donate/ can send a name to our bot, and read the thank-you list there.
 func TestPagePolicy(t *testing.T) {
 	s, files := buildSite(t)
 	home := map[string]bool{}
@@ -704,7 +704,8 @@ func TestPagePolicy(t *testing.T) {
 		t.Errorf("the start page can reach other websites: %s", startPolicy)
 	}
 	const bot = "https://mcp.oopsdex.com/tea"
-	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) {
+	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look "+bot+"s", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) ||
+		!strings.Contains(string(files["teas.js"]), `"`+botTeas+`"`) || botTeas != bot+"s" {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`

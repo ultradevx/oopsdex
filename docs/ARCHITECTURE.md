@@ -487,6 +487,11 @@ again. Without an old `gifts.json`, it starts with the day when the page went on
   the server, signed by the bot. `bot/queue.js` has the name for four days, so that a payment finds its owner
   after the page is closed, or with another amount. The counter holds only numbers. After a yes, the bot starts
   `website.yml` with the ID of the payment and the name, and the build writes it into `gifts.json`.
+- **A new name doesn't wait for the build.** `/teas` of the bot (`bot/thanks.js`) has the newest list, and
+  `website/static/teas.js` shows it. The build stays right for everything else: `checked` in `gifts.json` says which
+  list is newer.
+- **Two copies of the names repair each other,** `gifts.json` and the database of the bot. Both have the time of the
+  last change, also if a name went away, and the later one wins.
 - **No payment is forgotten.** The bot reads `gifts.json` and asks the owner about each payment without a name. It
   compares it with everybody who asked for an amount, says who fits and why, and reminds of what is open. How it
   compares is in [bot/README.md](../bot/README.md#names-for-the-thank-you-list).
@@ -623,6 +628,10 @@ It only reads what the system says, without an administrator:
   in a second list, so that nobody thinks that it was fine.
 - `parse.go` and `parse_connections.go` read what the systems answer. They run everywhere, so
   the tests check the answers of Windows and macOS on Linux too.
+- `ways.go` does the same for the places on Windows where a program can take the place of another one:
+  services, WMI, COM objects and more. `ways_windows.go` reads them from the registry, and
+  `wmi_windows.go` asks WMI directly with COM, because PowerShell takes long to start. Windows itself has
+  an entry in WMI, so without an administrator, an empty answer counts as unread.
 - `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
   come from `handbook/guard/`.
 - `script_of.go` finds the script in a command like `node agent.js`. It only reads the text, and gives
