@@ -48,43 +48,40 @@ jobs:
           sw_vers; system_profiler SPDisplaysDataType | tail -15
           mkdir -p ~/Library/Application\ Support/oopsdex
           echo '{"asked": true, "told": true, "tea": true, "look": "light", "updates": {"off": true}}' > ~/Library/Application\ Support/oopsdex/app.json
-      - name: Install the released .dmg, like somebody would
-        timeout-minutes: 4
+      - name: A better screen
+        timeout-minutes: 3
         continue-on-error: true
         run: |
-          curl -fsSLO https://github.com/ultradevx/oopsdex/releases/latest/download/Oopsdex.dmg
-          hdiutil attach Oopsdex.dmg; sleep 3; open /Volumes/Oopsdex; sleep 4
-          screencapture -x out/1-dmg.png
-          cp -R /Volumes/Oopsdex/Oopsdex.app /Applications/
-          hdiutil detach /Volumes/Oopsdex || true
-          # Like a file that came with a browser
-          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Oopsdex.app
-          (open /Applications/Oopsdex.app &) ; sleep 10
-          spctl --status || true
-          screencapture -x out/2-first-start.png
-          killall CoreServicesUIAgent open Oopsdex 2>/dev/null || true; sleep 3
-          xattr -dr com.apple.quarantine /Applications/Oopsdex.app
-          (/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window > /tmp/says 2>&1 &); sleep 15
-          ./shot list; ./shot box
-          screencapture -x out/3-desktop.png
-          screencapture -x -o -l "$(./shot id)" out/4-home.png
-          /Applications/Oopsdex.app/Contents/MacOS/Oopsdex --quit; sleep 3
+          cat > screen.swift <<'S'
+          import CoreGraphics
+          let d = CGMainDisplayID()
+          let all = (CGDisplayCopyAllDisplayModes(d, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary) as! [CGDisplayMode])
+          for m in all { print("MODE", m.width, m.height, m.pixelWidth, m.pixelHeight, m.isUsableForDesktopGUI()) }
+          let sharp = all.filter { $0.pixelWidth == 2 * $0.width && $0.width >= 1280 && $0.height >= 800 }.min { $0.width < $1.width }
+          let large = all.filter { $0.width >= 1280 && $0.height >= 800 }.max { $0.width < $1.width }
+          if let m = sharp ?? large {
+            var c: CGDisplayConfigRef?
+            CGBeginDisplayConfiguration(&c); CGConfigureDisplayWithDisplayMode(c, d, m, nil)
+            print("CHOSEN", m.width, m.height, m.pixelWidth, CGCompleteDisplayConfiguration(c, .permanently).rawValue)
+          }
+          S
+          swift screen.swift
       - name: The newest code
         timeout-minutes: 14
         continue-on-error: true
         run: |
           app/build/macos.sh v0.30.1
           hdiutil attach -nobrowse -mountpoint /tmp/new app/dist/*.dmg
-          rm -rf /Applications/Oopsdex.app; cp -R /tmp/new/Oopsdex.app /Applications/; hdiutil detach /tmp/new
+          cp -R /tmp/new/Oopsdex.app /Applications/; hdiutil detach /tmp/new
+          for name in Runner.Worker Runner.Listener; do go run . guard --trust "$name" || true; done
+          ls -la ~/Library/Application\ Support/oopsdex
           (/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window > /tmp/says 2>&1 &); sleep 15
           ./shot box
           top=28
           snap() { screencapture -x -o -l "$(./shot id)" "out/$1.png"; }
-          go() { ./shot click 102 $((top + $1)); sleep "${3:-3}"; snap "$2"; }
+          go_() { ./shot click 102 $((top + $1)); sleep "${3:-3}"; snap "$2"; }
           snap 10-home
-          go 93 11-scan; go 161 12-starts 12; go 195 13-connections 6; go 229 14-malware; go 331 15-code; go 365 16-errors; go 399 17-ports 6; go 433 18-secrets; go 609 19-settings
-          go 26 20-home
-          screencapture -x out/21-desktop.png
+          go_ 161 12-starts 8; go_ 93 11-scan; go_ 399 17-ports 6; go_ 229 14-malware; go_ 26 20-home 5
       - name: Pictures
         if: always()
         run: |
