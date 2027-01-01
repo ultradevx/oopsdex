@@ -89,6 +89,35 @@ async function ask(what) {
   problem();
 }
 
+const mostPaste = 300000; // letters. The window can't send much more at once
+
+// sendText sends what somebody pasted, and gives the answer. Without one, the page shows why.
+async function sendText(what, pasted) {
+  let answer = null, error = null;
+  if (pasted.length > mostPaste) {
+    error = { says: "This text is too long to paste. Open it as a file." };
+  } else {
+    try {
+      const r = await fetch("/api/" + what, { method: "POST", body: pasted });
+      const says = await r.json();
+      if (r.ok) answer = says;
+      else error = says;
+    } catch {
+      return null; // the program is ending
+    }
+  }
+  failed = error;
+  problem();
+  return answer;
+}
+
+// sendsText is for Ctrl and Enter in a large field, or Cmd and Enter on a Mac.
+function sendsText(e, sends) {
+  if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey)) return;
+  e.preventDefault();
+  sends();
+}
+
 // ---- What doesn't work ----
 
 let failed = null; // the last thing that somebody asked for

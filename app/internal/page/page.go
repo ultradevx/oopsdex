@@ -8,6 +8,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -20,10 +21,12 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/help"
+	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
+	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 )
@@ -86,6 +89,8 @@ type Parts struct {
 	Scan    *scan.Scan
 	Code    *code.Code
 	Malware *malware.List
+	Errors  *lookup.Lookup
+	Secrets *secrets.Hider
 	Remove  *remove.Remover
 	Update  *newer.Updater
 	Control *control.Panel
@@ -161,6 +166,32 @@ func Handler(p Parts) http.Handler {
 	get("history", func(r *http.Request) (any, error) { return p.Scan.History(max(1, number(r, "most"))), nil })
 	get("remove", func(*http.Request) (any, error) { return p.Remove.View(), nil })
 	get("guide", func(r *http.Request) (any, error) { return p.Help.Guide(r.FormValue("id")) })
+	// take adds something that answers a text that somebody pasted.
+	take := func(what string, f func(r *http.Request, text string) (any, error)) {
+		mux.HandleFunc("POST /api/"+what, func(rw http.ResponseWriter, r *http.Request) {
+			data, err := io.ReadAll(http.MaxBytesReader(rw, r.Body, lookup.MostText))
+			if err != nil {
+				failed(rw, &watch.Problem{Says: "This text is too long to paste. Open it as a file."})
+				return
+			}
+			answer, err := f(r, string(data))
+			if err != nil {
+				failed(rw, err)
+				return
+			}
+			rw.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(rw).Encode(answer)
+		})
+	}
+	get("errors", func(*http.Request) (any, error) { return p.Errors.View(), nil })
+	take("errors/look", func(_ *http.Request, text string) (any, error) { return p.Errors.Look(text) })
+	// Only the address says what stays, because the body is the text.
+	keeps := func(r *http.Request) secrets.Keep {
+		q := r.URL.Query()
+		return secrets.Keep{Emails: q.Get("emails") == "keep", IPs: q.Get("ips") == "keep", Users: q.Get("users") == "keep"}
+	}
+	get("secrets", func(*http.Request) (any, error) { return p.Secrets.View(), nil })
+	take("secrets/hide", func(r *http.Request, text string) (any, error) { return p.Secrets.Hide(text, keeps(r)) })
 	// do adds something that the page can ask for.
 	do := func(what string, f func(r *http.Request) error) {
 		mux.HandleFunc("POST /api/"+what, func(rw http.ResponseWriter, r *http.Request) {
@@ -233,6 +264,58 @@ func Handler(p Parts) http.Handler {
 			}
 			window.Go("code")
 		})
+	})
+	do("errors/open", func(*http.Request) error {
+		return window.Choose(false, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Errors.Read(places[0]); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't read this log.", err))
+				return
+			}
+			window.Go("errors")
+		})
+	})
+	do("errors/stop", func(*http.Request) error { p.Errors.Stop(); return nil })
+	do("errors/link", func(r *http.Request) error {
+		link, err := p.Errors.Link(id(r), number(r, "n"))
+		if err != nil {
+			return err
+		}
+		return open(link)
+	})
+	do("secrets/open", func(r *http.Request) error {
+		keep := keeps(r)
+		return window.Choose(false, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Secrets.Read(places[0], keep); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't read this log.", err))
+				return
+			}
+			window.Go("secrets")
+		})
+	})
+	do("secrets/stop", func(*http.Request) error { p.Secrets.Stop(); return nil })
+	do("secrets/forget", func(*http.Request) error { p.Secrets.Forget(); return nil })
+	do("secrets/copy", func(*http.Request) error {
+		text, err := p.Secrets.Text()
+		if err != nil {
+			return err
+		}
+		if err := window.Copy(text); err != nil {
+			return watch.ProblemOf("Oopsdex couldn't copy this. Save it as a file instead.", err)
+		}
+		return nil
+	})
+	do("secrets/save", func(*http.Request) error {
+		text, err := p.Secrets.Text()
+		if err != nil {
+			return err
+		}
+		return window.Save("log without secrets.txt", func(place string) { p.save(place, text) })
 	})
 	do("code/know", func(r *http.Request) error { return p.Code.Know(id(r)) })
 	do("code/again", func(*http.Request) error { return p.Code.Again() })

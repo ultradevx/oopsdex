@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/app/internal/blocks"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
@@ -45,14 +46,14 @@ const (
 
 // Finding is one kind of problem.
 type Finding struct {
-	ID     int      `json:"id"`
-	Title  string   `json:"title"`
-	Risk   string   `json:"risk"` // can have `code` in it
-	Places []Place  `json:"places"`
-	Count  int      `json:"count"` // of all places
-	Fix    []Block  `json:"fix"`
-	Fine   []string `json:"fine"`  // lines of the handbook without the problem
-	Links  []string `json:"links"` // only the names of the websites
+	ID     int            `json:"id"`
+	Title  string         `json:"title"`
+	Risk   string         `json:"risk"` // can have `code` in it
+	Places []Place        `json:"places"`
+	Count  int            `json:"count"` // of all places
+	Fix    []blocks.Block `json:"fix"`
+	Fine   []string       `json:"fine"`  // lines of the handbook without the problem
+	Links  []string       `json:"links"` // only the names of the websites
 }
 
 // Place is a line of code.
