@@ -293,8 +293,10 @@ func (s *Scan) codeRow(row *Row, r guard.Record, older []guard.Record) {
 		outcome += "stopped before the end"
 	}
 	row.Result, row.Text = upper(outcome), "Check of "+row.Name+": "+outcome
-	before := slices.IndexFunc(older, func(o guard.Record) bool { return o.What == guard.WhatCode && o.Place == r.Place && !o.Stopped })
-	if r.Stopped || before < 0 {
+	// Only two checks that really read the code can be compared. If this one could read less, fewer problems mean nothing.
+	whole := func(c guard.Record) bool { return !c.Stopped && (c.Result == guard.Look || c.Result == guard.NothingFound) }
+	before := slices.IndexFunc(older, func(o guard.Record) bool { return o.What == guard.WhatCode && o.Place == r.Place && whole(o) })
+	if !whole(r) || before < 0 || r.Open > older[before].Open {
 		return
 	}
 	switch more := r.Findings - older[before].Findings; {
