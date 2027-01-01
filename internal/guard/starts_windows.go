@@ -27,7 +27,7 @@ var runKeys = []struct {
 }
 
 // Starts gives the programs that Windows starts by itself: from the registry, from the startup
-// folders and from the task scheduler. unread has the places that need an administrator.
+// folders, from the task scheduler, and from the places in morePlaces. unread has the places that need an administrator.
 func Starts() (starts []Start, unread []string) {
 	for _, k := range runKeys {
 		from := k.name + `\` + k.path
@@ -81,9 +81,11 @@ func Starts() (starts []Start, unread []string) {
 	} else {
 		unread = append(unread, "Task Scheduler")
 	}
+	more, closed := morePlaces()
+	starts, unread = append(starts, more...), append(unread, closed...)
 	for i := range starts {
 		// Only here it matters, and to ask for all of them takes long.
-		if placeOf(starts[i].Program) == placeUser && !strings.EqualFold(filepath.Ext(starts[i].Program), ".lnk") {
+		if (starts[i].takesPlace() || placeOf(starts[i].Program) == placeUser) && !strings.EqualFold(filepath.Ext(starts[i].Program), ".lnk") {
 			starts[i].Signed = signedOnce(starts[i].Program, signed)
 		}
 	}

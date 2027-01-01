@@ -68,6 +68,7 @@ const (
 type Start struct {
 	Name    string `json:"name"`
 	Command string `json:"command"`
+	Script  string `json:"script"` // what its program runs, if that is something like Node.js
 	From    string `json:"from"`
 	Signed  string `json:"signed"` // "yes", "no", or "" if the system doesn't say it
 	Item    int    `json:"item"`   // the item about it, or 0
@@ -99,6 +100,7 @@ type Item struct {
 	Do      string   `json:"do"`
 	Also    []string `json:"also"` // more about the same program, in sentences
 	Command string   `json:"command"`
+	Script  string   `json:"script"` // as in Start
 	From    string   `json:"from"`
 	When    string   `json:"when,omitempty"`
 	Folder  bool     `json:"folder"` // its folder can be opened
@@ -207,7 +209,7 @@ func (w *Watch) View() View {
 }
 
 func (w *Watch) startView(s guard.Start) Start {
-	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), From: w.clean(s.From, maxText)}
+	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), Script: w.clean(s.Script, maxText), From: w.clean(s.From, maxText)}
 	switch s.Signed {
 	case guard.Valid:
 		out.Signed = "yes"
@@ -426,7 +428,7 @@ func (w *Watch) itemView(group []*item) Item {
 	f := i.Findings[0]
 	out := Item{ID: i.id, Name: w.name(i.Event), Says: w.saysWhen(i), Why: f.Why, Do: f.Do, Short: short(f), Also: []string{}, Folder: i.folder, Gone: !i.gone.IsZero()}
 	if i.Start != nil {
-		out.Command, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.From, maxText)
+		out.Command, out.Script, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.Script, maxText), w.clean(i.Start.From, maxText)
 		if !i.fresh && !i.back {
 			out.When = "It was already there when Oopsdex started."
 		}
@@ -446,6 +448,14 @@ func (w *Watch) saysWhen(i *item) string {
 	switch {
 	case i.Connection != nil:
 		return says(i.Event) + " at " + w.clock(i.at)
+	case !i.gone.IsZero() && i.Start.Way != guard.WayItself:
+		text := says(i.Event) + ". This entry was there "
+		if i.fresh {
+			text += "from " + w.clock(i.at) + " to "
+		} else {
+			text += "until "
+		}
+		return text + w.clock(i.gone) + ", and isn't there any more"
 	case !i.gone.IsZero() && i.fresh:
 		return "started by itself with the computer. It was there from " + w.clock(i.at) + " to " + w.clock(i.gone) + ", and isn't there any more"
 	case !i.gone.IsZero():
@@ -475,9 +485,16 @@ func says(e guard.Event) string {
 		}
 		return fmt.Sprintf("talked to %s (port %d)", to.Addr(), to.Port())
 	case e.Changed:
-		return "starts by itself with the computer, and has another command"
+		return startsHow(*e.Start) + ", and has another command"
 	}
-	return "starts by itself with the computer"
+	return startsHow(*e.Start)
+}
+
+func startsHow(s guard.Start) string {
+	if s.Way == guard.WayItself {
+		return "starts by itself with the computer"
+	}
+	return s.Title()
 }
 
 // short is the reason in a few words.
@@ -485,6 +502,8 @@ func short(f guard.Finding) string {
 	switch {
 	case f.Sign != nil:
 		return strings.ToLower(f.Sign.Title[:1]) + f.Sign.Title[1:]
+	case f.Short != "":
+		return f.Short
 	case f.Start != nil && f.Start.Signed == guard.Unsigned, f.Connection != nil && f.Connection.Signed == guard.Unsigned:
 		return "nobody signed it"
 	}
@@ -497,11 +516,11 @@ func (w *Watch) noticeOf(e guard.Event) notice.Notice {
 	case e.Connection != nil:
 		return notice.Notice{Title: name + " is online", Text: "This program is in an unusual place. Open Oopsdex to see why you should look at it.", Look: true}
 	case len(e.Findings) > 0:
-		return notice.Notice{Title: "Look at " + name, Text: "This program starts by itself with the computer. Open Oopsdex to see why you should look at it.", Look: true}
+		return notice.Notice{Title: "Look at " + name, Text: "This program " + startsHow(*e.Start) + ". Open Oopsdex to see why you should look at it.", Look: true}
 	case e.Changed:
-		return notice.Notice{Title: name + " has another command now", Text: "This program starts by itself with the computer. After an update, this is normal."}
+		return notice.Notice{Title: name + " has another command now", Text: "This program " + startsHow(*e.Start) + ". After an update, this is normal."}
 	}
-	return notice.Notice{Title: name + " starts by itself now", Text: "If you just installed something, this is normal."}
+	return notice.Notice{Title: name + " " + e.Start.Title() + " now", Text: "If you just installed something, this is normal."}
 }
 
 // programs puts the connections of each program together. What somebody should look at comes first.

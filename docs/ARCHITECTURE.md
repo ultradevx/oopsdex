@@ -623,6 +623,10 @@ It only reads what the system says, without an administrator:
   in a second list, so that nobody thinks that it was fine.
 - `parse.go` and `parse_connections.go` read what the systems answer. They run everywhere, so
   the tests check the answers of Windows and macOS on Linux too.
+- `ways.go` does the same for the places on Windows where a program can take the place of another one:
+  services, WMI, COM objects and more. `ways_windows.go` reads them from the registry, and
+  `wmi_windows.go` asks WMI directly with COM, because PowerShell takes long to start. Windows itself has
+  an entry in WMI, so without an administrator, an empty answer counts as unread.
 - `guard.go` and `connections.go` decide what somebody should look at. The signs in a command
   come from `handbook/guard/`.
 - `script_of.go` finds the script in a command like `node agent.js`. It only reads the text, and gives

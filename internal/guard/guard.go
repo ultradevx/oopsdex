@@ -21,6 +21,12 @@ type Start struct {
 	Script  string // the script that Program runs, if it is something like Node.js or Python
 	From    string // what starts it, like a file or a place in the Windows registry
 	Signed  Signed
+
+	Way    Way    // how it gets started, if it doesn't start by itself like most of them
+	Of     string // the program whose place it takes, or after which it starts
+	When   string // when it starts, in whole sentences. "" if From says enough
+	Normal bool   // it is the program of Windows for this place
+	Usual  string // what Windows itself has in the whole entry, if Windows can't do without it
 }
 
 // Signed says whether the maker of a program is confirmed.
@@ -50,6 +56,7 @@ type Finding struct {
 	Sign       *handbook.Sign // from the handbook. nil if it is one of the signs below
 	Why        string         // in one sentence
 	Do         string         // what to do now
+	Short      string         // the reason in a few words, if it is the place that starts the program
 }
 
 // Judge says why somebody should look at a program that starts by itself. Most programs have no
@@ -62,8 +69,17 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 		}
 	}
 	if len(out) > 0 {
+		if s.Way != WayItself {
+			for i := range out {
+				out[i].Do += "\n\n" + doOtherPlace
+				if s.mustStay() {
+					out[i].Do += " " + s.doRepair()
+				}
+			}
+		}
 		return out // the clearest reason is enough
 	}
+	short, way := s.judgeWay()
 	switch place := placeOf(s.Program); {
 	case place == placeTemporary:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
@@ -80,6 +96,13 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 	case place == placeUser && s.Signed == Unsigned:
 		out = append(out, Finding{Start: &s, Do: doUnknown,
 			Why: "Nobody signed it, so its maker isn't confirmed, and it is in a folder where every program can put files. Small tools and your own programs can be like this too."})
+	case way != "":
+		out = append(out, Finding{Start: &s, Why: way, Short: short})
+	}
+	if s.Way != WayItself {
+		for i := range out {
+			out[i].Do = numbered(placeSteps(s))
+		}
 	}
 	return out
 }

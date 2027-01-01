@@ -137,7 +137,7 @@ function foundDetails(f, runs) {
   const first = f.reasons[0], look = f.result === "look", out = [detailTitle(findingRow(f).sign, look && !f.moved ? f.name : f.title)];
   if (look) {
     out.push(make("p", "", first ? first.why : upper(f.short) + "."));
-    if (first && first.code) out.push(command({ command: first.code, from: first.from }));
+    if (first && first.code) out.push(command({ command: first.code, script: first.script, from: first.from }));
   } else {
     out.push(make("p", "", f.about ? f.about + " " : null, f.calls));
   }
@@ -167,7 +167,7 @@ function foundDetails(f, runs) {
 
 function reason(r) {
   const about = make("div", "q", r.why);
-  if (r.code) about.append(command({ command: r.code, from: r.from }));
+  if (r.code) about.append(command({ command: r.code, script: r.script, from: r.from }));
   return make("li", "", make("b", "whole", r.title), about);
 }
 

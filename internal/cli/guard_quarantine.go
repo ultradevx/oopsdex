@@ -216,7 +216,11 @@ type jsonKept struct {
 }
 
 func jsonOfKept(hide *redact.Redactor, f guard.Kept) jsonKept {
+	var startedBy []string
+	for _, s := range f.StartedBy {
+		startedBy = append(startedBy, s.From)
+	}
 	return jsonKept{ID: f.ID, File: f.File, Name: f.Name(), Size: f.Size, SHA256: f.SHA256, Moved: f.Moved, Result: f.Result, Why: f.Why,
 		Threats: append([]string{}, f.Threats...), URL: hide.Line(f.Origin.URL), Running: f.Running, Kind: f.Kind, OtherNames: f.OtherNames,
-		RunningUnknown: f.RunningUnknown, StartedBy: f.StartedBy, Note: f.Note}
+		RunningUnknown: f.RunningUnknown, StartedBy: startedBy, Note: f.Note}
 }

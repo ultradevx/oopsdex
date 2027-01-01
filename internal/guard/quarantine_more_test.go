@@ -109,7 +109,7 @@ func TestMoveSaysWhatIsLeft(t *testing.T) {
 		return []Start{{Command: "sh " + p.File, From: "/etc/crontab"}, {Command: "sh /other", From: "other"}}, nil
 	}
 	k, err := q.Move(context.Background(), p)
-	if err != nil || !k.Running || k.RunningUnknown || k.OtherNames != 1 || !slices.Equal(k.StartedBy, []string{"/etc/crontab"}) {
+	if err != nil || !k.Running || k.RunningUnknown || k.OtherNames != 1 || len(k.StartedBy) != 1 || k.StartedBy[0].From != "/etc/crontab" {
 		t.Errorf("%v %+v", err, k)
 	}
 	never := make(chan struct{})

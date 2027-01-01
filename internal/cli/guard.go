@@ -202,8 +202,8 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 		command, where = s.Text, fmt.Sprintf("Line %d of %s", s.Line, printable(s.File))
 	case f.Start != nil:
 		s := f.Start
-		title += printable(s.Name) + " starts by itself"
-		command, where, program, script = s.Command, "Started by "+printable(s.From), s.Program, s.Script
+		title += printable(s.Name + " " + s.Title())
+		command, where, program, script = s.Command, startedBy(*s, hide), s.Program, s.Script
 	case f.Script != nil:
 		s := f.Script
 		title += printable(s.Package+" "+s.Version) + " runs something when it is installed"
@@ -217,7 +217,7 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 		title += ": " + titleInside(f.Sign.Title)
 	}
 	fmt.Fprintln(w, title)
-	dashboard.Quote(w, "   ", printable(hide.Line(command)))
+	dashboard.Quote(w, "   ", printable(shortened(hide.Line(command))))
 	if script != "" {
 		fmt.Fprintf(w, "   Runs %s\n", printable(hide.Line(script)))
 		if filepath.IsAbs(script) {
@@ -241,6 +241,27 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 		fmt.Fprintln(w, "\n   If you know it, Oopsdex leaves it out until it changes:")
 		dashboard.Command(w, "oopsdex guard --trust "+name)
 	}
+}
+
+// startedBy says what starts a program, and when, if that isn't clear.
+func startedBy(s guard.Start, hide *redact.Redactor) string {
+	text := "Started by " + printable(s.From)
+	if s.Way != guard.WayItself {
+		text = "Entry in " + printable(s.From)
+	}
+	for line := range strings.Lines(s.When) {
+		text += "\n   " + printable(shortened(hide.Line(strings.TrimSpace(line))))
+	}
+	return text
+}
+
+// shortened cuts a very long command, like a whole script, for the terminal. --json has all of it.
+func shortened(text string) string {
+	const most = 400
+	if letters := []rune(text); len(letters) > most {
+		return string(letters[:most]) + "…"
+	}
+	return text
 }
 
 // titleInside is the title of a sign for the middle of a sentence.
@@ -322,6 +343,8 @@ type jsonSign struct {
 	Program string `json:"program,omitempty"`
 	Script  string `json:"script,omitempty"` // what Program runs, if it is something like Node.js
 	From    string `json:"from"`
+	Title   string `json:"title,omitempty"` // like "x.exe starts in place of app.exe"
+	When    string `json:"when,omitempty"`  // when Windows starts it, if it is no usual program that starts by itself
 	Why     string `json:"why"`
 	Do      string `json:"what_to_do"`
 	Line    int    `json:"line,omitempty"`
@@ -357,7 +380,10 @@ func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
 	if s := f.Setting; s != nil {
 		j.About, j.Command, j.From, j.Line = "setting", hide.Line(s.Text), s.File, s.Line
 	} else if s := f.Start; s != nil { // connections are only in --watch, which has no JSON
-		j.About, j.Command, j.Program, j.Script, j.From = handbook.SignStart, hide.Line(s.Command), s.Program, hide.Line(s.Script), s.From
+		j.About, j.Command, j.Program, j.Script, j.From, j.When = handbook.SignStart, hide.Line(s.Command), s.Program, hide.Line(s.Script), s.From, hide.Line(s.When)
+		if s.Way != guard.WayItself {
+			j.Title = s.Name + " " + s.Title()
+		}
 	} else {
 		j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
 	}

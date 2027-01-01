@@ -316,7 +316,7 @@ function itemDetails(i) {
 
 // command is the command of a program, for somebody who wants to see it.
 function command(item) {
-  const notes = [item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
+  const notes = [item.script && "It runs " + item.script + ".", item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
   return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), notes ? make("p", "", notes) : null);
 }
 

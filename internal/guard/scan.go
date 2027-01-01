@@ -292,7 +292,11 @@ func (j *job) findStarts(n int) {
 			case i == 0 || slices.Contains(worthSaying, why) && !j.isMount(file):
 				part.Total++
 				part.Done++
-				part.miss(why, "", file)
+				text := ""
+				if why == ReasonKept && s.Way != WayItself { // the usual words say to remove the entry
+					text = keptHere + " " + s.doLeft()
+				}
+				part.miss(why, text, file)
 			}
 		}
 		switch {
