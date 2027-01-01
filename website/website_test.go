@@ -455,6 +455,19 @@ func TestDownloads(t *testing.T) {
 	if start := `tmp=$(mktemp) &amp;&amp; curl -fL -o &#34;$tmp&#34; `; strings.Count(page, start) != 4 || strings.Contains(page, "/tmp/") {
 		t.Error("the commands for macOS and Linux must download to a new file")
 	}
+	// The files for ARM have no place in the list of most people, but each one needs a link.
+	for _, file := range []string{"Oopsdex-setup-arm64.exe", "oopsdex-app-arm64.deb", "oopsdex-app-arm64.rpm"} {
+		if !strings.Contains(page, `href="`+newest+file+`"`) {
+			t.Errorf("there is no link for %s", file)
+		}
+		names, err := os.ReadFile("../scripts/app-files.sh")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(names), " "+file+"\n") {
+			t.Errorf("a release has no file %s", file)
+		}
+	}
 	for _, app := range appFiles {
 		for _, name := range []string{"index.html", "install/index.html"} {
 			if !strings.Contains(string(files[name]), `<a class="button" id="get-`+app.ID+`" aria-labelledby="get-`+app.ID+` for-`+app.ID+`" href="`+app.URL()+`">`) {

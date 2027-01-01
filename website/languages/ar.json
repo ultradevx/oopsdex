@@ -334,8 +334,8 @@
       "مجاني، لأنظمة Windows وmacOS وLinux.",
     "The newest version is {1}.":
       "أحدث إصدار هو {1}.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "ملفات Windows وLinux مخصصة لشرائح Intel وAMD.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "هل في حاسوبك شريحة ARM، مثل Snapdragon أو Raspberry Pi؟ إذن خذ هذا الملف لـ<1>Windows 11</1> أو <2>Ubuntu وDebian</2> أو <3>Fedora</3>. ملفات Windows وLinux الأخرى مخصصة لـIntel وAMD.",
     "The first start":
       "التشغيل الأول",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":

@@ -333,8 +333,8 @@
       "Belaş, ji bo Windows, macOS û Linux.",
     "The newest version is {1}.":
       "Guhertoya herî nû {1} e.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "Pelên Windows û Linuxê ji bo çîpên Intel û AMD hatine çêkirin.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "Gelo çîpa ARM di komputera te de heye, wek Snapdragon an Raspberry Pi? Wê demê vê pelê ji bo <1>Windows 11</1>, <2>Ubuntu û Debian</2> an <3>Fedora</3> hilde. Pelên din ên Windows û Linuxê ji bo Intel û AMD ne.",
     "The first start":
       "Destpêka yekem",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
