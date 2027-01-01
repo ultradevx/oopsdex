@@ -48,6 +48,7 @@ This app looks for malware on your computer, and explains in simple words what t
   from the store.
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again. On Linux, it
   does the same as the settings of the desktop, for the programs in the autostart folders. Services and cron have no such button.
+  **Save as a file** writes all of it into a text file, the extensions too, for somebody who helps you. Oopsdex never sends it.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
   **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is

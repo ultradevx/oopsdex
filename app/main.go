@@ -138,7 +138,7 @@ func run(hidden bool) error {
 			WhoTurnsOff: guard.WhoTurnsOff, TurnOff: guard.TurnOff,
 		},
 		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
-		Settings: saved, Startup: start, Program: program,
+		Settings: saved, Startup: start, Program: program, Home: home, System: runtime.GOOS,
 		Notify: d.counter.Add, Knows: func(name string) { scanner.Knows(name) }, Changed: d.somethingChanged, Visible: d.visible, Tray: hasTray,
 	})
 
