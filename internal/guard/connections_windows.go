@@ -14,51 +14,87 @@ var getExtendedTCPTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetE
 // list.
 func Connections() (list []Connection, unread []string) {
 	for _, family := range []uint32{windows.AF_INET, windows.AF_INET6} {
-		table, err := tcpTable(family)
+		table, err := tcpTable(family, tcpConnections)
 		if err != nil {
 			unread = append(unread, "the open connections: "+err.Error())
 			continue
 		}
 		list = append(list, readTCPTable(table, family == windows.AF_INET6)...)
 	}
-	if len(list) == 0 {
-		return nil, unread
-	}
-	names := programNames()
-	about := map[int]Connection{}
+	programs := newProgramList()
 	for i, c := range list {
-		one, ok := about[c.PID]
-		if !ok {
-			one.Name = names[c.PID]
-			program, err := programPath(uint32(c.PID))
-			const kernel = 4 // the number of Windows itself, which has no file
-			switch {
-			case err == nil:
-				one.Program, one.Name = program, baseName(program)
-				if placeOf(program) == placeUser {
-					one.Signed = signedOnce(program, signed)
-				}
-			case err == windows.ERROR_ACCESS_DENIED && c.PID != kernel:
-				if path := "the path of " + one.Name; !slices.Contains(unread, path) {
-					unread = append(unread, path)
-				}
-			}
-			about[c.PID] = one
-		}
+		one := programs.of(c.PID)
 		list[i].Program, list[i].Name, list[i].Signed = one.Program, one.Name, one.Signed
 	}
 	// A program without a name ended in the meantime, and its connection with it.
-	return slices.DeleteFunc(list, func(c Connection) bool { return c.Name == "" }), unread
+	return slices.DeleteFunc(list, func(c Connection) bool { return c.Name == "" }), append(unread, programs.unread...)
 }
 
-// tcpTable asks Windows for the connections with IPv4 or IPv6, together with their programs.
-func tcpTable(family uint32) ([]byte, error) {
-	const connectionsWithPID = 4 // TCP_TABLE_OWNER_PID_CONNECTIONS
+// Listeners gives the programs on this computer that wait for a connection. unread is like for Connections.
+func Listeners() (list []Listener, unread []string) {
+	for _, family := range []uint32{windows.AF_INET, windows.AF_INET6} {
+		table, err := tcpTable(family, tcpListeners)
+		if err != nil {
+			unread = append(unread, "the programs that wait for a connection: "+err.Error())
+			continue
+		}
+		list = append(list, readTCPWaiting(table, family == windows.AF_INET6)...)
+	}
+	programs := newProgramList()
+	for i, l := range list {
+		one := programs.of(l.PID)
+		list[i].Program, list[i].Name = one.Program, one.Name
+	}
+	return slices.DeleteFunc(list, func(l Listener) bool { return l.Name == "" }), append(unread, programs.unread...)
+}
+
+// programList finds the program of a number, and asks Windows only once for each.
+type programList struct {
+	names  map[int]string
+	about  map[int]Connection
+	unread []string // the programs whose path only an administrator sees
+}
+
+func newProgramList() *programList { return &programList{about: map[int]Connection{}} }
+
+func (l *programList) of(pid int) Connection {
+	if one, ok := l.about[pid]; ok {
+		return one
+	}
+	if l.names == nil {
+		l.names = programNames()
+	}
+	one := Connection{Name: l.names[pid]}
+	program, err := programPath(uint32(pid))
+	const kernel = 4 // the number of Windows itself, which has no file
+	switch {
+	case err == nil:
+		one.Program, one.Name = program, baseName(program)
+		if placeOf(program) == placeUser {
+			one.Signed = signedOnce(program, signed)
+		}
+	case err == windows.ERROR_ACCESS_DENIED && pid != kernel:
+		if path := PathOf + one.Name; !slices.Contains(l.unread, path) {
+			l.unread = append(l.unread, path)
+		}
+	}
+	l.about[pid] = one
+	return one
+}
+
+// What tcpTable can ask for.
+const (
+	tcpListeners   = 3 // TCP_TABLE_OWNER_PID_LISTENER
+	tcpConnections = 4 // TCP_TABLE_OWNER_PID_CONNECTIONS
+)
+
+// tcpTable asks Windows for what is open with IPv4 or IPv6, together with the programs.
+func tcpTable(family uint32, what uintptr) ([]byte, error) {
 	size := uint32(16 << 10)
 	var err error
 	for range 10 { // a new connection can make the table larger between two calls
 		table := make([]byte, size)
-		code, _, _ := getExtendedTCPTable.Call(uintptr(unsafe.Pointer(&table[0])), uintptr(unsafe.Pointer(&size)), 0, uintptr(family), connectionsWithPID, 0)
+		code, _, _ := getExtendedTCPTable.Call(uintptr(unsafe.Pointer(&table[0])), uintptr(unsafe.Pointer(&size)), 0, uintptr(family), what, 0)
 		if code == 0 {
 			return table, nil
 		}

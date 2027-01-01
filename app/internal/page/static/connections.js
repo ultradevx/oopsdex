@@ -9,6 +9,7 @@ pages.net = () => {
   $("net-map").hidden = !map;
   count("hosts", v.hosts.filter((h) => h.id).length);
   if (map) return askNames(v), drawMap();
+  if (tabNow.net === "ports") return portRows();
   const onHosts = tabNow.net === "hosts";
   heads("net", onHosts ? ["Name", "Leads to", "Line", "Status"] : ["Program", "Talks to", "Status", "How many"]);
   if (onHosts) return hostRows(v);
@@ -57,6 +58,55 @@ function hostRows(v) {
       make("p", "q", "Line " + r.host.line + " of " + r.host.file), make("code", "box", r.host.text),
     ]),
   });
+}
+
+// ---- The programs that wait for a connection ----
+
+// Oopsdex only looks at them while this tab is open. They don't change often, so a few seconds are enough.
+let ports = null, portsAt = 0, asksPorts = false;
+const portsPause = 5000;
+
+async function askPorts() {
+  if (asksPorts) return;
+  asksPorts = true;
+  let now = null;
+  try {
+    const r = await fetch("/api/ports");
+    if (r.ok) now = await r.json();
+  } catch {} // the program is ending
+  asksPorts = false;
+  portsAt = performance.now();
+  ports = now || ports || { ports: [], hidden: "Oopsdex couldn't look at this right now." };
+  if (page === "net" && tabNow.net === "ports") drawPage();
+}
+
+function portRows() {
+  if (!ports || performance.now() - portsAt > portsPause) askPorts();
+  heads("net", ["Program", "Normally for", "Who can reach it", "Port"]);
+  const lead = "These programs wait until somebody connects to them. Oopsdex can't see whether your firewall lets others in." + (ports && ports.hidden ? " " + ports.hidden : "");
+  part("net-lead", ["ports", lead], () => ($("net-lead").textContent = lead));
+  answer("net");
+  const rows = (ports ? ports.ports : []).map((p) => ({
+    key: "port " + p.port + p.name + p.file, sign: p.risk ? "ask" : "", name: p.name || "Another program", port: p, finds: p.file,
+    cells: [p.service ? upper(p.service) : "", p.open ? "Your network too" : "Only this computer", String(p.port)],
+  }));
+  table("net", rows, {
+    best: rows.length && rows[0].port.risk ? rows[0].key : null, empty: !ports ? "Oopsdex is looking." : ports.hidden || "No program waits for a connection.",
+    shows: (r) => details("net", r && r.port, () => portDetails(r.port)),
+  });
+}
+
+function portDetails(p) {
+  const known = p.name ? [] : [make("p", "", "It belongs to another user or to the system. Only an administrator can see which program it is.")];
+  const risk = p.risk ? [
+    make("p", "", "This is the usual port of " + p.service + ". " + p.risk + " So normally, only your own computer should reach it."),
+    make("h3", "", "What to do"),
+    make("p", "", "If you use it only on this computer, let it wait at the address ", make("code", "", "127.0.0.1"), ". You find this in its settings. With Docker, write the address in front of the port, like ", make("code", "", "127.0.0.1:" + p.port + ":" + p.port), ". Then start it again."),
+  ] : [];
+  return [
+    detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + p.port), ...known, ...risk, ...fireButton(p),
+    facts([["Place", p.file], ["Waits at", p.at], ["Who can reach it", p.open ? "This computer, and others in your network if your firewall allows it" : "Only programs on this computer"], ["Normally for", p.service && !p.risk ? upper(p.service) : ""]]),
+  ];
 }
 
 // Only Windows has the page Firewall.

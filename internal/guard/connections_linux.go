@@ -12,28 +12,54 @@ import (
 // Connections gives the open connections of the programs on this computer. unread has the ones
 // whose program can't be found, mostly because it belongs to another user.
 func Connections() (list []Connection, unread []string) {
-	var sockets []socket
-	for _, file := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
-		data, err := os.ReadFile(file)
-		if err != nil && !(os.IsNotExist(err) && file == "/proc/net/tcp6") { // some computers have no IPv6
-			unread = append(unread, file)
-		}
-		sockets = append(sockets, readProcNet(data)...)
-	}
-	if len(sockets) == 0 {
-		return nil, unread
-	}
-	owners := socketOwners(sockets)
-	mounts, _ := os.ReadFile("/proc/self/mounts")
-	about := map[int]Connection{}
+	sockets, unread := procSockets(readProcNet)
+	programs := programsOf(sockets)
 	for _, s := range sockets {
-		pid, ok := owners[s.inode]
+		c, ok := programs[s.inode]
 		if !ok {
 			if program := Behind + s.remote.String(); !slices.Contains(unread, program) {
 				unread = append(unread, program)
 			}
 			continue
 		}
+		c.Remote = s.remote
+		list = append(list, c)
+	}
+	return list, unread
+}
+
+// Listeners gives the programs on this computer that wait for a connection. If a program belongs to another user, only
+// its port is known.
+func Listeners() (list []Listener, unread []string) {
+	sockets, unread := procSockets(readProcWaiting)
+	programs := programsOf(sockets)
+	for _, s := range sockets {
+		c := programs[s.inode]
+		list = append(list, Listener{Program: c.Program, Name: c.Name, PID: c.PID, At: s.remote})
+	}
+	return list, unread
+}
+
+func procSockets(read func([]byte) []socket) (sockets []socket, unread []string) {
+	for _, file := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
+		data, err := os.ReadFile(file)
+		if err != nil && !(os.IsNotExist(err) && file == "/proc/net/tcp6") { // some computers have no IPv6
+			unread = append(unread, file)
+		}
+		sockets = append(sockets, read(data)...)
+	}
+	return sockets, unread
+}
+
+// programsOf gives the program of each socket, without the other side of its connection.
+func programsOf(sockets []socket) map[string]Connection {
+	programs := map[string]Connection{}
+	if len(sockets) == 0 {
+		return programs
+	}
+	mounts, _ := os.ReadFile("/proc/self/mounts")
+	about := map[int]Connection{}
+	for inode, pid := range socketOwners(sockets) {
 		c, ok := about[pid]
 		if !ok {
 			c = Connection{PID: pid, Program: programFile(pid, mounts)}
@@ -43,10 +69,9 @@ func Connections() (list []Connection, unread []string) {
 			}
 			about[pid] = c
 		}
-		c.Remote = s.remote
-		list = append(list, c)
+		programs[inode] = c
 	}
-	return list, unread
+	return programs
 }
 
 func procFile(pid int, name string) string { return filepath.Join("/proc", strconv.Itoa(pid), name) }
