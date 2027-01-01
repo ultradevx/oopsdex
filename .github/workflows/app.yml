@@ -109,6 +109,8 @@ jobs:
           sudo apt-get remove -qq -y oopsdex-app > /dev/null
           [ ! -e ~/.config/autostart/oopsdex-app.desktop ]
       - name: Look at every connection, with updates off and on
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get install -qq -y ./dist/*.deb > /dev/null
           xvfb-run --auto-servernum dbus-run-session -- build/try-private.sh /usr/bin/oopsdex-app
