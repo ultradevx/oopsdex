@@ -142,8 +142,9 @@ function closed($title) { until "'$title' closes" 30 { [Win]::Window($title) -eq
 # state is everything that must be the same again at the end. Windows writes its own notes about each program that
 # somebody starts. Their places are in $notes. The start with Windows is below Explorer too, so it has its own line.
 $notes = "FeatureUsage|MuiCache|AppCompatFlags|UserAssist|\\Explorer\\|ActivityDataModel|BagMRU|TypedPaths|UFH\\SHC|\\Start\\TileProperties"
-# The Start menu of Windows 11 makes these two when it opens the first time. They have nothing of Oopsdex in them.
-$ofStart = "\\Software\\Classes\\(AppX[a-z0-9]{30,}|ms-startfeeds)$"
+# Windows updates its own apps at any time, and each of them adds keys right below Software\Classes. So there, only the keys
+# count that Oopsdex uses, also if they are empty. A key with the name Oopsdex in it is found by the first list anyway.
+$ofOthers = "\\Software\\Classes\\(?!(\*|Directory|CLSID|AppUserModelId|Applications|[^\\]*oopsdex[^\\]*)$)[^\\]+$"
 function state {
   $out = @()
   foreach ($line in (reg query HKCU /s /f oopsdex 2> $null)) {
@@ -151,7 +152,7 @@ function state {
     if ($line -and $line -notmatch "^End of search" -and $key -notmatch $notes) { $out += "$key | $line" }
   }
   foreach ($place in "Software", "Software\Classes", "Software\Classes\CLSID", "Software\Classes\AppUserModelId", "Software\Classes\``*\shell", "Software\Classes\Directory\shell", "Software\Microsoft\Windows\CurrentVersion\Uninstall") {
-    if (Test-Path "HKCU:\$place") { foreach ($k in (Get-ChildItem "HKCU:\$place" -ErrorAction SilentlyContinue)) { if ($k.Name -notmatch $ofStart) { $out += "key $($k.Name)" } } }
+    if (Test-Path "HKCU:\$place") { foreach ($k in (Get-ChildItem "HKCU:\$place" -ErrorAction SilentlyContinue)) { if ($k.Name -notmatch $ofOthers) { $out += "key $($k.Name)" } } }
   }
   foreach ($place in "Environment", "Software\Microsoft\Windows\CurrentVersion\Run", "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run") {
     $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($place)
