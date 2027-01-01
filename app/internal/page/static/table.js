@@ -60,6 +60,7 @@ function headOf(id, th, n, name) {
     else delete order[id];
     drawOrder(id);
     redraw(id);
+    if (id === "code") allProblems(); // the page has only the first ones until somebody wants more
   };
   th.replaceChildren(b);
   drawOrder(id);
