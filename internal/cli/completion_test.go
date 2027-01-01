@@ -32,6 +32,7 @@ func TestComplete(t *testing.T) {
 		{"packages --", "--download-db --help --json --offline-db"},
 		{"dashboard --a", "--app"},
 		{"redact --k", "--keep"},
+		{"help red", "redact"},
 		{"redact --keep ", "emails ips users"},
 		{"redact app.log --keep ips,", "ips,emails ips,users"},
 		{"dashboard --e", "--exclude"},

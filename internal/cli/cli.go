@@ -36,142 +36,185 @@ import (
 	"github.com/ultradevx/oopsdex/internal/watch"
 )
 
-const usage = `Oopsdex finds security problems in your code and signs of malware on your computer.
-It explains errors, and how to fix them.
+const usage = `Oopsdex finds security problems in your code and signs of malware on your
+computer. It explains errors, and how to fix them.
 
 Usage:
-  oopsdex                          open the start screen: paste an error, or choose from a menu
-  oopsdex check [folder]           find possible security problems and passwords in your code
-  oopsdex check --online           also old versions of PHP, Node.js, PostgreSQL and others.
-                                   It downloads our list of news, and sends nothing
-  oopsdex check --no-cache         check every file again. Otherwise, unchanged files are
-                                   not checked twice
+  oopsdex                          open the start screen: paste an error, or
+                                   choose from a menu
+  oopsdex check [folder]           find possible security problems and
+                                   passwords in your code
+  oopsdex check <file>...          only these files or folders, like in a hook
+                                   before a commit
+  oopsdex check --online           also old versions of PHP, Node.js,
+                                   PostgreSQL and others. It downloads our list
+                                   of news, and sends nothing
+  oopsdex check --no-cache         check every file again. Otherwise, unchanged
+                                   files are not checked twice
   oopsdex check --exclude <pattern>
-                                   leave out files and folders, like --exclude "examples/**".
-                                   Give it once for each pattern. watch and dashboard have it too
+                                   leave out files and folders, like --exclude
+                                   "examples/**". Give it once for each
+                                   pattern. watch and dashboard have it too
   oopsdex check --plugin <file.wasm>
-                                   also run a check that somebody wrote as a program. It runs
-                                   in a sandbox. Give it once for each plugin
-  oopsdex check --since <branch>   only problems on lines that are new or changed since your
-                                   branch left that one, like --since main
-  oopsdex check --staged [folder]  only the files that are staged for the next commit in Git,
-                                   as they are staged
-  oopsdex check --fix [folder]     also fix the problems whose fix is always right, like a
-                                   certificate check that is off. It changes only files that
-                                   Git has as they are, so you can undo it. --force changes
-                                   the others too. --dry-run only shows the changes
+                                   also run a check that somebody wrote as a
+                                   program. It runs in a sandbox. Give it once
+                                   for each plugin
+  oopsdex check --since <branch>   only problems on lines that are new or
+                                   changed since your branch left that one,
+                                   like --since main
+  oopsdex check --staged [folder]  only the files that are staged for the next
+                                   commit in Git, as they are staged
+  oopsdex check --fix [folder]     also fix the problems whose fix is always
+                                   right, like a certificate check that is off.
+                                   It changes only files that Git has as they
+                                   are, so you can undo it. --force changes the
+                                   others too. --dry-run only shows the changes
   oopsdex check --sarif > results.sarif
-                                   the same problems as SARIF, for the security tab of GitHub,
-                                   for GitLab and for editors
-  oopsdex guard [folder]           signs of malware that steals passwords and keys: in the programs
-                                   that start by themselves, in the install scripts of the npm
-                                   packages in this folder, and in the extensions of your editor.
-                                   It only reads and sends nothing, and is no antivirus program
-  oopsdex guard --watch            the same, and then look again every few seconds. It shows only
-                                   what is new: a program that starts by itself now, or one with an
-                                   open connection in your downloads or in a temporary folder.
-                                   Ctrl+C ends it
-  oopsdex guard --connections      which programs have an open connection right now, and to which
-                                   addresses
-  oopsdex guard --trust <name>     you know this one: leave it out until it changes
+                                   the same problems as SARIF, for the security
+                                   tab of GitHub, for GitLab and for editors
+  oopsdex guard [folder]           signs of malware that steals passwords and
+                                   keys: in the programs that start by
+                                   themselves, in the install scripts of the
+                                   npm packages in this folder, and in the
+                                   extensions of your editor. It only reads and
+                                   sends nothing, and is no antivirus program
+  oopsdex guard --watch            the same, and then look again every few
+                                   seconds. It shows only what is new: a
+                                   program that starts by itself now, or one
+                                   with an open connection in your downloads or
+                                   in a temporary folder. Ctrl+C ends it
+  oopsdex guard --connections      which programs have an open connection right
+                                   now, and to which addresses
+  oopsdex guard --trust <name>     you know this one: leave it out until it
+                                   changes
   oopsdex guard --trust-folder <folder>
-                                   your own code: no warning there only because nobody signed a
-                                   program. --trusted-folders shows them, --untrust-folder takes
-                                   one out
-  oopsdex guard --file <program>   look at a program before you start it: what it is, who made it,
-                                   where it came from, and which malware your antivirus program
-                                   finds in it. It never starts the file
-  oopsdex guard --scan             look at the places where malware mostly is: programs that start
-                                   by themselves or run now, your downloads, your desktop, and the
-                                   extensions of your editor. Your antivirus program looks at each
-                                   file too. It only reads. Ctrl+C stops it
+                                   your own code: no warning there only because
+                                   nobody signed a program. --trusted-folders
+                                   shows them, --untrust-folder takes one out
+  oopsdex guard --file <program>   look at a program before you start it: what
+                                   it is, who made it, where it came from, and
+                                   which malware your antivirus program finds
+                                   in it. It never starts the file
+  oopsdex guard --scan             look at the places where malware mostly is:
+                                   programs that start by themselves or run
+                                   now, your downloads, your desktop, and the
+                                   extensions of your editor. Your antivirus
+                                   program looks at each file too. It only
+                                   reads. Ctrl+C stops it
   oopsdex guard --scan <file or folder>
-                                   look at this file, or at everything in this folder
+                                   look at this file, or at everything in this
+                                   folder
   oopsdex guard --quarantine <file>
-                                   move this one file away, so it can't start any more. It asks
-                                   first. --yes answers the question
+                                   move this one file away, so it can't start
+                                   any more. It asks first. --yes answers the
+                                   question
   oopsdex guard --quarantine       list the files that you moved away
-  oopsdex guard --restore <id>     bring one back to its place. It never overwrites another file
-  oopsdex guard --opened <kind>    you already opened malware: what to do now, step by step. The
-                                   kind is like stealer or ransomware, or the name that your
-                                   antivirus program shows. Without it, you see all kinds
-  oopsdex guard --protection       is the antivirus program of this computer on and new? And the
-                                   firewall, the updates, the disk encryption and the login? It
-                                   only looks, and shows step by step how to turn on what is off
+  oopsdex guard --restore <id>     bring one back to its place. It never
+                                   overwrites another file
+  oopsdex guard --opened <kind>    you already opened malware: what to do now,
+                                   step by step. The kind is like stealer or
+                                   ransomware, or the name that your antivirus
+                                   program shows. Without it, you see all kinds
+  oopsdex guard --protection       is the antivirus program of this computer on
+                                   and new? And the firewall, the updates, the
+                                   disk encryption and the login? It only
+                                   looks, and shows step by step how to turn on
+                                   what is off
   oopsdex guard --protection firewall
                                    only this one, always with its steps
   oopsdex watch [folder]           list the outside addresses in your code
   oopsdex watch --exclude <pattern>
                                    leave out files and folders, like in check
-  oopsdex watch -- <command>       start your app and show which ones it contacts
+  oopsdex watch -- <command>       start your app and show which ones it
+                                   contacts
   oopsdex watch --docker <container>
-                                   wait for new errors in the log of a Docker container, and
-                                   explain each one once. Ctrl+C ends it
+                                   wait for new errors in the log of a Docker
+                                   container, and explain each one once. Ctrl+C
+                                   ends it
   oopsdex explain <file>...        explain the errors in one or more logs
-  oopsdex explain "<error text>"   explain an error you paste, or search with a few words
+  oopsdex explain "<error text>"   explain an error you paste, or search with a
+                                   few words
   oopsdex explain --clipboard      explain the error you copied
-  oopsdex explain                  explain the last command that failed, with the hook below.
-                                   Without it, paste the error
+  oopsdex explain                  explain the last command that failed, with
+                                   the hook below. Without it, paste the error
   <command> 2>&1 | oopsdex explain explain what a command prints
-  oopsdex explain --follow <file>  wait for new errors in the log of a running app, and
-                                   explain each one once. Ctrl+C ends it
-  oopsdex cause <file>             name the first real error in a long log: the one that made the
-                                   rest fail. For the log of a CI job, a build or a server
-  <command> 2>&1 | oopsdex cause   the same for what a command prints. --clipboard reads the
-                                   text you copied
+  oopsdex explain --follow <file>  wait for new errors in the log of a running
+                                   app, and explain each one once. Ctrl+C ends
+                                   it
+  oopsdex cause <file>             name the first real error in a long log: the
+                                   one that made the rest fail. For the log of
+                                   a CI job, a build or a server
+  <command> 2>&1 | oopsdex cause   the same for what a command prints.
+                                   --clipboard reads the text you copied
   oopsdex run [--json] [--log <file>] -- <command>
-                                   run a command as usual, and explain its errors if it fails,
-                                   like: oopsdex run -- npm run build
-                                   --log also explains the errors that the command added to
-                                   this log, like storage/logs/laravel.log
-  oopsdex run --watch -- <command> run it again after each change in this folder, like:
-                                   oopsdex run --watch -- npm test. Ctrl+C ends it
-  oopsdex redact <file>            the log without passwords, keys, emails and public IP
-                                   addresses, to share it. --output safe.log writes a file.
-                                   --keep ips,emails,users leaves those in
-  oopsdex doctor [folder]          one line for each thing Oopsdex knows: code, logs, packages,
-                                   versions, services. --offline leaves out what needs internet
-                                   --markdown prints a table for a GitHub job summary
-  oopsdex dashboard [folder]       security problems and errors in one terminal screen
+                                   run a command as usual, and explain its
+                                   errors if it fails, like:
+                                   oopsdex run -- npm run build
+                                   --log also explains the errors that the
+                                   command added to this log, like
+                                   storage/logs/laravel.log
+  oopsdex run --watch -- <command> run it again after each change in this
+                                   folder, like:
+                                   oopsdex run --watch -- npm test
+                                   Ctrl+C ends it
+  oopsdex redact <file>            the log without passwords, keys, emails and
+                                   public IP addresses, to share it. --output
+                                   safe.log writes a file. --keep
+                                   ips,emails,users leaves those in
+  oopsdex doctor [folder]          one line for each thing Oopsdex knows: code,
+                                   logs, packages, versions, services.
+                                   --offline leaves out what needs internet.
+                                   --markdown prints a table for a GitHub job
+                                   summary
+  oopsdex dashboard [folder]       security problems and errors in one terminal
+                                   screen
   oopsdex dashboard --app 8000     also the requests to your app on this port
-  oopsdex changes [folder]         what works differently after an update of your framework,
-                                   without an error. For the versions in your project, with
-                                   the lines to look at, and it sends nothing
+  oopsdex changes [folder]         what works differently after an update of
+                                   your framework, without an error. For the
+                                   versions in your project, with the lines to
+                                   look at, and it sends nothing
   oopsdex list [stack] [--json]    list everything in the handbook
-  oopsdex show <id> [--open]       show one handbook entry. --open also opens its page
-                                   on the website, and prints the address if no browser opens
-  oopsdex mcp [folder]             let AI tools like Claude Code, Codex or Cursor use the
-                                   handbook and the security check. The README says how
-  oopsdex lsp                      let editors like Neovim, Helix or Emacs show the security
-                                   checks while you write. docs/editors.md says how
+  oopsdex show <id> [--open]       show one handbook entry. --open also opens
+                                   its page on the website, and prints the
+                                   address if no browser opens
+  oopsdex mcp [folder]             let AI tools like Claude Code, Codex or
+                                   Cursor use the handbook and the security
+                                   check. The README says how
+  oopsdex lsp                      let editors like Neovim, Helix or Emacs show
+                                   the security checks while you write.
+                                   docs/editors.md says how
   oopsdex update                   is there a newer version? (needs internet)
-  oopsdex update --install         download it, check it with checksums.txt, and replace this
-                                   program
-  oopsdex completion <shell>       complete commands with the Tab key in bash, zsh,
-                                   fish or powershell. The README says how
-  oopsdex hook <shell>             remember what the last failed command printed, for oopsdex
-                                   explain, in bash, zsh or fish. The README says how
+  oopsdex update --install         download it, check it with checksums.txt,
+                                   and replace this program
+  oopsdex completion <shell>       complete commands with the Tab key in bash,
+                                   zsh, fish or powershell. The README says how
+  oopsdex hook <shell>             remember what the last failed command
+                                   printed, for oopsdex explain, in bash, zsh
+                                   or fish. The README says how
 
 Packages with known security problems (needs internet):
-  oopsdex packages [folder]        ask OSV.dev about the packages your project installs,
-                                   and Packagist about the PHP ones. It sends their
-                                   names and versions, and nothing else
+  oopsdex packages [folder]        ask OSV.dev about the packages your project
+                                   installs, and Packagist about the PHP ones.
+                                   It sends their names and versions, and
+                                   nothing else
   oopsdex packages --offline-db <file>
                                    use a file instead, and send nothing
   oopsdex packages --download-db <file> [folder]
-                                   download that file, or update it. With a folder, only what
-                                   this project needs
+                                   download that file, or update it. With a
+                                   folder, only what this project needs
 
 Outage check (needs internet):
   oopsdex status                   check every service Oopsdex knows
   oopsdex scan [folder]            check the services a project uses
-  oopsdex serve [folder]           the same as a web page at http://localhost:8080
+  oopsdex serve [folder]           the same as a web page at
+                                   http://localhost:8080
 
 Options:
-  --json                           print the result of explain, cause, check, watch,
-                                   packages, doctor, changes, guard, list or show as JSON. run prints it to
-                                   standard error, after the output of the command, and only if
-                                   that fails
+  --json                           print the result of explain, cause, check,
+                                   watch, packages, doctor, changes, guard,
+                                   list or show as JSON. run prints it to
+                                   standard error, after the output of the
+                                   command, and only if that fails
   --version, --help
 
 Exit codes:
@@ -180,18 +223,19 @@ Exit codes:
   run       the exit code of the command
   redact    0 = done
   doctor    0 = no problem (warnings are fine), 1 = a problem
-  check     0 = nothing found, 1 = possible problems found (with --fix: left after it)
+  check     0 = nothing found, 1 = possible problems found (with --fix: left
+            after it)
   watch     0 = fine, 1 = there is an address that you should look at
             with a command: the exit code of the command, if it fails
             with --docker: 0 = explained, 1 = no known error found
   changes   0 = done
   guard     0 = no sign found, 1 = there is something to look at
-            with --file: 0 = nothing found, 1 = malware, a reason to be careful, or not scanned
-            by an antivirus program
+            with --file: 0 = nothing found, 1 = malware, a reason to be
+            careful, or not scanned by an antivirus program
             with --scan: the same, for all files together
             with --quarantine or --restore: 0 = done, 1 = you answered no
-            with --protection: 0 = all of it is on, 1 = something is off or old, or Oopsdex
-            can't see it
+            with --protection: 0 = all of it is on, 1 = something is off or
+            old, or Oopsdex can't see it
             with --opened, --watch, --connections or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
@@ -262,10 +306,14 @@ func (a App) Run(args []string) int {
 
 	switch cmd {
 	case "help", "--help", "-h":
-		text := commandHelp(about)
-		if about == "" && len(args) > 0 {
-			text = commandHelp(args[0]) // like "oopsdex help check"
+		if about == "" && len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+			about = args[0] // like "oopsdex help check"
+			if _, ok := commands[about]; !ok {
+				names := slices.Sorted(maps.Keys(commands))
+				return fail(fmt.Errorf("there is no command called %q. These are all: %s", about, strings.Join(names, ", ")))
+			}
 		}
+		text := commandHelp(about)
 		switch {
 		case slices.Contains(args, "--all"):
 			text = usage
@@ -757,6 +805,70 @@ func folderAndJSON(cmd string, args []string) (folder string, asJSON bool, err e
 	return folder, asJSON, err
 }
 
+// takeFiles takes the files and folders out of the arguments of check. For one folder, or none, only is nil. Otherwise,
+// it has their names in folder: this one, or the one that all of them are in.
+func takeFiles(args []string) (folder string, only, rest []string, err error) {
+	var paths []string
+	files := false
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
+			rest = append(rest, a)
+			continue
+		}
+		info, err := os.Stat(a)
+		if errors.Is(err, os.ErrNotExist) {
+			return "", nil, nil, fmt.Errorf("there is no file or folder called %q", a)
+		}
+		if err != nil {
+			return "", nil, nil, err
+		}
+		if !info.IsDir() && !info.Mode().IsRegular() {
+			return "", nil, nil, fmt.Errorf("%s isn't a normal file", a)
+		}
+		files = files || !info.IsDir()
+		paths = append(paths, a)
+	}
+	if len(paths) == 0 {
+		return ".", nil, rest, nil
+	}
+	if len(paths) == 1 && !files {
+		return paths[0], nil, rest, nil
+	}
+	// The names are the ones that somebody typed, like src/db.py. Only for a file somewhere else, the folder is another one.
+	folder, err = os.Getwd()
+	if err != nil {
+		return "", nil, nil, err
+	}
+	for i, p := range paths {
+		if paths[i], err = filepath.Abs(p); err != nil {
+			return "", nil, nil, err
+		}
+		for !inside(folder, paths[i]) {
+			up := filepath.Dir(folder)
+			if up == folder { // another drive of Windows
+				return "", nil, nil, fmt.Errorf("%s is on another drive. Check it on its own", p)
+			}
+			folder = up
+		}
+	}
+	for _, p := range paths {
+		name, err := filepath.Rel(folder, p)
+		if err != nil {
+			return "", nil, nil, err
+		}
+		if name = filepath.ToSlash(name); !slices.Contains(only, name) {
+			only = append(only, name)
+		}
+	}
+	return folder, only, rest, nil
+}
+
+// inside says whether a path is this folder, or in it.
+func inside(folder, file string) bool {
+	name, err := filepath.Rel(folder, file)
+	return err == nil && name != ".." && !strings.HasPrefix(name, ".."+string(filepath.Separator))
+}
+
 // takeFlags sets the options that are in the arguments, and returns the other arguments.
 func takeFlags(args []string, flags map[string]*bool) []string {
 	var rest []string
@@ -821,11 +933,17 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	if err != nil {
 		return 0, err
 	}
-	folder, asJSON, err := folderAndJSON("check", args)
+	folder, only, args, err := takeFiles(args)
+	if err != nil {
+		return 0, err
+	}
+	folder, asJSON, err := folderAndJSON("check", append(args, folder))
 	if err != nil {
 		return 0, err
 	}
 	switch {
+	case only != nil && (staged || online || len(pluginFiles) > 0):
+		return 0, errors.New("--staged, --online and --plugin look at a whole folder, and not at single files. Give one folder, or leave the option out")
 	case (dryRun || force) && !fix:
 		return 0, errors.New("--dry-run and --force only work with --fix, like: oopsdex check --fix --dry-run")
 	case fix && asJSON:
@@ -861,7 +979,13 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	if !noCache && !fix {
 		cacheDir = checkCacheDir()
 	}
-	report, err := check.ProjectCached(folder, exclude, checks, cacheDir)
+	look := func(cacheDir string) (check.Report, error) {
+		if only != nil {
+			return check.Files(folder, only, exclude, checks, cacheDir)
+		}
+		return check.ProjectCached(folder, exclude, checks, cacheDir)
+	}
+	report, err := look(cacheDir)
 	if err != nil {
 		return 0, err
 	}
@@ -874,9 +998,11 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 			fmt.Fprintf(stdout, "Only problems on lines that are new or changed since %s are shown.\n", printable(since))
 		}
 	}
-	frameworks, err := project.Frameworks(folder, exclude)
-	if err != nil {
-		return 0, err
+	var frameworks []string
+	if only == nil {
+		if frameworks, err = project.Frameworks(folder, exclude); err != nil {
+			return 0, err
+		}
 	}
 	var used []versions.Version
 	if online {
@@ -885,7 +1011,7 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		}
 		used = versions.WithInstalled(used, frameworks)
 	}
-	if report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 && len(report.Broken) == 0 {
+	if only == nil && report.Files == 0 && len(report.Findings) == 0 && len(used) == 0 && len(report.Broken) == 0 {
 		// Not "nothing found": in CI, a wrong folder must not look like success.
 		var hint string
 		if len(exclude) > 0 {
@@ -906,7 +1032,7 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 			return brokenPlugins(report, code, stderr)
 		}
 		if fixed {
-			if report, err = check.ProjectExcept(folder, exclude, checks); err != nil {
+			if report, err = look(""); err != nil {
 				return 0, err
 			}
 			if err := plugins.addTo(&report, folder, exclude, false, checks); err != nil {
@@ -926,6 +1052,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 			return 0, err
 		}
 		return brokenPlugins(report, code, stderr)
+	}
+	if only != nil && !asJSON && report.Files+report.Others+len(report.Unread)+len(report.Broken) == 0 {
+		fmt.Fprintln(stdout, "None of these files has something that Oopsdex can check.")
+		return code, nil
 	}
 	if !asJSON {
 		printCheck(stdout, report, frameworks) // also if our website can't be reached

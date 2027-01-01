@@ -134,6 +134,12 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 	return checkProject(context.Background(), root, exclude, checks, cacheDir, func(Progress) {})
 }
 
+// Files is like ProjectCached, but only for these files and folders in root. A file that somebody names is always
+// read, also a test. names are relative to root, with "/".
+func Files(root string, names []string, exclude project.Exclude, checks []handbook.Check, cacheDir string) (Report, error) {
+	return checkThese(context.Background(), root, names, exclude, checks, cacheDir, func(Progress) {})
+}
+
 // Progress says how far a check is.
 type Progress struct {
 	Done, Total int
@@ -147,8 +153,13 @@ func ProjectWatched(ctx context.Context, root string, checks []handbook.Check, p
 }
 
 func checkProject(ctx context.Context, root string, exclude project.Exclude, checks []handbook.Check, cacheDir string, progress func(Progress)) (Report, error) {
+	return checkThese(ctx, root, nil, exclude, checks, cacheDir, progress)
+}
+
+// checkThese checks everything in root, or only some files and folders in it.
+func checkThese(ctx context.Context, root string, only []string, exclude project.Exclude, checks []handbook.Check, cacheDir string, progress func(Progress)) (Report, error) {
 	var report Report
-	names, unread, err := project.List(ctx, root, exclude, func(name string) bool {
+	names, unread, err := project.ListOnly(ctx, root, only, exclude, func(name string) bool {
 		return slices.ContainsFunc(checks, func(c handbook.Check) bool { return c.Reads(name) })
 	}, func(name string, why project.Why) { report.leaveOut(name, why, checks) })
 	if ctx.Err() != nil {

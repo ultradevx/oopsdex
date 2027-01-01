@@ -124,6 +124,10 @@ func complete(words, ids []string) []string {
 		}
 	case before[0] == "list":
 		all = stacks(ids, strings.Contains(word, "/"))
+	case before[0] == "help":
+		for name := range commands {
+			all = append(all, name)
+		}
 	case before[0] == "hook":
 		all = []string{"bash", "zsh", "fish"}
 	case before[0] == "completion":

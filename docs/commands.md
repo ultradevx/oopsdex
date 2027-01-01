@@ -3,11 +3,13 @@
 # All commands
 
 Type `oopsdex` for the menu, `oopsdex help` for a short list, or `oopsdex help --all` for
-everything. `oopsdex check --help` explains only `check`, and it works the same for each command.
+everything. `oopsdex help check` or `oopsdex check --help` explains only `check`, and it works the same for each
+command.
 
 ```sh
 oopsdex check                                # possible security problems in this folder
 oopsdex check path/to/project                # or in another one
+oopsdex check app.js src/db.py               # only these files, like in a hook before a commit
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
 oopsdex check --since main                   # only problems on lines that you changed
 oopsdex check --staged                       # only what is staged for the next commit

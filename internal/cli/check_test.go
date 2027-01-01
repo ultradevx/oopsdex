@@ -58,6 +58,59 @@ func TestCheckNothingFound(t *testing.T) {
 	}
 }
 
+// TestCheckFiles checks only some files, like a hook before a commit does.
+func TestCheckFiles(t *testing.T) {
+	folder := t.TempDir()
+	for _, name := range []string{"src/old", "tests"} {
+		if err := os.MkdirAll(filepath.Join(folder, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bad := "db.query(\"SELECT * FROM users WHERE id=\" + req.query.id);\n"
+	for _, name := range []string{"app.js", "src/orders.js", "src/old/users.js", "tests/orders.test.js", "other.js"} {
+		writeFile(t, folder, name, bad)
+	}
+	writeFile(t, folder, "README.md", "# Shop\n")
+	t.Chdir(folder)
+	for _, tt := range []struct{ args, want string }{
+		{"app.js", "app.js"},
+		{"src/orders.js app.js", "src/orders.js app.js"},
+		{"app.js ./app.js " + filepath.Join(folder, "app.js"), "app.js"},
+		{"src app.js", "src/old/users.js src/orders.js app.js"},
+		{"src src/orders.js", "src/old/users.js src/orders.js"},
+		{"src app.js --exclude src/old", "src/orders.js app.js"},
+		{"app.js other.js --exclude other.js", "app.js"},
+		{"tests/orders.test.js", "tests/orders.test.js"}, // somebody asks for exactly this one
+		{"app.js --no-cache", "app.js"},
+		{"README.md", ""},
+	} {
+		code, out, errOut := oopsdex("", append([]string{"check", "--json"}, strings.Fields(tt.args)...)...)
+		var found []struct{ Places []struct{ File string } }
+		if err := json.Unmarshal([]byte(out), &found); err != nil {
+			t.Errorf("check %s: %v %s %s", tt.args, err, out, errOut)
+			continue
+		}
+		var names []string
+		for _, f := range found {
+			for _, p := range f.Places {
+				names = append(names, p.File)
+			}
+		}
+		if got := strings.Join(names, " "); got != tt.want || (code == exitProblem) != (tt.want != "") {
+			t.Errorf("check %s: exit code %d, and found %q, want %q", tt.args, code, got, tt.want)
+		}
+	}
+	// A hook also gets files without code, and that is no mistake.
+	if code, out, errOut := oopsdex("", "check", "README.md"); code != exitOK || errOut != "" {
+		t.Errorf("README.md: exit code %d %s %s", code, out, errOut)
+	}
+	// From another folder, the names begin where all the files are.
+	t.Chdir(filepath.Join(folder, "src", "old"))
+	if _, out, _ := oopsdex("", "check", "users.js", filepath.Join("..", "orders.js")); !strings.Contains(out, "old/users.js:1") || !strings.Contains(out, "orders.js:1") {
+		t.Error(out)
+	}
+}
+
 func TestCheckMistakes(t *testing.T) {
 	folder := t.TempDir()
 	writeFile(t, folder, "notes.txt", "hello")
@@ -66,9 +119,9 @@ func TestCheckMistakes(t *testing.T) {
 		want string
 	}{
 		{[]string{folder}, "no code"},
-		{[]string{filepath.Join(folder, "nope")}, "no folder called"},
-		{[]string{filepath.Join(folder, "notes.txt")}, "is a file"},
-		{[]string{folder, folder}, "one folder"},
+		{[]string{filepath.Join(folder, "nope")}, "no file or folder called"},
+		{[]string{"--staged", filepath.Join(folder, "notes.txt")}, "look at a whole folder"},
+		{[]string{"--online", folder, filepath.Join(folder, "notes.txt")}, "look at a whole folder"},
 		{[]string{"--jsn"}, "unknown option"},
 	} {
 		code, out, errOut := oopsdex("", append([]string{"check"}, tt.args...)...)

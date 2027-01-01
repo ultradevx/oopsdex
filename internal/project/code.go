@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 
@@ -90,6 +91,61 @@ func List(ctx context.Context, root string, exclude Exclude, reads func(name str
 		names = append(names, name)
 	})
 	return names, unread, err
+}
+
+// ListOnly is like List, but only for these files and folders in root, or for all of root if there are none. A file that is
+// named here is read if somebody wants this kind of file, also if it is a test.
+func ListOnly(ctx context.Context, root string, only []string, exclude Exclude, reads func(name string) bool, left func(name string, why Why)) (names, unread []string, err error) {
+	if only == nil {
+		return List(ctx, root, exclude, reads, left)
+	}
+	seen := map[string]bool{}
+	add := func(name string) {
+		if !seen[name] {
+			seen[name] = true
+			names = append(names, name)
+		}
+	}
+	for _, one := range only {
+		file := filepath.Join(root, filepath.FromSlash(one))
+		info, err := os.Stat(file)
+		switch {
+		case err != nil:
+			unread = append(unread, one)
+		case info.IsDir():
+			in := func(name string) string { return path.Join(one, name) }
+			// The patterns to leave something out are about the names in root.
+			found, closed, err := List(ctx, file, nil, func(name string) bool { return reads(in(name)) && !exclude.hasPart(in(name)) },
+				func(name string, why Why) { left(in(name), why) })
+			if err != nil {
+				return nil, nil, err
+			}
+			for _, name := range found {
+				add(in(name))
+			}
+			for _, name := range closed {
+				unread = append(unread, in(name))
+			}
+		case exclude.hasPart(one):
+		case !reads(one):
+			left(one, WhyOther)
+		case info.Size() > MaxFile:
+			left(one, WhyBig)
+		default:
+			add(one)
+		}
+	}
+	return names, unread, nil
+}
+
+// hasPart says whether a pattern leaves out this file, or a folder that it is in.
+func (exclude Exclude) hasPart(name string) bool {
+	for dir := path.Dir(name); dir != "." && dir != "/"; dir = path.Dir(dir) {
+		if exclude.Has(dir, true) {
+			return true
+		}
+	}
+	return exclude.Has(name, false)
 }
 
 func (exclude Exclude) walkCode(ctx context.Context, root string, reads func(name string) bool, unread func(name string), left func(name string, why Why), found func(name, file string)) error {
