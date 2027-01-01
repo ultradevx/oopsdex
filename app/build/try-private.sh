@@ -2,9 +2,12 @@
 # Proves on Linux what the app says about the internet: with updates turned off, it opens no connection, and with updates on,
 # it only talks to GitHub. Linux writes down every connection that the app and its window try to open.
 # It needs strace, a screen (xvfb-run) and the internet. Usage: app/build/try-private.sh <program>
+# With GH_TOKEN, GitHub doesn't refuse the question for its addresses when many others ask from the same network.
 set -euo pipefail
 
 program=${1:?give the program}
+token=${GH_TOKEN:-}
+unset GH_TOKEN # the app must run like on the computer of somebody, without it
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -38,7 +41,7 @@ echo "ok: with updates off, there is no connection"
 look '{"asked": true, "told": true}' on
 cat "$work/on"
 grep -q '"newest": *"v' "$work/on.json" || { cat "$work/on.json"; echo "It fails: it doesn't know the newest version, so this proves nothing."; exit 1; }
-curl -fsS --retry 3 https://api.github.com/meta > "$work/meta.json"
+curl -fsS --retry 3 ${token:+-H "Authorization: Bearer $token"} https://api.github.com/meta > "$work/meta.json"
 python3 - "$work/meta.json" "$work/on" <<'PY'
 import ipaddress, json, sys
 github = [ipaddress.ip_network(n) for n in json.load(open(sys.argv[1]))["web"]]
