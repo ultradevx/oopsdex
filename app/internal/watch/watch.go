@@ -90,7 +90,8 @@ type Watch struct {
 	pause       time.Duration
 	until       time.Time // no looks until then
 	starts      []guard.Start
-	signs       bool // one of them has a sign of malware
+	changedAt   map[string]time.Time // startKey → when the file of this program was changed
+	signs       bool                 // one of them has a sign of malware
 	unread      []string
 	extensions  []guard.Extension
 	connections []guard.Connection
@@ -241,12 +242,13 @@ func (w *Watch) lookAtStarts() {
 	w.readKnown()
 	w.trustMyself(starts)
 	starts = slices.DeleteFunc(slices.Clone(starts), w.o.Startup.Mine)
+	changedAt := w.timesOf(starts)
 	signs := slices.ContainsFunc(starts, func(s guard.Start) bool { return len(s.Judge(w.o.Signs)) > 0 })
 	items, others := itemsOf(w.watcher.LookAtStarts(starts, unread))
 
 	w.mu.Lock()
 	first := !w.looked
-	w.starts, w.unread, w.looked, w.signs = starts, unread, true, signs
+	w.starts, w.unread, w.looked, w.signs, w.changedAt = starts, unread, true, signs, changedAt
 	notices := w.remember(items, others, !first)
 	notices = append(notices, w.lookForGone(starts, unread)...)
 	notices = append(notices, w.lookAtExtensions(extensions, first)...)
@@ -259,6 +261,21 @@ func (w *Watch) lookAtStarts() {
 	}
 	w.o.Changed()
 }
+
+// timesOf asks here when the files were changed, and not when the page wants to show it: a disk can take long to answer.
+func (w *Watch) timesOf(starts []guard.Start) map[string]time.Time {
+	out := map[string]time.Time{}
+	for _, s := range starts {
+		file := s.Program
+		if guard.OnThisComputer(s.Script) { // it decides what happens, and not node or python
+			file = s.Script
+		}
+		out[startKey(s)] = guard.ChangedAt(file)
+	}
+	return out
+}
+
+func startKey(s guard.Start) string { return s.Name + "\x00" + s.From + "\x00" + s.Command }
 
 // Notify shows notices, except for the ones that somebody turned off.
 func (w *Watch) Notify(notices ...notice.Notice) {

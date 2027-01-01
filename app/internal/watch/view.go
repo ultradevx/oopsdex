@@ -70,9 +70,11 @@ type Start struct {
 	Command string `json:"command"`
 	Script  string `json:"script"` // what its program runs, if that is something like Node.js
 	From    string `json:"from"`
-	Signed  string `json:"signed"` // "yes", "no", or "" if the system doesn't say it
-	Item    int    `json:"item"`   // the item about it, or 0
-	New     string `json:"new"`    // since when, or "" if it was there before Oopsdex started
+	Signed  string `json:"signed"`  // "yes", "no", or "" if the system doesn't say it
+	Item    int    `json:"item"`    // the item about it, or 0
+	New     string `json:"new"`     // since when, or "" if it was there before Oopsdex started
+	Off     bool   `json:"off"`     // somebody turned it off in Windows
+	Changed string `json:"changed"` // when its file was changed, or ""
 }
 
 // Editor is an extension of an editor.
@@ -103,8 +105,10 @@ type Item struct {
 	Script  string   `json:"script"` // as in Start
 	From    string   `json:"from"`
 	When    string   `json:"when,omitempty"`
-	Folder  bool     `json:"folder"` // its folder can be opened
-	Gone    bool     `json:"gone"`   // it doesn't start by itself any more
+	Folder  bool     `json:"folder"`  // its folder can be opened
+	Gone    bool     `json:"gone"`    // it doesn't start by itself any more
+	Off     bool     `json:"off"`     // as in Start
+	Changed string   `json:"changed"` // as in Start
 }
 
 // News is a new program that starts by itself, or a new extension, without a sign of malware.
@@ -209,7 +213,7 @@ func (w *Watch) View() View {
 }
 
 func (w *Watch) startView(s guard.Start) Start {
-	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), Script: w.clean(s.Script, maxText), From: w.clean(s.From, maxText)}
+	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), Script: w.clean(s.Script, maxText), From: w.clean(s.From, maxText), Off: s.Off, Changed: w.day(w.changedAt[startKey(s)])}
 	switch s.Signed {
 	case guard.Valid:
 		out.Signed = "yes"
@@ -335,7 +339,16 @@ func (w *Watch) startingView() Line {
 	if !w.looked {
 		return Line{"now", "Oopsdex is looking"}
 	}
-	text := counted(len(w.starts), "program starts by itself", "programs start by themselves")
+	off := 0
+	for _, s := range w.starts {
+		if s.Off {
+			off++
+		}
+	}
+	text := counted(len(w.starts)-off, "program starts by itself", "programs start by themselves")
+	if off > 0 {
+		text += ", " + counted(off, "is turned off", "are turned off")
+	}
 	look, fresh := 0, 0
 	for _, i := range w.items {
 		if i.Start != nil && !i.hidden {
@@ -429,6 +442,7 @@ func (w *Watch) itemView(group []*item) Item {
 	out := Item{ID: i.id, Name: w.name(i.Event), Says: w.saysWhen(i), Why: f.Why, Do: f.Do, Short: short(f), Also: []string{}, Folder: i.folder, Gone: !i.gone.IsZero()}
 	if i.Start != nil {
 		out.Command, out.Script, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.Script, maxText), w.clean(i.Start.From, maxText)
+		out.Off, out.Changed = w.isOff(*i.Start), w.day(w.changedAt[startKey(*i.Start)])
 		if !i.fresh && !i.back {
 			out.When = "It was already there when Oopsdex started."
 		}
@@ -442,6 +456,11 @@ func (w *Watch) itemView(group []*item) Item {
 		out.Also = append(out.Also, "It also "+w.saysWhen(o)+".")
 	}
 	return out
+}
+
+// isOff says whether somebody turned a program off in Windows. They can do that after Oopsdex made the item.
+func (w *Watch) isOff(s guard.Start) bool {
+	return slices.ContainsFunc(w.starts, func(o guard.Start) bool { return o.Off && sameStart(o, s) })
 }
 
 func (w *Watch) saysWhen(i *item) string {
@@ -598,6 +617,14 @@ func (w *Watch) clock(t time.Time) string {
 		return t.Format("15:04")
 	}
 	return t.Format("2 January, 15:04")
+}
+
+// day is a time of a file for the page. It can be old, so the year is always there.
+func (w *Watch) day(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format("2 January 2006, 15:04")
 }
 
 func counted(n int, one, many string) string {

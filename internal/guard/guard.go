@@ -21,6 +21,7 @@ type Start struct {
 	Script  string // the script that Program runs, if it is something like Node.js or Python
 	From    string // what starts it, like a file or a place in the Windows registry
 	Signed  Signed
+	Off     bool // somebody turned it off in Windows, so it doesn't start. Its entry is still there
 
 	Way    Way    // how it gets started, if it doesn't start by itself like most of them
 	Of     string // the program whose place it takes, or after which it starts

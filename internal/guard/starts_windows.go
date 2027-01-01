@@ -13,17 +13,19 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// runKeys are the places in the registry for programs that start when somebody logs in.
+// runKeys are the places in the registry for programs that start when somebody logs in. off is where Windows remembers
+// the ones that somebody turned off, below approvedKey. For RunOnce, it has no such place.
 var runKeys = []struct {
 	root registry.Key
 	name string
 	path string
+	off  string
 }{
-	{registry.CURRENT_USER, "HKCU", `Software\Microsoft\Windows\CurrentVersion\Run`},
-	{registry.CURRENT_USER, "HKCU", `Software\Microsoft\Windows\CurrentVersion\RunOnce`},
-	{registry.LOCAL_MACHINE, "HKLM", `Software\Microsoft\Windows\CurrentVersion\Run`},
-	{registry.LOCAL_MACHINE, "HKLM", `Software\Microsoft\Windows\CurrentVersion\RunOnce`},
-	{registry.LOCAL_MACHINE, "HKLM", `Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run`},
+	{registry.CURRENT_USER, "HKCU", `Software\Microsoft\Windows\CurrentVersion\Run`, "Run"},
+	{registry.CURRENT_USER, "HKCU", `Software\Microsoft\Windows\CurrentVersion\RunOnce`, ""},
+	{registry.LOCAL_MACHINE, "HKLM", `Software\Microsoft\Windows\CurrentVersion\Run`, "Run"},
+	{registry.LOCAL_MACHINE, "HKLM", `Software\Microsoft\Windows\CurrentVersion\RunOnce`, ""},
+	{registry.LOCAL_MACHINE, "HKLM", `Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run`, "Run32"},
 }
 
 // Starts gives the programs that Windows starts by itself: from the registry, from the startup
@@ -38,6 +40,7 @@ func Starts() (starts []Start, unread []string) {
 			}
 			continue
 		}
+		off := turnedOffIn(k.root, k.off)
 		names, _ := key.ReadValueNames(-1)
 		for _, name := range names {
 			command, _, err := key.GetStringValue(name)
@@ -47,20 +50,24 @@ func Starts() (starts []Start, unread []string) {
 			if full, err := registry.ExpandString(command); err == nil {
 				command = full
 			}
-			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), Script: scriptOf(windowsCommand(command)), From: from})
+			starts = append(starts, Start{Name: name, Command: command, Program: programOf(command), Script: scriptOf(windowsCommand(command)), From: from, Off: off[strings.ToLower(name)]})
 		}
 		key.Close()
 	}
-	for _, root := range []string{os.Getenv("APPDATA"), os.Getenv("PROGRAMDATA")} {
-		folder := filepath.Join(root, `Microsoft\Windows\Start Menu\Programs\Startup`)
+	for _, place := range []struct {
+		folder string
+		root   registry.Key
+	}{{os.Getenv("APPDATA"), registry.CURRENT_USER}, {os.Getenv("PROGRAMDATA"), registry.LOCAL_MACHINE}} {
+		folder := filepath.Join(place.folder, `Microsoft\Windows\Start Menu\Programs\Startup`)
 		files, err := os.ReadDir(folder)
 		if err != nil && !os.IsNotExist(err) {
 			unread = append(unread, folder)
 		}
+		off := turnedOffIn(place.root, "StartupFolder")
 		for _, f := range files {
 			if name := f.Name(); !f.IsDir() && !strings.EqualFold(name, "desktop.ini") {
 				file := filepath.Join(folder, name)
-				starts = append(starts, Start{Name: name, Command: file, Program: file, From: folder})
+				starts = append(starts, Start{Name: name, Command: file, Program: file, From: folder, Off: off[strings.ToLower(name)]})
 			}
 		}
 	}
@@ -90,6 +97,26 @@ func Starts() (starts []Start, unread []string) {
 		}
 	}
 	return starts, unread
+}
+
+// turnedOffIn gives the names, in small letters, that somebody turned off in one of these places. It only reads.
+func turnedOffIn(root registry.Key, place string) map[string]bool {
+	if place == "" {
+		return nil
+	}
+	key, err := registry.OpenKey(root, approvedKey+place, registry.QUERY_VALUE)
+	if err != nil {
+		return nil // nobody ever turned something off here
+	}
+	defer key.Close()
+	off := map[string]bool{}
+	names, _ := key.ReadValueNames(-1)
+	for _, name := range names {
+		if data, _, err := key.GetBinaryValue(name); err == nil && TurnedOff(data) {
+			off[strings.ToLower(name)] = true
+		}
+	}
+	return off
 }
 
 func signed(program string) Signed {

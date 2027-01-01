@@ -35,6 +35,13 @@ type place interface {
 	remove() error
 }
 
+// switched is a place where the system can turn an entry off, and leave it there. Only Windows has this, in its Task
+// Manager and its settings.
+type switched interface {
+	off() bool
+	turnOn() error
+}
+
 // Startup is the entry for one program.
 type Startup struct {
 	program string
@@ -68,6 +75,12 @@ func Program() (string, error) {
 
 // On says whether the system starts this program.
 func (s *Startup) On() bool {
+	place, ok := s.place.(switched)
+	return s.Has() && !(ok && place.off())
+}
+
+// Has says whether there is an entry for this program, also if somebody turned it off in the system.
+func (s *Startup) Has() bool {
 	want, err := s.content(s.program)
 	if err != nil {
 		return false
@@ -81,6 +94,16 @@ func (s *Startup) Set(on bool) error {
 	if !on {
 		return s.place.remove()
 	}
+	if err := s.write(); err != nil {
+		return err
+	}
+	if place, ok := s.place.(switched); ok && place.off() {
+		return place.turnOn()
+	}
+	return nil
+}
+
+func (s *Startup) write() error {
 	if err := stays(s.program); err != nil {
 		return err
 	}
@@ -93,7 +116,7 @@ func (s *Startup) Set(on bool) error {
 
 // Follow writes the entry again if it is still for the old file, and that is gone. This happens with
 // an AppImage, which has another name after an update. It never touches an entry that Oopsdex
-// didn't write.
+// didn't write, and if somebody turned the entry off in the system, it stays off.
 func (s *Startup) Follow(old string) error {
 	if old == "" || old == s.program {
 		return nil
@@ -108,7 +131,7 @@ func (s *Startup) Follow(old string) error {
 	if got, err := s.place.read(); err != nil || got != was {
 		return nil
 	}
-	return s.Set(true)
+	return s.write()
 }
 
 // Mine says whether this is the entry of this program. An entry with the same name and another
