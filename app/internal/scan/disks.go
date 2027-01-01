@@ -29,12 +29,21 @@ type DiskView struct {
 // diskPause is between two looks at which disks are there. That only asks the system, and reads nothing from the disks.
 const diskPause = 5 * time.Second
 
+const (
+	// diskStart is how long it waits before the first look: a desktop opens the sticks that are already there a moment after
+	// somebody logs in, and they aren't new.
+	diskStart = time.Minute
+	// diskGone is how long a disk has to be away to be new again. After the computer slept, one can be missing for a moment.
+	diskGone = time.Minute
+)
+
 // WatchDisks asks about each new disk, until End. What is there at the start isn't new. Only a click starts a scan.
 func (s *Scan) WatchDisks() {
 	if s.o.Disks == nil {
 		return
 	}
-	var seen []Disk // nil before the first look
+	time.Sleep(diskStart)
+	last := map[string]time.Time{} // the place of each disk → when it was there the last time
 	for first := true; ; first = false {
 		s.mu.Lock()
 		ended := s.ended
@@ -42,14 +51,15 @@ func (s *Scan) WatchDisks() {
 		if ended {
 			return
 		}
-		now := s.o.Disks()
+		now, at := s.o.Disks(), s.now()
 		var fresh []Disk
 		for _, d := range now {
-			if !first && !slices.Contains(seen, d) && s.o.AsksDisks() && !s.o.Paused() {
+			// Only the place counts: somebody can give a stick another name while it is there.
+			if was, ok := last[d.Place]; !first && (!ok || at.Sub(was) > diskGone) && s.o.AsksDisks() && !s.o.Paused() {
 				fresh = append(fresh, d)
 			}
+			last[d.Place] = at
 		}
-		seen = now
 		s.setDisks(now, fresh)
 		time.Sleep(diskPause)
 	}
@@ -58,7 +68,9 @@ func (s *Scan) WatchDisks() {
 func (s *Scan) setDisks(now, fresh []Disk) {
 	s.mu.Lock()
 	before := len(s.disks)
-	s.disks = slices.DeleteFunc(slices.Clone(s.disks), func(d newDisk) bool { return !slices.Contains(now, d.Disk) }) // somebody took it out
+	s.disks = slices.DeleteFunc(slices.Clone(s.disks), func(d newDisk) bool {
+		return !slices.ContainsFunc(now, func(n Disk) bool { return n.Place == d.Place }) // somebody took it out
+	})
 	changed := len(s.disks) != before || len(fresh) > 0
 	var notices []notice.Notice
 	for _, d := range fresh {

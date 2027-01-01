@@ -752,6 +752,25 @@ test("an address has its name, if the computer knows it", async () => {
   assert.deepEqual(p.rows("net"), ["other | new.example | No warning sign | 1"]);
 });
 
+test("a new USB stick takes no click that was for something else", async () => {
+  const stick = (id) => ({ id, name: "STICK " + id });
+  const p = await opened(views({ control: control({ rules: 1 }) }), "to-home");
+  p.now += 2000;
+  await p.show(views({ control: control({ rules: 1 }), scan: summary({ disks: [stick(4), stick(5)] }) }));
+  assert.deepEqual(p.$("more").querySelectorAll("button").map((b) => b.textContent), ["Look", "Scan it", "No", "Scan it", "No"]); // the one from before stays at its place
+  p.now += 50;
+  p.button("Scan it", p.$("more")).onclick();
+  assert.deepEqual(p.asked, []);
+  p.now += 2000;
+  p.view = views({ scan: summary({ disks: [stick(5)] }) });
+  p.button("No", p.$("more")).onclick();
+  await p.settle();
+  p.now += 200;
+  p.button("No", p.$("more")).onclick(); // a double click
+  await p.settle();
+  assert.deepEqual(p.asked, ["scan/disk?yes=false&id=4"]);
+});
+
 test("a new USB stick is a question, and only a click scans it", async () => {
   const p = await opened(views({ scan: summary({ disks: [{ id: 4, name: "STICK (E:\\)" }] }) }), "to-home");
   p.gives.scan = () => scanned({ state: "ready" });

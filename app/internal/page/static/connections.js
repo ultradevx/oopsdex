@@ -43,7 +43,8 @@ function netDetails(r) {
 
 // hostRows are the strange lines of the hosts file. All others are normal, like the ones of an ad blocker.
 function hostRows(v) {
-  part("net-lead", ["hosts"], () => ($("net-lead").textContent = "This file decides where a name leads, before your computer asks a server. Here you see only lines that are strange."));
+  const old = v.hostsClosed && v.hosts.length ? " Oopsdex can't read it right now, so this is from before." : "";
+  part("net-lead", ["hosts", old], () => ($("net-lead").textContent = "This file decides where a name leads, before your computer asks a server. Here you see only lines that are strange." + old));
   answer("net");
   const rows = v.hosts.map((h, n) => ({ key: h.id ? "host " + h.id : "known host " + n, sign: h.id ? "bad" : "", name: h.name, cells: [h.text.split(" ")[0], String(h.line), h.id ? "Look at it" : "You know it"], host: h }));
   rows.sort((a, b) => (a.host.id ? 0 : 1) - (b.host.id ? 0 : 1));

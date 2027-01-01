@@ -2,6 +2,8 @@ package scan
 
 import (
 	"context"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -27,6 +29,9 @@ func TestWatchDisks(t *testing.T) {
 		c.o.AsksDisks = func() bool { return !off.Load() }
 		now.Store(&[]Disk{there})
 		go c.WatchDisks()
+		later(20 * time.Second)
+		plug(there, card) // the desktop opens it a moment after somebody logs in
+		later(diskStart)
 		names := func() (out []string) {
 			for _, d := range c.Summary().Disks {
 				out = append(out, d.Name)
@@ -40,14 +45,20 @@ func TestWatchDisks(t *testing.T) {
 			}
 			c.notices = nil
 		}
-		later(3 * diskPause)
-		want("it was there at the start", 0)
+		want("both were there at the start", 0)
+		plug(there)
 		plug(there, stick)
 		want("a new stick", 1, `STICK (E:\)`)
 		later(10 * diskPause)
 		want("only once", 0, `STICK (E:\)`)
 		plug(there)
 		want("somebody took it out", 0)
+		plug(there, stick)
+		want("it was only away for a moment, like after the computer slept", 0)
+		plug(there, Disk{`E:\`, "NEW NAME"})
+		want("somebody gave it another name", 0)
+		plug(there)
+		later(2 * diskGone)
 		plug(there, stick, card)
 		want("it is back, with another one", 2, `STICK (E:\)`, `The disk F:\`)
 		if len(looked) > 0 {
@@ -75,6 +86,7 @@ func TestWatchDisks(t *testing.T) {
 
 		off.Store(true)
 		plug(there)
+		later(2 * diskGone)
 		plug(there, stick)
 		want("somebody turned it off", 0)
 		off.Store(false)
@@ -82,6 +94,7 @@ func TestWatchDisks(t *testing.T) {
 		want("what came in the meantime isn't new", 0)
 
 		plug(there)
+		later(2 * diskGone)
 		plug(there, stick)
 		c.notices = nil
 		c.mu.Lock()
@@ -107,12 +120,26 @@ func TestMounted(t *testing.T) {
 38 22 0:52 / /media/sara/office rw - cifs //server/office rw
 39 22 7:1 / /media/sara/image rw - iso9660 /dev/loop1 ro
 40 22 8:17 /folder /media/sara/part rw - vfat /dev/sdb1 rw
+42 22 8:65 / /media/sara/builtin rw - ext4 /dev/sde1 rw
 41 22 8:49 / /mnt/data rw - ext4 /dev/sdd1 rw
 broken
 `
 	want := []Disk{{"/media/sara/MY STICK", "MY STICK"}, {"/run/media/sara/CARD", "CARD"}}
-	if got := mounted(list); !slices.Equal(got, want) {
+	if got := mounted(list, func(device string) bool { return device != "8:65" }); !slices.Equal(got, want) {
 		t.Errorf("got %q", got)
 	}
 	Disks() // it only has to answer on each system
+}
+
+func TestNameOf(t *testing.T) {
+	root := string(filepath.Separator)
+	if runtime.GOOS == "windows" {
+		root = `E:\`
+	}
+	if got := nameOf(root); got != root {
+		t.Errorf("got %q", got)
+	}
+	if got := nameOf(filepath.Join(root, "photos")); got != "photos" {
+		t.Errorf("got %q", got)
+	}
 }

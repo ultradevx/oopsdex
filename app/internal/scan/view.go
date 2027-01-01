@@ -269,6 +269,14 @@ var nowTitles = map[guard.PartID]string{
 	guard.PartExtensions: "Looking at your editor extensions",
 }
 
+// nameOf is the last part of a path. A whole disk like E:\ or / has none, so it is the path itself.
+func nameOf(place string) string {
+	if name := filepath.Base(place); name != string(filepath.Separator) {
+		return name
+	}
+	return place
+}
+
 func (s *Scan) runningTitle(r *run) string {
 	switch p := r.progress; {
 	case r.stopping:
@@ -277,7 +285,7 @@ func (s *Scan) runningTitle(r *run) string {
 		return "Looking at all your files"
 	case r.kind == chosen:
 		place := r.places[min(len(r.before), len(r.places)-1)]
-		return "Looking at " + s.o.Clean.Name(filepath.Base(place))
+		return "Looking at " + s.o.Clean.Name(nameOf(place))
 	case p.Now < len(p.Parts) && nowTitles[p.Parts[p.Now].ID] != "":
 		return nowTitles[p.Parts[p.Now].ID]
 	}
@@ -315,10 +323,10 @@ func (s *Scan) runningView(v *View, r *run) {
 	if len(r.places) > 1 {
 		at := len(v.Parts)
 		if at > len(r.before) {
-			v.Parts[at-1].Title = s.o.Clean.Name(filepath.Base(r.places[len(r.before)]))
+			v.Parts[at-1].Title = s.o.Clean.Name(nameOf(r.places[len(r.before)]))
 		}
 		for _, place := range r.places[min(at, len(r.places)):] {
-			v.Parts = append(v.Parts, Part{Title: s.o.Clean.Name(filepath.Base(place)), Mark: "wait"})
+			v.Parts = append(v.Parts, Part{Title: s.o.Clean.Name(nameOf(place)), Mark: "wait"})
 			total++
 		}
 	}

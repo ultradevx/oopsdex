@@ -252,8 +252,8 @@ func (s *Scan) work(ctx context.Context, r *run) {
 			break // the ones that nobody looked at aren't in the result. The title says that somebody stopped it
 		}
 		report := s.place(ctx, place, o)
-		if len(r.places) > 1 && len(report.Parts) == 1 {
-			report.Parts[0].Title = filepath.Base(place)
+		if name := nameOf(place); len(report.Parts) == 1 && (len(r.places) > 1 || name == place) {
+			report.Parts[0].Title = name
 		}
 		reports = append(reports, report)
 		s.mu.Lock()

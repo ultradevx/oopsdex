@@ -228,6 +228,8 @@ function statusBar(v) {
 
 const isStart = (i) => i.from !== ""; // otherwise it is a program that was online
 
+let disksNow = null; // the questions about new disks on the page, or null before the first look
+
 pages.home = () => {
   const v = view;
   const item = v.top === "item" ? v.items[0] : null;
@@ -251,10 +253,14 @@ pages.home = () => {
   });
   const also = v.items.filter((i) => i !== item).map((i) => [i.name, i.short, () => lookAtItem(i)]);
   if (hosts.length && (found || v.top !== "hosts")) also.push(["Your hosts file", hosts[0].name + " leads somewhere else" + (hosts.length > 1 ? ", and " + (hosts.length - 1) + " more" : ""), lookAtHosts]);
-  for (const d of v.scan.disks) also.push([d.name, "is a new disk. Do you want to look for malware on it?", null, d.id]);
   if (v.control.rules) also.push(["Your PATH", "changed", () => { ruleNow = "path"; go("rules"); }]);
   if (v.control.fire) also.push([v.control.fire === 1 ? "A blocked program" : v.control.fire + " blocked programs", "in another folder now, so the rule does nothing", () => { openTab("firewall", "allowed"); go("firewall"); }]);
   if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
+  // At the end, so that no other button moves. Here, a wrong click does something: so a click that began before doesn't count.
+  for (const d of v.scan.disks) also.push([d.name, "is a new disk. Do you want to look for malware on it?", null, d.id]);
+  const disks = v.scan.disks.map((d) => d.id).join(" ");
+  if (disksNow !== null && disksNow !== disks) calmUntil = performance.now() + calm;
+  disksNow = disks;
   part("more", also, () => {
     $("more").hidden = !also.length;
     fill($("more").querySelector("ul"), also.map(([name, says, does, disk]) => make("li", "", named(name), make("span", "q", says), disk ? make("div", "both", button("Scan it", "main", () => scanDisk(disk)), button("No", "", () => ask("scan/disk?yes=false&id=" + disk))) : button("Look", "", does))));
