@@ -1,0 +1,132 @@
+# Only on this branch: real pictures of the app on a real Mac, for the website.
+name: Try pictures
+on:
+  push:
+    branches: [try/mac-pictures]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - name: Tools
+        run: |
+          mkdir -p out
+          cat > shot.swift <<'S'
+          import ApplicationServices
+          import Foundation
+          let a = CommandLine.arguments
+          func window() -> (Int, CGRect, pid_t)? {
+            let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+            for w in all where (w[kCGWindowOwnerName as String] as? String) == "Oopsdex" && (w[kCGWindowLayer as String] as? Int) == 0 {
+              let b = CGRect(dictionaryRepresentation: w[kCGWindowBounds as String] as! CFDictionary)!
+              if b.height > 200 { return (w[kCGWindowNumber as String] as! Int, b, pid_t(w[kCGWindowOwnerPID as String] as! Int)) }
+            }
+            return nil
+          }
+          func get(_ e: AXUIElement, _ n: String) -> AnyObject? { var v: AnyObject?; return AXUIElementCopyAttributeValue(e, n as CFString, &v) == .success ? v : nil }
+          func words(_ e: AXUIElement) -> String { [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].compactMap { get(e, $0) as? String }.joined(separator: " ") }
+          var seen = 0
+          func find(_ e: AXUIElement, _ text: String, _ deep: Int) -> AXUIElement? {
+            seen += 1
+            if let r = get(e, kAXRoleAttribute) as? String, ["AXButton", "AXRadioButton", "AXTab"].contains(r), words(e).hasPrefix(text) { return e }
+            if deep > 40 { return nil }
+            for c in get(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] { if let f = find(c, text, deep + 1) { return f } }
+            return nil
+          }
+          func click(_ p: CGPoint) {
+            for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(90000) }
+          }
+          guard let (id, box, pid) = window() else { print("no window"); exit(1) }
+          switch a[1] {
+          case "id": print(id)
+          case "box": print(box, "trusted", AXIsProcessTrusted())
+          case "click": click(CGPoint(x: box.minX + Double(a[2])!, y: box.minY + Double(a[3])!))
+          case "away": CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: box.minX + 500, y: box.minY + 12), mouseButton: .left)?.post(tap: .cghidEventTap)
+          case "press":
+            guard let b = find(AXUIElementCreateApplication(pid), a[2], 0) else { print("NOT FOUND", a[2], "after", seen); exit(1) }
+            var p = CGPoint.zero, s = CGSize.zero
+            AXValueGetValue(get(b, kAXPositionAttribute) as! AXValue, .cgPoint, &p); AXValueGetValue(get(b, kAXSizeAttribute) as! AXValue, .cgSize, &s)
+            click(CGPoint(x: p.x + s.width / 2, y: p.y + s.height / 2)); print("pressed", a[2])
+          default: break
+          }
+          S
+          swiftc -O shot.swift -o shot
+          cat > screen.m <<'S'
+          #import <Cocoa/Cocoa.h>
+          @interface CGVirtualDisplayMode : NSObject
+          - (instancetype)initWithWidth:(unsigned int)w height:(unsigned int)h refreshRate:(double)r;
+          @end
+          @interface CGVirtualDisplaySettings : NSObject
+          @property(retain) NSArray *modes; @property unsigned int hiDPI;
+          @end
+          @interface CGVirtualDisplayDescriptor : NSObject
+          @property(retain) dispatch_queue_t queue; @property(retain) NSString *name;
+          @property unsigned int maxPixelsWide, maxPixelsHigh, serialNum, productID, vendorID;
+          @property CGSize sizeInMillimeters; @property CGPoint redPrimary, greenPrimary, bluePrimary, whitePoint;
+          @property(copy) void (^terminationHandler)(id, id);
+          @end
+          @interface CGVirtualDisplay : NSObject
+          - (instancetype)initWithDescriptor:(id)d; - (BOOL)applySettings:(id)s; @property(readonly) unsigned int displayID;
+          @end
+          int main(void) { @autoreleasepool {
+            CGVirtualDisplayDescriptor *d = [NSClassFromString(@"CGVirtualDisplayDescriptor") new];
+            d.queue = dispatch_get_main_queue(); d.name = @"Sharp"; d.maxPixelsWide = 3840; d.maxPixelsHigh = 2400; d.sizeInMillimeters = CGSizeMake(345, 215); d.serialNum = 1; d.productID = 0x1234; d.vendorID = 0x3456;
+            d.redPrimary = CGPointMake(0.64, 0.33); d.greenPrimary = CGPointMake(0.3, 0.6); d.bluePrimary = CGPointMake(0.15, 0.06); d.whitePoint = CGPointMake(0.3127, 0.329);
+            CGVirtualDisplay *v = [[NSClassFromString(@"CGVirtualDisplay") alloc] initWithDescriptor:d];
+            CGVirtualDisplaySettings *s = [NSClassFromString(@"CGVirtualDisplaySettings") new]; s.hiDPI = 1;
+            Class M = NSClassFromString(@"CGVirtualDisplayMode"); s.modes = @[ [[M alloc] initWithWidth:1920 height:1200 refreshRate:60], [[M alloc] initWithWidth:3840 height:2400 refreshRate:60] ];
+            printf("SCREEN made %d set %d id %u\n", v != nil, [v applySettings:s], v.displayID); fflush(stdout);
+            [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:2]];
+            NSArray *all = CFBridgingRelease(CGDisplayCopyAllDisplayModes(v.displayID, (CFDictionaryRef)@{(id)kCGDisplayShowDuplicateLowResolutionModes: @YES}));
+            CGDisplayModeRef best = NULL;
+            for (id o in all) { CGDisplayModeRef m = (__bridge CGDisplayModeRef)o; size_t w = CGDisplayModeGetWidth(m), p = CGDisplayModeGetPixelWidth(m); printf("SCREEN mode %zu x %zu, %zu\n", w, CGDisplayModeGetHeight(m), p); if (p == 2 * w && w >= 1280 && (!best || w > CGDisplayModeGetWidth(best))) best = m; }
+            CGDisplayConfigRef c; CGBeginDisplayConfiguration(&c);
+            if (best) CGConfigureDisplayWithDisplayMode(c, v.displayID, best, NULL);
+            CGDirectDisplayID old = CGMainDisplayID(); CGConfigureDisplayOrigin(c, v.displayID, 0, 0); CGConfigureDisplayOrigin(c, old, 3000, 0);
+            printf("SCREEN done %d, main %u, factor %zu\n", CGCompleteDisplayConfiguration(c, kCGConfigureForSession), CGMainDisplayID(), best ? CGDisplayModeGetPixelWidth(best) / CGDisplayModeGetWidth(best) : 0); fflush(stdout);
+            [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1500]];
+          } return 0; }
+          S
+          clang -fobjc-arc -framework Cocoa screen.m -o screen
+          (./screen > /tmp/screen 2>&1 &); sleep 8; cat /tmp/screen; system_profiler SPDisplaysDataType | grep -E 'Resolution|Main|UI Looks|^ {8}[A-Z]' || true
+          mkdir -p ~/Library/Application\ Support/oopsdex ~/Downloads
+          echo '{"asked": true, "told": true, "tea": true, "look": "light", "updates": {"off": true}}' > ~/Library/Application\ Support/oopsdex/app.json
+          printf 'package main\nfunc main() {}\n' > /tmp/hello.go; GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o ~/Downloads/invoice.pdf.exe /tmp/hello.go # does nothing
+          echo hello > ~/Downloads/holiday.txt
+      - name: Build and click
+        timeout-minutes: 18
+        continue-on-error: true
+        run: |
+          app/build/macos.sh v0.31.0
+          hdiutil attach -nobrowse -mountpoint /tmp/new app/dist/*.dmg
+          cp -R /tmp/new/Oopsdex.app /Applications/; hdiutil detach /tmp/new
+          for name in Runner.Worker Runner.Listener; do go run . guard --trust "$name" || true; done
+          (/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window > /tmp/says 2>&1 &); sleep 15
+          ./shot box
+          snap() { ./shot away; sleep 1; screencapture -x -o -l "$(./shot id)" "out/$1.png"; echo "SNAP $1"; }
+          press() { ./shot press "$1" || true; sleep "${2:-2}"; }
+          snap 1-home
+          ./shot click 68 112; sleep 2; press "Scan now" 5
+          for i in $(seq 60); do ./shot press "Save as a file" > /dev/null 2>&1 && break; sleep 5; done; sleep 2
+          osascript -e 'tell application "System Events" to key code 53' || true; sleep 2
+          snap 2-scan
+          ./shot click 68 54; sleep 2; snap 3-home-after
+          press "Show me step by step" 3; snap 4-path
+          press "I'm not sure" 2; snap 5-path-help; press "Stop here" 2
+          ./shot click 68 54; sleep 2
+          printf 'Hello, this is PayPal. Your account was locked because of a strange login. You have 24 hours, or your money is lost.\n\nConfirm here: paypal.com.login-help.top/id\n\nThen send us the code that you get by SMS.' | pbcopy
+          press "Is this a scam?" 2; press "Paste from the clipboard" 3; snap 6-scam; press "Back" 2
+          press "I think I have been hacked" 2; snap 7-hacked; press "Back" 2
+          ./shot click 68 652; sleep 2; snap 8-settings
+          cat /tmp/says | tail -5
+      - name: Pictures
+        if: always()
+        run: |
+          for f in out/*.png; do echo "PICTURE $(basename "$f") $(sips -g pixelWidth "$f" | tail -1)"; base64 -b 4000 -i "$f"; echo "END"; done
