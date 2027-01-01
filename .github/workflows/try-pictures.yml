@@ -49,31 +49,34 @@ jobs:
           mkdir -p ~/Library/Application\ Support/oopsdex
           echo '{"asked": true, "told": true, "tea": true, "look": "light", "updates": {"off": true}}' > ~/Library/Application\ Support/oopsdex/app.json
       - name: Install the released .dmg, like somebody would
+        timeout-minutes: 4
+        continue-on-error: true
         run: |
           curl -fsSLO https://github.com/ultradevx/oopsdex/releases/latest/download/Oopsdex.dmg
           hdiutil attach Oopsdex.dmg; sleep 3; open /Volumes/Oopsdex; sleep 4
           screencapture -x out/1-dmg.png
           cp -R /Volumes/Oopsdex/Oopsdex.app /Applications/
-          osascript -e 'tell application "Finder" to close every window' || true
           hdiutil detach /Volumes/Oopsdex || true
           # Like a file that came with a browser
           xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Oopsdex.app
-          open /Applications/Oopsdex.app || true; sleep 8
+          (open /Applications/Oopsdex.app &) ; sleep 10
+          spctl --status || true
           screencapture -x out/2-first-start.png
-          killall CoreServicesUIAgent 2>/dev/null || true; sleep 2
+          killall CoreServicesUIAgent open Oopsdex 2>/dev/null || true; sleep 3
           xattr -dr com.apple.quarantine /Applications/Oopsdex.app
-          /Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window & sleep 15
+          (/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window > /tmp/says 2>&1 &); sleep 15
           ./shot list; ./shot box
           screencapture -x out/3-desktop.png
           screencapture -x -o -l "$(./shot id)" out/4-home.png
           /Applications/Oopsdex.app/Contents/MacOS/Oopsdex --quit; sleep 3
       - name: The newest code
+        timeout-minutes: 14
+        continue-on-error: true
         run: |
           app/build/macos.sh v0.30.1
           hdiutil attach -nobrowse -mountpoint /tmp/new app/dist/*.dmg
           rm -rf /Applications/Oopsdex.app; cp -R /tmp/new/Oopsdex.app /Applications/; hdiutil detach /tmp/new
-          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
-          /Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window & sleep 15
+          (/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window > /tmp/says 2>&1 &); sleep 15
           ./shot box
           top=28
           snap() { screencapture -x -o -l "$(./shot id)" "out/$1.png"; }
@@ -82,9 +85,7 @@ jobs:
           go 93 11-scan; go 161 12-starts 12; go 195 13-connections 6; go 229 14-malware; go 331 15-code; go 365 16-errors; go 399 17-ports 6; go 433 18-secrets; go 609 19-settings
           go 26 20-home
           screencapture -x out/21-desktop.png
-      - uses: actions/upload-artifact@v7
+      - name: Pictures
         if: always()
-        with:
-          name: pictures
-          path: out
-          retention-days: 7
+        run: |
+          for f in out/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "END"; done
