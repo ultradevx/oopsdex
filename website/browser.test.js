@@ -786,7 +786,7 @@ test("the page donate/ shows and copies the right address", { skip }, async () =
   for (const { coin, title, tea, of, network, only, short: [part, ...parts], codes, pictures, copied, fee, buttons } of seen) {
     const short = coin.toUpperCase();
     const name = network ?? { btc: "Bitcoin", sol: "Solana" }[coin];
-    assert.equal(title, coin.startsWith("usd") ? `Send 2.5 ${short}` : `Send $2.5 in ${short}`);
+    assert.equal(title, coin.startsWith("usd") ? `Send 2.5 ${short}` : `Send $2.50 in ${short}`);
     assert.deepEqual([tea, of], [["Small tea"], [`$2.50 in ${short}, on ${name}`]]);
     assert.deepEqual([codes.length, pictures, parts], [1, 1, []], "exactly one address");
     assert.match(only.join(" "), /^Compare it after you paste it/);
@@ -815,8 +815,8 @@ test("donate/ asks for the amount before its window opens, and keeps it", { skip
     form.querySelector('[value="10"]').click();
     seen.pot = dollars.value;
     seen.closed = own.open;
-    for (const text of ["", "ten", "-5", "1e3", "2.49", "3.234"]) { write(text); seen[text] = [dialog.open, own.open, odd.textContent, now()[2]]; }
-    for (const text of ["7.50", "2.50", "2.6", "4,99", "5", "12,5", "\u0661\u0662", "\u06f1\u06f2", "$ 20"]) {
+    for (const text of ["", "ten", "-5", "1e3", "2.49", "3.234", "99.000", "1,0000", "99,00,0", "150,000"]) { write(text); seen[text] = [dialog.open, own.open, odd.textContent, now()[2]]; }
+    for (const text of ["7.50", "2.50", "2.6", "4,99", "5", "12,5", "\u0661\u0662", "\u06f1\u06f2", "99,000", "$1,234.56", "\u0669\u0669\u066c\u0660\u0660\u0660", "$ 20"]) {
       dialog.close();
       write(text);
       if (send.hidden) { method.requestSubmit(); without.click(); }
@@ -840,10 +840,11 @@ test("donate/ asks for the amount before its window opens, and keeps it", { skip
   const number = [false, true, "Please write only a number, like 10.", "dollars"];
   assert.deepEqual(seen, {
     first: [true, "method", "usdt", "2.50"], name: [true, "ask", "nick"], change: [true, "method", "usdt"], pot: "10", closed: false,
-    "": number, ten: number, "-5": number, "1e3": number, 2.49: [false, true, "Please write at least 2.50.", "dollars"], 3.234: number,
+    "": number, ten: number, "-5": number, "1e3": number, 2.49: [false, true, "Please write at least 2.50.", "dollars"], 3.234: number, "99.000": number, "1,0000": number, "99,00,0": number, "150,000": number,
     "7.50": ["Send 7.5 USDT", "7.50", "Mug $7.50 in USDT, on Solana Change", "#mug"], "2.50": ["Send 2.5 USDT", "2.50", "Small tea $2.50 in USDT, on Solana Change", "#cup"], 2.6: ["Send 2.6 USDT", null, "Your tea $2.60 in USDT, on Solana Change", "#cup"],
     "4,99": ["Send 4.99 USDT", null, "Your tea $4.99 in USDT, on Solana Change", "#cup"], 5: ["Send 5 USDT", "5", "4 teas $5 in USDT, on Solana Change", "#tray"], "12,5": ["Send 12.5 USDT", null, "Your tea $12.50 in USDT, on Solana Change", "#teapot"],
-    "\u0661\u0662": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "\u06f1\u06f2": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "$ 20": ["Send 20 USDT", null, "Your tea $20 in USDT, on Solana Change", "#teapot"],
+    "\u0661\u0662": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "\u06f1\u06f2": ["Send 12 USDT", null, "Your tea $12 in USDT, on Solana Change", "#teapot"], "99,000": ["Send 99000 USDT", null, "Your tea $99,000 in USDT, on Solana Change", "#teapot"], "$1,234.56": ["Send 1234.56 USDT", null, "Your tea $1,234.56 in USDT, on Solana Change", "#teapot"],
+    "\u0669\u0669\u066c\u0660\u0660\u0660": ["Send 99000 USDT", null, "Your tea $99,000 in USDT, on Solana Change", "#teapot"], "$ 20": ["Send 20 USDT", null, "Your tea $20 in USDT, on Solana Change", "#teapot"],
     left: [false, "dollars"], again: [true, "send", "sum", "Send 20 USDT"], back: [true, "ask", "nick", "$ 20"], safari: ["Send 20 USDT", "20"],
   });
 });
