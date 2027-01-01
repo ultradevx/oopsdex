@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"context"
 	"encoding/json"
 	"io/fs"
 	"path"
@@ -19,8 +20,16 @@ const maxPackage = 5 << 20
 // Scripts reads which installed packages of a project run something when they are installed. packages
 // is how many it has looked at.
 func Scripts(root string, exclude project.Exclude) (scripts []Script, packages int, err error) {
+	return ScriptsUntil(context.Background(), root, exclude)
+}
+
+// ScriptsUntil is Scripts for somebody who can stop it.
+func ScriptsUntil(ctx context.Context, root string, exclude project.Exclude) (scripts []Script, packages int, err error) {
 	seen := map[string]bool{}
 	err = filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if err != nil {
 			if file == root {
 				return err

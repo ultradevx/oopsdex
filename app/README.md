@@ -10,6 +10,7 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Your code** is for developers. It runs the same security checks as
   [`oopsdex check`](../docs/commands.md) on a project that you choose or drop, without the internet. For each
   possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
+  It also looks at what the npm packages of the project run when somebody installs them, and shows a strange command.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - It **watches** what is new: a program that starts by itself now, a program in an unusual place that talks
   to the internet, and extensions that came from a file. These are the signs of
@@ -263,7 +264,6 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
-- It doesn't look at the install scripts of npm packages. `oopsdex guard` does that.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
   and don't start by themselves.

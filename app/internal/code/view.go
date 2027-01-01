@@ -30,9 +30,10 @@ type View struct {
 	Stopping bool   `json:"stopping"`
 
 	Findings []Finding `json:"findings"`
-	More     int       `json:"more"`   // how many problems aren't in Findings
-	Missed   []Missed  `json:"missed"` // what Oopsdex should have read, but couldn't
-	Left     []Missed  `json:"left"`   // what it left out on purpose
+	More     int       `json:"more"`     // how many problems aren't in Findings
+	Packages []Package `json:"packages"` // npm packages that run something strange
+	Missed   []Missed  `json:"missed"`   // what Oopsdex should have read, but couldn't
+	Left     []Missed  `json:"left"`     // what it left out on purpose
 }
 
 // The states of the page.
@@ -98,7 +99,7 @@ func (c *Code) name(folder string) string {
 func (c *Code) View(most int) View {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	v := View{State: StateReady, Percent: -1, Findings: []Finding{}, Missed: []Missed{}, Left: []Missed{}}
+	v := View{State: StateReady, Percent: -1, Findings: []Finding{}, Packages: []Package{}, Missed: []Missed{}, Left: []Missed{}}
 	switch {
 	case c.running != nil:
 		p := c.running.progress
@@ -124,6 +125,7 @@ func (c *Code) doneView(v *View, last *result, most int) {
 		return
 	}
 	c.missed(v, r)
+	v.Packages = c.packagesView(last.packages)
 	for _, g := range last.groups[:min(len(last.groups), max(1, most))] {
 		v.Findings = append(v.Findings, c.findingView(g))
 	}
@@ -168,6 +170,16 @@ func (c *Code) doneView(v *View, last *result, most int) {
 			v.Title, v.Mark = "No known problem in what Oopsdex could read", "ask"
 		}
 		v.Text = read + " It only knows the problems in its handbook, so there can be others."
+	}
+	if last.looked > 0 {
+		v.Text += " It also looked at what " + counted(last.looked, "npm package runs when somebody installs it.", "npm packages run when somebody installs them.")
+	}
+	if n := len(last.packages); n > 0 { // this can be malware, so it comes before everything else
+		strange := counted(n, "npm package to look at", "npm packages to look at")
+		if v.Mark = ""; places > 0 {
+			strange += ", and " + counted(len(last.groups), "possible problem", "possible problems") + " in your code"
+		}
+		v.Title = strange
 	}
 }
 

@@ -22,6 +22,9 @@ import (
 // Options is what a Code needs.
 type Options struct {
 	Checks  []handbook.Check
+	Signs   []handbook.Sign                                           // of malware, for the packages of a project
+	Known   string                                                    // the file with what somebody knows
+	Learn   func(name, sha256 string, findings []guard.Finding) error // somebody knows it from now on
 	Clean   *clean.Cleaner
 	Notify  func(...notice.Notice)
 	Changed func()      // the pages show something old now
@@ -51,11 +54,13 @@ type run struct {
 
 // result is what is left of a check.
 type result struct {
-	folder string
-	name   string // for the page
-	report check.Report
-	groups []group
-	err    error // nobody could read the folder
+	folder   string
+	name     string // for the page
+	report   check.Report
+	groups   []group
+	packages []pack // with something strange
+	looked   int    // how many packages there are
+	err      error  // nobody could read the folder
 }
 
 // group is one kind of problem with all its places. Their numbers are never used again, so an old page can't open the
@@ -154,8 +159,18 @@ func (c *Code) work(ctx context.Context, r *run, folder string) {
 			}
 		})
 	}
+	var strange []guard.Finding
+	looked := 0
+	if err == nil && !report.Stopped {
+		strange, looked = c.scripts(ctx, folder)
+		report.Stopped = ctx.Err() != nil
+	}
 	c.mu.Lock()
-	c.running, c.last = nil, &result{folder: folder, name: name, report: report, groups: c.group(report), err: err}
+	c.running, c.last = nil, &result{folder: folder, name: name, report: report, groups: c.group(report), looked: looked, err: err}
+	for _, f := range strange {
+		c.last.packages = append(c.last.packages, pack{c.nextID, f})
+		c.nextID++
+	}
 	c.mu.Unlock()
 	c.o.Changed()
 	if !c.o.Visible() && !report.Stopped {
