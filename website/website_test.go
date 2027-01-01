@@ -464,7 +464,7 @@ func TestDownloads(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(names), " "+file+"\n") {
+		if !slices.Contains(strings.Fields(string(names)), file) {
 			t.Errorf("a release has no file %s", file)
 		}
 	}
