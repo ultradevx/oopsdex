@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/windows"
@@ -154,4 +155,14 @@ func hasPIN() bool {
 	const pins = `SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{D6886603-9D2F-4EB2-B667-1971041FA96B}\`
 	n, _ := machineNumber(pins+user.User.Sid.String(), "LogonCredsAvailable")
 	return n == 1
+}
+
+// OtherFirewall gives the name of another firewall that is on, or "". Then the rules of Windows do nothing.
+func OtherFirewall() string {
+	for _, p := range securityProducts(wscFirewall) {
+		if p.state == winOn && !strings.Contains(p.name, "Windows") {
+			return p.name
+		}
+	}
+	return ""
 }

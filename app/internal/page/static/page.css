@@ -56,6 +56,10 @@ button .ic { width: 15px; height: 15px; }
 .note { font-weight: 600; }
 summary { width: fit-content; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
+/* A hand for what somebody can click. The buttons of the window itself keep the arrow, like in every program. */
+button, summary, select, label[for], label:has(input), input[type=checkbox], input[type=radio], tbody tr:not(.group), #kinds li, .rows li { cursor: pointer; }
+button:disabled, select:disabled, input:disabled, label:has(:disabled), .controls button { cursor: default; }
+
 /* The bar with the name. Windows draws its own one, and macOS only its three buttons. */
 .bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); box-shadow: var(--frame-mark); color: #fff; }
 .bar img { width: 17px; }
@@ -246,6 +250,39 @@ section > .link { position: absolute; top: 1px; right: 0; }
 .does button { padding: 4px 11px; }
 
 
+/* Rules */
+.levels { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 10px; }
+.levels label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 10px; align-items: center; align-content: start; padding: 9px 13px; border: 1px solid var(--edge); border-radius: 5px; }
+.levels .q { grid-column: 2; }
+.levels label:hover { background: var(--bar); }
+.levels label:has(:checked) { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.levels label:has(:disabled) { opacity: .55; }
+.levels label:has(:checked:disabled) { opacity: 1; }
+.rows { flex: none; border: 1px solid var(--line); border-radius: 5px; }
+.rows li { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 290px); gap: 10px; align-items: center; padding: 5px 10px; }
+.rows li + li { border-top: 1px solid var(--line); }
+.rows label { font-weight: 550; }
+.rows .on { background: var(--on); }
+.rows .new label::after { content: " (not saved)"; font-weight: 400; color: var(--quiet); }
+select { height: 28px; max-width: 100%; padding: 0 8px; border: 1px solid var(--edge); border-radius: 5px; background: var(--paper); color: inherit; font: 13.5px Rubik, sans-serif; }
+.rows select { width: 100%; }
+select:disabled { opacity: 1; color: var(--quiet); background: var(--bar); }
+.save { flex: none; display: flex; align-items: center; gap: 16px; margin-top: 10px; }
+.save .acts { flex: none; }
+.save .q { font-size: 13px; }
+#rules-details { flex: 1 1 0; max-height: none; min-height: 104px; }
+#rules-details .acts { align-items: center; }
+#rules-details .stay { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); } /* also with many new folders */
+.under { flex: none; margin-top: 10px; }
+.answer .mark { flex: none; }
+.answer > span { flex: 1; }
+#users-table th:nth-child(2) { width: 27%; } #users-table th:nth-child(4) { width: 130px; }
+#firewall-table th:nth-child(4) { width: 112px; }
+#lock ol { padding-left: 1.4em; margin-top: 7px; }
+#lock li { margin-top: 4px; }
+#lock-who { display: flex; align-items: center; gap: 10px; }
+#lock-who select { flex: 1; }
+
 /* Settings */
 input { appearance: none; -webkit-appearance: none; flex: none; margin: 0; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; border: 1.5px solid var(--text); }
@@ -421,6 +458,9 @@ dialog .acts { margin-top: 16px; }
   .content > main:not(.wizard) .panel, .content > main .scroll { flex: none; overflow: visible; }
   .frame { flex: none; max-height: 172px; }
   .details { flex: none; max-height: none; }
+  nav:not([hidden]) + .content > main { overflow: clip; } /* hidden would hold what is sticky */
+  .save { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); }
+  #rules-details { flex: none; overflow: visible; }
   .two { display: block; }
   #kinds { max-height: 130px; margin-bottom: 10px; }
   .wizard .hero { min-height: 0; }

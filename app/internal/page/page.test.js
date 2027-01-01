@@ -25,6 +25,7 @@ class Element {
   set textContent(text) { this.replaceChildren(String(text)); }
   get all() { return this.children.flatMap((c) => (c instanceof Element ? [c, ...c.all] : [])); }
   get parentElement() { return this.parent; }
+  get classList() { return { toggle: (name, on) => (this.className = [...this.className.split(" ").filter((c) => c && c !== name), ...(on ? [name] : [])].join(" ")) }; }
   // Only what the scripts use: "ul", "#id .class", "tr.on" and "button, input".
   querySelectorAll(what) {
     const is = (e, one) => one.match(/[#.]?[\w-]+/g).every((s) => (s[0] === "#" ? e.id === s.slice(1) : s[0] === "." ? e.className.split(" ").includes(s.slice(1)) : e.tag === s));
@@ -61,7 +62,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires() }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -82,7 +83,7 @@ function page(view, search = () => null) {
     const [name, about] = address.replace("/api/", "").split("?");
     if (p.gives[name] && !how) {
       const found = p.gives[name](Object.fromEntries(new URLSearchParams(about)));
-      return answer(!found.says, found);
+      return answer(!found.says || !!found.title, found); // a problem has no title
     }
     p.asked.push(address.replace("/api/", ""));
     return p.fails ? answer(false, p.fails) : answer(true, null);
@@ -109,8 +110,9 @@ function page(view, search = () => null) {
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], editors: [], starts: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), control: control(), ...more,
 });
+const control = (more) => ({ has: true, rules: 0, fire: 0, busy: "", said: "", ...more }); // only Windows has these pages
 const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", when: "today at 14:10", files: 207, tab: "", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" }, ...more });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const online = (id, name, more) => item(id, name, { says: "talked to 203.0.113.0", from: "", ...more }); // nothing starts it, so it is on the page Connections
@@ -252,7 +254,7 @@ test("the keys for the size of the text, and for the search", async () => {
   for (const key of ["+", "=", "-", "0", "a"]) p.listen.keydown({ key, ctrlKey: true, preventDefault() {} });
   p.listen.keydown({ key: "-", preventDefault() {} });
   assert.deepEqual(p.asked, ["zoom?by=1", "zoom?by=1", "zoom?by=-1", "zoom?by=0"]);
-  for (const [page, field] of [["scan", "scan-find"], ["starts", "starts-find"], ["net", "net-find"], ["history", "history-find"], ["code", "code-find"], ["malware", "search"]]) {
+  for (const [page, field] of [["scan", "scan-find"], ["starts", "starts-find"], ["net", "net-find"], ["history", "history-find"], ["code", "code-find"], ["users", "users-find"], ["firewall", "firewall-find"], ["malware", "search"]]) {
     await p.to("to-" + page);
     p.listen.keydown({ key: "f", ctrlKey: true, preventDefault() {} });
     assert.equal(p.document.activeElement, p.$(field), page);
@@ -324,6 +326,183 @@ test("Look on Home goes to the program on its own page", async () => {
   assert.deepEqual(visible(p), ["starts"]);
   assert.match(p.$("starts-details").textContent, /^alphaalpha starts by itself/);
   assert.equal(p.document.activeElement, p.$("starts-title"));
+});
+
+// ---- Rules, Users and Firewall ----
+
+const ruleLine = (id, value, options, more) => ({ id, name: "Line " + id, about: "About " + id, mark: "ok", value, options: options.map(([value, text]) => ({ value, text })), fixed: "", undo: "", ...more });
+const ruled = (more) => ({
+  locked: "", level: "normal", others: [{ id: 7, name: "Office" }], back: "To be one again, open Users.", path: null, maker: "Nobody knows Oopsdex.",
+  lines: [ruleLine("asks", "5", [["5", "Ask yes or no"], ["1", "Ask for the password"]]), ruleLine("path", "off", [["off", "Do nothing"], ["on", "Tell me"]]), ruleLine("lock", "0", [["0", "Do nothing"], ["300", "5 minutes"], ["600", "10 minutes"]]), ruleLine("tries", "now", [["now", "3 tries"], ["0", "Do nothing"], ["10", "10 tries"]]), ruleLine("remote", "1", [["0", "Allow"], ["1", "Block"]], { fixed: "Windows Home has none." })],
+  ...more,
+});
+const person = (id, name, more) => ({ id, name, account: "", mark: "ok", can: "Normal programs", password: "Not known", last: "Never", title: name + " is a normal user", says: "Says.", actions: [], why: "", ...more });
+const people = (more) => ({ locked: "", users: [person(1, "Sara", { why: "You can't take away your own rights here." }), person(2, "Ali", { actions: ["password", "administrator", "off"] })], ...more });
+const fires = (more) => ({
+  locked: "", mark: "ok", title: "The firewall of Windows is on", says: "Says.", off: false, since: "09:12",
+  programs: [{ id: 3, name: "old.exe", file: "C:\\Games\\old.exe", mark: "", out: "Allowed", in: "Blocked", seen: 1, says: "No rule.", actions: ["block", "home"] }],
+  rules: [{ program: "old.exe", file: "C:\\Games\\old.exe", side: "Out", does: "Blocks", where: "Everywhere", mine: true, name: "Oopsdex blocks old.exe (out)" }],
+  networks: [{ name: "At home", mark: "ok", does: "On", in: "Only programs with a rule", now: true }], ...more,
+});
+const rule = (p, id) => p.document.getElementById("rule-" + id);
+const change = (p, id, value) => { rule(p, id).value = value; rule(p, id).onchange(); };
+
+test("only Windows has the pages Firewall, Users and Rules", async () => {
+  const p = await opened(views({ control: control({ has: false }) }));
+  for (const id of ["control", "to-firewall", "to-users", "to-rules"]) assert.equal(p.$(id).hidden, true, id);
+  await p.show(views());
+  for (const id of ["control", "to-firewall", "to-users", "to-rules"]) assert.equal(p.$(id).hidden, false, id);
+});
+
+test("a rule only changes with Save, and only the changes go out", async () => {
+  const p = await opened(views(), "to-rules");
+  assert.equal(p.$("rules-acts").hidden, true);
+  change(p, "lock", "600");
+  assert.equal(p.$("rules-save").textContent, "Save 1 change");
+  assert.match(p.$("rules-note").textContent, /^Windows asks if Oopsdex may do this\. Nobody knows Oopsdex\.$/);
+  assert.match(p.$("rules-details").textContent, /^Line lockAbout lock/);
+  const open = rule(p, "path");
+  open.onfocus();
+  assert.match(p.$("rules-details").textContent, /^Line pathAbout path/);
+  assert.equal(rule(p, "path"), open, "a list of answers that is open would close");
+  change(p, "lock", "0"); // like it was
+  assert.equal(p.$("rules-acts").hidden, true);
+  change(p, "path", "on");
+  assert.equal(p.$("rules-note").textContent, "", "nobody needs rights for that");
+  change(p, "asks", "1");
+  assert.match(p.$("rules-note").textContent, /^Windows asks two times/);
+  p.$("rules-cancel").onclick();
+  assert.equal(rule(p, "asks").value, "5");
+  assert.deepEqual(p.asked, []);
+  change(p, "asks", "1");
+  await p.to("rules-save");
+  assert.deepEqual(p.asked, ["rules/save?asks=1"]);
+});
+
+test("a level chooses several lines, and leaves what somebody has chosen already", async () => {
+  const p = await opened(views(), "to-rules");
+  p.$("level-strict").onchange();
+  assert.equal(p.$("level-strict").checked, true);
+  await p.to("rules-save");
+  assert.deepEqual(p.asked, ["rules/save?asks=1&path=on&lock=600"]); // tries has a limit of its own, and nobody can change remote
+  p.gives.rules = () => ruled({ level: "strict", lines: ruled().lines.map((l) => (l.id === "asks" ? { ...l, value: "1", undo: "Ask yes or no" } : l)) });
+  await p.show(views({ control: control({ said: "Saved." }) }));
+  assert.equal(p.$("level-strict").checked, true);
+  assert.match(p.$("rules-said").textContent, /^Saved\.OK$/);
+  await p.click("Undo", p.$("rules-details"));
+  assert.equal(p.asked.at(-1), "rules/undo?line=asks");
+});
+
+test("Locked explains everything before, and needs another administrator", async () => {
+  const p = await opened(views(), "to-rules");
+  p.$("level-locked").onchange();
+  assert.equal(p.$("lock").open, true);
+  assert.equal(p.$("level-locked").checked, false);
+  assert.match(p.$("lock").textContent, /Office.*Windows asks for a password.*To be one again/);
+  p.$("lock-no").onclick();
+  assert.deepEqual(p.asked, []);
+  p.$("level-locked").onchange();
+  p.$("lock-other").value = "7";
+  await p.to("lock-yes");
+  assert.deepEqual(p.asked, ["rules/lock?by=7"]);
+  p.gives.rules = () => ruled({ others: [] });
+  await p.show(views());
+  p.$("level-locked").onchange();
+  assert.equal(p.$("lock-yes").hidden, true);
+  await p.to("lock-users");
+  assert.deepEqual(visible(p), ["users"]);
+  p.gives.rules = () => ruled({ level: "locked" });
+  await p.to("to-rules");
+  assert.deepEqual(["normal", "strict", "locked"].map((l) => p.$("level-" + l).disabled), [true, true, false]);
+  assert.equal(p.$("level-back").checkVisibility(), true);
+});
+
+test("while Windows asks, nobody can change something else", async () => {
+  const p = await opened(views({ control: control({ busy: "Windows asks." }) }), "to-rules");
+  assert.equal(p.$("rules-said").textContent, "Windows asks.");
+  assert.ok(p.$("rules-lines").querySelectorAll("select").every((s) => s.disabled));
+  await p.to("to-users");
+  p.row("users", 1).onclick();
+  assert.equal(p.$("users-details").querySelectorAll("button").length, 0);
+  await p.to("to-firewall");
+  p.row("firewall", 0).onclick();
+  assert.equal(p.$("firewall-details").querySelectorAll("button").length, 0);
+  assert.equal(p.$("firewall-choose").hidden, true);
+});
+
+test("a new PATH is on Home and in the menu, and the old one can come back", async () => {
+  const p = await opened(views({ control: control({ rules: 1 }) }));
+  assert.match(p.$("more").textContent, /Your PATHchangedLook/);
+  p.gives.rules = () => ruled({ path: { added: ["C:\\Evil"], gone: [], reordered: false } });
+  await p.click("Look", p.$("more"));
+  assert.deepEqual(visible(p), ["rules"]);
+  assert.match(p.$("rules-details").textContent, /^Your PATH changedNewC:\\Evil/);
+  await p.click("Bring the old one back");
+  await p.click("Keep the new one");
+  assert.deepEqual(p.asked, ["path/back", "path/keep"]);
+});
+
+test("nobody can choose a program to block while another firewall decides", async () => {
+  const p = await opened(views(), "to-firewall");
+  assert.equal(p.$("firewall-choose").hidden, false);
+  p.gives.firewall = () => fires({ other: true });
+  await p.to("to-users");
+  await p.to("to-firewall");
+  assert.equal(p.$("firewall-choose").hidden, true);
+});
+
+test("a user only gets the buttons that are possible, and what takes something away asks first", async () => {
+  const p = await opened(views(), "to-users");
+  assert.deepEqual(p.rows("users"), ["Fine: Sara | Normal programs | Not known | Never", "Fine: Ali | Normal programs | Not known | Never"]);
+  assert.match(p.$("users-details").textContent, /You can't take away your own rights here\.$/);
+  p.row("users", 1).onclick();
+  await p.click("Set a password");
+  await p.click("Turn off");
+  assert.equal(p.$("sure").open, true);
+  assert.deepEqual(p.asked, ["users/password?id=2"]);
+  await p.to("sure-yes");
+  await p.to("users-add");
+  assert.deepEqual(p.asked, ["users/password?id=2", "users/set?id=2&to=off", "users/add"]);
+});
+
+test("the firewall blocks a program by its number, and shows the rules of others without a button", async () => {
+  const p = await opened(views(), "to-firewall");
+  assert.deepEqual(p.rows("firewall"), ["old.exe | Allowed | Blocked | 1 address"]);
+  p.row("firewall", 0).onclick();
+  await p.click("Block it");
+  await p.click("Only at home");
+  await p.to("firewall-choose");
+  assert.deepEqual(p.asked, ["firewall/set?id=3&to=block", "firewall/set?id=3&to=home", "firewall/choose"]);
+  await p.to("tab-made");
+  p.row("firewall", 0).onclick();
+  assert.match(p.$("firewall-details").textContent, /Oopsdex made this rule/);
+  assert.equal(p.$("firewall-details").querySelectorAll("button").length, 0);
+  await p.to("tab-kinds");
+  assert.deepEqual(p.rows("firewall"), ["Fine: At home | On | Only programs with a rule | Yes"]);
+  p.gives.firewall = () => fires({ programs: [{ ...fires().programs[0], mark: "bad", actions: ["again", "allow"] }] });
+  await p.to("tab-allowed");
+  p.row("firewall", 0).onclick();
+  await p.click("Block it there too");
+  await p.click("Allow it again");
+  assert.deepEqual(p.asked.slice(-2), ["firewall/again?id=3", "firewall/set?id=3&to=allow"]);
+});
+
+test("a computer of a company shows everything, and changes nothing", async () => {
+  const p = page(views());
+  const locked = "You can't change this here.";
+  p.gives.rules = () => ruled({ locked, level: "locked", lines: ruled().lines.map((l) => ({ ...l, fixed: locked })) });
+  p.gives.users = () => people({ locked });
+  p.gives.firewall = () => fires({ locked });
+  await p.settle();
+  await p.to("to-rules");
+  assert.equal(p.$("rules-locked").textContent, locked);
+  assert.equal(p.$("level-back").checkVisibility(), false, "nobody can change it on the page Users");
+  assert.ok(["normal", "strict", "locked"].every((l) => p.$("level-" + l).disabled));
+  await p.to("to-users");
+  assert.equal(p.$("users-add").hidden, true);
+  await p.to("to-firewall");
+  assert.equal(p.$("firewall-choose").hidden, true);
+  assert.match(p.$("firewall-state").textContent, /You can't change this here\.$/);
 });
 
 // ---- Tables and tabs ----
@@ -1141,7 +1320,7 @@ test("the first start has four steps without a menu, and ends with the scan", as
   const p = await firstPage({ protection: { looked: true, looking: false, about: "", checks: [{ id: "antivirus", name: "Defender", state: "on", text: "on", reason: "", guide: "" }, { id: "updates", name: "Updates", state: "old", text: "47 days old", reason: "", guide: "guides/windows/updates" }] } });
   assert.deepEqual(visible(p), ["first"]);
   assert.deepEqual([p.$("menu").hidden, p.$("status").hidden], [true, true]);
-  assert.match(p.$("first-rows").textContent, /I ask firstI never move or delete a file without your click.*I only ask GitHub once a day if there is a new version, and you can turn that off$/);
+  assert.match(p.$("first-rows").textContent, /I ask firstI never move a file or change a setting without your click.*I only ask GitHub once a day if there is a new version, and you can turn that off$/);
   assert.equal(p.$("first-title").textContent, "Hello, I'm Oopsie");
   assert.equal(p.document.activeElement, p.$("first-title"));
   await p.click("Start");
