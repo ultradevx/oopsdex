@@ -635,7 +635,6 @@ main > .current { padding-top: 0; }
 #box .buttons button:nth-child(2):hover { background: var(--pick); }
 #note:not(:empty) { margin-top: 16px; color: var(--soft); font-size: 15.5px; }
 .more { margin: 18px 0 0; font-weight: 600; }
-.plain { padding: 10px 0; background: none; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .busy .eye { animation: read 1.6s ease-in-out infinite alternate; }
 @keyframes read { from { transform: translate(-22px, 14px); } to { transform: translate(22px, 14px); } }
 @media (prefers-reduced-motion: reduce) { .busy .eye { animation: none; } }
@@ -781,7 +780,7 @@ main > .near { padding-block: 4px 56px; }
 .which { position: relative; margin-top: 20px; }
 .gift button { width: 100%; min-height: 58px; margin-top: 20px; padding-block: 8px; font-size: 19px; font-weight: 700; }
 .gift button:hover { background: #f5c11d; }
-.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 9px; }
+.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
 .sets label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 13px 2px 11px; border: 2px solid color-mix(in srgb, var(--bright) 17%, transparent); border-radius: 14px; font-weight: 600; line-height: 1.3; cursor: pointer; }
 .sets label:hover { background: var(--box); }
 .sets label:has(:checked) { border-color: var(--bright); box-shadow: inset 0 0 0 1px var(--bright); }
@@ -791,11 +790,15 @@ main > .near { padding-block: 4px 56px; }
 .sets b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the picture shows it, and a screen reader says it */
 .coins input, .sets input, .networks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .own { margin: 0; }
+/* A small button: a quiet gray pill. The see-through border makes it large enough for a finger. */
+.own summary, .yours button, .pay .more button, .plain { min-height: 46px; padding: 6px 14px; border: 5px solid transparent; border-radius: 999px; background: var(--box) padding-box; color: var(--bright); font: inherit; font-size: 15px; font-weight: 600; line-height: 24px; cursor: pointer; }
+:is(.own summary, .yours button, .pay .more button, .plain):hover { background-color: var(--pick); }
 /* In the line of "Which tea?", at its other end */
-.own summary { position: absolute; top: -11px; inset-inline-end: 0; margin: 0; padding: 11px 0; color: var(--quiet); font: inherit; font-size: 15px; line-height: 22px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.own summary { position: absolute; top: -12px; inset-inline-end: -5px; margin: 0; list-style: none; }
 .own summary::-webkit-details-marker { display: none; }
 .own .field { margin-top: 13px; }
-@media (max-width: 340px) { .own summary { position: static; width: fit-content; margin-bottom: -8px; } } /* some languages need the whole line */
+.own[open] summary { background-color: var(--pick); }
+@media (max-width: 370px) { .own summary { position: static; width: fit-content; margin: 5px -5px -8px; } } /* some languages need the whole line */
 /* Without JavaScript, only the list of the addresses can help. */
 @media (scripting: none) { .gift { display: none; } }
 .treat noscript { display: block; max-width: 940px; margin: 20px auto 0; }
@@ -907,8 +910,8 @@ summary.buy::-webkit-details-marker { display: none; }
 @keyframes turn { to { transform: rotate(1turn); } }
 #after .thin { min-height: 52px; margin-top: 10px; font-size: 17px; font-weight: 600; }
 .pay .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin: 2px 0 0; }
-.more button { min-height: 44px; padding: 8px 10px; background: none; color: var(--quiet); font-size: 15.5px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-.more button:hover { color: var(--ink); }
+.pay .more button { margin: 0; background-color: #eceef3; color: var(--ink); } /* the window is always light */
+.pay .more button:hover { background-color: #e0e2e8; }
 .pay .fee { margin: 0 3px 9px; color: inherit; font-size: 14.5px; line-height: 1.35; }
 .pay .fee::before { content: "! "; color: var(--accent); font-weight: 700; }
 .pay button.back { display: block; width: 100%; min-height: 46px; margin: 9px 0 0; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 12px; background: none; color: inherit; font-size: 16px; font-weight: 600; }
@@ -934,7 +937,10 @@ summary.buy::-webkit-details-marker { display: none; }
 .much { display: flex; align-items: center; gap: 6px; font-size: 17.5px; font-weight: 650; line-height: 1.35; color: var(--money); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .much img { width: 19px; height: 19px; border-radius: 50%; }
 .much small { font-size: 14px; font-weight: 600; }
-.paid a { padding: 3px 0; color: inherit; }
+.paid a { padding: 3px 0; color: inherit; text-decoration: none; }
+.paid a::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline: 6px 1px; border: solid currentColor; border-width: 1.8px 1.8px 0 0; vertical-align: 2px; transform: rotate(45deg); }
+[dir="rtl"] .paid a::after { transform: rotate(-135deg); }
+.paid a:hover { color: var(--ink); }
 .thanks .pages { margin-top: 20px; }
 .below .quiet { margin-top: 10px; padding-top: 10px; border-top-color: color-mix(in srgb, var(--ink) 15%, transparent); font-size: 15px; color: var(--quiet); }
 .helps { margin-top: 34px; }
@@ -959,8 +965,7 @@ summary.buy::-webkit-details-marker { display: none; }
 .yours[hidden] { display: none; }
 .yours h3 { margin: 0; font-size: 17.5px; line-height: 1.35; overflow-wrap: anywhere; }
 .yours p { grid-column: 1; margin: 0; font-size: 15px; line-height: 1.4; color: var(--quiet); }
-.yours button { grid-area: 1 / 2 / 3; min-height: 46px; padding: 0; border: 0; background: none; color: var(--quiet); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.yours button:hover { color: var(--ink); }
+.yours button { grid-area: 1 / 2 / 3; margin-inline-end: -5px; }
 .yours + .teas { margin-top: 0; }
 /* Always light, because the QR code needs white around it. Oopsie looks over the edge, and gets
    smaller if the screen is short. The part that scrolls starts below his hands. */
