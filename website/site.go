@@ -665,7 +665,8 @@ func addVersion(files map[string][]byte) {
 	}
 }
 
-// sitemap lists all pages for search engines, with the day of the last change if we know it.
+// sitemap lists all pages for search engines, with the time of the last change if we know it. scripts/tell compares it
+// with the last one, so it needs more than the day.
 func sitemap(addresses []string, changed map[string]time.Time) []byte {
 	var out bytes.Buffer
 	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
@@ -673,7 +674,7 @@ func sitemap(addresses []string, changed map[string]time.Time) []byte {
 	for i, a := range addresses {
 		var day string
 		if t := changed[a]; !t.IsZero() {
-			day = "<lastmod>" + t.UTC().Format(time.DateOnly) + "</lastmod>"
+			day = "<lastmod>" + t.UTC().Format(time.RFC3339) + "</lastmod>"
 		}
 		a = template.HTMLEscapeString(a)
 		var logo string

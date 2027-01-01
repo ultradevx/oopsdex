@@ -165,7 +165,9 @@ After a merge, [website.yml](../.github/workflows/website.yml) publishes it on G
 does that when a task is new, taken or done, so the list of tasks is never old for long.
 Every hour, [our bot](../bot/website.js) starts it again, to look for news. After that, it
 [updates our Discord server](../docs/ARCHITECTURE.md#how-the-discord-server-stays-up-to-date).
-This needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
+It also tells Bing and other search engines which pages changed ([`scripts/tell`](../scripts/tell/main.go)).
+For that, the secret `INDEXNOW_KEY` has 32 random letters and numbers. Without it, nobody is told.
+Publishing needs one setting in the repository: **Settings** > **Pages** > **Source**: GitHub Actions.
 
 The fonts are [Rubik](static/fonts/rubik-LICENSE.txt),
 [JetBrains Mono](static/fonts/jetbrains-mono-LICENSE.txt), and

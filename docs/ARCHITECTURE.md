@@ -78,6 +78,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `Formula/`, `Casks/` | What Homebrew reads: the program for the terminal, and the app for macOS. `scripts/homebrew.sh` writes both from `packaging/homebrew/`, and `release.yml` opens a pull request with each new version |
 | `bucket/` | The manifest for Scoop on Windows. `release.yml` opens a pull request with each new version |
 | `scripts/apt.sh` | Makes the list for apt with the `.deb` files of the newest release, which `website.yml` publishes at `oopsdex.com/apt/`. The secret `APT_SIGNING_KEY` signs it, from `scripts/apt-key.sh` |
+| `scripts/tell/` | Tells Bing and other search engines which pages of the website are new, changed or gone, with [IndexNow](https://www.indexnow.org). `website.yml` runs it after each publish. The key is in the secret `INDEXNOW_KEY` |
 | `scripts/winget.sh` | Writes the files for winget on Windows, see [How a new version gets into winget](#how-a-new-version-gets-into-winget) |
 | `flake.nix` | Builds Oopsdex with Nix. When a package in `go.mod` changes, `vendorHash` in it must change too. `nix.yml` then fails and says the new one |
 | `scripts/` | Building releases and the bundle for Claude Desktop and the MCP Registry, the GitHub Action, the demos in the README and on the website, creating starter issues, what Oopsie does on [GitHub](../bot/README.md#on-github), and news for our Discord server |
