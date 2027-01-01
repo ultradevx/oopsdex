@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io/fs"
@@ -17,27 +18,39 @@ var installSteps = []string{"preinstall", "install", "postinstall"}
 // maxPackage is the largest package.json that is read.
 const maxPackage = 5 << 20
 
+// Installed is what the installed packages of a project run.
+type Installed struct {
+	Scripts  []Script
+	Packages int      // how many it has looked at
+	Unread   []string // files and folders of packages that it couldn't read. Nobody knows what they run
+}
+
 // Scripts reads which installed packages of a project run something when they are installed. packages
 // is how many it has looked at.
 func Scripts(root string, exclude project.Exclude) (scripts []Script, packages int, err error) {
-	return ScriptsUntil(context.Background(), root, exclude)
+	i, err := ScriptsUntil(context.Background(), root, exclude)
+	return i.Scripts, i.Packages, err
 }
 
-// ScriptsUntil is Scripts for somebody who can stop it.
-func ScriptsUntil(ctx context.Context, root string, exclude project.Exclude) (scripts []Script, packages int, err error) {
-	seen := map[string]bool{}
-	err = filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+// ScriptsUntil is Scripts for somebody who can stop it, and who wants to know what it couldn't read.
+func ScriptsUntil(ctx context.Context, root string, exclude project.Exclude) (Installed, error) {
+	var out Installed
+	seen, counted := map[string]bool{}, map[string]bool{}
+	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		name, _ := filepath.Rel(root, file)
+		name = filepath.ToSlash(name)
 		if err != nil {
 			if file == root {
 				return err
 			}
+			if strings.Contains("/"+name+"/", "/node_modules/") {
+				out.Unread = append(out.Unread, name)
+			}
 			return nil // a folder that can't be read
 		}
-		name, _ := filepath.Rel(root, file)
-		name = filepath.ToSlash(name)
 		if name != "." && exclude.Has(name, d.IsDir()) {
 			if d.IsDir() {
 				return filepath.SkipDir
@@ -55,26 +68,60 @@ func ScriptsUntil(ctx context.Context, root string, exclude project.Exclude) (sc
 		}
 		data, err := project.ReadFile(file, maxPackage)
 		if err != nil {
+			out.Unread = append(out.Unread, name)
 			return nil
 		}
-		var p struct {
-			Name    string            `json:"name"`
-			Version string            `json:"version"`
-			Scripts map[string]string `json:"scripts"`
-		}
-		if json.Unmarshal(data, &p) != nil || p.Name == "" || seen[p.Name+"@"+p.Version] {
+		found, ok := readPackage(data, name)
+		if !ok {
+			out.Unread = append(out.Unread, name)
 			return nil
 		}
-		seen[p.Name+"@"+p.Version] = true
-		packages++
-		for _, when := range installSteps {
-			if command := p.Scripts[when]; command != "" {
-				scripts = append(scripts, Script{Package: p.Name, Version: p.Version, When: when, Command: command, File: name})
+		// A package writes its own name and version, so it can say that it is another one. The same one with the same commands
+		// is often there many times.
+		key := found.name + "@" + found.version
+		if !counted[key] {
+			counted[key] = true
+			out.Packages++
+		}
+		for _, s := range found.scripts {
+			if one := key + "\x00" + s.When + "\x00" + s.Command; !seen[one] {
+				seen[one] = true
+				out.Scripts = append(out.Scripts, s)
 			}
 		}
 		return nil
 	})
-	return scripts, packages, err
+	return out, err
+}
+
+type installedPackage struct {
+	name, version string
+	scripts       []Script
+}
+
+// readPackage reads a package.json as npm does: it can begin with a BOM, and something strange next to a script changes
+// nothing about the script. ok is false if npm couldn't read it either.
+func readPackage(data []byte, file string) (p installedPackage, ok bool) {
+	var all, scripts map[string]json.RawMessage // not a struct: Go would take "Scripts" for "scripts", and npm doesn't
+	if json.Unmarshal(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), &all) != nil || all == nil {
+		return p, false
+	}
+	text := func(raw json.RawMessage) (s string) {
+		json.Unmarshal(raw, &s) // "" if it is something else
+		return s
+	}
+	p.name, p.version = text(all["name"]), text(all["version"])
+	if p.name == "" { // npm also takes the name of the folder
+		folder := path.Dir(file)
+		p.name = folder[strings.LastIndex(folder, "node_modules/")+len("node_modules/"):]
+	}
+	json.Unmarshal(all["scripts"], &scripts) // without any, if it is something else
+	for _, when := range installSteps {
+		if command := text(scripts[when]); command != "" {
+			p.scripts = append(p.scripts, Script{Package: p.name, Version: p.version, When: when, Command: command, File: file})
+		}
+	}
+	return p, true
 }
 
 // isPackage says whether a folder is a package itself, like node_modules/react or

@@ -58,9 +58,8 @@ type result struct {
 	name     string // for the page
 	report   check.Report
 	groups   []group
-	packages []pack // with something strange
-	looked   int    // how many packages there are
-	err      error  // nobody could read the folder
+	packages packages
+	err      error // nobody could read the folder
 }
 
 // group is one kind of problem with all its places. Their numbers are never used again, so an old page can't open the
@@ -159,16 +158,15 @@ func (c *Code) work(ctx context.Context, r *run, folder string) {
 			}
 		})
 	}
-	var strange []guard.Finding
-	looked := 0
+	var packages packages
 	if err == nil && !report.Stopped {
-		strange, looked = c.scripts(ctx, folder)
+		packages = c.scripts(ctx, folder)
 		report.Stopped = ctx.Err() != nil
 	}
 	c.mu.Lock()
-	c.running, c.last = nil, &result{folder: folder, name: name, report: report, groups: c.group(report), looked: looked, err: err}
-	for _, f := range strange {
-		c.last.packages = append(c.last.packages, pack{c.nextID, f})
+	c.running, c.last = nil, &result{folder: folder, name: name, report: report, groups: c.group(report), packages: packages, err: err}
+	for i := range c.last.packages.strange {
+		c.last.packages.strange[i].id = c.nextID
 		c.nextID++
 	}
 	c.mu.Unlock()

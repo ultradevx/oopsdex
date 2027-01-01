@@ -12,48 +12,71 @@ import (
 // Package is an installed npm package that runs something strange when somebody installs it. Malware for developers often
 // starts like that.
 type Package struct {
-	ID      int    `json:"id"`
-	Name    string `json:"name"` // with its version
-	Title   string `json:"title"`
-	When    string `json:"when"` // like "postinstall"
-	Command string `json:"command"`
-	File    string `json:"file"`
-	Why     string `json:"why"`
-	Do      string `json:"do"`
+	ID       int       `json:"id"`
+	Name     string    `json:"name"` // with its version
+	File     string    `json:"file"`
+	Commands []Command `json:"commands"`
+	Do       string    `json:"do"`
 }
 
-// pack is such a package with its number.
+// Command is what such a package runs.
+type Command struct {
+	When string `json:"when"` // like "postinstall"
+	Text string `json:"text"`
+	Why  string `json:"why"`
+}
+
+// pack is such a package with its number, and with all that is strange about it.
 type pack struct {
-	id int
-	guard.Finding
+	id       int
+	findings []guard.Finding
 }
 
-// scripts looks at what the installed packages of a project run. looked is how many there are. It never runs one of them.
-func (c *Code) scripts(ctx context.Context, folder string) (found []guard.Finding, looked int) {
+// packages is what Oopsdex knows about the installed packages of a project.
+type packages struct {
+	strange []pack
+	looked  int      // how many there are
+	unread  []string // nobody knows what these run
+}
+
+// scripts looks at what the installed packages of a project run. It never runs one of them.
+func (c *Code) scripts(ctx context.Context, folder string) (out packages) {
 	if len(c.o.Signs) == 0 {
-		return nil, 0
+		return out
 	}
-	scripts, looked, err := guard.ScriptsUntil(ctx, folder, project.Exclude{})
+	installed, err := guard.ScriptsUntil(ctx, folder, project.Exclude{})
 	if err != nil {
-		return nil, 0 // the check itself says that it can't read the folder, or that somebody stopped it
+		return out // the check itself says that it can't read the folder, or that somebody stopped it
 	}
+	out.looked, out.unread = installed.Packages, installed.Unread
 	known, _ := guard.OpenKnown(c.o.Known) // without the list, it only finds more
-	for _, s := range scripts {
+	at := map[string]int{}                 // the file of a package → its place in the list
+	for _, s := range installed.Scripts {
 		for _, f := range s.Judge(c.o.Signs) {
-			if !known.Has(f) {
-				found = append(found, f)
+			if known.Has(f) {
+				continue
 			}
+			n, ok := at[s.File]
+			if !ok {
+				n = len(out.strange)
+				at[s.File] = n
+				out.strange = append(out.strange, pack{})
+			}
+			out.strange[n].findings = append(out.strange[n].findings, f)
 		}
 	}
-	return found, looked
+	return out
 }
 
 func (c *Code) packagesView(list []pack) []Package {
 	out := []Package{}
 	for _, p := range list {
-		s := p.Script
-		out = append(out, Package{ID: p.id, Name: c.o.Clean.Name(strings.TrimSpace(s.Package + " " + s.Version)), Title: p.Sign.Title, When: s.When,
-			Command: c.o.Clean.Text(s.Command), File: c.text(s.File), Why: p.Why, Do: p.Do})
+		first := p.findings[0]
+		v := Package{ID: p.id, Name: c.o.Clean.Name(strings.TrimSpace(first.Script.Package + " " + first.Script.Version)), File: c.text(first.Script.File), Do: first.Do}
+		for _, f := range p.findings {
+			v.Commands = append(v.Commands, Command{f.Script.When, c.o.Clean.Text(f.Script.Command), f.Why})
+		}
+		out = append(out, v)
 	}
 	return out
 }
@@ -61,34 +84,33 @@ func (c *Code) packagesView(list []pack) []Package {
 // Know is for somebody who knows a package. "oopsdex guard" knows it then too, until its command changes.
 func (c *Code) Know(id int) error {
 	c.mu.Lock()
-	var one *pack
+	var findings []guard.Finding
 	if c.last != nil {
-		for i := range c.last.packages {
-			if c.last.packages[i].id == id {
-				one = &c.last.packages[i]
+		for _, p := range c.last.packages.strange {
+			if p.id == id {
+				findings = p.findings
 			}
 		}
 	}
-	if one == nil {
-		c.mu.Unlock()
-		return errGone
-	}
-	last, f := c.last, one.Finding
+	last := c.last
 	c.mu.Unlock()
-	if c.o.Learn == nil {
+	switch {
+	case len(findings) == 0:
+		return errGone
+	case c.o.Learn == nil:
 		return &watch.Problem{Says: "Oopsdex can't save this right now."}
 	}
-	if err := c.o.Learn(f.Name(), "", []guard.Finding{f}); err != nil {
+	if err := c.o.Learn(findings[0].Name(), "", findings); err != nil {
 		return err
 	}
 	c.mu.Lock()
 	var rest []pack
-	for _, p := range last.packages {
+	for _, p := range last.packages.strange {
 		if p.id != id {
 			rest = append(rest, p)
 		}
 	}
-	last.packages = rest
+	last.packages.strange = rest
 	c.mu.Unlock()
 	c.o.Changed()
 	return nil
