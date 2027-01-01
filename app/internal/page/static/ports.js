@@ -6,14 +6,17 @@ pages.ports = () => {
   const lead = (ports && ports.said ? ports.said + " " : "") + "These programs wait until somebody connects to them. Oopsdex can't see whether your firewall lets others in." + (ports && ports.hidden ? " " + ports.hidden : "");
   part("ports-lead", lead, () => ($("ports-lead").textContent = lead));
   const rows = (ports ? ports.ports : []).map((p) => ({
-    key: "port " + p.port + p.name + p.file + p.pid, sign: p.risk ? "ask" : "", name: p.name || "Another program", port: p, finds: p.file,
-    cells: [p.service ? upper(p.service) : "", p.open ? "Your network too" : "Only this computer", String(p.port)],
+    key: "port " + p.port + (p.udp ? " udp" : "") + p.name + p.file + p.pid, sign: p.risk ? "ask" : "", name: p.name || "Another program", port: p, finds: p.file,
+    cells: [p.service ? upper(p.service) : "", p.open ? "Your network too" : "Only this computer", portName(p)],
   }));
   table("ports", rows, {
     best: rows.length && rows[0].port.risk ? rows[0].key : null, empty: !ports ? "Oopsdex is looking." : ports.hidden || "No program waits for a connection.",
     shows: (r) => details("ports", r && [r.port, stopping], () => portDetails(r.port)),
   });
 };
+
+// portName is the number of a port, and UDP after it for one with UDP.
+const portName = (p) => p.port + (p.udp ? " UDP" : "");
 
 function portDetails(p) {
   const known = p.name ? [] : [make("p", "", "It belongs to another user or to the system. Only an administrator can see which program it is.")];
@@ -24,7 +27,7 @@ function portDetails(p) {
   ] : [];
   const buttons = [...stopButtons(p), ...fireButton(p).map((b) => b.firstElementChild)];
   return [
-    detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + p.port), ...known, ...risk, ...(buttons.length ? [acts(...buttons)] : []), ...stopAdvice(p),
+    detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + portName(p)), ...known, ...risk, ...(buttons.length ? [acts(...buttons)] : []), ...stopAdvice(p),
     facts([["Place", p.file], ["Number (PID)", p.pid ? String(p.pid) : ""], ["Waits at", p.at], ["Who can reach it", p.open ? "This computer, and others in your network if your firewall allows it" : "Only programs on this computer"], ["Normally for", p.service && !p.risk ? upper(p.service) : ""]]),
   ];
 }
@@ -43,8 +46,9 @@ function askStop(p) {
     ? "It got the question to end, and is still running. By force, it can't save anything any more, and a file that it writes right now can be damaged."
     : "The program ends, and not only this port. What you didn't save in it is lost, and everybody who uses it right now loses the connection.";
   const data = p.data ? " This is the usual port of " + p.service + ". For a database, its own command to stop it is better, because it saves everything first." : "";
+  const closes = [portName(p), ...p.also.map(String), ...p.alsoUDP.map((n) => n + " UDP")];
   sure((p.stuck ? "Stop " + p.name + " by force?" : "Stop " + p.name + "?"), text + data, p.stuck ? "Stop it by force" : "Stop " + p.name, () => stopNow(p), [
-    ["Program", p.file], ["Number (PID)", String(p.pid)], [p.also.length ? "Closes the ports" : "Closes the port", [p.port, ...p.also].join(", ")],
+    ["Program", p.file], ["Number (PID)", String(p.pid)], [closes.length > 1 ? "Closes the ports" : "Closes the port", closes.join(", ")],
   ]);
 }
 
@@ -59,7 +63,7 @@ async function stopNow(p) {
 
 // stopAdvice is for the programs that only hold a port for another one. To stop them would end much more.
 function stopAdvice(p) {
-  if (p.stops === "docker") return [make("p", "", "Docker holds this port for a container. To free it, stop the container. In PowerShell or a terminal, this does it:"), make("code", "box", "docker stop $(docker ps -q --filter publish=" + p.port + ")")];
+  if (p.stops === "docker") return [make("p", "", "Docker holds this port for a container. To free it, stop the container. In PowerShell or a terminal, this does it:"), make("code", "box", "docker stop $(docker ps -q --filter publish=" + p.port + (p.udp ? "/udp" : "") + ")")];
   if (p.stops === "wsl") return [make("p", "", "Windows holds this port for a program in WSL. Stop the program there.")];
   return [];
 }

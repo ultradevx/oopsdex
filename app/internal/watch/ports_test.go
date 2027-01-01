@@ -61,12 +61,54 @@ func TestPorts(t *testing.T) {
 		if got.Ports[i].Risk != "" {
 			got.Ports[i].Risk = "risk"
 		}
-		got.Ports[i].Also = nil
+		got.Ports[i].Also, got.Ports[i].AlsoUDP = nil, nil
 	}
 	if !reflect.DeepEqual(got.Ports, want) {
 		t.Errorf("got  %+v\nwant %+v", got.Ports, want)
 	}
 	if len(c.notices) > 0 {
 		t.Errorf("it shows %q", c.notices)
+	}
+}
+
+// UDP has lines of its own, also at the same number as TCP, and the lines of TCP stay exactly the same.
+func TestPortsUDP(t *testing.T) {
+	c := newComputer(t)
+	waits := func(program string, pid int, at string, udp bool) guard.Listener {
+		return guard.Listener{Program: program, Name: filepath.Base(program), PID: pid, At: netip.MustParseAddrPort(at), UDP: udp}
+	}
+	c.who = guard.StopsUser
+	c.listeners = []guard.Listener{waits("/usr/sbin/dns", 5, "0.0.0.0:53", false), waits("/usr/bin/node", 6, "127.0.0.1:3000", false), waits("/usr/bin/node", 6, "127.0.0.1:3001", false)}
+	tcp := c.watch.Ports().Ports
+	c.udp = []guard.Listener{
+		waits("/usr/sbin/dns", 5, "0.0.0.0:53", true), waits("/usr/sbin/dns", 5, "[::]:53", true), waits("/usr/sbin/dns", 5, "[::]:5353", true),
+		waits("/opt/game", 7, "127.0.0.1:5432", true), waits("/opt/game", 7, "192.168.1.2:5432", true), // no PostgreSQL
+	}
+	c.udpNotSeen = []string{guard.PathOf + "svchost.exe", "the programs that wait for UDP messages: no"}
+	got := c.watch.Ports()
+	if got.Hidden != "Oopsdex couldn't see the programs that wait for UDP messages: no." {
+		t.Errorf("hidden: %q", got.Hidden)
+	}
+	const all = "all addresses of this computer"
+	dns := Port{Name: "dns", File: "/usr/sbin/dns", Port: 53, At: all, Open: true, PID: 5, Stops: "user", Also: []int{}}
+	want := []Port{dns, dns, dns, {Name: "game", File: "/opt/game", Port: 5432, UDP: true, At: "127.0.0.1, 192.168.1.2", Open: true, PID: 7, Stops: "user", Also: []int{}, AlsoUDP: []int{}}}
+	want[0].AlsoUDP = []int{53, 5353}
+	want[1].UDP, want[1].Also, want[1].AlsoUDP = true, []int{53}, []int{5353}
+	want[2].UDP, want[2].Port, want[2].Also, want[2].AlsoUDP = true, 5353, []int{53}, []int{53}
+	if len(got.Ports) != 6 || len(tcp) != 3 || tcp[0].Port != 53 || len(tcp[0].AlsoUDP) != 0 {
+		t.Fatalf("got %+v\nbefore %+v", got.Ports, tcp)
+	}
+	// node has no UDP, so its lines are exactly as before, with the same numbers for the buttons.
+	if now := got.Ports[4:]; !reflect.DeepEqual(now, tcp[1:]) {
+		t.Errorf("TCP is different: got %+v\nbefore %+v", now, tcp[1:])
+	}
+	if one := got.Ports[0].Stop; one == 0 || got.Ports[1].Stop != one || got.Ports[2].Stop != one || got.Ports[3].Stop == one || got.Ports[3].Stop == 0 {
+		t.Errorf("the buttons: %+v", got.Ports)
+	}
+	for i := range got.Ports {
+		got.Ports[i].Stop = 0
+	}
+	if !reflect.DeepEqual(got.Ports[:4], want) {
+		t.Errorf("got  %+v\nwant %+v", got.Ports[:4], want)
 	}
 }

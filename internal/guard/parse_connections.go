@@ -214,3 +214,30 @@ func readTCPWaiting(table []byte, ipv6 bool) (list []Listener) {
 	}
 	return list
 }
+
+// readUDPWaiting reads the table that Windows gives for the UDP ports of all programs, with UDP_TABLE_OWNER_MODULE: the
+// number of rows, and then the rows. ipv6 says which of the two kinds of rows it has. It keeps only the ports that a
+// program asked for. For the others, Windows took any free port, because the program only asks something, like a browser.
+func readUDPWaiting(table []byte, ipv6 bool) (list []Listener) {
+	// Where the parts of a row are. The rows start at 8, because they have numbers with eight bytes.
+	size, long, port, pid, flags := 160, 4, 4, 8, 24
+	if ipv6 {
+		size, long, port, pid, flags = 176, 16, 20, 24, 40
+	}
+	if len(table) < 8 {
+		return nil
+	}
+	count := int(binary.LittleEndian.Uint32(table))
+	for row := range slices.Chunk(table[8:], size) {
+		if count--; count < 0 || len(row) < size {
+			break
+		}
+		const asked = 1 // SpecificPortBind: the program asked for this port
+		addr, _ := netip.AddrFromSlice(bytes.Clone(row[:long]))
+		at := netip.AddrPortFrom(addr.Unmap(), binary.BigEndian.Uint16(row[port:]))
+		if binary.LittleEndian.Uint32(row[flags:])&asked != 0 && at.Port() != 0 {
+			list = append(list, Listener{PID: int(binary.LittleEndian.Uint32(row[pid:])), At: at, UDP: true})
+		}
+	}
+	return list
+}

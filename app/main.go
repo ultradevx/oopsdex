@@ -130,7 +130,7 @@ func run(hidden bool) error {
 				names, _ := guard.Names(list)
 				return names
 			},
-			Listeners: guard.Listeners, Network: guard.Network,
+			Listeners: guard.Listeners, UDP: guard.UDPListeners, Network: guard.Network,
 			WhoStops: guard.WhoStops, Stop: guard.Running.Stop,
 			WhoTurnsOff: guard.WhoTurnsOff, TurnOff: guard.TurnOff,
 		},

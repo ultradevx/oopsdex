@@ -5,12 +5,14 @@ import (
 	"slices"
 )
 
-// Listener is a program that waits for a connection with TCP, like a database or the server of a website.
+// Listener is a program that waits for a connection with TCP, like a database or the server of a website. Or it waits for
+// messages with UDP, like a game.
 type Listener struct {
 	Program string         // its file, or "" if the system doesn't say it
 	Name    string         // like "postgres", or "" if nobody knows it
 	PID     int            // the number of the running program, or 0
 	At      netip.AddrPort // where it waits. Its address is 0.0.0.0 or :: if it waits everywhere
+	UDP     bool           // it waits for messages with UDP, and not for connections with TCP
 }
 
 // OnlyHere says whether only programs on this computer reach it. All others are open for the network, if no firewall
@@ -55,8 +57,12 @@ var services = []struct {
 	{[]uint16{631}, Service{"printers", ""}},
 }
 
-// Service gives what normally waits at this port. ok is false for all others.
+// Service gives what normally waits at this port. ok is false for all others, and for UDP: the list is for TCP, and a UDP
+// port with the same number is mostly for something else.
 func (l Listener) Service() (s Service, ok bool) {
+	if l.UDP {
+		return Service{}, false
+	}
 	for _, one := range services {
 		if slices.Contains(one.ports, l.At.Port()) {
 			return one.Service, true

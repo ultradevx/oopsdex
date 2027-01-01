@@ -45,6 +45,7 @@ type Computer struct {
 	Hosts       func() (found []guard.Finding, unread []string) // lines in the hosts file
 	Names       func([]netip.Addr) map[netip.Addr][]string      // of addresses, without asking a server
 	Listeners   func() (list []guard.Listener, unread []string) // programs that wait for a connection
+	UDP         func() (list []guard.Listener, unread []string) // programs that wait for messages with UDP
 	Network     func() (list []guard.NetworkSetting, unread []string)
 	WhoStops    func(guard.Listener) (guard.Stops, guard.Running)
 	Stop        func(r guard.Running, force bool) error
