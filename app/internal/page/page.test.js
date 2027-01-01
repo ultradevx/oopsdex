@@ -492,6 +492,7 @@ test("a user only gets the buttons that are possible, and what takes something a
   await p.click("Turn off");
   assert.equal(p.$("sure").open, true);
   assert.deepEqual(p.asked, ["users/password?id=2"]);
+  p.now += 1000;
   await p.to("sure-yes");
   await p.to("users-add");
   assert.deepEqual(p.asked, ["users/password?id=2", "users/set?id=2&to=off", "users/add"]);
@@ -763,6 +764,46 @@ test("open ports: who waits for a connection, and only a database that others ca
   await p.show(views());
   assert.equal(p.$("net-empty").textContent, "No program waits for a connection.");
   assert.deepEqual(p.asked, []);
+});
+
+test("a program stops only after a question that says everything that ends", async () => {
+  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "127.0.0.1", open: false, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [3001], stuck: false };
+  const p = await opened(views());
+  let now = { ports: [one, { ...one, name: "docker-proxy", port: 5432, pid: 9, stop: 0, stops: "docker", also: [], service: "PostgreSQL" }, { ...one, name: "other", port: 1, pid: 8, stop: 0, stops: "", also: [] }], hidden: "", said: "" };
+  p.gives.ports = () => ({ title: "x", ...now });
+  await p.to("to-net", "tab-ports");
+  p.row("net", 0).onclick();
+  await p.click("Stop this program");
+  const box = () => p.$("sure").textContent;
+  assert.equal(p.$("sure").open, true);
+  assert.match(box(), /Stop node\?The program ends, and not only this port\..*What you didn't save in it is lost.*Program\/usr\/bin\/nodeNumber \(PID\)5Closes the ports3000, 3001/);
+  assert.equal(p.document.activeElement.id, "sure-no"); // the keyboard starts at Cancel
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  // The second half of a double click isn't the answer.
+  await p.click("Stop this program");
+  p.$("sure-yes").onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, []);
+  now = { ...now, said: "node is stopped. Its ports are free now.", ports: now.ports.slice(1) };
+  await p.click("Stop node", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/stop?sure=true&force=false&id=4"]);
+  assert.match(p.$("net-lead").textContent, /^node is stopped\. Its ports are free now\. These programs wait/);
+  assert.equal(p.button("Stop this program"), undefined);
+  p.row("net", 0).onclick();
+  assert.match(p.$("net-details").textContent, /docker stop \$\(docker ps -q --filter publish=5432\)/);
+  p.row("net", 1).onclick();
+  assert.doesNotMatch(p.$("net-details").textContent, /Stop|docker/);
+  // By force is another button with another question, and a database has its own advice.
+  p.asked.length = 0;
+  p.now += 6000;
+  now = { ports: [{ ...one, stuck: true, service: "PostgreSQL", data: true }], hidden: "", said: "" };
+  await p.show(views());
+  p.row("net", 0).onclick();
+  await p.click("Stop it by force");
+  assert.match(box(), /by force\?.*can be damaged\. This is the usual port of PostgreSQL\. For a database, its own command/);
+  await p.click("Stop it by force", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/stop?sure=true&force=true&id=4"]);
 });
 
 test("the proxy and the DNS servers are shown, and only a proxy in a strange folder is red", async () => {
@@ -1503,6 +1544,7 @@ test("nothing is deleted or brought back without a clear yes", async () => {
     assert.equal(p.$("sure").open, false);
     assert.deepEqual(p.asked, []);
     await p.click(text);
+    p.now += 1000;
     await p.to("sure-yes");
     assert.deepEqual(p.asked, [asks]);
     p.asked.length = 0;

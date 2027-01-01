@@ -259,6 +259,7 @@ func Handler(p Parts) http.Handler {
 		return nil
 	})
 	sure := func(r *http.Request) bool { return r.FormValue("sure") == "true" }
+	do("ports/stop", func(r *http.Request) error { return w.StopProgram(id(r), r.FormValue("force") == "true", sure(r)) })
 	do("kept/back", func(r *http.Request) error { return p.Scan.BringBack(r.FormValue("id"), sure(r)) })
 	do("kept/delete", func(r *http.Request) error { return p.Scan.Delete(r.FormValue("id"), sure(r)) })
 	do("history/delete", func(r *http.Request) error { return p.Scan.ClearHistory(sure(r)) })

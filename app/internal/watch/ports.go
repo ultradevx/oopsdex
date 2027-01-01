@@ -13,6 +13,7 @@ import (
 // has this page open, and remembers nothing.
 type Ports struct {
 	Ports  []Port `json:"ports"`
+	Said   string `json:"said"`   // what the last click did, or ""
 	Hidden string `json:"hidden"` // what nobody could see, in one sentence, or ""
 }
 
@@ -25,6 +26,13 @@ type Port struct {
 	Open    bool   `json:"open"`    // other computers can try to reach it
 	Service string `json:"service"` // what normally waits at this port, or ""
 	Risk    string `json:"risk"`    // why it should normally not be open, or ""
+
+	Data  bool   `json:"data"` // normally a database
+	PID   int    `json:"pid"`
+	Stop  int    `json:"stop"`  // the number for the button that stops the program, or 0
+	Stops string `json:"stops"` // "user" with a button, "docker" or "wsl" with an advice, or ""
+	Also  []int  `json:"also"`  // the other ports that close with it
+	Stuck bool   `json:"stuck"` // somebody asked it to end, and it didn't
 }
 
 // Ports looks at the programs that wait for a connection right now.
@@ -41,14 +49,15 @@ func (w *Watch) Ports() Ports {
 		if everywhere {
 			at = "all addresses of this computer"
 		}
-		key := fmt.Sprint(l.Name, "\x00", l.Program, "\x00", l.At.Port())
+		key := fmt.Sprint(l.Name, "\x00", l.Program, "\x00", l.PID, "\x00", l.At.Port())
 		n, ok := where[key] // mostly the same with IPv4 and IPv6
 		if !ok {
 			n = len(out.Ports)
 			where[key] = n
-			p := Port{Name: w.clean(l.Name, maxName), File: w.clean(l.Program, maxText), Port: int(l.At.Port())}
+			p := Port{Name: w.clean(l.Name, maxName), File: w.clean(l.Program, maxText), Port: int(l.At.Port()), PID: l.PID, Also: []int{}}
+			w.stopsOf(&p, l)
 			if s, ok := l.Service(); ok {
-				p.Service, p.Risk = s.Name, s.Risk
+				p.Service, p.Risk, p.Data = s.Name, s.Risk, s.IsData()
 			}
 			out.Ports = append(out.Ports, p)
 		}
@@ -59,10 +68,18 @@ func (w *Watch) Ports() Ports {
 		}
 	}
 	for i := range out.Ports {
-		if p := &out.Ports[i]; !p.Open {
+		p := &out.Ports[i]
+		if !p.Open {
 			p.Risk = ""
 		}
+		for _, o := range out.Ports {
+			if p.Stop != 0 && o.PID == p.PID && o.Port != p.Port && !slices.Contains(p.Also, o.Port) {
+				p.Also = append(p.Also, o.Port)
+			}
+		}
+		slices.Sort(p.Also)
 	}
+	out.Said = w.ports.saidNow(w.now())
 	slices.SortStableFunc(out.Ports, func(a, b Port) int {
 		rank := func(p Port) int {
 			switch {

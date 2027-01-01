@@ -36,6 +36,9 @@ type computer struct {
 	notSeen     []string // of the listeners
 	network     []guard.NetworkSetting
 	netClosed   []string
+	who         guard.Stops
+	stopped     []string
+	stopping    func(force bool) error // what happens when somebody stops a program
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -77,6 +80,16 @@ func newComputer(t *testing.T) *computer {
 			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
 			Listeners:   func() ([]guard.Listener, []string) { return c.listeners, c.notSeen },
 			Network:     func() ([]guard.NetworkSetting, []string) { return c.network, c.netClosed },
+			WhoStops: func(l guard.Listener) (guard.Stops, guard.Running) {
+				if l.PID == 0 || c.who != guard.StopsUser {
+					return c.who, guard.Running{}
+				}
+				return c.who, guard.Running{PID: l.PID, Program: l.Program, Started: uint64(l.PID) * 10}
+			},
+			Stop: func(r guard.Running, force bool) error {
+				c.stopped = append(c.stopped, fmt.Sprint(r.PID, " ", r.Program, " ", force))
+				return c.stopping(force)
+			},
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),
