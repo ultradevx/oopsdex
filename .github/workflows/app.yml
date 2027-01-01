@@ -137,6 +137,7 @@ jobs:
           cache-dependency-path: app/go.sum
       - run: sudo apt-get update -qq && sudo apt-get install -qq -y nsis > /dev/null
       - run: LOOK="100 150 200" build/windows.sh "$VERSION"
+      - run: build/windows.sh "$VERSION" arm64
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -150,7 +151,11 @@ jobs:
 
   try-windows:
     needs: windows
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, windows-11-arm] # each of them takes the installer for its own chip
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -174,7 +179,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: windows-pictures # of each page of the installer and the uninstaller
+          name: windows-pictures${{ matrix.system == 'windows-11-arm' && '-arm' || '' }} # of each page of the installer and the uninstaller
           path: app/pictures/*
           retention-days: 14
 

@@ -21,6 +21,7 @@ take() {
   echo "$2"
 }
 take "Oopsdex-$version-setup.exe" Oopsdex-setup.exe
+take "Oopsdex-$version-arm64-setup.exe" Oopsdex-setup-arm64.exe
 take "Oopsdex-$version.dmg" Oopsdex.dmg
 take "Oopsdex-$version-x86_64.AppImage" Oopsdex.AppImage
 take "oopsdex-app_${version}_amd64.deb" oopsdex-app.deb

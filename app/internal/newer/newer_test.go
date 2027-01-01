@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -93,7 +94,7 @@ type try struct {
 }
 
 func newTry(t *testing.T, version, newest string) *try {
-	g := newGithub(t, newest, "Oopsdex-setup.exe")
+	g := newGithub(t, newest, setupFor(runtime.GOARCH))
 	y := &try{memory: &memory{}, github: g, clock: time.Date(2027, 1, 4, 9, 0, 0, 0, time.Local), said: make(chan *watch.Problem, 9), quit: make(chan bool, 9), ran: make(chan string, 9)}
 	y.Updater = NewUpdater(Options{
 		Version: version, Releases: g.URL + "/releases/latest", Program: remove.Program{Kind: remove.Installer}, Folder: filepath.Join(t.TempDir(), "update"), Memory: y.memory,
@@ -232,7 +233,7 @@ func TestNoAnswer(t *testing.T) {
 // A release can be without the file for this computer.
 func TestNoFile(t *testing.T) {
 	y := newTry(t, "0.28.0", "v0.29.0")
-	y.github.sums = strings.ReplaceAll(y.github.sums, "Oopsdex-setup.exe", "Oopsdex.dmg")
+	y.github.sums = strings.ReplaceAll(y.github.sums, setupFor(runtime.GOARCH), "Oopsdex.dmg")
 	y.tick(t)
 	if v := y.View(); v.State == New || len(y.notices) != 0 {
 		t.Errorf("it shows an update that nobody can install: %+v", v)
@@ -285,7 +286,7 @@ func TestInstall(t *testing.T) {
 
 func TestBadDownload(t *testing.T) {
 	for name, change := range map[string]func(*try){
-		"another checksum": func(y *try) { y.github.sums = strings.Repeat("0", 64) + "  Oopsdex-setup.exe\n" },
+		"another checksum": func(y *try) { y.github.sums = strings.Repeat("0", 64) + "  " + setupFor(runtime.GOARCH) + "\n" },
 		"no file":          func(y *try) { y.github.sums = "" },
 		"no internet":      func(y *try) { y.github.Close() },
 	} {
@@ -342,7 +343,7 @@ func TestByHand(t *testing.T) {
 func TestClean(t *testing.T) {
 	y := newTry(t, "0.28.0", "v0.29.0")
 	os.MkdirAll(y.o.Folder, 0o700)
-	os.WriteFile(filepath.Join(y.o.Folder, "Oopsdex-setup.exe"), []byte("old"), 0o600)
+	os.WriteFile(filepath.Join(y.o.Folder, setupFor(runtime.GOARCH)), []byte("old"), 0o600)
 	y.clean()
 	if _, err := os.Stat(y.o.Folder); err == nil {
 		t.Error("the download is still there")
@@ -383,6 +384,19 @@ func wait(t *testing.T, what string, is func() bool) {
 	t.Fatal("it takes too long: " + what)
 }
 
+// The names are also in scripts/app-files.sh. If they are different, nobody gets an update any more.
+func TestSetupFor(t *testing.T) {
+	files, err := os.ReadFile(filepath.FromSlash("../../../scripts/app-files.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for arch, want := range map[string]string{"amd64": "Oopsdex-setup.exe", "arm64": "Oopsdex-setup-arm64.exe"} {
+		if got := setupFor(arch); got != want || !strings.Contains(string(files), " "+want+"\n") {
+			t.Errorf("%s: got %s", arch, got)
+		}
+	}
+}
+
 // TestReal replaces a real program on a computer that nobody needs. app.yml gives it the files of a build: REAL_FILE is
 // the installer, REAL_PLACE is the program or the app, and REAL_VERSION is its version. The file comes from a server on
 // the same computer, so this doesn't need a way to give a released program another address.
@@ -400,7 +414,7 @@ func TestReal(t *testing.T) {
 		case "latest":
 			http.Redirect(rw, r, "/releases/tag/v"+version, http.StatusFound)
 		case "checksums.txt":
-			fmt.Fprintf(rw, "%x  Oopsdex-setup.exe\n%[1]x  Oopsdex.dmg\n%[1]x  Oopsdex.AppImage\n", sha256.Sum256(data))
+			fmt.Fprintf(rw, "%x  Oopsdex-setup.exe\n%[1]x  Oopsdex-setup-arm64.exe\n%[1]x  Oopsdex.dmg\n%[1]x  Oopsdex.AppImage\n", sha256.Sum256(data))
 		default:
 			rw.Write(data)
 		}

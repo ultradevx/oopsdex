@@ -5,7 +5,9 @@ param([Parameter(Mandatory)][string]$Pictures)
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $false # reg gives 1 if it finds nothing
 
-$setup = (Get-Item dist\*-setup.exe).FullName
+# dist has two of them: one for Intel and AMD, and one for an ARM chip.
+$arm = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq "Arm64"
+$setup = (Get-Item dist\*-setup.exe | Where-Object { ($_.Name -match "-arm64-") -eq $arm }).FullName
 $folder = "$env:LOCALAPPDATA\Programs\Oopsdex"
 $data = "$env:LOCALAPPDATA\oopsdex"
 $settings = "$env:APPDATA\oopsdex"
@@ -215,6 +217,11 @@ part "Install it with everything, and update it while it is open" {
   check "the program for the terminal works" ((& "$folder\bin\oopsdex.exe" --version) -match "\d")
   check "terminals find it" (([Environment]::GetEnvironmentVariable("Path", "User") -split ";") -contains "$folder\bin")
   Copy-Item "$folder\bin\oopsdex.exe" $terminal
+  foreach ($program in "$folder\Oopsdex.exe", "$folder\bin\oopsdex.exe") {
+    $bytes = [IO.File]::ReadAllBytes($program)
+    $chip = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+    check "$(Split-Path -Leaf $program) is for the chip of this computer" ($chip -eq $(if ($arm) { 0xaa64 } else { 0x8664 }))
+  }
 
   # Check with Oopsdex
   $file = Join-Path $work "a file to check.txt"
@@ -266,7 +273,7 @@ part "Update it with the button" {
   $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--window" -PassThru
   until "its window comes" 30 { [Win]::Window("Oopsdex") -ne 0 } | Out-Null
   $env:REAL_FILE, $env:REAL_PLACE, $env:REAL_KIND = $setup, "$folder\Oopsdex.exe", "installer"
-  $env:REAL_VERSION = (Get-Item $setup).Name -replace "^Oopsdex-|-setup.exe$"
+  $env:REAL_VERSION = (Get-Item $setup).Name -replace "^Oopsdex-|(-arm64)?-setup.exe$"
   go test -count=1 -run "^TestReal$" -v ./internal/newer | Write-Host
   check "the update starts" ($LASTEXITCODE -eq 0)
   check "the old one ends" ($app.WaitForExit(60000))
