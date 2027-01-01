@@ -53,7 +53,7 @@ function drink(short, price, network, more = false) {
   box.querySelector("use").setAttribute("href", tea.parentElement.querySelector("use").getAttribute("href"));
   box.querySelector("b").textContent = Number(tea.value) === price ? tea.parentElement.querySelector("b").textContent : t("Your tea");
   box.querySelector("small").textContent = more ? t("The smallest amount of {1} that works", short)
-    : t("${1} in {2}, on {3}", Number.isInteger(price) ? price : price.toFixed(2), short, network);
+    : t("${1} in {2}, on {3}", money(price), short, network);
 }
 
 // title says in the last step what to send. An exact amount is large, with a button that copies it.
@@ -83,7 +83,7 @@ async function prepare() {
   // Without a name, a dollar is one coin, or our page doesn't know how much it is.
   const round = (text = "") => {
     if (stable) title(t("Send {1} {2}", price, short), String(price), short);
-    else title(t("Send ${1} in {2}", price, short));
+    else title(t("Send ${1} in {2}", money(price), short));
     say(exact, text);
   };
   again.hidden = true;
@@ -187,10 +187,16 @@ function showBox(thanks = false) {
   else if (tea) [head.textContent, text.textContent] = [t("Your tea, {1}", apart(tea.name)), t("We look for {1}.", apart(`${tea.sent ?? tea.amount} ${tea.coin.toUpperCase()}`))];
 }
 
-// read gives the number that somebody wrote, also with a comma or with Arabic numbers, or NaN.
+// read gives the dollars that somebody wrote, also with a comma or with Arabic numbers, or NaN. "99,000" is
+// 99000, because no amount of dollars has three digits behind the comma. "99.000" could be a mistake.
 function read(text) {
-  const number = plain(text);
+  const number = plain(text.replace(/^([\s$]*\p{Nd}{1,2})[,\u066c](?=\p{Nd}{3}(?!\p{Nd}))/u, "$1"));
   return /^\d{1,5}(\.\d{0,2})?$/.test(number) ? Number(number) : NaN;
+}
+
+// money is like 5, 2.50 or 99,000. The large number that somebody copies stays without a comma, for the wallet.
+function money(price) {
+  return (Number.isInteger(price) ? String(price) : price.toFixed(2)).replace(/^\d{1,2}(?=\d{3}(\.|$))/, "$&,");
 }
 
 function plain(text) {
