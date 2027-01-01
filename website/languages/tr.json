@@ -29,6 +29,8 @@
       "Haberler",
     "Support us":
       "Bize destek ol",
+    "Language":
+      "Dil",
     "Switch to the dark look":
       "Koyu görünüme geç",
     "Switch to the light look":
@@ -43,8 +45,6 @@
       "Güvenlik ve hata konularında ara veya bir hata yapıştır",
     "Search":
       "Ara",
-    "Language":
-      "Dil",
     "Buy a tea":
       "Çay ısmarla",
     "Menu":
@@ -255,6 +255,12 @@
       "{1} içinde bilinen bir hata bulunamadı ama bunlara benziyor:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "{1} içinde bilinen bir hata bulunamadı. Bir hata varsa ve çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
+    "Only the first file was read.":
+      "Yalnızca ilk dosya okundu.",
+    "Play the video":
+      "Videoyu oynat",
+    "Pause the video":
+      "Videoyu duraklat",
     "{1} fits these filters":
       "Bu filtrelere uyan: {1}",
     "{1} fit these filters":
@@ -599,12 +605,22 @@
       "Oopsie'ye bir çay ısmarla",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "Oopsdex ücretsiz ve onu boş zamanımızda geliştiriyoruz. Sana yardımcı olduysa bir sonraki çay senden olsun.",
-    "Pay with":
-      "Şununla öde",
-    "Crypto":
-      "Kripto",
-    "Buy a tea":
-      "Çay ısmarla",
+    "Which tea?":
+      "Hangi çay?",
+    "Small tea":
+      "Küçük çay",
+    "4 teas":
+      "4 çay",
+    "Mug":
+      "Kupa",
+    "Teapot":
+      "Çaydanlık",
+    "Or your own amount":
+      "Ya da kendi tutarın",
+    "Amount":
+      "Tutar",
+    "From ${1}":
+      "En az ${1}",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
     "They bought a tea":
@@ -643,20 +659,10 @@
       "Hediye hediyedir: karşılığında fazladan bir şey almazsın ve onu geri gönderemeyiz. Kripto ödemeleri herkese açıktır. <strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Kripton yok mu? <1>Bir yıldız ya da bir arkadaş da bize yardımcı olur</1>.",
-    "Which tea?":
-      "Hangi çay?",
-    "Small tea":
-      "Küçük çay",
-    "4 teas":
-      "4 çay",
-    "Mug":
-      "Kupa",
-    "Teapot":
-      "Çaydanlık",
-    "Or your own amount":
-      "Ya da kendi tutarın",
-    "From ${1}":
-      "En az ${1}",
+    "Pay with":
+      "Şununla öde",
+    "Crypto":
+      "Kripto",
     "Your name on the list":
       "Listede adın",
     "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -667,8 +673,6 @@
       "Adın ya da takma adın",
     "Without a name":
       "İsimsiz",
-    "Change amount or name":
-      "Tutarı veya ismi değiştir",
     "QR code with the address":
       "Adresi içeren QR kodu",
     "Change":
@@ -701,8 +705,6 @@
       "Ne kadar gönderdin?",
     "Write the amount that your wallet or exchange shows. We look for it.":
       "Cüzdanının veya borsanın gösterdiği tutarı yaz. Biz onu ararız.",
-    "Amount":
-      "Tutar",
     "Look for it":
       "Ara",
     "Close":

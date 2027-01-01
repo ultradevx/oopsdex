@@ -18,15 +18,16 @@ type appFile struct {
 	Name   string // for which computers it is
 	Kind   string
 	File   string
+	Arm    string // the file for an ARM chip, if it needs another one. "-" means that there is none
 }
 
 // appFiles are in the order of the list.
 var appFiles = []appFile{
-	{"exe", "windows", "Windows 10 and 11", ".exe installer", "Oopsdex-setup.exe"},
-	{"dmg", "macos", "macOS 13 and newer", ".dmg, for Apple and Intel chips", "Oopsdex.dmg"},
-	{"deb", "linux", "Ubuntu and Debian", ".deb, from Ubuntu 24.04 and Debian 13", "oopsdex-app.deb"},
-	{"rpm", "linux", "Fedora", ".rpm package", "oopsdex-app.rpm"},
-	{"appimage", "linux", "Other Linux", ".AppImage, without installing", "Oopsdex.AppImage"},
+	{"exe", "windows", "Windows 10 and 11", ".exe installer", "Oopsdex-setup.exe", "Oopsdex-setup-arm64.exe"},
+	{"dmg", "macos", "macOS 13 and newer", ".dmg, for Apple and Intel chips", "Oopsdex.dmg", ""},
+	{"deb", "linux", "Ubuntu and Debian", ".deb, from Ubuntu 24.04 and Debian 13", "oopsdex-app.deb", "oopsdex-app-arm64.deb"},
+	{"rpm", "linux", "Fedora", ".rpm package", "oopsdex-app.rpm", "oopsdex-app-arm64.rpm"},
+	{"appimage", "linux", "Other Linux", ".AppImage, without installing", "Oopsdex.AppImage", "-"},
 }
 
 // download is one file of a release.
@@ -45,6 +46,14 @@ func (d download) URL() string { return newest + d.File }
 
 // URL is where the download starts.
 func (a appFile) URL() string { return newest + a.File }
+
+// ArmURL is the same for a computer with an ARM chip, where page.js needs it: "-" is no address.
+func (a appFile) ArmURL() string {
+	if a.Arm == "" || a.Arm == "-" {
+		return a.Arm
+	}
+	return newest + a.Arm
+}
 
 // windows puts the program into a folder that is in the PATH of every Windows user, so
 // nobody has to change settings or be an administrator.

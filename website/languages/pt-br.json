@@ -29,6 +29,8 @@
       "Novidades",
     "Support us":
       "Apoie-nos",
+    "Language":
+      "Idioma",
     "Switch to the dark look":
       "Mudar para o tema escuro",
     "Switch to the light look":
@@ -43,10 +45,8 @@
       "Busque segurança e erros, ou cole um erro",
     "Search":
       "Buscar",
-    "Language":
-      "Idioma",
     "Buy a tea":
-      "Pague um chá",
+      "Pagar um chá",
     "Menu":
       "Menu",
     "Download":
@@ -255,6 +255,12 @@
       "Nenhum erro conhecido em {1}, mas estes são parecidos:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Nenhum erro conhecido em {1}. Se houver um e você resolver, <1>conte para a gente como</1>, para que a próxima pessoa encontre a solução aqui.",
+    "Only the first file was read.":
+      "Só o primeiro arquivo foi lido.",
+    "Play the video":
+      "Reproduzir o vídeo",
+    "Pause the video":
+      "Pausar o vídeo",
     "{1} fits these filters":
       "{1} corresponde a estes filtros",
     "{1} fit these filters":
@@ -599,12 +605,22 @@
       "Pague um chá para o Oopsie",
     "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
       "O Oopsdex é gratuito, e nós o fazemos no nosso tempo livre. Se ele ajudou você, o próximo chá pode ser por sua conta.",
-    "Pay with":
-      "Pagar com",
-    "Crypto":
-      "Cripto",
-    "Buy a tea":
-      "Pagar um chá",
+    "Which tea?":
+      "Qual chá?",
+    "Small tea":
+      "Chá pequeno",
+    "4 teas":
+      "4 chás",
+    "Mug":
+      "Caneca",
+    "Teapot":
+      "Bule de chá",
+    "Or your own amount":
+      "Ou outro valor",
+    "Amount":
+      "Valor",
+    "From ${1}":
+      "Mínimo ${1}",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Para escolher a moeda, é preciso JavaScript. Estes são todos os nossos endereços:",
     "They bought a tea":
@@ -643,20 +659,10 @@
       "Um presente é um presente: você não recebe nada extra por ele, e não podemos devolvê-lo. Pagamentos com criptomoedas são públicos. <strong>Nunca escrevemos para você pedindo dinheiro, criptomoedas ou senha.</strong>",
     "No crypto? <1>A star or a friend helps us too</1>.":
       "Não tem criptomoedas? <1>Uma estrela ou um amigo também ajuda</1>.",
-    "Which tea?":
-      "Qual chá?",
-    "Small tea":
-      "Chá pequeno",
-    "4 teas":
-      "4 chás",
-    "Mug":
-      "Caneca",
-    "Teapot":
-      "Bule de chá",
-    "Or your own amount":
-      "Ou outro valor",
-    "From ${1}":
-      "Mínimo ${1}",
+    "Pay with":
+      "Pagar com",
+    "Crypto":
+      "Cripto",
     "Your name on the list":
       "Seu nome na lista",
     "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
@@ -667,8 +673,6 @@
       "Seu nome ou apelido",
     "Without a name":
       "Sem nome",
-    "Change amount or name":
-      "Trocar valor ou nome",
     "QR code with the address":
       "Código QR com o endereço",
     "Change":
@@ -701,8 +705,6 @@
       "Quanto você enviou?",
     "Write the amount that your wallet or exchange shows. We look for it.":
       "Escreva o valor que a sua carteira ou corretora mostra. Nós procuramos.",
-    "Amount":
-      "Valor",
     "Look for it":
       "Procurar",
     "Close":

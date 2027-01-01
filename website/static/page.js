@@ -56,6 +56,21 @@ if (own) {
   }
 }
 
+// An ARM chip needs other files. Firefox says it in the name of the system, and Chrome only when a page asks.
+function forArm() {
+  for (const file of document.querySelectorAll(".files [data-arm]")) {
+    if (file.dataset.arm === "-") file.hidden = true;
+    else file.querySelector(".button").href = file.dataset.arm;
+  }
+  const button = document.querySelector(`.get[data-system="${own}"] .button`);
+  const file = document.querySelector(`.files [data-system="${own}"][data-arm]`);
+  if (button && file && !button.hash) button.href = file.dataset.arm; // on Linux, it leads to the list
+}
+if (own === "linux" || own === "windows") {
+  if (/aarch64|arm/i.test(navigator.platform)) forArm();
+  else navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then(({ architecture }) => { if (architecture === "arm") forArm(); }, () => {});
+}
+
 // The install page shows one system. A link like install/#macos chooses it.
 const systems = [...document.querySelectorAll(".choose input")];
 function choose(name) {
@@ -481,7 +496,7 @@ if (form) {
     inside = 0;
     form.classList.remove("over");
     const files = event.dataTransfer.files;
-    if (files[0]) openFile(files[0], files.length > 1 ? "Only the first file was read. " : "");
+    if (files[0]) openFile(files[0], files.length > 1 ? `${t("Only the first file was read.")} ` : "");
   });
 
   text.addEventListener("focus", () => loadSearch().catch(() => {}));
@@ -535,16 +550,45 @@ if (form) {
 }
 
 // The demo videos play while they are on the screen, unless the device asks for less motion.
-// Then they keep showing their picture.
+// Then they keep showing their picture. A button stops them, and they stay like that.
 const demos = document.querySelectorAll(".demo video");
-if (demos.length && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (demos.length && "IntersectionObserver" in window) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A phone hides the videos, so it never loads their pictures either.
+  const near = new IntersectionObserver((changes) => {
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) continue;
+      target.poster = target.dataset.poster;
+      near.unobserve(target);
+    }
+  }, { rootMargin: "600px" });
   const seen = new IntersectionObserver((changes) => {
-    for (const change of changes) {
-      if (change.isIntersecting) change.target.play().catch(() => {});
-      else change.target.pause();
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) target.pause();
+      else if (!target.stopped) target.play().catch(() => {});
     }
   }, { threshold: 0.4 });
-  demos.forEach((video) => seen.observe(video));
+  for (const video of demos) {
+    video.stopped = still;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stop";
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 4.5v15l12.5-7.5z"/></svg>';
+    const say = () => {
+      button.ariaLabel = button.title = video.stopped ? t("Play the video") : t("Pause the video");
+      button.classList.toggle("stopped", video.stopped);
+    };
+    button.addEventListener("click", () => {
+      video.stopped = !video.stopped;
+      if (video.stopped) video.pause();
+      else video.play().catch(() => {});
+      say();
+    });
+    say();
+    video.after(button);
+    near.observe(video);
+    seen.observe(video);
+  }
 }
 
 // A long list with filters: the tasks of contribute/, and the security problems of news/.

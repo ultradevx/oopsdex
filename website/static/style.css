@@ -435,6 +435,7 @@ main > .wide { padding-block: 44px; }
 .both .small { margin: 16px 0 0; font-size: 16px; text-wrap: pretty; }
 .files { margin: 28px 0 0; padding: 0; list-style: none; border-bottom: 1.5px solid color-mix(in srgb, currentColor 20%, transparent); }
 .files li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 16px 28px; align-items: center; padding-block: 15px; border-top: 1.5px solid color-mix(in srgb, currentColor 20%, transparent); }
+.files li[hidden] { display: none; }
 .files .icon { width: 30px; height: 30px; }
 .files .drawn { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .files p { margin: 0; line-height: 1.45; }
@@ -459,7 +460,13 @@ main > .wide { padding-block: 44px; }
    it, and this lines the terminal up with the text. In the light one it is the frame of the terminal (--bleed: 0). */
 .demo video { display: block; width: calc(100% + 6.83% * var(--bleed)); max-width: none; height: auto; margin: calc(-3.18% * var(--bleed)) calc(-3.41% * var(--bleed)) calc(-3.41% * var(--bleed)); border-radius: calc(18px * (1 - var(--bleed))); }
 .follow { max-width: 640px; }
-.demo { max-width: 920px; }
+.demo { position: relative; max-width: 920px; }
+.stop { position: absolute; inset: auto 14px 14px auto; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; border: 2px solid #4a4f60; border-radius: 50%; background: #0f1118; color: #fff; cursor: pointer; }
+.stop:hover { background: #353a49; }
+.stop svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.stop .play { fill: currentColor; stroke-width: 2; }
+.stop:not(.stopped) .play, .stop.stopped .pause { display: none; }
+@media (scripting: none) { .demo { display: none; } } /* page.js gives a video its picture */
 .follow + .demo, .demo.after { margin-top: 40px; }
 @media (min-width: 1240px) {
   .beside { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: center; }

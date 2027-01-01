@@ -159,6 +159,12 @@
       "{1} text फ़ाइल नहीं लगती। कोई log फ़ाइल खोलें या error को बॉक्स में paste करें।",
     "Only the last {1} MB of this file were read.":
       "इस फ़ाइल के केवल आखिरी {1} MB पढ़े गए।",
+    "Only the first file was read.":
+      "केवल पहली फ़ाइल पढ़ी गई।",
+    "Pause the video":
+      "वीडियो रोकें",
+    "Play the video":
+      "वीडियो चलाएँ",
     "Found it in {1}:":
       "{1} में मिला:",
     "Found {1} errors in {2}. Start with the first one:":
