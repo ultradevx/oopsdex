@@ -3,6 +3,7 @@ package guard
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -160,6 +161,13 @@ func traceOf(file string, families []handbook.Family) *handbook.Family {
 				continue
 			}
 			trace := folderNames.Replace(strings.ToLower(strings.ReplaceAll(t.Value, `\`, "/")))
+			// ~ is the home folder of somebody, so the rest of the name must be right below one.
+			if inHome, ok := strings.CutPrefix(trace, "~"); ok && strings.HasPrefix(inHome, "/") {
+				if home, ok := strings.CutSuffix(file, inHome); ok && homeFolder.MatchString(home) {
+					return &families[i]
+				}
+				continue
+			}
 			// A name with a folder needs the folder too: many good programs are called enc.exe.
 			if file == trace || strings.HasSuffix(file, "/"+strings.TrimPrefix(trace, "/")) {
 				return &families[i]
@@ -168,6 +176,9 @@ func traceOf(file string, families []handbook.Family) *handbook.Family {
 	}
 	return nil
 }
+
+// homeFolder is the home folder of a person or of root, on macOS, Linux and Windows, in small letters and with /.
+var homeFolder = regexp.MustCompile(`(^|/)(users|home)/[^/]+$|^(/private)?(/var)?/root$`)
 
 var folderNames = strings.NewReplacer("%appdata%", "/appdata/roaming", "%localappdata%", "/appdata/local", "%temp%", "/appdata/local/temp",
 	"%public%", "/users/public", "%programdata%", "/programdata")

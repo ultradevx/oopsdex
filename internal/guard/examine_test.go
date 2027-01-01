@@ -471,18 +471,29 @@ func TestExamineHere(t *testing.T) {
 func TestTraceOf(t *testing.T) {
 	families := []handbook.Family{{ID: "malware/remote/a", Title: "A", Traces: []handbook.Trace{
 		{Kind: "file", Value: "w7_1.wsf"}, {Kind: "file", Value: `%Public%\enc.exe`}, {Kind: "file", Value: "/tmp/cmmmap.kumMW"},
-		{Kind: "file", Value: `C:\Users\Public\WinSrcNT\It11.exe`}, {Kind: "task", Value: "update.exe"}}}}
+		{Kind: "file", Value: `C:\Users\Public\WinSrcNT\It11.exe`}, {Kind: "task", Value: "update.exe"},
+		{Kind: "file", Value: "~/Library/Application Support/verx_updater/verx.sh"}, {Kind: "file", Value: "~/.hidden-a"}}}}
 	for file, want := range map[string]bool{
-		`C:\Users\Sara\Downloads\W7_1.wsf`:                true,
-		`C:\Users\Public\enc.exe`:                         true,
-		`C:\Users\Public\WinSrcNT\It11.exe`:               true,
-		"/tmp/cmmmap.kumMW":                               true,
-		`C:\Users\Sara\Downloads\enc.exe`:                 false,
-		`C:\Users\Sara\Downloads\It11.exe`:                false,
-		`C:\Users\Sara\Downloads\my-w7_1.wsf`:             false,
-		`C:\Users\Sara\Downloads\update.exe`:              false,
-		"/home/sara/cmmmap.kumMW":                         false,
-		`C:\Users\Sara\Downloads\ and more\w7_1.wsf.html`: false,
+		`C:\Users\Sara\Downloads\W7_1.wsf`:                                true,
+		`C:\Users\Public\enc.exe`:                                         true,
+		`C:\Users\Public\WinSrcNT\It11.exe`:                               true,
+		"/tmp/cmmmap.kumMW":                                               true,
+		`C:\Users\Sara\Downloads\enc.exe`:                                 false,
+		`C:\Users\Sara\Downloads\It11.exe`:                                false,
+		`C:\Users\Sara\Downloads\my-w7_1.wsf`:                             false,
+		`C:\Users\Sara\Downloads\update.exe`:                              false,
+		"/home/sara/cmmmap.kumMW":                                         false,
+		"/Users/sara/Library/Application Support/verx_updater/verx.sh":    true,
+		"/var/root/Library/Application Support/verx_updater/verx.sh":      true,
+		"/home/sara/.hidden-a":                                            true,
+		"/root/.hidden-a":                                                 true,
+		`C:\Users\Sara\.hidden-a`:                                         true,
+		"/Library/Application Support/verx_updater/verx.sh":               false,
+		"/Users/sara/Library/Application Support/verx_updater/my-verx.sh": false,
+		"/Users/sara/Downloads/verx.sh":                                   false,
+		"/home/sara/project/.hidden-a":                                    false,
+		"/home/.hidden-a":                                                 false,
+		`C:\Users\Sara\Downloads\ and more\w7_1.wsf.html`:                 false,
 	} {
 		if got := traceOf(file, families) != nil; got != want {
 			t.Errorf("%s: got %v", file, got)
