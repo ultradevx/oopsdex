@@ -5,7 +5,9 @@ param([Parameter(Mandatory)][string]$Pictures)
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $false # reg gives 1 if it finds nothing
 
-$setup = (Get-Item dist\*-setup.exe).FullName
+# dist has two of them: one for Intel and AMD, and one for an ARM chip.
+$arm = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq "Arm64"
+$setup = (Get-Item dist\*-setup.exe | Where-Object { ($_.Name -match "-arm64-") -eq $arm }).FullName
 $folder = "$env:LOCALAPPDATA\Programs\Oopsdex"
 $data = "$env:LOCALAPPDATA\oopsdex"
 $settings = "$env:APPDATA\oopsdex"
@@ -139,7 +141,10 @@ function closed($title) { until "'$title' closes" 30 { [Win]::Window($title) -eq
 
 # state is everything that must be the same again at the end. Windows writes its own notes about each program that
 # somebody starts. Their places are in $notes. The start with Windows is below Explorer too, so it has its own line.
-$notes = "FeatureUsage|MuiCache|AppCompatFlags|UserAssist|\\Explorer\\|ActivityDataModel|BagMRU|TypedPaths|UFH\\SHC"
+$notes = "FeatureUsage|MuiCache|AppCompatFlags|UserAssist|\\Explorer\\|ActivityDataModel|BagMRU|TypedPaths|UFH\\SHC|\\Start\\TileProperties"
+# Windows updates its own apps at any time, and each of them adds keys right below Software\Classes. So there, only the keys
+# count that Oopsdex uses, also if they are empty. A key with the name Oopsdex in it is found by the first list anyway.
+$ofOthers = "\\Software\\Classes\\(?!(\*|Directory|CLSID|AppUserModelId|Applications|[^\\]*oopsdex[^\\]*)$)[^\\]+$"
 function state {
   $out = @()
   foreach ($line in (reg query HKCU /s /f oopsdex 2> $null)) {
@@ -147,7 +152,7 @@ function state {
     if ($line -and $line -notmatch "^End of search" -and $key -notmatch $notes) { $out += "$key | $line" }
   }
   foreach ($place in "Software", "Software\Classes", "Software\Classes\CLSID", "Software\Classes\AppUserModelId", "Software\Classes\``*\shell", "Software\Classes\Directory\shell", "Software\Microsoft\Windows\CurrentVersion\Uninstall") {
-    if (Test-Path "HKCU:\$place") { foreach ($k in (Get-ChildItem "HKCU:\$place" -ErrorAction SilentlyContinue)) { $out += "key $($k.Name)" } }
+    if (Test-Path "HKCU:\$place") { foreach ($k in (Get-ChildItem "HKCU:\$place" -ErrorAction SilentlyContinue)) { if ($k.Name -notmatch $ofOthers) { $out += "key $($k.Name)" } } }
   }
   foreach ($place in "Environment", "Software\Microsoft\Windows\CurrentVersion\Run", "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run") {
     $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($place)
@@ -155,7 +160,8 @@ function state {
   }
   foreach ($place in $env:LOCALAPPDATA, $env:APPDATA) {
     foreach ($f in (Get-ChildItem -Recurse -Force $place -ErrorAction SilentlyContinue)) { if ($f.FullName -match "oopsdex") { $out += $f.FullName } }
-    foreach ($f in (Get-ChildItem -Force $place)) { $out += $f.FullName }
+    # The Start menu of Windows 11 makes this folder for its own pictures.
+    foreach ($f in (Get-ChildItem -Force $place)) { if ($f.Name -ne "PlaceholderTileLogoFolder") { $out += $f.FullName } }
   }
   foreach ($place in $start, $desktop) { foreach ($f in (Get-ChildItem -Recurse -Force $place)) { $out += $f.FullName } }
   # The Firefox of this computer updates itself, and makes these at any time.
@@ -215,6 +221,11 @@ part "Install it with everything, and update it while it is open" {
   check "the program for the terminal works" ((& "$folder\bin\oopsdex.exe" --version) -match "\d")
   check "terminals find it" (([Environment]::GetEnvironmentVariable("Path", "User") -split ";") -contains "$folder\bin")
   Copy-Item "$folder\bin\oopsdex.exe" $terminal
+  foreach ($program in "$folder\Oopsdex.exe", "$folder\bin\oopsdex.exe") {
+    $bytes = [IO.File]::ReadAllBytes($program)
+    $chip = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+    check "$(Split-Path -Leaf $program) is for the chip of this computer" ($chip -eq $(if ($arm) { 0xaa64 } else { 0x8664 }))
+  }
 
   # Check with Oopsdex
   $file = Join-Path $work "a file to check.txt"
@@ -266,7 +277,7 @@ part "Update it with the button" {
   $app = Start-Process "$folder\Oopsdex.exe" -ArgumentList "--window" -PassThru
   until "its window comes" 30 { [Win]::Window("Oopsdex") -ne 0 } | Out-Null
   $env:REAL_FILE, $env:REAL_PLACE, $env:REAL_KIND = $setup, "$folder\Oopsdex.exe", "installer"
-  $env:REAL_VERSION = (Get-Item $setup).Name -replace "^Oopsdex-|-setup.exe$"
+  $env:REAL_VERSION = (Get-Item $setup).Name -replace "^Oopsdex-|(-arm64)?-setup.exe$"
   go test -count=1 -run "^TestReal$" -v ./internal/newer | Write-Host
   check "the update starts" ($LASTEXITCODE -eq 0)
   check "the old one ends" ($app.WaitForExit(60000))
