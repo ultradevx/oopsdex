@@ -418,6 +418,29 @@ test("a list shows one framework, one language, or what somebody searches", { sk
   assert.deepEqual(seen.start, { parts: [], choices: true });
 });
 
+test("the search at the top finds every page, in the language of the page", { skip }, async () => {
+  for (const [page, asked] of [
+    ["/privacy/", { donate: "/donate/", "buy a tea": "/donate/", crypto: "/donate/", install: "/install/", download: "/install/", news: "/news/", support: "/support/", priv: "/privacy/", contribute: "/contribute/", guides: "/guides/", share: "/share/", Check: "/check/", malware: "/malware/", security: "/security/", errors: "/errors/" }],
+    ["/ckb/install/", { donate: "/ckb/donate/", "چایەک بکڕە": "/ckb/donate/", "هەواڵ": "/news/", install: "/ckb/install/", guides: "/guides/" }],
+    ["/tr/", { "çay": "/tr/donate/", cay: "/tr/donate/" }],
+  ]) {
+    const seen = await visit(page, (name, data) => (name !== "/page.js" ? data : `${data}
+      (async () => {
+        const seen = {};
+        for (const words of ${JSON.stringify(Object.keys(asked))}) {
+          const { entries, words: says } = await lookUp(words, true);
+          seen[words] = [entries[0]?.url?.replace(location.origin, ""), says.length];
+        }
+        seen.error = (await lookUp("CSRF token mismatch.", true)).sure?.id;
+        seen.nothing = (await lookUp("qqqqq", true)).words[0];
+        await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
+      })();`));
+    for (const [words, want] of Object.entries(asked)) assert.deepEqual(seen[words], [want, 1], `${page}: ${words}`);
+    assert.equal(seen.error, "errors/php/laravel/csrf-token-mismatch", "an error is still the first thing");
+    if (page === "/privacy/") assert.match(seen.nothing, /^Nothing found/);
+  }
+});
+
 test("the search at the top finds malware and guides, and the page of a kind has its own search", { skip }, async () => {
   const seen = await visit("/malware/remote/", (name, data) => (name !== "/page.js" ? data : `${data}
     (async () => {

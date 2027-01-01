@@ -125,6 +125,12 @@
       "इसके लिए डाउनलोड करें",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Errors लोड नहीं हो सकीं। अपना internet connection जाँचें और दोबारा कोशिश करें।",
+    "Guides":
+      "गाइड",
+    "Page":
+      "पेज",
+    "Nothing found. Try another word, or paste the whole error.":
+      "कुछ नहीं मिला। कोई दूसरा शब्द आज़माएँ, या पूरी गड़बड़ी पेस्ट करें।",
     "Found it:":
       "मिल गया:",
     "Found {1} errors. Start with the first one:":

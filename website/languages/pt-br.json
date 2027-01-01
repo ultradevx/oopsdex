@@ -207,6 +207,12 @@
       "Não permitido",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Não foi possível carregar os erros. Confira sua conexão e tente de novo.",
+    "Guides":
+      "Guias",
+    "Page":
+      "Página",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Nada encontrado. Tente outra palavra ou cole o erro inteiro.",
     "Found it:":
       "Encontrado:",
     "Found {1} errors. Start with the first one:":

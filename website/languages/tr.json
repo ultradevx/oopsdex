@@ -207,6 +207,12 @@
       "İzin verilmedi",
     "The errors couldn't be loaded. Check your connection and try again.":
       "Hatalar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "Guides":
+      "Rehberler",
+    "Page":
+      "Sayfa",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Hiçbir şey bulunamadı. Başka bir kelime dene veya hatanın tamamını yapıştır.",
     "Found it:":
       "Bulundu:",
     "Found {1} errors. Start with the first one:":

@@ -99,15 +99,45 @@ function loadSearch() {
   return loading;
 }
 
+// Our own pages, with other words that people look for. The menu has their names in the language of this page.
+const PAGES = {
+  check: "scan code project github passwords", security: "risky code problems vulnerabilities checks", malware: "virus trojan stealer names", errors: "handbook list error",
+  privacy: "data tracking cookies policy", install: "download setup app program windows macos linux terminal exe dmg deb", contribute: "help tasks github translate developers",
+  news: "security cve packages updates", support: "sponsor star help donate", donate: "donation tea gift crypto bitcoin money pay coffee", guides: "guides protect protection firewall antivirus steps",
+  share: "redact hide secrets log passwords",
+};
+const sameLetters = (text) => text.toLocaleLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+let pages;
+function findPages(text) {
+  pages ??= Object.entries(PAGES).map(([name, more]) => {
+    const link = [...document.querySelectorAll(`header .wide a:not(.download)[href$="${name}/"]`)].find((a) => a.href.endsWith(`/${name}/`));
+    const title = name === "guides" ? t("Guides") : name === "share" ? t("Share a log without its secrets") : link?.textContent.trim();
+    const start = name === "guides" ? HOME : document.querySelector(".brand").href;
+    return { title, url: link?.href ?? new URL(`${name}/`, start).href, words: sameLetters(`${title} ${name} ${more}`).split(/\s+/) };
+  }).filter(({ title }) => title); // donate/ is only there with an address
+  const asked = sameLetters(text).trim().split(/\s+/);
+  if (asked.length > 3 || asked.join("").length < 2) return [];
+  const at = ({ words }) => words.findIndex((word) => word.startsWith(asked[0]));
+  return pages.filter(({ words }) => asked.every((part) => words.some((word) => word.startsWith(part)))).sort((a, b) => at(a) - at(b)).slice(0, 4);
+}
+
 // results makes the list of what a search found. Most malware is only one line on the page of its kind, so its id has a #.
 const HOME = new URL(".", import.meta.url);
-const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(entry.id.includes("#") ? entry.id : `${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
+const results = (entries) => entries.map((entry) => node("li", {}, entry.url ? node("a", { href: entry.url }, node("strong", {}, entry.title), " ", node("small", {}, t("Page"))) : node("a", { href: new URL(entry.id.includes("#") ? entry.id : `${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
   node("strong", {}, entry.title), " ", node("small", {}, entry.labels), ...entry.found.slice(0, 1).map((found) => node("code", {}, found)))));
 
 // lookUp searches a text. It returns what to say, the entries, the only entry if it is a
 // sure one, and the mood of Oopsie. While somebody types, it doesn't complain about half a
 // message.
 async function lookUp(text, typing) {
+  const own = findPages(text);
+  const result = await lookUpEntries(text, typing);
+  if (!own.length || result.mood === "found") return result;
+  const more = result.mood === "similar" ? result.entries : [];
+  return { words: [t("Found it:")], entries: [...own, ...more], mood: "found" };
+}
+
+async function lookUpEntries(text, typing) {
   let search;
   try {
     search = await loadSearch();
@@ -119,6 +149,8 @@ async function lookUp(text, typing) {
   if (known.length) return { words: [t("Found {1} errors. Start with the first one:", known.length)], entries: known, mood: "found" };
   const similar = search.similar(text);
   if (similar.length) return { words: [similar.length === 1 ? t("This looks similar:") : t("These look similar:")], entries: similar, mood: "similar" };
+  // One or two words are a search, and the rest can still become an error message.
+  if (/^\S{3,}(\s+\S+)?$/.test(text.trim())) return { words: [t("Nothing found. Try another word, or paste the whole error.")], entries: [], mood: "unknown" };
   if (typing) return { words: [], entries: [] };
   return {
     words: around(t("Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here."),
