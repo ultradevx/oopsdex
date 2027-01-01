@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -391,7 +392,7 @@ func TestSetupFor(t *testing.T) {
 		t.Fatal(err)
 	}
 	for arch, want := range map[string]string{"amd64": "Oopsdex-setup.exe", "arm64": "Oopsdex-setup-arm64.exe"} {
-		if got := setupFor(arch); got != want || !strings.Contains(string(files), " "+want+"\n") {
+		if got := setupFor(arch); got != want || !slices.Contains(strings.Fields(string(files)), want) {
 			t.Errorf("%s: got %s", arch, got)
 		}
 	}
