@@ -650,6 +650,11 @@ test("somebody can turn a program off, and on again", async () => {
   const p = await opened(views({ starts: all }), "to-starts");
   p.row("starts", 0).onclick();
   await p.click("Turn it off");
+  assert.match(p.$("sure").textContent, /Turn off alpha\?Then it doesn't start with the computer any more.*You can turn it on again here\. It starts with: \/opt\/alpha/);
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   p.row("starts", 1).onclick();
   await p.click("Turn it on again");
   assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=6"]);
@@ -660,6 +665,7 @@ test("somebody can turn a program off, and on again", async () => {
   // A program with a warning has it too, but not if it is gone.
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user" })] }));
   await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   assert.equal(p.asked.at(-1), "turn?off=true&id=7");
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user", gone: true })] }));
   assert.equal(p.button("Turn it off"), undefined);
@@ -671,6 +677,8 @@ test("a double click doesn't turn a program on again", async () => {
   p.now += 2000;
   p.view = views({ starts: [start("alpha", { turn: 5, turns: "user", off: true })] });
   p.button("Turn it off").onclick();
+  p.now += 1000;
+  p.button("Turn it off", p.$("sure")).onclick();
   await p.settle();
   p.now += 300;
   p.button("Turn it on again").onclick();
