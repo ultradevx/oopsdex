@@ -803,3 +803,21 @@ func TestSitemapLastChange(t *testing.T) {
 		t.Error("a page without a known day must have no lastmod:", got)
 	}
 }
+
+// TestHelpPage checks the page that Claude's directory and our plugin lead to, if somebody needs help.
+func TestHelpPage(t *testing.T) {
+	_, files := buildSite(t)
+	page := string(files["help/index.html"])
+	for _, want := range []string{"<h1>Get help with Oopsdex</h1>", `href="https://discord.gg/KgAMnmDbje"`, "/security/advisories/new", "https://mcp.oopsdex.com/mcp", `href="../privacy/"`, `href="../install/#ai"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("help/ has no %s", want)
+		}
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "/help/</loc>") || !strings.Contains(string(files["ar/index.html"]), `href="../help/"`) {
+		t.Error("nothing leads to help/")
+	}
+	plugin, err := os.ReadFile("../packaging/claude/.claude-plugin/plugin.json")
+	if err != nil || !strings.Contains(string(plugin), `"supportUrl": "https://oopsdex.com/help/"`) {
+		t.Error("the plugin for Claude doesn't lead to help/", err)
+	}
+}

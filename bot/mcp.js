@@ -10,7 +10,11 @@ const SITE = "https://oopsdex.com";
 export const VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 const STATELESS = "2026-07-28"; // the first version without a handshake
 const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
-const SERVER = { name: "oopsdex", title: "Oopsdex", version: "online" };
+const SERVER = {
+  name: "oopsdex", title: "Oopsdex", version: "online", websiteUrl: SITE,
+  // For AI tools that show a picture next to us. Others look for /favicon.ico, see worker.js.
+  icons: [{ src: `${SITE}/icon.png`, mimeType: "image/png", sizes: ["512x512"] }],
+};
 const MAX_REQUEST = 100_000; // bytes. Enough for a long error, but not for a whole log file
 const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list of tools
 

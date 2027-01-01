@@ -9,6 +9,6 @@
   "keywords": ["security", "errors", "debugging", "ci", "github-actions", "laravel", "django", "node", "go", "rust"],
   "icon": "./icon.png",
   "documentationUrl": "https://github.com/ultradevx/oopsdex/blob/main/docs/ai-tools.md",
-  "supportUrl": "https://github.com/ultradevx/oopsdex/issues",
+  "supportUrl": "https://oopsdex.com/help/",
   "privacyPolicyUrl": "https://oopsdex.com/privacy/"
 }
