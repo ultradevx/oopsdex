@@ -5,6 +5,7 @@ const kind = new URLSearchParams(location.search).get("bar");
 const bar = document.getElementById("bar");
 bar.hidden = kind === null;
 bar.classList.toggle("mac", kind === "mac");
+document.documentElement.classList.toggle("mac", kind === "mac"); // macOS has its own scroll bars, which hide
 if (kind === "own") {
   document.getElementById("controls").hidden = false;
   document.getElementById("minimise").onclick = () => Window.Minimise();
