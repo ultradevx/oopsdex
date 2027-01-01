@@ -103,7 +103,7 @@ func TestFamilyFor(t *testing.T) {
 		{"Ransom:Win32/Triton.A", ""},
 		{"TrojanSpy:AndroidOS/RedLine.A", ""},
 		{"Ransom:Win32/Diskcoder.A", ""},
-		{"Ransom:Win32/Lockbit.AA!MTB", ""}, // there are two, and this doesn't say which one
+		{"Ransom:Win32/Lockbit.AA!MTB", "LockBit"}, // and not one of its versions
 		{"Trojan:Win32/Winn.A", ""},
 		{"", ""},
 		{"-", ""},
@@ -127,8 +127,9 @@ func TestFamiliesFor(t *testing.T) {
 	}
 	for threat, want := range map[string]string{
 		"Trojan:Win32/LummaStealer.A!MTB":  "Lumma Stealer",
-		"Ransom:Win32/Lockbit.AA!MTB":      "LockBit 2.0, LockBit 3.0",
-		"Win.Ransomware.Lockbit-9945112-0": "LockBit 2.0, LockBit 3.0",
+		"Ransom:Win32/Lockbit.AA!MTB":      "LockBit",
+		"Win.Ransomware.Lockbit-9945112-0": "LockBit",
+		"Ransom:Win32/Black.A":             "Black Basta, LockBit 3.0",
 		"Trojan:AndroidOS/Agent.AO!MTB":    "", // so many programs have this name that Agent Smith would be a guess
 		"Trojan:Win32/Royal.A":             "",
 		"":                                 "",

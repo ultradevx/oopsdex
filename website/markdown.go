@@ -15,6 +15,14 @@ var (
 	lastCommand = regexp.MustCompile("^(.*[^`]:) `([^`]+)`$")
 )
 
+var textLink = regexp.MustCompile(`\[([^\]<]+)\]\((https://[^\s()<"]+)\)`)
+
+// linked is markdown, with links to other websites. Only the long pages about malware have them in the text.
+func linked(text string) template.HTML {
+	// oopsdex:ignore: markdown escaped everything already, and the pattern has no quotes
+	return template.HTML(textLink.ReplaceAllString(string(markdown(text)), `<a href="$2">$1</a>`))
+}
+
 // markdown turns the small part of Markdown that the handbook uses into HTML:
 // paragraphs, lists, `code` and ``` blocks. Everything else stays plain text, so an
 // entry can't bring its own HTML.
