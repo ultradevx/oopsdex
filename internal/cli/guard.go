@@ -22,6 +22,7 @@ type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
 	Settings    func() (found []guard.Finding, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
+	Listeners   func() (list []guard.Listener, unread []string)
 	Examine     func(ctx context.Context, file string, families []handbook.Family, signs ...handbook.Sign) (guard.Program, error)
 	Protection  func(ctx context.Context, guides []handbook.Guide) []guard.Check
 	Names       func(addresses []netip.Addr) (names map[netip.Addr][]string, why string)
@@ -53,7 +54,7 @@ func thisComputer() (*Computer, error) {
 		}
 		return guard.ScanPlace(ctx, place, o)
 	}
-	return &Computer{Starts: guard.Starts, Settings: guard.Settings, Connections: guard.Connections, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
+	return &Computer{Starts: guard.Starts, Settings: guard.Settings, Connections: guard.Connections, Listeners: guard.Listeners, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
 		Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data}, nil
 }
 
@@ -72,14 +73,14 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	if err != nil {
 		return 0, err
 	}
-	var watching, connections bool
-	args = takeFlags(args, map[string]*bool{"--watch": &watching, "--connections": &connections})
+	var watching, connections, ports bool
+	args = takeFlags(args, map[string]*bool{"--watch": &watching, "--connections": &connections, "--ports": &ports})
 	folder, asJSON, err := folderAndJSON("guard", args)
 	switch {
 	case err != nil:
 		return 0, err
-	case trust && (watching || connections) || watching && connections:
-		return 0, errors.New("--trust, --watch and --connections don't work together. Use one of them")
+	case countTrue(trust, watching, connections, ports) > 1:
+		return 0, errors.New("--trust, --watch, --connections and --ports don't work together. Use one of them")
 	case watching && asJSON:
 		return 0, errors.New("--watch can't print JSON, because it has no end. Use one of the two")
 	}
@@ -94,12 +95,15 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		return 0, err
 	}
 	if change != nil {
-		if watching || connections || trust || asJSON {
+		if watching || connections || ports || trust || asJSON {
 			return 0, errors.New(change.option + " works alone, without other options")
 		}
 		return exitOK, change.run(stdout, folders)
 	}
 
+	if ports {
+		return exitOK, printPorts(stdout, asJSON, c)
+	}
 	if connections {
 		return exitOK, printConnections(stdout, asJSON, c, folders)
 	}
@@ -388,4 +392,15 @@ func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
 		j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
 	}
 	return j
+}
+
+// countTrue says how many of the options somebody gave.
+func countTrue(options ...bool) int {
+	n := 0
+	for _, on := range options {
+		if on {
+			n++
+		}
+	}
+	return n
 }
