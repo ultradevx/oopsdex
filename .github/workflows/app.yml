@@ -5,9 +5,10 @@ name: App
 on:
   pull_request:
     # Only what gets into the app: each run needs four computers, and GitHub gives us 20 for everything. The errors of
-    # the handbook aren't in it. app/internal/paths checks this list. A release builds the app in any case.
+    # the handbook are in it too, but they change every day, and ci.yml reads each of them. app/internal/paths checks this list. A release builds the app in any case.
     paths:
       - "internal/check/**"
+      - "internal/explain/**"
       - "internal/follow/**"
       - "internal/guard/**"
       - "internal/handbook/**"

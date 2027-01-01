@@ -62,7 +62,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires() }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -81,6 +81,10 @@ function page(view, search = () => null) {
       return p.fails ? answer(false, p.fails) : answer(true, await search(asked));
     }
     const [name, about] = address.replace("/api/", "").split("?");
+    if (how && how.body !== undefined) { // somebody pasted a text
+      p.pasted.push([name, how.body]);
+      return p.fails ? answer(false, p.fails) : answer(true, p.answers[name]());
+    }
     if (name === "names" && !how) return answer(true, { names: p.names || {} });
     if (p.gives[name] && !how) {
       const found = p.gives[name](Object.fromEntries(new URLSearchParams(about)));
@@ -108,6 +112,7 @@ function page(view, search = () => null) {
   return p;
 }
 
+const lookedUp = (more) => ({ state: "done", title: "Oopsdex knows this error", text: "", findings: [], others: [], similar: [], ...more });
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], browsers: [], browsersLooked: true, hosts: [], editors: [], starts: [],
@@ -764,6 +769,53 @@ test("open ports: who waits for a connection, and only a database that others ca
   await p.show(views());
   assert.equal(p.$("ports-empty").textContent, "No program waits for a connection.");
   assert.deepEqual(p.asked, []);
+});
+
+test("somebody pastes an error, and sees its cause and its fix", async () => {
+  const one = { id: 7, title: "Two versions", text: "npm error code ERESOLVE", line: 0, count: 1, cause: [{ kind: "text", text: "See `react`.", number: "", in: false }], fix: [{ kind: "step", text: "Install it:", number: "1", in: false }, { kind: "code", text: "npm install", number: "", in: true }], links: ["npmjs.com"] };
+  const p = await opened(views(), "to-errors");
+  assert.equal(p.$("errors-result").hidden, true);
+  p.gives.errors = p.answers["errors/look"] = () => lookedUp({ findings: [one] });
+  p.$("errors-text").value = "npm error <b>code</b> ERESOLVE";
+  await p.click("Explain it");
+  assert.deepEqual(p.pasted, [["errors/look", "npm error <b>code</b> ERESOLVE"]]);
+  assert.equal(p.$("errors-frame").hidden, true); // one alone needs no list
+  assert.match(p.$("errors-details").textContent, /^Two versionsnpm error code ERESOLVECauseSee react\.Fix1Install it:npm installRead more on npmjs\.com$/);
+  await p.click("Read more on npmjs.com");
+  assert.deepEqual(p.asked, ["errors/link?id=7&n=0"]);
+  // More than one is a list. A guess says that it is one, and an unknown error has a way to add it.
+  p.gives.errors = p.answers["errors/look"] = () => lookedUp({ similar: [{ ...one, id: 8, text: "" }], others: [{ text: "Error: flux", line: 1200 }] });
+  p.$("errors-text").onkeydown({ key: "Enter", ctrlKey: true, preventDefault() {} });
+  await p.settle();
+  assert.deepEqual(p.rows("errors"), ["Nobody knows: Two versions | Similar | ", "Nobody knows: Error: flux | 1200 | "]);
+  assert.match(p.$("errors-details").textContent, /This is a guess/);
+  p.row("errors", 1).onclick();
+  await p.click("Add it on GitHub");
+  assert.equal(p.asked.at(-1), "link?to=report");
+  // A very long text comes as a file.
+  p.pasted.length = 0;
+  p.$("errors-text").value = "x".repeat(300001);
+  await p.click("Explain it");
+  assert.deepEqual(p.pasted, []);
+  assert.match(p.$("problem").textContent, /Open it as a file/);
+  p.fails = { says: "Paste an error first." };
+  p.$("errors-text").value = "";
+  await p.click("Explain it");
+  assert.match(p.$("problem").textContent, /Paste an error first/);
+});
+
+test("a log that Oopsdex reads can be stopped", async () => {
+  const p = await opened(views());
+  p.gives.errors = () => lookedUp({ state: "running", title: "Reading app.log" });
+  await p.to("to-errors");
+  await p.click("Stop");
+  await p.click("Open a log");
+  assert.deepEqual(p.asked, ["errors/stop", "errors/open"]);
+  p.gives.errors = () => lookedUp({ title: "Oopsdex found no error in app.log" });
+  await p.later();
+  await p.settle();
+  assert.equal(p.$("errors-stop").hidden, true);
+  assert.match(p.$("errors-result").textContent, /found no error in app\.log/);
 });
 
 test("a program stops only after a question that says everything that ends", async () => {
