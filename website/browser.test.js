@@ -529,9 +529,9 @@ test("the switch changes the look of every page, and only this browser keeps it"
       await until(`location.pathname === "${path}" && document.readyState === "complete"`);
     };
     const look = () => run(`({ first, now: getComputedStyle(document.body).backgroundColor, top: getComputedStyle(document.querySelector("header")).backgroundColor,
-      scheme: document.querySelector('meta[name="color-scheme"]').content, frame: [...document.querySelectorAll('meta[name="theme-color"]')].find((one) => matchMedia(one.media).matches).content,
+      scheme: document.querySelector('meta[name="color-scheme"]').content,
       says: [...document.querySelectorAll(".look")].find((one) => one.checkVisibility())?.innerText.trim(), kept: localStorage.getItem("look") })`);
-    const all = (first, now, scheme, says, kept) => ({ first, now, top: now, scheme, frame: now === WHITE ? "#ffffff" : "#0f1118", says, kept });
+    const all = (first, now, scheme, says, kept) => ({ first, now, top: DARK, scheme, says, kept }); // the top is always dark
     const TO_LIGHT = "Switch to the light look", TO_DARK = "Switch to the dark look";
     await size(1440, 900);
     for (const [name, color, says] of [["light", WHITE, TO_DARK], ["dark", DARK, TO_LIGHT]]) {

@@ -2,14 +2,12 @@
 // top. Only this browser keeps the choice. This is no module, because a module runs after the first
 // picture of the page, and that would have the wrong look for a moment.
 (() => {
-  const COLORS = { light: "#ffffff", dark: "#0f1118" }; // --page in style.css
   const root = document.documentElement;
 
   function show(look) {
     root.dataset.look = look;
-    // The browser draws its own parts like this: fields, the bars for scrolling, and its frame on a phone.
+    // The browser draws its own parts like this: fields, and the bars for scrolling.
     document.querySelector('meta[name="color-scheme"]').content = look;
-    for (const color of document.querySelectorAll('meta[name="theme-color"]')) color.content = COLORS[look];
   }
 
   function remember() {
@@ -17,7 +15,7 @@
     try {
       look = localStorage.getItem("look");
     } catch {} // this browser keeps nothing
-    if (Object.hasOwn(COLORS, look)) show(look);
+    if (look === "light" || look === "dark") show(look);
   }
   remember();
   // Another tab can change it too, and the back button shows an old page as it was.

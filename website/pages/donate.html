@@ -190,11 +190,11 @@
 <!-- tea.js opens it, and shows the box "yours" -->
 {{end}}
 {{define "oopsie"}}<svg class="oopsie" viewBox="10 6 492 332">
-<defs><mask id="gap{{.}}" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M0 0h512v512H0z"/><path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" stroke="#000" stroke-width="38" stroke-linejoin="round"/></mask>
+<defs><clipPath id="outer{{.}}"><rect x="10" y="48" width="492" height="400" rx="128"/></clipPath>
 <clipPath id="inner{{.}}"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath></defs>
-<g mask="url(#gap{{.}})"><rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/><rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/></g>
+<g clip-path="url(#outer{{.}})"><rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/><rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/><path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" stroke="#16171d" stroke-width="38" stroke-linejoin="round"/></g>
 <g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
 <g class="eyes"><circle cx="162" cy="250" r="44" fill="#16171d"/><circle cx="177" cy="234" r="14" fill="#fff"/><circle cx="336" cy="276" r="31" fill="#16171d"/><circle cx="346" cy="265" r="10" fill="#fff"/></g>
-<g class="cut"><g clip-path="url(#inner{{.}})"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g></g>
+<g clip-path="url(#inner{{.}})"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g>
 <path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
 </svg>{{end}}
