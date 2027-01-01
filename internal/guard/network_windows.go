@@ -51,6 +51,13 @@ func windowsProxies() (list []NetworkSetting, unread []string) {
 			unread = append(unread, unreadProxy+"the settings of Windows")
 		}
 	}
+	// Windows has the switch "Automatically detect settings" only in here, as one bit. Microsoft doesn't describe this value.
+	if more, err := registry.OpenKey(root, settings+`\Connections`, registry.QUERY_VALUE); err == nil {
+		defer more.Close()
+		if data, _, err := more.GetBinaryValue("DefaultConnectionSettings"); err == nil && looksForProxy(data) {
+			list = append(list, NetworkSetting{Kind: NetworkAuto})
+		}
+	}
 	return list, unread
 }
 

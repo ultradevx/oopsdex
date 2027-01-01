@@ -32,6 +32,7 @@ This app looks for malware on your computer, and explains in simple words what t
   program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
   **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is
   a program on this computer, it says which one. It never shows a password of a proxy, and it asks no server.
+  On Linux, it knows the settings of GNOME and KDE, and the variables like `https_proxy`. If it can't read a proxy, it says so.
   The page also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).

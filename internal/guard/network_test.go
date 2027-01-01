@@ -21,6 +21,46 @@ func settingsText(list []NetworkSetting) string {
 	return strings.Join(out, "\n")
 }
 
+func scutilText(text string) string {
+	list, unread := readScutilProxy(text)
+	return settingsText(list) + strings.Join(unread, "")
+}
+
+func gnomeText(text string) string {
+	list, unread := readGnomeProxy(text)
+	return settingsText(list) + strings.Join(unread, "")
+}
+
+// A proxy that Oopsdex can't name is never the same as none.
+func TestProxyByItself(t *testing.T) {
+	const mac, gnome, auto = unreadProxy + "the settings of macOS", unreadProxy + "the settings of GNOME", `auto  for "" by hand`
+	for text, want := range map[string]string{
+		"  ProxyAutoDiscoveryEnable : 1\n": auto, "  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : wpad.example.com/a.pac\n": mac,
+		"  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigJavaScript : function FindProxyForURL() {}\n": mac, "  ProxyAutoDiscoveryEnable : 0\n": "",
+	} {
+		if got := scutilText(text); got != want {
+			t.Errorf("%q: got %q", text, got)
+		}
+	}
+	for address, want := range map[string]string{"": auto, "wpad.example.com/a.pac": gnome} {
+		if got := gnomeText("org.gnome.system.proxy mode 'auto'\norg.gnome.system.proxy autoconfig-url '" + address + "'\n"); got != want {
+			t.Errorf("%q: got %q", address, got)
+		}
+	}
+	for text, want := range map[string]string{
+		"ProxyType=0\nhttpProxy=http://old.example.com 8080": "", "ProxyType=3": auto, "ProxyType=2\nProxy Config Script=http://wpad.example.com/a.pac": `script http://wpad.example.com/a.pac for "" by hand`,
+		"ProxyType[$e]=1\nhttpProxy=http://proxy.example.com 8080\nhttpsProxy=proxy.example.com:81": "proxy proxy.example.com:8080 for \"http\" by hand\nproxy proxy.example.com:81 for \"https\" by hand",
+	} {
+		list, unread := readKDEProxy("[Other]\nProxyType=1\n[Proxy Settings]\n" + text + "\n")
+		if got := settingsText(list); got != want || len(unread) > 0 {
+			t.Errorf("%q: got %q, %q", text, got, unread)
+		}
+	}
+	if !looksForProxy([]byte{70, 0, 0, 0, 5, 0, 0, 0, 9, 0}) || looksForProxy([]byte{70, 0, 0, 0, 5, 0, 0, 0, 1, 0}) || looksForProxy(nil) {
+		t.Error("the switch of Windows is wrong")
+	}
+}
+
 func TestReadWindowsProxy(t *testing.T) {
 	for text, want := range map[string]string{
 		"proxy.example.com:8080":                            `proxy proxy.example.com:8080 for "" by hand`,
@@ -41,6 +81,7 @@ func TestProxyPassword(t *testing.T) {
 	for _, text := range []string{
 		"http://sara:geheim@proxy.example.com:8080", "sara:geheim@proxy.example.com:8080", "http://sara:12#geheim@proxy.example.com:8080", "sara:12/geheim@proxy.example.com:8080",
 		"sara:12?geheim@proxy.example.com", "http://proxy.example.com:8080/?key=geheim", "http://sara:%geheim@proxy.example.com",
+		"http://sara:12@geheim/x@proxy.example.com:8080", "http://sara:12@geheim:12/3@proxy.example.com:8080", "http://sara:12@geheim?x@proxy.example.com", "sara:12@geheim#x@proxy.example.com",
 	} {
 		list, unread := readProxyVariables(func(name string) string {
 			if name == "HTTPS_PROXY" {
@@ -55,6 +96,15 @@ func TestProxyPassword(t *testing.T) {
 			t.Errorf("%s: a script got %s", text, got)
 		}
 	}
+	// A system that keeps the port apart has the same problem.
+	for _, host := range []string{"http://sara:geheim@proxy.example.com", "sara:geheim@proxy.example.com", "sara:12@geheim/x@proxy.example.com"} {
+		mac, closed := readScutilProxy("  HTTPEnable : 1\n  HTTPProxy : " + host + "\n  HTTPPort : 8080\n")
+		gnome, closed2 := readGnomeProxy("org.gnome.system.proxy mode 'manual'\norg.gnome.system.proxy.http host '" + host + "'\norg.gnome.system.proxy.http port 8080\n")
+		kde, closed3 := readKDEProxy("[Proxy Settings]\nProxyType=1\nhttpProxy=" + host + " 8080\n")
+		if got := fmt.Sprint(mac, gnome, kde, closed, closed2, closed3); strings.Contains(got, "geheim") || strings.Contains(got, "sara") || len(mac)+len(closed) != 1 || len(gnome)+len(closed2) != 1 || len(kde)+len(closed3) != 1 {
+			t.Errorf("%s: got %s", host, got)
+		}
+	}
 	if got := scriptAddress("https://sara:x@wpad.example.com/proxy.pac?key=1"); got != "https://wpad.example.com/proxy.pac" {
 		t.Errorf("got %s", got)
 	}
@@ -63,7 +113,7 @@ func TestProxyPassword(t *testing.T) {
 func TestReadNetworkOfMac(t *testing.T) {
 	const proxies = "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n  }\n  HTTPEnable : 0\n  HTTPProxy : old.example.com\n  HTTPPort : 80\n  HTTPSEnable : 1\n  HTTPSPort : 8080\n  HTTPSProxy : proxy.example.com\n" +
 		"  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : https://wpad.example.com/a.pac\n}\n"
-	if got, want := settingsText(readScutilProxy(proxies)), "proxy proxy.example.com:8080 for \"https\" by hand\nscript https://wpad.example.com/a.pac for \"\" by hand"; got != want {
+	if got, want := scutilText(proxies), "proxy proxy.example.com:8080 for \"https\" by hand\nscript https://wpad.example.com/a.pac for \"\" by hand"; got != want {
 		t.Errorf("got %s", got)
 	}
 	const dns = `DNS configuration
@@ -99,7 +149,7 @@ func TestReadNetworkOfLinux(t *testing.T) {
 			"org.gnome.system.proxy.http port 8888\norg.gnome.system.proxy.https host ''\norg.gnome.system.proxy.https port 0\norg.gnome.system.proxy.http authentication-password 'geheim'\n"
 	}
 	for mode, want := range map[string]string{"none": "", "manual": `proxy 127.0.0.1:8888 for "http" by hand`, "auto": `script http://wpad.example.com/a.pac for "" by hand`} {
-		if got := settingsText(readGnomeProxy(gnome(mode))); got != want {
+		if got := gnomeText(gnome(mode)); got != want {
 			t.Errorf("%s: got %s", mode, got)
 		}
 	}
@@ -120,10 +170,18 @@ func TestNetworkSetting(t *testing.T) {
 	if dns("8.8.8.8").Maker() != "Google" || dns("203.0.113.1").Maker() != "" || (NetworkSetting{Kind: NetworkProxy, Address: "8.8.8.8"}).Maker() != "" {
 		t.Error("the wrong maker")
 	}
-	for address, want := range map[string]bool{"192.168.1.1": true, "127.0.0.1:8888": true, "fe80::1": true, "9.9.9.9": false, "proxy.example.com:80": false} {
+	for address, want := range map[string]bool{"192.168.1.1": true, "127.0.0.1:8888": false, "fe80::1": true, "9.9.9.9": false, "proxy.example.com:80": false} {
 		if got := dns(address).Near(); got != want {
 			t.Errorf("%s: got %v", address, got)
 		}
+	}
+	for address, want := range map[string]bool{"127.0.0.1": true, "::1": true, "192.168.1.1": false} {
+		if got := dns(address).Here(); got != want {
+			t.Errorf("%s: on this computer: %v", address, got)
+		}
+	}
+	if !(NetworkSetting{Kind: NetworkProxy, Address: "localhost:8888"}).Here() || (NetworkSetting{Kind: NetworkScript, Address: "http://127.0.0.1/a.pac"}).Here() {
+		t.Error("localhost is this computer")
 	}
 	for maker, addresses := range knownDNS {
 		for _, a := range addresses {
@@ -143,7 +201,7 @@ func TestNetwork(t *testing.T) {
 	list, unread := Network()
 	t.Logf("found %+v, unread %q", list, unread)
 	for _, s := range list {
-		if s.Address == "" || s.Kind == NetworkDNS && !netip.MustParseAddr(s.Address).IsValid() {
+		if s.Address == "" && s.Kind != NetworkAuto || s.Kind == NetworkDNS && !netip.MustParseAddr(s.Address).IsValid() {
 			t.Errorf("got %+v", s)
 		}
 	}
