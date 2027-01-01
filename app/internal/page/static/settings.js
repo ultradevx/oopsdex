@@ -6,6 +6,7 @@ pages.settings = () => {
   $("startup").checked = view.startup;
   $("downloads").checked = view.downloads;
   $("weekly").checked = view.weekly;
+  $("scan-weekly").checked = view.scanWeekly;
   $("notices-all").checked = !view.onlyWarnings;
   $("notices-warnings").checked = view.onlyWarnings;
   $("look-same").checked = view.look === "";
@@ -20,6 +21,7 @@ pages.settings = () => {
 $("startup").onchange = (e) => ask("startup?on=" + e.target.checked);
 $("downloads").onchange = (e) => ask("downloads?on=" + e.target.checked);
 $("right-click").onchange = (e) => ask("menu?on=" + e.target.checked);
+$("scan-weekly").onchange = (e) => ask("scanweekly?on=" + e.target.checked);
 $("weekly").onchange = (e) => ask("weekly?on=" + e.target.checked);
 $("notices-all").onchange = () => ask("notices?only=false");
 $("notices-warnings").onchange = () => ask("notices?only=true");

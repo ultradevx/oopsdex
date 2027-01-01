@@ -36,6 +36,8 @@ at a file, it says so: that is never the same as "nothing found".
 - **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
   command or its file changes. You can undo it, and all of them are on the page **History**.
 - The first start has four steps. You can skip them, and the settings can show them again.
+- **Scan this computer once a week** in the settings does the same as **Scan now**, by itself. It is off at first. It waits
+  while the computer runs on its battery, and it only tells you something if it found something.
 - **Settings** has the notices (all, or only warnings), the look (like the computer, light or dark), and a weekly
   summary as a notice. The summary is off at first, and has the same words as the top of the page **History**.
 - What starts by itself for a short time only stays in the window until you have read it.

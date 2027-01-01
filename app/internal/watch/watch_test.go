@@ -1283,3 +1283,39 @@ func TestFileChanged(t *testing.T) {
 		}
 	}
 }
+
+func TestScanWeekly(t *testing.T) {
+	c := newComputer(t)
+	if c.now = c.now.Add(30 * 24 * time.Hour); c.watch.View().ScanWeekly || c.watch.ScanIsDue() {
+		t.Error("it is on, and nobody wanted it")
+	}
+	if err := c.watch.SetScanWeekly(true); err != nil || !c.watch.View().ScanWeekly || c.watch.ScanIsDue() {
+		t.Errorf("right after somebody turned it on: %v", err)
+	}
+	c.now = c.now.Add(week - time.Minute)
+	c.watch.SetScanWeekly(true) // nothing new
+	if c.watch.ScanIsDue() {
+		t.Error("it comes too early")
+	}
+	if c.now = c.now.Add(3 * week); !c.watch.ScanIsDue() {
+		t.Error("the computer was off, and the scan doesn't come later")
+	}
+	c.watch.Stop(time.Hour)
+	if c.watch.ScanIsDue() {
+		t.Error("it comes while somebody stopped the looks")
+	}
+	c.watch.Start()
+	if err := c.watch.ScanBegins(); err != nil || c.watch.ScanIsDue() {
+		t.Errorf("it comes twice: %v", err)
+	}
+	c.now = c.now.Add(-30 * 24 * time.Hour) // somebody sets the clock back
+	if c.watch.ScanIsDue() {
+		t.Error("it comes too early")
+	}
+	if c.now = c.now.Add(week); !c.watch.ScanIsDue() {
+		t.Error("it waits until the clock is where it was")
+	}
+	if c.watch.SetScanWeekly(false); c.watch.ScanIsDue() || c.watch.View().ScanWeekly {
+		t.Error("it is still on")
+	}
+}
