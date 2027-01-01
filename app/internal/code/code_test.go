@@ -30,6 +30,7 @@ type tester struct {
 	notices []string
 	visible bool
 	learned []string
+	history []guard.Record
 }
 
 func newTester(t *testing.T, project map[string]string) *tester {
@@ -59,7 +60,7 @@ func newTester(t *testing.T, project map[string]string) *tester {
 		k, _ := guard.OpenKnown(known)
 		return k.Add(findings...)
 	}
-	c.Code = New(Options{Checks: checks, Signs: signs, Known: known, Learn: learn, Clean: clean.New(checks), Changed: func() {}, Visible: func() bool { return c.visible }, Notify: func(list ...notice.Notice) {
+	c.Code = New(Options{Checks: checks, Signs: signs, Known: known, Learn: learn, Remember: func(r guard.Record) { c.history = append(c.history, r) }, Clean: clean.New(checks), Changed: func() {}, Visible: func() bool { return c.visible }, Notify: func(list ...notice.Notice) {
 		for _, n := range list {
 			c.notices = append(c.notices, n.Title)
 		}
@@ -121,6 +122,40 @@ func missed(list []Missed, where string) *Missed {
 		}
 	}
 	return nil
+}
+
+// The history gets a line for each check. It has numbers, and nothing of the code.
+func TestRemember(t *testing.T) {
+	c := newTester(t, map[string]string{"go.mod": "module shop\n", "api/main.go": sql, "config.yml": "access: " + secret + "\n", "huge.go": strings.Repeat("// long\n", 1<<18)})
+	v := c.check(t)
+	if len(c.history) != 1 {
+		t.Fatalf("got %+v", c.history)
+	}
+	r := c.history[0]
+	if r.What != guard.WhatCode || r.Place != c.folder || r.File != "shop" || r.Findings != len(v.Findings) || r.Findings == 0 || r.Result != guard.Look || r.Open != 1 || r.Stopped || r.Time.IsZero() {
+		t.Errorf("got %+v", r)
+	}
+	line, _ := json.Marshal(r)
+	for _, private := range []string{secret, "SELECT", "main.go", "config.yml", v.Findings[0].Title} {
+		if strings.Contains(string(line), private) {
+			t.Errorf("%q is in the history: %s", private, line)
+		}
+	}
+	for name, want := range map[string]guard.Result{"only a picture": guard.NothingToScan, "nobody can read it": guard.NotScanned, "no problem": guard.NothingFound} {
+		files := map[string]map[string]string{"only a picture": {"a.png": "x"}, "nobody can read it": {"huge.go": strings.Repeat("// long\n", 1<<18)}, "no problem": {"main.go": "package main\n"}}[name]
+		c := newTester(t, files)
+		c.check(t)
+		if len(c.history) != 1 || c.history[0].Result != want || c.history[0].Findings != 0 {
+			t.Errorf("%s: got %+v", name, c.history)
+		}
+	}
+	// A folder that isn't there any more is no check.
+	if err := os.RemoveAll(c.folder); err != nil {
+		t.Fatal(err)
+	}
+	if c.check(t); len(c.history) != 1 {
+		t.Errorf("got %+v", c.history)
+	}
 }
 
 func TestCheck(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
@@ -29,6 +30,8 @@ type Options struct {
 	Notify  func(...notice.Notice)
 	Changed func()      // the pages show something old now
 	Visible func() bool // somebody has the window open
+
+	Remember func(guard.Record) // writes a line into the history
 }
 
 // Code does one check after the other. Its methods can be called at the same time.
@@ -169,11 +172,40 @@ func (c *Code) work(ctx context.Context, r *run, folder string) {
 		c.last.packages.strange[i].id = c.nextID
 		c.nextID++
 	}
+	record, ok := c.last.record()
 	c.mu.Unlock()
+	if ok && c.o.Remember != nil {
+		c.o.Remember(record)
+	}
 	c.o.Changed()
 	if !c.o.Visible() && !report.Stopped {
 		c.o.Notify(notice.Notice{Title: "The check of your code is finished", Text: "Open Oopsdex to see the result."})
 	}
+}
+
+// record is the line for the history. It has only numbers and the folder that somebody chose: no problem, no code and no
+// other name. ok is false if nobody could read the folder.
+func (r *result) record() (out guard.Record, ok bool) {
+	if r.err != nil {
+		return out, false
+	}
+	open := r.report.Rest + len(r.report.Unread) + len(r.report.Unclear) + len(r.packages.unread)
+	for _, left := range r.report.Left {
+		if reasons[left.Why].open {
+			open += left.Count
+		}
+	}
+	out = guard.Record{What: guard.WhatCode, Time: time.Now().Round(0), Place: r.folder, File: filepath.Base(r.folder), Result: guard.NothingFound, Stopped: r.report.Stopped,
+		Total: r.report.Files + r.report.Others, Open: open, Findings: len(r.groups) + len(r.packages.strange)}
+	switch {
+	case out.Findings > 0:
+		out.Result = guard.Look
+	case r.report.Files == 0 && open > 0:
+		out.Result = guard.NotScanned
+	case r.report.Files == 0:
+		out.Result = guard.NothingToScan
+	}
+	return out, true
 }
 
 // group gives each problem its number. Passwords and keys come first, because somebody could use them right now. The

@@ -53,6 +53,7 @@ const (
 	WhatRestored What = "restored" // back to its place
 	WhatDeleted  What = "deleted"  // for good
 	WhatDownload What = "download" // the app looked at a new file in the downloads. It has the same fields as a scan
+	WhatCode     What = "code"     // the app checked the code of a project. Place is its folder, File its name, and Findings are possible problems
 	WhatKnown    What = "known"    // somebody knows a program now, so nobody has to look at it again. File is its name
 )
 
