@@ -4,7 +4,7 @@ This app looks for malware on your computer, and explains in simple words what t
 
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
-  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs.
+  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.
   **Save as a file** writes the result into a text file, for somebody who wants to show it to another person. Oopsdex never
   sends it.
 - **Your code** is for developers. It runs the same security checks as

@@ -33,6 +33,7 @@ type Program struct {
 	Signer string // who made it, if Signed is Valid and the system says it
 	Origin Origin
 
+	Macros    Macros // only for a document of Office
 	Warnings  []Warning
 	Scan      Scan
 	Gone      bool     // it disappeared while Oopsdex looked at it
@@ -311,6 +312,11 @@ func (s system) read(ctx context.Context, main string, p *Program, signs []handb
 		if out.lines, err = scriptWarnings(untilStopped{ctx, io.NewSectionReader(f, 0, maxScript)}, language, whose, signs); err != nil {
 			return fail(err)
 		}
+	}
+	if out.kind == KindDocument && out.of == "Office" {
+		macros, warnings, unread := macrosOf(f, size, signs)
+		p.Macros, out.lines = macros, warnings
+		p.Unread = append(p.Unread, unread...)
 	}
 	return out, nil
 }
