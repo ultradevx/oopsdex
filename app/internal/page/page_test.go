@@ -23,6 +23,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/deps"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
@@ -36,6 +37,7 @@ import (
 	files "github.com/ultradevx/oopsdex/handbook"
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/packages"
 )
 
 type window struct {
@@ -144,7 +146,7 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -198,6 +200,37 @@ func TestPaste(t *testing.T) {
 	if _, body, _ := get("GET", "/api/view"); !strings.Contains(body, "can only read a normal file") {
 		t.Errorf("got %s", body)
 	}
+}
+
+// Nothing about the packages goes online without a clear yes.
+func TestPackages(t *testing.T) {
+	_, win, get := start(t)
+	folder := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folder, "requirements.txt"), []byte("flask==3.1.0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	win.chooses = []string{folder}
+	state := func(want string) {
+		t.Helper()
+		body := ""
+		for range 1000 {
+			if _, body, _ = get("GET", "/api/packages"); strings.Contains(body, `"state":"`+want+`"`) {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatalf("want %s, got %s", want, body)
+	}
+	get("POST", "/api/packages/choose")
+	state("found")
+	if code, _, _ := get("POST", "/api/packages/ask"); code == 200 {
+		t.Error("it asks without a clear yes")
+	}
+	state("found")
+	if code, body, _ := get("POST", "/api/packages/ask?sure=true"); code != 200 {
+		t.Errorf("got %d, %s", code, body)
+	}
+	state("failed")
 }
 
 func TestHandler(t *testing.T) {

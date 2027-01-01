@@ -82,7 +82,7 @@ function showRow(id) {
 
 // redraw doesn't ask Go again: only what somebody chose or searches is new.
 function redraw(id) {
-  ({ scan: drawScan, history: drawHistory, quarantine: drawQuarantine, code: drawCode, malware: drawFound, errors: drawErrors }[id] || drawPage)();
+  ({ scan: drawScan, history: drawHistory, quarantine: drawQuarantine, code: drawCode, malware: drawFound, errors: drawErrors, packages: drawPackages }[id] || drawPage)();
 }
 
 function pick(id, key, focus) {
@@ -124,7 +124,7 @@ function searches(id) {
     if (view) redraw(id);
   };
 }
-for (const id of ["scan", "starts", "net", "history", "code", "users", "firewall", "ports"]) searches(id);
+for (const id of ["scan", "starts", "net", "history", "code", "users", "firewall", "ports", "packages"]) searches(id);
 
 // ---- The tabs of a page ----
 

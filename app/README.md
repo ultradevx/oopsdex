@@ -17,6 +17,10 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Hide secrets** takes passwords, keys and personal data out of a log, before somebody shows it to others. It does the same as
   [`oopsdex redact`](../docs/commands.md). The log itself never changes, and the result stays only in the memory. Oopsdex can miss
   secrets that it doesn't know, so it says that somebody must read the result first.
+- **Packages** finds the packages of a project, and says which of them have known security problems, how bad they are and which
+  version fixes them. First it only reads, and shows exactly what it would send. Only a click sends these names and versions to
+  [OSV.dev](https://osv.dev), and the names of PHP packages to Packagist. It leaves out private packages, and it does the same as
+  [`oopsdex packages`](../docs/commands.md).
 - **Ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
   only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
   this page is open. It can't see if your firewall stops others.
@@ -222,6 +226,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
+| `internal/deps/` | The page **Packages**: finds them, and asks OSV.dev after a click |
 | `internal/secrets/` | The page **Hide secrets** |
 | `internal/blocks/` | Reads the steps, lists and code of the handbook for the pages |
 | `internal/control/` | The pages **Rules**, **Users** and **Firewall**, and the process that changes them |
@@ -257,7 +262,8 @@ nobody needs Wails to build `oopsdex` for the terminal.
   window. Only one runs at a time, and the end of the app stops it, together with the antivirus program.
 - **The page never gives Go an address.** It only says which link it means. Go knows the address,
   from its own short list or from the handbook, and opens it in the browser.
-- **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection at all. A test on
+- **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection without a click. Only
+  `internal/deps/` goes online too, after the click on **Ask OSV.dev**. A test on
   GitHub watches that, see `build/try-private.sh`.
 - **To add a page**, add a button `to-<name>` and a part `<name>` to `index.html`, and
   `pages.<name>` with what draws it to a script.
