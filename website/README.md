@@ -3,7 +3,8 @@
 **https://oopsdex.com/**
 
 It has the downloads of the desktop app and the tools for developers. It also checks a project for security
-problems in the browser, and has a box to paste an error or open a log file. There is one page for each security check and each error in the [handbook](../handbook).
+problems in the browser, and has a box to paste an error or open a log file. There is one page for each security check, each error,
+each guide and each kind of malware in the [handbook](../handbook).
 Nobody has to write a page: add an entry to the handbook, and its page goes online a few minutes
 after the merge.
 
@@ -47,7 +48,9 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `languages.go` | Finds the texts of the pages, and replaces them with those of another language |
 | `languages/` | One file for each other language |
 | `near.go` | Finds the similar errors for the end of each page |
-| `malware.go` | The page [malware/](https://oopsdex.com/malware/), from the files in `handbook/malware/` |
+| `malware.go` | The page [malware/](https://oopsdex.com/malware/), one page for each kind, and one for each family that we can say enough about, see [below](#the-pages-about-malware) |
+| `kinds.go` | What the page of each kind says: what it does, how people get it, and its signs |
+| `guides.go` | The page [guides/](https://oopsdex.com/guides/) and one page for each file in `handbook/guides/` |
 | `news.go` | Sorts the [news](https://oopsdex.com/news/). [internal/news](../internal/news) finds them |
 | `feed.go` | The Atom feeds for feed readers: the news in `news/feed.xml`, and new entries of the handbook in `feed.xml` |
 | `github.go` | Asks GitHub for the newest version, everybody who helped, and who added each entry |
@@ -59,7 +62,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `static/look.js` | The switch between the light and the dark look. It runs before a page is drawn, so nobody sees the wrong look first |
 | `static/donate.js`, `static/tea.js` | The window on that page with its three steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `browser/` | The Go program that these pages run in the browser |
-| `pages/` | The HTML of each kind of page |
+| `pages/` | The HTML of each kind of page. `parts.html` has parts of pages that are only in English |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
 | `static/app.webp`, `static/app-large.webp` | The window of the app on the start page, with 1060 x 690 and 2120 x 1380 pixels. A new picture needs the same shape |
 | `preview.html` | The source of the preview picture |
@@ -79,6 +82,23 @@ same way, and only asks two public lists about packages after a click. How it wo
 [ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-check-on-the-website-works). Please keep it that
 way: no tracking, and no files from other websites. That's why the pictures of the contributors are
 copied when the website is built.
+
+## The pages about malware
+
+A new file in `handbook/malware/` or `handbook/guides/` gets its place by itself:
+
+- **Each kind** has a page, like [malware/stealer/](https://oopsdex.com/malware/stealer/), with all of its families.
+- **A family has its own page** only if we can say enough about it. The rule is `enough` in `malware.go`: two websites as
+  sources, the year, a text of at least 110 letters, and another name, a name of a file, or other malware that is named
+  with it. All others are a line on the page of their kind, like `malware/stealer/#lumma-stealer`. Google calls hundreds
+  of nearly empty pages "scaled content", and that hurts the whole website. So to give a family its page, add a second source
+  or its year. Please don't loosen the rule.
+- **Each guide** has a page with the same name as its file, like `guides/windows/firewall/`.
+
+The page of a kind says only what the handbook says. Each line in `kinds.go` names the family or the guide that it comes from, with
+a part of its text, and `TestKindFacts` compares them. A new kind also needs its text there.
+
+No page may say that a computer is safe or clean, and each one says that Oopsdex isn't an antivirus program.
 
 ## The thank-you list
 

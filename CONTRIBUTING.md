@@ -458,7 +458,7 @@ stranger's address would be shown as known. Try it with `go run . watch <folder>
 
 ## Adding a malware family
 
-The page [Malware, in simple words](https://oopsdex.com/malware/) explains each family of
+The pages about [malware, in simple words](https://oopsdex.com/malware/) explain each family of
 malware that has a name. Each one is a small file in [`handbook/malware/`](handbook/malware), in the
 folder of what it mainly does, like `stealer/` or `ransomware/`:
 
@@ -481,6 +481,8 @@ with cracked software and fake emails, and the stolen data is sold to other crim
 - **Only what a source says.** The first link is that source: a security company, a CERT or MITRE ATT&CK.
 - `names` are other names for the same malware, `since` is the year when it was found first. Leave a
   line out if you don't know it.
+- **A second source is worth a lot:** with two websites as sources, its year and another name, a family gets
+  its own page. The others are on the page of their kind.
 - **Look it up first,** because the same malware often has several names. The test also finds a name that
   is there twice.
 - `file`, `task`, `service`, `run` and `launchagent` are exact names that only this malware uses, like
@@ -491,7 +493,8 @@ Never add a file, a sample or an address of real malware.
 ## Adding a guide
 
 `oopsdex guard --protection` and our app show help in steps: how to turn a protection on, and what to do after
-malware ran. Each guide is a small file in [`handbook/guides/`](handbook/guides). You don't need Go for it.
+malware ran. The website has [a page for each guide](https://oopsdex.com/guides/). Each one is a small file in
+[`handbook/guides/`](handbook/guides). You don't need Go for it.
 The systems change their buttons often, so **correcting a guide is as good as adding one.**
 
 - For a protection, the folder is the system, and the name is the thing, like `windows/firewall.md`. The things

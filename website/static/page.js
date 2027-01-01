@@ -83,13 +83,15 @@ function loadSearch() {
     // An older browser can't read every pattern. Without this, one of them would stop the whole search.
     for (const entry of [...handbook.errors, ...handbook.checks]) entry.match = entry.match.filter(canRead);
     const { errors, similar, similarInAll } = prepare(handbook);
+    // The names of malware and the guides have a search of their own, so they never push an error away.
+    const { similar: named } = prepare({ errors: handbook.malware, checks: [] });
     return {
       explain: (text) => explain(text, errors),
       entry: (id) => errors.find((entry) => entry.id === id),
       // A few words can also be about security. An error message is only about an error.
       similar: (text) => {
         const few = text.trim().split(/\s+/).length <= 4 && explain(text, []).unknown.length === 0;
-        return few ? similarInAll(text) : similar(text);
+        return few ? [...similarInAll(text), ...named(text)] : similar(text);
       },
     };
   })();
@@ -97,10 +99,10 @@ function loadSearch() {
   return loading;
 }
 
-// results makes the list of what a search found.
+// results makes the list of what a search found. Most malware is only one line on the page of its kind, so its id has a #.
 const HOME = new URL(".", import.meta.url);
-const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(`${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
-  node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0]))));
+const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(entry.id.includes("#") ? entry.id : `${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
+  node("strong", {}, entry.title), " ", node("small", {}, entry.labels), ...entry.found.slice(0, 1).map((found) => node("code", {}, found)))));
 
 // lookUp searches a text. It returns what to say, the entries, the only entry if it is a
 // sure one, and the mood of Oopsie. While somebody types, it doesn't complain about half a

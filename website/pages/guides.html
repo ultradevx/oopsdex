@@ -1,0 +1,18 @@
+{{define "main"}}
+<section class="top"><div class="wide">
+<h1>{{.Title}}</h1>
+<p>{{.Description}}</p>
+</div></section>
+<div class="wide guides">
+<p class="parts">{{range .Site.GuideFolders}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</p>
+{{range .Site.GuideFolders}}<section id="{{.ID}}">
+<h2>{{.Title}}</h2>
+<ul class="entries">
+{{range .Guides}}<li><a href="{{$.Root}}{{.Path}}">{{.Title}}</a></li>
+{{end}}</ul>
+</section>
+{{end}}<p>Do you know the name of the malware? <a href="{{.Root}}malware/">Look up what it does</a></p>
+{{template "app-line" .}}
+<p>Is a guide missing? <a href="https://github.com/ultradevx/oopsdex/tree/main/handbook/guides">Each one is a small file</a>, and you can add one.</p>
+</div>
+{{end}}
