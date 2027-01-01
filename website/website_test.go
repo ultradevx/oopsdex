@@ -516,7 +516,7 @@ func TestLooks(t *testing.T) {
 		slices.Sort(found)
 		return found
 	}
-	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\n:root[data-look=\"dark\"] {")
+	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\nheader, :root[data-look=\"dark\"] {")
 	if computer != chosen {
 		t.Errorf("the two lists of the dark look are different:\n%s\n%s", computer, chosen)
 	}
@@ -531,7 +531,7 @@ func TestLooks(t *testing.T) {
 		}
 		page := string(data)
 		script := regexp.MustCompile(`<script src="[^"]*look\.js\?v=[0-9a-f]+"></script>`).FindStringIndex(page)
-		if script == nil || script[0] < strings.Index(page, `<meta name="theme-color"`) || script[0] > strings.Index(page, "<body") {
+		if script == nil || script[0] < strings.Index(page, `<meta name="color-scheme"`) || script[0] > strings.Index(page, "<body") {
 			t.Errorf("%s must ask for look.js in its head, after the colors for the browser", name)
 		}
 		if strings.Count(page, `class="treats" href="`) != 1 {

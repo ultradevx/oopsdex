@@ -18,11 +18,12 @@
   --tile: #eceef3; --list: #fff; --float: 0 0 0 2px #0f1118, 0 18px 50px #0f111838;
   /* The tea of donate/. --rim is a line that only the light look needs, and --shade a shadow of the dark one. */
   --glass: #fff; --steam: #a9abb6; --rim: #0f1118; --shade: transparent;
-  /* The switch shows the moon in the light look, and the sun in the dark one. --bleed is for the videos. */
-  --moon: flex; --sun: none; --bleed: 0;
+  --bleed: 0; /* for the videos */
+  --around: #fff; /* the line around the lightning of Oopsie */
 }
 /* The dark look is here twice: for a computer that is dark, and for somebody who chose it (look.js).
-   CSS can't say both at once. A test checks that they are the same. */
+   CSS can't say both at once. A test checks that they are the same. The header is always dark, so that
+   it doesn't melt into a white page. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-look="light"]) {
     --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
@@ -34,10 +35,10 @@
     --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
     --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
     --glass: #2c303e; --steam: #fff; --rim: transparent; --shade: #0000008c;
-    --moon: none; --sun: flex; --bleed: 1;
+    --bleed: 1; --around: #0f1118;
   }
 }
-:root[data-look="dark"] {
+header, :root[data-look="dark"] {
   --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
   --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e; --money: #4ade80;
   --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
@@ -47,7 +48,7 @@
   --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
   --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
   --glass: #2c303e; --steam: #fff; --rim: transparent; --shade: #0000008c;
-  --moon: none; --sun: flex; --bleed: 1;
+  --bleed: 1; --around: #0f1118;
 }
 
 /* On a very large screen, like a 4K monitor, the whole page grows. Lengths in vh divide by --zoom, because they grow too. */
@@ -79,7 +80,7 @@ pre, code, textarea, .clean, .choices span { direction: ltr; unicode-bidi: isola
 
 /* The top of every page */
 header, .top, .hero { background: var(--page); color: var(--bright); }
-header { position: relative; z-index: 6; box-shadow: 0 2px var(--rim); }
+header { position: relative; z-index: 6; color-scheme: dark; }
 header .wide { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; padding-block: 20px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; text-decoration: none; }
 header nav { order: 1; display: flex; flex-wrap: wrap; gap: 0 min(28px, 2.4vw); }
@@ -122,8 +123,15 @@ header nav .far { display: inline-flex; align-items: center; }
 .look { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 14px; background: none; color: inherit; }
 .look:hover { background: var(--box); }
 .look > span { align-items: center; justify-content: center; }
-.look .to-dark { display: var(--moon); }
-.look .to-light { display: var(--sun); }
+/* The moon in the light look, and the sun in the dark one */
+.look .to-dark { display: flex; }
+.look .to-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look="light"]) .to-dark { display: none; }
+  :root:not([data-look="light"]) .to-light { display: flex; }
+}
+:root[data-look="dark"] .to-dark { display: none; }
+:root[data-look="dark"] .to-light { display: flex; }
 .look svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .look span span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (scripting: none) { .look { display: none !important; } }
@@ -241,9 +249,8 @@ header nav .far { display: inline-flex; align-items: center; }
 .eye { transform: translate(calc(var(--x, 0) * 26px), calc(var(--y, 0) * 26px)); transition: transform .18s ease-out; }
 .eye.small { transform: translate(calc(var(--x, 0) * 19px), calc(var(--y, 0) * 17px)); }
 /* Oopsie's mood: wide eyes for a known error, one raised eyelid for a similar one, a worried look for an unknown one */
+.around { fill: none; stroke: var(--around); }
 .lid { transform-box: fill-box; transform-origin: center; transition: transform .35s cubic-bezier(.34, 1.5, .64, 1); }
-/* So high, the eyelids would close the gap around the bolt, and a white page shows that. */
-[data-mood=found] .cut { mask: url(#face-gap); }
 [data-mood=found] .lid { transform: translate(0, -60px); }
 [data-mood=found] .lid.small { transform: translate(4px, -50px); }
 [data-mood=similar] .lid { transform: translate(0, -34px); }
@@ -948,7 +955,7 @@ summary.buy::-webkit-details-marker { display: none; }
 .pay::backdrop { background: #0f1118e6; }
 .holder { flex: 0 99999 128px; min-height: 58px; display: flex; justify-content: center; }
 .holder div:has(> svg) { position: relative; display: flex; justify-content: center; height: 100%; } /* Safari keeps the old width when the window gets smaller */
-.holder .oopsie { height: 100%; }
+.holder .oopsie { height: 100%; --around: #0f1118; } /* what is behind the window is always dark */
 .holder .hands { inset: auto 0 -14px; width: auto; height: 25px; --finger: 14px; }
 .sheet { position: relative; display: flex; min-height: 0; padding-top: 18px; border-radius: 14px; background: var(--page); }
 .roll { --side: 24px; flex: 1; min-width: 0; padding: 8px var(--side) 6px; overflow: hidden auto; overscroll-behavior: contain; }
