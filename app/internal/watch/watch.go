@@ -41,6 +41,7 @@ type Computer struct {
 	Connections func() (list []guard.Connection, unread []string)
 	Extensions  func() []guard.Extension
 	Browsers    func() (list []guard.BrowserExtension, unread []string)
+	Hosts       func() (found []guard.Finding, unread []string) // lines in the hosts file
 }
 
 // Startup lets the system start Oopsdex with the computer.
@@ -98,6 +99,9 @@ type Watch struct {
 	browsers       []guard.BrowserExtension
 	browsersUnread []string
 	browsersSeen   map[string]bool // nil before the first look
+	hosts          []host
+	hostsUnread    []string
+	hostsSeen      map[string]bool
 	connections    []guard.Connection
 	unseen         []string // connections without a visible program
 	items          []*item
@@ -256,12 +260,15 @@ func (w *Watch) lookAtStarts() {
 	signs := slices.ContainsFunc(starts, func(s guard.Start) bool { return len(s.Judge(w.o.Signs)) > 0 })
 	items, others := itemsOf(w.watcher.LookAtStarts(starts, unread))
 
+	strange := w.lookAtHosts()
+
 	w.mu.Lock()
 	first := !w.looked
 	w.starts, w.unread, w.looked, w.signs, w.changedAt = starts, unread, true, signs, changedAt
 	notices := w.remember(items, others, !first)
 	notices = append(notices, w.lookForGone(starts, unread)...)
 	notices = append(notices, w.lookAtExtensions(extensions, first)...)
+	notices = append(notices, strange...)
 	w.mu.Unlock()
 	w.work.Unlock()
 

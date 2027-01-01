@@ -30,6 +30,8 @@ type computer struct {
 	extensions  []guard.Extension
 	browsers    []guard.BrowserExtension
 	closed      []string // files of browsers that nobody can read
+	hosts       []guard.Finding
+	hostsClosed []string
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -68,6 +70,7 @@ func newComputer(t *testing.T) *computer {
 			Connections: func() ([]guard.Connection, []string) { return c.connections, c.unseen },
 			Extensions:  func() []guard.Extension { return c.extensions },
 			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
+			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),
@@ -415,6 +418,80 @@ func TestBrowsers(t *testing.T) {
 	c.browsers, c.closed = []guard.BrowserExtension{shop}, nil
 	c.watch.lookAtBrowsers()
 	c.wantNotices(t)
+}
+
+func line(name, address string, n int) guard.Finding {
+	return guard.Finding{Setting: &guard.Setting{Name: name, File: "/etc/hosts", Line: n, Text: address + " " + name}, Why: "Why.", Do: "Do."}
+}
+
+func TestHosts(t *testing.T) {
+	c := newComputer(t)
+	c.first()
+	c.wantNotices(t)
+	if v := c.watch.View(); v.Top != TopText || len(v.Hosts) > 0 {
+		t.Errorf("got %s and %+v", v.Top, v.Hosts)
+	}
+	update := line("update.microsoft.com", "0.0.0.0", 3)
+	c.hosts = []guard.Finding{update}
+	c.later()
+	c.wantNotices(t, "update.microsoft.com leads somewhere else")
+	v := c.watch.View()
+	if v.Top != TopHosts || strings.Contains(v.Text, "no sign of malware") || len(v.Hosts) != 1 || v.Hosts[0].ID == 0 || v.Hosts[0].Text != "0.0.0.0 update.microsoft.com" || v.Hosts[0].Line != 3 {
+		t.Fatalf("got %s, %q and %+v", v.Top, v.Text, v.Hosts)
+	}
+	c.hosts = []guard.Finding{line("update.microsoft.com", "0.0.0.0", 4)} // somebody wrote a line above it
+	c.later()
+	c.wantNotices(t)
+
+	if err := c.watch.KnowHost(0); err == nil {
+		t.Error("0 is no line")
+	}
+	if err := c.watch.KnowHost(c.watch.View().Hosts[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // at once, and after the next look
+		if v = c.watch.View(); v.Top != TopText || len(v.Hosts) != 1 || v.Hosts[0].ID != 0 || len(v.Known) != 1 || v.Known[0].Name != "update.microsoft.com" {
+			t.Errorf("got %s, %+v and %+v", v.Top, v.Hosts, v.Known)
+		}
+		c.later()
+	}
+	known, err := guard.OpenKnown(c.known) // what "oopsdex guard" reads
+	if err != nil || !known.Has(update) {
+		t.Errorf("the program for the terminal doesn't know it: %v", err)
+	}
+
+	c.hosts = []guard.Finding{line("update.microsoft.com", "203.0.113.9", 4), line("bank.example.com", "203.0.113.9", 5)} // another address is another line
+	c.later()
+	c.wantNotices(t, "update.microsoft.com leads somewhere else", "bank.example.com leads somewhere else")
+	if v = c.watch.View(); v.Title != "Names on the internet lead somewhere else" || !strings.HasPrefix(v.Text, "2 lines") {
+		t.Errorf("got %q and %q", v.Title, v.Text)
+	}
+
+	c.hosts, c.hostsClosed = nil, []string{"/etc/hosts"}
+	c.later()
+	if v = c.watch.View(); !slices.Contains(v.Unread, "/etc/hosts") {
+		t.Errorf("got %q", v.Unread)
+	}
+	c.hosts, c.hostsClosed = []guard.Finding{update}, nil
+	c.later()
+	if err := c.watch.TakeBack(c.watch.View().Known[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	c.notices = nil
+	c.later()
+	if v = c.watch.View(); v.Top != TopHosts || v.Hosts[0].ID == 0 || len(v.Known) > 0 {
+		t.Errorf("got %s, %+v and %+v", v.Top, v.Hosts, v.Known)
+	}
+}
+
+// A program with a warning is more important than a line in the hosts file.
+func TestHostsAndItem(t *testing.T) {
+	c := newComputer(t)
+	c.starts, c.hosts = []guard.Start{start("Strange", bad)}, []guard.Finding{line("update.microsoft.com", "0.0.0.0", 3)}
+	c.first()
+	if v := c.watch.View(); v.Top != TopItem || len(v.Hosts) != 1 {
+		t.Errorf("got %s and %+v", v.Top, v.Hosts)
+	}
 }
 
 // TestBrowsersRarely is about the files of the browsers, which can be large.

@@ -48,6 +48,7 @@ type View struct {
 	Editors        []Editor  `json:"editors"`  // every extension of an editor
 	Browsers       []Browser `json:"browsers"` // extensions of browsers from outside of the store
 	BrowsersLooked bool      `json:"browsersLooked"`
+	Hosts          []Host    `json:"hosts"`    // strange lines in the hosts file
 	Unread         []string  `json:"unread"`   // what it couldn't read
 	Starting       Line      `json:"starting"` // about the programs that start by themselves
 	Known          []Known   `json:"known"`    // what somebody knows
@@ -63,6 +64,7 @@ type Line struct {
 const (
 	TopText   = "text"   // only the title and the text
 	TopItem   = "item"   // something that somebody should look at
+	TopHosts  = "hosts"  // a strange line in the hosts file
 	TopAnswer = "answer" // somebody just said that they know a program
 )
 
@@ -201,9 +203,10 @@ func (w *Watch) View() View {
 	for _, u := range w.unseen {
 		v.Unseen = append(v.Unseen, w.clean(u, maxText))
 	}
-	for _, u := range slices.Concat(w.unread, w.browsersUnread) {
+	for _, u := range slices.Concat(w.unread, w.hostsUnread, w.browsersUnread) {
 		v.Unread = append(v.Unread, w.clean(u, maxText))
 	}
+	v.Hosts = w.hostsView()
 	v.Browsers, v.BrowsersLooked = w.browsersView(), w.browsersSeen != nil
 	v.Known = append(v.Known, w.knownView()...)
 	v.NoProgram, v.Hidden = w.onlineView()
@@ -266,6 +269,10 @@ func (w *Watch) headline(v View) (top, title, text string) {
 		return TopItem, "One program wanted to stay on your computer", ""
 	case len(v.Items) == 1:
 		return TopItem, "One program wants to stay on your computer", ""
+	case w.strangeHosts() == 1:
+		return TopHosts, "A name on the internet leads somewhere else", "One line in your hosts file does this. It can be your own line, or malware that wants to stop your updates or show you a wrong page."
+	case w.strangeHosts() > 1:
+		return TopHosts, "Names on the internet lead somewhere else", fmt.Sprintf("%d lines in your hosts file do this. They can be your own lines, or malware that wants to stop your updates or show you a wrong page.", w.strangeHosts())
 	case v.Stopped:
 		return TopText, "Paused until " + v.Until, "After that, Oopsdex shows new programs that start by themselves. It doesn't see who was online in the meantime."
 	}
