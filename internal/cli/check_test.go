@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -71,6 +72,16 @@ func TestCheckFiles(t *testing.T) {
 		writeFile(t, folder, name, bad)
 	}
 	writeFile(t, folder, "README.md", "# Shop\n")
+	// The test goes to another folder, so the handbook needs its whole path.
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	oopsdex := func(args ...string) (int, string, string) {
+		var out, errOut bytes.Buffer
+		code := App{Handbook: os.DirFS(root), Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}.Run(args)
+		return code, out.String(), errOut.String()
+	}
 	t.Chdir(folder)
 	for _, tt := range []struct{ args, want string }{
 		{"app.js", "app.js"},
@@ -84,29 +95,27 @@ func TestCheckFiles(t *testing.T) {
 		{"app.js --no-cache", "app.js"},
 		{"README.md", ""},
 	} {
-		code, out, errOut := oopsdex("", append([]string{"check", "--json"}, strings.Fields(tt.args)...)...)
-		var found []struct{ Places []struct{ File string } }
+		code, out, errOut := oopsdex(append([]string{"check", "--json"}, strings.Fields(tt.args)...)...)
+		var found []struct{ File string }
 		if err := json.Unmarshal([]byte(out), &found); err != nil {
 			t.Errorf("check %s: %v %s %s", tt.args, err, out, errOut)
 			continue
 		}
 		var names []string
 		for _, f := range found {
-			for _, p := range f.Places {
-				names = append(names, p.File)
-			}
+			names = append(names, f.File)
 		}
 		if got := strings.Join(names, " "); got != tt.want || (code == exitProblem) != (tt.want != "") {
 			t.Errorf("check %s: exit code %d, and found %q, want %q", tt.args, code, got, tt.want)
 		}
 	}
 	// A hook also gets files without code, and that is no mistake.
-	if code, out, errOut := oopsdex("", "check", "README.md"); code != exitOK || errOut != "" {
+	if code, out, errOut := oopsdex("check", "README.md"); code != exitOK || errOut != "" {
 		t.Errorf("README.md: exit code %d %s %s", code, out, errOut)
 	}
 	// From another folder, the names begin where all the files are.
 	t.Chdir(filepath.Join(folder, "src", "old"))
-	if _, out, _ := oopsdex("", "check", "users.js", filepath.Join("..", "orders.js")); !strings.Contains(out, "old/users.js:1") || !strings.Contains(out, "orders.js:1") {
+	if _, out, _ := oopsdex("check", "users.js", filepath.Join("..", "orders.js")); !strings.Contains(out, "old/users.js:1") || !strings.Contains(out, "orders.js:1") {
 		t.Error(out)
 	}
 }
