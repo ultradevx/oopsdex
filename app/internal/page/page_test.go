@@ -46,6 +46,7 @@ type window struct {
 	did    []string
 	dark   bool
 	broken error
+	copied string // what is in the clipboard
 
 	chooses []string // the files that somebody chooses
 	saves   string   // the place for a new file
@@ -64,6 +65,7 @@ func (w *window) OpenPanel(address string) error {
 	w.did = append(w.did, "panel "+address)
 	return w.broken
 }
+func (w *window) Pasted() string { return w.copied }
 func (w *window) Copy(text string) error {
 	w.did = append(w.did, "copy "+text)
 	return w.broken
@@ -148,7 +150,11 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	scamSigns, err := handbook.LoadScams(files.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Scams: scamSigns, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -179,6 +185,16 @@ func TestPaste(t *testing.T) {
 	}
 	if code, _ := paste("errors/look", ""); code == 200 {
 		t.Error("nothing is no error")
+	}
+	if code, body := paste("scam/look", "This is PayPal: https://paypal-login.example.com"); code != 200 || !strings.Contains(body, `"level":"scam"`) || !strings.Contains(body, `"site":"example.com"`) {
+		t.Errorf("got %d, %s", code, body)
+	}
+	if code, body := paste("scam/paste", ""); code == 200 || !strings.Contains(body, "Copy the message first") {
+		t.Errorf("nothing is in the clipboard: %d, %s", code, body)
+	}
+	win.copied = "Hello"
+	if code, body := paste("scam/paste", ""); code != 200 || !strings.Contains(body, `"text":"Hello"`) {
+		t.Errorf("got %d, %s", code, body)
 	}
 	const log = "password=geheim123 of sara@my-shop.de\n"
 	if code, body := paste("secrets/hide?emails=keep", log); code != 200 || strings.Contains(body, "geheim123") || !strings.Contains(body, "sara@my-shop.de") {

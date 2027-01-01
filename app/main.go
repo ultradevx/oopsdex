@@ -86,6 +86,10 @@ func run(hidden bool) error {
 	if err != nil {
 		return err
 	}
+	scamSigns, err := handbook.LoadScams(files.Files)
+	if err != nil {
+		return err
+	}
 	checks, err := handbook.LoadChecks(files.Files)
 	if err != nil {
 		return err
@@ -171,7 +175,7 @@ func run(hidden bool) error {
 		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
 	})
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Copied: clipboardGuard, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: d.watch.Hacked, Save: d.watch.SetHacked}), Menu: rightClick{program}, Version: version, Window: d,
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Copied: clipboardGuard, Scams: scamSigns, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: d.watch.Hacked, Save: d.watch.SetHacked}), Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 

@@ -274,7 +274,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   const p = await opened(views());
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked"]; // these open in another way
+  const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked", "to-scam"]; // these open in another way
   assert.deepEqual(buttons.map((b) => b.id).sort(), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !others.includes(id)).sort());
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
@@ -1038,7 +1038,7 @@ const steps3 = { id: "guides/opened/remote", title: "What to do", why: "", versi
 test("somebody who was hacked gets one question, and then one step after the other", async () => {
   const p = await opened(views(), "to-home");
   p.gives.guide = () => steps3;
-  assert.match(p.$("sos").textContent, /^Is something wrong\?Tell me what happened/);
+  assert.match(p.$("sos").textContent, /^Is something wrong\?Check a strange message, or tell me what happened/);
   await p.click("I think I have been hacked");
   assert.deepEqual([visible(p), p.$("menu").hidden, p.$("hacked-title").textContent], [["hacked"], true, "What happened?"]);
   assert.equal(p.$("hacked-what").querySelectorAll("button").length, 6);
@@ -1098,6 +1098,58 @@ test("Home knows where somebody is, and the way back is always there", async () 
   await p.click("Stop", p.$("sos"));
   assert.equal(p.asked.length, 1);
   assert.equal(p.$("sure").open, true);
+});
+
+const judged = (more) => ({ level: "scam", signs: [{ title: "It says PayPal, but the link is somebody else", why: "The link belongs to login-help.top." }, { title: "It makes you hurry", why: "Who hurries doesn't check." }], text: [{ text: "This is ", signs: [] }, { text: "PayPal", signs: [1] }, { text: ". <b>Act now</b>: ", signs: [2] }, { text: "paypal.com.login-help.top", signs: [1, 2] }],
+  links: [{ before: "paypal.com.", site: "login-help.top", after: "/id", strange: true, not: "PayPal", mail: false }], check: "Open PayPal yourself.", foreign: false, ...more });
+
+test("somebody pastes a message, and sees what is strange", async () => {
+  const p = await opened(views(), "to-home");
+  await p.click("Is this a scam?");
+  assert.deepEqual([visible(p), p.$("menu").hidden, p.$("scam-title").textContent, p.$("scam-answer").hidden], [["scam"], true, "Is this a scam?", true]);
+  p.answers["scam/look"] = () => judged();
+  p.$("scam-text").value = "This is PayPal";
+  await p.click("Look at it");
+  assert.deepEqual(p.pasted, [["scam/look", "This is PayPal"]]);
+  assert.deepEqual([p.$("scam-title").textContent, p.$("scam-says").textContent], ["This looks like a scam", "I found 2 signs. Don't click on the link, and don't answer."]);
+  assert.equal(p.$("scam-message").textContent, "This is PayPal1. <b>Act now</b>: 2paypal.com.login-help.top12");
+  assert.equal(p.$("scam-message").querySelectorAll("mark").length, 3);
+  assert.equal(p.$("scam").querySelectorAll("a").length, 0, "an address is never a link");
+  assert.equal(p.$("scam-links").textContent, "This link doesn't go to PayPal. It goes to:paypal.com.login-help.top/idOnly the red part counts. Anybody can write anything in front of it.");
+  assert.match(p.$("scam-why").textContent, /^1It says PayPal.*2It makes you hurry/);
+  assert.equal(p.$("scam-sure").textContent, "Are you not sure? Open PayPal yourself.");
+
+  await p.click("I already clicked or answered");
+  assert.deepEqual([visible(p), p.$("hacked-title").textContent, p.$("scam-text").value], [["hacked"], "What happened?", ""]);
+});
+
+test("a message without a sign is never called real", async () => {
+  const p = await opened(views(), "to-home");
+  await p.click("Is this a scam?");
+  p.answers["scam/paste"] = () => ({ text: "Your parcel arrives tomorrow." });
+  p.answers["scam/look"] = () => judged({ level: "none", signs: [], links: [], check: "", text: [{ text: "Your parcel arrives tomorrow.", signs: [] }], foreign: true });
+  await p.click("Paste from the clipboard");
+  assert.deepEqual(p.pasted, [["scam/paste", ""], ["scam/look", "Your parcel arrives tomorrow."]]);
+  assert.equal(p.$("scam-title").textContent, "I found no sign of a scam");
+  assert.match(p.$("scam-says").textContent, /doesn't prove.*many scams get through/);
+  assert.match(p.$("scam-why").textContent, /Call the old number/);
+  assert.deepEqual([p.$("scam-sure").hidden, p.$("scam-foreign").hidden], [true, false]);
+  assert.doesNotMatch(p.$("scam").textContent, /\b(safe|clean)\b/i);
+
+  await p.click("Check another one");
+  assert.deepEqual([p.$("scam-text").value, p.$("scam-ask").hidden], ["", false]);
+  p.answers["scam/look"] = () => judged({ level: "careful", signs: judged().signs.slice(1), check: "", links: [{ before: "", site: "bit.ly", after: "/3", strange: true, not: "", mail: false }, { before: "ana@", site: "example.com", after: "", strange: false, not: "", mail: true }] });
+  await p.click("Look at it");
+  assert.equal(p.$("scam-title").textContent, "Be careful with this");
+  assert.match(p.$("scam-links").textContent, /^This link goes to:bit\.ly\/3This address belongs to:ana@example\.comOnly the dark part counts/);
+  await p.click("Back");
+  assert.deepEqual([visible(p), p.$("scam-text").value], [["home"], ""]);
+  // A problem stays on the page, with the text.
+  await p.click("Is this a scam?");
+  p.fails = { says: "Paste a message or a link first." };
+  await p.click("Look at it");
+  assert.match(p.$("problem").textContent, /Paste a message or a link first/);
+  assert.equal(p.$("scam-answer").hidden, true);
 });
 
 test("somebody who doesn't know what happened gets a scan", async () => {
