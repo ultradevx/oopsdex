@@ -18,6 +18,7 @@ This app looks for malware on your computer, and explains in simple words what t
   Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
   the store.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
+  It also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.

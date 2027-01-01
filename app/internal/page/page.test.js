@@ -109,7 +109,7 @@ function page(view, search = () => null) {
 
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
-  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], browsers: [], browsersLooked: true, editors: [], starts: [],
+  top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], browsers: [], browsersLooked: true, hosts: [], editors: [], starts: [],
   programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), control: control(), ...more,
 });
 const control = (more) => ({ has: true, rules: 0, fire: 0, busy: "", said: "", ...more }); // only Windows has these pages
@@ -635,6 +635,26 @@ test("browser extensions from outside of the store are a question", async () => 
   assert.equal(p.$("starts-empty").textContent, "Oopsdex is looking.");
   await p.show(views());
   assert.equal(p.$("starts-empty").textContent, "Oopsdex found none that came from outside the store.");
+});
+
+test("a strange line in the hosts file is on Home and on its own tab", async () => {
+  const one = { id: 4, name: "update.microsoft.com", line: 3, text: "0.0.0.0 update.microsoft.com", file: "/etc/hosts", why: "No updates.", do: "Delete the line." };
+  const p = await opened(views({ top: "hosts", title: "A name on the internet leads somewhere else", hosts: [{ ...one, id: 0, name: "my.example.com" }, one] }));
+  assert.equal(p.$("more").hidden, true);
+  assert.equal(p.$("count-net").querySelector("span").textContent, "1");
+  await p.click("See what to do", p.$("home"));
+  assert.deepEqual(p.rows("net"), ["Look at it: update.microsoft.com | 0.0.0.0 | 3 | Look at it", "my.example.com | 0.0.0.0 | 3 | You know it"]);
+  assert.match(p.$("net-details").textContent, /No updates\..*Delete the line\.Line 3 of \/etc\/hosts0\.0\.0\.0 update/);
+  await p.click("I know this line");
+  assert.deepEqual(p.asked, ["host?id=4"]);
+  await p.show(views());
+  assert.equal(p.$("net-empty").textContent, "Oopsdex found no strange line in the hosts file.");
+  await p.to("tab-list");
+  assert.match(p.$("net-empty").textContent, /No program/);
+  // Something else is more important.
+  await p.show(views({ top: "item", items: [item(1, "alpha")], hosts: [one, { ...one, id: 5 }] }));
+  await p.to("to-home");
+  assert.match(p.$("more").textContent, /Your hosts file.*update\.microsoft\.com leads somewhere else, and 1 more/);
 });
 
 // ---- A new version ----

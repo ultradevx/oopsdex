@@ -7,8 +7,12 @@ pages.net = () => {
   const v = view, map = tabNow.net === "map";
   $("net-list").hidden = map;
   $("net-map").hidden = !map;
+  count("hosts", v.hosts.filter((h) => h.id).length);
   if (map) return drawMap();
-  part("net-lead", [v.hidden, v.stopped, v.until], () => ($("net-lead").textContent = v.stopped ? "Paused until " + v.until + "." : v.hidden || "Who your computer talks to right now."));
+  const onHosts = tabNow.net === "hosts";
+  heads("net", onHosts ? ["Name", "Leads to", "Line", "Status"] : ["Program", "Talks to", "Status", "How many"]);
+  if (onHosts) return hostRows(v);
+  part("net-lead", ["list", v.hidden, v.stopped, v.until], () => ($("net-lead").textContent = v.stopped ? "Paused until " + v.until + "." : v.hidden || "Who your computer talks to right now."));
   answer("net");
   const online = v.programs.map((p) => {
     const some = [...new Set(p.addresses.map((a) => a.address))];
@@ -33,6 +37,23 @@ function netDetails(r) {
   const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", notesOf(a)))))] : [];
   if (item) return [...itemDetails(item), ...where];
   return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...where];
+}
+
+// hostRows are the strange lines of the hosts file. All others are normal, like the ones of an ad blocker.
+function hostRows(v) {
+  part("net-lead", ["hosts"], () => ($("net-lead").textContent = "This file decides where a name leads, before your computer asks a server. Here you see only lines that are strange."));
+  answer("net");
+  const rows = v.hosts.map((h, n) => ({ key: h.id ? "host " + h.id : "known host " + n, sign: h.id ? "bad" : "", name: h.name, cells: [h.text.split(" ")[0], String(h.line), h.id ? "Look at it" : "You know it"], host: h }));
+  rows.sort((a, b) => (a.host.id ? 0 : 1) - (b.host.id ? 0 : 1));
+  table("net", rows, {
+    best: rows.length && rows[0].host.id ? rows[0].key : null, empty: v.lookedAt ? "Oopsdex found no strange line in the hosts file." : "Oopsdex is looking.",
+    shows: (r) => details("net", r && r.host, () => [
+      detailTitle(r.host.id ? "bad" : "", r.host.name), make("p", "", r.host.why),
+      r.host.id ? make("div", "acts", button("I know this line", "main", () => ask("host?id=" + r.host.id))) : null,
+      make("h3", "", "What to do"), make("p", "", r.host.do),
+      make("p", "q", "Line " + r.host.line + " of " + r.host.file), make("code", "box", r.host.text),
+    ]),
+  });
 }
 
 const notesOf = (a) => [a.port === 443 ? "" : "port " + a.port, a.near ? "in your network" : "", a.times > 1 ? a.times + " times" : ""].filter(Boolean).join(", ");

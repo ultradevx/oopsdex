@@ -120,6 +120,7 @@ func run(hidden bool) error {
 			},
 			Extensions: func() []guard.Extension { return guard.Extensions(home) },
 			Browsers:   func() ([]guard.BrowserExtension, []string) { return guard.BrowserExtensions(home, runtime.GOOS) },
+			Hosts:      guard.Settings,
 		},
 		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
 		Settings: saved, Startup: start, Program: program,

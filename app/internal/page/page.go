@@ -178,6 +178,7 @@ func Handler(p Parts) http.Handler {
 	do("hide", func(r *http.Request) error { return w.Hide(id(r)) })
 	do("back", func(r *http.Request) error { return w.TakeBack(id(r)) })
 	do("extensions", func(*http.Request) error { return w.KnowExtensions() })
+	do("host", func(r *http.Request) error { return w.KnowHost(id(r)) })
 	do("browser", func(r *http.Request) error { return w.KnowBrowser(id(r)) })
 	do("folder", func(r *http.Request) error { return p.openFolder(w.Program(id(r))) })
 	do("zoom", func(r *http.Request) error {
