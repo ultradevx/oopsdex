@@ -7,8 +7,8 @@
 /* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The bar and the
    menu are dark in both looks. */
 :root {
-  --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --sos: #ff4b33; --alarm: #c42c19; --pad: 22px;
-  /* --sos is only for somebody who needs help now, see hacked.js. */
+  --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --alarm: #c42c19; --pad: 22px;
+  --sos: var(--here); /* only for somebody who needs help now, see hacked.js */
   /* The frame, the menu and the tabs. --here is the red of Oopsie, and only shows where somebody is. A warning has --red or
      --alarm, its triangle, and words. */
   --frame: var(--ink); --menu: var(--ink); --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
