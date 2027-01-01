@@ -81,12 +81,23 @@ func (w *Watch) StopProgram(id int, force, sure bool) error {
 		return errGone
 	}
 	name := w.clean(strings.TrimLeft(running.Program[len(folderOf(running.Program)):], `/\`), maxName)
-	var before []int // the ports that it has
-	list, _ := w.o.Computer.Listeners()
+	var before []heldPort // the ports that it has
+	list, _ := w.waiting()
 	for _, l := range list {
-		if port := int(l.At.Port()); l.PID == running.PID && !slices.Contains(before, port) {
-			before = append(before, port)
+		if h := heldOf(l); l.PID == running.PID && !slices.Contains(before, h) {
+			before = append(before, h)
 		}
+	}
+	twins := map[int]bool{} // other copies of the program that have one of these ports too. With UDP, many can share a port.
+	for _, l := range list {
+		if l.PID != running.PID && l.Program == running.Program && slices.Contains(before, heldOf(l)) {
+			twins[l.PID] = true
+		}
+	}
+	// The answer is about its ports with TCP. Only a program without them gets one about its UDP ports.
+	about := slices.DeleteFunc(slices.Clone(before), func(h heldPort) bool { return h.udp })
+	if len(about) == 0 {
+		about = before
 	}
 
 	err := w.o.Computer.Stop(running, force && stuck) // never by force without asking the program first
@@ -103,28 +114,47 @@ func (w *Watch) StopProgram(id int, force, sure bool) error {
 	}
 
 	time.Sleep(backAfter)
-	back, taken := false, 0
-	list, _ = w.o.Computer.Listeners()
+	back, taken := false, heldPort{}
+	list, _ = w.waiting()
 	for _, l := range list {
-		if port := int(l.At.Port()); slices.Contains(before, port) {
-			back, taken = back || l.Program == running.Program, port
+		h := heldOf(l)
+		back = back || slices.Contains(before, h) && l.Program == running.Program && !twins[l.PID]
+		if slices.Contains(about, h) {
+			taken = h
 		}
 	}
-	says := name + " is stopped."
+	said := name + " is stopped."
 	switch {
 	case back:
-		says = name + " ended, but it is there again. Something starts it each time, like a service or a tool that watches your code. Stop that one instead."
-	case taken != 0:
-		says += fmt.Sprintf(" Another program still waits at port %d.", taken)
-	case len(before) == 1:
-		says += fmt.Sprintf(" Port %d is free now.", before[0])
-	case len(before) > 1:
-		says += " Its ports are free now."
+		said = name + " ended, but it is there again. Something starts it each time, like a service or a tool that watches your code. Stop that one instead."
+	case taken != heldPort{}:
+		said += " Another program still waits at " + taken.String() + "."
+	case len(about) == 1:
+		port := about[0].String()
+		said += " " + strings.ToUpper(port[:1]) + port[1:] + " is free now."
+	case len(about) > 1:
+		said += " Its ports are free now."
 	}
 	w.ports.Lock()
 	delete(w.ports.known, running)
 	delete(w.ports.stuck, running)
-	w.ports.said, w.ports.until = says, w.now().Add(saidFor)
+	w.ports.said, w.ports.until = said, w.now().Add(saidFor)
 	w.ports.Unlock()
 	return nil
+}
+
+// heldPort is a port with TCP, or one with UDP.
+type heldPort struct {
+	number int
+	udp    bool
+}
+
+func heldOf(l guard.Listener) heldPort { return heldPort{int(l.At.Port()), l.UDP} }
+
+// String is like "port 3000", or "UDP port 5353".
+func (h heldPort) String() string {
+	if h.udp {
+		return fmt.Sprintf("UDP port %d", h.number)
+	}
+	return fmt.Sprintf("port %d", h.number)
 }

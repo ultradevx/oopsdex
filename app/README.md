@@ -27,7 +27,8 @@ This app looks for malware on your computer, and explains in simple words what t
   [`oopsdex packages`](../docs/commands.md).
 - **Ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
   only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
-  this page is open. It can't see if your firewall stops others.
+  this page is open. It can't see if your firewall stops others. On Windows, it also has the programs that wait for messages with
+  UDP, like a game, and says **UDP** next to the number.
   **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
   program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
@@ -302,7 +303,8 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. The history has only how many possible problems there were, and never the problems or a line of code. The
   results themselves stay only until you quit Oopsdex. To check only the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
-- **Ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
+- **Ports** has UDP only on Windows. There, it leaves out the UDP ports that Windows chose for a program, because a program that
+  only asks something gets one too, like a browser. So it misses a program that waits at such a port.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.

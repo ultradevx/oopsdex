@@ -33,7 +33,9 @@ type computer struct {
 	hosts       []guard.Finding
 	hostsClosed []string
 	listeners   []guard.Listener
-	notSeen     []string // of the listeners
+	notSeen     []string         // of the listeners
+	udp         []guard.Listener // the programs that wait for UDP messages
+	udpNotSeen  []string
 	network     []guard.NetworkSetting
 	netClosed   []string
 	who         guard.Stops
@@ -79,6 +81,7 @@ func newComputer(t *testing.T) *computer {
 			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
 			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
 			Listeners:   func() ([]guard.Listener, []string) { return c.listeners, c.notSeen },
+			UDP:         func() ([]guard.Listener, []string) { return c.udp, c.udpNotSeen },
 			Network:     func() ([]guard.NetworkSetting, []string) { return c.network, c.netClosed },
 			WhoStops: func(l guard.Listener) (guard.Stops, guard.Running) {
 				if l.PID == 0 || c.who != guard.StopsUser {

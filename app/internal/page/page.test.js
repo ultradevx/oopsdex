@@ -877,7 +877,7 @@ test("a log that Oopsdex reads can be stopped", async () => {
 });
 
 test("a program stops only after a question that says everything that ends", async () => {
-  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "127.0.0.1", open: false, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [3001], stuck: false };
+  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "127.0.0.1", open: false, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [3001], alsoUDP: [], stuck: false };
   const p = await opened(views());
   let now = { ports: [one, { ...one, name: "docker-proxy", port: 5432, pid: 9, stop: 0, stops: "docker", also: [], service: "PostgreSQL" }, { ...one, name: "other", port: 1, pid: 8, stop: 0, stops: "", also: [] }], hidden: "", said: "" };
   p.gives.ports = () => ({ title: "x", ...now });
@@ -914,6 +914,28 @@ test("a program stops only after a question that says everything that ends", asy
   assert.match(box(), /by force\?.*can be damaged\. This is the usual port of PostgreSQL\. For a database, its own command/);
   await p.click("Stop it by force", p.$("sure"));
   assert.deepEqual(p.asked, ["ports/stop?sure=true&force=true&id=4"]);
+});
+
+test("open ports: UDP says so next to its number, and it closes with the program too", async () => {
+  const one = { name: "dns", file: "C:\\dns\\dns.exe", port: 53, udp: false, at: "all addresses of this computer", open: true, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [], alsoUDP: [53, 5353], stuck: false };
+  const docker = { ...one, name: "com.docker.backend", file: "", port: 27015, udp: true, pid: 9, stop: 0, stops: "docker", alsoUDP: [] };
+  const p = await opened(views());
+  p.gives.ports = () => ({ title: "x", ports: [one, { ...one, udp: true, also: [53], alsoUDP: [5353] }, { ...one, port: 5353, udp: true, also: [53], alsoUDP: [53] }, docker], hidden: "", said: "" });
+  await p.to("to-ports");
+  assert.deepEqual(p.rows("ports"), ["dns |  | Your network too | 53", "dns |  | Your network too | 53 UDP", "dns |  | Your network too | 5353 UDP", "com.docker.backend |  | Your network too | 27015 UDP"]);
+  p.row("ports", 1).onclick();
+  assert.match(p.$("ports-details").textContent, /dns, port 53 UDP/);
+  await p.click("Stop this program");
+  assert.match(p.$("sure").textContent, /Closes the ports53 UDP, 53, 5353 UDPCancel/);
+  p.$("sure-no").onclick();
+  p.row("ports", 0).onclick();
+  assert.doesNotMatch(p.$("ports-details").textContent, /UDP/);
+  await p.click("Stop this program");
+  assert.match(p.$("sure").textContent, /Closes the ports53, 53 UDP, 5353 UDPCancel/);
+  p.$("sure-no").onclick();
+  p.row("ports", 3).onclick();
+  assert.match(p.$("ports-details").textContent, /docker stop \$\(docker ps -q --filter publish=27015\/udp\)/);
+  assert.deepEqual(p.asked, []);
 });
 
 test("the proxy and the DNS servers are shown, and only a proxy in a strange folder is red", async () => {
