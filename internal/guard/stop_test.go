@@ -152,7 +152,7 @@ func TestWhoStopsNobody(t *testing.T) {
 	}
 	for name, l := range map[string]Listener{
 		"Oopsdex itself": {PID: os.Getpid(), Program: own, Name: baseName(own)}, "its parent with the same file": {PID: os.Getppid(), Program: own, Name: "x"},
-		"nobody knows it": {PID: os.Getppid(), Name: "x"}, "Windows itself": {PID: 4, Name: "System"}, 
+		"nobody knows it": {PID: os.Getppid(), Name: "x"}, "Windows itself": {PID: 4, Name: "System"},
 		"the desktop": {PID: os.Getppid(), Program: "/usr/bin/gnome-shell", Name: "gnome-shell"},
 	} {
 		if who, running := WhoStops(l); who != StopsNobody || running != (Running{}) {
