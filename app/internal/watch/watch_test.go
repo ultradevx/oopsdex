@@ -662,8 +662,12 @@ func TestConnections(t *testing.T) {
 	if v.Programs[0].Item != v.Items[0].ID || v.Programs[0].Short == "" || v.Programs[1].Item != 0 {
 		t.Errorf("got %+v", v.Programs)
 	}
-	if want := []Address{{"104.16.24.34", 443, 2, false}, {"192.168.1.44", 631, 1, true}}; !slices.Equal(v.Programs[2].Addresses, want) {
-		t.Errorf("got %v, want %v", v.Programs[2].Addresses, want)
+	addresses := slices.Clone(v.Programs[2].Addresses)
+	for i := range addresses {
+		addresses[i].Copy = 0 // see TestCopy
+	}
+	if want := []Address{{"104.16.24.34", 443, 2, false, 0}, {"192.168.1.44", 631, 1, true, 0}}; !slices.Equal(addresses, want) {
+		t.Errorf("got %v, want %v", addresses, want)
 	}
 	c.watch.tick(2)
 	c.wantNotices(t) // once is enough
@@ -992,6 +996,65 @@ func TestTextFromOutside(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(c.notices, " "), "/tmp/x") {
 		t.Errorf("a notification has a command: %q", c.notices)
+	}
+}
+
+// A button Copy copies exactly what the page shows, so a password that the page hides stays hidden. Other numbers copy
+// nothing, also after the list of texts began again.
+func TestCopy(t *testing.T) {
+	c := newComputer(t)
+	c.starts = []guard.Start{start("Sync", "/opt/sync --to db password=Winter2024"), start("Loader", bad)}
+	c.first()
+	c.connections = []guard.Connection{talks("/opt/chat", "[2606:4700::1]:443"), talks("/opt/chat", "203.0.113.5:443"), talks("/opt/chat", "203.0.113.5:80")}
+	c.watch.tick(1)
+	v := c.watch.View()
+	text := func(n int) string {
+		t.Helper()
+		got, err := c.watch.Text(n)
+		if err != nil {
+			t.Errorf("the number %d: %v", n, err)
+		}
+		return got
+	}
+	sync := slices.IndexFunc(v.Starts, func(s Start) bool { return s.Name == "Sync" })
+	loader := slices.IndexFunc(v.Items, func(i Item) bool { return i.Name == "Loader" })
+	chat := slices.IndexFunc(v.Programs, func(p Program) bool { return p.Name == "chat" })
+	if sync < 0 || loader < 0 || chat < 0 || len(v.Programs[chat].Addresses) != 3 {
+		t.Fatalf("got %+v, %+v and %+v", v.Starts, v.Items, v.Programs)
+	}
+	if s := v.Starts[sync]; s.Command != "/opt/sync --to db password=[hidden]" || text(s.Copy) != s.Command {
+		t.Errorf("the page shows %q, and it copies %q", s.Command, text(s.Copy))
+	}
+	if i := v.Items[loader]; text(i.Copy) != bad {
+		t.Errorf("got %+v, and it copies %q", i, text(i.Copy))
+	}
+	for _, a := range v.Programs[chat].Addresses {
+		if text(a.Copy) != a.Address {
+			t.Errorf("%s copies %q", a.Address, text(a.Copy))
+		}
+		for _, b := range v.Programs[chat].Addresses {
+			if (a.Address == b.Address) != (a.Copy == b.Copy) {
+				t.Errorf("%+v and %+v", a, b) // the same address at two ports is the same text
+			}
+		}
+	}
+	for _, wrong := range []int{0, -1, c.watch.copied + 1} {
+		if got, err := c.watch.Text(wrong); err == nil {
+			t.Errorf("the number %d copies %q", wrong, got)
+		}
+	}
+
+	old := v.Starts[sync].Copy
+	c.watch.mu.Lock()
+	for i := range maxCopies {
+		c.watch.copyOf(fmt.Sprint("text ", i))
+	}
+	c.watch.mu.Unlock()
+	if got, err := c.watch.Text(old); err == nil {
+		t.Errorf("an old number copies %q", got)
+	}
+	if s := c.watch.View().Starts[sync]; s.Copy == old || s.Copy <= maxCopies || text(s.Copy) != s.Command {
+		t.Errorf("again: %+v copies %q", s, text(s.Copy))
 	}
 }
 

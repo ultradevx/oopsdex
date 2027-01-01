@@ -50,7 +50,7 @@ function startRows(v) {
   });
 }
 
-const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff : ""]]), make("code", "box", s.command), ...turner(s)];
+const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff : ""]]), make("code", "box", s.command), ...(s.copy ? [copyOf("the command", "copy/text?id=" + s.copy)] : []), ...turner(s)];
 
 // turner is the switch of the system for a program that starts by itself. Most of its programs have none.
 function turner(s, main = "") {

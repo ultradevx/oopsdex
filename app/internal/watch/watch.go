@@ -124,6 +124,8 @@ type Watch struct {
 	news           []news
 	nextID         int
 	ids            map[string]int  // for the list of what somebody knows
+	copies         map[string]int  // the texts of the buttons Copy, see copyOf
+	copied         int             // the last number for a button Copy
 	back           map[string]bool // names that somebody doesn't want to leave out any more
 	seen           map[string]bool // extensions
 	closing        bool            // the page says that Oopsdex stays when the window is closed
@@ -184,7 +186,7 @@ const notRead = "Oopsdex couldn't read the list of programs that you know, so it
 
 // New makes a Watch. Run starts it.
 func New(o Options) *Watch {
-	w := &Watch{o: o, now: time.Now, again: make(chan struct{}, 1), nextID: 1, ids: map[string]int{}, back: map[string]bool{}, seen: map[string]bool{}}
+	w := &Watch{o: o, now: time.Now, again: make(chan struct{}, 1), nextID: 1, ids: map[string]int{}, copies: map[string]int{}, back: map[string]bool{}, seen: map[string]bool{}}
 	known, err := guard.OpenKnown(o.Known)
 	if err != nil {
 		w.problem = ProblemOf(notRead, err)

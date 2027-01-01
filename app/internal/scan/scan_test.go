@@ -383,6 +383,44 @@ func TestWarning(t *testing.T) {
 	}
 }
 
+// The button Copy gets the SHA-256 that the page shows, and only of a finding in the list.
+func TestSum(t *testing.T) {
+	unread := file("b.pdf.exe", 1)
+	unread.Program.SHA256 = ""
+	c := newComputer(t, quickly(guard.Report{Antivirus: defender, Parts: downloads(guard.Part{Total: 2, Done: 2, Scanned: 2, Look: 2}), Findings: []guard.Found{file("a.pdf.exe", 1), unread}}))
+	c.Quick()
+	v := c.wait(t)
+	if len(v.Findings) != 2 {
+		t.Fatalf("got %+v", v.Findings)
+	}
+	for _, f := range v.Findings {
+		shown := ""
+		for _, fact := range f.Facts {
+			if fact.Name == "SHA-256" {
+				shown = fact.Text
+			}
+		}
+		sum, err := c.Sum(f.ID)
+		switch {
+		case f.Name == "a.pdf.exe" && (shown != strings.Repeat("ab", 32) || sum != shown || err != nil):
+			t.Errorf("the page shows %q, and it copies %q, %v", shown, sum, err)
+		case f.Name == "b.pdf.exe" && (shown != "" || err == nil):
+			t.Errorf("a file without a SHA-256 copies %q, %v", sum, err)
+		}
+		if f.Name == "a.pdf.exe" {
+			if err := c.Know(f.ID); err != nil {
+				t.Fatal(err)
+			}
+			if sum, err := c.Sum(f.ID); err == nil {
+				t.Errorf("a finding that isn't in the list any more copies %q", sum)
+			}
+		}
+	}
+	if sum, err := c.Sum(0); err == nil {
+		t.Errorf("the number 0 copies %q", sum)
+	}
+}
+
 // Nobody can say that they know something that the antivirus program warns about.
 func TestMalwareStays(t *testing.T) {
 	bad := file("a.exe", 1, "Trojan:Win32/LummaStealer.CCJB!MTB")

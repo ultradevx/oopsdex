@@ -256,6 +256,8 @@ func Handler(p Parts) http.Handler {
 	do("found/hide", func(r *http.Request) error { return p.Scan.Hide(id(r)) })
 	do("found/again", func(r *http.Request) error { return p.Scan.Again(id(r)) })
 	do("found/folder", func(r *http.Request) error { return p.openFolder(p.Scan.File(id(r))) })
+	do("found/copy", func(r *http.Request) error { return p.copyText(p.Scan.Sum(id(r))) })
+	do("copy/text", func(r *http.Request) error { return p.copyText(w.Text(id(r))) })
 	do("code/choose", func(*http.Request) error {
 		return window.Choose(true, func(places []string) {
 			if len(places) == 0 {
@@ -582,6 +584,17 @@ func (p Parts) openFolder(file string, err error) error {
 	}
 	if err := p.Window.OpenFolder(file); err != nil {
 		return watch.ProblemOf("Oopsdex couldn't open the folder.", err)
+	}
+	return nil
+}
+
+// copyText copies a text that the page shows, for a button Copy.
+func (p Parts) copyText(text string, err error) error {
+	if err != nil {
+		return err
+	}
+	if err := p.Window.Copy(text); err != nil {
+		return watch.ProblemOf("Oopsdex couldn't copy this. You can mark it with the mouse.", err)
 	}
 	return nil
 }

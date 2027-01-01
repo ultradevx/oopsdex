@@ -1286,6 +1286,49 @@ test("it says that it copied the link, but only if it did", async () => {
   assert.deepEqual(p.asked, ["copy", "copy"]);
 });
 
+test("a button Copy copies the text that the page shows, says so, and the keyboard stays on it", async () => {
+  const p = await opened(views({ starts: [start("sync", { command: "/opt/sync password=[hidden]", copy: 3 })] }), "to-starts");
+  p.row("starts", 0).onclick();
+  const copy = p.button("Copy", p.$("starts-details"));
+  assert.equal(copy.getAttribute("aria-label"), "Copy the command");
+  assert.match(p.$("starts-details").textContent, /\/opt\/sync password=\[hidden\]Copy/);
+  p.fails = { says: "Oopsdex couldn't copy this. You can mark it with the mouse." };
+  await copy.onclick();
+  assert.equal(copy.textContent, "Copy"); // only if it did
+  p.fails = null;
+  await copy.onclick();
+  assert.deepEqual(p.asked, ["copy/text?id=3", "copy/text?id=3"]); // the number, never the text
+  assert.equal(copy.textContent, "Copied");
+  assert.equal(p.$("heard-all").textContent, "Copied"); // a screen reader says it
+  p.later();
+  assert.equal(copy.textContent, "Copy");
+  assert.equal(p.$("heard-all").textContent, "");
+  await p.show(views({ starts: [start("sync", { command: "/opt/sync" })] }));
+  assert.equal(p.button("Copy", p.$("starts-details")), undefined); // Go didn't give it a number
+
+  const at = (copies) => [{ address: "203.0.113.0", port: 443, times: 1, near: false, copy: copies[0] }, { address: "203.0.113.1", port: 443, times: 1, near: false, copy: copies[1] }];
+  await p.show(views({ programs: [program("chat", 2, { addresses: at([5, 6]) })], noProgram: "" }));
+  await p.to("to-net");
+  p.row("net", 0).onclick();
+  const copies = () => p.$("net-details").querySelectorAll("button").filter((b) => b.textContent === "Copy").map((b) => b.getAttribute("aria-label"));
+  assert.deepEqual(copies(), ["Copy 203.0.113.0", "Copy 203.0.113.1"]);
+  const second = p.$("net-details").querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Copy 203.0.113.1");
+  await second.onclick();
+  assert.equal(p.asked.pop(), "copy/text?id=6");
+  p.later(); // it says Copy again, like the other ones
+  second.focus();
+  await p.show(views({ programs: [program("chat", 2, { addresses: at([7, 8]) })], noProgram: "" }));
+  assert.notEqual(p.document.activeElement, second); // a new button
+  assert.equal(p.document.activeElement.getAttribute("aria-label"), "Copy 203.0.113.1"); // and not the first one that says Copy
+
+  await p.show(views({ top: "item", items: [item(1, "alpha", { copy: 9 })] }));
+  await p.to("to-starts");
+  const command = p.button("Copy", p.$("starts-details"));
+  assert.equal(command.getAttribute("aria-label"), "Copy the command");
+  await command.onclick();
+  assert.equal(p.asked.pop(), "copy/text?id=9");
+});
+
 // ---- A guide ----
 
 const step = (title, more) => ({ title, text: "Type `ufw` there.", commands: "", link: "", ...more });
@@ -1423,8 +1466,8 @@ test("while a scan runs, the page asks again and shows where it is", async () =>
 test("malware: move it to the quarantine, undo, and what to do if somebody opened it", async () => {
   const p = await scanPage(scanned({ title: "x", mark: "malware", findings: [malware(7)] }));
   assert.match(p.about(), /^Lumma Stealer is in your downloadsIt steals passwords\. Microsoft Defender calls it Trojan:Win32\/LummaStealer\.Do this now, step by step1/);
-  assert.match(p.about(), /Place\/home\/sara\/a\.pdf\.exe.*SHA-256abab$/);
-  assert.deepEqual(p.buttons("scan-details"), ["Move to quarantine", "Yes, I did", "No", "Open the settings", "Look at it again"]);
+  assert.match(p.about(), /Place\/home\/sara\/a\.pdf\.exe.*SHA-256ababCopy$/);
+  assert.deepEqual(p.buttons("scan-details"), ["Move to quarantine", "Yes, I did", "No", "Open the settings", "Look at it again", "Copy"]);
   assert.ok(!p.buttons("scan-details").some((b) => /run|start|open it|folder/i.test(b)), "a button could start it");
   const move = p.button("Move to quarantine");
   move.focus();
@@ -1447,13 +1490,14 @@ test("malware: move it to the quarantine, undo, and what to do if somebody opene
 test("a warning sign says why, and has no button that starts the file", async () => {
   const p = await scanPage(scanned({ title: "x", mark: "look", findings: [finding(3)] }));
   assert.match(p.about(), /^a\.pdf\.exeThe real one is the last one\.Place\/home\/sara\/a\.pdf\.exeMove to quarantine/);
-  assert.deepEqual(p.buttons("scan-details"), ["Move to quarantine", "What should I do?", "I know it", "Show the folder"]);
+  assert.deepEqual(p.buttons("scan-details"), ["Move to quarantine", "What should I do?", "I know it", "Show the folder", "Copy"]);
+  assert.equal(p.button("Copy").getAttribute("aria-label"), "Copy the SHA-256");
   await p.click("What should I do?");
   assert.match(p.about(), /Hide the steps.*What to do1Did you expect this file\?If not, delete it\./);
   await p.click("Hide the steps");
   assert.doesNotMatch(p.about(), /Did you expect/);
-  for (const b of ["Show the folder", "I know it", "Move to quarantine"]) await p.click(b);
-  assert.deepEqual(p.asked, ["found/folder?id=3", "found/know?id=3", "found/move?id=3"]);
+  for (const b of ["Copy", "Show the folder", "I know it", "Move to quarantine"]) await p.click(b);
+  assert.deepEqual(p.asked, ["found/copy?id=3", "found/folder?id=3", "found/know?id=3", "found/move?id=3"]);
 });
 
 test("a double click on I know it is an answer about one file only", async () => {

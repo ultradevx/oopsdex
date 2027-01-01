@@ -35,6 +35,14 @@ function copier(name, copies, b = make("button", "", name)) {
   return b;
 }
 
+// copyOf is the small button Copy next to a text: a command, an address or a SHA-256. Go gave the text a number, and
+// copies exactly what the page shows. So a password that the page hides stays hidden.
+function copyOf(what, path) {
+  const b = copier("Copy", () => ask(path), make("button", "small", "Copy"));
+  b.setAttribute("aria-label", "Copy " + what);
+  return b;
+}
+
 // mark is a small picture in front of a line. The words next to it say the same, so nobody has to see it.
 // "ask" means that nobody knows it, which is never the same as "ok".
 const shapes = { info: ["M10 2.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4", "M10 9.2v4.4", "M10 6.4v.1"], ok: ["M4 10.5l4 4 8-9"], bad: ["M10 3L18 16.6H2z", "M10 8v4", "M10 14.2v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
@@ -173,7 +181,8 @@ function fill(e, children) {
   const inside = before && before !== e && e.contains(before);
   e.replaceChildren(...children);
   if (!inside) return;
-  const now = controls(e), next = now.find((c) => c.textContent === before.textContent) || now[0];
+  const label = before.getAttribute("aria-label"); // like "Copy 203.0.113.5": many buttons say only "Copy"
+  const now = controls(e), next = (label && now.find((c) => c.getAttribute("aria-label") === label)) || now.find((c) => c.textContent === before.textContent) || now[0];
   if (next) next.focus({ preventScroll: true });
   else heading().focus({ preventScroll: true }); // the place on the page stays
 }
@@ -382,7 +391,7 @@ function itemDetails(i) {
 // command is the command of a program, for somebody who wants to see it.
 function command(item) {
   const notes = [item.script && "It runs " + item.script + ".", item.from && "Started by " + item.from + ".", item.changed && "Its file was changed on " + item.changed + ".", item.when].filter(Boolean).join(" ");
-  return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), notes ? make("p", "", notes) : null);
+  return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), item.copy ? copyOf("the command", "copy/text?id=" + item.copy) : null, notes ? make("p", "", notes) : null);
 }
 
 // paragraphs reads the small part of Markdown that the handbook uses: `code` and lists with numbers.
