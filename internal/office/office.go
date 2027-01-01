@@ -3,9 +3,11 @@ package office
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"encoding/binary"
 	"io"
 	"path"
+	"regexp"
 	"strings"
 	"unicode/utf16"
 )
@@ -17,20 +19,37 @@ type Macros struct {
 	Locked  bool // the document has a password, so nobody can see everything
 	Closed  bool // there are macros, or there can be, but nobody can read them
 	OldShow bool // an old file of PowerPoint. It keeps its macros in another place
+
+	OnLoad []string // macros that run when Office shows the buttons of the document
 }
 
 const (
-	maxFiles = 500      // files in a document that can have macros
-	maxOwn   = 64 << 20 // of one of them
+	maxFiles = 50000    // in a document
+	maxOwn   = 64 << 20 // of a file with macros
+	maxMenu  = 1 << 20  // of a file with buttons
 )
 
-// Read looks for the macros of a document. Without any, all of Macros is empty.
-func Read(r io.ReaderAt, size int64) Macros {
+// stopped ends the work when nobody waits for it any more.
+type stopped struct {
+	ctx context.Context
+	r   io.ReaderAt
+}
+
+func (s stopped) ReadAt(b []byte, at int64) (int, error) {
+	if err := s.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return s.r.ReadAt(b, at)
+}
+
+// Read looks for the macros of a document. Without any, all of Macros is empty. If ctx ends, the answer means nothing.
+func Read(ctx context.Context, r io.ReaderAt, size int64) Macros {
 	var m Macros
+	r = stopped{ctx, r}
 	left := newBudget()
 	head := make([]byte, 4)
 	if _, err := r.ReadAt(head, 0); err == nil && string(head) == "PK\x03\x04" {
-		m.readZip(r, size, left)
+		m.readZip(ctx, r, size, left)
 	} else {
 		m.readOld(r, size, left)
 	}
@@ -39,25 +58,27 @@ func Read(r io.ReaderAt, size int64) Macros {
 
 // readZip is for the new format. The name of the file with the macros is normally vbaProject.bin, but Office goes by
 // another file in there that says which one it is. So every file that begins like one counts.
-func (m *Macros) readZip(r io.ReaderAt, size int64, left *budget) {
+func (m *Macros) readZip(ctx context.Context, r io.ReaderAt, size int64, left *budget) {
 	z, err := zip.NewReader(r, size)
 	if z == nil || err != nil && err != zip.ErrInsecurePath {
 		m.Closed = true
 		return
 	}
-	files := 0
-	for _, f := range z.File {
+	for n, f := range z.File {
+		if n >= maxFiles || ctx.Err() != nil || left.bytes <= 0 {
+			m.Closed = true // nobody knows what is in the others
+			return
+		}
 		name := strings.ToLower(strings.ReplaceAll(f.Name, `\`, "/"))
 		if strings.HasPrefix(name, "xl/macrosheets/") {
 			m.Sheets = true
 		}
 		macros := path.Base(name) == "vbaproject.bin"
-		if ending := path.Ext(name); ending == ".xml" || ending == ".rels" || f.UncompressedSize64 < 512 && !macros {
-			continue
+		if strings.HasPrefix(name, "customui/") && path.Ext(name) == ".xml" {
+			m.OnLoad = append(m.OnLoad, onLoadOf(f)...)
 		}
-		if files++; files > maxFiles {
-			m.Closed = true
-			return
+		if f.UncompressedSize64 < 512 && !macros {
+			continue
 		}
 		data, old := readOwn(f, left)
 		switch {
@@ -67,6 +88,21 @@ func (m *Macros) readZip(r io.ReaderAt, size int64, left *budget) {
 			m.Closed = true
 		}
 	}
+}
+
+var onLoad = regexp.MustCompile(`(?i)\bonload\s*=\s*["']([^"']+)["']`)
+
+func onLoadOf(f *zip.File) (names []string) {
+	in, err := f.Open()
+	if err != nil {
+		return nil
+	}
+	defer in.Close()
+	data, _ := io.ReadAll(io.LimitReader(in, maxMenu))
+	for _, found := range onLoad.FindAllSubmatch(data, 20) {
+		names = append(names, string(found[1]))
+	}
+	return names
 }
 
 // readOwn unpacks a file in a ZIP file, if it has the old format. data is nil if that isn't possible.
@@ -80,8 +116,8 @@ func readOwn(f *zip.File, left *budget) (data []byte, old bool) {
 	if _, err := io.ReadFull(in, head); err != nil || string(head) != "\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" {
 		return nil, false
 	}
-	rest, err := io.ReadAll(io.LimitReader(in, maxOwn+1))
-	if err != nil || len(rest) > maxOwn || !left.spend(len(rest)) {
+	rest, err := io.ReadAll(io.LimitReader(in, int64(min(maxOwn, left.bytes))+1))
+	if fine := left.spend(len(rest)); err != nil || len(rest) > maxOwn || !fine {
 		return nil, true
 	}
 	return append(head, rest...), true

@@ -2,6 +2,7 @@ package office
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"os"
 	"slices"
@@ -12,7 +13,9 @@ import (
 	"github.com/ultradevx/oopsdex/internal/office/officetest"
 )
 
-func read(data []byte) Macros { return Read(bytes.NewReader(data), int64(len(data))) }
+func read(data []byte) Macros {
+	return Read(context.Background(), bytes.NewReader(data), int64(len(data)))
+}
 
 // The file is from XlsxWriter by John McNamara, see testdata/README.md. It has one macro that only says hello.
 func TestRealFile(t *testing.T) {
@@ -168,6 +171,55 @@ func TestManyTimes(t *testing.T) {
 	read(officetest.Zip(map[string][]byte{"a": officetest.Write(all[:60]...)}))
 	if took := time.Since(start); took > 20*time.Second {
 		t.Errorf("it took %s", took)
+	}
+}
+
+// The names of the macros all lead to one text that gets very large. Each look at it has to count.
+func TestOneLargeText(t *testing.T) {
+	var modules []string
+	for range 2000 {
+		modules = append(modules, "M", "x")
+	}
+	vba := officetest.Project(modules...)
+	bomb := []byte("what Office compiled from it\x01")
+	for range 6000 {
+		bomb = append(bomb, "\x03\xB0\x02\x61\xFC\x0F"...) // 4096 letters in 6 bytes
+	}
+	vba.In = []*officetest.Node{{Name: "M", Data: bomb}, vba.In[len(vba.In)-1]}
+	start := time.Now()
+	m := read(officetest.Write(vba, vba, vba, vba))
+	if took := time.Since(start); took > 15*time.Second || len(m.Modules) != 8000 {
+		t.Errorf("it took %s for %d modules", took, len(m.Modules))
+	}
+}
+
+// A list of files can say many times that the same large file is in there.
+func TestManyLargeFiles(t *testing.T) {
+	large := append([]byte("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"), make([]byte, maxOwn)...)
+	one := officetest.Zip(map[string][]byte{"a": large})
+	end := bytes.LastIndex(one, []byte("PK\x05\x06"))
+	at := bytes.Index(one, []byte("PK\x01\x02"))
+	entry := slices.Clone(one[at:end])
+	data := slices.Clone(one[:at])
+	const times = 400
+	for range times {
+		data = append(data, entry...)
+	}
+	tail := slices.Clone(one[end:])
+	binary.LittleEndian.PutUint16(tail[8:], times)
+	binary.LittleEndian.PutUint16(tail[10:], times)
+	binary.LittleEndian.PutUint32(tail[12:], uint32(times*len(entry)))
+	start := time.Now()
+	m := read(append(data, tail...))
+	if took := time.Since(start); took > 15*time.Second || !m.Closed {
+		t.Errorf("it took %s, closed: %v", took, m.Closed)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	stop()
+	start = time.Now()
+	Read(ctx, bytes.NewReader(one), int64(len(one)))
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("somebody stopped it, and it took %s", took)
 	}
 }
 

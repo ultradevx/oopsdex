@@ -159,17 +159,21 @@ func (d *disk) modules(folder uint32) (list []Module, ok bool) {
 		return nil, false
 	}
 	names, ok := unpack(packed, maxList)
-	if !ok {
+	if !d.left.spend(len(names)) || !ok {
 		return nil, false
 	}
 	places, page := readList(names)
 	for _, p := range places {
 		m := Module{Name: p.name, Closed: true}
 		e, there := files[strings.ToLower(p.file)]
-		if data, err := d.file(e, maxStream); there && err == nil && p.named && int64(p.offset) < int64(len(data)) {
-			if text, ok := unpack(data[p.offset:], d.left.text); ok && len(text) > 0 && d.left.text > len(text) {
-				d.left.text -= len(text)
-				m.Text, m.Closed = shown(letters(text, page)), false
+		if there && p.named && d.left.text > 0 { // all others stay closed, and cost nothing
+			most := d.left.text
+			if data, err := d.file(e, maxStream); err == nil && int64(p.offset) < int64(len(data)) {
+				text, ok := unpack(data[p.offset:], most)
+				d.left.text -= len(text) // also if it is broken: it was work too
+				if ok && len(text) > 0 && len(text) < most {
+					m.Text, m.Closed = shown(letters(text, page)), false
+				}
 			}
 		}
 		list = append(list, m)

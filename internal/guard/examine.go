@@ -314,7 +314,10 @@ func (s system) read(ctx context.Context, main string, p *Program, signs []handb
 		}
 	}
 	if out.kind == KindDocument && out.of == "Office" {
-		macros, warnings, unread := macrosOf(f, size, signs)
+		macros, warnings, unread := macrosOf(ctx, f, size, signs)
+		if err := ctx.Err(); err != nil {
+			return fail(err)
+		}
 		p.Macros, out.lines = macros, warnings
 		p.Unread = append(p.Unread, unread...)
 	}
