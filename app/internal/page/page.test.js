@@ -1509,7 +1509,7 @@ test("the tab for new downloads has the ones from the history, and the switch", 
 
 // ---- Your code ----
 
-const checked = (more) => ({ state: "done", title: "2 possible problems in your code", text: "Oopsdex read 9 files of shop.", mark: "", percent: -1, file: "", stopping: false, findings: [], packages: [], more: 0, missed: [], left: [], ...more });
+const checked = (more) => ({ state: "done", title: "2 possible problems in your code", text: "Oopsdex read 9 files of shop.", mark: "", percent: -1, file: "", stopping: false, findings: [], packages: [], more: 0, missed: [], left: [], editors: [], ...more });
 const place = (id, more) => ({ id, file: "api/orders.js", line: id, text: 'db.query("SELECT " + id)', from: 0, fixed: "", ...more });
 const risky = (id, places, more) => ({
   id, title: "SQL injection", risk: "Somebody can read `users`.", places, count: places.length, fine: ['db.query("SELECT ?", [id])'], links: ["owasp.org"],
@@ -1560,6 +1560,24 @@ test("a problem shows its line, its risk and its fix, and only says which place 
   assert.deepEqual(p.asked, ["code/folder?id=4", "code/link?id=1&n=0"]);
   assert.equal(p.button("Show the file").values["aria-label"], "Show the file api/orders.js, line 4");
   assert.ok(p.$("code-details").querySelector(".fix")); // it stays open
+});
+
+test("a place opens at its line in an editor that Oopsdex found, and without one, the page stays as it was", async () => {
+  const buttons = (p) => p.$("code-details").querySelectorAll("button").filter((b) => b.checkVisibility()).map((b) => b.textContent);
+  const answer = (more) => checked({ findings: [risky(1, [place(4)]), risky(2, [place(5), place(6)], { title: "Eval" })], ...more });
+  const none = await codePage(answer());
+  assert.deepEqual(buttons(none), ["Show me the fix", "Show the file"]);
+  none.row("code", 1).onclick();
+  assert.deepEqual(buttons(none), ["Show me the fix", "Show the file", "Show the file"]);
+
+  const p = await codePage(answer({ editors: ["VS Code", "Cursor"] }));
+  assert.deepEqual(buttons(p), ["Show me the fix", "Show the file", "Open in VS Code", "Open in Cursor"]);
+  assert.equal(p.button("Open in VS Code").values["aria-label"], "Open api/orders.js, line 4 in VS Code");
+  await p.click("Open in Cursor");
+  p.row("code", 1).onclick();
+  assert.deepEqual(buttons(p), ["Show me the fix", "Show the file", "Open in VS Code", "Open in Cursor", "Show the file", "Open in VS Code", "Open in Cursor"]);
+  await p.click("Open in VS Code", p.$("code-details").querySelectorAll(".places li")[1]);
+  assert.deepEqual(p.asked, ["code/edit?id=4&n=1", "code/edit?id=6&n=0"]);
 });
 
 test("code from outside never becomes a part of the page", async () => {

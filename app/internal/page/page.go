@@ -351,6 +351,7 @@ func Handler(p Parts) http.Handler {
 	do("code/again", func(*http.Request) error { return p.Code.Again() })
 	do("code/stop", func(*http.Request) error { p.Code.Stop(); return nil })
 	do("code/folder", func(r *http.Request) error { return p.openFolder(p.Code.File(id(r))) })
+	do("code/edit", func(r *http.Request) error { return p.Code.Edit(id(r), number(r, "n")) })
 	do("code/link", func(r *http.Request) error {
 		link, err := p.Code.Link(id(r), number(r, "n"))
 		if err != nil {

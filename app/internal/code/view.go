@@ -35,6 +35,7 @@ type View struct {
 	Packages []Package `json:"packages"` // npm packages that run something strange
 	Missed   []Missed  `json:"missed"`   // what Oopsdex should have read, but couldn't
 	Left     []Missed  `json:"left"`     // what it left out on purpose
+	Editors  []string  `json:"editors"`  // the names of the editors that can open a place, or none
 }
 
 // The states of the page.
@@ -100,7 +101,7 @@ func (c *Code) name(folder string) string {
 func (c *Code) View(most int) View {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	v := View{State: StateReady, Percent: -1, Findings: []Finding{}, Packages: []Package{}, Missed: []Missed{}, Left: []Missed{}}
+	v := View{State: StateReady, Percent: -1, Findings: []Finding{}, Packages: []Package{}, Missed: []Missed{}, Left: []Missed{}, Editors: append([]string{}, c.o.Editors...)}
 	switch {
 	case c.running != nil:
 		p := c.running.progress
