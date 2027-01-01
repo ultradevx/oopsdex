@@ -936,7 +936,7 @@ summary.buy::-webkit-details-marker { display: none; }
 .much small { font-size: 14px; font-weight: 600; }
 .paid a { padding: 3px 0; color: inherit; }
 .thanks .pages { margin-top: 20px; }
-.below .quiet { margin-top: 20px; font-size: 16.5px; color: var(--quiet); }
+.below .quiet { margin-top: 10px; padding-top: 10px; border-top-color: color-mix(in srgb, var(--ink) 15%, transparent); font-size: 15px; color: var(--quiet); }
 .helps { margin-top: 34px; }
 .helps p { max-width: 70ch; margin: 14px 0 0; font-size: 16.5px; }
 .for { margin: 0; }
@@ -954,11 +954,14 @@ summary.buy::-webkit-details-marker { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .treat *, .pay *, .pay ::before { animation: none; transition: none !important; } }
 /* donate/: the box that opens the window again, and the window itself */
-.yours { margin-top: 22px; padding: 20px 22px; border: 2px solid var(--line); border-radius: 24px; background: var(--box); color: var(--bright); }
+/* Your own tea is one more line of the list, as long as we look for it. */
+.yours { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; margin-top: 12px; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
 .yours[hidden] { display: none; }
-.yours h3 { margin: 0; font-size: 19px; line-height: 1.3; }
-.yours h3 + p { margin: 2px 0 14px; line-height: 1.4; }
-.yours p:has(+ [hidden]) { margin-bottom: 0; }
+.yours h3 { margin: 0; font-size: 17.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.yours p { grid-column: 1; margin: 0; font-size: 15px; line-height: 1.4; color: var(--quiet); }
+.yours button { grid-area: 1 / 2 / 3; min-height: 46px; padding: 0; border: 0; background: none; color: var(--quiet); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.yours button:hover { color: var(--ink); }
+.yours + .teas { margin-top: 0; }
 /* Always light, because the QR code needs white around it. Oopsie looks over the edge, and gets
    smaller if the screen is short. The part that scrolls starts below his hands. */
 .pay { --page: #fff; --ink: #0f1118; --quiet: #50525c; --line: #0f1118; --accent: #c42c19; --good: #1c7a45; width: min(430px, 100% - 24px); max-width: none; max-height: calc(100% - 20px); margin: auto; padding: 0; border: 0; background: none; color: var(--ink); color-scheme: light; overflow: visible; }
