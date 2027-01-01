@@ -729,6 +729,7 @@ test("a button stops the videos, and a phone loads nothing of them", { skip }, a
     await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
     await until(`!document.querySelector(".demo video").paused`);
     assert.deepEqual(await now(), [false, "Pause the video"]);
+    for (let i = 0; i < 100 && !loaded.includes("/demos/check.jpg"); i++) await new Promise((done) => setTimeout(done, 50));
     assert.ok(loaded.includes("/demos/check.jpg"), loaded.join());
     await click(".stop");
     assert.deepEqual(await now(), [true, "Play the video"]);
