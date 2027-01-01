@@ -11,7 +11,7 @@ const chosenRow = {}; // the table → the key of the row whose details are ther
 // is chosen if somebody chose none.
 function table(id, rows, { shows = () => {}, best = null, empty = "" } = {}) {
   const word = (words[id] || "").toLowerCase();
-  const seen = word ? rows.filter((r) => !r.group && [r.name, ...r.cells, r.finds || ""].join(" ").toLowerCase().includes(word)) : rows;
+  const seen = sorted(id, word ? rows.filter((r) => !r.group && [r.name, ...r.cells, r.finds || ""].join(" ").toLowerCase().includes(word)) : rows);
   const has = (key) => key !== null && key !== undefined && seen.some((r) => r.key === key);
   const now = has(picks[id]) ? picks[id] : has(best) ? best : null;
   // Another row came to its place by itself. Nobody has read it yet, so a click isn't an answer about it.
@@ -36,10 +36,59 @@ function table(id, rows, { shows = () => {}, best = null, empty = "" } = {}) {
 // heads changes the titles of the columns. A table without a title for a column doesn't show it.
 function heads(id, names) {
   part(id + "-heads", names, () => {
-    [...$(id + "-table").querySelectorAll("th")].forEach((th, n) => (th.textContent = names[n] || ""));
+    [...$(id + "-table").querySelectorAll("th")].forEach((th, n) => headOf(id, th, n, names[n] || ""));
     $(id + "-table").className = "wide" + names.length;
   });
 }
+
+// ---- The order of a table ----
+
+// These tables have no groups and no times, so somebody can sort them. The first order is always the one of the page,
+// because what somebody should look at is at the top there.
+const sortable = ["starts", "net", "firewall", "code"];
+const order = {}; // the table → {column, down}
+const compare = new Intl.Collator("en", { numeric: true, sensitivity: "base" }).compare;
+
+function headOf(id, th, n, name) {
+  if (!sortable.includes(id) || !name) return (th.textContent = name);
+  const b = make("button", "", name, make("span", "")); // the arrow is for the eyes. A screen reader gets aria-sort
+  b.querySelector("span").setAttribute("aria-hidden", "true");
+  b.onclick = () => {
+    const now = order[id];
+    if (!now || now.column !== n) order[id] = { column: n, down: false };
+    else if (!now.down) now.down = true;
+    else delete order[id];
+    drawOrder(id);
+    redraw(id);
+  };
+  th.replaceChildren(b);
+  drawOrder(id);
+}
+
+function drawOrder(id) {
+  const now = order[id];
+  [...$(id + "-table").querySelectorAll("th")].forEach((th, n) => {
+    const arrow = th.querySelector("span");
+    if (!arrow) return;
+    const on = now && now.column === n;
+    arrow.textContent = on ? (now.down ? " ↓" : " ↑") : "";
+    if (on) th.setAttribute("aria-sort", now.down ? "descending" : "ascending");
+    else th.removeAttribute("aria-sort");
+  });
+}
+
+function sorted(id, rows) {
+  const now = order[id];
+  if (!now) return rows;
+  const value = (r) => (now.column ? r.cells[now.column - 1] || "" : r.name).replace(/(\d),(?=\d{3})/g, "$1");
+  return [...rows].sort((a, b) => {
+    const one = value(a), other = value(b);
+    if (!one || !other) return !one - !other; // an empty one is always at the end
+    return now.down ? compare(other, one) : compare(one, other);
+  });
+}
+
+for (const id of sortable) [...$(id + "-table").querySelectorAll("th")].forEach((th, n) => headOf(id, th, n, th.textContent));
 
 function wide(id, text) {
   const cell = make("td", "", text);
@@ -132,7 +181,10 @@ const tabNow = { scan: "computer", starts: "programs", net: "list", history: "ha
 
 // setTab is for a page that opens after that, and openTab for the one that somebody sees.
 function setTab(on, name) {
-  if (tabNow[on] !== name) delete picks[on], delete chosenRow[on];
+  if (tabNow[on] !== name) {
+    delete picks[on], delete chosenRow[on];
+    if (order[on]) delete order[on], drawOrder(on); // the other tab has other columns
+  }
   tabNow[on] = name;
   drawTabs(on);
 }

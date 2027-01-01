@@ -731,6 +731,38 @@ test("a strange line in the hosts file is on Home and on its own tab", async () 
   assert.match(p.$("more").textContent, /Your hosts file.*update\.microsoft\.com leads somewhere else, and 1 more/);
 });
 
+test("a click on the title of a column sorts the table, and the third one brings the first order back", async () => {
+  const s = (name, from, more) => ({ ...start(name), name, from, ...more });
+  const starts = [s("beta", "Task 10"), s("Alpha", "Task 9"), s("gamma", "")];
+  const p = await opened(views({ starts }), "to-starts");
+  const names = () => p.rows("starts").map((r) => r.split(" | ")[0]), first = names();
+  const head = (n) => p.$("starts-table").querySelectorAll("th")[n];
+  const sort = async (n) => { head(n).querySelector("button").onclick(); await p.settle(); };
+  p.row("starts", 0).onclick();
+  const chosen = p.$("starts-details").textContent;
+  await sort(0);
+  assert.deepEqual(names(), ["Alpha", "beta", "gamma"]);
+  assert.equal(head(0).getAttribute("aria-sort"), "ascending");
+  await sort(0);
+  assert.deepEqual(names(), ["gamma", "beta", "Alpha"]);
+  assert.equal(p.$("starts-details").textContent, chosen); // what somebody chose stays
+  await sort(0);
+  assert.deepEqual(names(), first);
+  assert.equal(head(0).getAttribute("aria-sort"), null);
+  // Numbers go by their value, and an empty cell is at the end in both directions.
+  await sort(1);
+  assert.deepEqual(names(), ["Alpha", "beta", "gamma"]);
+  await sort(1);
+  assert.deepEqual(names(), ["beta", "Alpha", "gamma"]);
+  await p.show(views({ starts: [...starts, s("delta", "Task 11")] })); // the order stays with new data
+  assert.deepEqual(names(), ["delta", "beta", "Alpha", "gamma"]);
+  await p.to("tab-editors", "tab-programs");
+  assert.equal(names()[0], "beta");
+  assert.equal(head(1).textContent, "Started by");
+  for (const id of ["history", "scan", "quarantine", "today"]) assert.equal(p.$(id + "-table").querySelector("th").querySelector("button"), null);
+  assert.deepEqual(p.asked, []);
+});
+
 test("an address has its name, if the computer knows it", async () => {
   const p = await opened(views({ programs: [program("chat", 1), program("many", 3)] }));
   p.names = { "203.0.113.0": ["github.com"], "203.0.113.1": ["a.example", "b.example"] };

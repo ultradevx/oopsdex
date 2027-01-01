@@ -47,6 +47,8 @@ at a file, it says so: that is never the same as "nothing found".
 - **Settings** has the notices (all, or only warnings), the look (like the computer, light or dark), and a weekly
   summary as a notice. The summary is off at first, and has the same words as the top of the page **History**.
 - What starts by itself for a short time only stays in the window until you have read it.
+- A click on the title of a column sorts the tables of **Starts by itself**, **Connections**, **Firewall** and **Your code**. A
+  second click turns the order around, and a third one brings the first order back.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 
 The files are in each [release](https://github.com/ultradevx/oopsdex/releases/latest) after v0.27.0. Each has a
