@@ -33,6 +33,14 @@
 </noscript>
 </section>
 <section class="below">
+<!-- The glass fills up. teas.js adds the gifts that are newer than this page. -->
+<div class="goal" id="goal" data-goal="{{.Site.Goal}}" data-raised="{{.Site.Raised}}">
+<svg viewBox="2 4 116 122" aria-hidden="true"><ellipse cx="60" cy="110" rx="52" ry="13" fill="#fff" stroke="#0f1118" stroke-width="4"/><g clip-path="url(#glass)"><path fill="#fff" d="M0 0h120v120H0z"/><rect fill="#d9341f" y="{{.Site.Level}}" width="120" height="120"/><rect fill="#ad1f12" x="76" y="{{.Site.Level}}" width="44" height="120"/></g><path fill="none" stroke="#0f1118" stroke-width="5" stroke-linejoin="round" d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108S92 101 92 86C92 68 78 64 78 52 78 40 89 34 90 14Z"/></svg>
+<div>
+<h2>${{.Site.Whole}} of ${{.Site.Goal}}</h2>
+<p>When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.</p>
+</div>
+</div>
 <div class="thanks" id="thanks" tabindex="-1">
 <h2>They bought a tea</h2>
 <!-- teas.js puts the newest teas into this list, also when this page has none yet -->

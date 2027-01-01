@@ -71,6 +71,18 @@ function rowsOf(teas, checked) {
   });
 }
 
+// fill adds the gifts that are newer than this page to the glass. Only a build knows the price of a coin like
+// Bitcoin, so that one waits for it.
+const goal = document.getElementById("goal");
+const built = new Set([...list.children].map((one) => one.dataset.tea));
+function fill(teas) {
+  const added = teas.filter((tea) => stable(tea.coin) && !built.has(key(tea))).reduce((sum, { coin, amount }) => sum + Number(much(coin, amount)), 0);
+  const most = Number(goal.dataset.goal), sum = Number(goal.dataset.raised) + added;
+  goal.querySelector("h2").textContent = t("${1} of ${2}", Math.floor(sum + 0.005), most);
+  const share = sum > 0 ? Math.min(1, Math.max(0.12, sum / most)) : 0; // like Level in website/thanks.go
+  for (const tea of goal.querySelectorAll("rect")) tea.setAttribute("y", (108 - 84 * share).toFixed(1));
+}
+
 const plain = (one) => one.outerHTML.replace(/ hidden=""/, "").replace(/\s+/g, " ").replaceAll("> <", "><");
 
 // live shows the newest list, and returns its teas, or nothing.
@@ -81,6 +93,7 @@ export async function live() {
     const answer = response.ok ? await response.json() : {};
     teas = newest(answer);
     rows = teas && rowsOf(teas, answer.checked);
+    if (teas && answer.checked >= Number(list.dataset.checked)) fill(teas);
   } catch {} // no internet, or no JSON
   if (!rows || rows.map(plain).join() === [...list.children].map(plain).join()) return teas;
   const link = list.contains(document.activeElement) && document.activeElement.href;

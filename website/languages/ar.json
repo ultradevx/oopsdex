@@ -206,22 +206,22 @@
       "تم النسخ",
     "Not allowed":
       "غير مسموح",
-    "The errors couldn't be loaded. Check your connection and try again.":
-      "تعذر تحميل الأخطاء. تحقق من اتصالك وحاول مرة أخرى.",
     "Guides":
       "الأدلة",
     "Page":
       "صفحة",
-    "Nothing found. Try another word, or paste the whole error.":
-      "لم يُعثر على شيء. جرّب كلمة أخرى، أو الصق رسالة الخطأ كاملة.",
     "Found it:":
       "وجدناه:",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "تعذر تحميل الأخطاء. تحقق من اتصالك وحاول مرة أخرى.",
     "Found {1} errors. Start with the first one:":
       "عدد الأخطاء التي وجدناها: {1}. ابدأ بالأول:",
     "This looks similar:":
       "هذا يبدو مشابهًا:",
     "These look similar:":
       "هذه تبدو مشابهة:",
+    "Nothing found. Try another word, or paste the whole error.":
+      "لم يُعثر على شيء. جرّب كلمة أخرى، أو الصق رسالة الخطأ كاملة.",
     "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "لا يعرف Oopsdex هذا الخطأ بعد. هل لصقت الرسالة كاملة؟ إذا حللته، من فضلك <1>أخبرنا كيف</1>، ليجده الشخص التالي هنا.",
     "{1} found":
@@ -624,6 +624,10 @@
       "من ⁦${1}⁩",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "اختيار العملة يحتاج إلى JavaScript. هذه كل عناويننا:",
+    "${1} of ${2}":
+      "{1} من {2} دولار",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "عندما يمتلئ الكأس، ندفع لـ Apple اشتراك سنة. بعدها لن يحظر macOS تطبيق Oopsdex.",
     "They bought a tea":
       "من اشتروا الشاي",
     "Thank you! The newest is at the top.":

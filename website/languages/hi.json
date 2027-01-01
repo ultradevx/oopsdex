@@ -131,6 +131,10 @@
       "पेज",
     "Nothing found. Try another word, or paste the whole error.":
       "कुछ नहीं मिला। कोई दूसरा शब्द आज़माएँ, या पूरी गड़बड़ी पेस्ट करें।",
+    "${1} of ${2}":
+      "${2} में से ${1}",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "जब गिलास भर जाएगा, हम Apple को एक साल का शुल्क देंगे। तब macOS Oopsdex को नहीं रोकेगा।",
     "Found it:":
       "मिल गया:",
     "Found {1} errors. Start with the first one:":

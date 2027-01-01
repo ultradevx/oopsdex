@@ -917,9 +917,18 @@ test("the thank-you list of donate/ takes the newest names from our bot", { skip
     assert.deepEqual(seen.rows, ["Sara bought 4 teas 5 January, Solana 5 USDT See the payment", "Somebody bought a small tea 25 December 2025, Base 0.002 ETH See the payment", "Somebody bought a small tea 25 December 2025 0.0001 BTC See the payment"]);
     assert.deepEqual(seen.links, [`https://explorer.solana.com/tx/${sara.id}`, `https://basescan.org/tx/${teas[1].id}`, `https://mempool.space/tx/${teas[2].id}`]);
     assert.deepEqual([seen.cups, seen.text, seen.pages], ["#tray,#cup,#cup", ["far", "unnamed"], ""]);
+    // The glass has the new 4.993172 dollars too, like the 5 in the list. Only a build knows what the ETH and the BTC are worth.
+    const glass = () => run(`[document.querySelector("#goal h2").textContent, ...[...document.querySelectorAll("#goal rect")].map((one) => one.getAttribute("y"))]`);
+    assert.deepEqual(await glass(), ["$5 of $99", "97.9", "97.9"]);
     // Exactly what donate.html writes, see TestThanksPage.
     assert.equal(seen.html, `<li data-tea="usdt ${sara.id}"> <svg class="cup" aria-hidden="true"><use href="#tray"></use></svg> <p><b dir="auto">Sara</b> <span>bought 4 teas</span> <span>5 January, Solana</span></p> <p class="paid"><span class="much" translate="no" dir="ltr"><img src="../coins/usdt.svg" alt="" width="28" height="28">5 <small>USDT</small></span> <a href="https://explorer.solana.com/tx/${sara.id}" rel="noopener">See the payment</a></p> </li>`);
     assert.deepEqual(await run("asked"), ["https://mcp.oopsdex.com/teas", "GET", "omit", "no-referrer"]);
+
+    // A tea of this build is in its sum already, and the glass never gets fuller than full.
+    await open("/donate/", { checked: now + 5, teas }, built);
+    assert.equal((await glass())[0], "$0 of $99");
+    await open("/donate/", { checked: now, teas: [{ ...sara, amount: "500" }] });
+    assert.deepEqual(await glass(), ["$500 of $99", "24.0", "24.0"]);
 
     // In the other languages, all words come from the page.
     seen = await open("/ar/donate/", { checked: now, teas });

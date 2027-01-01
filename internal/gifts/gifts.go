@@ -36,6 +36,9 @@ type Gift struct {
 	Time    time.Time `json:"time"`
 	Name    string    `json:"name,omitempty"` // only if the person asked for it, see SetName
 
+	// What it was worth on that day, see Value. It is 0 for a coin that is always worth one dollar, and if nobody knows it yet.
+	Dollars float64 `json:"dollars,omitempty"`
+
 	// When the name changed the last time, also if it went away. So an old copy never wins over a newer one.
 	Named time.Time `json:"named,omitzero"`
 

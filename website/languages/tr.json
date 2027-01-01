@@ -205,22 +205,22 @@
       "Kopyalandı",
     "Not allowed":
       "İzin verilmedi",
-    "The errors couldn't be loaded. Check your connection and try again.":
-      "Hatalar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     "Guides":
       "Rehberler",
     "Page":
       "Sayfa",
-    "Nothing found. Try another word, or paste the whole error.":
-      "Hiçbir şey bulunamadı. Başka bir kelime dene veya hatanın tamamını yapıştır.",
     "Found it:":
       "Bulundu:",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "Hatalar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     "Found {1} errors. Start with the first one:":
       "{1} hata bulundu. İlkinden başla:",
     "This looks similar:":
       "Buna benziyor:",
     "These look similar:":
       "Bunlara benziyor:",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Hiçbir şey bulunamadı. Başka bir kelime dene veya hatanın tamamını yapıştır.",
     "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex bu hatayı henüz bilmiyor. Mesajın tamamını yapıştırdın mı? Çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
     "{1} found":
@@ -623,6 +623,10 @@
       "En az ${1}",
     "Choosing a coin needs JavaScript. These are all our addresses:":
       "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
+    "${1} of ${2}":
+      "{2} doların {1} doları",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "Bardak dolunca Apple'a bir yıllık ücreti öderiz. O zaman macOS artık Oopsdex'i engellemez.",
     "They bought a tea":
       "Çay ısmarlayanlar",
     "Thank you! The newest is at the top.":
