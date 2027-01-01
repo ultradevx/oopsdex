@@ -49,6 +49,7 @@ type site struct {
 	Changed  string            // the day of the newest change in the handbook, if we asked Git
 	Feed     bool              // whether there is a feed of the newest entries, see handbookFeed
 	pictures map[string][]byte // of these people
+	made     map[string]string // who made each commit
 	program  map[string][]byte // what the page check/ runs, see buildProgram
 	checks   []handbook.Check
 	changed  map[string]time.Time // when each file of the handbook changed the last time, if we asked Git

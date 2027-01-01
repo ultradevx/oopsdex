@@ -61,10 +61,11 @@ func fakeGitHub(t *testing.T) github {
 
 func TestPeople(t *testing.T) {
 	g := fakeGitHub(t)
-	people, made, files, err := g.people()
+	all, err := g.people()
 	if err != nil {
 		t.Fatal(err)
 	}
+	people, made, files := all.People, all.Made, all.Pictures
 	var names []string
 	for _, p := range people {
 		names = append(names, p.Name)
