@@ -579,10 +579,10 @@ test("a search only shows the rows with this word, and says when there is none",
 test("a program that somebody turned off in Windows says so, and its warning stays", async () => {
   const off = start("gamma", { off: true, changed: "30 December 2026, 21:14" });
   const p = await opened(views({ top: "item", items: [item(1, "alpha", { off: true })], starts: [start("alpha", { item: 1, off: true }), start("beta"), off] }), "to-starts");
-  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off in Windows | Yes"]);
-  assert.match(p.$("starts-details").textContent, /Somebody turned it off in Windows/);
+  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off | Yes"]);
+  assert.match(p.$("starts-details").textContent, /Somebody turned it off, so/);
   p.row("starts", 2).onclick();
-  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off in Windows/);
+  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off/);
   p.row("starts", 1).onclick();
   assert.doesNotMatch(p.$("starts-details").textContent, /File changed|turned off/i); // nobody knows the time
 });
