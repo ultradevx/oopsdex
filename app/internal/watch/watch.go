@@ -40,6 +40,7 @@ type Computer struct {
 	Starts      func() (starts []guard.Start, unread []string)
 	Connections func() (list []guard.Connection, unread []string)
 	Extensions  func() []guard.Extension
+	Browsers    func() (list []guard.BrowserExtension, unread []string)
 }
 
 // Startup lets the system start Oopsdex with the computer.
@@ -78,33 +79,36 @@ type Watch struct {
 	watcher *guard.Watcher
 	known   *guard.Known
 
-	mu          sync.Mutex
-	names       []string  // what somebody knows
-	knownTime   time.Time // when the file with that was changed
-	problem     *Problem  // what doesn't work
-	looked      bool      // the first look is over
-	lookedAt    time.Time // the end of the last look
-	beats       int       // since then
-	late        bool      // it takes too long
-	pausedAt    time.Time
-	pause       time.Duration
-	until       time.Time // no looks until then
-	starts      []guard.Start
-	changedAt   map[string]time.Time // startKey → when the file of this program was changed
-	signs       bool                 // one of them has a sign of malware
-	unread      []string
-	extensions  []guard.Extension
-	connections []guard.Connection
-	unseen      []string // connections without a visible program
-	items       []*item
-	answer      *answer
-	news        []news
-	nextID      int
-	ids         map[string]int  // for the list of what somebody knows
-	back        map[string]bool // names that somebody doesn't want to leave out any more
-	seen        map[string]bool // extensions
-	closing     bool            // the page says that Oopsdex stays when the window is closed
-	trusted     bool            // see trustMyself
+	mu             sync.Mutex
+	names          []string  // what somebody knows
+	knownTime      time.Time // when the file with that was changed
+	problem        *Problem  // what doesn't work
+	looked         bool      // the first look is over
+	lookedAt       time.Time // the end of the last look
+	beats          int       // since then
+	late           bool      // it takes too long
+	pausedAt       time.Time
+	pause          time.Duration
+	until          time.Time // no looks until then
+	starts         []guard.Start
+	changedAt      map[string]time.Time // startKey → when the file of this program was changed
+	signs          bool                 // one of them has a sign of malware
+	unread         []string
+	extensions     []guard.Extension
+	browsers       []guard.BrowserExtension
+	browsersUnread []string
+	browsersSeen   map[string]bool // nil before the first look
+	connections    []guard.Connection
+	unseen         []string // connections without a visible program
+	items          []*item
+	answer         *answer
+	news           []news
+	nextID         int
+	ids            map[string]int  // for the list of what somebody knows
+	back           map[string]bool // names that somebody doesn't want to leave out any more
+	seen           map[string]bool // extensions
+	closing        bool            // the page says that Oopsdex stays when the window is closed
+	trusted        bool            // see trustMyself
 }
 
 // item is something that somebody should look at.
@@ -126,11 +130,13 @@ type answer struct {
 	items    []*item
 }
 
-// news is something new without a sign of malware: a program that starts by itself, or an extension.
+// news is something new without a sign of malware: a program that starts by itself, or an extension of an editor or a
+// browser.
 type news struct {
 	at time.Time
 	guard.Event
 	extension *guard.Extension
+	browser   *guard.BrowserExtension
 }
 
 // Problem is something that doesn't work: a sentence for everybody, and what the system says.
@@ -174,6 +180,7 @@ func (w *Watch) Run(ctx context.Context) {
 	go w.mind(ctx)
 	w.lookAtStarts()
 	w.lookAtConnections()
+	w.lookAtBrowsers()
 
 	tick := time.NewTicker(ConnectionPause)
 	defer tick.Stop()
@@ -198,6 +205,9 @@ func (w *Watch) tick(look int) {
 		w.lookAtStarts()
 	}
 	w.lookAtConnections()
+	if look%looksPerBrowser == 0 {
+		w.lookAtBrowsers()
+	}
 }
 
 // mind notices when the looks don't end any more, for example because a disk doesn't answer. The page
@@ -637,6 +647,9 @@ func (w *Watch) TakeBack(id int) error {
 			return ProblemOf(failed, err)
 		}
 		return nil
+	}
+	if strings.HasPrefix(key, browserID) {
+		return w.takeBackBrowser(key, failed)
 	}
 	name, ok := strings.CutPrefix(key, programID)
 	if !ok {

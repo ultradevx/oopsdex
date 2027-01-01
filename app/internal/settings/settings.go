@@ -16,9 +16,10 @@ type Settings struct {
 	Tea     bool   `json:"tea,omitempty"`     // the question for a tea was there. It comes only once
 	Told    bool   `json:"told"`              // somebody knows that the closed window is only hidden
 
-	Extensions []string `json:"extensions,omitempty"` // extensions from a file that somebody knows
-	Files      []File   `json:"files,omitempty"`      // files with a warning that somebody knows
-	Zoom       float64  `json:"zoom,omitempty"`       // how large the text is, or 0 if nobody changed it
+	Extensions []string  `json:"extensions,omitempty"` // extensions from a file that somebody knows
+	Files      []File    `json:"files,omitempty"`      // files with a warning that somebody knows
+	Browsers   []Browser `json:"browsers,omitempty"`   // extensions of browsers that somebody knows
+	Zoom       float64   `json:"zoom,omitempty"`       // how large the text is, or 0 if nobody changed it
 
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
 	NoDownloads  bool   `json:"noDownloads,omitempty"`  // no look at new downloads
@@ -44,6 +45,16 @@ type Updates struct {
 type File struct {
 	SHA256 string `json:"sha256"`
 	Name   string `json:"name"`
+}
+
+// Browser is an extension of a browser. If one of these is different, it is another extension.
+type Browser struct {
+	Browser string `json:"browser"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	How     string `json:"how"`
+	Folder  string `json:"folder,omitempty"`
 }
 
 // What somebody can choose for the look.

@@ -381,13 +381,14 @@ function named(name, title) {
 // protection is what this computer does to protect itself. A question mark means that nobody knows it: that isn't the
 // same as off.
 function protection(v) {
-  part("protection", [v.protection, v.starting, v.scan.downloads, v.extensions.length], () => {
-    const p = v.protection, n = v.extensions.length;
+  part("protection", [v.protection, v.starting, v.scan.downloads, v.extensions.length, v.browsers.filter((b) => b.id).length], () => {
+    const p = v.protection, n = v.extensions.length, m = v.browsers.filter((b) => b.id).length;
     $("protection-about").textContent = p.looked ? p.about : "Oopsdex is asking your computer.";
     const rows = protectionRows(p);
     rows.push(marked(v.scan.downloads.mark, "Downloads", v.scan.downloads.text, v.downloads ? null : button("Turn it on", "", () => ask("downloads?on=true"))));
     rows.push(marked(v.starting.mark, "Start of the computer", v.starting.text));
     if (n) rows.push(marked("ask", "Editor extensions", n === 1 ? "1 came from a file. Do you know it?" : n + " came from a file. Do you know them?", button("Look", "", () => { openTab("starts", "editors"); go("starts"); })));
+    if (m) rows.push(marked("ask", "Browser extensions", m === 1 ? "1 didn't come in the normal way. Do you know it?" : m + " didn't come in the normal way. Do you know them?", button("Look", "", () => { openTab("starts", "browsers"); go("starts"); })));
     fill($("protection").querySelector("ul"), rows);
   });
 }

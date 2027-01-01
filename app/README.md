@@ -15,7 +15,8 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Home** shows the protection of the computer: antivirus, firewall, updates and more. **Show me how** opens a
   guide with steps, from [`handbook/guides/`](../handbook/guides).
 - **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
-  Task Manager of Windows, and the extensions of your code editor.
+  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
+  the store.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
@@ -211,7 +212,8 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `build/` | The installers. The one for Windows is `build/windows/installer.nsi`, and `look.nsh` draws its pages |
 
 - It looks at the open connections every 5 seconds, and at the programs that start by themselves and
-  the extensions every 30 seconds. If a look takes more than 2 minutes, the window says so.
+  the extensions of the editor every 30 seconds. The extensions of the browsers come every 5 minutes, because their files can
+  be large. If a look takes more than 2 minutes, the window says so.
 - **The window never waits for a look.** A disk that doesn't answer can stop a look for a long time.
   In `internal/watch/`, one lock is for reading files, and another one for what the page shows.
 - **Oopsdex never opens a file on another computer.** Windows would send your user name there. And it
@@ -255,7 +257,7 @@ the hidden app.
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
 - It doesn't look at the install scripts of npm packages. `oopsdex guard` does that.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
-- It doesn't look at the extensions of your browser, and not at programs that run without the internet
+- It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
   and don't start by themselves.
 - **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.
 - On Linux and macOS, it can't see which program of another user is online. Then it says so.

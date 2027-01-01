@@ -54,7 +54,7 @@ func TestGuardBrowserExtensions(t *testing.T) {
 		t.Fatalf("--json: exit code %d, %v\n%s", code, err, out)
 	}
 	first := got.Browsers[0]
-	for field, want := range map[string]any{"name": "Quick PDF", "version": "1.2.0", "browser": "Chrome", "profile": "Default", "how": "folder", "may_read_all_websites": true} {
+	for field, want := range map[string]any{"id": "aaa", "name": "Quick PDF", "version": "1.2.0", "browser": "Chrome", "profile": "Default", "how": "folder", "may_read_all_websites": true} {
 		if first[field] != want {
 			t.Errorf("--json: %s is %v, want %v", field, first[field], want)
 		}

@@ -42,13 +42,15 @@ type View struct {
 	Hidden     string      `json:"hidden"`     // what Oopsdex can't see of the connections, in one sentence
 	Unseen     []string    `json:"unseen"`     // and in detail
 
-	Looked   string   `json:"looked"`   // what Oopsdex looked at
-	LookedAt string   `json:"lookedAt"` // the time of the last look
-	Starts   []Start  `json:"starts"`   // what starts by itself, one by one
-	Editors  []Editor `json:"editors"`  // every extension of an editor
-	Unread   []string `json:"unread"`   // what it couldn't read
-	Starting Line     `json:"starting"` // about the programs that start by themselves
-	Known    []Known  `json:"known"`    // what somebody knows
+	Looked         string    `json:"looked"`   // what Oopsdex looked at
+	LookedAt       string    `json:"lookedAt"` // the time of the last look
+	Starts         []Start   `json:"starts"`   // what starts by itself, one by one
+	Editors        []Editor  `json:"editors"`  // every extension of an editor
+	Browsers       []Browser `json:"browsers"` // extensions of browsers from outside of the store
+	BrowsersLooked bool      `json:"browsersLooked"`
+	Unread         []string  `json:"unread"`   // what it couldn't read
+	Starting       Line      `json:"starting"` // about the programs that start by themselves
+	Known          []Known   `json:"known"`    // what somebody knows
 }
 
 // Line is one line about the computer. Its mark is a picture, see mark in page.js.
@@ -166,6 +168,14 @@ func (w *Watch) View() View {
 		v.Items = append(v.Items, w.itemView(group))
 	}
 	for _, n := range w.news {
+		if e := n.browser; e != nil {
+			says := "is an extension of " + e.Browser + " that didn't come from the store"
+			if e.How == guard.ByPolicy {
+				says = "is an extension of " + e.Browser + " that a policy installed"
+			}
+			v.News = append(v.News, News{Name: w.clean(e.Name, maxName), Says: says, At: w.clock(n.at)})
+			continue
+		}
 		if e := n.extension; e != nil {
 			v.News = append(v.News, News{Name: w.clean(e.ID, maxName), Says: "is an extension of " + e.Editor + " that came from a file", At: w.clock(n.at)})
 			continue
@@ -191,9 +201,10 @@ func (w *Watch) View() View {
 	for _, u := range w.unseen {
 		v.Unseen = append(v.Unseen, w.clean(u, maxText))
 	}
-	for _, u := range w.unread {
+	for _, u := range slices.Concat(w.unread, w.browsersUnread) {
 		v.Unread = append(v.Unread, w.clean(u, maxText))
 	}
+	v.Browsers, v.BrowsersLooked = w.browsersView(), w.browsersSeen != nil
 	v.Known = append(v.Known, w.knownView()...)
 	v.NoProgram, v.Hidden = w.onlineView()
 	v.Looked = w.lookedView(v)
@@ -380,13 +391,16 @@ const (
 	fileID      = "file "
 )
 
-func (w *Watch) knownView() (list []Known) {
-	id := func(key string) int {
-		if w.ids[key] == 0 {
-			w.ids[key] = len(w.ids) + 1
-		}
-		return w.ids[key]
+// idOf gives a number to the page. It never gets a path or a name to send back.
+func (w *Watch) idOf(key string) int {
+	if w.ids[key] == 0 {
+		w.ids[key] = len(w.ids) + 1
 	}
+	return w.ids[key]
+}
+
+func (w *Watch) knownView() (list []Known) {
+	id := w.idOf
 	for _, name := range w.names {
 		k := Known{ID: id(programID + name), Name: w.clean(name, maxName)}
 		if strings.HasPrefix(name, "/") || len(name) > 2 && name[1] == ':' { // a program with a connection has its path as name
@@ -398,6 +412,9 @@ func (w *Watch) knownView() (list []Known) {
 	for _, e := range w.o.Settings.Extensions {
 		editor, name, _ := strings.Cut(e, ": ")
 		list = append(list, Known{ID: id(extensionID + e), Name: w.clean(name, maxName), Note: "Extension of " + w.clean(editor, maxName)})
+	}
+	for _, b := range w.o.Settings.Browsers {
+		list = append(list, Known{ID: id(browserKey(b)), Name: w.clean(strings.TrimSpace(b.Name+" "+b.Version), maxName), Note: "Extension of " + w.clean(b.Browser, maxName)})
 	}
 	for _, f := range w.o.Settings.Files {
 		list = append(list, Known{ID: id(fileID + f.SHA256), Name: w.clean(f.Name, maxName), Note: "A file that a scan found. Its content is the same"})
