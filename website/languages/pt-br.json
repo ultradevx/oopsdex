@@ -333,8 +333,8 @@
       "Gratuito, para Windows, macOS e Linux.",
     "The newest version is {1}.":
       "A versão mais nova é a {1}.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "Os arquivos para Windows e Linux são feitos para chips Intel e AMD.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "Seu computador tem um chip ARM, como um Snapdragon ou um Raspberry Pi? Então use este arquivo para <1>Windows 11</1>, <2>Ubuntu e Debian</2> ou <3>Fedora</3>. Os outros arquivos para Windows e Linux são para Intel e AMD.",
     "The first start":
       "A primeira abertura",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
