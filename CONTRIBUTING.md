@@ -495,6 +495,12 @@ with cracked software and fake emails, and the stolen data is sold to other crim
   is there twice.
 - `file`, `task`, `service`, `run` and `launchagent` are exact names that only this malware uses, like
   `task: 'TVInstallRestore'`. A name that a good program could have doesn't belong there.
+- **A long page** is only for a name that many people search for. Add `defender`, the exact names that
+  Microsoft Defender shows, and answers like `## Is it dangerous?`, `## How it gets in` and
+  `## How to remove it`. Every fact needs a source in `links`. See
+  [`lumma-stealer.md`](handbook/malware/stealer/lumma-stealer.md).
+- **A name that many different things share,** like Wacatac, isn't a family. It belongs into
+  [`handbook/names/`](handbook/names), so that nobody reads "this is Wacatac" about their file.
 
 Never add a file, a sample or an address of real malware.
 

@@ -23,6 +23,7 @@ type format struct {
 	blocks   []string // keys whose value is the indented lines below them, read by the caller
 	texts    []string // keys whose values can also be several lines, after "|"
 	sections []string // required sections; without any, the file is only a header
+	more     []string // sections that can be there too, after the required ones
 }
 
 // load reads every file in a handbook folder. It reports all broken files at
@@ -202,7 +203,8 @@ func textBelow(line string, below []string) (text string, size int) {
 
 func (f format) parseSections(body string) (map[string]string, error) {
 	var names []string
-	for _, s := range f.sections {
+	known := slices.Concat(f.sections, f.more)
+	for _, s := range known {
 		names = append(names, `"## `+s+`"`)
 	}
 	section := ""
@@ -214,7 +216,7 @@ func (f format) parseSections(body string) (map[string]string, error) {
 		}
 		if heading, ok := strings.CutPrefix(line, "## "); ok && !inCode {
 			section = strings.TrimSpace(heading)
-			if !slices.Contains(f.sections, section) {
+			if !slices.Contains(known, section) {
 				return nil, fmt.Errorf(`unknown section "## %s" (use %s)`, section, strings.Join(names, " and "))
 			}
 			if lines[section] != nil {
@@ -238,7 +240,10 @@ func (f format) parseSections(body string) (map[string]string, error) {
 		return nil, errors.New("a ``` code block is never closed")
 	}
 	sections := map[string]string{}
-	for i, s := range f.sections {
+	for i, s := range known {
+		if i >= len(f.sections) && lines[s] == nil {
+			continue
+		}
 		sections[s] = strings.TrimSpace(strings.Join(lines[s], "\n"))
 		if sections[s] == "" {
 			return nil, fmt.Errorf("the %s section is missing or empty", names[i])
