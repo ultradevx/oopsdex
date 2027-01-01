@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/ultradevx/oopsdex/internal/cli"
+	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/packages"
 	"github.com/ultradevx/oopsdex/internal/update"
@@ -22,6 +23,9 @@ var handbookFiles embed.FS
 var version = ""
 
 func main() {
+	if code, ok := guard.Second(os.Args[1:]); ok {
+		os.Exit(code)
+	}
 	app := cli.App{
 		Handbook:   handbookFiles,
 		Program:    update.This(version),

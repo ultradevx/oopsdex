@@ -39,7 +39,7 @@ jobs:
       - run: go test ./...
       - name: Ask the real Microsoft Defender
         if: matrix.os == 'windows-latest'
-        run: go test -v -run TestScanWithDefender ./internal/guard
+        run: go test -v -run "TestScanWithDefender|TestAskDefenderThroughWindows" ./internal/guard
         env:
           OOPSDEX_TEST_DEFENDER: 1
       - run: go build -o oopsdex-bin .

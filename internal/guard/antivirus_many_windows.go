@@ -10,7 +10,7 @@ import (
 // scanMany asks Microsoft Defender about all files, with as few starts as possible.
 func scanMany(ctx context.Context, q questions) {
 	program := defender()
-	d := defenderAsks{questions: q, one: scan, probe: defenderWorks}
+	d := defenderAsks{questions: q, one: func(ctx context.Context, file string, _ int64) Scan { return scanDefender(ctx, file) }, probe: defenderWorks}
 	if program == "" {
 		s := noDefender()
 		d.off = &s
@@ -32,6 +32,6 @@ func defenderWorks(ctx context.Context) bool {
 	if errors.Join(err, f.Close()) != nil {
 		return false
 	}
-	s := scan(ctx, f.Name(), 1)
+	s := scanDefender(ctx, f.Name())
 	return !s.silent()
 }

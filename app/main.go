@@ -54,6 +54,9 @@ func main() {
 		fmt.Println(version)
 		return
 	}
+	if code, ok := guard.Second(os.Args[1:]); ok {
+		os.Exit(code)
+	}
 	if program, err := startup.Program(); err == nil && len(os.Args) == 2 {
 		if code, ok := control.Second(program, os.Args[1]); ok {
 			os.Exit(code)

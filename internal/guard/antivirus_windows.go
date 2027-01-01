@@ -24,8 +24,16 @@ func noDefender() Scan {
 	return Scan{Problem: "Microsoft Defender isn't on this computer. If you have another antivirus program, scan the file with it.", NoAntivirus: true}
 }
 
-// scan asks Microsoft Defender about one file.
-func scan(ctx context.Context, file string, _ int64) Scan {
+// scan asks Microsoft Defender about one file. If it gives no answer, maybe another antivirus program is on.
+func scan(ctx context.Context, file string, size int64) Scan {
+	s := scanDefender(ctx, file)
+	if s.NoAntivirus && ctx.Err() == nil {
+		return askOthers(ctx, file, size, s)
+	}
+	return s
+}
+
+func scanDefender(ctx context.Context, file string) Scan {
 	program := defender()
 	if program == "" {
 		return noDefender()
