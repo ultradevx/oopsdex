@@ -10,10 +10,10 @@ import (
 	"strings"
 )
 
-// socket is an open connection in the list of Linux.
+// socket is an open connection in the list of Linux, or a program that waits for one.
 type socket struct {
-	inode  string // the number that connects it with a program
-	remote netip.AddrPort
+	inode  string         // the number that connects it with a program
+	remote netip.AddrPort // the other side. For a program that waits, the address where it waits
 }
 
 // readProcNet reads /proc/net/tcp or /proc/net/tcp6.
@@ -26,6 +26,21 @@ func readProcNet(data []byte) (sockets []socket) {
 		}
 		if remote, ok := procAddress(f[2]); ok && outside(remote) {
 			sockets = append(sockets, socket{f[9], remote})
+		}
+	}
+	return sockets
+}
+
+// readProcWaiting reads the same lists, and gives the programs that wait for a connection.
+func readProcWaiting(data []byte) (sockets []socket) {
+	for line := range strings.Lines(string(data)) {
+		f := strings.Fields(line)
+		const waits = "0A"
+		if len(f) < 10 || f[3] != waits {
+			continue
+		}
+		if at, ok := procAddress(f[1]); ok && at.Port() != 0 {
+			sockets = append(sockets, socket{f[9], at})
 		}
 	}
 	return sockets
@@ -96,6 +111,36 @@ func readLsof(data []byte) (list []Connection) {
 	return list
 }
 
+// readLsofWaiting reads the same for programs that wait for a connection. Their lines are like "n*:3000",
+// "n127.0.0.1:5432" or "n[::1]:5432". For "*", lsof doesn't say here whether it is IPv4 or IPv6.
+func readLsofWaiting(data []byte) (list []Listener) {
+	var l Listener
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimRight(line, "\r\n")
+		if line == "" {
+			continue
+		}
+		switch text := line[1:]; line[0] {
+		case 'p':
+			l = Listener{}
+			l.PID, _ = strconv.Atoi(text)
+		case 'c':
+			l.Name = text
+		case 'n':
+			if port, ok := strings.CutPrefix(text, "*:"); ok {
+				text = "0.0.0.0:" + port
+			}
+			at, err := netip.ParseAddrPort(text)
+			if err != nil || at.Port() == 0 {
+				continue
+			}
+			l.At = netip.AddrPortFrom(at.Addr().Unmap(), at.Port())
+			list = append(list, l)
+		}
+	}
+	return list
+}
+
 // readLsofPrograms reads what "lsof -d txt -F pfn" prints: the files with the code of each program.
 // The first one is the program itself, the others are its libraries.
 func readLsofPrograms(data []byte) map[int]string {
@@ -113,14 +158,25 @@ func readLsofPrograms(data []byte) map[int]string {
 	return programs
 }
 
-// readTCPTable reads the table that Windows gives for the open connections of all programs: the
-// number of rows, and then the rows. ipv6 says which of the two kinds of rows it has.
-func readTCPTable(table []byte, ipv6 bool) (list []Connection) {
-	const established = 5
+// tcpRow is one line in the table of Windows. state is one of the two below, or another one.
+type tcpRow struct {
+	state      uint32
+	at, remote netip.AddrPort // the two sides: this computer, and the other one
+	pid        int
+}
+
+const (
+	windowsWaits       = 2
+	windowsEstablished = 5
+)
+
+// readTCPRows reads the table that Windows gives for the TCP connections of all programs: the number of rows, and then
+// the rows. ipv6 says which of the two kinds of rows it has.
+func readTCPRows(table []byte, ipv6 bool) (rows []tcpRow) {
 	// Where the parts of a row are. Each of them has four bytes, except an IPv6 address.
-	size, state, address, port, pid := 24, 0, 12, 16, 20
+	size, long, state, at, atPort, remote, remotePort, pid := 24, 4, 0, 4, 8, 12, 16, 20
 	if ipv6 {
-		size, state, address, port, pid = 56, 48, 24, 44, 52
+		size, long, state, at, atPort, remote, remotePort, pid = 56, 16, 48, 0, 20, 24, 44, 52
 	}
 	if len(table) < 4 {
 		return nil
@@ -130,17 +186,30 @@ func readTCPTable(table []byte, ipv6 bool) (list []Connection) {
 		if count--; count < 0 || len(row) < size {
 			break
 		}
-		if binary.LittleEndian.Uint32(row[state:]) != established {
-			continue
+		side := func(address, port int) netip.AddrPort {
+			addr, _ := netip.AddrFromSlice(bytes.Clone(row[address : address+long]))
+			return netip.AddrPortFrom(addr.Unmap(), binary.BigEndian.Uint16(row[port:]))
 		}
-		end := address + 4
-		if ipv6 {
-			end = address + 16
+		rows = append(rows, tcpRow{binary.LittleEndian.Uint32(row[state:]), side(at, atPort), side(remote, remotePort), int(binary.LittleEndian.Uint32(row[pid:]))})
+	}
+	return rows
+}
+
+// readTCPTable gives the open connections in such a table.
+func readTCPTable(table []byte, ipv6 bool) (list []Connection) {
+	for _, r := range readTCPRows(table, ipv6) {
+		if r.state == windowsEstablished && outside(r.remote) {
+			list = append(list, Connection{PID: r.pid, Remote: r.remote})
 		}
-		addr, _ := netip.AddrFromSlice(bytes.Clone(row[address:end]))
-		remote := netip.AddrPortFrom(addr.Unmap(), binary.BigEndian.Uint16(row[port:]))
-		if outside(remote) {
-			list = append(list, Connection{PID: int(binary.LittleEndian.Uint32(row[pid:])), Remote: remote})
+	}
+	return list
+}
+
+// readTCPWaiting gives the programs in such a table that wait for a connection.
+func readTCPWaiting(table []byte, ipv6 bool) (list []Listener) {
+	for _, r := range readTCPRows(table, ipv6) {
+		if r.state == windowsWaits && r.at.Port() != 0 {
+			list = append(list, Listener{PID: r.pid, At: r.at})
 		}
 	}
 	return list

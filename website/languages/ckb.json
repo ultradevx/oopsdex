@@ -334,8 +334,8 @@
       "بەخۆڕایی، بۆ Windows، macOS و Linux.",
     "The newest version is {1}.":
       "نوێترین وەشان {1} ـە.",
-    "The files for Windows and Linux are made for Intel and AMD chips.":
-      "فایلەکانی Windows و Linux بۆ چیپی Intel و AMD دروستکراون.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "ئایا کۆمپیوتەرەکەت چیپی ARM ـی هەیە، وەک Snapdragon یان Raspberry Pi؟ کەواتە ئەم فایلە هەڵبژێرە بۆ <1>Windows 11</1>، <2>Ubuntu و Debian</2> یان <3>Fedora</3>. فایلەکانی تری Windows و Linux بۆ Intel و AMD ـن.",
     "The first start":
       "یەکەم کردنەوە",
     "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":

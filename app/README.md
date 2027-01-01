@@ -4,7 +4,7 @@ This app looks for malware on your computer, and explains in simple words what t
 
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
-  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs.
+  (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.
   **Save as a file** writes the result into a text file, for somebody who wants to show it to another person. Oopsdex never
   sends it.
 - **Your code** is for developers. It runs the same security checks as
@@ -20,13 +20,16 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Home** shows the protection of the computer: antivirus, firewall, updates and more. **Show me how** opens a
   guide with steps, from [`handbook/guides/`](../handbook/guides).
 - **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
-  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
-  the store.
+  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge, Brave and Firefox that didn't come
+  from the store.
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again. On Linux, it
   does the same as the settings of the desktop, for the programs in the autostart folders. Services and cron have no such button.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
-  It also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
+  **Open ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
+  only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
+  this tab is open. It can't see if your firewall stops others.
+  The page also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
@@ -48,6 +51,8 @@ at a file, it says so: that is never the same as "nothing found".
 - **Settings** has the notices (all, or only warnings), the look (like the computer, light or dark), and a weekly
   summary as a notice. The summary is off at first, and has the same words as the top of the page **History**.
 - What starts by itself for a short time only stays in the window until you have read it.
+- A click on the title of a column sorts the tables of **Starts by itself**, **Connections**, **Firewall** and **Your code**. A
+  second click turns the order around, and a third one brings the first order back.
 - `Ctrl` and `+`, `-` or `0` change the size of the text. On a Mac, take `Cmd`.
 
 The files are in each [release](https://github.com/ultradevx/oopsdex/releases/latest) after v0.27.0. Each has a
@@ -269,8 +274,9 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
+- **Open ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
-- It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
+- It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.
 - **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.
 - On Linux and macOS, it can't see which program of another user is online. Then it says so.

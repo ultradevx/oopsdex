@@ -9,7 +9,7 @@ pages.starts = () => {
   if (on === "unread" && !v.unread.length) return openTab("starts", "programs");
   heads("starts", { programs: ["Name", "Started by", "Status", "Signed"], editors: ["Name", "Editor", "Where it came from"], browsers: ["Name", "Browser", "Where it came from", "May read"], unread: ["Place"] }[on]);
   const last = v.lookedAt ? " The last look was at " + v.lookedAt + "." : "";
-  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge and Brave." + (v.browsersClosed && v.browsers.length ? " It couldn't read all of them." : ""), unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
+  const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge, Brave and Firefox." + (v.browsersClosed && v.browsers.length ? " It couldn't read all of them." : ""), unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
   part("starts-lead", lead, () => ($("starts-lead").textContent = lead));
   answer("starts");
   if (on === "programs") return startRows(v);

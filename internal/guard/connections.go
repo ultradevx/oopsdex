@@ -23,6 +23,10 @@ type Connection struct {
 // program has a connection. The address comes after it. Only Linux gives such ones.
 const Behind = "the program that talks to "
 
+// PathOf is how an entry in the unread list begins if only an administrator sees the folder of a program. Its name comes
+// after it. Only Windows gives such ones.
+const PathOf = "the path of "
+
 // outside says whether an address is not this computer itself.
 func outside(to netip.AddrPort) bool {
 	return to.Port() != 0 && !to.Addr().IsLoopback() && !to.Addr().IsUnspecified()
