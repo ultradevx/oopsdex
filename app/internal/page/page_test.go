@@ -510,6 +510,7 @@ func TestSettings(t *testing.T) {
 	_, win, get := start(t)
 	var v struct {
 		OnlyWarnings, Weekly  bool
+		ScanWeekly            bool
 		Downloads             bool
 		Look, Colors, Version string
 	}
@@ -552,6 +553,10 @@ func TestSettings(t *testing.T) {
 		get("POST", fmt.Sprint("/api/weekly?on=", on))
 		if view(); v.Weekly != on {
 			t.Errorf("the weekly summary: got %v", v.Weekly)
+		}
+		get("POST", fmt.Sprint("/api/scanweekly?on=", on))
+		if view(); v.ScanWeekly != on {
+			t.Errorf("the scan once a week: got %v", v.ScanWeekly)
 		}
 	}
 	get("POST", "/api/notices?only=false")

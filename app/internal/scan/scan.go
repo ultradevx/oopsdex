@@ -53,6 +53,8 @@ type Options struct {
 	Paused     func() bool       // somebody stopped the looks for a while
 	WeekIsOver func() bool       // it is time for the summary of the week
 	SayWeek    func(text string) // shows it. "" if there is nothing to say
+	ScanIsDue  func() bool       // it is time for the scan of the week
+	ScanBegins func() error      // remembers that it begins
 
 	Antivirus func() (on, known bool) // whether there is an antivirus program that works
 }
@@ -62,7 +64,8 @@ type Scan struct {
 	o   Options
 	now func() time.Time
 
-	pause time.Duration // between two looks at the downloads
+	pause   time.Duration // between two looks at the downloads
+	battery func() bool   // this computer runs on its battery
 
 	// files is for what changes files, like a move into the quarantine. That can take long, so nobody waits for it
 	// who holds mu.
@@ -116,6 +119,7 @@ type run struct {
 	stop     context.CancelFunc
 	stopping bool
 	done     chan struct{}
+	alone    bool // it began by itself
 
 	before   []guard.Part // of the places that are finished
 	progress guard.Progress
@@ -132,7 +136,7 @@ const mostPlaces = 20
 
 // New makes a Scan. It looks at nothing before somebody wants it.
 func New(o Options) *Scan {
-	s := &Scan{o: o, now: time.Now, pause: lookPause, nextID: 1, last: map[Tab]*result{}}
+	s := &Scan{o: o, now: time.Now, battery: onBattery, pause: lookPause, nextID: 1, last: map[Tab]*result{}}
 	s.readLast()
 	return s
 }
@@ -272,7 +276,7 @@ func (s *Scan) work(ctx context.Context, r *run) {
 	s.mu.Unlock()
 	s.o.Changed()
 	if !ended {
-		s.tell(report)
+		s.tell(report, r.alone)
 	}
 	for _, one := range reports {
 		s.remember(one.Record())
@@ -324,10 +328,11 @@ func (s *Scan) leaveOut(r *guard.Report) {
 	})
 }
 
-// tell gives one notice at the end of a scan: if nobody sees the window, or if it found something.
-func (s *Scan) tell(r guard.Report) {
+// tell gives one notice at the end of a scan: if nobody sees the window, or if it found something. A scan that began by
+// itself only says something if it found something.
+func (s *Scan) tell(r guard.Report, alone bool) {
 	switch {
-	case s.tellFound(r), s.o.Visible(), r.Stopped:
+	case s.tellFound(r), s.o.Visible(), r.Stopped, alone:
 	case r.Result() == guard.NothingFound:
 		s.o.Notify(notice.Notice{Title: "The scan is finished", Text: "It found nothing. New malware is often unknown for some days."})
 	case r.Result() == guard.NotScanned:

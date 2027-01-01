@@ -31,6 +31,7 @@ type View struct {
 
 	OnlyWarnings bool   `json:"onlyWarnings"` // no notices about new things that are normal
 	Weekly       bool   `json:"weekly"`       // a notice with a summary, once a week
+	ScanWeekly   bool   `json:"scanWeekly"`   // a scan once a week, by itself
 	Downloads    bool   `json:"downloads"`    // a look at new downloads
 	Look         string `json:"look"`         // the colors of the pages, see settings.Settings
 
@@ -156,7 +157,7 @@ func (w *Watch) View() View {
 	defer w.mu.Unlock()
 	v := View{
 		First: !w.o.Settings.Asked, Tea: !w.o.Settings.Tea, Closing: w.closing, Startup: startup, Stopped: !w.until.IsZero(), Tray: tray,
-		OnlyWarnings: w.o.Settings.OnlyWarnings, Weekly: w.o.Settings.Weekly, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
+		OnlyWarnings: w.o.Settings.OnlyWarnings, Weekly: w.o.Settings.Weekly, ScanWeekly: w.o.Settings.ScanWeekly, Downloads: !w.o.Settings.NoDownloads, Look: w.o.Settings.Look,
 		Items: []Item{}, News: []News{}, Extensions: []Extension{}, Unseen: []string{}, Unread: []string{}, Starts: []Start{}, Editors: []Editor{}, Known: []Known{},
 		Programs: w.programs(),
 	}

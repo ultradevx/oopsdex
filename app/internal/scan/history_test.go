@@ -1,7 +1,11 @@
 package scan
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -159,4 +163,96 @@ func TestWatchWeek(t *testing.T) {
 		c.End()
 		want("after the end")
 	})
+}
+
+// The scan of the week comes only at a good moment, and says nothing if it found nothing.
+func TestWatchScan(t *testing.T) {
+	c := newComputer(t, Engine{})
+	synctest.Test(t, func(t *testing.T) {
+		var scans atomic.Int32
+		report := guard.Report{Antivirus: defender, Parts: downloads(guard.Part{Total: 1, Done: 1, Scanned: 1})}
+		c.o.Engine.Quick = func(context.Context, guard.ScanOptions) guard.Report {
+			scans.Add(1)
+			r := report
+			r.Started, r.Ended = time.Now(), time.Now()
+			return r
+		}
+		var due, battery, broken atomic.Bool
+		c.battery = battery.Load
+		c.o.ScanIsDue = due.Load
+		c.o.ScanBegins = func() error {
+			if broken.Load() {
+				return errors.New("the disk is full")
+			}
+			due.Store(false)
+			return nil
+		}
+		want := func(what string, want int32) {
+			t.Helper()
+			later(3 * weekPause)
+			if got := scans.Swap(0); got != want {
+				t.Errorf("%s: %d scans, want %d", what, got, want)
+			}
+		}
+		go c.WatchScan()
+		want("nobody wants it", 0)
+		due.Store(true)
+		battery.Store(true)
+		want("on a battery", 0)
+		battery.Store(false)
+		broken.Store(true)
+		want("it can't remember the time, so it would start again and again", 0)
+		broken.Store(false)
+		c.mu.Lock()
+		c.running = &run{}
+		c.mu.Unlock()
+		want("another scan runs", 0)
+		c.mu.Lock()
+		c.running = nil
+		c.mu.Unlock()
+		want("a good moment", 1)
+		if len(c.notices) > 0 {
+			t.Errorf("it found nothing, and says %q", c.notices)
+		}
+		later(3 * 24 * time.Hour)
+		due.Store(true)
+		want("there was a scan three days ago", 0)
+		later(5 * 24 * time.Hour)
+		want("the last one is old", 1)
+		c.End()
+		later(9 * 24 * time.Hour)
+		due.Store(true)
+		want("after the end", 0)
+	})
+}
+
+func TestBattery(t *testing.T) {
+	type supply map[string]string
+	battery := func(status string) supply { return supply{"type": "Battery", "status": status} }
+	for name, tt := range map[string]struct {
+		list map[string]supply
+		want bool
+	}{
+		"a desktop computer":      {nil, false},
+		"on the battery":          {map[string]supply{"AC": {"type": "Mains", "online": "0"}, "BAT0": battery("Discharging")}, true},
+		"with a cable":            {map[string]supply{"AC": {"type": "Mains", "online": "1"}, "BAT0": battery("Charging")}, false},
+		"with a weak USB cable":   {map[string]supply{"BAT0": battery("Discharging"), "usb0": {"type": "USB", "online": "1"}}, false},
+		"the battery of a mouse":  {map[string]supply{"hid": {"type": "Battery", "status": "Discharging", "scope": "Device"}}, false},
+		"Linux doesn't know much": {map[string]supply{"BAT0": {"type": "Battery", "status": "Unknown"}}, false},
+	} {
+		folder := t.TempDir()
+		for device, files := range tt.list {
+			os.Mkdir(filepath.Join(folder, device), 0o755)
+			for file, text := range files {
+				os.WriteFile(filepath.Join(folder, device, file), []byte(text+"\n"), 0o644)
+			}
+		}
+		if got := batteryIn(folder); got != tt.want {
+			t.Errorf("%s: got %v", name, got)
+		}
+	}
+	if !batteryOfMac("Now drawing from 'Battery Power'\n -InternalBattery-0 80%") || batteryOfMac("Now drawing from 'AC Power'\n 'Battery Power'") || batteryOfMac("") {
+		t.Error("it doesn't understand pmset")
+	}
+	onBattery() // it only has to answer
 }

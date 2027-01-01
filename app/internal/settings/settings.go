@@ -28,6 +28,9 @@ type Settings struct {
 	Weekly   bool      `json:"weekly,omitempty"`  // a notice with a summary, once a week
 	WeekFrom time.Time `json:"weekFrom,omitzero"` // when the last one was, or when somebody turned it on
 
+	ScanWeekly bool      `json:"scanWeekly,omitempty"` // a scan once a week, by itself
+	ScanFrom   time.Time `json:"scanFrom,omitzero"`    // when the last one began, or when somebody turned it on
+
 	Updates Updates `json:"updates,omitzero"`
 
 	file string

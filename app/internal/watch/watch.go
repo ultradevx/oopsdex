@@ -854,6 +854,37 @@ func (w *Watch) SetWeekly(on bool) error {
 	})
 }
 
+// SetScanWeekly turns the scan that starts by itself on or off. The first one comes a week later.
+func (w *Watch) SetScanWeekly(on bool) error {
+	return w.set(func(s *settings.Settings) {
+		if on && !s.ScanWeekly {
+			s.ScanFrom = w.now()
+		}
+		s.ScanWeekly = on
+	})
+}
+
+// ScanIsDue says whether it is time for this scan. If the computer was off then, it comes later, and only once.
+func (w *Watch) ScanIsDue() bool {
+	w.mu.Lock()
+	s, now := *w.o.Settings, w.now()
+	stopped := !w.until.IsZero()
+	w.mu.Unlock()
+	if !s.ScanWeekly || !s.Asked || stopped {
+		return false
+	}
+	if now.Before(s.ScanFrom) { // somebody has set the clock back
+		w.ScanBegins()
+		return false
+	}
+	return now.Sub(s.ScanFrom) >= week
+}
+
+// ScanBegins remembers that this scan begins now.
+func (w *Watch) ScanBegins() error {
+	return w.set(func(s *settings.Settings) { s.ScanFrom = w.now() })
+}
+
 // WeekIsOver says whether it is time for the summary. It never is in the first start, or while somebody stopped the
 // looks.
 func (w *Watch) WeekIsOver() bool {

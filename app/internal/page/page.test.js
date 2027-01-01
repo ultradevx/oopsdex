@@ -111,7 +111,7 @@ function page(view, search = () => null) {
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
   top: "text", title: "Oopsdex is watching", text: "It looked.", note: "", first: false, tea: false, closing: false, startup: false, stopped: false, until: "", tray: true, items: [], news: [], extensions: [], browsers: [], browsersLooked: true, hosts: [], editors: [], starts: [],
-  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), control: control(), ...more,
+  programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, scanWeekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), control: control(), ...more,
 });
 const control = (more) => ({ has: true, rules: 0, fire: 0, busy: "", said: "", ...more }); // only Windows has these pages
 const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", when: "today at 14:10", files: 207, tab: "", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" }, ...more });
@@ -822,12 +822,12 @@ test("without a result, the page doesn't calm anybody", async () => {
 // ---- Settings ----
 
 test("the settings show what is chosen, and only say what changes", async () => {
-  const p = page(views({ startup: true, onlyWarnings: true, weekly: true, look: "dark", colors: "dark" }));
+  const p = page(views({ startup: true, onlyWarnings: true, weekly: true, scanWeekly: true, look: "dark", colors: "dark" }));
   await p.settle();
   assert.equal(p.document.documentElement.dataset.colors, "dark");
   await p.to("to-settings");
-  const on = () => ["startup", "weekly", "notices-all", "notices-warnings", "look-same", "look-light", "look-dark"].filter((id) => p.$(id).checked);
-  assert.deepEqual(on(), ["startup", "weekly", "notices-warnings", "look-dark"]);
+  const on = () => ["startup", "weekly", "scan-weekly", "notices-all", "notices-warnings", "look-same", "look-light", "look-dark"].filter((id) => p.$(id).checked);
+  assert.deepEqual(on(), ["startup", "weekly", "scan-weekly", "notices-warnings", "look-dark"]);
   assert.equal(p.$("version").textContent, "1.2.3");
   assert.equal(p.$("settings-general").checkVisibility(), true);
   p.view = views({ look: "light", colors: "light" });
@@ -843,7 +843,9 @@ test("the settings show what is chosen, and only say what changes", async () => 
   await p.settle();
   p.$("weekly").onchange({ target: { checked: true } });
   await p.settle();
-  assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true", "weekly?on=true"]);
+  p.$("scan-weekly").onchange({ target: { checked: true } });
+  await p.settle();
+  assert.deepEqual(p.asked, ["look?is=light", "look?is=", "notices?only=true", "startup?on=true", "weekly?on=true", "scanweekly?on=true"]);
 });
 
 test("the settings have everything that somebody can choose, and what Oopsdex sends", async () => {
