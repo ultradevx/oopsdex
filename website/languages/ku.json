@@ -421,6 +421,8 @@
       "<1>Node.js</1> li cem te heye? Wê demê tu dikarî Oopsdexê bêyî sazkirinê bidî destpêkirin, û her ferman wiha dixebite:",
     "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
       "Tu li macOS an Linuxê <1>Homebrew</1> bi kar tînî? Wê demê ev jî dixebite:",
+    "Do you have Ubuntu or Debian? Then this gets new versions like all your other programs. The app is <code>oopsdex-app</code>:":
+      "Ubuntu an Debian li ba te heye? Bi vî awayî guhertoyên nû wek hemû bernameyên te yên din tên. Sepan <code>oopsdex-app</code> e:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "Tu li Windowsê <1>Scoop</1> bi kar tînî? Wê demê ev jî dixebite:",
     "Do you have Go? Then this works too:":

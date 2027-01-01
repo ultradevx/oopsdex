@@ -100,6 +100,15 @@ scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
 scoop install oopsdex
 ```
 
+**Or install it with apt** on Ubuntu, Debian and others like them. Then it gets new versions like
+all your other programs. The app is `oopsdex-app`:
+
+```sh
+curl -fsSL https://oopsdex.com/apt/oopsdex.sources | sudo tee /etc/apt/sources.list.d/oopsdex.sources
+sudo apt update
+sudo apt install oopsdex
+```
+
 **Or install a package** on Linux, which also sets up the Tab key. The
 [releases page](https://github.com/ultradevx/oopsdex/releases/latest) has one for Ubuntu and Debian
 (`.deb`) and one for Fedora (`.rpm`), each for Intel and ARM:
