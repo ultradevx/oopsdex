@@ -411,20 +411,20 @@ label.choice .q { display: block; font-weight: 400; }
 .wizard .marked li > button { grid-column: 4; grid-row: 1; min-height: 30px; padding: 3px 12px; }
 .wizard .marked b { font-weight: 600; white-space: normal; }
 .wizard footer { position: sticky; bottom: 0; flex: none; background: var(--paper); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 13px 44px; border-top: 1px solid var(--line); }
-:is(#hacked, #scam, #checkup) .hero { min-height: 0; }
-:is(#hacked, #scam, #checkup) .hero > img { width: 88px; }
-#hacked .says { flex: 1; }
-#hacked-bar { display: block; width: 100%; height: 5px; margin-top: 14px; appearance: none; border: 0; border-radius: 3px; background: #33363f; overflow: hidden; }
-#hacked-bar[hidden] { display: none; }
-#hacked-bar::-webkit-progress-bar { background: #33363f; }
-#hacked-bar::-webkit-progress-value { background: var(--yellow); }
-#hacked-what { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 10px; padding: 20px 44px; }
+:is(#hacked, #scam, #checkup, #path) .hero { min-height: 0; }
+:is(#hacked, #scam, #checkup, #path) .hero > img { width: 88px; }
+:is(#hacked, #path) .says { flex: 1; }
+:is(#hacked-bar, #path-bar) { display: block; width: 100%; height: 5px; margin-top: 14px; appearance: none; border: 0; border-radius: 3px; background: #33363f; overflow: hidden; }
+:is(#hacked-bar, #path-bar)[hidden] { display: none; }
+:is(#hacked-bar, #path-bar)::-webkit-progress-bar { background: #33363f; }
+:is(#hacked-bar, #path-bar)::-webkit-progress-value { background: var(--yellow); }
+:is(#hacked-what, #path-what) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 10px; padding: 20px 44px; }
 #hacked-left li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #hacked-what[hidden] { display: none; }
-#hacked-what button { display: flex; align-items: center; gap: 15px; min-height: 82px; padding: 12px 18px; border-radius: 7px; text-align: left; white-space: normal; }
-#hacked-what .ic { flex: none; width: 26px; height: 26px; color: var(--sos); }
-#hacked-what b { display: block; font-size: 16.5px; font-weight: 650; }
-#hacked-what .q { font-size: 14px; font-weight: 400; }
+:is(#hacked-what, #path-what) button { display: flex; align-items: center; gap: 15px; min-height: 82px; padding: 12px 18px; border-radius: 7px; text-align: left; white-space: normal; }
+:is(#hacked-what, #path-what) .ic { flex: none; width: 26px; height: 26px; color: var(--sos); }
+:is(#hacked-what, #path-what) b { display: block; font-size: 16.5px; font-weight: 650; }
+:is(#hacked-what, #path-what) .q { font-size: 14px; font-weight: 400; }
 #hacked-step { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 40px; padding: 26px 44px; }
 #hacked-step[hidden] { display: none; }
 #hacked-step h2 { font-size: 27px; font-weight: 750; line-height: 1.15; margin-bottom: 10px; text-wrap: balance; }
@@ -461,6 +461,11 @@ label.choice .q { display: block; font-weight: 400; }
 #scam-why b { display: block; font-size: 15.5px; font-weight: 650; white-space: normal; }
 #scam-foreign { margin-top: 12px; }
 #scam-sure { grid-column: 1 / -1; margin: 0; padding: 13px 17px; border: 1.5px solid var(--edge); border-radius: 7px; }
+.wizard .hero #path-count { color: var(--yellow); font-weight: 600; font-size: 14px; }
+#path-more { padding: 18px 44px 0; }
+#path-what { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+#path-what .best { border-color: #cf9f00; box-shadow: inset 0 0 0 2px var(--yellow); } /* what Oopsdex recommends */
+#path-more dl { max-width: 78ch; }
 #checkup-list { padding: 8px 44px; border: 0; }
 #checkup-list li { display: flex; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 #checkup-list li > div { flex: 1; }

@@ -274,7 +274,7 @@ test("the menu opens one page, and the keyboard goes to its heading", async () =
   const p = await opened(views());
   assert.deepEqual(visible(p), ["home"]);
   const buttons = p.$("menu").querySelectorAll("button");
-  const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked", "to-scam", "to-checkup"]; // these open in another way
+  const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked", "to-scam", "to-checkup", "to-path"]; // these open in another way
   assert.deepEqual(buttons.map((b) => b.id).sort(), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !others.includes(id)).sort());
   for (const b of [...buttons.slice(1), buttons[0]]) {
     b.onclick();
@@ -329,7 +329,7 @@ test("Look on Home goes to the program on its own page", async () => {
   assert.match(p.$("net-details").textContent, /^betabeta talked/);
   p.now += 2000;
   await p.to("to-home");
-  await p.click("See what to do");
+  await p.click("See the details");
   assert.deepEqual(visible(p), ["starts"]);
   assert.match(p.$("starts-details").textContent, /^alphaalpha starts by itself/);
   assert.equal(p.document.activeElement, p.$("starts-title"));
@@ -1123,6 +1123,92 @@ test("somebody pastes a message, and sees what is strange", async () => {
   assert.deepEqual([visible(p), p.$("hacked-title").textContent, p.$("scam-text").value], [["hacked"], "What happened?", ""]);
 });
 
+// pathPage opens Home with these things, and begins with the guided path.
+async function pathPage(items, files, answers = {}) {
+  const p = await opened(views({ top: items.length ? "item" : "text", items, scan: summary({ count: files.length, first: files[0] || null }) }), "to-home");
+  p.found = files;
+  p.gives.scan = ({ tab }) => scanned({ findings: p.found.filter((f) => f.tab === tab), ...answers });
+  await p.click("Show me step by step");
+  return p;
+}
+const choices = (p) => p.$("path-what").querySelectorAll("button").map((b) => b.querySelector("b").textContent);
+const choose = async (p, says) => { p.now += 2000; p.$("path-what").querySelectorAll("button").find((b) => b.querySelector("b").textContent === says).onclick(); await p.settle(); };
+
+test("the guided path asks one question about each thing, and nothing happens without an answer", async () => {
+  const p = await pathPage([item(1, "helper")], [finding(7, { move: true, know: true, folder: true, facts: [{ name: "Signed by", text: "nobody" }, { name: "SHA-256", text: "abc" }] }), malware(8)]);
+  assert.deepEqual([visible(p), p.$("menu").hidden, p.$("path-count").textContent, p.$("path-title").textContent], [["path"], true, "Thing 1 of 3", "Do you know helper?"]);
+  assert.deepEqual(choices(p), ["Yes, I know it", "No, I don't know it", "I'm not sure"]);
+  assert.deepEqual(p.asked, []);
+
+  // What the watcher found can be undone.
+  p.view = { ...p.view, top: "answer" };
+  await choose(p, "Yes, I know it");
+  assert.deepEqual([p.asked, p.$("path-title").textContent], [["know?id=1"], "Good, I don't ask about it again"]);
+  assert.ok(p.button("Undo", p.$("path-foot")));
+  await choose(p, "Show me the next one");
+  assert.deepEqual([p.asked.at(-1), p.$("path-count").textContent, p.$("path-title").textContent], ["next", "Thing 2 of 3", "Do you know a.pdf.exe?"]);
+  p.view = { ...p.view, top: "text" };
+  assert.match(p.$("path-more").textContent, /Signed by.*[Nn]obody/);
+  assert.doesNotMatch(p.$("path-more").textContent, /SHA-256/, "nobody needs this number here");
+
+  // Who isn't sure gets help, and then the careful way.
+  p.asked.length = 0;
+  await choose(p, "I'm not sure");
+  assert.match(p.$("path-more").textContent, /Did you install something on that day.*Show its folder/);
+  await choose(p, "I still don't know it");
+  assert.deepEqual([p.$("path-title").textContent, choices(p), p.asked], ["Then put it away", ["Move it to the quarantine", "Leave it there for now"], []]);
+  p.found = [{ ...p.found[0], moved: true }, p.found[1]];
+  await choose(p, "Move it to the quarantine");
+  assert.deepEqual([p.asked, p.$("path-title").textContent], [["found/move?id=7"], "a.pdf.exe can't start any more"]);
+  await choose(p, "No, I never opened it");
+  assert.deepEqual([p.asked.at(-1), p.$("path-title").textContent, choices(p)], ["found/opened?yes=false&id=7", "invoice.pdf.exe is malware", ["Move it to the quarantine"]]);
+
+  // Nobody can say that they know malware. Later is always there.
+  await p.click("Later");
+  assert.equal(p.$("path-title").textContent, "That's enough for now");
+  assert.match(p.$("path-text").textContent, /You know 1 of them\. 1 is in the quarantine\. 1 is still open/);
+  await choose(p, "Back to Home");
+  assert.deepEqual(visible(p), ["home"]);
+});
+
+test("the second click of a double click isn't an answer to the next question", async () => {
+  const p = await pathPage([], [finding(7, { move: true, know: true })]);
+  p.now += 2000;
+  const no = () => p.$("path-what").querySelectorAll("button")[1].onclick();
+  no();
+  await p.settle();
+  assert.equal(p.$("path-title").textContent, "Then put it away");
+  p.$("path-what").querySelectorAll("button")[0].onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, []);
+});
+
+test("somebody who opened the file gets the steps for it", async () => {
+  const p = await pathPage([], [malware(8)]);
+  p.gives.guide = ({ id }) => guideOf(id, { check: null });
+  assert.equal(p.$("path-count").textContent, "1 thing to look at");
+  p.found = [malware(8, { moved: true })];
+  await choose(p, "Move it to the quarantine");
+  await choose(p, "Yes, I opened it");
+  assert.deepEqual([p.asked, visible(p)], [["found/move?id=8", "found/opened?yes=true&id=8"], ["guide"]]);
+  await p.click("Back");
+  assert.deepEqual([visible(p), p.$("path-title").textContent], [["path"], "You looked at everything"]);
+});
+
+test("a file that doesn't move isn't called moved, and what is gone is left out", async () => {
+  const p = await pathPage([], [finding(7, { move: true, know: true }), finding(9, { name: "gone.exe" })]);
+  await choose(p, "No, I don't know it");
+  p.found = [{ ...p.found[0], note: "Another program uses it." }];
+  await choose(p, "Move it to the quarantine");
+  assert.deepEqual([p.$("path-title").textContent, p.$("path-text").textContent], ["a.pdf.exe is still there", "Another program uses it."]);
+  await choose(p, "Later");
+  assert.equal(p.$("path-title").textContent, "That's enough for now", "gone.exe isn't there any more");
+  await choose(p, "Look at the open ones again");
+  assert.equal(p.$("path-title").textContent, "Do you know a.pdf.exe?");
+  await p.click("Stop here");
+  assert.deepEqual(visible(p), ["home"]);
+});
+
 test("Oopsdex looks at itself, and says what to do", async () => {
   const p = await opened(views(), "to-settings", "tab-about");
   const line = (id, state, button) => ({ id, state, title: "Line " + id, text: "Because.", button });
@@ -1897,7 +1983,7 @@ test("Home shows a scan that runs, and then what it found", async () => {
   assert.match(p.$("hero").textContent, /The scan found 2 things to look at\.$/);
   assert.equal(p.$("count-scan").querySelector("span").textContent, "2");
   p.gives.scan = () => scanned({ title: "x", mark: "malware", findings: [finding(3), malware(7)] });
-  await p.click("See what to do");
+  await p.click("See the details");
   assert.deepEqual(visible(p), ["scan"]);
   assert.match(p.$("scan-details").textContent, /^Lumma Stealer is in your downloads/); // not the first of its list
 });
