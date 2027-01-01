@@ -90,6 +90,12 @@ jobs:
         run: |
           command -v apt-ftparchive > /dev/null || { sudo apt-get update && sudo apt-get install -y apt-utils; }
           ./scripts/apt.sh website/public/apt
+      # Search engines look for it before they believe the job tell. Without the secret, there is no file.
+      - name: Add the file with our key for IndexNow
+        continue-on-error: true # a wrong key must not stop the website
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: go run ./scripts/tell key website/public
       - run: cp website/public/gifts.json gifts.json
       - name: Remember the thank-you list
         uses: actions/cache/save@v6
@@ -107,7 +113,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: news
-          path: website/public/news.json
+          path: |
+            website/public/news.json
+            website/public/sitemap.xml
           retention-days: 1
 
   publish:
@@ -122,6 +130,36 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v5
+
+  # Tells Bing and the other search engines of IndexNow which pages are new, changed or gone. See scripts/tell.
+  tell:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: news
+      - name: Get what they know already
+        uses: actions/cache/restore@v6
+        with:
+          path: told.json
+          key: told-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: told- # the newest one
+      - name: Tell them
+        continue-on-error: true # the website is online anyway, and the next run tries it again
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: go run ./scripts/tell sitemap.xml told.json
+      - name: Remember it for the next time
+        if: ${{ hashFiles('told.json') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: told.json
+          key: told-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Changes the messages in our Discord server that show how things are now, and posts what is
   # important. If a part of it fails, the next run tries that part again.
