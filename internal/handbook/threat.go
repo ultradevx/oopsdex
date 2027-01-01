@@ -33,7 +33,7 @@ func FamilyFor(families []Family, threat string) *Family {
 }
 
 // FamiliesFor is for somebody who can look at each of them. If FamilyFor isn't sure, it gives every
-// family that has a word of the name in its own names, like the two LockBit.
+// family that has a word of the name in its own names, like Black Basta and LockBit Black.
 func FamiliesFor(families []Family, threat string) []*Family {
 	if f := FamilyFor(families, threat); f != nil {
 		return []*Family{f}

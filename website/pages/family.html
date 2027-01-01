@@ -10,15 +10,15 @@
 <div class="wide text">
 <article>
 {{range .First}}<h2>{{.Title}}</h2>
-{{markdown .Text}}
-{{end}}{{$long := .More}}{{with .In.Guide}}{{$guide := .}}<h2>{{if $long}}It ran on your computer? Do this now{{else}}What to do now{{end}}</h2>
+{{linked .Text}}
+{{end}}{{$long := .More}}{{with .In.Guide}}{{$guide := .}}<h2>{{if not $.Family.In.ID}}You opened it, and don't trust it? Do this now{{else if $long}}It ran on your computer? Do this now{{else}}What to do now{{end}}</h2>
 <p>{{.Why}}</p>
 <ol>
 {{range $i, $step := .Steps}}<li><p><a href="{{$.Root}}{{$guide.Path}}#step-{{next $i}}">{{.Title}}</a></p></li>
 {{end}}</ol>
 <p><a href="{{$.Root}}{{.Path}}">Read how each step works</a></p>
 {{end}}{{range .Rest}}<h2>{{.Title}}</h2>
-{{markdown .Text}}
+{{linked .Text}}
 {{end}}{{if or .Files .Starts}}<h2>Names that only {{.Title}} uses</h2>
 {{with .Files}}<p>It leaves files with these names:</p>
 <ul>
