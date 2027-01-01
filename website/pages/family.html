@@ -4,16 +4,21 @@
 {{template "way" $}}
 <h1>{{.Title}}</h1>
 <p>{{.About}}</p>
-{{with .In.Guide}}<p><a class="button" href="{{$.Root}}{{.Path}}">Did it run? What to do now</a></p>
+{{with .Defender}}<p class="seen">Microsoft Defender shows it as <code>{{index . 0}}</code>.</p>
+{{end}}{{with .In.Guide}}<p><a class="button" href="{{$.Root}}{{.Path}}">Did it run? What to do now</a></p>
 {{end}}</div></section>
 <div class="wide text">
 <article>
-{{with .In.Guide}}{{$guide := .}}<h2>What to do now</h2>
+{{range .First}}<h2>{{.Title}}</h2>
+{{markdown .Text}}
+{{end}}{{$long := .More}}{{with .In.Guide}}{{$guide := .}}<h2>{{if $long}}It ran on your computer? Do this now{{else}}What to do now{{end}}</h2>
 <p>{{.Why}}</p>
 <ol>
 {{range $i, $step := .Steps}}<li><p><a href="{{$.Root}}{{$guide.Path}}#step-{{next $i}}">{{.Title}}</a></p></li>
 {{end}}</ol>
 <p><a href="{{$.Root}}{{.Path}}">Read how each step works</a></p>
+{{end}}{{range .Rest}}<h2>{{.Title}}</h2>
+{{markdown .Text}}
 {{end}}{{if or .Files .Starts}}<h2>Names that only {{.Title}} uses</h2>
 {{with .Files}}<p>It leaves files with these names:</p>
 <ul>
@@ -23,16 +28,18 @@
 <ul>
 {{range .}}<li><code>{{.}}</code></li>
 {{end}}</ul>
-{{end}}{{end}}<h2>How it gets in, and its signs</h2>
+{{end}}{{end}}{{if .In.ID}}<h2>{{if .More}}More about this kind{{else}}How it gets in, and its signs{{end}}</h2>
 <p>{{.Title}} belongs to this kind of malware: <a href="{{$.Root}}{{.In.Path}}">{{.In.Heading}}</a>. That page says how people get it, what its signs are, and what Oopsdex looks for.</p>
-{{template "app-line" $}}
+{{end}}{{template "app-line" $}}
 </article>
 <aside>
 <dl>
 {{with .Names}}<dt>Other names</dt><dd>{{join . ", "}}</dd>
-{{end}}{{with .Microsoft}}<dt>In Microsoft Defender</dt><dd><code>{{.}}</code></dd>
-{{end}}<dt>What it does</dt><dd><a href="{{$.Root}}{{.In.Path}}">{{.In.Title}}</a></dd>
-<dt>First seen</dt><dd>{{.Since}}</dd>
+{{end}}{{if .Defender}}<dt>In Microsoft Defender</dt>{{range .Defender}}<dd><code>{{.}}</code></dd>{{end}}
+{{else}}{{with .Microsoft}}<dt>In Microsoft Defender</dt><dd><code>{{.}}</code></dd>
+{{end}}{{end}}{{if .In.ID}}<dt>What it does</dt><dd><a href="{{$.Root}}{{.In.Path}}">{{.In.Title}}</a></dd>
+{{end}}{{if .Since}}<dt>First seen</dt><dd>{{.Since}}</dd>
+{{end}}
 <dt>Where</dt><dd>{{together .Systems}}</dd>
 </dl>
 <h2>Sources</h2>

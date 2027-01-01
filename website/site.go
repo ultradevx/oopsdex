@@ -38,6 +38,7 @@ type site struct {
 	Checks   []entry
 	Updates  []updatePage      // what changes without an error, see updates.go
 	Malware  []kindOfMalware   // every family, see malware.go
+	Names    []family          // names that antivirus programs give to many things, see handbook/names
 	guides   []guide           // help in steps, see guides.go
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
@@ -229,6 +230,9 @@ func load(files fs.FS, url string) (*site, error) {
 	}
 	s := &site{files: files, URL: url, checks: checks, Updates: loadUpdates(changes), guides: loadGuides(guides)}
 	if s.Malware, err = malwarePages(families, s.guides, signs); err != nil {
+		return nil, err
+	}
+	if s.Names, err = namePages(files, s.guides); err != nil {
 		return nil, err
 	}
 	if s.languages, err = loadLanguages(languageFiles); err != nil {
@@ -546,7 +550,7 @@ func (s *site) build() (map[string][]byte, error) {
 		err = errors.Join(err, add(p.Path+"index.html", "update.html", p))
 	}
 	changed := map[string]time.Time{}
-	for _, p := range slices.Concat(s.malwareKindPages(), s.guidePages()) {
+	for _, p := range slices.Concat(s.malwareKindPages(), s.sharedNamePages(), s.guidePages()) {
 		name := "guide.html"
 		switch {
 		case p.Kind != nil:
@@ -714,7 +718,8 @@ var functions = template.FuncMap{
 	"next":     func(i int) int { return i + 1 }, // people count from 1
 	"together": together,
 	// oopsdex:ignore: inline escapes the text, and only adds <code>
-	"inline": func(text string) template.HTML { return template.HTML(inline(text)) },
+	"inline":   func(text string) template.HTML { return template.HTML(inline(text)) },
+	"markdown": markdown,
 	// oopsdex:ignore: codeBlock escapes it too
 	"code":      func(text string) template.HTML { return template.HTML(codeBlock(text)) },
 	"date":      date,

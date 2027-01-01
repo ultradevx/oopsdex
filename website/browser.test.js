@@ -453,7 +453,7 @@ test("the search at the top finds malware and guides, and the page of a kind has
         while (!hits.querySelector("a")) await wait();
         return [...hits.querySelectorAll("a")].map((a) => a.getAttribute("href").replace(location.origin, ""));
       };
-      const seen = { family: await ask("asyncrat"), line: await ask("lumma"), microsoft: await ask("Backdoor:MSIL/AsyncRAT"), guide: await ask("firewall windows"), error: await ask("sql injection") };
+      const seen = { family: await ask("asyncrat"), line: await ask("dtrack"), microsoft: await ask("Backdoor:MSIL/AsyncRAT"), shared: await ask("Trojan:Win32/Wacatac.B!ml"), guide: await ask("firewall windows"), error: await ask("sql injection") };
       const list = () => [...document.querySelectorAll(".families li")].filter((li) => li.offsetParent).length;
       seen.all = list();
       find.value = "webcam";
@@ -466,8 +466,9 @@ test("the search at the top finds malware and guides, and the page of a kind has
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
     })();`));
   assert.equal(seen.family[0], "/malware/remote/asyncrat/");
-  assert.equal(seen.line[0], "/malware/stealer/#lumma-stealer", "a family without its own page is a line on the page of its kind");
+  assert.equal(seen.line[0], "/malware/stealer/#dtrack", "a family without its own page is a line on the page of its kind");
   assert.equal(seen.microsoft[0], "/malware/remote/asyncrat/");
+  assert.equal(seen.shared[0], "/malware/wacatac/", "a name that many things share has a page too");
   assert.ok(seen.guide.includes("/guides/windows/firewall/"), seen.guide);
   assert.match(seen.error[0], /^\/security\//, "errors and security checks come before malware");
   assert.ok(seen.all > 300 && seen.found > 3 && seen.found < 50, `${seen.found} of ${seen.all}`);
@@ -528,7 +529,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
     }
     if (self === top) {
       const seen = {};
-      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/privacy/", "/malware/stealer/", "/malware/remote/asyncrat/", "/guides/", "/guides/macos/scanner/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/", "/tr/", "/pt-br/"]) for (const width of [320, 390, 768, 860, 861, 1024, 1239, 1240, 1280, 1366, 1440, 1920, 2560]) {
+      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/privacy/", "/malware/stealer/", "/malware/remote/asyncrat/", "/malware/wacatac/", "/malware/stealer/lumma-stealer/", "/guides/", "/guides/macos/scanner/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/", "/tr/", "/pt-br/"]) for (const width of [320, 390, 768, 860, 861, 1024, 1239, 1240, 1280, 1366, 1440, 1920, 2560]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:800px;border:0";
         frame.src = page;
@@ -1341,7 +1342,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
 // yourself, with only the Tab key.
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
-  "/malware/": "true", "/malware/stealer/": "true", "/malware/package/": "true", "/malware/remote/asyncrat/": "true", "/guides/": "true", "/guides/debian/firewall/": "true",
+  "/malware/": "true", "/malware/stealer/": "true", "/malware/package/": "true", "/malware/remote/asyncrat/": "true", "/malware/wacatac/": "true", "/malware/stealer/lumma-stealer/": "true", "/guides/": "true", "/guides/debian/firewall/": "true",
   "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
