@@ -327,7 +327,7 @@ function itemDetails(i) {
       button("I know this program", "", () => ask("know?id=" + i.id)),
       i.gone ? button("OK, hide it", "", () => ask("hide?id=" + i.id)) : null,
     ),
-    make("h3", "", "What to do"), ...paragraphs(i.do), command(i),
+    make("h3", "", "What to do"), ...paragraphs(i.do), ...(i.gone ? [] : turner(i)), command(i),
   ];
 }
 

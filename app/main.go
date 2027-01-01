@@ -126,6 +126,7 @@ func run(hidden bool) error {
 				names, _ := guard.Names(list)
 				return names
 			},
+			WhoTurnsOff: guard.WhoTurnsOff, TurnOff: guard.TurnOff,
 		},
 		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
 		Settings: saved, Startup: start, Program: program,

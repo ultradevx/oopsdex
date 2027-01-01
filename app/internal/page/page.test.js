@@ -551,7 +551,7 @@ test("a program that somebody turned off in Windows says so, and its warning sta
   assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off in Windows | Yes"]);
   assert.match(p.$("starts-details").textContent, /Somebody turned it off in Windows/);
   p.row("starts", 2).onclick();
-  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14.*You can turn it on again in the Task Manager/);
+  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off in Windows/);
   p.row("starts", 1).onclick();
   assert.doesNotMatch(p.$("starts-details").textContent, /File changed|turned off/i); // nobody knows the time
 });
@@ -612,6 +612,26 @@ test("extensions that came from a file, and places that nobody could read", asyn
   await p.show(views()); // everything can be read now
   assert.equal(p.$("tab-unread").hidden, true);
   assert.equal(p.$("tab-programs").values["aria-selected"], "true");
+});
+
+test("somebody can turn a program off, and on again", async () => {
+  const all = [start("alpha", { turn: 5, turns: "user" }), start("beta", { turn: 6, turns: "user", off: true }), start("gamma", { turn: 0, turns: "admin" }), start("a task", { turn: 0, turns: "" })];
+  const p = await opened(views({ starts: all }), "to-starts");
+  p.row("starts", 0).onclick();
+  await p.click("Turn it off");
+  p.row("starts", 1).onclick();
+  await p.click("Turn it on again");
+  assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=6"]);
+  p.row("starts", 2).onclick();
+  assert.match(p.$("starts-details").textContent, /for all users.*administrator can turn it off, in the Task Manager/);
+  p.row("starts", 3).onclick();
+  for (const text of ["Turn it off", "Turn it on again"]) assert.equal(p.button(text), undefined);
+  // A program with a warning has it too, but not if it is gone.
+  await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user" })] }));
+  await p.click("Turn it off");
+  assert.equal(p.asked.at(-1), "turn?off=true&id=7");
+  await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user", gone: true })] }));
+  assert.equal(p.button("Turn it off"), undefined);
 });
 
 test("browser extensions from outside of the store are a question", async () => {

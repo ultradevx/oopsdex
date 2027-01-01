@@ -55,10 +55,10 @@ func Starts() (starts []Start, unread []string) {
 		key.Close()
 	}
 	for _, place := range []struct {
-		folder string
-		root   registry.Key
-	}{{os.Getenv("APPDATA"), registry.CURRENT_USER}, {os.Getenv("PROGRAMDATA"), registry.LOCAL_MACHINE}} {
-		folder := filepath.Join(place.folder, `Microsoft\Windows\Start Menu\Programs\Startup`)
+		variable string
+		root     registry.Key
+	}{{"APPDATA", registry.CURRENT_USER}, {"PROGRAMDATA", registry.LOCAL_MACHINE}} {
+		folder := startupFolder(place.variable)
 		files, err := os.ReadDir(folder)
 		if err != nil && !os.IsNotExist(err) {
 			unread = append(unread, folder)
