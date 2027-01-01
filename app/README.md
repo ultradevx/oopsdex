@@ -47,6 +47,7 @@ proof of where it was built, see [Check a download](../docs/check-a-download.md)
 | macOS 13 and newer | `Oopsdex.dmg` | Move the app to your Applications folder. Apple doesn't know the maker, so the first start needs a click in the settings: **Privacy & Security > Open Anyway** |
 | Ubuntu 24.04, Debian 13 and newer | `oopsdex-app.deb` | |
 | Fedora 40 and newer | `oopsdex-app.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
+| The same two with an ARM chip | `oopsdex-app-arm64.deb`, `oopsdex-app-arm64.rpm` | Like a Raspberry Pi. For other systems with such a chip, take Oopsdex for the terminal |
 | Other Linux systems | `Oopsdex.AppImage` | Ubuntu doesn't let an AppImage show this window. It still watches and shows notifications, but take the `.deb` there |
 
 **Start with the computer** is on the page **Settings** and in the menu of the icon.
@@ -166,7 +167,7 @@ cd app
 go run .                    # start it, with the developer tools of the browser in the window
 go test ./...               # the tests
 node --test internal/page/page.test.js    # the tests of the pages, if you have Node
-build/linux.sh v0.1.0       # .deb, .rpm and AppImage in app/dist
+build/linux.sh v0.1.0       # .deb, .rpm and AppImage in app/dist, for the chip of this computer
 build/windows.sh v0.1.0     # the installer for Windows. This works on every system with makensis. With arm64 after the version, it is for an ARM chip
 build/macos.sh v0.1.0       # the .dmg, only on a Mac
 ```
@@ -262,7 +263,6 @@ the hidden app.
 
 ## Good first changes
 
-- `build/`: files for computers with an ARM chip on Linux.
 - `internal/startup/startup_windows.go`: somebody can also turn a program off in the Task Manager.
   Windows remembers that in `StartupApproved`, and the app doesn't know it yet.
 - `internal/watch/view.go`: more facts about each program, like when its file was made.
