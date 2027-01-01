@@ -26,7 +26,7 @@ type computer struct {
 
 type entry struct{ on bool }
 
-func (e *entry) On() bool          { return e.on }
+func (e *entry) Has() bool         { return e.on }
 func (e *entry) Set(on bool) error { e.on = on; return nil }
 
 func newComputer(t *testing.T) *computer {

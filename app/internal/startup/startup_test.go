@@ -49,6 +49,38 @@ func TestOnAndOff(t *testing.T) {
 	}
 }
 
+// switchable is a place like the one of Windows, where somebody can turn the entry off in the Task Manager.
+type switchable struct {
+	memory
+	isOff bool
+}
+
+func (s *switchable) off() bool { return s.isOff }
+func (s *switchable) turnOn() error {
+	s.isOff = false
+	return nil
+}
+
+func TestTurnedOffInWindows(t *testing.T) {
+	const program = `C:\Users\Sara\AppData\Local\Programs\Oopsdex\Oopsdex.exe`
+	place := &switchable{}
+	s := onWindows(program, place)
+	if err := s.Set(true); err != nil || !s.On() {
+		t.Fatalf("it isn't on: %v", err)
+	}
+	place.isOff = true
+	if s.On() || !s.Has() {
+		t.Errorf("Windows doesn't start it, but the entry is there: on %v, has %v", s.On(), s.Has())
+	}
+	after := onWindows(`C:\new\Oopsdex.exe`, place)
+	if err := after.Follow(program); err != nil || !after.Has() || after.On() || !place.isOff {
+		t.Errorf("only a person turns it on again: %v", err)
+	}
+	if err := after.Set(true); err != nil || !after.On() || place.isOff {
+		t.Errorf("it isn't on again: %v", err)
+	}
+}
+
 func TestDesktopEntry(t *testing.T) {
 	s := onLinux("/home/sara/My Apps/R&D $new/Oopsdex.AppImage", "/home/sara/.config")
 	got, err := s.content(s.program)

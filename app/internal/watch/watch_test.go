@@ -1029,3 +1029,67 @@ func TestInPlaceOf(t *testing.T) {
 		t.Errorf("got %q", says)
 	}
 }
+
+// TestTurnedOff is for programs that somebody turned off in the Task Manager of Windows.
+func TestTurnedOff(t *testing.T) {
+	c := newComputer(t)
+	chat, sync := start("Chat", "/opt/chat"), start("Sync", "/opt/sync")
+	strange := start("Strange", bad)
+	c.starts = []guard.Start{chat, sync, strange}
+	c.watch.lookAtStarts()
+	if v := c.watch.View(); v.Starts[1].Off || v.Items[0].Off || strings.Contains(v.Starting.Text, "turned off") {
+		t.Errorf("nobody turned it off: %+v", v)
+	}
+	before := len(c.notices)
+	sync.Off, strange.Off = true, true
+	c.starts = []guard.Start{chat, sync, strange}
+	c.watch.lookAtStarts()
+	v := c.watch.View()
+	if v.Starts[0].Off || !v.Starts[1].Off || !v.Starts[2].Off {
+		t.Errorf("got %+v", v.Starts)
+	}
+	if len(v.Items) != 1 || !v.Items[0].Off || v.Items[0].Gone {
+		t.Errorf("the warning must stay, because somebody can turn it on again: %+v", v.Items)
+	}
+	if want := "1 program starts by itself, 2 are turned off, 1 to look at"; v.Starting.Text != want {
+		t.Errorf("got %q", v.Starting.Text)
+	}
+	if len(c.notices) != before {
+		t.Errorf("this isn't news: %q", c.notices[before:])
+	}
+}
+
+func TestFileChanged(t *testing.T) {
+	c := newComputer(t)
+	folder := t.TempDir()
+	file := func(name string, at time.Time) string {
+		file := filepath.Join(folder, name)
+		if err := os.WriteFile(file, nil, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(file, at, at); err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	of := func(name, program, script string) guard.Start {
+		return guard.Start{Name: name, Command: program + " " + script, Program: program, Script: script, From: "HKCU Run"}
+	}
+	node := file("node", time.Date(2020, 1, 2, 3, 4, 0, 0, time.Local))
+	c.starts = []guard.Start{
+		of("program", node, ""),
+		of("script", node, file("agent.js", time.Date(2025, 12, 30, 21, 14, 0, 0, time.Local))),
+		of("missing script", node, "agent.js"),
+		of("missing", filepath.Join(folder, "gone"), ""),
+		of("old", file("old", time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)), ""),
+		of("another computer", `\\server\share\tool.exe`, ""),
+		of("folder", folder, ""),
+	}
+	c.watch.lookAtStarts()
+	want := []string{"2 January 2020, 03:04", "30 December 2025, 21:14", "2 January 2020, 03:04", "", "", "", ""}
+	for n, s := range c.watch.View().Starts {
+		if s.Changed != want[n] {
+			t.Errorf("%s: got %q, want %q", s.Name, s.Changed, want[n])
+		}
+	}
+}

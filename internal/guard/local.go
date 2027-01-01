@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 )
 
 var errNetwork = errors.New("the file is on another computer")
@@ -26,6 +27,20 @@ func OnThisComputer(program string) bool {
 	}
 	info, err := stat(program)
 	return err == nil && info.Mode().IsRegular()
+}
+
+// ChangedAt is when a program on this computer was changed, or zero. Everybody can write another time into a file, so this
+// helps to remember something, and proves nothing. Some makers write the same old date into all their files, so a time
+// before 1990 doesn't count.
+func ChangedAt(program string) time.Time {
+	if !OnThisComputer(program) {
+		return time.Time{}
+	}
+	info, err := stat(program)
+	if err != nil || info.ModTime().Year() < 1990 {
+		return time.Time{}
+	}
+	return info.ModTime()
 }
 
 // FolderOnThisComputer gives the real place of a folder, without the links that lead there. It is an error if this isn't
