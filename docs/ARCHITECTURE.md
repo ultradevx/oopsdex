@@ -51,6 +51,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
+| `internal/office/` | Finds the macros in documents of Microsoft Office, and reads their text |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
 | `internal/plugin/` | Runs security checks that somebody wrote as a program, for `check --plugin` |
 | `internal/wasm/` | A small interpreter for WebAssembly, the sandbox of the plugins |

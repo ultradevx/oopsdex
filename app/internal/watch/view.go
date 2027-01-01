@@ -81,7 +81,7 @@ type Start struct {
 	Signed  string `json:"signed"`  // "yes", "no", or "" if the system doesn't say it
 	Item    int    `json:"item"`    // the item about it, or 0
 	New     string `json:"new"`     // since when, or "" if it was there before Oopsdex started
-	Off     bool   `json:"off"`     // somebody turned it off in Windows
+	Off     bool   `json:"off"`     // somebody turned it off in the system
 	Changed string `json:"changed"` // when its file was changed, or ""
 	Turn    int    `json:"turn"`    // the number for the button that turns it off or on, or 0
 	Turns   string `json:"turns"`   // who can do that: "user", "admin" or ""
