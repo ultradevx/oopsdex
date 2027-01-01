@@ -39,9 +39,23 @@ jobs:
       - run: go test ./...
       - name: Ask the real Microsoft Defender
         if: matrix.os == 'windows-latest'
-        run: go test -v -run "TestScanWithDefender|TestAskDefenderThroughWindows" ./internal/guard
+        run: go test -v -run TestScanWithDefender ./internal/guard
         env:
           OOPSDEX_TEST_DEFENDER: 1
+      # Defender only answers this way while it protects the computer all the time. GitHub turns that off on its Windows.
+      - name: Ask an antivirus program through Windows
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $false
+          foreach ($n in 1..30) { if ((Get-MpComputerStatus).RealTimeProtectionEnabled) { break }; Start-Sleep 2 }
+          Get-MpComputerStatus | Format-List AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled
+          go test -v -run TestAskDefenderThroughWindows ./internal/guard
+          $code = $LASTEXITCODE
+          Set-MpPreference -DisableRealtimeMonitoring $true
+          exit $code
+        env:
+          OOPSDEX_TEST_AMSI: 1
       - run: go build -o oopsdex-bin .
       - uses: actions/setup-node@v7
         with:

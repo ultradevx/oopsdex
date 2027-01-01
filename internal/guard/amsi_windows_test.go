@@ -48,10 +48,11 @@ func TestSecond(t *testing.T) {
 	}
 }
 
-// TestAskDefenderThroughWindows asks the real antivirus program. The file is EICAR, see TestScanWithDefender.
+// TestAskDefenderThroughWindows asks the real antivirus program. The file is EICAR, see TestScanWithDefender. If nothing
+// protects the computer all the time, Windows says "The device is not ready", and nobody looked.
 func TestAskDefenderThroughWindows(t *testing.T) {
-	if os.Getenv("OOPSDEX_TEST_DEFENDER") == "" {
-		t.Skip("OOPSDEX_TEST_DEFENDER isn't set")
+	if os.Getenv("OOPSDEX_TEST_AMSI") == "" {
+		t.Skip("OOPSDEX_TEST_AMSI isn't set")
 	}
 	eicar := strings.Join([]string{`X5O!P%@AP[4\PZX54(P^)`, `7CC)7}$EICAR-STANDARD`, `-ANTIVIRUS-TEST`, `-FILE!$H+H*`}, "")
 	file := filepath.Join(t.TempDir(), "测试 test.com")
