@@ -1,0 +1,6 @@
+<!-- Parts of the pages about malware and the guides. They are only in English, so nobody has to translate this file. -->
+{{define "way"}}<p class="labels">{{range $i, $folder := .Folders}}{{if $i}} / {{end}}<a href="{{$.Root}}{{.Link}}">{{.Name}}</a>{{end}}</p>{{end}}
+
+{{define "app-line"}}<p class="quiet">Oopsdex isn't an antivirus program, and works together with the one that you have. If it finds nothing, that doesn't prove that everything is fine. <a href="{{.Root}}install/">Get the free app</a></p>{{end}}
+
+{{define "mitre"}}<p><small>The list of malware started with <a href="https://attack.mitre.org/software/">MITRE ATT&amp;CK</a>: © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. We wrote the short texts, and added families from other sources.</small></p>{{end}}

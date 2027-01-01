@@ -418,6 +418,40 @@ test("a list shows one framework, one language, or what somebody searches", { sk
   assert.deepEqual(seen.start, { parts: [], choices: true });
 });
 
+test("the search at the top finds malware and guides, and the page of a kind has its own search", { skip }, async () => {
+  const seen = await visit("/malware/remote/", (name, data) => (name !== "/page.js" ? data : `${data}
+    (async () => {
+      const wait = () => new Promise((done) => setTimeout(done, 50));
+      const text = document.getElementById("quick"), hits = document.querySelector(".quick .hits");
+      const ask = async (words) => {
+        text.value = words;
+        hits.querySelector("ul").replaceChildren();
+        text.dispatchEvent(new Event("input"));
+        while (!hits.querySelector("a")) await wait();
+        return [...hits.querySelectorAll("a")].map((a) => a.getAttribute("href").replace(location.origin, ""));
+      };
+      const seen = { family: await ask("asyncrat"), line: await ask("lumma"), microsoft: await ask("Backdoor:MSIL/AsyncRAT"), guide: await ask("firewall windows"), error: await ask("sql injection") };
+      const list = () => [...document.querySelectorAll(".families li")].filter((li) => li.offsetParent).length;
+      seen.all = list();
+      find.value = "webcam";
+      find.dispatchEvent(new Event("input"));
+      seen.found = list();
+      seen.says = found.textContent;
+      find.value = "nobody knows this";
+      find.dispatchEvent(new Event("input"));
+      seen.nothing = found.textContent;
+      await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
+    })();`));
+  assert.equal(seen.family[0], "/malware/remote/asyncrat/");
+  assert.equal(seen.line[0], "/malware/stealer/#lumma-stealer", "a family without its own page is a line on the page of its kind");
+  assert.equal(seen.microsoft[0], "/malware/remote/asyncrat/");
+  assert.ok(seen.guide.includes("/guides/windows/firewall/"), seen.guide);
+  assert.match(seen.error[0], /^\/security\//, "errors and security checks come before malware");
+  assert.ok(seen.all > 300 && seen.found > 3 && seen.found < 50, `${seen.found} of ${seen.all}`);
+  assert.equal(seen.says, `${seen.found} found`);
+  assert.match(seen.nothing, /^Nothing found/);
+});
+
 test("the tasks have filters and pages", { skip }, async () => {
   // The website of a test has no tasks from GitHub, so this one gets its own: 45 easy errors and 3 hard ones.
   const row = (n) => `<li data-level="${n > 45 ? "hard" : "easy"}" data-kind="${n > 45 ? "code" : "error"}"><a href="#t${n}">Task ${n}</a></li>`;
@@ -471,7 +505,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
     }
     if (self === top) {
       const seen = {};
-      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/privacy/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/", "/tr/", "/pt-br/"]) for (const width of [320, 390, 768, 860, 861, 1024, 1239, 1240, 1280, 1366, 1440, 1920, 2560]) {
+      for (const page of ["/", "/check/", "/errors/", "/install/", "/contribute/", "/privacy/", "/malware/stealer/", "/malware/remote/asyncrat/", "/guides/", "/guides/macos/scanner/", "/ku/", "/ku/install/", "/ckb/", "/ar/", "/ar/check/", "/ar/errors/", "/tr/", "/pt-br/"]) for (const width of [320, 390, 768, 860, 861, 1024, 1239, 1240, 1280, 1366, 1440, 1920, 2560]) {
         const frame = document.createElement("iframe");
         frame.style = "width:" + width + "px;height:800px;border:0";
         frame.src = page;
@@ -1195,7 +1229,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
 // yourself, with only the Tab key.
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
-  "/malware/": "true",
+  "/malware/": "true", "/malware/stealer/": "true", "/malware/package/": "true", "/malware/remote/asyncrat/": "true", "/guides/": "true", "/guides/debian/firewall/": "true",
   "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',

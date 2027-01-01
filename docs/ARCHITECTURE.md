@@ -18,8 +18,8 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | --- | --- |
 | `handbook/errors/` | One file per error message. **This is what most people contribute.** |
 | `handbook/security/` | One file per security check |
-| `handbook/malware/` | One file per malware family, for the page `malware/` of the website |
-| `handbook/guides/` | Help in steps, for `oopsdex guard`: one folder per system for turning a protection on, and `opened/` for what to do after malware ran |
+| `handbook/malware/` | One file per malware family, for the pages in `malware/` of the website |
+| `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran |
 | `handbook/guard/` | One file per sign of malware, for `oopsdex guard` |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
@@ -901,7 +901,8 @@ none, it looks for entries that use the same words, like a search engine:
 This is only a guess. So we always say "looks similar", and `--json` leaves it out. In a log,
 only lines that look like an error are searched, because healthy lines use the same words.
 
-On the website, a search with a few words also looks through the security checks.
+On the website, a search with a few words also looks through the security checks, and then through the names of malware and
+the guides. These have a list of their own in `search.json`, so they never push an error away.
 
 `similar.go` does this in the program, and `bot/search.js` does the same for the bot and the
 website. The searches in [`searches.json`](../internal/explain/testdata/searches.json) test

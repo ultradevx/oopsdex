@@ -391,6 +391,7 @@ func allCommits() error {
 
 // addChangeTimes says when each entry changed the last time.
 func (s *site) addChangeTimes(changed map[string]time.Time) {
+	s.changed = changed
 	for _, list := range [][]entry{s.Errors, s.Checks} {
 		for i := range list {
 			list[i].Changed = changed["handbook/"+list[i].Path+".md"]
