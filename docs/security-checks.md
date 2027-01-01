@@ -52,8 +52,18 @@ tells you. It only reads the files as they are now, not the old commits.
 
 ## Following a value
 
-For SQL injection in JavaScript, TypeScript and Python (`.js`, `.ts`, `.mjs`, `.cjs`, `.py`), Oopsdex
-knows more than one line. Inside one function, it follows where a value comes from:
+For some problems, Oopsdex knows more than one line. Inside one function, it follows where a value
+comes from:
+
+| Problem | Languages |
+| --- | --- |
+| SQL injection | JavaScript, TypeScript and Python (`.js`, `.ts`, `.mjs`, `.cjs`, `.py`) |
+| A system command | JavaScript and TypeScript (`.js`, `.ts`, `.mjs`, `.cjs`) |
+| Which file is opened | JavaScript and TypeScript, also `.jsx` and `.tsx` if there is no HTML in them |
+| Where a redirect goes | The same |
+| Which address the server opens (SSRF) | The same |
+
+For example:
 
 ```js
 const id = req.query.id; // a visitor can choose it
@@ -81,6 +91,14 @@ It also sees when a query is fine, and doesn't report it:
 | Lists with `push`, and objects | Through a check, like `if (!allowed.includes(sort)) return`. Then the value counts as unknown |
 
 If it isn't sure about a value, the patterns decide, as for all other code.
+
+A command, a file, a redirect and an address have some rules of their own:
+
+- **File:** `path.basename(name)` is fine, and so is `res.sendFile(name, { root: "files" })`. After
+  `file.startsWith(folder)` or `path.relative(folder, file)`, the value counts as unknown.
+- **Redirect and address:** only the start matters. `"https://" + host` is a problem, but
+  `"/orders/" + id` isn't. After `url.startsWith(…)` or `new URL(url)`, the value counts as unknown,
+  because the code probably checks it.
 
 ### In Python
 

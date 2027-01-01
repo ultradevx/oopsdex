@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Builds Oopsdex for Linux: a .deb, an .rpm and an AppImage, in app/dist.
+# Builds Oopsdex for Linux: a .deb, an .rpm and an AppImage, in app/dist. They are for the chip of this computer, because
+# the window needs the GTK and the WebKit of the system. For ARM, there is no AppImage.
 # It needs Go, dpkg-deb, rpmbuild, and libgtk-4-dev and libwebkitgtk-6.0-dev.
 # Usage: app/build/linux.sh v0.1.0
 set -euo pipefail
 
 version=${1:?give the version, like v0.1.0}
 version=${version#v}
+arch=$(dpkg --print-architecture) # like amd64 or arm64
+machine=$(uname -m)               # the same for .rpm, like x86_64 or aarch64
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -41,7 +44,7 @@ install -D -m 644 build/linux/apparmor "$root/usr/share/oopsdex-app/apparmor"
 cat > "$root/DEBIAN/control" <<END
 Package: oopsdex-app
 Version: $version
-Architecture: amd64
+Architecture: $arch
 Maintainer: The Oopsdex contributors <https://github.com/ultradevx/oopsdex/issues>
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Depends: libc6 (>= 2.34), libgtk-4-1, libwebkitgtk-6.0-4
@@ -51,7 +54,7 @@ Homepage: $website
 Description: $summary
  $text
 END
-dpkg-deb --root-owner-group -Zxz --build "$root" "dist/oopsdex-app_${version}_amd64.deb"
+dpkg-deb --root-owner-group -Zxz --build "$root" "dist/oopsdex-app_${version}_$arch.deb"
 
 # ---- .rpm ----
 root=$work/rpm
@@ -81,11 +84,16 @@ $(sed 1d build/linux/after-remove.sh)
 /usr/share/icons/hicolor/*/apps/oopsdex-app.*
 %doc /usr/share/doc/oopsdex-app
 END
-rpmbuild --quiet -bb --target x86_64 --define "_topdir $work/rpmbuild" --define "_rpmdir $work/rpms" \
+rpmbuild --quiet -bb --target "$machine" --define "_topdir $work/rpmbuild" --define "_rpmdir $work/rpms" \
   --define "__os_install_post %{nil}" --define "debug_package %{nil}" --define "_binary_payload w9.gzdio" \
   --define "_build_id_links none" --define "_buildhost oopsdex" \
   --define "use_source_date_epoch_as_buildtime 1" --define "clamp_mtime_to_source_date_epoch 1" "$work/oopsdex-app.spec"
-mv "$work/rpms/x86_64/oopsdex-app-$version-1.x86_64.rpm" dist/
+mv "$work/rpms/$machine/oopsdex-app-$version-1.$machine.rpm" dist/
+
+if [ "$machine" != x86_64 ]; then
+  ls -l dist
+  exit
+fi
 
 # ---- AppImage ----
 # It has GTK and WebKit inside, so it is much larger. Wails knows which files they need. The two tools
