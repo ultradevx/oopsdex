@@ -160,7 +160,8 @@ function state {
   }
   foreach ($place in $env:LOCALAPPDATA, $env:APPDATA) {
     foreach ($f in (Get-ChildItem -Recurse -Force $place -ErrorAction SilentlyContinue)) { if ($f.FullName -match "oopsdex") { $out += $f.FullName } }
-    foreach ($f in (Get-ChildItem -Force $place)) { $out += $f.FullName }
+    # The Start menu of Windows 11 makes this folder for its own pictures.
+    foreach ($f in (Get-ChildItem -Force $place)) { if ($f.Name -ne "PlaceholderTileLogoFolder") { $out += $f.FullName } }
   }
   foreach ($place in $start, $desktop) { foreach ($f in (Get-ChildItem -Recurse -Force $place)) { $out += $f.FullName } }
   # The Firefox of this computer updates itself, and makes these at any time.
