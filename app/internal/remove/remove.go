@@ -49,7 +49,7 @@ const Control = "control.json"
 
 // Startup is the entry that starts Oopsdex with the computer.
 type Startup interface {
-	On() bool
+	Has() bool // also if somebody turned it off in Windows
 	Set(on bool) error
 }
 
@@ -192,7 +192,7 @@ func (r *Remover) Do(ctx context.Context, c Choice) Result {
 
 // stopStart removes the entry only if it starts this program. Another Oopsdex can have one with the same name.
 func (r *Remover) stopStart() error {
-	if !r.o.Startup.On() {
+	if !r.o.Startup.Has() {
 		return nil
 	}
 	return r.o.Startup.Set(false)

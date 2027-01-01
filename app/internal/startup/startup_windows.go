@@ -4,6 +4,8 @@ import (
 	"errors"
 
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
 func onThisSystem(program string) (*Startup, error) {
@@ -51,4 +53,28 @@ func (v value) remove() error {
 		return err
 	}
 	return nil
+}
+
+// approvedKey is where Windows remembers that somebody turned a program off in the Task Manager. Package guard reads it
+// too. The uninstaller removes the value.
+const approvedKey = `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`
+
+func (v value) off() bool {
+	key, err := registry.OpenKey(registry.CURRENT_USER, approvedKey, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer key.Close()
+	data, _, err := key.GetBinaryValue(v.name)
+	return err == nil && guard.TurnedOff(data)
+}
+
+// turnOn is for somebody who turns it on in Oopsdex. Without this value, the program is on.
+func (v value) turnOn() error {
+	key, err := registry.OpenKey(registry.CURRENT_USER, approvedKey, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer key.Close()
+	return key.DeleteValue(v.name)
 }

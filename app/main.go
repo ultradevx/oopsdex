@@ -197,7 +197,7 @@ func run(hidden bool) error {
 	if removeWanted(os.Args[1:]) {
 		return d.removeAll(os.Args[1:])
 	}
-	if err := start.Follow(saved.Startup); err == nil && start.On() && saved.Startup != program {
+	if err := start.Follow(saved.Startup); err == nil && start.Has() && saved.Startup != program {
 		saved.Startup = program
 		saved.Save()
 	}

@@ -14,7 +14,8 @@ This app looks for malware on your computer, and explains in simple words what t
   [`oopsdex guard --watch`](../docs/commands.md#signs-of-malware), from [`handbook/guard/`](../handbook/guard).
 - **Home** shows the protection of the computer: antivirus, firewall, updates and more. **Show me how** opens a
   guide with steps, from [`handbook/guides/`](../handbook/guides).
-- **Starts by itself** shows every program that starts with the computer, and the extensions of your code editor.
+- **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
+  Task Manager of Windows, and the extensions of your code editor.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
@@ -263,7 +264,4 @@ the hidden app.
 ## Good first changes
 
 - `build/`: files for computers with an ARM chip on Linux.
-- `internal/startup/startup_windows.go`: somebody can also turn a program off in the Task Manager.
-  Windows remembers that in `StartupApproved`, and the app doesn't know it yet.
-- `internal/watch/view.go`: more facts about each program, like when its file was made.
 - `../handbook/guard/`: a new sign of malware. The app and the program for the terminal both get it.
