@@ -5,7 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"syscall"
 	"testing"
+	"time"
 )
 
 // desktops makes both folders, with these files in them.
@@ -137,6 +139,31 @@ func TestTurnOffForAllUsers(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(a.over(s)); string(got) != theirs {
 		t.Errorf("it changed: %q", got)
+	}
+}
+
+// A pipe never answers, and /dev/zero never ends. Neither may stop Oopsdex.
+func TestAutostartPipe(t *testing.T) {
+	a := desktops(t, map[string]string{"x.desktop": chat}, map[string]string{"pipe.desktop": chat, "zero.desktop": chat})
+	if err := syscall.Mkfifo(filepath.Join(a.user, "pipe.desktop"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("/dev/zero", filepath.Join(a.user, "zero.desktop")); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan bool)
+	go func() {
+		for _, s := range a.list() {
+			if who := a.who(s); filepath.Base(s.From) != "x.desktop" && (who != Nobody || a.turn(s, true) == nil) {
+				t.Errorf("%s has a switch", s.From)
+			}
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("it waits for the pipe")
 	}
 }
 

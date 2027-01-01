@@ -68,8 +68,15 @@ func (a autostart) who(s Start) TurnsOff {
 			return User
 		}
 	case a.system:
-		data, err := os.ReadFile(a.over(s))
-		if errors.Is(err, fs.ErrNotExist) || err == nil && string(data) == onlyOff {
+		// Somebody can put a pipe there, which never answers, or a link to a file that never ends.
+		info, err := os.Lstat(a.over(s))
+		if errors.Is(err, fs.ErrNotExist) {
+			return User
+		}
+		if err != nil || !info.Mode().IsRegular() {
+			return Nobody
+		}
+		if data, err := project.ReadFile(a.over(s), maxStart); err == nil && string(data) == onlyOff {
 			return User
 		} // otherwise, somebody else wrote this file, and only they know how it was before
 	}
