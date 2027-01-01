@@ -8,14 +8,24 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 // firefoxFolders are the folders with the profiles of Firefox in the home folder. On Linux, each way to install it has its
 // own one, and new profiles are in .config since Firefox 147.
-func firefoxFolders(system string) []string {
+func firefoxFolders(home, system string) []string {
 	switch system {
 	case "windows":
-		return []string{"AppData/Roaming/Mozilla/Firefox/Profiles"}
+		out := []string{"AppData/Roaming/Mozilla/Firefox/Profiles"}
+		// The one from the Microsoft Store has a folder of its own, with letters at its end that are the same everywhere.
+		const packages = "AppData/Local/Packages"
+		folders, _ := os.ReadDir(filepath.Join(home, filepath.FromSlash(packages)))
+		for _, f := range folders {
+			if strings.HasPrefix(f.Name(), "Mozilla.Firefox") {
+				out = append(out, packages+"/"+f.Name()+"/LocalCache/Roaming/Mozilla/Firefox/Profiles")
+			}
+		}
+		return out
 	case "darwin":
 		return []string{"Library/Application Support/Firefox/Profiles"}
 	}
@@ -27,7 +37,7 @@ const firefoxFile = "extensions.json"
 
 // firefoxExtensions reads the extensions of Firefox in all its profiles, like BrowserExtensions.
 func firefoxExtensions(home, system string) (list []BrowserExtension, unread []string) {
-	for _, folder := range firefoxFolders(system) {
+	for _, folder := range firefoxFolders(home, system) {
 		folder = filepath.Join(home, filepath.FromSlash(folder))
 		profiles, err := os.ReadDir(folder)
 		if err != nil {

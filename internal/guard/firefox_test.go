@@ -78,7 +78,8 @@ func TestFirefoxExtensions(t *testing.T) {
 }
 
 func TestFirefoxFolders(t *testing.T) {
-	for system, folder := range map[string]string{"windows": "AppData/Roaming/Mozilla/Firefox/Profiles", "darwin": "Library/Application Support/Firefox/Profiles"} {
+	for folder, system := range map[string]string{"AppData/Roaming/Mozilla/Firefox/Profiles": "windows", "AppData/Local/Packages/Mozilla.Firefox_n80bbvh6b1yt2/LocalCache/Roaming/Mozilla/Firefox/Profiles": "windows",
+		"Library/Application Support/Firefox/Profiles": "darwin"} {
 		home := t.TempDir()
 		profile := filepath.Join(home, filepath.FromSlash(folder), "a.default")
 		if err := os.MkdirAll(profile, 0o755); err != nil {
