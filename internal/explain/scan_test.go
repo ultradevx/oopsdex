@@ -374,6 +374,7 @@ func BenchmarkLog(b *testing.B) {
 	for _, kind := range []string{"app", "server", "JSON", "Docker", "unknown errors"} {
 		run(kind, ordinaryLog(kind, size), entries)
 	}
+	run("one unknown error, again and again", bytes.Repeat([]byte("ERROR: the frobnicator of the shop is broken, token=abc123def456\n"), 100_000), entries)
 	run("2000 entries", ordinaryLog("app", size), moreEntries(b, entries, 2000))
 	run("one line", []byte(entries[0].Examples[0]), entries)
 }
