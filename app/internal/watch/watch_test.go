@@ -1319,3 +1319,53 @@ func TestScanWeekly(t *testing.T) {
 		t.Error("it is still on")
 	}
 }
+
+func TestTurn(t *testing.T) {
+	c := newComputer(t)
+	mine, all := start("Chat", "/opt/chat"), start("Sync", "/opt/sync")
+	all.From = "HKLM Run"
+	strange := start("Strange", bad)
+	c.starts = []guard.Start{mine, all, strange}
+	var did []string
+	var fails error
+	c.watch.o.Computer.WhoTurnsOff = func(s guard.Start) guard.TurnsOff {
+		if s.From == "HKLM Run" {
+			return guard.Administrator
+		}
+		return guard.User
+	}
+	c.watch.o.Computer.TurnOff = func(s guard.Start, off bool) error {
+		did = append(did, fmt.Sprint(s.Name, " ", off))
+		return fails
+	}
+	c.first()
+	v := c.watch.View()
+	if v.Starts[0].Turn == 0 || v.Starts[0].Turns != "user" || v.Starts[1].Turn != 0 || v.Starts[1].Turns != "admin" || v.Items[0].Turn == 0 || v.Items[0].Turn != v.Starts[2].Turn || len(did) > 0 {
+		t.Fatalf("got %+v, %+v and %q", v.Starts, v.Items, did)
+	}
+	id := v.Starts[0].Turn
+	if err := c.watch.Turn(id, true); err != nil || !c.watch.View().Starts[0].Off {
+		t.Errorf("it isn't off at once: %v", err)
+	}
+	if err := c.watch.Turn(id, false); err != nil || c.watch.View().Starts[0].Off {
+		t.Errorf("it isn't on again: %v", err)
+	}
+	for _, other := range []int{0, 999} {
+		if c.watch.Turn(other, true) == nil {
+			t.Errorf("%d is no program", other)
+		}
+	}
+	fails = guard.ErrStartChanged
+	var problem *Problem
+	if err := c.watch.Turn(id, true); !errors.As(err, &problem) || !strings.Contains(problem.Says, "changed in the meantime") || c.watch.View().Starts[0].Off {
+		t.Errorf("got %v", err)
+	}
+	if want := []string{"Chat true", "Chat false", "Chat true"}; !slices.Equal(did, want) {
+		t.Errorf("got %q", did)
+	}
+	c.starts = []guard.Start{all}
+	c.later()
+	if c.watch.Turn(id, true) == nil || len(did) != 3 {
+		t.Errorf("it isn't there any more: %q", did)
+	}
+}

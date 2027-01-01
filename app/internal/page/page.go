@@ -178,6 +178,7 @@ func Handler(p Parts) http.Handler {
 	do("know", func(r *http.Request) error { return w.Know(id(r)) })
 	do("undo", func(*http.Request) error { return w.Undo() })
 	do("next", func(*http.Request) error { w.Next(); return nil })
+	do("turn", func(r *http.Request) error { return w.Turn(id(r), r.FormValue("off") == "true") })
 	do("hide", func(r *http.Request) error { return w.Hide(id(r)) })
 	do("back", func(r *http.Request) error { return w.TakeBack(id(r)) })
 	do("extensions", func(*http.Request) error { return w.KnowExtensions() })

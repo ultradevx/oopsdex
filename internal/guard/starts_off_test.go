@@ -1,6 +1,10 @@
 package guard
 
-import "testing"
+import (
+	"encoding/binary"
+	"testing"
+	"time"
+)
 
 func TestTurnedOff(t *testing.T) {
 	for name, tt := range map[string]struct {
@@ -20,5 +24,18 @@ func TestTurnedOff(t *testing.T) {
 		if got := TurnedOff(tt.data); got != tt.want {
 			t.Errorf("%s: got %v", name, got)
 		}
+	}
+}
+
+func TestApproved(t *testing.T) {
+	now := time.Date(2026, 12, 30, 21, 14, 0, 0, time.UTC)
+	off := approved(true, now)
+	if !TurnedOff(off) || TurnedOff(approved(false, now)) {
+		t.Errorf("got %v and %v", off, approved(false, now))
+	}
+	// 1601 is where Windows begins to count.
+	seconds := binary.LittleEndian.Uint64(off[4:]) / 10_000_000
+	if got := time.Date(1601, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, int(seconds/86400)).Add(time.Duration(seconds%86400) * time.Second); !got.Equal(now) {
+		t.Errorf("got %v", got)
 	}
 }

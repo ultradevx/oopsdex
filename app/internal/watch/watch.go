@@ -44,6 +44,9 @@ type Computer struct {
 	Browsers    func() (list []guard.BrowserExtension, unread []string)
 	Hosts       func() (found []guard.Finding, unread []string) // lines in the hosts file
 	Names       func([]netip.Addr) map[netip.Addr][]string      // of addresses, without asking a server
+
+	WhoTurnsOff func(guard.Start) guard.TurnsOff
+	TurnOff     func(s guard.Start, off bool) error
 }
 
 // Startup lets the system start Oopsdex with the computer.

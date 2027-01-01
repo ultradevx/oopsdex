@@ -80,6 +80,8 @@ type Start struct {
 	New     string `json:"new"`     // since when, or "" if it was there before Oopsdex started
 	Off     bool   `json:"off"`     // somebody turned it off in Windows
 	Changed string `json:"changed"` // when its file was changed, or ""
+	Turn    int    `json:"turn"`    // the number for the button that turns it off or on, or 0
+	Turns   string `json:"turns"`   // who can do that: "user", "admin" or ""
 }
 
 // Editor is an extension of an editor.
@@ -114,6 +116,8 @@ type Item struct {
 	Gone    bool     `json:"gone"`    // it doesn't start by itself any more
 	Off     bool     `json:"off"`     // as in Start
 	Changed string   `json:"changed"` // as in Start
+	Turn    int      `json:"turn"`    // as in Start
+	Turns   string   `json:"turns"`   // as in Start
 }
 
 // News is a new program that starts by itself, or a new extension, without a sign of malware.
@@ -229,6 +233,7 @@ func (w *Watch) View() View {
 
 func (w *Watch) startView(s guard.Start) Start {
 	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), Script: w.clean(s.Script, maxText), From: w.clean(s.From, maxText), Off: s.Off, Changed: w.day(w.changedAt[startKey(s)])}
+	out.Turn, out.Turns = w.turns(s)
 	switch s.Signed {
 	case guard.Valid:
 		out.Signed = "yes"
@@ -468,6 +473,9 @@ func (w *Watch) itemView(group []*item) Item {
 	if i.Start != nil {
 		out.Command, out.Script, out.From = w.clean(i.Start.Command, maxText), w.clean(i.Start.Script, maxText), w.clean(i.Start.From, maxText)
 		out.Off, out.Changed = w.isOff(*i.Start), w.day(w.changedAt[startKey(*i.Start)])
+		if i.gone.IsZero() {
+			out.Turn, out.Turns = w.turns(*i.Start)
+		}
 		if !i.fresh && !i.back {
 			out.When = "It was already there when Oopsdex started."
 		}

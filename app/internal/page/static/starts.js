@@ -50,7 +50,17 @@ function startRows(v) {
   });
 }
 
-const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff + ". You can turn it on again in the Task Manager." : ""]]), make("code", "box", s.command)];
+const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff : ""]]), make("code", "box", s.command), ...turner(s)];
+
+// turner is the switch of Windows for a program that starts by itself. Most of its programs have none.
+function turner(s, main = "") {
+  if (s.turns === "admin") return [make("p", "q", "It is for all users of this computer. Only an administrator can turn it " + (s.off ? "on again" : "off") + ", in the Task Manager under Startup apps.")];
+  if (!s.turn) return [];
+  return [
+    make("div", "acts", button(s.off ? "Turn it on again" : "Turn it off", main, () => ask("turn?off=" + !s.off + "&id=" + s.turn))),
+    make("p", "q", s.off ? "Windows doesn't start it with the computer now." : "Then Windows doesn't start it with the computer any more. What runs right now goes on. You can turn it on again here."),
+  ];
+}
 
 function browserRows(v) {
   const rows = v.browsers.map((b, n) => ({ key: b.id ? "browser " + b.id : "known " + n + b.name, sign: b.id ? "ask" : "", name: b.name, cells: [b.browser, b.says + (b.id ? "" : ", and you know it"), b.all ? "All websites" : "Some"], browser: b }));

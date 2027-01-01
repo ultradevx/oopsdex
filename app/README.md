@@ -19,6 +19,7 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
   Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
   the store.
+  On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
   It also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
@@ -31,7 +32,7 @@ This app looks for malware on your computer, and explains in simple words what t
   installs it. You can turn the question off in the settings, see [Updates](#updates).
 
 Without your click, it only reads, and it sends nothing about you. It moves, brings back or deletes a file only when you click
-on a button for exactly this file, and it changes a setting of Windows only after a click and a question of Windows itself. It works together with an antivirus program, and doesn't replace one. If nobody could look
+on a button for exactly this file, and it changes a setting of Windows only after a click. If the setting is for the whole computer, Windows itself asks too. It works together with an antivirus program, and doesn't replace one. If nobody could look
 at a file, it says so: that is never the same as "nothing found".
 
 - **Move to quarantine** puts a file into the quarantine, where it can't start. **Undo** brings it back.
