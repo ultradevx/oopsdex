@@ -260,6 +260,17 @@ func (u *Updater) Look(ctx context.Context) {
 	u.o.Changed()
 }
 
+// Answers asks GitHub now. asked is false if somebody doesn't want that, or if this copy can't be updated.
+func (u *Updater) Answers(ctx context.Context) (asked, answered bool) {
+	if m, _ := u.o.Memory.Updates(); m.Off || !u.release() {
+		return false, false
+	}
+	u.Look(ctx)
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return true, !u.failed
+}
+
 // Turn turns the daily look on or off. Off also forgets the answer, so the button goes away.
 func (u *Updater) Turn(on bool) error {
 	u.mu.Lock()

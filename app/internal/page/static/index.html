@@ -19,6 +19,7 @@
 <script src="guide.js" defer></script>
 <script src="hacked.js" defer></script>
 <script src="scam.js" defer></script>
+<script src="checkup.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="errors.js" defer></script>
@@ -376,6 +377,7 @@
   <div class="scroll page" id="settings-about" hidden>
     <ul class="lines">
       <li><b>Version</b><span class="q" id="version"></span></li>
+      <li><b>Does something not work?</b><span class="q">Oopsdex looks at itself, and says what is wrong and what you can do. It takes some seconds.</span><button class="main" id="checkup-open">Check Oopsdex</button></li>
       <li><b>License</b><span class="q">MIT. Oopsdex is free, and everybody can read its code.</span><button id="license">Read it</button></li>
       <li><b>Tell us what's wrong</b><span class="q">Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.</span><button id="report">Report a problem</button></li>
       <li><b>First steps</b><span class="q">The welcome, your antivirus, and the first scan.</span><button id="first-again">Show them again</button></li>
@@ -436,6 +438,20 @@
     <section class="lists" id="hacked-left" hidden><h2>You couldn't do these yet</h2><ul class="lines"></ul></section>
   </div>
   <footer class="next"><span id="hacked-note"></span><div class="acts" id="hacked-foot"></div></footer>
+</main>
+
+<!-- "Check Oopsdex" in the settings opens it, see checkup.js. -->
+<main id="checkup" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says"><h1 id="checkup-title" tabindex="-1"></h1><p id="checkup-text" role="status"></p></div>
+    </section>
+    <div class="progress unknown" id="checkup-wait" hidden><div></div></div>
+    <ul id="checkup-list"></ul>
+    <p class="q" id="checkup-more"><b>Is it still not right?</b> Save a report, and send it to support@oopsdex.com. It has only what you see here, and nothing private. You can also start the installer again, and choose “Repair it”.</p>
+  </div>
+  <footer class="next"><span>Nothing changes without your click.</span><div class="acts" id="checkup-foot"></div></footer>
 </main>
 
 <!-- "Is this a scam?" on the page Home opens it, see scam.js. -->

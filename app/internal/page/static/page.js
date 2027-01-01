@@ -185,7 +185,7 @@ function fill(e, children) {
 const pages = {};
 let page = "home"; // the id of its <main>
 
-const alone = (name) => ["first", "tea", "remove", "hacked", "scam"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
+const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
   page = name;

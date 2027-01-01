@@ -56,7 +56,7 @@ VIAddVersionKey "CompanyName" "ultradevx"
 !define DATA "$LOCALAPPDATA\oopsdex" ; guard.DataFolder
 !define SETTINGS "$APPDATA\oopsdex"
 
-Page custom Welcome
+Page custom Welcome Welcomed
 Page custom Choose Chosen
 Page instfiles "" Installing
 Page custom Ready Finished
@@ -72,6 +72,7 @@ Var Menu
 Var Icon
 Var Terminal
 Var Old ; the version that was there before, or ""
+Var What ; what somebody wants to do with that one: "again" (repair it, or install this version), "change" or "remove"
 Var Open ; open Oopsdex at the end
 Var C1 ; the controls of a page
 Var C2
@@ -135,6 +136,7 @@ Function .onInit
   ${EndIf}
   StrCpy $Steps 4
   StrCpy $Open 1
+  StrCpy $What "again"
 FunctionEnd
 
 Function .onGUIInit
@@ -144,13 +146,12 @@ FunctionEnd
 Function Welcome
   Push 1
   Call Page
-  ${If} $Old == ""
-    ${Says} "Welcome" $Title ${DARK} 10
-    ${Says} "This installs Oopsdex. It takes less than a minute." $Body ${DARK} 14
-  ${Else}
-    ${Says} "A new version" $Title ${DARK} 10
-    ${Says} "This installs Oopsdex ${VERSION}. Your settings and files stay." $Body ${DARK} 14
+  ${If} $Old != ""
+    Call AlreadyHere
+    Return
   ${EndIf}
+  ${Says} "Welcome" $Title ${DARK} 10
+  ${Says} "This installs Oopsdex. It takes less than a minute." $Body ${DARK} 14
   ${Point} "It scans your computer, your downloads and any file you choose."
   ${Point} "It tells you when something new wants to start by itself."
   ${Point} "It explains each malware in simple words, and shows you step by step what to do."
@@ -160,7 +161,61 @@ Function Welcome
   Call Show
 FunctionEnd
 
+; AlreadyHere is the first page if Oopsdex is on this computer. Many people start the installer again because something
+; doesn't work, or because they look for a way to remove it.
+Function AlreadyHere
+  ${Says} "Oopsdex is already here" $Title ${DARK} 10
+  ${If} $Old == "${VERSION}"
+    ${Says} "You have version $Old. What do you want to do?" $Body ${DARK} 18
+    ${Choice} RadioButton "Repair it" "If something doesn't work. It puts all files of Oopsdex back. Your settings, the history and the quarantine stay." $C1
+  ${Else}
+    ${Says} "You have version $Old, and this is ${VERSION}." $Body ${DARK} 18
+    ${Choice} RadioButton "Install version ${VERSION}" "In place of the one that you have. Your settings, the history and the quarantine stay." $C1
+  ${EndIf}
+  ${Choice} RadioButton "Change what is installed" "The start with the computer, the right-click menu, the icon, and the program for the terminal." $C2
+  ${Choice} RadioButton "Uninstall it" "It first asks you what happens with the files in the quarantine." $C3
+  ${Says} "Nothing changes before you click Next." $Body ${QUIET} 0
+  ${If} $What == "change"
+    ${NSD_Check} $C2
+  ${ElseIf} $What == "remove"
+    ${NSD_Check} $C3
+  ${Else}
+    ${NSD_Check} $C1
+  ${EndIf}
+  StrCpy $Main "Next"
+  StrCpy $Other "Cancel"
+  Call Show
+FunctionEnd
+
+Function Welcomed
+  ${If} $Old == ""
+    Return
+  ${EndIf}
+  StrCpy $What "again"
+  ${NSD_GetState} $C2 $0
+  ${If} $0 = 1
+    StrCpy $What "change"
+  ${EndIf}
+  ${NSD_GetState} $C3 $0
+  ${If} $0 = 1
+    StrCpy $What "remove"
+    ${IfNot} ${FileExists} "$INSTDIR\Uninstall.exe"
+      MessageBox MB_OK|MB_ICONINFORMATION "The program that removes Oopsdex is missing. Choose the first answer here. Then start this installer again, and Uninstall works."
+      Abort
+    ${EndIf}
+    Exec '"$INSTDIR\Uninstall.exe"'
+    Quit
+  ${EndIf}
+FunctionEnd
+
 Function Choose
+  ${If} $Old != ""
+  ${AndIf} $What == "again" ; everything stays as it is, so there is nothing to ask
+    ${IfNot} ${FileExists} "$DESKTOP\Oopsdex.lnk"
+      StrCpy $Icon 0
+    ${EndIf}
+    Abort
+  ${EndIf}
   Push 2
   Call Page
   ${Says} "What do you want?" $Title ${DARK} 14
@@ -173,6 +228,9 @@ Function Choose
   ${NSD_SetState} $C3 $Icon
   ${NSD_SetState} $C4 $Terminal
   StrCpy $Main "Install"
+  ${If} $Old == "${VERSION}"
+    StrCpy $Main "Change"
+  ${EndIf}
   StrCpy $Other "Back"
   Call Show
 FunctionEnd
@@ -188,6 +246,12 @@ Function Installing
   Push 3
   Call Step
   StrCpy $Main "Installing Oopsdex"
+  ${If} $Old == "${VERSION}"
+    StrCpy $Main "Repairing Oopsdex"
+    ${If} $What == "change"
+      StrCpy $Main "Changing Oopsdex"
+    ${EndIf}
+  ${EndIf}
   StrCpy $Other "While you wait: Oopsdex shows you in simple words what each malware does. Our handbook explains more than 1,000 of them."
   Call Working
 FunctionEnd
@@ -195,8 +259,15 @@ FunctionEnd
 Function Ready
   Push 4
   Call Page
-  ${Says} "Oopsdex is ready" $Title ${DARK} 10
-  ${Says} "It's installed only for you, so no administrator was needed." $Body ${DARK} 14
+  ${If} $Old == "${VERSION}"
+  ${AndIf} $What == "again"
+    ${Says} "Oopsdex is repaired" $Title ${DARK} 10
+    ${Says} "All its files are new, and your settings are the same as before." $Body ${DARK} 10
+    ${Says} "Does something still not work? Open Oopsdex, go to Settings, then About, and click “Check Oopsdex”. It tells you what is wrong." $Body ${QUIET} 14
+  ${Else}
+    ${Says} "Oopsdex is ready" $Title ${DARK} 10
+    ${Says} "It's installed only for you, so no administrator was needed." $Body ${DARK} 14
+  ${EndIf}
   ${If} ${FileExists} "${SETTINGS}\app.json"
     ${Choice} CheckBox "Open Oopsdex" "" $C1
   ${Else}
@@ -288,8 +359,11 @@ Section
   ${EndIf}
 
   WriteRegStr HKCU "Software\Oopsdex" "Folder" "$INSTDIR"
-  ${IfNot} ${Silent}
-    WriteRegStr HKCU "Software\Oopsdex" "Icon" $Icon ; for the next update
+  ${If} $Old == ""
+  ${OrIf} $What == "change" ; otherwise, nobody was asked about it
+    ${IfNot} ${Silent}
+      WriteRegStr HKCU "Software\Oopsdex" "Icon" $Icon ; for the next update
+    ${EndIf}
   ${EndIf}
   WriteRegStr HKCU "${PATHS}" "" "$INSTDIR\Oopsdex.exe"
   WriteRegStr HKCU "${PATHS}" "Path" "$INSTDIR"
