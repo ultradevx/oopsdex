@@ -4,23 +4,22 @@
 @font-face { font-family: Rubik; src: url(fonts/noto-kufi-arabic.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: Mono; src: url(fonts/jetbrains-mono.woff2); font-weight: 100 800; }
 
-/* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The bar and the
-   menu are dark in both looks. */
+/* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The page is a
+   sheet with round corners on the frame, which has the color of the menu. */
 :root {
   --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --alarm: #c42c19; --pad: 22px;
   --sos: var(--here); /* only for somebody who needs help now, see hacked.js */
-  /* The frame, the menu and the tabs. --here is the red of Oopsie, and only shows where somebody is. A warning has --red or
-     --alarm, its triangle, and words. */
-  --frame: var(--ink); --menu: var(--ink); --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
-  --menu-on: var(--menu); --menu-on-text: #fff; --menu-on-icon: var(--here); --menu-on-mark: none;
-  --tab-mark: inset 0 -3px var(--here); --row-mark: none; --frame-mark: none; --head: var(--here);
+  /* --here is the red of Oopsie, and only shows where somebody is: at the icon in the menu, and below a tab. A warning has
+     --red or --alarm, its triangle, and words. */
+  --menu-on-icon: var(--here); --tab-mark: inset 0 -3px var(--here);
+  --frame: #eceef3; --menu: #eceef3; --menu-text: #33353d; --menu-strong: #16171d; --menu-quiet: #585b66; --menu-line: #c4c8d2; --menu-over: #dfe2e9; --menu-on: #fff; --menu-on-text: #16171d; --switch: #85889a; --switch-on: #1c7d3d;
   color-scheme: light; --paper: #fff; --text: #16171d; --quiet: #55565e; --line: #d3d5dc; --edge: #b4b7c1; --bar: #f3f4f6; --stripe: #f9fafb; --on: #e2e4ea; --red: #c42c19; --green: #1c7d3d;
 }
 /* data-colors is what somebody chose, and "" is like the computer. The two dark ones are the same. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-colors="light"]) { color-scheme: dark; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
+  :root:not([data-colors="light"]) { color-scheme: dark; --frame: #0f1118; --menu: #0f1118; --menu-text: #c9cad0; --menu-strong: #fff; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #1b1e27; --menu-on: #272a35; --menu-on-text: #fff; --switch: #7d8191; --switch-on: #2a8f4d; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
 }
-:root[data-colors="dark"] { color-scheme: dark; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
+:root[data-colors="dark"] { color-scheme: dark; --frame: #0f1118; --menu: #0f1118; --menu-text: #c9cad0; --menu-strong: #fff; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #1b1e27; --menu-on: #272a35; --menu-on-text: #fff; --switch: #7d8191; --switch-on: #2a8f4d; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -71,37 +70,33 @@ button, summary, select, label[for], label:has(input), input[type=checkbox], inp
 button:disabled, select:disabled, input:disabled, label:has(:disabled), .controls button { cursor: default; }
 
 /* The bar with the name. Windows draws its own one, and macOS only its three buttons. */
-.bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); box-shadow: var(--frame-mark); color: #fff; }
+.bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); color: var(--menu-strong); }
 .bar img { width: 17px; }
 .bar.mac { justify-content: center; padding: 0; }
 .controls { --wails-draggable: no-drag; margin-left: auto; display: flex; }
 .controls button { width: 46px; height: 34px; padding: 0; border: 0; border-radius: 0; background: none; display: grid; place-items: center; }
-.controls button:hover { background: #3a3d4a; }
-.controls #close:hover { background: var(--alarm); }
-.controls button:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.controls button:hover { background: var(--menu-over); }
+.controls #close:hover { background: var(--alarm); color: #fff; }
+.controls button:focus-visible { outline-color: var(--menu-strong); outline-offset: -4px; }
 .controls svg { width: 11px; height: 11px; stroke: currentColor; fill: none; }
 
 /* The menu */
 nav { flex: none; width: 204px; display: flex; flex-direction: column; gap: 1px; padding: 9px 8px; overflow-y: auto; background: var(--menu); color: var(--menu-text); }
 nav h2 { font-size: 12px; font-weight: 550; color: var(--menu-quiet); padding: 12px 11px 4px; }
-nav button { flex: none; gap: 11px; min-height: 33px; padding: 0 11px; border: 0; background: none; font-size: 14px; font-weight: 400; }
+nav button { flex: none; gap: 11px; min-height: 33px; padding: 0 11px; border: 0; border-radius: 7px; background: none; font-size: 14px; font-weight: 400; }
 nav button .ic { width: 17px; height: 17px; }
-nav button:hover { background: var(--menu-over); color: #fff; }
+nav button:hover { background: var(--menu-over); color: var(--menu-strong); }
 nav button:active, nav [aria-current], nav [aria-current]:hover { background: var(--menu-on); color: var(--menu-on-text); }
-nav [aria-current] { font-weight: 550; box-shadow: var(--menu-on-mark); }
+nav [aria-current] { font-weight: 550; box-shadow: 0 1px 2px #0f111826; }
 nav button { position: relative; }
-nav [aria-current]::before { content: ""; position: absolute; left: -8px; width: 5px; height: 21px; border-radius: 0 3px 3px 0; background: var(--head); }
 nav [aria-current] .ic { stroke: var(--menu-on-icon); }
-nav button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+nav button:focus-visible { outline-color: var(--menu-strong); outline-offset: -2px; }
 .space { flex: 1; }
 .count > :first-child { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--alarm); color: #fff; font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }
 nav .count { margin-left: auto; }
 
-/* The page sits in the red head of Oopsie, with his lightning. */
-nav:not([hidden]) + .content { position: relative; margin-top: 11px; border: solid var(--head); border-width: 7px 0 0 7px; border-radius: 34px 0 0; }
-nav:not([hidden]) + .content > main { border-radius: 27px 0 0; overflow: hidden; }
-.bolt { position: absolute; z-index: 2; top: -24px; right: 64px; width: 33px; height: 43px; overflow: visible; fill: var(--yellow); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
-nav[hidden] + .content > .bolt { display: none; }
+/* The sheet. The first start and the other pages without a menu fill the window. */
+nav:not([hidden]) + .content { margin: 0 8px 8px 0; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px #0f111824; }
 
 /* The bar at the bottom */
 .status { flex: none; min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; padding: 0 4px; border-top: 1px solid var(--line); background: var(--bar); color: var(--quiet); font-size: 12.5px; }
@@ -176,7 +171,6 @@ th:nth-child(1) { width: 31%; } th:nth-child(2) { width: 22%; } th:nth-child(4) 
 tr:nth-child(even):not(.group) td { background: var(--stripe); }
 tr:not(.group):hover td { background: var(--bar); }
 tr.on td, tr.on:hover td, tr.on:nth-child(even) td { background: var(--on); color: var(--text); }
-tr.on td:first-child { box-shadow: var(--row-mark); }
 tr:focus-visible { outline-offset: -2px; }
 td .name { display: flex; align-items: center; gap: 9px; color: var(--text); }
 td .name b { font-weight: 550; min-width: 0; }
@@ -238,13 +232,13 @@ section > .link { position: absolute; top: 1px; right: 0; }
 #protection .marked li > .q { grid-column: 2 / -1; grid-row: 2; }
 .details .lines li { grid-template-columns: minmax(0, 32%) minmax(0, 1fr); }
 
-.hero { display: flex; align-items: center; gap: 17px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 5px; }
+.hero { display: flex; align-items: center; gap: 17px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 9px; }
 .hero > img { flex: none; width: 62px; }
 .hero .says { flex: 1; min-width: 0; }
 .hero h2 { font-size: 19px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
 .hero p { color: var(--quiet); margin-top: 3px; max-width: 76ch; overflow-wrap: anywhere; }
 .hero .note { color: var(--text); margin: 0 0 2px; }
-#sos { display: flex; align-items: center; gap: 12px 17px; flex-wrap: wrap; margin-top: 10px; padding: 11px 16px; border: 1.5px solid var(--sos); border-radius: 5px; }
+#sos { display: flex; align-items: center; gap: 12px 17px; flex-wrap: wrap; margin-top: 10px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 9px; }
 #sos > div:first-child { flex: 1 1 260px; }
 #sos h2 { font-size: 15px; margin: 0; }
 #sos .acts { margin: 0; }
@@ -324,13 +318,24 @@ input[type=radio]:checked { border-width: 5.5px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .choice b { margin-right: -12px; } /* so that the answers begin where the texts below begin */
 .choice label { display: flex; align-items: center; gap: 9px; }
-label.choice { gap: 9px; font-weight: 600; }
+label.choice { flex-wrap: nowrap; gap: 9px; font-weight: 600; }
 label.choice .q { display: block; font-weight: 400; }
 #remove label.choice { flex-wrap: nowrap; align-items: flex-start; }
 #remove label.choice input { margin-top: 2px; }
 .lists li.wide { grid-template-columns: minmax(0, 1fr) auto; }
 
 .tools .choice { padding: 0; border: 0; font-weight: 400; }
+
+/* The settings: lines in a box, with a switch at the end. Keyboard and screen readers know it as a check box. */
+#settings .choice { padding: 12px 16px; border: 1px solid var(--line); border-bottom-width: 0; }
+#settings .choice:first-child { border-radius: 9px 9px 0 0; }
+#settings .choice:last-child { border-bottom-width: 1px; border-radius: 0 0 9px 9px; }
+#settings section .choice { margin-top: 12px; border-radius: 9px; border-bottom-width: 1px; }
+#settings label.choice { flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
+#settings label.choice:hover { background: var(--stripe); }
+#settings input[type=checkbox] { width: 38px; height: 22px; padding: 0 3px; border: 0; border-radius: 11px; place-items: center start; background: var(--switch); }
+#settings input[type=checkbox]::after { content: ""; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
+#settings input[type=checkbox]:checked { place-items: center end; background: var(--switch-on); }
 
 /* Malware */
 .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 18px; }
@@ -540,13 +545,11 @@ dialog .acts { margin-top: 16px; }
 
 /* A low window: then everything scrolls, because a table and its details have no place next to each other. */
 @media (max-height: 520px) {
-  .content { overflow-y: auto; }
-  .bolt { display: none; }
+  .content, nav:not([hidden]) + .content { overflow: hidden auto; }
   .content > main { flex: 1 0 auto; min-height: 0; }
   .content > main:not(.wizard) .panel, .content > main .scroll { flex: none; overflow: visible; }
   .frame { flex: none; max-height: 172px; }
   .details { flex: none; max-height: none; }
-  nav:not([hidden]) + .content > main { overflow: clip; } /* hidden would hold what is sticky */
   .save { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); }
   #rules-details { flex: none; overflow: visible; }
   .two { display: block; }

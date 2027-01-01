@@ -809,9 +809,21 @@ func TestColors(t *testing.T) {
 			}
 		}
 	}
-	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "here"}, {"menu-text", "menu"}, {"menu-quiet", "menu"}, {"menu-text", "menu-over"}, {"menu-on-text", "menu-on"}} {
+	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "here"}} {
 		if c := contrast(t, light[pair[0]], light[pair[1]]); c < 4.5 {
 			t.Errorf("%v have a contrast of %.1f", pair, c)
+		}
+	}
+	for name, look := range map[string]map[string]string{"light": light, "dark": dark} {
+		for _, pair := range [][2]string{{"menu-text", "menu"}, {"menu-strong", "frame"}, {"menu-quiet", "menu"}, {"menu-strong", "menu-over"}, {"menu-on-text", "menu-on"}} {
+			if c := contrast(t, look[pair[0]], look[pair[1]]); c < 4.5 {
+				t.Errorf("%s: %v have a contrast of %.1f", name, pair, c)
+			}
+		}
+		for _, pair := range [][2]string{{"switch", "paper"}, {"switch-on", "paper"}} { // a switch isn't a text
+			if c := contrast(t, look[pair[0]], look[pair[1]]); c < 3 {
+				t.Errorf("%s: %v have a contrast of %.1f", name, pair, c)
+			}
 		}
 	}
 	if c := contrast(t, "ffffff", light["alarm"]); c < 4.5 {
