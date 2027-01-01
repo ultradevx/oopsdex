@@ -821,3 +821,32 @@ func TestHelpPage(t *testing.T) {
 		t.Error("the plugin for Claude doesn't lead to help/", err)
 	}
 }
+
+// TestHackedPage checks the page for somebody who searches "is my computer hacked". It has the same answers as the app.
+func TestHackedPage(t *testing.T) {
+	_, files := buildSite(t)
+	html := string(files["hacked/index.html"])
+	if !strings.Contains(html, "<title>Is my computer hacked? The signs, and what to do now | Oopsdex</title>") || !strings.Contains(html, "<h1>Is my computer hacked?</h1>") {
+		t.Error("hacked/ doesn't have the words that people search")
+	}
+	app, err := os.ReadFile("../app/internal/page/static/hacked.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range (page{}).Happened() {
+		if files[h.Path+"index.html"] == nil || !strings.Contains(html, `<a href="../`+h.Path+`">`+h.Says) {
+			t.Errorf("%q leads to no guide", h.Says)
+		}
+		if !strings.Contains(string(app), `"`+h.Says+`"`) {
+			t.Errorf("the app has other words than %q", h.Says)
+		}
+	}
+	for about := range guideSearch {
+		if files["guides/opened/"+about+"/index.html"] == nil {
+			t.Errorf("there is a title for the guide %s, but no such guide", about)
+		}
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "/hacked/</loc>") || !strings.Contains(string(files["index.html"]), `hacked/">Is my computer hacked?</a>`) {
+		t.Error("nothing leads to hacked/")
+	}
+}

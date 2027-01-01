@@ -147,9 +147,41 @@ func (g guide) steps() string {
 	return text
 }
 
+// happened is one answer on the page hacked/, with the guide for it. The app asks the same, see app/internal/hacked.
+type happened struct{ Says, More, Path string }
+
+// Happened are the answers on the page hacked/.
+func (page) Happened() []happened {
+	return []happened{
+		{"I opened a bad file", "a program, a crack or an email", "guides/opened/other/"},
+		{"My password is stolen", "or I typed it on a wrong page", "guides/opened/password/"},
+		{"Somebody was on my computer", "they called me, or the mouse moved", "guides/opened/remote/"},
+		{"My files are locked", "and somebody wants money for them", "guides/opened/ransomware/"},
+		{"Somebody uses my account", "strange posts, messages or orders", "guides/opened/password/"},
+		{"I pasted a command", "because a website told me to", "guides/opened/stealer/"},
+	}
+}
+
+// guideSearch are the titles of the guides in opened/ for search engines: what somebody types in this moment.
+var guideSearch = map[string]string{
+	"other":      "I opened a virus: what to do now, step by step",
+	"password":   "My password was stolen: what to do now, step by step",
+	"remote":     "Someone hacked my computer remotely: what to do now",
+	"ransomware": "Ransomware: what to do if your files are locked",
+	"stealer":    "Password stealer on your PC: what to do now",
+	"phone":      "Is your phone hacked? What to do now, step by step",
+	"bank":       "Bank malware on your device: what to do now",
+	"miner":      "Crypto miner on your PC: how to remove it",
+	"package":    "Malicious npm or PyPI package: what to do now",
+	"server":     "Is your server hacked? What to do now, step by step",
+}
+
 // guideTitle is the title for search engines. It needs the system, because each one has a guide with this title.
 func guideTitle(g guide) string {
 	if g.Opened() {
+		if title := guideSearch[g.About()]; title != "" {
+			return title
+		}
 		return fit(60, g.Title+": step by step", g.Title)
 	}
 	short, _, _ := strings.Cut(g.Title, ", ") // "Install the updates, and let them come by themselves"
