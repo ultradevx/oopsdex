@@ -1022,6 +1022,17 @@ test("somebody can save the result of a scan, but not while one runs", async () 
   assert.equal(p.button("Save as a file"), undefined);
 });
 
+test("somebody can save what starts by itself from any tab, but not before the first look", async () => {
+  const p = await opened(views(), "to-starts", "tab-editors");
+  await p.click("Save as a file");
+  assert.deepEqual(p.asked, ["starts/save"]);
+  await p.to("tab-browsers");
+  await p.click("Save as a file");
+  assert.deepEqual(p.asked, ["starts/save", "starts/save"]);
+  await p.show(views({ lookedAt: "" }));
+  assert.equal(p.button("Save as a file"), undefined);
+});
+
 // ---- A new version ----
 
 test("a new version is in the bar and on Home, and only a click installs it", async () => {

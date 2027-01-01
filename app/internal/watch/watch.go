@@ -69,6 +69,8 @@ type Options struct {
 	Settings *settings.Settings
 	Startup  Startup
 	Program  string // the file of Oopsdex itself
+	Home     string // the folder of the user, which a saved file calls ~
+	System   string // like runtime.GOOS. It decides how the lines of a saved file end
 
 	Notify  func(...notice.Notice) // new events. They can come at any time
 	Knows   func(name string)      // for the history: somebody knows a program now

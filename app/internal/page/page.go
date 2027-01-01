@@ -216,6 +216,13 @@ func Handler(p Parts) http.Handler {
 	do("undo", func(*http.Request) error { return w.Undo() })
 	do("next", func(*http.Request) error { w.Next(); return nil })
 	do("turn", func(r *http.Request) error { return w.Turn(id(r), r.FormValue("off") == "true") })
+	do("starts/save", func(*http.Request) error {
+		text, name, err := w.Text(p.Version)
+		if err != nil {
+			return err
+		}
+		return window.Save(name, func(place string) { p.save(place, text) })
+	})
 	do("hide", func(r *http.Request) error { return w.Hide(id(r)) })
 	do("back", func(r *http.Request) error { return w.TakeBack(id(r)) })
 	do("extensions", func(*http.Request) error { return w.KnowExtensions() })

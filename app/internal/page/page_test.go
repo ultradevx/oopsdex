@@ -594,6 +594,28 @@ func TestLinks(t *testing.T) {
 	}
 }
 
+// What starts by itself goes only into the file that somebody chooses.
+func TestSaveStarts(t *testing.T) {
+	w, win, get := start(t)
+	if code, body, _ := get("POST", "/api/starts/save"); code == http.StatusOK || !strings.Contains(body, "still looking") || len(win.did) > 0 {
+		t.Errorf("before the first look: %d %s %q", code, body, win.did)
+	}
+	ended, end := context.WithCancel(t.Context())
+	end()
+	w.Run(ended) // only the first look
+	win.saves = filepath.Join(t.TempDir(), "starts.txt")
+	if code, body, _ := get("POST", "/api/starts/save"); code != http.StatusOK {
+		t.Fatalf("got %d %s", code, body)
+	}
+	text, err := os.ReadFile(win.saves)
+	if err != nil || !strings.Contains(string(text), "1. Loader\n") || !strings.Contains(string(text), "a.b 1 (Cursor)") {
+		t.Errorf("got %q, %v", text, err)
+	}
+	if len(win.did) != 2 || !strings.HasPrefix(win.did[0], "save Oopsdex starts by itself ") || win.did[1] != "folder starts.txt" {
+		t.Errorf("got %q", win.did)
+	}
+}
+
 func TestSaveResult(t *testing.T) {
 	_, win, get := start(t)
 	code, body, _ := get("POST", "/api/scan/save?tab=computer")
