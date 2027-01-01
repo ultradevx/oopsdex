@@ -738,16 +738,16 @@ test("open ports: who waits for a connection, and only a database that others ca
   let asks = 0, now = { ports: [{ ...one, name: "", file: "", port: 5432, service: "PostgreSQL", risk: "It has data." }, one, { ...one, name: "redis", port: 6379, open: false, service: "Redis" }], hidden: "" };
   p.gives.ports = () => (asks++, { title: "x", ...now });
   await p.to("to-net");
-  assert.equal(asks, 0); // only this tab looks at them
-  await p.to("tab-ports");
+  assert.equal(asks, 0); // only this page looks at them
+  await p.to("to-ports");
   assert.equal(asks, 1);
-  assert.deepEqual(p.rows("net"), ["Nobody knows: Another program | PostgreSQL | Your network too | 5432", "node |  | Your network too | 3000", "redis | Redis | Only this computer | 6379"]);
-  const says = () => p.$("net-details").textContent;
+  assert.deepEqual(p.rows("ports"), ["Nobody knows: Another program | PostgreSQL | Your network too | 5432", "node |  | Your network too | 3000", "redis | Redis | Only this computer | 6379"]);
+  const says = () => p.$("ports-details").textContent;
   assert.match(says(), /Only an administrator can see which program it is\.This is the usual port of PostgreSQL\. It has data\..*like 127\.0\.0\.1:5432:5432\./);
-  p.row("net", 1).onclick();
+  p.row("ports", 1).onclick();
   assert.doesNotMatch(says(), /What to do|administrator/);
   assert.match(says(), /others in your network if your firewall allows it/);
-  p.row("net", 2).onclick();
+  p.row("ports", 2).onclick();
   assert.match(says(), /Only programs on this computer/);
   // A new look comes only after some seconds.
   p.now = 20000;
@@ -758,11 +758,11 @@ test("open ports: who waits for a connection, and only a database that others ca
   p.now += 6000;
   now = { ports: [], hidden: "Oopsdex couldn't see the programs of other users." };
   await p.show(views());
-  assert.equal(p.$("net-empty").textContent, now.hidden);
+  assert.equal(p.$("ports-empty").textContent, now.hidden);
   p.now += 6000;
   now = { ports: [], hidden: "" };
   await p.show(views());
-  assert.equal(p.$("net-empty").textContent, "No program waits for a connection.");
+  assert.equal(p.$("ports-empty").textContent, "No program waits for a connection.");
   assert.deepEqual(p.asked, []);
 });
 
@@ -771,8 +771,8 @@ test("a program stops only after a question that says everything that ends", asy
   const p = await opened(views());
   let now = { ports: [one, { ...one, name: "docker-proxy", port: 5432, pid: 9, stop: 0, stops: "docker", also: [], service: "PostgreSQL" }, { ...one, name: "other", port: 1, pid: 8, stop: 0, stops: "", also: [] }], hidden: "", said: "" };
   p.gives.ports = () => ({ title: "x", ...now });
-  await p.to("to-net", "tab-ports");
-  p.row("net", 0).onclick();
+  await p.to("to-ports");
+  p.row("ports", 0).onclick();
   await p.click("Stop this program");
   const box = () => p.$("sure").textContent;
   assert.equal(p.$("sure").open, true);
@@ -788,18 +788,18 @@ test("a program stops only after a question that says everything that ends", asy
   now = { ...now, said: "node is stopped. Its ports are free now.", ports: now.ports.slice(1) };
   await p.click("Stop node", p.$("sure"));
   assert.deepEqual(p.asked, ["ports/stop?sure=true&force=false&id=4"]);
-  assert.match(p.$("net-lead").textContent, /^node is stopped\. Its ports are free now\. These programs wait/);
+  assert.match(p.$("ports-lead").textContent, /^node is stopped\. Its ports are free now\. These programs wait/);
   assert.equal(p.button("Stop this program"), undefined);
-  p.row("net", 0).onclick();
-  assert.match(p.$("net-details").textContent, /docker stop \$\(docker ps -q --filter publish=5432\)/);
-  p.row("net", 1).onclick();
-  assert.doesNotMatch(p.$("net-details").textContent, /Stop|docker/);
+  p.row("ports", 0).onclick();
+  assert.match(p.$("ports-details").textContent, /docker stop \$\(docker ps -q --filter publish=5432\)/);
+  p.row("ports", 1).onclick();
+  assert.doesNotMatch(p.$("ports-details").textContent, /Stop|docker/);
   // By force is another button with another question, and a database has its own advice.
   p.asked.length = 0;
   p.now += 6000;
   now = { ports: [{ ...one, stuck: true, service: "PostgreSQL", data: true }], hidden: "", said: "" };
   await p.show(views());
-  p.row("net", 0).onclick();
+  p.row("ports", 0).onclick();
   await p.click("Stop it by force");
   assert.match(box(), /by force\?.*can be damaged\. This is the usual port of PostgreSQL\. For a database, its own command/);
   await p.click("Stop it by force", p.$("sure"));

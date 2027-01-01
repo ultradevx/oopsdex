@@ -11,6 +11,11 @@ This app looks for malware on your computer, and explains in simple words what t
   [`oopsdex check`](../docs/commands.md) on a project that you choose or drop, without the internet. For each
   possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
   It also looks at what the npm packages of the project run when somebody installs them, and shows a strange command.
+- **Ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
+  only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
+  this page is open. It can't see if your firewall stops others.
+  **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
+  program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
   the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
@@ -25,11 +30,6 @@ This app looks for malware on your computer, and explains in simple words what t
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
-  **Open ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
-  only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
-  this tab is open. It can't see if your firewall stops others.
-  **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
-  program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
   **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is
   a program on this computer, it says which one. It never shows a password of a proxy, and it asks no server.
   The page also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
@@ -275,7 +275,7 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
-- **Open ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
+- **Ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
   and don't start by themselves.

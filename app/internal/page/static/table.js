@@ -124,7 +124,7 @@ function searches(id) {
     if (view) redraw(id);
   };
 }
-for (const id of ["scan", "starts", "net", "history", "code", "users", "firewall"]) searches(id);
+for (const id of ["scan", "starts", "net", "history", "code", "users", "firewall", "ports"]) searches(id);
 
 // ---- The tabs of a page ----
 

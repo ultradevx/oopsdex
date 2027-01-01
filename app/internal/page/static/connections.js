@@ -9,7 +9,6 @@ pages.net = () => {
   $("net-map").hidden = !map;
   count("hosts", v.hosts.filter((h) => h.id).length);
   if (map) return askNames(v), drawMap();
-  if (tabNow.net === "ports") return portRows(looksAt("ports"));
   if (tabNow.net === "network") return networkRows(looksAt("network"));
   const onHosts = tabNow.net === "hosts";
   heads("net", onHosts ? ["Name", "Leads to", "Line", "Status"] : ["Program", "Talks to", "Status", "How many"]);
@@ -61,9 +60,9 @@ function hostRows(v) {
   });
 }
 
-// ---- The programs that wait for a connection ----
+// ---- What only looks while it is open ----
 
-// The tabs Open ports and Proxy and DNS only look at the computer while somebody has them open. Nothing there changes
+// The page Ports and the tab Proxy and DNS only look at the computer while somebody has them open. Nothing there changes
 // often, so they do it again only after some seconds.
 const looks = { ports: { empty: { ports: [] } }, network: { empty: { settings: [] } } };
 const looksPause = 5000;
@@ -85,71 +84,7 @@ async function askAgain(tab, l) {
   l.busy = false;
   l.at = performance.now();
   l.got = now || l.got || { ...l.empty, hidden: "Oopsdex couldn't look at this right now." };
-  if (page === "net" && tabNow.net === tab) drawPage();
-}
-
-function portRows(ports) {
-  heads("net", ["Program", "Normally for", "Who can reach it", "Port"]);
-  const lead = (ports && ports.said ? ports.said + " " : "") + "These programs wait until somebody connects to them. Oopsdex can't see whether your firewall lets others in." + (ports && ports.hidden ? " " + ports.hidden : "");
-  part("net-lead", ["ports", lead], () => ($("net-lead").textContent = lead));
-  answer("net");
-  const rows = (ports ? ports.ports : []).map((p) => ({
-    key: "port " + p.port + p.name + p.file + p.pid, sign: p.risk ? "ask" : "", name: p.name || "Another program", port: p, finds: p.file,
-    cells: [p.service ? upper(p.service) : "", p.open ? "Your network too" : "Only this computer", String(p.port)],
-  }));
-  table("net", rows, {
-    best: rows.length && rows[0].port.risk ? rows[0].key : null, empty: !ports ? "Oopsdex is looking." : ports.hidden || "No program waits for a connection.",
-    shows: (r) => details("net", r && [r.port, stopping], () => portDetails(r.port)),
-  });
-}
-
-function portDetails(p) {
-  const known = p.name ? [] : [make("p", "", "It belongs to another user or to the system. Only an administrator can see which program it is.")];
-  const risk = p.risk ? [
-    make("p", "", "This is the usual port of " + p.service + ". " + p.risk + " So normally, only your own computer should reach it."),
-    make("h3", "", "What to do"),
-    make("p", "", "If you use it only on this computer, let it wait at the address ", make("code", "", "127.0.0.1"), ". You find this in its settings. With Docker, write the address in front of the port, like ", make("code", "", "127.0.0.1:" + p.port + ":" + p.port), ". Then start it again."),
-  ] : [];
-  const buttons = [...stopButtons(p), ...fireButton(p).map((b) => b.firstElementChild)];
-  return [
-    detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + p.port), ...known, ...risk, ...(buttons.length ? [acts(...buttons)] : []), ...stopAdvice(p),
-    facts([["Place", p.file], ["Number (PID)", p.pid ? String(p.pid) : ""], ["Waits at", p.at], ["Who can reach it", p.open ? "This computer, and others in your network if your firewall allows it" : "Only programs on this computer"], ["Normally for", p.service && !p.risk ? upper(p.service) : ""]]),
-  ];
-}
-
-let stopping = 0; // the number of the program that ends right now
-
-function stopButtons(p) {
-  if (!p.stop) return [];
-  if (stopping === p.stop) return [make("span", "q", "Stopping " + p.name + "…")];
-  return [button(p.stuck ? "Stop it by force" : "Stop this program", "", () => askStop(p))];
-}
-
-// askStop says everything that ends, before anything happens.
-function askStop(p) {
-  const text = p.stuck
-    ? "It got the question to end, and is still running. By force, it can't save anything any more, and a file that it writes right now can be damaged."
-    : "The program ends, and not only this port. What you didn't save in it is lost, and everybody who uses it right now loses the connection.";
-  const data = p.data ? " This is the usual port of " + p.service + ". For a database, its own command to stop it is better, because it saves everything first." : "";
-  sure((p.stuck ? "Stop " + p.name + " by force?" : "Stop " + p.name + "?"), text + data, p.stuck ? "Stop it by force" : "Stop " + p.name, () => stopNow(p), [
-    ["Program", p.file], ["Number (PID)", String(p.pid)], [p.also.length ? "Closes the ports" : "Closes the port", [p.port, ...p.also].join(", ")],
-  ]);
-}
-
-async function stopNow(p) {
-  stopping = p.stop;
-  drawPage();
-  await ask("ports/stop?sure=true&force=" + p.stuck + "&id=" + p.stop);
-  stopping = 0;
-  await askAgain("ports", looks.ports);
-  if (!failed) $("heard-all").textContent = looks.ports.got.said || "";
-}
-
-// stopAdvice is for the programs that only hold a port for another one. To stop them would end much more.
-function stopAdvice(p) {
-  if (p.stops === "docker") return [make("p", "", "Docker holds this port for a container. To free it, stop the container. In PowerShell or a terminal, this does it:"), make("code", "box", "docker stop $(docker ps -q --filter publish=" + p.port + ")")];
-  if (p.stops === "wsl") return [make("p", "", "Windows holds this port for a program in WSL. Stop the program there.")];
-  return [];
+  if (page === tab || (page === "net" && tabNow.net === tab)) drawPage();
 }
 
 // ---- The proxy and the DNS servers ----

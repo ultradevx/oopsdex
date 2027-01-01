@@ -9,7 +9,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
-// Ports are the programs that wait for a connection, for the page Connections. Oopsdex only looks at them while somebody
+// Ports are the programs that wait for a connection, for the page Ports. Oopsdex only looks at them while somebody
 // has this page open, and remembers nothing.
 type Ports struct {
 	Ports  []Port `json:"ports"`
