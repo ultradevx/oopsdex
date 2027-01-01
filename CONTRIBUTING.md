@@ -197,7 +197,7 @@ safe: |
 
 Some problems are split over several lines: one line reads what a visitor sent, and a later one puts
 it into a query. For JavaScript with TypeScript, and for Python, a check can follow the value inside one
-function. Add these four keys to a check with `match`, see the ones for SQL injection
+function. Add these keys to a check with `match`, see the ones for SQL injection
 [in JavaScript](handbook/security/js/node/sql-injection.md?plain=1) and
 [in Python](handbook/security/python/sql-injection.md?plain=1). Each one has one or more regular
 expressions:
@@ -206,8 +206,16 @@ expressions:
 | --- | --- |
 | `from` | What comes from a visitor, like `^req\.query$`. The answer of a function has `()` at the end: `^req\.get\(\)$` |
 | `clean` | Functions that make the value safe **for this problem**, like `^parseInt$` |
-| `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts |
-| `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out |
+| `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts. For the second one, write `#2`: `\.redirect#2$` |
+| `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out. In JavaScript, you can leave it out: then the value alone is the problem, like in a system command |
+
+For JavaScript, there are three more. All of them are optional:
+
+| Key | What to write |
+| --- | --- |
+| `before` | All text in front of the value, like `^(?:https?://)?$`. In `"https://" + host`, a visitor chooses the website, but not in `"https://shop.example/" + page` |
+| `checked` | Functions that check the value, like `\.startsWith$`. After one of them, Oopsdex isn't sure anymore and says nothing |
+| `unless` | An option that makes the function safe, like `\.sendFile\.root$` for `res.sendFile(name, { root })` |
 
 In Python, `from` can also have a decorator, like `^@app\.get\(\)$`. Then the arguments of this function
 come from a visitor. With `<id>` in the address, only those count that are in the address. Otherwise their
