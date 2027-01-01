@@ -52,6 +52,10 @@ func (t guardTask) printProgram(p guard.Program) {
 		fmt.Fprintf(w, "   SHA-256:  %s\n", p.SHA256)
 	}
 
+	if text := p.Macros.Text(); text != "" {
+		fmt.Fprintf(w, "   Macros:   %s\n", printable(text))
+	}
+
 	fmt.Fprintln(w)
 	dashboard.Rule(w)
 	fmt.Fprintln(w, p.About())
@@ -154,9 +158,16 @@ type jsonProgram struct {
 		Problem string       `json:"problem,omitempty"`
 		Threats []jsonThreat `json:"threats"`
 	} `json:"antivirus"`
-	Unread       []string   `json:"unread"`
-	Opened       *jsonGuide `json:"opened,omitempty"`        // only for malware: the steps for somebody who already started it
-	GetAntivirus *jsonGuide `json:"get_antivirus,omitempty"` // only if no antivirus program can answer: the steps to get one
+	Macros       *jsonMacros `json:"macros,omitempty"` // only for a document of Office that has some
+	Unread       []string    `json:"unread"`
+	Opened       *jsonGuide  `json:"opened,omitempty"`        // only for malware: the steps for somebody who already started it
+	GetAntivirus *jsonGuide  `json:"get_antivirus,omitempty"` // only if no antivirus program can answer: the steps to get one
+}
+
+type jsonMacros struct {
+	Names  []string `json:"names"`
+	Starts []string `json:"start_by_themselves"`
+	Sheets bool     `json:"in_cells"` // very old macros of Excel
 }
 
 type jsonWarning struct {
@@ -194,6 +205,9 @@ func jsonOfProgram(hide *redact.Redactor, p guard.Program) jsonProgram {
 	out.Antivirus.Name, out.Antivirus.Looked, out.Antivirus.Partly, out.Antivirus.Problem, out.Antivirus.Threats = p.Scan.By, p.Scan.Looked, p.Scan.Partly, p.Scan.Problem, []jsonThreat{}
 	for _, warning := range p.Warnings {
 		out.Warnings = append(out.Warnings, jsonWarning{warning.ID, warning.Title, warning.Why, warning.Line, hide.Line(warning.Code), family(warning.Family)})
+	}
+	if p.Macros.Any() {
+		out.Macros = &jsonMacros{append([]string{}, p.Macros.Names...), append([]string{}, p.Macros.Starts...), p.Macros.Sheets}
 	}
 	for _, t := range p.Scan.Threats {
 		out.Antivirus.Threats = append(out.Antivirus.Threats, jsonThreat{t.Name, family(t.Family)})

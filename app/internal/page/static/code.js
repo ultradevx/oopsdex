@@ -155,6 +155,12 @@ $("code-more").onclick = async () => {
   await pages.code();
   if (code.findings[next]) pick("code", "problem " + code.findings[next].id, true);
 };
+// allProblems is for somebody who sorts: otherwise the largest number could be one that isn't there.
+function allProblems() {
+  if (!code || !code.more) return;
+  mostProblems = code.findings.length + code.more;
+  pages.code();
+}
 $("code-choose").onclick = chooseProject;
 $("code-again").onclick = checkCode;
 $("code-stop").onclick = () => ask("code/stop");
