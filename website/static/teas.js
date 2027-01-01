@@ -49,7 +49,7 @@ function row(tea) {
   when.textContent = networksOf(tea).length > 1 ? `${day}, ${networkOf(tea).dataset.name}` : day;
   logo.setAttribute("src", label.querySelector("img").getAttribute("src"));
   logo.after(`${much(coin, amount)} `);
-  sum.querySelector("small").textContent = label.textContent.trim();
+  sum.querySelector("small").textContent = label.querySelector("span").textContent;
   link.href = networkOf(tea).dataset.explorer + tea.id;
   link.textContent = t("See the payment");
   return one;

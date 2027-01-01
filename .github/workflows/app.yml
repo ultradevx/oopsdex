@@ -16,6 +16,7 @@ on:
       - "internal/logs/**"
       - "internal/packages/**"
       - "internal/plugin/**"
+      - "internal/office/**"
       - "internal/project/**"
       - "internal/redact/**"
       - "internal/texts/**"
