@@ -26,7 +26,7 @@ func TestNetwork(t *testing.T) {
 	}
 	c.netClosed = nil
 	c.network = append(c.network, guard.NetworkSetting{Kind: guard.NetworkProxy, Address: "127.0.0.1:8888", ByHand: true, Program: guard.Listener{Name: "proxy", Program: filepath.Join(os.TempDir(), "proxy")}})
-	if got := c.watch.Network(); got.NoProxy || !got.Settings[1].Strange || !got.Settings[1].Near || !got.Settings[1].Hand {
+	if got := c.watch.Network(); got.NoProxy || !got.Settings[1].Strange || !got.Settings[1].Here || got.Settings[1].Near || !got.Settings[1].Hand {
 		t.Errorf("got %+v", got)
 	}
 	if len(c.notices) > 0 {
