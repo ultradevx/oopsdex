@@ -765,6 +765,31 @@ test("open ports: who waits for a connection, and only a database that others ca
   assert.deepEqual(p.asked, []);
 });
 
+test("the proxy and the DNS servers are shown, and only a proxy in a strange folder is red", async () => {
+  const dns = { kind: "dns", address: "1.1.1.1", for: "Wi-Fi", hand: true, maker: "Cloudflare", near: false, program: "", file: "", strange: false };
+  const p = await opened(views());
+  let now = { settings: [dns, { ...dns, address: "192.168.1.1", hand: false, maker: "", near: true }], noProxy: true, hidden: "" };
+  p.gives.network = () => ({ title: "x", ...now });
+  await p.to("to-net", "tab-network");
+  assert.deepEqual(p.rows("net"), ["Proxy |  | None | ", "DNS server | Wi-Fi | 1.1.1.1 | By hand", "DNS server | Wi-Fi | 192.168.1.1 | Your network"]);
+  const says = () => p.$("net-details").textContent;
+  assert.equal(p.$("net-details").hidden, true);
+  p.row("net", 1).onclick();
+  assert.match(says(), /Made byCloudflare/);
+  p.row("net", 2).onclick();
+  assert.match(says(), /mostly your router/);
+  p.now += 6000;
+  now = { settings: [dns, { ...dns, kind: "proxy", address: "127.0.0.1:8888", for: "", program: "proxy.exe", file: "C:\\Temp\\proxy.exe", near: true, maker: "", strange: true }], noProxy: false, hidden: "" };
+  await p.show(views());
+  assert.deepEqual(p.rows("net").slice(1), ["Look at it: Proxy | Everything | 127.0.0.1:8888 | By hand"]);
+  await p.to("to-home", "to-net");
+  assert.match(says(), /is the program proxy\.exe on this computer\. It is in a folder for downloads/);
+  p.now += 6000;
+  now = { settings: [], noProxy: false, hidden: "Oopsdex couldn't read the proxy." };
+  await p.show(views());
+  assert.equal(p.$("net-empty").textContent, now.hidden);
+});
+
 test("an address has its name, if the computer knows it", async () => {
   const p = await opened(views({ programs: [program("chat", 1), program("many", 3)] }));
   p.names = { "203.0.113.0": ["github.com"], "203.0.113.1": ["a.example", "b.example"] };
