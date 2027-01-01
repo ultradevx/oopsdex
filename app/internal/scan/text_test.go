@@ -1,6 +1,7 @@
 package scan
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -32,7 +33,9 @@ func TestText(t *testing.T) {
 	if strings.Contains(text, c.o.Home) {
 		t.Errorf("the folder of the user is in it:\n%s", text)
 	}
-	if got := strings.ReplaceAll(text, `\`, "/"); got != wantText {
+	// Each system has other words for who made a file, and where it came from.
+	got := regexp.MustCompile(`(?m)^   (Made by|Came from): .+\n`).ReplaceAllString(strings.ReplaceAll(text, `\`, "/"), "")
+	if got != wantText {
 		t.Errorf("got:\n%s", got)
 	}
 	c.o.System = "windows"
@@ -71,8 +74,6 @@ What it found
    - Two endings. The real one is the last one.
    Place: ~/invoice.pdf.exe
    What it is: a Windows program
-   Made by: Nobody knows. This system can't check who made a program.
-   Came from: The computer doesn't know it.
    SHA-256: abababababababababababababababababababababababababababababababab
 
 Where nobody knows whether there is malware
