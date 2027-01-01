@@ -50,10 +50,15 @@ jobs:
         run: |
           function protect($on) { Set-MpPreference -DisableRealtimeMonitoring (-not $on) -DisableScriptScanning (-not $on) -DisableIOAVProtection (-not $on) -DisableBehaviorMonitoring (-not $on) }
           protect $true
-          foreach ($n in 1..30) { if ((Get-MpComputerStatus).BehaviorMonitorEnabled) { break }; Start-Sleep 2 }
-          Start-Sleep 10
-          go test -v -run TestAskDefenderThroughWindows ./internal/guard
-          $code = $LASTEXITCODE
+          go test -c -o try-amsi.exe ./internal/guard
+          # It needs a moment until it answers.
+          foreach ($n in 1..12) {
+            ./try-amsi.exe "-test.v" "-test.run" "^TestAskDefenderThroughWindows$"
+            $code = $LASTEXITCODE
+            if ($code -eq 0) { break }
+            Start-Sleep 10
+          }
+          Remove-Item try-amsi.exe
           protect $false
           exit $code
         env:
