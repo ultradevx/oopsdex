@@ -45,6 +45,7 @@ proof of where it was built, see [Check a download](../docs/check-a-download.md)
 | System | File | Good to know |
 | --- | --- | --- |
 | Windows 10 and 11 | `Oopsdex-setup.exe` | Only for your user, without an administrator. Nobody signed it, so Windows warns you first. The window needs [WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703) from Microsoft. Windows 11 has it, and Windows 10 mostly. Without it, Oopsdex only shows notifications |
+| Windows 11 with an ARM chip | `Oopsdex-setup-arm64.exe` | The same, for a computer with a chip like Snapdragon. The settings of Windows say it, under **System > About** |
 | macOS 13 and newer | `Oopsdex.dmg` | Move the app to your Applications folder. Apple doesn't know the maker, so the first start needs a click in the settings: **Privacy & Security > Open Anyway** |
 | Ubuntu 24.04, Debian 13 and newer | `oopsdex-app.deb` | |
 | Fedora 40 and newer | `oopsdex-app.rpm` | GNOME on Fedora shows no icons near the clock. To open the window again, start Oopsdex again |
@@ -168,7 +169,7 @@ go run .                    # start it, with the developer tools of the browser 
 go test ./...               # the tests
 node --test internal/page/page.test.js    # the tests of the pages, if you have Node
 build/linux.sh v0.1.0       # .deb, .rpm and AppImage in app/dist
-build/windows.sh v0.1.0     # the installer for Windows. This works on every system with makensis
+build/windows.sh v0.1.0     # the installer for Windows. This works on every system with makensis. With arm64 after the version, it is for an ARM chip
 build/macos.sh v0.1.0       # the .dmg, only on a Mac
 ```
 
@@ -264,5 +265,5 @@ the hidden app.
 
 ## Good first changes
 
-- `build/`: files for computers with an ARM chip, on Linux and on Windows.
+- `build/`: files for computers with an ARM chip on Linux.
 - `../handbook/guard/`: a new sign of malware. The app and the program for the terminal both get it.

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -80,13 +81,22 @@ func NewUpdater(o Options) *Updater {
 	u := &Updater{o: o, now: time.Now, possible: possible, run: install, pause: time.Second}
 	switch o.Program.Kind {
 	case remove.Installer:
-		u.file = "Oopsdex-setup.exe"
+		u.file = setupFor(runtime.GOARCH)
 	case remove.App:
 		u.file = "Oopsdex.dmg"
 	case remove.AppImage:
 		u.file = "Oopsdex.AppImage"
 	}
 	return u
+}
+
+// setupFor is the installer for Windows with programs for this chip. Each Oopsdex stays what it is: one for Intel also
+// runs on a computer with an ARM chip, and gets the next one for Intel.
+func setupFor(arch string) string {
+	if arch == "arm64" {
+		return "Oopsdex-setup-arm64.exe"
+	}
+	return "Oopsdex-setup.exe"
 }
 
 // release says whether this copy is a release. Only then there can be a newer one.
