@@ -834,22 +834,22 @@ func takeFiles(args []string) (folder string, only, rest []string, err error) {
 	if len(paths) == 1 && !files {
 		return paths[0], nil, rest, nil
 	}
-	// The names are the ones that somebody typed, like src/db.py. Only for a file somewhere else, the folder is another one.
-	folder, err = os.Getwd()
-	if err != nil {
-		return "", nil, nil, err
-	}
 	for i, p := range paths {
 		if paths[i], err = filepath.Abs(p); err != nil {
 			return "", nil, nil, err
 		}
-		for !inside(folder, paths[i]) {
-			up := filepath.Dir(folder)
-			if up == folder { // another drive of Windows
-				return "", nil, nil, fmt.Errorf("%s is on another drive. Check it on its own", p)
-			}
-			folder = up
-		}
+	}
+	// The names are the ones that somebody typed, like src/db.py. Only for a file somewhere else, the folder is another one.
+	here, err := os.Getwd()
+	if err != nil {
+		return "", nil, nil, err
+	}
+	folder, ok := parentOf(here, paths)
+	if !ok { // all of them can be on another drive of Windows
+		folder, ok = parentOf(filepath.Dir(paths[0]), paths)
+	}
+	if !ok {
+		return "", nil, nil, errors.New("these files are on more than one drive. Check each drive on its own")
 	}
 	for _, p := range paths {
 		name, err := filepath.Rel(folder, p)
@@ -861,6 +861,20 @@ func takeFiles(args []string) (folder string, only, rest []string, err error) {
 		}
 	}
 	return folder, only, rest, nil
+}
+
+// parentOf goes up from a folder until all paths are in it.
+func parentOf(folder string, paths []string) (string, bool) {
+	for _, p := range paths {
+		for !inside(folder, p) {
+			up := filepath.Dir(folder)
+			if up == folder {
+				return "", false
+			}
+			folder = up
+		}
+	}
+	return folder, true
 }
 
 // inside says whether a path is this folder, or in it.
