@@ -1,11 +1,11 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package guard
 
 import "errors"
 
-// WhoTurnsOff is only for Windows, see starts_off_windows.go.
+// WhoTurnsOff is only for Windows and Linux, see the files for them.
 func WhoTurnsOff(Start) TurnsOff { return Nobody }
 
-// TurnOff is only for Windows too.
-func TurnOff(Start, bool) error { return errors.New("only Windows has a switch for this") }
+// TurnOff is only for these two as well.
+func TurnOff(Start, bool) error { return errors.New("this system has no switch for this") }

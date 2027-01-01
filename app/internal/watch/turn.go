@@ -16,12 +16,20 @@ const (
 
 const startID = "start "
 
+// whoOf asks at the look, and not when the page wants to show it: on Linux, this reads files.
+func (w *Watch) whoOf(starts []guard.Start) map[string]guard.TurnsOff {
+	out := map[string]guard.TurnsOff{}
+	if w.o.Computer.WhoTurnsOff != nil {
+		for _, s := range starts {
+			out[startKey(s)] = w.o.Computer.WhoTurnsOff(s)
+		}
+	}
+	return out
+}
+
 // turns gives the number for the button, and who can use it.
 func (w *Watch) turns(s guard.Start) (id int, who string) {
-	if w.o.Computer.WhoTurnsOff == nil {
-		return 0, ""
-	}
-	switch w.o.Computer.WhoTurnsOff(s) {
+	switch w.turnsOff[startKey(s)] {
 	case guard.User:
 		return w.idOf(startID + startKey(s)), turnsUser
 	case guard.Administrator:
@@ -53,7 +61,7 @@ func (w *Watch) Turn(id int, off bool) error {
 	case errors.Is(err, guard.ErrStartChanged):
 		return &Problem{Says: "This entry has changed in the meantime, so Oopsdex changed nothing. Look at it again."}
 	case err != nil:
-		return ProblemOf("Windows didn't let Oopsdex change this. It is the same as before.", err)
+		return ProblemOf("Your computer didn't let Oopsdex change this. It is the same as before.", err)
 	}
 	w.mu.Lock()
 	starts := slices.Clone(w.starts) // somebody can read the old list right now

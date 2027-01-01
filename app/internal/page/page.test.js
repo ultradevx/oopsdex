@@ -585,10 +585,10 @@ test("a search only shows the rows with this word, and says when there is none",
 test("a program that somebody turned off in Windows says so, and its warning stays", async () => {
   const off = start("gamma", { off: true, changed: "30 December 2026, 21:14" });
   const p = await opened(views({ top: "item", items: [item(1, "alpha", { off: true })], starts: [start("alpha", { item: 1, off: true }), start("beta"), off] }), "to-starts");
-  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off in Windows | Yes"]);
-  assert.match(p.$("starts-details").textContent, /Somebody turned it off in Windows/);
+  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off | Yes"]);
+  assert.match(p.$("starts-details").textContent, /Somebody turned it off, so/);
   p.row("starts", 2).onclick();
-  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off in Windows/);
+  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off/);
   p.row("starts", 1).onclick();
   assert.doesNotMatch(p.$("starts-details").textContent, /File changed|turned off/i); // nobody knows the time
 });
@@ -656,6 +656,11 @@ test("somebody can turn a program off, and on again", async () => {
   const p = await opened(views({ starts: all }), "to-starts");
   p.row("starts", 0).onclick();
   await p.click("Turn it off");
+  assert.match(p.$("sure").textContent, /Turn off alpha\?Then it doesn't start with the computer any more.*You can turn it on again here\. It starts with: \/opt\/alpha/);
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   p.row("starts", 1).onclick();
   await p.click("Turn it on again");
   assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=6"]);
@@ -666,6 +671,7 @@ test("somebody can turn a program off, and on again", async () => {
   // A program with a warning has it too, but not if it is gone.
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user" })] }));
   await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   assert.equal(p.asked.at(-1), "turn?off=true&id=7");
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user", gone: true })] }));
   assert.equal(p.button("Turn it off"), undefined);
@@ -677,6 +683,8 @@ test("a double click doesn't turn a program on again", async () => {
   p.now += 2000;
   p.view = views({ starts: [start("alpha", { turn: 5, turns: "user", off: true })] });
   p.button("Turn it off").onclick();
+  p.now += 1000;
+  p.button("Turn it off", p.$("sure")).onclick();
   await p.settle();
   p.now += 300;
   p.button("Turn it on again").onclick();
@@ -1127,6 +1135,57 @@ test("without a result, the page doesn't calm anybody", async () => {
 });
 
 // ---- Settings ----
+
+test("a click on the title of a column sorts the table, and the third one brings the first order back", async () => {
+  const s = (name, from, more) => ({ ...start(name), name, from, ...more });
+  const starts = [s("beta", "Task 10"), s("Alpha", "Task 9"), s("gamma", "")];
+  const p = await opened(views({ starts }), "to-starts");
+  const names = () => p.rows("starts").map((r) => r.split(" | ")[0]), first = names();
+  const head = (n) => p.$("starts-table").querySelectorAll("th")[n];
+  const sort = async (n) => { head(n).querySelector("button").onclick(); await p.settle(); };
+  p.row("starts", 0).onclick();
+  const chosen = p.$("starts-details").textContent;
+  await sort(0);
+  assert.deepEqual(names(), ["Alpha", "beta", "gamma"]);
+  assert.equal(head(0).getAttribute("aria-sort"), "ascending");
+  await sort(0);
+  assert.deepEqual(names(), ["gamma", "beta", "Alpha"]);
+  assert.equal(p.$("starts-details").textContent, chosen); // what somebody chose stays
+  await sort(0);
+  assert.deepEqual(names(), first);
+  assert.equal(head(0).getAttribute("aria-sort"), null);
+  // Numbers go by their value, and an empty cell is at the end in both directions.
+  await sort(1);
+  assert.deepEqual(names(), ["Alpha", "beta", "gamma"]);
+  await sort(1);
+  assert.deepEqual(names(), ["beta", "Alpha", "gamma"]);
+  await p.show(views({ starts: [...starts, s("delta", "Task 11")] })); // the order stays with new data
+  assert.deepEqual(names(), ["delta", "beta", "Alpha", "gamma"]);
+  await p.to("tab-editors", "tab-programs");
+  assert.equal(names()[0], "beta");
+  assert.equal(head(1).textContent, "Started by");
+  for (const id of ["history", "scan", "quarantine", "today"]) assert.equal(p.$(id + "-table").querySelector("th").querySelector("button"), null);
+  assert.deepEqual(p.asked, []);
+});
+
+test("the page Firewall can be sorted too, and Your code gets all its problems first", async () => {
+  const p = await opened(views());
+  const old = fires().programs[0];
+  p.gives.firewall = () => fires({ programs: [{ ...old, id: 4, name: "beta" }, { ...old, id: 5, name: "alpha" }] });
+  await p.to("to-firewall");
+  const sort = async (id, n) => { p.$(id + "-table").querySelectorAll("th")[n].querySelector("button").onclick(); await p.settle(); };
+  const names = () => p.rows("firewall").map((r) => r.split(" | ")[0]);
+  await sort("firewall", 0);
+  const up = names();
+  await sort("firewall", 0);
+  assert.deepEqual(names(), [...up].reverse());
+  assert.ok(up.length > 1);
+  const asked = [];
+  p.gives.code = (about) => { asked.push(about.most); return checked({ findings: [], more: asked.length < 2 ? 30 : 0 }); };
+  await p.to("to-code");
+  await sort("code", 2);
+  assert.deepEqual(asked, ["20", "30"]);
+});
 
 test("the settings show what is chosen, and only say what changes", async () => {
   const p = page(views({ startup: true, onlyWarnings: true, weekly: true, scanWeekly: true, look: "dark", colors: "dark" }));

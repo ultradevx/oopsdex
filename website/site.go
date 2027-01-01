@@ -719,6 +719,7 @@ var functions = template.FuncMap{
 	"code":      func(text string) template.HTML { return template.HTML(codeBlock(text)) },
 	"date":      date,
 	"checksums": func() string { return newest + "checksums.txt" },
+	"newest":    func() string { return newest },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 	"join":      strings.Join,
 }

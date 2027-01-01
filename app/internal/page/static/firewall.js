@@ -46,7 +46,7 @@ function drawFire() {
   $("firewall-choose").hidden = busy || !!v.locked || v.other || on !== "allowed";
   part("firewall-heads", on, () => {
     const names = { allowed: ["Program", "Out to the internet", "In from outside", "Seen"], made: ["Program", "Rule", "Direction", "Where"], kinds: ["Network", "Firewall", "Who can begin", "Now"] }[on];
-    [...$("firewall-table").querySelectorAll("th")].forEach((th, n) => (th.textContent = names[n]));
+    [...$("firewall-table").querySelectorAll("th")].forEach((th, n) => headOf("firewall", th, n, names[n]));
   });
   if (on === "allowed") {
     return table("firewall", v.programs.map((p) => ({ key: "program " + p.id, sign: p.mark, name: p.name, cells: [p.out, p.in, p.seen ? many(p.seen, "address").replace("addresss", "addresses") : ""], program: p })), {

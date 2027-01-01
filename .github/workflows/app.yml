@@ -15,6 +15,7 @@ on:
       - "internal/hide/**"
       - "internal/logs/**"
       - "internal/plugin/**"
+      - "internal/office/**"
       - "internal/project/**"
       - "internal/redact/**"
       - "internal/texts/**"
