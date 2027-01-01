@@ -107,7 +107,7 @@ function result(v, runs) {
   if (v.busy) return [mark("now"), make("div", "", make("b", "", "A scan is running"), make("p", "", v.busy + ".")), button("Show it", "", () => go(view.scan.tab || "computer"))];
   const ready = v.state === "ready", sign = resultMarks[v.mark];
   const says = [v.text, ready && tabNow.scan === "computer" ? view.scan.last : "", v.when ? "It ended " + v.when + "." : "", v.known].filter(Boolean).join(" ");
-  return [sign ? mark(sign) : null, make("div", "", make("b", "", v.title), make("p", "", says)), v.guide ? button("Show me how to get an antivirus", "main", () => openGuide(v.guide)) : null].filter(Boolean);
+  return [sign ? mark(sign) : null, make("div", "", make("b", "", v.title), make("p", "", says)), v.guide ? button("Show me how to get an antivirus", "main", () => openGuide(v.guide)) : null, v.state === "done" && tabNow.scan !== "downloads" ? button("Save as a file", "", () => ask("scan/save?tab=" + tabNow.scan)) : null].filter(Boolean);
 }
 
 // scanDetails are the details of the row that somebody chose.

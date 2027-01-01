@@ -679,6 +679,19 @@ test("an address has its name, if the computer knows it", async () => {
   assert.deepEqual(p.rows("net"), ["other | new.example | No warning sign | 1"]);
 });
 
+test("somebody can save the result of a scan, but not while one runs", async () => {
+  const done = { state: "done", title: "Nothing found", mark: "nothing found", when: "today at 14:10" };
+  const p = await opened(views(), "to-home");
+  p.gives.scan = () => scanned(done);
+  await p.to("to-scan");
+  await p.click("Save as a file");
+  assert.deepEqual(p.asked, ["scan/save?tab=computer"]);
+  p.gives.scan = () => scanned({ ...done, state: "running" });
+  await p.show(views());
+  await p.to("to-home", "to-scan");
+  assert.equal(p.button("Save as a file"), undefined);
+});
+
 // ---- A new version ----
 
 test("a new version is in the bar and on Home, and only a click installs it", async () => {
@@ -979,7 +992,7 @@ test("each result of a scan looks different, and nobody looked is never a tick",
   assert.match(p.$("scan-result").textContent, /The last scan was today at 14:10/);
   assert.deepEqual(p.buttons(), tools);
   await p.next(scanned());
-  assert.equal(p.$("scan-result").textContent, "Nothing foundIt looked at 2 files. It ended today at 14:10.");
+  assert.equal(p.$("scan-result").textContent, "Nothing foundIt looked at 2 files. It ended today at 14:10.Save as a file");
   assert.equal(p.sign(), "mark ok");
 
   await p.next(scanned({ title: "Nobody looked at your files", mark: "not scanned", guide: "guides/debian/antivirus", parts: [{ title: "Downloads", text: "3 files, 3 not scanned", mark: "ask" }], missed: [{ where: "Downloads", count: "3 files", why: "No antivirus program is installed.", files: ["/a", "/b"], more: 1 }] }));
@@ -1099,7 +1112,7 @@ test("each tab has its own result, and says when a scan runs in another one", as
   p.scan = scanned();
   await p.show(p.view);
   await p.settle();
-  assert.deepEqual(p.buttons(), ["Check a file", "Check a folder"]);
+  assert.deepEqual(p.buttons(), ["Check a file", "Check a folder", "Save as a file"]);
 });
 
 test("the tab for new downloads has the ones from the history, and the switch", async () => {
