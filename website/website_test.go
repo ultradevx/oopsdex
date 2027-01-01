@@ -54,7 +54,7 @@ func TestLinks(t *testing.T) {
 			file, ours := strings.CutPrefix(target, testURL)
 			switch {
 			case ours:
-			case strings.HasPrefix(target, "https://"):
+			case strings.HasPrefix(target, "https://"), target == "mailto:support@oopsdex.com": // our only one
 				continue
 			case target == "":
 				file = name
