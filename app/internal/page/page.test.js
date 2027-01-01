@@ -859,12 +859,12 @@ test("a program stops only after a question that says everything that ends", asy
 });
 
 test("the proxy and the DNS servers are shown, and only a proxy in a strange folder is red", async () => {
-  const dns = { kind: "dns", address: "1.1.1.1", for: "Wi-Fi", hand: true, maker: "Cloudflare", near: false, program: "", file: "", strange: false };
+  const dns = { kind: "dns", address: "1.1.1.1", for: "Wi-Fi", hand: true, maker: "Cloudflare", near: false, here: false, program: "", file: "", strange: false };
   const p = await opened(views());
   let now = { settings: [dns, { ...dns, address: "192.168.1.1", hand: false, maker: "", near: true }], noProxy: true, hidden: "" };
   p.gives.network = () => ({ title: "x", ...now });
   await p.to("to-net", "tab-network");
-  assert.deepEqual(p.rows("net"), ["Proxy |  | None | ", "DNS server | Wi-Fi | 1.1.1.1 | By hand", "DNS server | Wi-Fi | 192.168.1.1 | Your network"]);
+  assert.deepEqual(p.rows("net"), ["Proxy |  | Oopsdex found none | ", "DNS server | Wi-Fi | 1.1.1.1 | By hand", "DNS server | Wi-Fi | 192.168.1.1 | Your network"]);
   const says = () => p.$("net-details").textContent;
   assert.equal(p.$("net-details").hidden, true);
   p.row("net", 1).onclick();
@@ -872,11 +872,19 @@ test("the proxy and the DNS servers are shown, and only a proxy in a strange fol
   p.row("net", 2).onclick();
   assert.match(says(), /mostly your router/);
   p.now += 6000;
-  now = { settings: [dns, { ...dns, kind: "proxy", address: "127.0.0.1:8888", for: "", program: "proxy.exe", file: "C:\\Temp\\proxy.exe", near: true, maker: "", strange: true }], noProxy: false, hidden: "" };
+  now = { settings: [dns, { ...dns, kind: "proxy", address: "127.0.0.1:8888", for: "", program: "proxy.exe", file: "C:\\Temp\\proxy.exe", near: false, here: true, maker: "", strange: true }], noProxy: false, hidden: "" };
   await p.show(views());
   assert.deepEqual(p.rows("net").slice(1), ["Look at it: Proxy | Everything | 127.0.0.1:8888 | By hand"]);
   await p.to("to-home", "to-net");
   assert.match(says(), /is the program proxy\.exe on this computer\. It is in a folder for downloads/);
+  // A DNS server on this computer isn't the router.
+  p.now += 6000;
+  now = { settings: [{ ...dns, kind: "auto", address: "", for: "" }, { ...dns, address: "127.0.0.1", maker: "", here: true, program: "dnsproxy" }], noProxy: false, hidden: "" };
+  await p.show(views());
+  assert.deepEqual(p.rows("net"), ["Proxy | Everything | Found automatically | By hand", "Nobody knows: DNS server | Wi-Fi | 127.0.0.1 | By hand"]);
+  p.row("net", 1).onclick();
+  assert.match(says(), /a program on this computer: dnsproxy\. .*Do you know why\?/);
+  assert.doesNotMatch(says(), /mostly your router/);
   p.now += 6000;
   now = { settings: [], noProxy: false, hidden: "Oopsdex couldn't read the proxy." };
   await p.show(views());

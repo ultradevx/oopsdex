@@ -89,10 +89,11 @@ async function askAgain(tab, l) {
 
 // ---- The proxy and the DNS servers ----
 
-const kinds = { proxy: "Proxy", script: "Proxy script", dns: "DNS server" };
+const kinds = { proxy: "Proxy", script: "Proxy script", auto: "Proxy", dns: "DNS server" };
 const aboutKind = {
   proxy: "Your web traffic goes through this proxy first. Companies, some VPNs and tools for developers use one. Malware can use one too, to see or change the websites that you open.",
   script: "This file decides which of your web traffic goes through a proxy. Companies use one. Malware can use one too, to see or change the websites that you open.",
+  auto: "Your computer asks the network whether there is a proxy, and takes what it answers. On many computers this is on, and companies need it. In a network that you don't trust, somebody can answer with a wrong one. Then you can turn it off in the settings of your system.",
   dns: "It tells your computer which address a name like github.com has. Most people have the one of their router or of their provider. With a wrong one, a name can lead to a wrong page.",
 };
 
@@ -102,10 +103,10 @@ function networkRows(network) {
   part("net-lead", ["network", lead], () => ($("net-lead").textContent = lead));
   answer("net");
   const rows = (network ? network.settings : []).map((s, n) => ({
-    key: "network " + n + s.kind + s.address + s.for, sign: s.strange ? "bad" : "", name: kinds[s.kind] || s.kind, setting: s, finds: s.maker + s.file,
-    cells: [s.for || "Everything", s.address, s.hand ? "By hand" : view.control.has ? "Your network" : "Not known"],
+    key: "network " + n + s.kind + s.address + s.for, sign: s.strange ? "bad" : s.kind === "dns" && s.here ? "ask" : "", name: kinds[s.kind] || s.kind, setting: s, finds: s.maker + s.file,
+    cells: [s.for || "Everything", s.kind === "auto" ? "Found automatically" : s.address, s.hand ? "By hand" : view.control.has ? "Your network" : "Not known"],
   }));
-  if (network && network.noProxy) rows.unshift({ key: "no proxy", sign: "", name: "Proxy", cells: ["", "None", ""] });
+  if (network && network.noProxy) rows.unshift({ key: "no proxy", sign: "", name: "Proxy", cells: ["", "Oopsdex found none", ""] });
   const strange = rows.find((r) => r.sign);
   table("net", rows, {
     best: strange ? strange.key : null, empty: !network ? "Oopsdex is looking." : network.hidden || "Oopsdex found no such setting.",
@@ -114,10 +115,11 @@ function networkRows(network) {
 }
 
 function networkDetails(s) {
-  const local = s.program ? [make("p", s.strange ? "red" : "", "This proxy is the program " + s.program + " on this computer." + (s.strange ? " It is in a folder for downloads or temporary files. Installed programs are normally not there, but malware often is." : ""))] : [];
+  const local = s.kind === "dns" && s.here ? [make("p", "", "This one is a program on this computer" + (s.program ? ": " + s.program : ", and Oopsdex can't see which one") + ". An ad blocker, a VPN or a tool for developers does that, and sometimes malware. Do you know why?")]
+    : s.program ? [make("p", s.strange ? "red" : "", "This proxy is the program " + s.program + " on this computer." + (s.strange ? " It is in a folder for downloads or temporary files. Installed programs are normally not there, but malware often is." : ""))] : [];
   return [
-    detailTitle(s.strange ? "bad" : "", kinds[s.kind] + " " + s.address), make("p", "", aboutKind[s.kind]), ...local,
-    facts([["Made by", s.maker], ["Where", s.near && !s.program ? (s.kind === "dns" ? "In your own network, mostly your router" : "In your own network, or on this computer") : ""], ["Place", s.file], ["Set by", s.hand ? "Somebody or a program on this computer" : ""]]),
+    detailTitle(s.strange ? "bad" : s.kind === "dns" && s.here ? "ask" : "", kinds[s.kind] + " " + (s.address || "that is found automatically")), make("p", "", aboutKind[s.kind]), ...local,
+    facts([["Made by", s.maker], ["Where", s.near ? (s.kind === "dns" ? "In your own network, mostly your router" : "In your own network") : s.here ? "On this computer" : ""], ["Place", s.file], ["Set by", s.hand ? "Somebody or a program on this computer" : ""]]),
     make("h3", "", "If you don't know it"),
     make("p", "", "Ask the people who look after this computer. If nobody set it, take it out in the settings of your system, under the network, and scan the computer. Oopsdex never changes this setting."),
   ];
