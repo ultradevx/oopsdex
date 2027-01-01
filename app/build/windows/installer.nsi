@@ -167,13 +167,13 @@ Function AlreadyHere
   ${Says} "Oopsdex is already here" $Title ${DARK} 10
   ${If} $Old == "${VERSION}"
     ${Says} "You have version $Old. What do you want to do?" $Body ${DARK} 18
-    ${Choice} RadioButton "Repair it" "If something doesn't work. It puts all files of Oopsdex back. Your settings, the history and the quarantine stay." $C1
+    ${Choice} RadioButton "Repair it" "If something doesn't work. Your settings stay." $C1
   ${Else}
     ${Says} "You have version $Old, and this is ${VERSION}." $Body ${DARK} 18
-    ${Choice} RadioButton "Install version ${VERSION}" "In place of the one that you have. Your settings, the history and the quarantine stay." $C1
+    ${Choice} RadioButton "Install version ${VERSION}" "In place of the old one. Your settings stay." $C1
   ${EndIf}
-  ${Choice} RadioButton "Change what is installed" "The start with the computer, the right-click menu, the icon, and the program for the terminal." $C2
-  ${Choice} RadioButton "Uninstall it" "It first asks you what happens with the files in the quarantine." $C3
+  ${Choice} RadioButton "Change what is installed" "The icon, the start with the computer, and more." $C2
+  ${Choice} RadioButton "Uninstall it" "It asks you first before it removes anything." $C3
   ${Says} "Nothing changes before you click Next." $Body ${QUIET} 0
   ${If} $What == "change"
     ${NSD_Check} $C2
