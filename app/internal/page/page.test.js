@@ -579,10 +579,10 @@ test("a search only shows the rows with this word, and says when there is none",
 test("a program that somebody turned off in Windows says so, and its warning stays", async () => {
   const off = start("gamma", { off: true, changed: "30 December 2026, 21:14" });
   const p = await opened(views({ top: "item", items: [item(1, "alpha", { off: true })], starts: [start("alpha", { item: 1, off: true }), start("beta"), off] }), "to-starts");
-  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off in Windows | Yes"]);
-  assert.match(p.$("starts-details").textContent, /Somebody turned it off in Windows/);
+  assert.deepEqual(p.rows("starts"), ["Look at it: alpha | a file | In an unusual folder, turned off | Yes", "beta | HKCU\\Run | No warning sign | Yes", "gamma | HKCU\\Run | Turned off | Yes"]);
+  assert.match(p.$("starts-details").textContent, /Somebody turned it off, so/);
   p.row("starts", 2).onclick();
-  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off in Windows/);
+  assert.match(p.$("starts-details").textContent, /File changed30 December 2026, 21:14StatusTurned off/);
   p.row("starts", 1).onclick();
   assert.doesNotMatch(p.$("starts-details").textContent, /File changed|turned off/i); // nobody knows the time
 });
@@ -650,6 +650,11 @@ test("somebody can turn a program off, and on again", async () => {
   const p = await opened(views({ starts: all }), "to-starts");
   p.row("starts", 0).onclick();
   await p.click("Turn it off");
+  assert.match(p.$("sure").textContent, /Turn off alpha\?Then it doesn't start with the computer any more.*You can turn it on again here\. It starts with: \/opt\/alpha/);
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   p.row("starts", 1).onclick();
   await p.click("Turn it on again");
   assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=6"]);
@@ -660,6 +665,7 @@ test("somebody can turn a program off, and on again", async () => {
   // A program with a warning has it too, but not if it is gone.
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user" })] }));
   await p.click("Turn it off");
+  await p.click("Turn it off", p.$("sure"));
   assert.equal(p.asked.at(-1), "turn?off=true&id=7");
   await p.show(views({ top: "item", items: [item(1, "strange", { turn: 7, turns: "user", gone: true })] }));
   assert.equal(p.button("Turn it off"), undefined);
@@ -671,6 +677,8 @@ test("a double click doesn't turn a program on again", async () => {
   p.now += 2000;
   p.view = views({ starts: [start("alpha", { turn: 5, turns: "user", off: true })] });
   p.button("Turn it off").onclick();
+  p.now += 1000;
+  p.button("Turn it off", p.$("sure")).onclick();
   await p.settle();
   p.now += 300;
   p.button("Turn it on again").onclick();

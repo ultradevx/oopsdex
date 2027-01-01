@@ -18,8 +18,7 @@ func Starts() (starts []Start, unread []string) {
 		config = filepath.Join(home, ".config")
 	}
 	r := unixReader{}
-	r.desktop(filepath.Join(config, "autostart"))
-	r.desktop("/etc/xdg/autostart")
+	desktopFolders().read(&r)
 	for _, folder := range []string{filepath.Join(config, "systemd/user"), filepath.Join(home, ".local/share/systemd/user"), "/etc/systemd/user", "/etc/systemd/system"} {
 		r.units(folder)
 	}
@@ -66,17 +65,6 @@ func (r *unixReader) add(name, command, from string) {
 		program = w[0]
 	}
 	r.starts = append(r.starts, Start{Name: name, Command: command, Program: program, Script: scriptIn(command), From: from})
-}
-
-func (r *unixReader) desktop(folder string) {
-	for _, f := range filesIn(folder, ".desktop", &r.unread) {
-		if name, command, on := readDesktop(r.read(f)); on {
-			if name == "" {
-				name = strings.TrimSuffix(filepath.Base(f), ".desktop")
-			}
-			r.add(name, command, f)
-		}
-	}
 }
 
 func (r *unixReader) units(folder string) {

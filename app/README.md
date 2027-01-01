@@ -22,7 +22,8 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
   Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge, Brave and Firefox that didn't come
   from the store.
-  On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again.
+  On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again. On Linux, it
+  does the same as the settings of the desktop, for the programs in the autostart folders. Services and cron have no such button.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
   **Open ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:

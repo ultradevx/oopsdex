@@ -102,8 +102,9 @@ type Watch struct {
 	pause          time.Duration
 	until          time.Time // no looks until then
 	starts         []guard.Start
-	changedAt      map[string]time.Time // startKey → when the file of this program was changed
-	signs          bool                 // one of them has a sign of malware
+	changedAt      map[string]time.Time      // startKey → when the file of this program was changed
+	turnsOff       map[string]guard.TurnsOff // startKey → who can turn it off
+	signs          bool                      // one of them has a sign of malware
 	unread         []string
 	extensions     []guard.Extension
 	browsers       []guard.BrowserExtension
@@ -266,7 +267,7 @@ func (w *Watch) lookAtStarts() {
 	w.readKnown()
 	w.trustMyself(starts)
 	starts = slices.DeleteFunc(slices.Clone(starts), w.o.Startup.Mine)
-	changedAt := w.timesOf(starts)
+	changedAt, turnsOff := w.timesOf(starts), w.whoOf(starts)
 	signs := slices.ContainsFunc(starts, func(s guard.Start) bool { return len(s.Judge(w.o.Signs)) > 0 })
 	items, others := itemsOf(w.watcher.LookAtStarts(starts, unread))
 
@@ -274,7 +275,7 @@ func (w *Watch) lookAtStarts() {
 
 	w.mu.Lock()
 	first := !w.looked
-	w.starts, w.unread, w.looked, w.signs, w.changedAt = starts, unread, true, signs, changedAt
+	w.starts, w.unread, w.looked, w.signs, w.changedAt, w.turnsOff = starts, unread, true, signs, changedAt, turnsOff
 	notices := w.remember(items, others, !first)
 	notices = append(notices, w.lookForGone(starts, unread)...)
 	notices = append(notices, w.lookAtExtensions(extensions, first)...)
