@@ -517,7 +517,8 @@ The systems change their buttons often, so **correcting a guide is as good as ad
   antivirus program of a system about a file, `scanner` says how to get one that it can ask, like `macos/scanner.md`.
 - For Linux, the folder is the `ID` in `/etc/os-release`, like `arch/`. A guide in `linux/` is for all the
   others.
-- In `opened/`, the name is the kind of malware, like `stealer.md`.
+- In `opened/`, the name is the kind of malware, like `stealer.md`, or `password.md`.
+  Google shows the title in `guideSearch` in [`website/guides.go`](website/guides.go): the words that somebody types in this moment.
 
 Copy [`_template.md`](handbook/guides/_template.md). A step looks like this:
 
