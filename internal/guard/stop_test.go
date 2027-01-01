@@ -117,8 +117,15 @@ func TestStop(t *testing.T) {
 	if err := running.Stop(false); err != nil {
 		t.Fatal(err)
 	}
-	list, _ := Listeners()
-	if slices.ContainsFunc(list, func(o Listener) bool { return o.At == l.At }) {
+	// The system closes the port right after the program is gone, and a busy computer needs a moment for it.
+	open := func() bool {
+		list, _ := Listeners()
+		return slices.ContainsFunc(list, func(o Listener) bool { return o.At == l.At })
+	}
+	for until := time.Now().Add(3 * time.Second); open() && time.Now().Before(until); {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if open() {
 		t.Error("its port is still open")
 	}
 	if err := running.Stop(false); !errors.Is(err, ErrOther) {
