@@ -22,6 +22,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/copied"
 	"github.com/ultradevx/oopsdex/app/internal/deps"
+	"github.com/ultradevx/oopsdex/app/internal/hacked"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
@@ -98,6 +99,7 @@ type Parts struct {
 	Update  *newer.Updater
 	Control *control.Panel
 	Copied  *copied.Copied
+	Hacked  *hacked.Way
 	Menu    Menu
 	Version string
 	Window  Window
@@ -142,7 +144,8 @@ func Handler(p Parts) http.Handler {
 			Update     newer.View      `json:"update"`
 			Control    control.Summary `json:"control"`
 			Copied     copied.View     `json:"copied"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary(), p.Copied.View()})
+			Hacked     hacked.View     `json:"hacked"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary(), p.Copied.View(), p.Hacked.View()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -413,6 +416,20 @@ func Handler(p Parts) http.Handler {
 		return nil
 	})
 	do("first/done", func(r *http.Request) error { return w.EndFirstStart(r.FormValue("copied") == "true") })
+	do("hacked/start", func(r *http.Request) error { return p.Hacked.Start(r.FormValue("what")) })
+	do("hacked/done", func(r *http.Request) error { return p.Hacked.Done(number(r, "n"), r.FormValue("left") != "true") })
+	do("hacked/show", func(r *http.Request) error { return p.Hacked.Show(number(r, "n")) })
+	do("hacked/end", func(*http.Request) error { return p.Hacked.End() })
+	mux.HandleFunc("GET /phone.svg", func(rw http.ResponseWriter, _ *http.Request) { // for the page with the steps
+		picture, err := p.Hacked.Picture()
+		if err != nil {
+			http.NotFound(rw, nil)
+			return
+		}
+		rw.Header().Set("Content-Type", "image/svg+xml")
+		rw.Header().Set("Cache-Control", "no-store")
+		io.WriteString(rw, picture)
+	})
 	do("copied", func(r *http.Request) error { return w.SetCopied(r.FormValue("on") == "true") })
 	do("copied/empty", func(*http.Request) error {
 		if err := p.Copied.Empty(); err != nil {

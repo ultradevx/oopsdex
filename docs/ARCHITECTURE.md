@@ -20,7 +20,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/security/` | One file per security check |
 | `handbook/malware/` | One file per malware family, for the pages in `malware/` of the website. One with more sections than "What it does" gets a long page of its own |
 | `handbook/names/` | Names that antivirus programs give to many different things, like Wacatac. They have a page on the website, but the app and `oopsdex guard` don't take them for one family |
-| `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran |
+| `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran, or after somebody stole a password. The desktop app leads through them, one step at a time |
 | `handbook/guard/` | One file per sign of malware, for `oopsdex guard`. The ones in `paste/` are for the desktop app: a command that a website wants somebody to paste |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
@@ -49,6 +49,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
+| `internal/qr/` | Makes a QR code, for the addresses on the page `donate/` and for the steps in the desktop app |
 | `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |

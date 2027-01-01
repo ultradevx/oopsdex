@@ -34,8 +34,16 @@ type Settings struct {
 	ScanFrom   time.Time `json:"scanFrom,omitzero"`    // when the last one began, or when somebody turned it on
 
 	Updates Updates `json:"updates,omitzero"`
+	Hacked  Hacked  `json:"hacked,omitzero"`
 
 	file string
+}
+
+// Hacked is where somebody is in the steps after something bad happened. See package hacked.
+type Hacked struct {
+	What string `json:"what,omitempty"` // what they chose
+	Step int    `json:"step,omitempty"` // the step that comes now, from 0
+	Left []int  `json:"left,omitempty"` // the steps that they couldn't do
 }
 
 // Updates is what is known about new versions of the app.

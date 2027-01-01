@@ -2,7 +2,6 @@ package main
 
 import (
 	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -135,43 +134,6 @@ func TestShort(t *testing.T) {
 	}
 }
 
-// TestQR compares our QR codes with those of another program, the package qrcode for Python.
-func TestQR(t *testing.T) {
-	for text, want := range map[string]string{
-		"A":                     "1d4143e96ac06624",
-		examples[0].Address:     "75033021a3969441",
-		strings.Repeat("x", 62): "93b8f2cce9ff066b",
-	} {
-		code, err := qr(text)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var rows [qrSize]uint64
-		for _, part := range strings.Split(strings.TrimSuffix(code, "z"), "z") {
-			var column, row, length int
-			if _, err := fmt.Sscanf(part, "M%d %dh%d", &column, &row, &length); err != nil {
-				t.Fatal(part, err)
-			}
-			for i := range length {
-				rows[row] |= 1 << (qrSize - 1 - column - i)
-			}
-		}
-		var all []string
-		for _, row := range rows {
-			all = append(all, fmt.Sprintf("%09x", row))
-		}
-		sum := sha256.Sum256([]byte(strings.Join(all, ",")))
-		if got := hex.EncodeToString(sum[:8]); got != want {
-			t.Errorf("the QR code of %q is another one: %s, not %s", text, got, want)
-		}
-	}
-	for _, text := range []string{"", strings.Repeat("x", 63)} {
-		if _, err := qr(text); err == nil {
-			t.Errorf("a QR code can't have %d letters", len(text))
-		}
-	}
-}
-
 var hiddenPay = regexp.MustCompile(`data-pay="[^>]* hidden>`)
 
 // TestDonatePage builds the page with addresses, with only one, and with none.
@@ -184,7 +146,7 @@ func TestDonatePage(t *testing.T) {
 	for _, folder := range []string{"", "ckb/"} {
 		page := strings.ReplaceAll(string(files[folder+"donate/index.html"]), "\r\n", "\n") // Git on Windows changes the line ends
 		for _, w := range examples {
-			code, err := qr(w.Address)
+			code, err := w.QR()
 			if err != nil {
 				t.Fatal(err)
 			}

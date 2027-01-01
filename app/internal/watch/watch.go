@@ -969,6 +969,18 @@ func (w *Watch) LooksAtCopied() bool {
 	return w.o.Settings.Copied == settings.On && w.until.IsZero()
 }
 
+// Hacked is where somebody is in the steps after something bad happened.
+func (w *Watch) Hacked() settings.Hacked {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.o.Settings.Hacked
+}
+
+// SetHacked changes that.
+func (w *Watch) SetHacked(change func(*settings.Hacked)) error {
+	return w.set(func(s *settings.Settings) { change(&s.Hacked) })
+}
+
 // Updates is what is known about new versions of the app. ready says that the first start is over, where somebody can
 // read that Oopsdex asks for them.
 func (w *Watch) Updates() (u settings.Updates, ready bool) {

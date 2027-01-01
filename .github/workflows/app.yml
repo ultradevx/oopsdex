@@ -19,6 +19,7 @@ on:
       - "internal/plugin/**"
       - "internal/office/**"
       - "internal/project/**"
+      - "internal/qr/**"
       - "internal/redact/**"
       - "internal/texts/**"
       - "internal/update/**"
