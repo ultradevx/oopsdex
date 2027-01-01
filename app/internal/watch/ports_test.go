@@ -52,15 +52,16 @@ func TestPorts(t *testing.T) {
 	}
 	const all = "all addresses of this computer"
 	want := []Port{
-		{Port: 5432, At: all, Open: true, Service: "PostgreSQL", Risk: "risk"},
+		{Port: 5432, At: all, Open: true, Service: "PostgreSQL", Risk: "risk", Data: true},
 		{Name: "a?b", File: "/opt/a?b", Port: 80, At: "192.168.1.2", Open: true},
 		{Name: "node", File: "/usr/bin/node", Port: 3000, At: all, Open: true},
-		{Name: "redis", File: "/opt/redis", Port: 6379, At: "127.0.0.1, ::1", Service: "Redis"}, // only here, so there is no risk
+		{Name: "redis", File: "/opt/redis", Port: 6379, At: "127.0.0.1, ::1", Service: "Redis", Data: true}, // only here, so there is no risk
 	}
 	for i := range got.Ports {
 		if got.Ports[i].Risk != "" {
 			got.Ports[i].Risk = "risk"
 		}
+		got.Ports[i].Also = nil
 	}
 	if !reflect.DeepEqual(got.Ports, want) {
 		t.Errorf("got  %+v\nwant %+v", got.Ports, want)

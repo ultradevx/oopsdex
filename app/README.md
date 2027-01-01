@@ -29,6 +29,8 @@ This app looks for malware on your computer, and explains in simple words what t
   **Open ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
   only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
   this tab is open. It can't see if your firewall stops others.
+  **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
+  program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
   **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is
   a program on this computer, it says which one. It never shows a password of a proxy, and it asks no server.
   On Linux, it knows the settings of GNOME and KDE, and the variables like `https_proxy`. If it can't read a proxy, it says so.

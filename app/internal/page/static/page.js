@@ -109,11 +109,18 @@ $("problem-ok").onclick = () => {
 };
 
 // sure asks before something that nobody can take back. The keyboard starts at "Cancel".
-function sure(title, text, yes, does) {
+// rows are for the details, like what exactly ends. The second half of a double click is never the answer.
+function sure(title, text, yes, does, rows = []) {
+  const opened = performance.now();
   $("sure-title").textContent = title;
   $("sure-text").textContent = text;
+  $("sure-facts").replaceChildren(...(rows.length ? [facts(rows)] : []));
   $("sure-yes").textContent = yes;
-  $("sure-yes").onclick = () => { $("sure").close(); does(); };
+  $("sure-yes").onclick = () => {
+    if (performance.now() - opened < 500) return;
+    $("sure").close();
+    does();
+  };
   $("sure").showModal();
   $("sure-no").focus();
 }

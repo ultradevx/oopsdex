@@ -23,6 +23,9 @@ type Service struct {
 	Risk string // what somebody can do who reaches it, as a whole sentence. "" if it is made for the network
 }
 
+// IsData says whether it normally has data that somebody can lose, like a database.
+func (s Service) IsData() bool { return s.Risk == riskData }
+
 const (
 	riskData    = "Whoever reaches it can try to read or change the data in it. Many people run it without a good password on their own computer."
 	riskControl = "Whoever reaches it can control this computer with it, and it asks for no password."

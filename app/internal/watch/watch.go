@@ -46,6 +46,8 @@ type Computer struct {
 	Names       func([]netip.Addr) map[netip.Addr][]string      // of addresses, without asking a server
 	Listeners   func() (list []guard.Listener, unread []string) // programs that wait for a connection
 	Network     func() (list []guard.NetworkSetting, unread []string)
+	WhoStops    func(guard.Listener) (guard.Stops, guard.Running)
+	Stop        func(r guard.Running, force bool) error
 
 	WhoTurnsOff func(guard.Start) guard.TurnsOff
 	TurnOff     func(s guard.Start, off bool) error
@@ -89,6 +91,8 @@ type Watch struct {
 
 	naming       sync.Mutex // for addressNames. Nothing else waits for it
 	addressNames map[netip.Addr][]string
+
+	ports portStops // see stop.go
 
 	mu             sync.Mutex
 	names          []string  // what somebody knows
