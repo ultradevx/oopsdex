@@ -1,5 +1,6 @@
 // The tables of the pages, and their tabs. A row is {key, sign, name, cells, group}: the sign is one of the marks in
-// page.js, and a row with a group is only a line between the others, like "Today". Text from outside stays text.
+// page.js, and a row with a group is only a line between the others, like "Today". finds has words that only the search
+// uses. Text from outside stays text.
 "use strict";
 
 const picks = {}; // the table → the key of the row that somebody chose
@@ -10,7 +11,7 @@ const chosenRow = {}; // the table → the key of the row whose details are ther
 // is chosen if somebody chose none.
 function table(id, rows, { shows = () => {}, best = null, empty = "" } = {}) {
   const word = (words[id] || "").toLowerCase();
-  const seen = word ? rows.filter((r) => !r.group && [r.name, ...r.cells].join(" ").toLowerCase().includes(word)) : rows;
+  const seen = word ? rows.filter((r) => !r.group && [r.name, ...r.cells, r.finds || ""].join(" ").toLowerCase().includes(word)) : rows;
   const has = (key) => key !== null && key !== undefined && seen.some((r) => r.key === key);
   const now = has(picks[id]) ? picks[id] : has(best) ? best : null;
   // Another row came to its place by itself. Nobody has read it yet, so a click isn't an answer about it.

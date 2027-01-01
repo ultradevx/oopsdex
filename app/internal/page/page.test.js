@@ -81,6 +81,7 @@ function page(view, search = () => null) {
       return p.fails ? answer(false, p.fails) : answer(true, await search(asked));
     }
     const [name, about] = address.replace("/api/", "").split("?");
+    if (name === "names" && !how) return answer(true, { names: p.names || {} });
     if (p.gives[name] && !how) {
       const found = p.gives[name](Object.fromEntries(new URLSearchParams(about)));
       return answer(!found.says || !!found.title, found); // a problem has no title
@@ -655,6 +656,27 @@ test("a strange line in the hosts file is on Home and on its own tab", async () 
   await p.show(views({ top: "item", items: [item(1, "alpha")], hosts: [one, { ...one, id: 5 }] }));
   await p.to("to-home");
   assert.match(p.$("more").textContent, /Your hosts file.*update\.microsoft\.com leads somewhere else, and 1 more/);
+});
+
+test("an address has its name, if the computer knows it", async () => {
+  const p = await opened(views({ programs: [program("chat", 1), program("many", 3)] }));
+  p.names = { "203.0.113.0": ["github.com"], "203.0.113.1": ["a.example", "b.example"] };
+  await p.to("to-net");
+  await p.settle();
+  assert.deepEqual(p.rows("net"), ["chat | github.com | No warning sign | 1", "many | github.com and 2 more | No warning sign | 3"]);
+  p.$("net-find").oninput({ target: { value: "b.example" } });
+  assert.deepEqual(p.rows("net").length, 1);
+  p.row("net", 0).onclick();
+  assert.match(p.$("net-details").textContent, /203\.0\.113\.0github\.com203\.0\.113\.1a\.example or b\.example203\.0\.113\.2$/);
+  p.$("net-find").oninput({ target: { value: "" } });
+  await p.to("tab-map");
+  const addresses = p.$("map").querySelectorAll(".address");
+  assert.deepEqual(addresses.map((a) => a.textContent), ["github.com  203.0.113.0", "github.com  203.0.113.0", "a.example  203.0.113.1", "203.0.113.2"]);
+  assert.equal(addresses[2].title, "203.0.113.1, a.example or b.example");
+  p.names = { "203.0.113.9": ["new.example"] };
+  await p.show(views({ programs: [program("other", 1, { addresses: [{ address: "203.0.113.9", port: 443, times: 1, near: false }] })] }));
+  await p.to("tab-list");
+  assert.deepEqual(p.rows("net"), ["other | new.example | No warning sign | 1"]);
 });
 
 // ---- A new version ----

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"reflect"
 	"slices"
@@ -42,6 +43,7 @@ type Computer struct {
 	Extensions  func() []guard.Extension
 	Browsers    func() (list []guard.BrowserExtension, unread []string)
 	Hosts       func() (found []guard.Finding, unread []string) // lines in the hosts file
+	Names       func([]netip.Addr) map[netip.Addr][]string      // of addresses, without asking a server
 }
 
 // Startup lets the system start Oopsdex with the computer.
@@ -79,6 +81,9 @@ type Watch struct {
 	work    sync.Mutex
 	watcher *guard.Watcher
 	known   *guard.Known
+
+	naming       sync.Mutex // for addressNames. Nothing else waits for it
+	addressNames map[netip.Addr][]string
 
 	mu             sync.Mutex
 	names          []string  // what somebody knows

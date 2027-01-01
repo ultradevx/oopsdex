@@ -494,6 +494,42 @@ func TestHostsAndItem(t *testing.T) {
 	}
 }
 
+// Names say which websites somebody visited, so they are only on the page that asks for them.
+func TestNames(t *testing.T) {
+	c := newComputer(t)
+	a, b := netip.MustParseAddr("203.0.113.1"), netip.MustParseAddr("2001:db8::2")
+	var asked [][]netip.Addr
+	c.watch.o.Computer.Names = func(list []netip.Addr) map[netip.Addr][]string {
+		asked = append(asked, list)
+		return map[netip.Addr][]string{a: {"secret-shop.example", "www.secret-shop.example"}}
+	}
+	c.connections = []guard.Connection{talks("/opt/chat", "203.0.113.1:443"), talks("/tmp/strange", "203.0.113.1:443")}
+	c.first()
+	if len(asked) > 0 {
+		t.Error("it asked, and nobody looks at the page")
+	}
+	for range 3 {
+		if got := c.watch.Names().Names; len(got) != 1 || !slices.Equal(got["203.0.113.1"], []string{"secret-shop.example", "www.secret-shop.example"}) {
+			t.Errorf("got %v", got)
+		}
+	}
+	c.connections = append(c.connections, talks("/opt/chat", "[2001:db8::2]:443"))
+	c.later()
+	c.watch.Names()
+	if len(asked) != 2 || !slices.Equal(asked[0], []netip.Addr{a}) || !slices.Equal(asked[1], []netip.Addr{b}) {
+		t.Errorf("it asked about %v", asked)
+	}
+	everything, err := json.Marshal(c.watch.View())
+	if err != nil || strings.Contains(string(everything), "secret-shop") || strings.Contains(strings.Join(c.notices, " "), "secret-shop") {
+		t.Errorf("a name is outside of the page Connections: %v %s %q", err, everything, c.notices)
+	}
+	c.connections = nil
+	c.later()
+	if got := c.watch.Names().Names; len(got) > 0 || len(c.watch.addressNames) > 0 {
+		t.Errorf("it still knows %v", got)
+	}
+}
+
 // TestBrowsersRarely is about the files of the browsers, which can be large.
 func TestBrowsersRarely(t *testing.T) {
 	c := newComputer(t)

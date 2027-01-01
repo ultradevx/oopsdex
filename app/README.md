@@ -18,6 +18,7 @@ This app looks for malware on your computer, and explains in simple words what t
   Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
   the store.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
+  If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
   It also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
@@ -252,7 +253,8 @@ the hidden app.
 
 ## What it doesn't do
 
-- It shows addresses, not names like `github.com`. To find the name, it would have to ask the internet.
+- On Windows, it shows the names of addresses that the computer still knows, like `github.com`. On macOS and Linux, it only
+  knows the ones in the hosts file. For all others, it would have to ask the internet, so it shows only the address.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
