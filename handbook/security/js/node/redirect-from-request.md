@@ -8,15 +8,31 @@ files:
   - '*.mjs'
   - '*.cjs'
 match: '\.redirect\(\s*(\d+\s*,\s*)?((String|decodeURIComponent)\()?(`\$\{)?\s*req(uest)?\.(query|body|params)\b'
+from: '^(?:req|request)\.(?:query|body|params)$'
+clean: '^(?:parseInt|parseFloat|Number|BigInt|Boolean|Number\.parseInt|Number\.parseFloat)$'
+into:
+  - '\.redirect$'
+  - '\.redirect#2$'
+before: '^(?:https?:)?(?://)?$'
+checked:
+  - '\.startsWith$'
+  - '^URL(?:\.\w+)?$'
 unsafe:
   - 'res.redirect(req.query.next);'
   - 'res.redirect(302, req.query.next || "/");'
   - 'return res.status(301).redirect(decodeURIComponent(req.query.url));'
+  - 'const next = req.query.next || "/"; res.redirect(302, next);'
 safe:
   - 'res.redirect("/dashboard");'
   - 'res.redirect(pages.includes(req.query.next) ? req.query.next : "/");'
   - 'res.redirect(`/orders/${req.params.id}`);'
   - 'res.redirect(sites.get(req.query.site) ?? "/");'
+  - |
+    const id = req.params.id;
+    res.redirect("/orders/" + id);
+  - |
+    const next = req.query.next;
+    res.redirect(pages.includes(next) ? next : "/");
 links:
   - https://expressjs.com/en/security/untrusted-input/
   - https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
