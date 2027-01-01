@@ -1,16 +1,16 @@
 {
-    "version": "0.29.0",
+    "version": "0.30.0",
     "description": "Finds possible security problems in your code and signs of malware on your computer. Explains errors, and how to fix them. Checks your code offline.",
     "homepage": "https://oopsdex.com/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.29.0/oopsdex_windows_amd64.exe#/oopsdex.exe",
-            "hash": "f984855b58562c34e5a244407f59b404aea93ad4fb01f55c382658bf8b3c4a59"
+            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.30.0/oopsdex_windows_amd64.exe#/oopsdex.exe",
+            "hash": "4d636dbfad92564bcebd7336a00e7495825c2525ca3244aff1f2fc6e32620720"
         },
         "arm64": {
-            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.29.0/oopsdex_windows_arm64.exe#/oopsdex.exe",
-            "hash": "316f6a1fae2f4a10357499b78f6d65938e9342080d53c194ce785565456ac1ca"
+            "url": "https://github.com/ultradevx/oopsdex/releases/download/v0.30.0/oopsdex_windows_arm64.exe#/oopsdex.exe",
+            "hash": "c7b5f155d55eaad02d2163f4d6d7b12d9bc76c43dafda801cb440d5b4d1bd7b9"
         }
     },
     "bin": "oopsdex.exe",
