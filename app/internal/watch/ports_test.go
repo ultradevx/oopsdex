@@ -2,11 +2,37 @@ package watch
 
 import (
 	"net/netip"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/ultradevx/oopsdex/internal/guard"
 )
+
+func TestNetwork(t *testing.T) {
+	c := newComputer(t)
+	if got := c.watch.Network(); !got.NoProxy || len(got.Settings) != 0 || got.Hidden != "" {
+		t.Errorf("without a setting: got %+v", got)
+	}
+	c.network = []guard.NetworkSetting{{Kind: guard.NetworkDNS, Address: "1.1.1.1", For: "Wi-Fi\u202e"}}
+	want := NetworkSetting{Kind: "dns", Address: "1.1.1.1", For: "Wi-Fi?", Maker: "Cloudflare"}
+	if got := c.watch.Network(); !got.NoProxy || len(got.Settings) != 1 || got.Settings[0] != want {
+		t.Errorf("got %+v", got)
+	}
+	c.netClosed = []string{"the proxy in http_proxy", "/etc/resolv.conf"}
+	if got := c.watch.Network(); got.NoProxy || got.Hidden != "Oopsdex couldn't read the proxy in http_proxy, and /etc/resolv.conf." {
+		t.Errorf("nobody knows whether there is a proxy: got %+v", got)
+	}
+	c.netClosed = nil
+	c.network = append(c.network, guard.NetworkSetting{Kind: guard.NetworkProxy, Address: "127.0.0.1:8888", ByHand: true, Program: guard.Listener{Name: "proxy", Program: filepath.Join(os.TempDir(), "proxy")}})
+	if got := c.watch.Network(); got.NoProxy || !got.Settings[1].Strange || !got.Settings[1].Here || got.Settings[1].Near || !got.Settings[1].Hand {
+		t.Errorf("got %+v", got)
+	}
+	if len(c.notices) > 0 {
+		t.Errorf("it shows %q", c.notices)
+	}
+}
 
 func TestPorts(t *testing.T) {
 	c := newComputer(t)

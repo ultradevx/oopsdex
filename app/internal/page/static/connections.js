@@ -9,7 +9,8 @@ pages.net = () => {
   $("net-map").hidden = !map;
   count("hosts", v.hosts.filter((h) => h.id).length);
   if (map) return askNames(v), drawMap();
-  if (tabNow.net === "ports") return portRows();
+  if (tabNow.net === "ports") return portRows(looksAt("ports"));
+  if (tabNow.net === "network") return networkRows(looksAt("network"));
   const onHosts = tabNow.net === "hosts";
   heads("net", onHosts ? ["Name", "Leads to", "Line", "Status"] : ["Program", "Talks to", "Status", "How many"]);
   if (onHosts) return hostRows(v);
@@ -62,26 +63,32 @@ function hostRows(v) {
 
 // ---- The programs that wait for a connection ----
 
-// Oopsdex only looks at them while this tab is open. They don't change often, so a few seconds are enough.
-let ports = null, portsAt = 0, asksPorts = false;
-const portsPause = 5000;
+// The tabs Open ports and Proxy and DNS only look at the computer while somebody has them open. Nothing there changes
+// often, so they do it again only after some seconds.
+const looks = { ports: { empty: { ports: [] } }, network: { empty: { settings: [] } } };
+const looksPause = 5000;
 
-async function askPorts() {
-  if (asksPorts) return;
-  asksPorts = true;
-  let now = null;
-  try {
-    const r = await fetch("/api/ports");
-    if (r.ok) now = await r.json();
-  } catch {} // the program is ending
-  asksPorts = false;
-  portsAt = performance.now();
-  ports = now || ports || { ports: [], hidden: "Oopsdex couldn't look at this right now." };
-  if (page === "net" && tabNow.net === "ports") drawPage();
+// looksAt gives what a tab knows, or null before its first look.
+function looksAt(tab) {
+  const l = looks[tab];
+  if (!l.busy && (!l.got || performance.now() - l.at > looksPause)) askAgain(tab, l);
+  return l.got || null;
 }
 
-function portRows() {
-  if (!ports || performance.now() - portsAt > portsPause) askPorts();
+async function askAgain(tab, l) {
+  l.busy = true;
+  let now = null;
+  try {
+    const r = await fetch("/api/" + tab);
+    if (r.ok) now = await r.json();
+  } catch {} // the program is ending
+  l.busy = false;
+  l.at = performance.now();
+  l.got = now || l.got || { ...l.empty, hidden: "Oopsdex couldn't look at this right now." };
+  if (page === "net" && tabNow.net === tab) drawPage();
+}
+
+function portRows(ports) {
   heads("net", ["Program", "Normally for", "Who can reach it", "Port"]);
   const lead = "These programs wait until somebody connects to them. Oopsdex can't see whether your firewall lets others in." + (ports && ports.hidden ? " " + ports.hidden : "");
   part("net-lead", ["ports", lead], () => ($("net-lead").textContent = lead));
@@ -106,6 +113,44 @@ function portDetails(p) {
   return [
     detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + p.port), ...known, ...risk, ...fireButton(p),
     facts([["Place", p.file], ["Waits at", p.at], ["Who can reach it", p.open ? "This computer, and others in your network if your firewall allows it" : "Only programs on this computer"], ["Normally for", p.service && !p.risk ? upper(p.service) : ""]]),
+  ];
+}
+
+// ---- The proxy and the DNS servers ----
+
+const kinds = { proxy: "Proxy", script: "Proxy script", auto: "Proxy", dns: "DNS server" };
+const aboutKind = {
+  proxy: "Your web traffic goes through this proxy first. Companies, some VPNs and tools for developers use one. Malware can use one too, to see or change the websites that you open.",
+  script: "This file decides which of your web traffic goes through a proxy. Companies use one. Malware can use one too, to see or change the websites that you open.",
+  auto: "Your computer asks the network whether there is a proxy, and takes what it answers. On many computers this is on, and companies need it. In a network that you don't trust, somebody can answer with a wrong one. Then you can turn it off in the settings of your system.",
+  dns: "It tells your computer which address a name like github.com has. Most people have the one of their router or of their provider. With a wrong one, a name can lead to a wrong page.",
+};
+
+function networkRows(network) {
+  heads("net", ["What", "Used by", "Address", "Set by"]);
+  const lead = "These settings decide where the internet leads. Oopsdex only shows them, because an address doesn't say whether it is a good one." + (network && network.hidden ? " " + network.hidden : "");
+  part("net-lead", ["network", lead], () => ($("net-lead").textContent = lead));
+  answer("net");
+  const rows = (network ? network.settings : []).map((s, n) => ({
+    key: "network " + n + s.kind + s.address + s.for, sign: s.strange ? "bad" : s.kind === "dns" && s.here ? "ask" : "", name: kinds[s.kind] || s.kind, setting: s, finds: s.maker + s.file,
+    cells: [s.for || "Everything", s.kind === "auto" ? "Found automatically" : s.address, s.hand ? "By hand" : view.control.has ? "Your network" : "Not known"],
+  }));
+  if (network && network.noProxy) rows.unshift({ key: "no proxy", sign: "", name: "Proxy", cells: ["", "Oopsdex found none", ""] });
+  const strange = rows.find((r) => r.sign);
+  table("net", rows, {
+    best: strange ? strange.key : null, empty: !network ? "Oopsdex is looking." : network.hidden || "Oopsdex found no such setting.",
+    shows: (r) => details("net", r && r.setting, () => networkDetails(r.setting)),
+  });
+}
+
+function networkDetails(s) {
+  const local = s.kind === "dns" && s.here ? [make("p", "", "This one is a program on this computer" + (s.program ? ": " + s.program : ", and Oopsdex can't see which one") + ". An ad blocker, a VPN or a tool for developers does that, and sometimes malware. Do you know why?")]
+    : s.program ? [make("p", s.strange ? "red" : "", "This proxy is the program " + s.program + " on this computer." + (s.strange ? " It is in a folder for downloads or temporary files. Installed programs are normally not there, but malware often is." : ""))] : [];
+  return [
+    detailTitle(s.strange ? "bad" : s.kind === "dns" && s.here ? "ask" : "", kinds[s.kind] + " " + (s.address || "that is found automatically")), make("p", "", aboutKind[s.kind]), ...local,
+    facts([["Made by", s.maker], ["Where", s.near ? (s.kind === "dns" ? "In your own network, mostly your router" : "In your own network") : s.here ? "On this computer" : ""], ["Place", s.file], ["Set by", s.hand ? "Somebody or a program on this computer" : ""]]),
+    make("h3", "", "If you don't know it"),
+    make("p", "", "Ask the people who look after this computer. If nobody set it, take it out in the settings of your system, under the network, and scan the computer. Oopsdex never changes this setting."),
   ];
 }
 

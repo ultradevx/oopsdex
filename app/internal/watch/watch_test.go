@@ -34,6 +34,8 @@ type computer struct {
 	hostsClosed []string
 	listeners   []guard.Listener
 	notSeen     []string // of the listeners
+	network     []guard.NetworkSetting
+	netClosed   []string
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -74,6 +76,7 @@ func newComputer(t *testing.T) *computer {
 			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
 			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
 			Listeners:   func() ([]guard.Listener, []string) { return c.listeners, c.notSeen },
+			Network:     func() ([]guard.NetworkSetting, []string) { return c.network, c.netClosed },
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),

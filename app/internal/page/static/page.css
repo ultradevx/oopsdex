@@ -125,7 +125,7 @@ nav[hidden] + .content > .bolt { display: none; }
 
 /* ---- A page with tabs, buttons, a table and its details ---- */
 
-.tabs { flex: none; display: flex; gap: 2px; margin: 7px var(--pad) 0; border-bottom: 1px solid var(--line); }
+.tabs { flex: none; display: flex; flex-wrap: wrap; gap: 2px; margin: 7px var(--pad) 0; border-bottom: 1px solid var(--line); }
 .tabs button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 0; background: none; font-weight: 400; color: var(--quiet); }
 .tabs button:hover { color: var(--text); }
 .tabs [aria-selected="true"] { color: var(--text); font-weight: 550; box-shadow: var(--tab-mark); }
