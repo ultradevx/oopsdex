@@ -927,6 +927,18 @@ func (w *Watch) Downloads() bool {
 	return !w.o.Settings.NoDownloads
 }
 
+// SetDisks turns the question about a new USB stick off or on.
+func (w *Watch) SetDisks(on bool) error {
+	return w.set(func(s *settings.Settings) { s.NoDisks = !on })
+}
+
+// AsksDisks says whether somebody wants this question.
+func (w *Watch) AsksDisks() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return !w.o.Settings.NoDisks && w.o.Settings.Asked
+}
+
 // Updates is what is known about new versions of the app. ready says that the first start is over, where somebody can
 // read that Oopsdex asks for them.
 func (w *Watch) Updates() (u settings.Updates, ready bool) {

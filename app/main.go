@@ -145,7 +145,7 @@ func run(hidden bool) error {
 		Engine:   scan.Engine{Quick: guard.QuickScan, Place: guard.ScanPlace, Arrivals: arrivals},
 		Families: families, Signs: signs, Guides: guides, Clean: texts, Home: home, Data: data, Known: filepath.Join(places.config, "guard.json"), System: runtime.GOOS,
 		Skips: d.watch.Knows, Learn: d.watch.Learn, Say: d.watch.Say, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible,
-		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, WeekIsOver: d.watch.WeekIsOver, SayWeek: d.watch.SayWeek, ScanIsDue: d.watch.ScanIsDue, ScanBegins: d.watch.ScanBegins, Antivirus: helper.Antivirus,
+		Downloads: d.watch.Downloads, Paused: d.watch.Stopped, WeekIsOver: d.watch.WeekIsOver, SayWeek: d.watch.SayWeek, ScanIsDue: d.watch.ScanIsDue, ScanBegins: d.watch.ScanBegins, Disks: disks(), AsksDisks: d.watch.AsksDisks, Antivirus: helper.Antivirus,
 	})
 	defer scanner.End()
 	d.remover = remove.New(remove.Options{
@@ -235,6 +235,7 @@ func run(hidden bool) error {
 	go scanner.WatchDownloads()
 	go scanner.WatchWeek()
 	go scanner.WatchScan()
+	go scanner.WatchDisks()
 	go updater.Run(ctx)
 	return d.app.Run()
 }
@@ -259,4 +260,12 @@ func windowsOptions() application.WindowsOptions {
 		o.WebviewUserDataPath = filepath.Join(folder, "Oopsdex", "WebView2")
 	}
 	return o
+}
+
+// disks is nil on a system that can't tell about a new USB stick.
+func disks() func() []scan.Disk {
+	if !scan.AsksAboutDisks {
+		return nil
+	}
+	return scan.Disks
 }

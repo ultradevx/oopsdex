@@ -128,10 +128,11 @@ func Handler(p Parts) http.Handler {
 			Protection help.Protection `json:"protection"`
 			Scan       scan.Summary    `json:"scan"`
 			Code       code.Summary    `json:"code"`
-			Menu       string          `json:"menu"` // "on" or "off", or "" if this system has none
+			HasDisks   bool            `json:"hasDisks"` // this system can tell about a new USB stick
+			Menu       string          `json:"menu"`     // "on" or "off", or "" if this system has none
 			Update     newer.View      `json:"update"`
 			Control    control.Summary `json:"control"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.menu(), p.Update.View(), p.Control.Summary()})
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -198,6 +199,8 @@ func Handler(p Parts) http.Handler {
 		return open(link)
 	})
 	do("scan/start", func(*http.Request) error { return p.Scan.Quick() })
+	do("scan/disk", func(r *http.Request) error { return p.Scan.AnswerDisk(id(r), r.FormValue("yes") == "true") })
+	do("disks", func(r *http.Request) error { return w.SetDisks(r.FormValue("on") == "true") })
 	do("scan/all", func(*http.Request) error { return p.Scan.Everything() })
 	do("scan/stop", func(*http.Request) error { p.Scan.Stop(); return nil })
 	do("scan/choose", func(r *http.Request) error {

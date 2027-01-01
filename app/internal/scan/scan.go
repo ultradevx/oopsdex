@@ -56,6 +56,9 @@ type Options struct {
 	ScanIsDue  func() bool       // it is time for the scan of the week
 	ScanBegins func() error      // remembers that it begins
 
+	Disks     func() []Disk // the disks that somebody can take out, or nil if nobody knows them
+	AsksDisks func() bool   // somebody wants the question about a new one
+
 	Antivirus func() (on, known bool) // whether there is an antivirus program that works
 }
 
@@ -82,6 +85,7 @@ type Scan struct {
 	quick   *guard.Record // the last scan of this computer, also before the app started
 
 	downloads downloadWatch
+	disks     []newDisk // the questions about new disks
 }
 
 // kind says what somebody wants to look at.
@@ -248,8 +252,8 @@ func (s *Scan) work(ctx context.Context, r *run) {
 			break // the ones that nobody looked at aren't in the result. The title says that somebody stopped it
 		}
 		report := s.place(ctx, place, o)
-		if len(r.places) > 1 && len(report.Parts) == 1 {
-			report.Parts[0].Title = filepath.Base(place)
+		if name := nameOf(place); len(report.Parts) == 1 && (len(r.places) > 1 || name == place) {
+			report.Parts[0].Title = name
 		}
 		reports = append(reports, report)
 		s.mu.Lock()

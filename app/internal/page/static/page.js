@@ -228,6 +228,8 @@ function statusBar(v) {
 
 const isStart = (i) => i.from !== ""; // otherwise it is a program that was online
 
+let disksNow = null; // the questions about new disks on the page, or null before the first look
+
 pages.home = () => {
   const v = view;
   const item = v.top === "item" ? v.items[0] : null;
@@ -254,9 +256,14 @@ pages.home = () => {
   if (v.control.rules) also.push(["Your PATH", "changed", () => { ruleNow = "path"; go("rules"); }]);
   if (v.control.fire) also.push([v.control.fire === 1 ? "A blocked program" : v.control.fire + " blocked programs", "in another folder now, so the rule does nothing", () => { openTab("firewall", "allowed"); go("firewall"); }]);
   if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
+  // At the end, so that no other button moves. Here, a wrong click does something: so a click that began before doesn't count.
+  for (const d of v.scan.disks) also.push([d.name, "is a new disk. Do you want to look for malware on it?", null, d.id]);
+  const disks = v.scan.disks.map((d) => d.id).join(" ");
+  if (disksNow !== null && disksNow !== disks) calmUntil = performance.now() + calm;
+  disksNow = disks;
   part("more", also, () => {
     $("more").hidden = !also.length;
-    fill($("more").querySelector("ul"), also.map(([name, says, does]) => make("li", "", named(name), make("span", "q", says), button("Look", "", does))));
+    fill($("more").querySelector("ul"), also.map(([name, says, does, disk]) => make("li", "", named(name), make("span", "q", says), disk ? make("div", "both", button("Scan it", "main", () => scanDisk(disk)), button("No", "", () => ask("scan/disk?yes=false&id=" + disk))) : button("Look", "", does))));
   });
   protection(v);
   updateHome(v.update);
@@ -282,6 +289,11 @@ function heroActs(v, item, found) {
   if (v.top === "hosts") return [button("See what to do", "main", lookAtHosts)];
   if (v.scan.running) return [button("Show the scan", "main", () => go(v.scan.tab || "computer"))];
   return [button("Scan now", "main", startQuick), v.stopped ? button("Watch again", "", () => ask("start")) : button("Check a file", "", () => choosePlace("file"))];
+}
+
+async function scanDisk(id) {
+  await ask("scan/disk?yes=true&id=" + id);
+  if (!failed) go("files");
 }
 
 function lookAtHosts() {

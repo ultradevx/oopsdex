@@ -1,7 +1,7 @@
 package watch
 
 import (
-	"path/filepath"
+	"path"
 	"slices"
 	"strings"
 
@@ -64,7 +64,7 @@ func (w *Watch) lookAtBrowsers() {
 		known := knownBrowser(e)
 		if key := browserKey(known); !w.browsersSeen[key] {
 			w.browsersSeen[key] = true
-			if first || wasClosed(e, before) || slices.Contains(w.o.Settings.Browsers, known) {
+			if first || isClosed(e, before) && !isClosed(e, unread) || slices.Contains(w.o.Settings.Browsers, known) {
 				continue
 			}
 			w.addNews(news{at: w.now(), browser: &e})
@@ -80,12 +80,19 @@ func (w *Watch) lookAtBrowsers() {
 	w.o.Changed()
 }
 
-// wasClosed says whether nobody could read the profile of an extension the last time. Then the extension isn't new, only
-// because the file can be read again. unread has files like …/Default/Preferences, or the folder of a whole browser.
-func wasClosed(e guard.BrowserExtension, unread []string) bool {
+// foldersOf are parts of the folders of each browser, in small letters and with /, on all systems.
+var foldersOf = map[string][]string{"Chrome": {"/google/chrome", "/google-chrome"}, "Edge": {"/microsoft/edge", "/microsoft edge", "/microsoft-edge"}, "Brave": {"/brave-browser"}}
+
+// isClosed says whether nobody can read the profile of an extension. unread has files like …/Default/Preferences, or the
+// folder of a whole browser.
+func isClosed(e guard.BrowserExtension, unread []string) bool {
 	return slices.ContainsFunc(unread, func(file string) bool {
-		name, profile := filepath.Base(file), filepath.Base(filepath.Dir(file))
-		return profile == e.Profile || name != "Preferences" && name != "Secure Preferences"
+		file = strings.ToLower(strings.ReplaceAll(file, `\`, "/"))
+		if !slices.ContainsFunc(foldersOf[e.Browser], func(part string) bool { return strings.Contains(file, part) }) {
+			return false
+		}
+		name, profile := path.Base(file), path.Base(path.Dir(file))
+		return profile == strings.ToLower(e.Profile) || name != "preferences" && name != "secure preferences"
 	})
 }
 

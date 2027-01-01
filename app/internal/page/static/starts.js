@@ -58,6 +58,7 @@ function turner(s, main = "") {
   if (!s.turn) return [];
   return [
     make("div", "acts", button(s.off ? "Turn it on again" : "Turn it off", main, async () => {
+      calmUntil = performance.now() + calm;
       await ask("turn?off=" + !s.off + "&id=" + s.turn);
       calmUntil = performance.now() + calm; // the other button is at the same place now, and somebody can click twice
     })),

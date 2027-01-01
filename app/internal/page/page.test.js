@@ -114,7 +114,7 @@ const views = (more) => ({
   programs: [], noProgram: "No program has an open connection.", hidden: "", unseen: [], onlyWarnings: false, weekly: false, scanWeekly: false, downloads: true, look: "", colors: "", version: "1.2.3", lookedAt: "14:02", unread: [], known: [], starting: { mark: "ok", text: "14 programs start by themselves, nothing new" }, protection: { looked: true, looking: false, about: "All of this is on.", checks: [] }, scan: summary(), code: { asks: "", project: "", running: false }, update: update(), control: control(), ...more,
 });
 const control = (more) => ({ has: true, rules: 0, fire: 0, busy: "", said: "", ...more }); // only Windows has these pages
-const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", when: "today at 14:10", files: 207, tab: "", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" }, ...more });
+const summary = (more) => ({ running: false, now: "", last: "The last scan was today at 14:10, and found nothing.", when: "today at 14:10", files: 207, tab: "", count: 0, first: null, downloads: { mark: "ok", text: "Each new program and archive is checked" }, disks: [], ...more });
 const item = (id, name, more) => ({ id, name, says: "starts by itself with the computer", short: "in an unusual folder", why: "Why `" + name + "`.", do: "Do this:\n\n1. One\n2. Two", also: [], command: "/tmp/" + name, from: "a file", folder: true, gone: false, ...more });
 const online = (id, name, more) => item(id, name, { says: "talked to 203.0.113.0", from: "", ...more }); // nothing starts it, so it is on the page Connections
 const program = (name, count, more) => ({ name, file: "/opt/" + name, folder: "/opt", item: 0, short: "", addresses: Array.from({ length: count }, (_, n) => ({ address: "203.0.113." + n, port: 443, times: 1, near: false })), ...more });
@@ -750,6 +750,45 @@ test("an address has its name, if the computer knows it", async () => {
   await p.show(views({ programs: [program("other", 1, { addresses: [{ address: "203.0.113.9", port: 443, times: 1, near: false }] })] }));
   await p.to("tab-list");
   assert.deepEqual(p.rows("net"), ["other | new.example | No warning sign | 1"]);
+});
+
+test("a new USB stick takes no click that was for something else", async () => {
+  const stick = (id) => ({ id, name: "STICK " + id });
+  const p = await opened(views({ control: control({ rules: 1 }) }), "to-home");
+  p.now += 2000;
+  await p.show(views({ control: control({ rules: 1 }), scan: summary({ disks: [stick(4), stick(5)] }) }));
+  assert.deepEqual(p.$("more").querySelectorAll("button").map((b) => b.textContent), ["Look", "Scan it", "No", "Scan it", "No"]); // the one from before stays at its place
+  p.now += 50;
+  p.button("Scan it", p.$("more")).onclick();
+  assert.deepEqual(p.asked, []);
+  p.now += 2000;
+  p.view = views({ scan: summary({ disks: [stick(5)] }) });
+  p.button("No", p.$("more")).onclick();
+  await p.settle();
+  p.now += 200;
+  p.button("No", p.$("more")).onclick(); // a double click
+  await p.settle();
+  assert.deepEqual(p.asked, ["scan/disk?yes=false&id=4"]);
+});
+
+test("a new USB stick is a question, and only a click scans it", async () => {
+  const p = await opened(views({ scan: summary({ disks: [{ id: 4, name: "STICK (E:\\)" }] }) }), "to-home");
+  p.gives.scan = () => scanned({ state: "ready" });
+  assert.match(p.$("more").textContent, /STICK \(E:\\\).*is a new disk.*Scan itNo/);
+  assert.deepEqual(p.asked, []);
+  await p.click("No", p.$("more"));
+  await p.click("Scan it", p.$("more"));
+  assert.deepEqual(p.asked, ["scan/disk?yes=false&id=4", "scan/disk?yes=true&id=4"]);
+  assert.deepEqual(visible(p), ["scan"]);
+  assert.equal(p.$("tab-files").values["aria-selected"], "true");
+  // Only some systems can tell about a new one.
+  await p.to("to-settings");
+  assert.equal(p.$("disks-line").hidden, true);
+  await p.show(views({ hasDisks: true, asksDisks: true }));
+  assert.deepEqual([p.$("disks-line").hidden, p.$("disks").checked], [false, true]);
+  p.$("disks").onchange({ target: { checked: false } });
+  await p.settle();
+  assert.equal(p.asked.at(-1), "disks?on=false");
 });
 
 test("somebody can save the result of a scan, but not while one runs", async () => {

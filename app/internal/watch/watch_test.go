@@ -409,9 +409,9 @@ func TestBrowsers(t *testing.T) {
 	}
 
 	// A file that can be read again brings no news.
-	c.browsers, c.closed = nil, []string{"/home/sara/Default/Preferences"}
+	c.browsers, c.closed = nil, []string{"/home/sara/.config/google-chrome/Default/Preferences"}
 	c.watch.lookAtBrowsers()
-	if v = c.watch.View(); !slices.Contains(v.Unread, "/home/sara/Default/Preferences") || !v.BrowsersClosed {
+	if v = c.watch.View(); !slices.Contains(v.Unread, "/home/sara/.config/google-chrome/Default/Preferences") || !v.BrowsersClosed {
 		t.Errorf("got %q, %v", v.Unread, v.BrowsersClosed)
 	}
 	// But one broken profile hides no news about the others.
@@ -419,6 +419,19 @@ func TestBrowsers(t *testing.T) {
 	c.browsers = []guard.BrowserExtension{fresh}
 	c.watch.lookAtBrowsers()
 	c.wantNotices(t, "Fresh is new in Chrome")
+	// Each browser calls its first profile Default.
+	edge := guard.BrowserExtension{ID: "ddd", Name: "Other", Browser: "Edge", Profile: "Default", How: guard.FromFolder}
+	c.browsers = append(c.browsers, edge)
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t, "Other is new in Edge")
+	c.closed = []string{`C:\Users\Sara\AppData\Local\Google\Chrome\User Data`} // all of Chrome
+	c.watch.lookAtBrowsers()
+	edge.ID, edge.Name = "eee", "Third"
+	c.browsers = append(c.browsers, edge)
+	c.watch.lookAtBrowsers()
+	c.wantNotices(t, "Third is new in Edge")
+	c.closed = []string{"/home/sara/.config/microsoft-edge/Default/Preferences"}
+	c.watch.lookAtBrowsers()
 	shop.Version = "4"
 	c.browsers, c.closed = []guard.BrowserExtension{shop}, nil
 	c.watch.lookAtBrowsers()

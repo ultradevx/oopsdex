@@ -12,6 +12,8 @@ This app looks for malware on your computer, and explains in simple words what t
   possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
   It also looks at what the npm packages of the project run when somebody installs them, and shows a strange command.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
+- **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
+  the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
 - It **watches** what is new: a program that starts by itself now, a program in an unusual place that talks
   to the internet, and extensions that came from a file. These are the signs of
   [`oopsdex guard --watch`](../docs/commands.md#signs-of-malware), from [`handbook/guard/`](../handbook/guard).
