@@ -201,7 +201,7 @@ result, and the exit code is 2.
 On Windows, Microsoft Defender looks at the file. If it is off because you have another antivirus program, Oopsdex asks that
 one through Windows ([AMSI](https://learn.microsoft.com/en-us/windows/win32/amsi/antimalware-scan-interface-portal)). Only a
 warning counts then: Windows doesn't say whether the other program looked at all of the file. So without a warning, the
-result stays `not scanned`. This is only for single files and new downloads, and not for `--scan`.
+result stays `not scanned`. This is only for single files and new downloads, also in the app, and not for a scan of many files.
 
 Oopsdex itself sends nothing. Your antivirus program works as you set it up: Microsoft Defender can ask
 Microsoft about a file, and macOS can ask Apple.

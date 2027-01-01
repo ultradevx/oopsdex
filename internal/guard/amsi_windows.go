@@ -63,6 +63,40 @@ func askOthers(ctx context.Context, file string, size int64, without Scan) Scan 
 	return Scan{By: otherName, Looked: true, Found: true, Problem: otherWarning}
 }
 
+// mostOthers is for how many files of a scan Oopsdex asks this way. Each one needs a start of its own, so this is for a file
+// that somebody chose, or for a new download, and not for a whole computer.
+const mostOthers = 5
+
+// withOthers waits with the answers that Microsoft Defender didn't give, and finish asks the others about these files. If
+// there are many, it changes nothing.
+func withOthers(ctx context.Context, q questions) (changed questions, finish func()) {
+	if len(q.items) > mostOthers {
+		return q, func() {}
+	}
+	type open struct {
+		it *item
+		s  Scan
+	}
+	var left []open
+	answer := q.answer
+	q.answer = func(it *item, s Scan) {
+		if s.NoAntivirus {
+			left = append(left, open{it, s})
+			return
+		}
+		answer(it, s)
+	}
+	return q, func() {
+		for _, o := range left {
+			if ctx.Err() == nil {
+				q.now(o.it.file)
+				o.s = askOthers(ctx, o.it.file, o.it.info.Size(), o.s)
+			}
+			answer(o.it, o.s)
+		}
+	}
+}
+
 // Second is for the start of a program that uses this package. ok is true if it was only started to ask the antivirus
 // program about a file. Then it has to end with this code.
 func Second(args []string) (code int, ok bool) {
