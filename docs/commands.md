@@ -110,12 +110,13 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
   what Windows itself has there. What needs an administrator is in a list at the end of the result.
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
-- **Extensions of Chrome, Edge and Brave** that didn't come from the store, or that a policy installed,
+- **Extensions of Chrome, Edge, Brave and Firefox** that didn't come from the store, or that a policy installed,
   in all profiles. It is a question, not a warning. Of a profile, it reads only `Preferences`, `Secure
-  Preferences`, and the `manifest.json` and translations of an extension, never cookies, passwords or
-  the history. Malware can write into these files, so they can lie. An extension from the store isn't
+  Preferences`, and the `manifest.json` and translations of an extension, and for Firefox only
+  `extensions.json`. It never reads cookies, passwords or the history. Malware can write into these files, so they can lie. An extension from the store isn't
   listed, which doesn't mean that it is fine. If an extension is in a folder on another computer, you only
-  see its ID and the folder, because Oopsdex opens nothing there. Firefox and Safari are missing.
+  see its ID and the folder, because Oopsdex opens nothing there. Safari is missing, and a profile of
+  Firefox that somebody put into another folder.
   `--watch` looks at these extensions only once, at the start.
 - **Extensions of your editor** that came from a file and not from the store.
 - **The hosts file:** a line that changes where the updates of Windows or Microsoft Defender come from,

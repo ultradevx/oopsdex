@@ -20,8 +20,8 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Home** shows the protection of the computer: antivirus, firewall, updates and more. **Show me how** opens a
   guide with steps, from [`handbook/guides/`](../handbook/guides).
 - **Starts by itself** shows every program that starts with the computer, also the ones that somebody turned off in the
-  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge and Brave that didn't come from
-  the store.
+  Task Manager of Windows, the extensions of your code editor, and the ones of Chrome, Edge, Brave and Firefox that didn't come
+  from the store.
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
@@ -275,7 +275,7 @@ the hidden app.
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
 - **Open ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
-- It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
+- It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.
 - **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.
 - On Linux and macOS, it can't see which program of another user is online. Then it says so.
