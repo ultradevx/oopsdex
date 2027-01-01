@@ -62,7 +62,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }), secrets: () => ({ state: "ready", title: "", says: "", text: "", more: false }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }), secrets: () => ({ state: "ready", title: "", says: "", text: "", more: false }), packages: () => bought({ state: "ready", title: "Check your packages" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -112,6 +112,7 @@ function page(view, search = () => null) {
   return p;
 }
 
+const bought = (more) => ({ state: "done", title: "A title", text: "", mark: "", who: "OSV.dev", count: 0, notes: [], sends: [], more: 0, packages: [], ...more });
 const lookedUp = (more) => ({ state: "done", title: "Oopsdex knows this error", text: "", findings: [], others: [], similar: [], ...more });
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
 const views = (more) => ({
@@ -810,6 +811,33 @@ test("somebody pastes an error, and sees its cause and its fix", async () => {
   p.$("errors-text").value = "";
   await p.click("Explain it");
   assert.match(p.$("problem").textContent, /Paste an error first/);
+});
+
+test("packages: it shows what it would send, and sends it only after a click", async () => {
+  const p = await opened(views(), "to-packages");
+  assert.equal(p.$("packages-ask").hidden, true);
+  const found = bought({ state: "found", title: "shop has 1 package", text: "Nothing is sent yet.", count: 1, sends: [{ name: "lodash", version: "4.17.20", from: "npm" }], notes: ["1 package comes from another place."] });
+  p.gives.packages = () => found;
+  await p.click("Choose a project");
+  assert.deepEqual(p.asked, ["packages/choose"]);
+  assert.deepEqual(p.rows("packages"), ["lodash | 4.17.20 | npm"]);
+  assert.match(p.$("packages-result").textContent, /Nothing is sent yet\.1 package comes from another place/);
+  p.gives.packages = () => bought({ ...found, state: "asking", title: "Asking OSV.dev" });
+  await p.click("Ask OSV.dev");
+  assert.deepEqual(p.asked, ["packages/choose", "packages/ask?sure=true"]);
+  assert.equal(p.button("Ask OSV.dev"), undefined);
+  const one = { name: "lodash 4.17.20", files: "package-lock.json", how: "High", fixed: "4.17.21", bad: false, problems: [{ id: 3, title: "Command <b>Injection", how: "High", name: "CVE-2021-23337", use: "" }], more: 1, todo: ["Update to 4.17.21 or newer:"], updates: ["npm install lodash@4.17.21"], else: "" };
+  p.gives.packages = () => bought({ ...found, state: "done", packages: [one, { ...one, name: "evil 1.0.0", how: "Malware", bad: true, todo: ["Remove it now."], updates: [] }] });
+  await p.click("Stop", p.$("packages"));
+  assert.deepEqual(p.rows("packages"), ["Look at it: lodash 4.17.20 | 2 | High | 4.17.21", "Look at it: evil 1.0.0 | 2 | Malware | Remove it"]);
+  assert.match(p.$("packages-details").textContent, /Command <b>InjectionHigh, CVE-2021-23337.*And 1 more problem\.What to doUpdate to 4\.17\.21 or newer:npm install lodash@4\.17\.21$/);
+  await p.click("Read more about CVE-2021-23337");
+  assert.equal(p.asked.at(-1), "packages/link?id=3");
+  // Nothing found never looks like nobody asked.
+  p.gives.packages = () => bought({ ...found, state: "failed", title: "Nobody knows yet", mark: "ask" });
+  await p.show(views());
+  assert.match(p.$("packages-result").textContent, /^Nobody knows yet/);
+  assert.equal(p.button("Ask OSV.dev").hidden, false);
 });
 
 test("somebody pastes a log, and gets it back without secrets", async () => {

@@ -20,6 +20,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/deps"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
@@ -91,6 +92,7 @@ type Parts struct {
 	Malware *malware.List
 	Errors  *lookup.Lookup
 	Secrets *secrets.Hider
+	Deps    *deps.Checker
 	Remove  *remove.Remover
 	Update  *newer.Updater
 	Control *control.Panel
@@ -200,6 +202,7 @@ func Handler(p Parts) http.Handler {
 			}
 		})
 	}
+	sure := func(r *http.Request) bool { return r.FormValue("sure") == "true" }
 	open := func(address string) error {
 		if !strings.HasPrefix(address, "https://") {
 			return &watch.Problem{Says: "Oopsdex doesn't have this link."}
@@ -317,6 +320,33 @@ func Handler(p Parts) http.Handler {
 		}
 		return window.Save("log without secrets.txt", func(place string) { p.save(place, text) })
 	})
+	get("packages", func(*http.Request) (any, error) { return p.Deps.View(), nil })
+	do("packages/choose", func(*http.Request) error {
+		return window.Choose(true, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Deps.Read(places[0]); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't read this folder.", err))
+				return
+			}
+			window.Go("packages")
+		})
+	})
+	do("packages/ask", func(r *http.Request) error { // this one goes online
+		if !sure(r) {
+			return &watch.Problem{Says: "Oopsdex needs a clear yes for this."}
+		}
+		return p.Deps.Ask()
+	})
+	do("packages/stop", func(*http.Request) error { p.Deps.Stop(); return nil })
+	do("packages/link", func(r *http.Request) error {
+		link, err := p.Deps.Link(id(r))
+		if err != nil {
+			return err
+		}
+		return open(link)
+	})
 	do("code/know", func(r *http.Request) error { return p.Code.Know(id(r)) })
 	do("code/again", func(*http.Request) error { return p.Code.Again() })
 	do("code/stop", func(*http.Request) error { p.Code.Stop(); return nil })
@@ -341,7 +371,6 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	})
-	sure := func(r *http.Request) bool { return r.FormValue("sure") == "true" }
 	do("ports/stop", func(r *http.Request) error { return w.StopProgram(id(r), r.FormValue("force") == "true", sure(r)) })
 	do("kept/back", func(r *http.Request) error { return p.Scan.BringBack(r.FormValue("id"), sure(r)) })
 	do("kept/delete", func(r *http.Request) error { return p.Scan.Delete(r.FormValue("id"), sure(r)) })
