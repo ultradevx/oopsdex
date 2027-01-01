@@ -83,6 +83,13 @@ jobs:
           TEA_NAME: ${{ inputs.name }}
           TEA_TIME: ${{ inputs.time }}
         run: go run ./website -online
+      # If this fails, nothing is published, so the old list stays. Without the secret, there is no list.
+      - name: Add the list for apt
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          command -v apt-ftparchive > /dev/null || { sudo apt-get update && sudo apt-get install -y apt-utils; }
+          ./scripts/apt.sh website/public/apt
       - run: cp website/public/gifts.json gifts.json
       - name: Remember the thank-you list
         uses: actions/cache/save@v6

@@ -422,6 +422,8 @@
       "<1>Node.js</1> ـت هەیە؟ کەواتە دەتوانیت Oopsdex بەبێ دامەزراندن بەکار بهێنیت، و هەموو فەرمانێک بەم شێوەیە کار دەکات:",
     "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
       "لە macOS یان Linux <1>Homebrew</1> بەکار دەهێنیت؟ کەواتە ئەمەش کار دەکات:",
+    "Do you have Ubuntu or Debian? Then this gets new versions like all your other programs. The app is <code>oopsdex-app</code>:":
+      "Ubuntu یان Debian ت هەیە؟ بەم شێوەیە وەشانە نوێیەکان وەک هەموو بەرنامەکانی ترت دێن. ئەپەکە <code>oopsdex-app</code>ـە:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "لە Windows <1>Scoop</1> بەکار دەهێنیت؟ کەواتە ئەمەش کار دەکات:",
     "Do you have Go? Then this works too:":
