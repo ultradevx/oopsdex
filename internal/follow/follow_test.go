@@ -89,7 +89,7 @@ func TestFound(t *testing.T) {
 		"in a promise": `function a(req) { const s = "SELECT " + req.query.a; return new Promise((ok) => { db.query(s, (e, rows) => ok(rows)) }) } // <`,
 		"in a switch":  `function a(req) { let s; switch (req.query.b) { case "x": s = "SELECT " + req.query.c; break; default: s = "" } db.query(s) } // <`,
 	} {
-		check(t, name, code)
+		check(t, name, code, sql)
 	}
 }
 
@@ -118,13 +118,13 @@ func TestNotFound(t *testing.T) {
 		"another variable with this name":     `function a(req) { const id = req.query.id; use(id); } function b(id) { const s = "SELECT " + id; db.query(s); }`,
 		"a template with a function":          "function a(req) { const s = sql`SELECT ${req.query.id}`; db.query(s); }",
 	} {
-		check(t, name, code)
+		check(t, name, code, sql)
 	}
 }
 
-func check(t *testing.T, name, code string) {
+func check(t *testing.T, name, code string, rules Rules) {
 	t.Helper()
-	r, ok := JavaScript([]byte(code), sql)
+	r, ok := JavaScript([]byte(code), rules)
 	if !ok {
 		t.Errorf("%s: it can't read this", name)
 		return
@@ -364,6 +364,8 @@ func FuzzJavaScript(f *testing.F) {
 	f.Fuzz(func(t *testing.T, code string) {
 		start := time.Now()
 		r, _ := JavaScript([]byte(code), sql)
+		JavaScript([]byte(code), file)
+		JavaScript([]byte(code), address)
 		if took := time.Since(start); took > time.Second {
 			t.Errorf("it took %v", took)
 		}
@@ -424,10 +426,15 @@ func TestFast(t *testing.T) {
 		{"let a = `", "${a}\n", "`"}, {"a = ''", " + b\n", ""}, {"a = ''", ".concat(\n'b' + 1 + a)", ""}, {"a = [", "'b' + 1,\n", "a].join()"},
 	} {
 		code := tt.start + strings.Repeat(tt.again, size/len(tt.again)) + tt.end
-		start := time.Now()
-		JavaScript([]byte(code), sql)
-		if took := time.Since(start); took > 5*time.Second {
-			t.Errorf("%s%s%s%s… took %v", tt.start, tt.again, tt.again, tt.again, took)
-		}
+		fast(t, tt.start+tt.again+tt.again, code, sql)
+	}
+}
+
+func fast(t *testing.T, name, code string, rules Rules) {
+	t.Helper()
+	start := time.Now()
+	JavaScript([]byte(code), rules)
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("%s… took %v", name, took)
 	}
 }
