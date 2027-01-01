@@ -329,7 +329,8 @@ case where your sentence isn't true: an older app, a new app, or another way to 
 
 `oopsdex guard` looks for things that malware does and good programs almost never. Each sign is a file in
 [`handbook/guard/`](handbook/guard): in `start/` for the command of a program that starts by itself, and
-in `install/` for a script of an npm package. Copy one, like
+in `install/` for a script of an npm package. In `paste/` are commands that a website wants somebody to
+paste, for the desktop app. Copy one, like
 [`runs-from-the-internet.md`](handbook/guard/start/runs-from-the-internet.md).
 
 - `match` finds the command. Write it in small letters: it then finds capital letters too.

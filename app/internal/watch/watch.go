@@ -837,8 +837,14 @@ func (w *Watch) SetStartup(on bool) error {
 }
 
 // EndFirstStart is for somebody who finished or skipped the steps of the first start. They never come back by themselves.
-func (w *Watch) EndFirstStart() error {
-	return w.set(func(s *settings.Settings) { s.Asked = true })
+// copied says that they have read that Oopsdex looks at copied commands. Without that, it never does.
+func (w *Watch) EndFirstStart(copied bool) error {
+	return w.set(func(s *settings.Settings) {
+		s.Asked = true
+		if copied && s.Copied == "" {
+			s.Copied = settings.On
+		}
+	})
 }
 
 // TeaShown is for the moment before the page asks for a tea. So it asks only once, also if the app ends right after it.
@@ -944,6 +950,23 @@ func (w *Watch) AsksDisks() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return !w.o.Settings.NoDisks && w.o.Settings.Asked
+}
+
+// SetCopied turns the look at copied commands off or on.
+func (w *Watch) SetCopied(on bool) error {
+	return w.set(func(s *settings.Settings) {
+		s.Copied = settings.Off
+		if on {
+			s.Copied = settings.On
+		}
+	})
+}
+
+// LooksAtCopied says whether Oopsdex may look at what somebody copies, right now.
+func (w *Watch) LooksAtCopied() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.o.Settings.Copied == settings.On && w.until.IsZero()
 }
 
 // Updates is what is known about new versions of the app. ready says that the first start is over, where somebody can

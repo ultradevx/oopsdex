@@ -234,6 +234,11 @@ section > .link { position: absolute; top: 1px; right: 0; }
 .hero h2 { font-size: 19px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
 .hero p { color: var(--quiet); margin-top: 3px; max-width: 76ch; overflow-wrap: anywhere; }
 .hero .note { color: var(--text); margin: 0 0 2px; }
+#danger { margin-top: 10px; }
+#danger h2 { margin-top: 14px; }
+#danger .acts { margin-top: 9px; }
+#danger > :is(p, ol) { max-width: 76ch; }
+#danger .box { padding: 9px 13px; border-radius: 5px; background: var(--ink); color: #f2f2f4; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; }
 .hero.update { padding: 9px 16px; margin-top: 10px; }
 .hero.update h2 { font-size: 15px; }
 .hero .scene img { width: 78px; }

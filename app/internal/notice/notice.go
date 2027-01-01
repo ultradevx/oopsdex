@@ -4,6 +4,7 @@ package notice
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 )
@@ -18,6 +19,7 @@ type Notice struct {
 	Text  string
 	Look  bool // it is about a sign of malware, not only something new
 	Alone bool // it is never counted together with others, and lets them go first
+	Now   bool // it doesn't wait for the pause, because in a minute it is too late. It comes alone
 }
 
 // Counter gets each event and shows it, or counts it for later. It never waits for the system: that
@@ -74,7 +76,8 @@ func (c *Counter) Forget() {
 // plan decides when the next notification comes.
 func (c *Counter) plan() {
 	c.mu.Lock()
-	if !c.ready || c.planned || c.showing || len(c.waiting) == 0 {
+	now := c.failed == 0 && slices.ContainsFunc(c.waiting, func(n Notice) bool { return n.Now })
+	if !c.ready || c.planned && !now || c.showing || len(c.waiting) == 0 {
 		c.mu.Unlock()
 		return
 	}
@@ -84,6 +87,9 @@ func (c *Counter) plan() {
 		pause = min(Pause<<min(c.failed-1, 6), time.Hour)
 	}
 	wait := pause - c.now().Sub(c.last)
+	if now {
+		wait = 0
+	}
 	c.mu.Unlock()
 	if wait <= 0 || wait > pause { // more than the pause: somebody has set the clock back
 		c.flush()
@@ -119,6 +125,9 @@ func (c *Counter) flush() {
 
 // next gives the notices for one notification, and the ones that wait for the next one.
 func next(waiting []Notice) (now, rest []Notice) {
+	if i := slices.IndexFunc(waiting, func(n Notice) bool { return n.Now }); i >= 0 {
+		return []Notice{waiting[i]}, slices.Delete(slices.Clone(waiting), i, i+1)
+	}
 	for _, n := range waiting {
 		if n.Alone {
 			rest = append(rest, n)
