@@ -251,12 +251,13 @@ pages.home = () => {
   });
   const also = v.items.filter((i) => i !== item).map((i) => [i.name, i.short, () => lookAtItem(i)]);
   if (hosts.length && (found || v.top !== "hosts")) also.push(["Your hosts file", hosts[0].name + " leads somewhere else" + (hosts.length > 1 ? ", and " + (hosts.length - 1) + " more" : ""), lookAtHosts]);
+  for (const d of v.scan.disks) also.push([d.name, "is a new disk. Do you want to look for malware on it?", null, d.id]);
   if (v.control.rules) also.push(["Your PATH", "changed", () => { ruleNow = "path"; go("rules"); }]);
   if (v.control.fire) also.push([v.control.fire === 1 ? "A blocked program" : v.control.fire + " blocked programs", "in another folder now, so the rule does nothing", () => { openTab("firewall", "allowed"); go("firewall"); }]);
   if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
   part("more", also, () => {
     $("more").hidden = !also.length;
-    fill($("more").querySelector("ul"), also.map(([name, says, does]) => make("li", "", named(name), make("span", "q", says), button("Look", "", does))));
+    fill($("more").querySelector("ul"), also.map(([name, says, does, disk]) => make("li", "", named(name), make("span", "q", says), disk ? make("div", "both", button("Scan it", "main", () => scanDisk(disk)), button("No", "", () => ask("scan/disk?yes=false&id=" + disk))) : button("Look", "", does))));
   });
   protection(v);
   updateHome(v.update);
@@ -282,6 +283,11 @@ function heroActs(v, item, found) {
   if (v.top === "hosts") return [button("See what to do", "main", lookAtHosts)];
   if (v.scan.running) return [button("Show the scan", "main", () => go(v.scan.tab || "computer"))];
   return [button("Scan now", "main", startQuick), v.stopped ? button("Watch again", "", () => ask("start")) : button("Check a file", "", () => choosePlace("file"))];
+}
+
+async function scanDisk(id) {
+  await ask("scan/disk?yes=true&id=" + id);
+  if (!failed) go("files");
 }
 
 function lookAtHosts() {

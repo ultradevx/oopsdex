@@ -212,6 +212,7 @@ section > .link { position: absolute; top: 1px; right: 0; }
 .lines li { display: grid; grid-template-columns: minmax(130px, 26%) minmax(0, 1fr) auto; gap: 2px 16px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
 .lines b { font-weight: 550; }
 .lines li > .q { overflow-wrap: anywhere; }
+.both { display: flex; gap: 8px; }
 .marked li { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; }
 .marked li > .q { grid-column: 2; }
 #home .marked li { padding: 7px 0; }

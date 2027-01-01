@@ -16,6 +16,7 @@ import (
 // Summary is what every page needs to know, as JSON. It has no list, because the page asks for it often.
 type Summary struct {
 	Downloads watch.Line `json:"downloads"` // the look at new downloads
+	Disks     []DiskView `json:"disks"`     // new ones, with the question to scan them
 
 	Running bool     `json:"running"`
 	Now     string   `json:"now"`   // what the scan looks at, like "Looking at your downloads"
@@ -146,7 +147,7 @@ type Fact struct {
 func (s *Scan) Summary() Summary {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := Summary{Running: s.running != nil, Last: s.lastScan(), Downloads: s.downloadsView()}
+	out := Summary{Running: s.running != nil, Last: s.lastScan(), Downloads: s.downloadsView(), Disks: s.disksView()}
 	if s.running != nil {
 		out.Now, out.Tab = s.runningTitle(s.running), s.running.kind.tab()
 	}

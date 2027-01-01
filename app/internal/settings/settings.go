@@ -23,6 +23,7 @@ type Settings struct {
 
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
 	NoDownloads  bool   `json:"noDownloads,omitempty"`  // no look at new downloads
+	NoDisks      bool   `json:"noDisks,omitempty"`      // no question about a new USB stick
 	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
 
 	Weekly   bool      `json:"weekly,omitempty"`  // a notice with a summary, once a week

@@ -56,6 +56,9 @@ type Options struct {
 	ScanIsDue  func() bool       // it is time for the scan of the week
 	ScanBegins func() error      // remembers that it begins
 
+	Disks     func() []Disk // the disks that somebody can take out, or nil if nobody knows them
+	AsksDisks func() bool   // somebody wants the question about a new one
+
 	Antivirus func() (on, known bool) // whether there is an antivirus program that works
 }
 
@@ -82,6 +85,7 @@ type Scan struct {
 	quick   *guard.Record // the last scan of this computer, also before the app started
 
 	downloads downloadWatch
+	disks     []newDisk // the questions about new disks
 }
 
 // kind says what somebody wants to look at.
