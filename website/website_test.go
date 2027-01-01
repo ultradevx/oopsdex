@@ -808,7 +808,7 @@ func TestSitemapLastChange(t *testing.T) {
 func TestHelpPage(t *testing.T) {
 	_, files := buildSite(t)
 	page := string(files["help/index.html"])
-	for _, want := range []string{"<h1>Get help with Oopsdex</h1>", `href="https://discord.gg/KgAMnmDbje"`, "/security/advisories/new", "https://mcp.oopsdex.com/mcp", `href="../privacy/"`, `href="../install/#ai"`} {
+	for _, want := range []string{"<h1>Get help with Oopsdex</h1>", `href="https://discord.gg/KgAMnmDbje"`, `href="mailto:support@oopsdex.com"`, "/security/advisories/new", "https://mcp.oopsdex.com/mcp", `href="../privacy/"`, `href="../install/#ai"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("help/ has no %s", want)
 		}
