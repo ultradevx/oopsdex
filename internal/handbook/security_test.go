@@ -404,7 +404,9 @@ db.run(b); db.run(b)`
 	for _, tt := range []struct{ old, new, want string }{
 		{"'*.js'", "'*.go'", "can only follow values in files that end with .js"},
 		{"'*.js'", "\n  - '*.js'\n  - '*.py'", "or only with .py, not in *.js, *.py"},
-		{"text: 'SELECT'\n", "", "text is missing"},
+		{"clean: '^Number$'\n", "", "clean is missing"},
+		{"text: 'SELECT'\n", "before: '(a'\n", "before '(a' is not a valid"},
+		{"text: 'SELECT'\n", "checked: 'a?'\n", "checked 'a?' matches everything"},
 		{"'^Number$'", "'^(Number$'", "clean '^(Number$' is not a valid"},
 		{"'^Number$'", "'a?'", "matches everything"},
 		{"'*.js'\nmatch: 'query\\(.*\\+'", "'*.yml'\nyaml: 'a.b'", "only work together with match"},
@@ -413,6 +415,51 @@ db.run(b); db.run(b)`
 		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
 		}
+	}
+}
+
+// Without text, the value alone is the problem. The other keys say when it isn't one.
+func TestFollowInWithoutText(t *testing.T) {
+	const text = `---
+title: Too much
+files: '*.js'
+match: 'open\(.*query'
+from: '^req\.query$'
+clean: '^Number$'
+into: 'open#2$'
+before: '^(?:https://)?$'
+checked: '^look$'
+unless: 'open\.local$'
+unsafe: 'open(req.query)'
+safe: 'open(a)'
+links: https://example.com
+---
+
+## Risk
+Much.
+
+## Fix
+Less.
+`
+	c, err := ParseCheck("js/a", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const code = `const a = req.query.a, b = req.query.b
+open(1, a)
+open(a, 1)
+open(1, "https://" + a)
+open(1, "https://shop.example/" + a)
+open(1, a, { local: true })
+look(b)
+open(1, b)`
+	if !c.MayFollowIn([]byte(code)) {
+		t.Error("it doesn't even look at the file")
+	}
+	lines := strings.Split(code, "\n")
+	found, _ := c.FollowIn([]byte(code), func(n int) []byte { return []byte(lines[n-1]) })
+	if want := []Flow{{2, 1}, {4, 1}}; !slices.Equal(found, want) {
+		t.Errorf("found %v, want %v", found, want)
 	}
 }
 
@@ -450,6 +497,14 @@ db.query("SELECT " + str(int(a)))`
 	found, fine := c.FollowIn([]byte(code), func(n int) []byte { return []byte(lines[n-1]) })
 	if !slices.Equal(found, []Flow{{4, 1}}) || !slices.Equal(fine, []int{5}) {
 		t.Errorf("found %v and %v is fine, want line 4 from line 1, and line 5", found, fine)
+	}
+	for _, tt := range []struct{ new, want string }{
+		{"", "text is missing"},
+		{"text: 'SELECT'\nbefore: '^$'\n", "before only works for JavaScript"},
+	} {
+		if _, err := ParseCheck("python/a", strings.Replace(text, "text: 'SELECT'\n", tt.new, 1)); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want one that contains %q", tt.new, err, tt.want)
+		}
 	}
 }
 

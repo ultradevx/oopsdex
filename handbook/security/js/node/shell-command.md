@@ -10,15 +10,37 @@ match:
   - '(^|[^\w.]|child_process\.|cp\.)execSync\(\s*`[^`]*\$\{'
   - '(^|[^\w.]|child_process\.|cp\.)exec\(\s*(''[^'']*''|"[^"]*")\s*\+'
   - '(^|[^\w.]|child_process\.|cp\.)execSync\(\s*(''[^'']*''|"[^"]*")\s*\+'
+from:
+  - '^(?:req|request|ctx|ctx\.request|c\.req|event)\.(?:query|body|params|headers|cookies|rawBody|queryStringParameters|pathParameters)$'
+  - '^(?:req|request|ctx|c\.req)\.(?:get|header|param|query|json|text|formData|parseBody)\(\)$'
+  - '(?:^|\.)searchParams\.(?:get|getAll)\(\)$'
+clean:
+  - '^(?:parseInt|parseFloat|Number|BigInt|Boolean|Number\.parseInt|Number\.parseFloat)$'
+into:
+  - '^exec(?:Sync|Async|Promise)?$'
+  - '^spawn(?:Sync)?$'
+  - '^(?:cp|child|childProcess|child_process|require\(\)|shell|shelljs)\.(?:exec|spawn)(?:Sync)?$'
 unsafe:
   - 'exec(`convert ${file} out.png`, done);'
   - 'child_process.exec("ping " + host, done);'
   - 'execSync("ping " + host);'
   - 'const out = cp.execSync(`ping ${host}`);'
+  - |
+    const host = req.query.host;
+    const command = "ping -c 1 " + host;
+    exec(command, (error, output) => res.send(output));
 safe:
   - 'execFile("convert", [file, "out.png"], done);'
   - 'const m = pattern.exec(`${a}-${b}`);'
   - 'execSync("npm run build");'
+  - |
+    const count = Number(req.query.count);
+    exec(`ping -c ${count} shop.example.com`, done);
+  - |
+    const host = req.query.host;
+    if (!servers.includes(host)) return res.sendStatus(400);
+    const command = "ping -c 1 " + host;
+    exec(command, done);
 links: https://nodejs.org/api/child_process.html
 ---
 
