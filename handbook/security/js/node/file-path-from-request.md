@@ -26,7 +26,11 @@ unsafe:
   - 'res.sendFile(path.join(__dirname, "files", req.query.name));'
   - 'const file = path.join("files", req.params.name);'
   - 'fs.readFile(`files/${req.query.name}`, "utf8", done);'
-  - 'const file = "./uploads/" + req.query.name; res.send(fs.readFileSync(file));'
+  - 'res.download(`reports/${req.params.name}`);'
+  - 'fs.createReadStream(path.resolve("files", req.body.file)).pipe(res);'
+  - |
+    const file = "./uploads/" + req.query.name;
+    res.send(fs.readFileSync(file));
 safe:
   - 'res.sendFile(req.query.name, { root: "files" });'
   - 'const file = path.join("files", path.basename(req.query.name));'

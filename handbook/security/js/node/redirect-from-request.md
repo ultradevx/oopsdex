@@ -21,7 +21,9 @@ unsafe:
   - 'res.redirect(req.query.next);'
   - 'res.redirect(302, req.query.next || "/");'
   - 'return res.status(301).redirect(decodeURIComponent(req.query.url));'
-  - 'const next = req.query.next || "/"; res.redirect(302, next);'
+  - |
+    const next = req.query.next || "/";
+    res.redirect(302, next);
 safe:
   - 'res.redirect("/dashboard");'
   - 'res.redirect(pages.includes(req.query.next) ? req.query.next : "/");'

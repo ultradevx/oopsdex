@@ -23,6 +23,7 @@ unsafe:
   - 'const answer = await fetch(req.query.url);'
   - 'const { data } = await axios.get(`http://${req.query.host}/status`);'
   - 'https.get(req.body.url, (answer) => answer.pipe(res));'
+  - 'const answer = await got(req.body.url);'
   - |
     const host = req.body.host;
     const address = `https://${host}/status`;
