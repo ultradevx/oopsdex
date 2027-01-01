@@ -11,6 +11,7 @@
 <script src="table.js" defer></script>
 <script src="connections.js" defer></script>
 <script src="ports.js" defer></script>
+<script src="secrets.js" defer></script>
 <script src="starts.js" defer></script>
 <script src="malware.js" defer></script>
 <script src="settings.js" defer></script>
@@ -60,6 +61,7 @@
     <button id="to-code" title="Your code"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"/></svg><span class="name">Your code</span></button>
     <button id="to-errors" title="Errors"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14M10 6.5v4.5M10 13.5v.1"/></svg><span class="name">Errors</span></button>
     <button id="to-ports" title="Ports"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v5M13 3v5M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"/></svg><span class="name">Ports</span></button>
+    <button id="to-secrets" title="Hide secrets"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M8 5.2A8 8 0 0 1 18 10a10 10 0 0 1-2 2.700M5 6.500A10 10 0 0 0 2 10a8.500 8.500 0 0 0 11 4.300"/></svg><span class="name">Hide secrets</span></button>
     <span class="space"></span>
     <button id="to-support" title="Buy Oopsie a tea"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8h9v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM14 9h1.5a2 2 0 0 1 0 4H14M8 3v2M11 3v2"/></svg><span class="name">Buy Oopsie a tea</span></button>
     <button id="to-settings" title="Settings"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h7M15 6h1M4 14h1M9 14h7M13 4v4M7 12v4"/></svg><span class="name">Settings</span></button>
@@ -200,6 +202,19 @@
     <div class="tools"><p class="lead" id="ports-lead"></p><input class="find" id="ports-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
     <div class="frame"><table id="ports-table" role="grid" class="wide4" aria-labelledby="ports-title"><thead><tr><th>Program</th><th>Normally for</th><th>Who can reach it</th><th>Port</th></tr></thead><tbody></tbody></table><div class="empty" id="ports-empty" hidden></div></div>
     <section class="details" id="ports-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<main id="secrets" hidden>
+  <h1 id="secrets-title" tabindex="-1">Hide secrets</h1>
+  <div class="panel">
+    <p class="lead" id="secrets-lead">Paste a log before you show it to somebody. Oopsdex takes passwords and keys out, on this computer.</p>
+    <textarea class="paste" id="secrets-text" rows="5" aria-label="The log" autocomplete="off" spellcheck="false"></textarea>
+    <div class="tools"><button class="main" id="secrets-hide">Hide secrets</button><button id="secrets-open">Open a log</button><button id="secrets-stop" hidden>Stop</button>
+      <label class="choice"><input type="checkbox" id="secrets-emails" checked><span>Emails too</span></label><label class="choice"><input type="checkbox" id="secrets-ips" checked><span>IP addresses too</span></label><label class="choice"><input type="checkbox" id="secrets-users" checked><span>User names too</span></label></div>
+    <div class="result" id="secrets-result" role="status" hidden></div>
+    <div class="frame" id="secrets-frame" hidden></div>
+    <section class="details" id="secrets-details" aria-label="The result" hidden></section>
   </div>
 </main>
 
