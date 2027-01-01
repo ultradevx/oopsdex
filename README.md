@@ -84,11 +84,29 @@ npx oopsdex check
 docker run --rm -v "$PWD:/src" ghcr.io/ultradevx/oopsdex check
 ```
 
+**Or install it with [Homebrew](https://brew.sh)** on macOS or Linux. The third line is the
+[desktop app](app/README.md), only for macOS:
+
+```sh
+brew tap ultradevx/oopsdex https://github.com/ultradevx/oopsdex
+brew install ultradevx/oopsdex/oopsdex
+brew install --cask ultradevx/oopsdex/oopsdex-app
+```
+
 **Or install it with [Scoop](https://scoop.sh)** on Windows:
 
 ```powershell
 scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
 scoop install oopsdex
+```
+
+**Or install it with apt** on Ubuntu, Debian and others like them. Then it gets new versions like
+all your other programs. The app is `oopsdex-app`:
+
+```sh
+curl -fsSL https://oopsdex.com/apt/oopsdex.sources | sudo tee /etc/apt/sources.list.d/oopsdex.sources
+sudo apt update
+sudo apt install oopsdex
 ```
 
 **Or install a package** on Linux, which also sets up the Tab key. The
