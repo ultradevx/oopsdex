@@ -1,12 +1,12 @@
-name: Homebrew formula
+name: Homebrew
 
-# Installs the newest release with the formula, on macOS and Linux.
+# Installs Oopsdex with brew like somebody at home: the program for the terminal on macOS and Linux, and the app on macOS.
 on:
   pull_request:
-    paths: ["packaging/homebrew/**", scripts/homebrew.sh, .github/workflows/homebrew.yml]
+    paths: [Formula/**, Casks/**, "packaging/homebrew/**", scripts/homebrew.sh, .github/workflows/homebrew.yml]
   push:
     branches: [main]
-    paths: ["packaging/homebrew/**", scripts/homebrew.sh, .github/workflows/homebrew.yml]
+    paths: [Formula/**, Casks/**, "packaging/homebrew/**", scripts/homebrew.sh, .github/workflows/homebrew.yml]
   workflow_dispatch:
 
 permissions:
@@ -37,27 +37,36 @@ jobs:
             NONINTERACTIVE=1 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
           fi
           if [ -d /home/linuxbrew ]; then echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"; fi
-      - name: Write the formula for the newest release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: The files are the ones that the script writes
         run: |
-          version=$(gh release view --json tagName --jq .tagName)
-          gh release download "$version" --pattern checksums.txt --dir "$RUNNER_TEMP/release"
+          version=v$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/oopsdex-app.rb)
+          curl -fsSL "https://github.com/ultradevx/oopsdex/releases/download/$version/checksums.txt" --create-dirs -o "$RUNNER_TEMP/release/checksums.txt"
           ./scripts/homebrew.sh "$version" "$RUNNER_TEMP/release"
-      - name: Install it
+          git diff --exit-code
+      # Like in the README, but with the files of this commit.
+      - name: Install the program for the terminal
         run: |
-          brew tap-new --no-git ultradevx/oopsdex
-          cp "$RUNNER_TEMP/release/oopsdex.rb" "$(brew --repository ultradevx/oopsdex)/Formula/oopsdex.rb"
+          git switch --create try-homebrew
+          brew tap ultradevx/oopsdex "$GITHUB_WORKSPACE"
           brew install ultradevx/oopsdex/oopsdex
-          brew test oopsdex
-      - name: Check the formula with the rules of Homebrew
-        if: matrix.os == 'ubuntu-latest' # once is enough, and on Intel Macs this needs a long time
+          brew test ultradevx/oopsdex/oopsdex
+      - name: Check both with the rules of Homebrew
+        if: matrix.os == 'macos-latest' # once is enough, and only a Mac knows the apps
         run: |
           brew style ultradevx/oopsdex
-          brew audit --strict oopsdex
+          brew audit --strict --formula ultradevx/oopsdex/oopsdex
+          brew audit --strict --cask ultradevx/oopsdex/oopsdex-app || echo "::warning::The app has no paid signature, so Homebrew complains."
       - name: Try the Tab key
         run: |
           here=$(brew --prefix)
           bash -c '. "$1/etc/bash_completion.d/oopsdex"; COMP_WORDS=(oopsdex check --js) COMP_CWORD=2; _oopsdex; [ "${COMPREPLY[*]}" = --json ]' _ "$here"
           head -1 "$here/share/zsh/site-functions/_oopsdex" | grep '#compdef oopsdex'
           grep complete "$here/share/fish/vendor_completions.d/oopsdex.fish"
+      - name: Install the app, and take it away again
+        if: runner.os == 'macOS'
+        run: |
+          brew install --cask ultradevx/oopsdex/oopsdex-app
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/oopsdex-app.rb)
+          [ "$(/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --version)" = "$version" ]
+          brew uninstall --cask oopsdex-app
+          [ ! -e /Applications/Oopsdex.app ]

@@ -84,6 +84,15 @@ npx oopsdex check
 docker run --rm -v "$PWD:/src" ghcr.io/ultradevx/oopsdex check
 ```
 
+**Or install it with [Homebrew](https://brew.sh)** on macOS or Linux. The third line is the
+[desktop app](app/README.md), only for macOS:
+
+```sh
+brew tap ultradevx/oopsdex https://github.com/ultradevx/oopsdex
+brew install ultradevx/oopsdex/oopsdex
+brew install --cask ultradevx/oopsdex/oopsdex-app
+```
+
 **Or install it with [Scoop](https://scoop.sh)** on Windows:
 
 ```powershell

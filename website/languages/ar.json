@@ -420,6 +420,8 @@
       "لتحديث Oopsdex لاحقًا، شغّل <code>oopsdex update</code>. يعرض الأمر المناسب لحاسوبك، و<code>oopsdex update --install</code> يثبّته إذا نزّلت Oopsdex من GitHub. إذا كانت نسختك لا تعرف هذا الأمر بعد، فثبّته من جديد.",
     "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
       "هل لديك <1>Node.js</1>؟ إذن يمكنك تشغيل Oopsdex بدون تثبيته، وكل أمر يعمل هكذا:",
+    "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
+      "هل تستخدم <1>Homebrew</1> على macOS أو Linux؟ إذن هذا يعمل أيضًا:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "هل تستخدم <1>Scoop</1> على Windows؟ إذن هذا يعمل أيضًا:",
     "Do you have Go? Then this works too:":

@@ -165,7 +165,7 @@ jobs:
         env:
           DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
         run: ./scripts/discord.sh release "$VERSION"
-      # Scoop reads bucket/oopsdex.json from main, which only takes pull requests. If Oopsie opens
+      # Scoop reads bucket/oopsdex.json from main, and Homebrew Formula/ and Casks/. main only takes pull requests. If Oopsie opens
       # it, its checks start by themselves. Without the key of Oopsie (see bot/README.md), the
       # settings of the repo must allow it: Actions > General > Allow GitHub Actions to create pull
       # requests.
@@ -178,33 +178,22 @@ jobs:
           private-key: ${{ secrets.OOPSIE_KEY }}
           permission-contents: read
           permission-pull-requests: write
-      - name: Open a pull request with the new version for Scoop
+      - name: Open a pull request with the new version for Scoop and Homebrew
         id: scoop
         continue-on-error: true # the release is out, even if this fails
         env:
           GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
         run: |
           ./scripts/scoop.sh "$VERSION"
+          ./scripts/homebrew.sh "$VERSION"
           git switch --create "scoop-$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --message "Give Scoop $VERSION" bucket/oopsdex.json
+          git add bucket/oopsdex.json Formula/oopsdex.rb Casks/oopsdex-app.rb
+          git commit --message "Give Scoop and Homebrew $VERSION"
           git push origin "scoop-$VERSION"
-          gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop $VERSION" \
-            --body "Until this is merged, \`scoop update oopsdex\` doesn't find $VERSION. If the checks didn't start, close this pull request and open it again."
-      # The formula is in ultradevx/homebrew-oopsdex. That repo has a deploy key that can write, and
-      # the private part of it is the secret.
-      - name: Give Homebrew the new version
-        id: homebrew
-        continue-on-error: true # the release is out, even if this fails
-        env:
-          HOMEBREW_DEPLOY_KEY: ${{ secrets.HOMEBREW_DEPLOY_KEY }}
-        run: |
-          if [ -z "$HOMEBREW_DEPLOY_KEY" ]; then
-            echo "There is no secret HOMEBREW_DEPLOY_KEY, so Homebrew doesn't get the new version."
-            exit 0
-          fi
-          ./scripts/homebrew.sh "$VERSION" --push
+          gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop and Homebrew $VERSION" \
+            --body "Until this is merged, \`scoop update oopsdex\` and \`brew upgrade\` don't find $VERSION. If the checks didn't start, close this pull request and open it again."
       # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
       - name: Publish to the MCP Registry
         id: registry

@@ -419,6 +419,8 @@
       "Para atualizar o Oopsdex depois, rode <code>oopsdex update</code>. Ele mostra o comando para o seu computador, e <code>oopsdex update --install</code> faz a instalação se você baixou o Oopsdex do GitHub. Se a sua cópia ainda não conhece esse comando, instale de novo.",
     "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
       "Você tem o <1>Node.js</1>? Então pode usar o Oopsdex sem instalar, e todos os comandos funcionam assim:",
+    "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
+      "Você usa o <1>Homebrew</1> no macOS ou no Linux? Então isto também funciona:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "Você usa o <1>Scoop</1> no Windows? Então isto também funciona:",
     "Do you have Go? Then this works too:":

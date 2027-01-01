@@ -1,4 +1,4 @@
-# Made by scripts/homebrew.sh in https://github.com/ultradevx/oopsdex. Please change it there.
+# Made by scripts/homebrew.sh from packaging/homebrew/oopsdex.rb. Please change it there.
 class Oopsdex < Formula
   desc "Finds possible security problems and signs of malware, and explains errors"
   homepage "https://oopsdex.com"

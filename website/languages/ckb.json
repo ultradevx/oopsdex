@@ -420,6 +420,8 @@
       "بۆ نوێکردنەوەی Oopsdex لە داهاتوودا، <code>oopsdex update</code> جێبەجێ بکە. فەرمانی گونجاو بۆ کۆمپیوتەرەکەت پیشان دەدات، و <code>oopsdex update --install</code> دایدەمەزرێنێت ئەگەر Oopsdex ـت لە GitHub داگرتبێت. ئەگەر وەشانەکەت هێشتا ئەم فەرمانە ناناسێت، دووبارە دایبمەزرێنەوە.",
     "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
       "<1>Node.js</1> ـت هەیە؟ کەواتە دەتوانیت Oopsdex بەبێ دامەزراندن بەکار بهێنیت، و هەموو فەرمانێک بەم شێوەیە کار دەکات:",
+    "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
+      "لە macOS یان Linux <1>Homebrew</1> بەکار دەهێنیت؟ کەواتە ئەمەش کار دەکات:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "لە Windows <1>Scoop</1> بەکار دەهێنیت؟ کەواتە ئەمەش کار دەکات:",
     "Do you have Go? Then this works too:":

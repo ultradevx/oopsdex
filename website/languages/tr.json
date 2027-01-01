@@ -419,6 +419,8 @@
       "Oopsdex'i sonradan güncellemek için <code>oopsdex update</code> çalıştır. Bilgisayarına uygun komutu gösterir. Oopsdex'i GitHub'dan indirdiysen <code>oopsdex update --install</code> güncellemeyi kurar. Sendeki sürüm bu komutu henüz bilmiyorsa Oopsdex'i yeniden kur.",
     "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
       "Bilgisayarında <1>Node.js</1> kurulu mu? O zaman Oopsdex'i kurmadan başlatabilirsin; her komut şöyle çalışır:",
+    "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
+      "macOS'ta veya Linux'ta <1>Homebrew</1> mu kullanıyorsun? O zaman bu da çalışır:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "Windows'ta <1>Scoop</1> mu kullanıyorsun? O zaman bu da çalışır:",
     "Do you have Go? Then this works too:":
