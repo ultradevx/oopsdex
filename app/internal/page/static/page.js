@@ -311,6 +311,7 @@ function answer(id) {
 function itemDetails(i) {
   const says = make("p", "", make("code", "", i.name), " " + i.says + ". ", ...text(i.why));
   if (i.also.length) says.append(" " + i.also.join(" "));
+  if (i.off) says.append(" Somebody turned it off in Windows, so it doesn't start right now. Anybody can turn it on again.");
   return [
     detailTitle("bad", i.name), says, make("div", "acts",
       i.folder ? button("Open its folder", "main", () => ask("folder?id=" + i.id)) : null,
@@ -323,7 +324,7 @@ function itemDetails(i) {
 
 // command is the command of a program, for somebody who wants to see it.
 function command(item) {
-  const notes = [item.script && "It runs " + item.script + ".", item.from && "Started by " + item.from + ".", item.when].filter(Boolean).join(" ");
+  const notes = [item.script && "It runs " + item.script + ".", item.from && "Started by " + item.from + ".", item.changed && "Its file was changed on " + item.changed + ".", item.when].filter(Boolean).join(" ");
   return make("details", "", make("summary", "", "Show the command"), make("code", "box", item.command), notes ? make("p", "", notes) : null);
 }
 

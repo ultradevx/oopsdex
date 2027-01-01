@@ -23,6 +23,7 @@ pages.starts = () => {
   });
 };
 
+const turnedOff = "Turned off in Windows";
 const signedSays = { yes: "Yes", no: "No", "": "Not known" };
 
 function startRows(v) {
@@ -30,14 +31,14 @@ function startRows(v) {
   const rows = [];
   for (const i of items) {
     const s = v.starts.find((s) => s.item === i.id);
-    rows.push({ key: "item " + i.id, sign: "bad", name: i.name, cells: [i.from, i.gone ? "Isn't there any more" : upper(i.short), s ? signedSays[s.signed] : ""] });
+    rows.push({ key: "item " + i.id, sign: "bad", name: i.name, cells: [i.from, i.gone ? "Isn't there any more" : upper(i.short) + (i.off ? ", turned off" : ""), s ? signedSays[s.signed] : ""] });
   }
   for (const [n, s] of v.starts.entries()) {
     if (items.some((i) => i.id === s.item)) continue;
     let key = "start " + s.name + s.from;
     if (seen.has(key)) key += n;
     seen.add(key);
-    rows.push({ key, sign: s.new ? "info" : "", name: s.name, cells: [s.from, s.new ? "New since " + s.new : "No warning sign", signedSays[s.signed]], start: s });
+    rows.push({ key, sign: s.new ? "info" : "", name: s.name, cells: [s.from, s.off ? turnedOff : s.new ? "New since " + s.new : "No warning sign", signedSays[s.signed]], start: s });
   }
   const fresh = (r) => (r.sign === "bad" ? 0 : r.sign === "info" ? 1 : 2);
   rows.sort((a, b) => fresh(a) - fresh(b));
@@ -47,4 +48,4 @@ function startRows(v) {
   });
 }
 
-const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new]]), make("code", "box", s.command)];
+const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff + ". You can turn it on again in the Task Manager." : ""]]), make("code", "box", s.command)];
