@@ -25,7 +25,10 @@ This app looks for malware on your computer, and explains in simple words what t
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
-  It also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
+  **Open ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
+  only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
+  this tab is open. It can't see if your firewall stops others.
+  The page also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
@@ -268,6 +271,7 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. Its results aren't in the history, and stay only until you quit Oopsdex. To check only
   the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
+- **Open ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Firefox and Safari, and not at programs that run without the internet
   and don't start by themselves.

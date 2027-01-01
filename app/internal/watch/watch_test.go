@@ -32,6 +32,8 @@ type computer struct {
 	closed      []string // files of browsers that nobody can read
 	hosts       []guard.Finding
 	hostsClosed []string
+	listeners   []guard.Listener
+	notSeen     []string // of the listeners
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -71,6 +73,7 @@ func newComputer(t *testing.T) *computer {
 			Extensions:  func() []guard.Extension { return c.extensions },
 			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
 			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
+			Listeners:   func() ([]guard.Listener, []string) { return c.listeners, c.notSeen },
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),

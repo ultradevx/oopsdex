@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -17,32 +18,68 @@ func Connections() (list []Connection, unread []string) {
 		return nil, []string{"the open connections: " + err.Error()}
 	}
 	list = readLsof(out)
-	var pids []string
-	for i, c := range list {
-		if i == 0 || list[i-1].PID != c.PID {
-			pids = append(pids, strconv.Itoa(c.PID))
+	var pids []int
+	for _, c := range list {
+		pids = append(pids, c.PID)
+	}
+	programs := programsOf(pids)
+	for i := range list {
+		c := &list[i]
+		if c.Program = programs[c.PID]; c.Program == "" {
+			continue
+		}
+		c.Name = baseName(c.Program)
+		if placeOf(c.Program) == placeUser {
+			c.Signed = signedOnce(c.Program, signed)
 		}
 	}
-	if len(pids) > 0 {
-		// Not with ps: it shows the name that a program gives itself. A program that ended in the
-		// meantime makes lsof fail, but it still prints the others.
-		out, _ := lsof("-a", "-nP", "-p", strings.Join(pids, ","), "-d", "txt", "-F", "pfn")
-		programs := readLsofPrograms(out)
-		for i := range list {
-			c := &list[i]
-			if c.Program = programs[c.PID]; c.Program == "" {
-				continue
-			}
-			c.Name = baseName(c.Program)
-			if placeOf(c.Program) == placeUser {
-				c.Signed = signedOnce(c.Program, signed)
-			}
+	return list, others()
+}
+
+// Listeners gives the programs on this computer that wait for a connection. unread is like for Connections.
+func Listeners() (list []Listener, unread []string) {
+	out, err := lsof("+c", "0", "-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcn")
+	var ended *exec.ExitError
+	if err != nil && !errors.As(err, &ended) { // it also fails if no program waits
+		return nil, []string{"the programs that wait for a connection: " + err.Error()}
+	}
+	list = readLsofWaiting(out)
+	var pids []int
+	for _, l := range list {
+		pids = append(pids, l.PID)
+	}
+	programs := programsOf(pids)
+	for i := range list {
+		if l := &list[i]; programs[l.PID] != "" {
+			l.Program = programs[l.PID]
+			l.Name = baseName(l.Program)
 		}
 	}
-	if os.Geteuid() != 0 {
-		unread = append(unread, "the programs of other users, and the ones that macOS runs as an administrator")
+	return list, others()
+}
+
+// programsOf finds the files of running programs. Not with ps: it shows the name that a program gives itself. A program
+// that ended in the meantime makes lsof fail, but it still prints the others.
+func programsOf(pids []int) map[int]string {
+	var numbers []string
+	for _, pid := range pids {
+		if number := strconv.Itoa(pid); !slices.Contains(numbers, number) {
+			numbers = append(numbers, number)
+		}
 	}
-	return list, unread
+	if len(numbers) == 0 {
+		return nil
+	}
+	out, _ := lsof("-a", "-nP", "-p", strings.Join(numbers, ","), "-d", "txt", "-F", "pfn")
+	return readLsofPrograms(out)
+}
+
+// others are the programs that macOS only shows to an administrator.
+func others() []string {
+	if os.Geteuid() == 0 {
+		return nil
+	}
+	return []string{"the programs of other users, and the ones that macOS runs as an administrator"}
 }
 
 func lsof(args ...string) ([]byte, error) {

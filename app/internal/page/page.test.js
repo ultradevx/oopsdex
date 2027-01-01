@@ -731,6 +731,40 @@ test("a strange line in the hosts file is on Home and on its own tab", async () 
   assert.match(p.$("more").textContent, /Your hosts file.*update\.microsoft\.com leads somewhere else, and 1 more/);
 });
 
+test("open ports: who waits for a connection, and only a database that others can reach is a question", async () => {
+  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "all addresses of this computer", open: true, service: "", risk: "" };
+  const p = await opened(views({ programs: [program("chat", 1)] }));
+  let asks = 0, now = { ports: [{ ...one, name: "", file: "", port: 5432, service: "PostgreSQL", risk: "It has data." }, one, { ...one, name: "redis", port: 6379, open: false, service: "Redis" }], hidden: "" };
+  p.gives.ports = () => (asks++, { title: "x", ...now });
+  await p.to("to-net");
+  assert.equal(asks, 0); // only this tab looks at them
+  await p.to("tab-ports");
+  assert.equal(asks, 1);
+  assert.deepEqual(p.rows("net"), ["Nobody knows: Another program | PostgreSQL | Your network too | 5432", "node |  | Your network too | 3000", "redis | Redis | Only this computer | 6379"]);
+  const says = () => p.$("net-details").textContent;
+  assert.match(says(), /Only an administrator can see which program it is\.This is the usual port of PostgreSQL\. It has data\..*like 127\.0\.0\.1:5432:5432\./);
+  p.row("net", 1).onclick();
+  assert.doesNotMatch(says(), /What to do|administrator/);
+  assert.match(says(), /others in your network if your firewall allows it/);
+  p.row("net", 2).onclick();
+  assert.match(says(), /Only programs on this computer/);
+  // A new look comes only after some seconds.
+  p.now = 20000;
+  await p.show(views());
+  assert.equal(asks, 2);
+  await p.show(views());
+  assert.equal(asks, 2);
+  p.now += 6000;
+  now = { ports: [], hidden: "Oopsdex couldn't see the programs of other users." };
+  await p.show(views());
+  assert.equal(p.$("net-empty").textContent, now.hidden);
+  p.now += 6000;
+  now = { ports: [], hidden: "" };
+  await p.show(views());
+  assert.equal(p.$("net-empty").textContent, "No program waits for a connection.");
+  assert.deepEqual(p.asked, []);
+});
+
 test("an address has its name, if the computer knows it", async () => {
   const p = await opened(views({ programs: [program("chat", 1), program("many", 3)] }));
   p.names = { "203.0.113.0": ["github.com"], "203.0.113.1": ["a.example", "b.example"] };
