@@ -20,6 +20,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/copied"
 	"github.com/ultradevx/oopsdex/app/internal/deps"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
@@ -96,6 +97,7 @@ type Parts struct {
 	Remove  *remove.Remover
 	Update  *newer.Updater
 	Control *control.Panel
+	Copied  *copied.Copied
 	Menu    Menu
 	Version string
 	Window  Window
@@ -139,7 +141,8 @@ func Handler(p Parts) http.Handler {
 			Menu       string          `json:"menu"`     // "on" or "off", or "" if this system has none
 			Update     newer.View      `json:"update"`
 			Control    control.Summary `json:"control"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary()})
+			Copied     copied.View     `json:"copied"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary(), p.Copied.View()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -409,7 +412,15 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	})
-	do("first/done", func(*http.Request) error { return w.EndFirstStart() })
+	do("first/done", func(r *http.Request) error { return w.EndFirstStart(r.FormValue("copied") == "true") })
+	do("copied", func(r *http.Request) error { return w.SetCopied(r.FormValue("on") == "true") })
+	do("copied/empty", func(*http.Request) error {
+		if err := p.Copied.Empty(); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't empty the clipboard. Copy something else, like a word. Then the command is gone too.", Detail: err.Error()}
+		}
+		return nil
+	})
+	do("copied/close", func(r *http.Request) error { p.Copied.Close(r.FormValue("known") == "true"); return nil })
 	do("first/tea", func(*http.Request) error { return w.TeaShown() })
 	do("downloads", func(r *http.Request) error { return w.SetDownloads(r.FormValue("on") == "true") })
 	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })

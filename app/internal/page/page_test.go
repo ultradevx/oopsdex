@@ -23,6 +23,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/copied"
 	"github.com/ultradevx/oopsdex/app/internal/deps"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
@@ -146,7 +147,7 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -286,8 +287,16 @@ func TestHandler(t *testing.T) {
 		t.Errorf("after next: %+v", v)
 	}
 	get("POST", "/api/first/done")
-	if view().First {
-		t.Error("the first start comes back")
+	if v = view(); v.First || v.LooksCopied != "" {
+		t.Errorf("the first start comes back, or it looks at what somebody copies: %+v", v)
+	}
+	if get("POST", "/api/copied?on=true"); view().LooksCopied != "on" {
+		t.Error("the yes for copied commands is lost")
+	}
+	for _, what := range []string{"copied/close", "copied/close?known=true", "copied/empty", "copied?on=false"} {
+		if code, body, _ := get("POST", "/api/"+what); code != 200 {
+			t.Errorf("%s: %d, %s", what, code, body)
+		}
 	}
 	if get("POST", "/api/first/tea"); view().Tea {
 		t.Error("the question for a tea comes back")

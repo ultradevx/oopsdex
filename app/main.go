@@ -25,6 +25,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/copied"
 	"github.com/ultradevx/oopsdex/app/internal/deps"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
@@ -39,6 +40,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/startup"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	files "github.com/ultradevx/oopsdex/handbook"
+	"github.com/ultradevx/oopsdex/internal/clipboard"
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/packages"
@@ -160,12 +162,15 @@ func run(hidden bool) error {
 		Trash: moveToTrash, Rest: endWindow, Last: sweepLater,
 	})
 	defer d.remover.Sweep()
+	clipboardGuard := copied.New(copied.Options{
+		Signs: signs, Clean: texts, Watch: copies(), Empty: clipboard.Empty, Wanted: d.watch.LooksAtCopied, Notify: d.watch.Notify, Changed: d.somethingChanged,
+	})
 	updater := newer.NewUpdater(newer.Options{
 		Version: version, Releases: update.Releases, Program: remove.Find(runtime.GOOS, program), Folder: filepath.Join(data, remove.Downloaded), Memory: d.watch,
 		Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Busy: scanner.Busy, Say: d.watch.Say, Quit: d.Quit,
 	})
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Menu: rightClick{program}, Version: version, Window: d,
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Copied: clipboardGuard, Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 
@@ -242,6 +247,11 @@ func run(hidden bool) error {
 	go scanner.WatchWeek()
 	go scanner.WatchScan()
 	go scanner.WatchDisks()
+	go func() {
+		if err := clipboardGuard.Run(ctx); err != nil {
+			slog.Warn("Oopsdex doesn't see copied commands", "error", err)
+		}
+	}()
 	go updater.Run(ctx)
 	return d.app.Run()
 }
@@ -266,6 +276,14 @@ func windowsOptions() application.WindowsOptions {
 		o.WebviewUserDataPath = filepath.Join(folder, "Oopsdex", "WebView2")
 	}
 	return o
+}
+
+// copies is nil on a system that doesn't tell about a copied text.
+func copies() func(context.Context, func() bool, func(string)) error {
+	if !clipboard.CanWatch {
+		return nil
+	}
+	return clipboard.Watch
 }
 
 // disks is nil on a system that can't tell about a new USB stick.

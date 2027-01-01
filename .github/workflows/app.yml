@@ -12,6 +12,7 @@ on:
       - "internal/follow/**"
       - "internal/guard/**"
       - "internal/handbook/**"
+      - "internal/clipboard/**"
       - "internal/hide/**"
       - "internal/logs/**"
       - "internal/packages/**"

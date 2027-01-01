@@ -237,3 +237,30 @@ func TestAlone(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// In a minute, somebody has pasted the command already. So this notice doesn't wait, and nothing hides it.
+func TestNow(t *testing.T) {
+	now := time.Date(2026, 5, 6, 10, 0, 0, 0, time.Local)
+	var shown []Notice
+	var later []func()
+	c := NewCounter(func(n Notice) error { shown = append(shown, n); return nil })
+	c.now, c.apart = func() time.Time { return now }, func(f func()) { f() }
+	c.after = func(_ time.Duration, f func()) { later = append(later, f) }
+	c.Ready()
+	c.Add(Notice{Title: "first"})
+	c.Add(Notice{Title: "second"}, Notice{Title: "third"})
+	now = now.Add(time.Second)
+	c.Add(Notice{Title: "danger", Look: true, Now: true})
+	if len(shown) != 2 || shown[1].Title != "danger" {
+		t.Fatalf("got %+v", shown)
+	}
+	now = now.Add(2 * Pause)
+	for len(later) > 0 {
+		f := later[0]
+		later = later[1:]
+		f()
+	}
+	if len(shown) != 3 || shown[2].Title != "2 new things on your computer" {
+		t.Errorf("the others are lost: %+v", shown)
+	}
+}

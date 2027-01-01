@@ -21,7 +21,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/malware/` | One file per malware family, for the pages in `malware/` of the website. One with more sections than "What it does" gets a long page of its own |
 | `handbook/names/` | Names that antivirus programs give to many different things, like Wacatac. They have a page on the website, but the app and `oopsdex guard` don't take them for one family |
 | `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran |
-| `handbook/guard/` | One file per sign of malware, for `oopsdex guard` |
+| `handbook/guard/` | One file per sign of malware, for `oopsdex guard`. The ones in `paste/` are for the desktop app: a command that a website wants somebody to paste |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
 | `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
