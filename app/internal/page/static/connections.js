@@ -37,8 +37,8 @@ pages.net = () => {
 function netDetails(r) {
   const p = r.program, item = r.key.startsWith("item ") ? view.items.find((i) => "item " + i.id === r.key) : null;
   const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", [namesOf(a.address).join(" or "), notesOf(a)].filter(Boolean).join(", ")))))] : [];
-  if (item) return [...itemDetails(item), ...where];
-  return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...where];
+  if (item) return [...itemDetails(item), ...(p ? fireButton(p) : []), ...where];
+  return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...fireButton(p), ...where];
 }
 
 // hostRows are the strange lines of the hosts file. All others are normal, like the ones of an ad blocker.
@@ -57,6 +57,9 @@ function hostRows(v) {
     ]),
   });
 }
+
+// Only Windows has the page Firewall.
+const fireButton = (p) => (view.control.has && p.file ? [make("div", "acts", button("Show it in the firewall", "", () => inFirewall(p.file, p.name)))] : []);
 
 const notesOf = (a) => [a.port === 443 ? "" : "port " + a.port, a.near ? "in your network" : "", a.times > 1 ? a.times + " times" : ""].filter(Boolean).join(", ");
 

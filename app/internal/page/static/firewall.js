@@ -3,14 +3,29 @@
 "use strict";
 
 let fire = null, fireAsked = 0, fireGot = 0;
+let fireWants = null; // the program that somebody comes for from the page Connections
 
 pages.firewall = async () => {
   saidBar("firewall");
   if (fire) drawFire(); // at once, and again if something is new
   const v = await controlled("firewall", (n) => (n ? (fireGot = n) : [++fireAsked, fireGot]));
   if (v) fire = v;
+  if (v && fireWants) {
+    const { file, name } = fireWants, same = v.programs.filter((p) => p.name === name);
+    const one = v.programs.find((p) => p.file === file) || (same.length === 1 ? same[0] : null); // the same file can have a short path
+    picks.firewall = one ? "program " + one.id : null; // never the details of another program
+    fireWants = null;
+  }
   if (fire && page === "firewall") drawFire();
 };
+
+// inFirewall opens this page for a program. Only a click there blocks something.
+function inFirewall(file, name) {
+  fireWants = { file, name };
+  words.firewall = $("firewall-find").value = "";
+  setTab("firewall", "allowed");
+  go("firewall");
+}
 
 const fireActions = {
   block: ["Block it", "block"],
