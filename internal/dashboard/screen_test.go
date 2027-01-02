@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -33,6 +34,13 @@ func readProject(t *testing.T, files map[string]string) Data {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		changed := time.Now()
+		if name == "npm-debug.log" {
+			changed = changed.Add(-time.Hour) // the lists begin with the newest log
+		}
+		if err := os.Chtimes(file, changed, changed); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -89,7 +97,7 @@ func press(s *Screen, keys ...Key) {
 }
 
 func TestLists(t *testing.T) {
-	s := open(t, 80, 24, shop)
+	s := open(t, 75, 24, shop)
 	wantText(t, s, "Oopsdex  shop", "Laravel, PHP", "1 Errors (3)", "2 Security (2)",
 		"on 2 lines · storage/logs/laravel.log", "npm packages need different versions", "Enter open", "q quit")
 	press(s, KeyTab)
@@ -101,7 +109,7 @@ func TestLists(t *testing.T) {
 }
 
 func TestOpenAndBack(t *testing.T) {
-	s := open(t, 100, 60, shop)
+	s := open(t, 75, 60, shop)
 	press(s, KeySecondTab, KeyDown, KeyEnter)
 	wantText(t, s, "● A variable is put directly into an SQL query", "Risk\n", "Fix\n", "Where\n    app/a.php:2\n      $u = DB::select",
 		"More\n    https://", "oopsdex:ignore", "Esc back")
@@ -137,7 +145,7 @@ func TestOpenWithLabels(t *testing.T) {
 	}
 	entry.Tests = []handbook.Test{{Steps: []int{2}, Date: "2026-12-30", With: []string{"Node.js 22.24.0"}}}
 	check.Tests = []handbook.Test{}
-	s := NewScreen(100, 40, true)
+	s := NewScreen(75, 40, true)
 	s.Show(Read(root, nil, []handbook.Entry{entry}, []handbook.Check{check}))
 	press(s, KeyEnter)
 	wantText(t, s, "1. Ask.\n       ○ Not tested yet\n", "2. Wait.\n       ✓ Fixed it on Linux on 30 Dec 2026, with Node.js 22.24.0\n")
@@ -151,7 +159,7 @@ func TestErrorInTwoLogs(t *testing.T) {
 	for i := range 2 {
 		files[fmt.Sprintf("logs/%d.log", i)] = "npm error code ERESOLVE\n"
 	}
-	s := open(t, 100, 40, files)
+	s := open(t, 75, 40, files)
 	wantText(t, s, "Errors (1)", "on 2 lines in 2 logs · newest: logs/")
 	press(s, KeyEnter)
 	wantText(t, s, "logs/0.log:1", "logs/1.log:1")
@@ -198,15 +206,20 @@ func TestNotesBelowTheList(t *testing.T) {
 // be visible.
 func TestEverySize(t *testing.T) {
 	data := readProject(t, shop)
-	keys := []Key{KeyNone, KeyDown, KeyDown, KeyEnter, KeyPageDown, KeyEnd, KeyBack, KeyTab, KeyDown, KeyEnter, KeyDown, KeyBack, KeyTab, KeyDown, KeyEnter, KeyPageDown, KeyBack, KeyHome}
-	for columns := 2; columns <= 130; columns += 5 {
-		for rows := 1; rows <= 45; rows += 3 {
+	keys := []Key{KeyNone, KeyDown, KeyDown, KeyEnter, KeyPageDown, KeyEnd, KeyBack, KeyTab, KeyDown, KeyEnter, KeyDown, KeyBack, KeyTab, KeyDown, KeyEnter, KeyPageDown, KeyBack, KeyHome,
+		KeySearch, KeyDown, KeyEnter, KeyBack, KeyLeft, KeyUp, KeyRight, KeyRight, KeyEnd, KeyLeft, KeyTabBack, KeyBack, KeyBack, KeyThirdTab, KeyHome}
+	for columns := 2; columns <= 156; columns += 11 {
+		for rows := 1; rows <= 45; rows += 4 {
 			s := NewScreen(columns, rows, false)
+			s.editor, s.copies = "VS Code", true
 			s.ShowRequests(Tab{items: []item{requestItem(login), requestItem(login)}, notes: noApp.notes})
 			text(t, s)
 			s.Show(data)
 			for _, k := range keys {
 				press(s, k)
+				if s.Typing() {
+					s.Type("支 o")
+				}
 				text(t, s)
 			}
 			if columns >= minColumns && rows >= minRows {
@@ -249,21 +262,21 @@ func TestReload(t *testing.T) {
 }
 
 func TestEmptyStates(t *testing.T) {
-	s := open(t, 90, 30, nil)
+	s := open(t, 75, 30, nil)
 	wantText(t, s, "Errors (0)", "No log files found", "storage/logs", "npm-debug.log", "oopsdex explain path/to/error.log")
 	press(s, KeyEnter, KeyDown, KeyTab)
 	wantText(t, s, "Security (0)", "Found no code to check", "JavaScript,")
 
-	s = open(t, 90, 30, map[string]string{"app.log": "all good\n"})
+	s = open(t, 75, 30, map[string]string{"app.log": "all good\n"})
 	wantText(t, s, "No errors found", "Read 1 log")
 
-	s = open(t, 90, 30, map[string]string{"logs/app.log": "ok\nFATAL: flux capacitor\n"})
+	s = open(t, 75, 30, map[string]string{"logs/app.log": "ok\nFATAL: flux capacitor\n"})
 	wantText(t, s, "No known errors found", "logs/app.log:2\n      FATAL: flux capacitor", handbook.NewEntryURL)
 
-	s = open(t, 90, 30, map[string]string{"logs/app.log": "ok\nError: listen EADDRINUSE :::3000\n"})
+	s = open(t, 75, 30, map[string]string{"logs/app.log": "ok\nError: listen EADDRINUSE :::3000\n"})
 	wantText(t, s, "No known errors found", "Looks similar to: The port is already used", "oopsdex show js/node/address-already-in-use")
 
-	s = open(t, 90, 30, map[string]string{"logs/app.log": "FATAL: flux capacitor\n", "a.log": "npm error code ERESOLVE\n"})
+	s = open(t, 75, 30, map[string]string{"logs/app.log": "FATAL: flux capacitor\n", "a.log": "npm error code ERESOLVE\n"})
 	wantText(t, s, "Another log has errors", "logs/app.log")
 }
 
@@ -274,7 +287,7 @@ func TestUnreadableProject(t *testing.T) {
 }
 
 func TestManyPlaces(t *testing.T) {
-	s := open(t, 100, 40, map[string]string{"a.js": strings.Repeat("eval(code)\n", maxPlaces+1500)})
+	s := open(t, 75, 40, map[string]string{"a.js": strings.Repeat("eval(code)\n", maxPlaces+1500)})
 	press(s, KeySecondTab)
 	wantText(t, s, "1,700 places · first: a.js:1")
 	press(s, KeyEnter, KeyEnd)

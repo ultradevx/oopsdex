@@ -19,6 +19,10 @@ const (
 	yellow       // the mark of a possible security problem
 	green        // the mark of a request that worked
 	tabOpen
+	riskHead  // the heading "Risk"
+	causeHead // the heading "Cause"
+	fixHead   // the heading "Fix"
+	badge     // the number of the chosen list in the menu
 )
 
 // span is a piece of text with one style, and line is one row of the screen.

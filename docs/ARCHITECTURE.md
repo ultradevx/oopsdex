@@ -49,7 +49,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/texts/` | Looks for many texts in a line at once, so that a log is read fast |
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
-| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
+| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard`, and copies a fix for the dashboard |
 | `internal/scam/` | Looks for the signs of `handbook/scam/` in a message, and finds out where its links really go. It never goes online |
 | `internal/qr/` | Makes a QR code, for the addresses on the page `donate/` and for the steps in the desktop app |
 | `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
@@ -66,6 +66,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/hide/` | Hides secrets in text, by their name or their shape. `requests` and `redact` use it |
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
 | `internal/dashboard/` | Shows security problems, errors and requests in one terminal screen |
+| `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The desktop app uses it too |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
 | `internal/lsp/` | A small language server, so that editors can show the security checks with `oopsdex lsp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
@@ -91,7 +92,7 @@ Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
 
 ```
-main → cli ─→ dashboard → explain, check, project, requests
+main → cli ─→ dashboard → explain, check, project, requests, editor, clipboard
            ├→ explain   → handbook, logs, project
            ├→ cause     → explain, handbook, logs, redact
            ├→ check     → handbook, logs, plugin, project
@@ -781,11 +782,14 @@ which puts it in the right quotes, or says that nobody should copy it.
 ## How `oopsdex dashboard` works
 
 It doesn't find anything itself. `explain`, `check` and `requests` do, and the dashboard
-shows what they return. The package has three parts:
+shows what they return. The package has these parts:
 
 - `content.go` and `requests.go` turn the results into lists.
 - `screen.go` and `draw.go` hold the state and draw it as rows of text. They don't know
-  about a terminal, so the tests press keys and read the screen.
+  about a terminal, so the tests press keys and read the screen. `split.go` puts panes next to each other and lists the
+  keys below them. It knows nothing about the dashboard.
+- `act.go` opens a file with `internal/editor`, which the desktop app uses too, and copies a fix with
+  `internal/clipboard`. It says only that something is copied if that is certain.
 - `run.go` and `terminal.go` connect that to a real terminal. They put it back as it was
   at the end, also after a signal or a crash.
 

@@ -51,7 +51,7 @@ gh run view --log-failed | oopsdex cause     # the same for a failed run on GitH
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
 oopsdex doctor                               # everything at once: one line for each part of your project
-oopsdex dashboard                            # security problems and errors, in one screen
+oopsdex dashboard                            # security problems and errors with their fixes, in one screen
 oopsdex dashboard --app 8000                 # also the requests to your app on this port
 oopsdex changes                              # what an update of your framework changes without an error
 
