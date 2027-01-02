@@ -9,6 +9,8 @@ import (
 // FamilyFor finds the family that an antivirus program means with a name like
 // "Trojan:Win32/LummaStealer.CCJB!MTB" or "Win.Malware.Lumma-10012345-0". It gives nil if it isn't
 // sure, because no family is better than a wrong one.
+//
+// bot/malware.js does the same for our online server. If you change one, change both: bot/bot.test.js compares them.
 func FamilyFor(families []Family, threat string) *Family {
 	threat = strings.TrimSpace(threat)
 	for i := range families {
@@ -201,3 +203,8 @@ var generalNames = strings.Fields(`
 	speakup spica spyagent stop sunspot supernova tangelo teardrop terracotta textmate trailblazer trik
 	trinity triton troll uppercut vermin viper vultur warlock warzone windshield winmm wiper woody xfiles
 	zlib`)
+
+// ThreatWords gives the lists that bot/malware.js needs too: the general names, and the systems behind their short names.
+func ThreatWords() (general []string, systems map[string][]string) {
+	return generalNames, threatSystems
+}

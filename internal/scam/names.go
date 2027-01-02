@@ -7,16 +7,16 @@ import (
 
 // A name is a company that criminals like to imitate.
 type name struct {
-	Name  string
-	Words []string // how it looks in an address, in small letters
-	Own   []string // the sites that belong to it
+	Name  string   `json:"name"`
+	Words []string `json:"words"`         // how it looks in an address, in small letters
+	Own   []string `json:"own,omitempty"` // the sites that belong to it
 	// Everywhere says that it has a site in many countries, like amazon.de.
-	Everywhere bool
+	Everywhere bool `json:"everywhere,omitempty"`
 	// Alone says that the word is a normal word too, or a part of one. Then only the whole word between the dots and
 	// dashes counts, like in apple-id.top, and not pineapple.com.
-	Alone bool
+	Alone bool `json:"alone,omitempty"`
 	// Near says that no normal word is nearly the same. So one wrong letter is enough, like in netfllx.com.
-	Near bool
+	Near bool `json:"near,omitempty"`
 }
 
 // names is only for a first look. A company that isn't here can be imitated too, and then the other signs count.
@@ -111,9 +111,11 @@ func (n *name) has(part, word string) bool {
 }
 
 // Letters and numbers that look like another letter: the numbers, and the ones of Greek and Cyrillic.
-var alike = strings.NewReplacer("0", "o", "1", "l", "3", "e", "5", "s", "rn", "m", "vv", "w", "|", "l",
+var alikeLetters = []string{"0", "o", "1", "l", "3", "e", "5", "s", "rn", "m", "vv", "w", "|", "l",
 	"а", "a", "е", "e", "о", "o", "р", "p", "с", "c", "у", "y", "х", "x", "і", "i", "ј", "j", "ѕ", "s", "ԁ", "d", "ɡ", "g", "ӏ", "l", "һ", "h", "ո", "n", "ν", "v", "ο", "o", "α", "a", "ι", "i", "κ", "k", "ρ", "p", "τ", "t", "м", "m", "т", "t", "к", "k", "в", "b", "н", "h",
-	"à", "a", "á", "a", "â", "a", "ä", "a", "ã", "a", "å", "a", "ā", "a", "ạ", "a", "è", "e", "é", "e", "ê", "e", "ë", "e", "ė", "e", "ẹ", "e", "ì", "i", "í", "i", "î", "i", "ï", "i", "ı", "i", "ò", "o", "ó", "o", "ô", "o", "ö", "o", "õ", "o", "ọ", "o", "ù", "u", "ú", "u", "û", "u", "ü", "u", "ý", "y", "ñ", "n", "ç", "c", "ł", "l", "ḷ", "l")
+	"à", "a", "á", "a", "â", "a", "ä", "a", "ã", "a", "å", "a", "ā", "a", "ạ", "a", "è", "e", "é", "e", "ê", "e", "ë", "e", "ė", "e", "ẹ", "e", "ì", "i", "í", "i", "î", "i", "ï", "i", "ı", "i", "ò", "o", "ó", "o", "ô", "o", "ö", "o", "õ", "o", "ọ", "o", "ù", "u", "ú", "u", "û", "u", "ü", "u", "ý", "y", "ñ", "n", "ç", "c", "ł", "l", "ḷ", "l"}
+
+var alike = strings.NewReplacer(alikeLetters...)
 
 func looksLike(host string) string { return alike.Replace(host) }
 

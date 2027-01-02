@@ -17,6 +17,8 @@ export function prepare(handbook) {
     errors: handbook.errors.map(ready),
     checks: handbook.checks.map(ready),
     oopsie: handbook.oopsie,
+    scam: handbook.scam, // for scamFinder in scam.js
+    malware: handbook.malware, // for malwareFinder in malware.js
     similar: (text) => best(inErrors(text)),
     // For a few words like "api key", which can be about an error or about security.
     similarInAll: (text) => best([...inErrors(text), ...inChecks(text)]),
