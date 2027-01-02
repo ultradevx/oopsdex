@@ -343,9 +343,9 @@ label.choice .q { display: block; font-weight: 400; }
 #settings section .choice { margin-top: 12px; border-radius: 9px; border-bottom-width: 1px; }
 #settings label.choice { flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
 #settings label.choice:hover { background: var(--stripe); }
-#settings input[type=checkbox] { width: 38px; height: 22px; padding: 0 3px; border: 0; border-radius: 11px; place-items: center start; background: var(--switch); }
-#settings input[type=checkbox]::after { content: ""; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
-#settings input[type=checkbox]:checked { place-items: center end; background: var(--switch-on); }
+:is(#settings, #requests-ai-line) input[type=checkbox] { width: 38px; height: 22px; padding: 0 3px; border: 0; border-radius: 11px; place-items: center start; background: var(--switch); }
+:is(#settings, #requests-ai-line) input[type=checkbox]::after { content: ""; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
+:is(#settings, #requests-ai-line) input[type=checkbox]:checked { place-items: center end; background: var(--switch-on); }
 
 /* Malware */
 .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 18px; }
@@ -609,6 +609,7 @@ dialog .acts { margin-top: 16px; }
 .live::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
 .here { padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--bar); font-size: 12.5px; }
 #requests-stop { margin-left: auto; }
+#requests-ai-line { padding: 2px 0 9px; border: 0; }
 .filters { display: flex; gap: 6px; }
 .filters [aria-pressed="true"] { background: var(--on); font-weight: 650; }
 .tag { flex: none; min-width: 46px; padding: 1px 6px; border: 1px solid var(--edge); border-radius: 4px; font: 650 11.5px/1.5 Mono, monospace; text-align: center; }
@@ -625,6 +626,14 @@ dialog .acts { margin-top: 16px; }
 .why { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 9px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 5px; }
 .why p { margin-top: 2px; }
 #requests-details > .sides { flex: 1 1 0; min-height: 130px; display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 9px; }
+/* What the log says, below them */
+.logged { flex: none; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+#requests-details > .logged.lines:not(.few) { flex: 1 1 0; min-height: 270px; }
+.logged .head > button { margin-left: 0; }
+.logged .head { flex-wrap: wrap; gap: 6px 9px; }
+.logged .tabs { min-width: 0; flex-wrap: wrap; }
+.logged .tabs button { overflow-wrap: anywhere; white-space: normal; }
+.logged .why { align-self: stretch; margin-top: 0; }
 .side { min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
 .side .head { align-self: stretch; display: flex; align-items: center; gap: 9px; }
 .side h3 { margin: 0; white-space: nowrap; }
@@ -654,5 +663,6 @@ dl.payload dt::after { content: ": "; white-space: pre; }
 @media (max-width: 860px) {
   #requests-details > .sides { flex: none; grid-template: none / minmax(0, 1fr); }
   .live + .q { display: none; }
+  #requests-details > .logged.lines:not(.few) { flex: none; }
   .payload { max-height: 260px; }
 }

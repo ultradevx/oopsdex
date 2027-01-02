@@ -242,6 +242,7 @@
   </div>
   <div class="panel" id="requests-live" hidden>
     <div class="tools"><b class="live" id="requests-name"></b><span class="q">Open your app here:</span><code class="here" id="requests-address"></code><button id="requests-open">Open it</button><button id="requests-copy" aria-label="Copy the address">Copy</button><button id="requests-stop">Stop</button></div>
+    <label class="choice" id="requests-ai-line"><input type="checkbox" id="requests-ai"><span>Let the AI tools on this computer see these requests<span class="q" id="requests-ai-says"></span></span></label>
     <div class="tools"><div class="filters" id="requests-filters" role="group" aria-label="Which requests"><button id="only-all" aria-pressed="true">All</button><button id="only-failed" aria-pressed="false">Failed</button><button id="only-slow" aria-pressed="false" title="1 second or longer">Slow</button></div><button class="main" id="requests-new" hidden></button><input class="find" id="requests-find" type="search" maxlength="200" placeholder="Search, also in the bodies" aria-label="Search, also in the bodies and the headers" autocomplete="off" spellcheck="false"></div>
     <div class="frame" id="requests-frame"><table id="requests-table" role="grid" class="wide4" aria-labelledby="requests-title"><thead><tr><th>Request</th><th>Answer</th><th>Took</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="requests-empty" hidden></div></div>
     <p class="q foot" id="requests-foot"></p>

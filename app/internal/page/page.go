@@ -360,6 +360,7 @@ func Handler(p Parts) http.Handler {
 	get("requests", func(r *http.Request) (any, error) { return p.Web.View(r.FormValue("find")), nil })
 	get("requests/one", func(r *http.Request) (any, error) { return p.Web.Details(id(r)) })
 	do("requests/start", func(r *http.Request) error { return p.Web.Listen(number(r, "port")) }) // this one opens a port
+	do("requests/ai", func(r *http.Request) error { return p.Web.Share(r.FormValue("on") == "true") })
 	do("requests/stop", func(*http.Request) error { p.Web.Stop(); return nil })
 	do("requests/open", func(*http.Request) error {
 		address, err := p.Web.Address()
@@ -385,8 +386,26 @@ func Handler(p Parts) http.Handler {
 			Value string `json:"value"`
 		}{value}, err
 	})
+	do("requests/folder", func(*http.Request) error { // of the log
+		return window.Choose(true, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Web.LogFolder(places[0]); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't read this folder.", err))
+				return
+			}
+			window.Go("requests")
+		})
+	})
+	do("requests/forget", func(*http.Request) error { return p.Web.ForgetFolder() })
 	do("requests/explain", func(r *http.Request) error { // the page Errors shows it
-		text, err := p.Web.Error(id(r))
+		text, err := "", error(nil)
+		if n, isLog := strconv.Atoi(r.FormValue("log")); isLog == nil {
+			text, err = p.Web.LogError(id(r), n)
+		} else {
+			text, err = p.Web.Error(id(r))
+		}
 		if err != nil {
 			return err
 		}

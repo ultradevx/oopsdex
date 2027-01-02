@@ -180,9 +180,7 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 func traffic(t *testing.T) *web.Web {
 	w := web.New(web.Options{
 		Listeners: func() ([]guard.Listener, []string) { return nil, nil }, Clean: clean.New(nil), System: "linux",
-		Start: func(port int) (*requests.Recorder, error) {
-			return requests.StartWith(port, requests.Options{Values: true})
-		},
+		Start: requests.StartWith,
 		Knows: func(text string) string {
 			if strings.Contains(text, "executable file not found") {
 				return "A program is missing"
@@ -195,7 +193,9 @@ func traffic(t *testing.T) *web.Web {
 }
 
 func TestRequests(t *testing.T) {
+	writes := func() {}
 	app := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+		writes()
 		rw.WriteHeader(500)
 		io.WriteString(rw, `exec: "python": executable file not found in $PATH: unknown`)
 	}))
@@ -204,7 +204,7 @@ func TestRequests(t *testing.T) {
 	if _, body, _ := get("GET", "/api/requests"); !strings.Contains(body, `"state":"choose"`) {
 		t.Fatalf("got %s", body)
 	}
-	for _, path := range []string{"requests/open", "requests/address", "requests/copy?id=1&part=sent", "requests/curl?id=1", "requests/explain?id=1", "requests/value?id=1&n=0", "requests/start?port=0", "requests/start?port=abc"} {
+	for _, path := range []string{"requests/open", "requests/address", "requests/copy?id=1&part=sent", "requests/curl?id=1", "requests/explain?id=1", "requests/value?id=1&n=0", "requests/start?port=0", "requests/start?port=abc", "requests/forget"} {
 		if code, _, _ := get("POST", "/api/"+path); code == 200 {
 			t.Errorf("%s works before somebody chose an app", path)
 		}
@@ -266,6 +266,50 @@ func TestRequests(t *testing.T) {
 	if _, body, _ := get("GET", "/api/errors"); !strings.Contains(body, `"state":"done"`) {
 		t.Errorf("the page Errors has nothing: %s", body)
 	}
+
+	// The folder of the log comes from the window of the system. What the page says about it counts nothing.
+	folder := filepath.Join(t.TempDir(), "shop")
+	os.Mkdir(folder, 0o700)
+	log := filepath.Join(folder, "app.log")
+	os.WriteFile(log, []byte("old\n"), 0o600)
+	get("POST", "/api/requests/folder?folder="+url.QueryEscape(folder)+"&path="+url.QueryEscape(folder))
+	if _, body, _ := get("GET", "/api/requests"); win.did[len(win.did)-1] != "choose true" || !strings.Contains(body, `"folder":""`) {
+		t.Errorf("nobody chose a folder: got %q, %s", win.did[len(win.did)-1], body)
+	}
+	win.chooses = []string{folder}
+	get("POST", "/api/requests/folder")
+	if _, body, _ := get("GET", "/api/requests"); win.did[len(win.did)-1] != "go requests" || !strings.Contains(body, `"folder":"shop"`) {
+		t.Errorf("got %q, %s", win.did[len(win.did)-1], body)
+	}
+	writes = func() {
+		os.WriteFile(log, []byte("old\nexec: \"python\": executable file not found in $PATH: unknown\n"), 0o600)
+	}
+	if resp, err := http.Get(address); err == nil {
+		resp.Body.Close()
+	}
+	d = web.Details{}
+	for range 400 {
+		_, body, _ := get("GET", fmt.Sprintf("/api/requests/one?id=%d", v.Rows[0].ID+1))
+		if json.Unmarshal([]byte(body), &d); d.Log.State == web.LogLines {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(d.Log.Files) != 1 || d.Log.Files[0].Known != "A program is missing" {
+		t.Fatalf("got %+v", d.Log)
+	}
+	if code, body, _ := get("POST", fmt.Sprintf("/api/requests/explain?id=%d&log=0", d.ID)); code != 200 {
+		t.Errorf("got %d, %s", code, body)
+	}
+	get("POST", fmt.Sprintf("/api/requests/copy?id=%d&part=log-0", d.ID))
+	if got := win.did[len(win.did)-1]; got != "copy "+d.Log.Files[0].Text {
+		t.Errorf("got %q", got)
+	}
+	get("POST", "/api/requests/forget")
+	if _, body, _ := get("GET", "/api/requests"); !strings.Contains(body, `"folder":""`) {
+		t.Errorf("got %s", body)
+	}
+
 	get("POST", "/api/requests/stop")
 	if code, _, _ := get("GET", "/api/requests/one?"+one); code == 200 {
 		t.Error("it still has the request")

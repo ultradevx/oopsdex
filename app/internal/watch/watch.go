@@ -999,6 +999,30 @@ func (w *Watch) SetHacked(change func(*settings.Hacked)) error {
 	return w.set(func(s *settings.Settings) { change(&s.Hacked) })
 }
 
+// LogFolder gives the project that somebody chose for the web app at a port, or "".
+func (w *Watch) LogFolder(port int, app string) string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, l := range w.o.Settings.Logs {
+		if l.Port == port && l.App == app {
+			return l.Folder
+		}
+	}
+	return ""
+}
+
+// SetLogFolder remembers it, or forgets it with "".
+func (w *Watch) SetLogFolder(port int, app, folder string) error {
+	const most = 30
+	return w.set(func(s *settings.Settings) {
+		logs := slices.DeleteFunc(slices.Clone(s.Logs), func(l settings.LogFolder) bool { return l.Port == port && l.App == app })
+		if folder != "" {
+			logs = append(logs, settings.LogFolder{Port: port, App: app, Folder: folder})
+		}
+		s.Logs = logs[max(0, len(logs)-most):]
+	})
+}
+
 // Updates is what is known about new versions of the app. ready says that the first start is over, where somebody can
 // read that Oopsdex asks for them.
 func (w *Watch) Updates() (u settings.Updates, ready bool) {

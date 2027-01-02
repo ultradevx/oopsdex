@@ -18,6 +18,12 @@ type Options struct {
 	// Values keeps the hidden values too, so that somebody can ask for a single one with Value. They are only in the
 	// memory, never in an Exchange, and they go with their request. Without it, no hidden value is kept anywhere.
 	Values bool
+
+	// During is called right before a request goes to the app, and the function that it gives once after the answer. So
+	// somebody can find out what the app did in the meantime, like what it wrote into its log. id is the one of the Exchange,
+	// or 0 for a script or a style that nobody sees in the list. known hides the secrets of this request in another text. If it
+	// is nil, such a text can't be shown.
+	During func() (ended func(id int, known func(string) string))
 }
 
 // Secret is a hidden value that Value knows. Others are hidden too, like one that comes back in the middle of a text, or
