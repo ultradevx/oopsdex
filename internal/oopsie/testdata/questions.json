@@ -34,7 +34,18 @@
     "how can I block youtube.com on this computer": "oopsie/app/block-website",
     "block tiktok for my kids": "oopsie/app/block-website",
     "my pc is so slow": "oopsie/app/slow",
-    "what is 2FA?": "oopsie/protect/two-step"
+    "what is 2FA?": "oopsie/protect/two-step",
+    "how can i protect myself online?": "oopsie/protect/myself",
+    "how to protect my computer from hackers": "oopsie/protect/myself",
+    "how do I protect my account": "oopsie/protect/myself",
+    "I was hacked, what should I do?": "oopsie/hacked/hacked",
+    "is my phone hacked?": "oopsie/protect/phone",
+    "how do I remove a trojan": "oopsie/protect/remove-malware",
+    "what is ransomware": "oopsie/protect/what-is-malware",
+    "how do i secure my router": "oopsie/protect/router",
+    "how to protect my children online": "oopsie/protect/kids",
+    "i told a man the code from my phone": "oopsie/hacked/told-code",
+    "how do i know if an email is phishing?": "oopsie/scam/is-it-a-scam"
   },
   "stories": {
     "I typed my password on a fake page. Then a man called me and I gave him access with anydesk.": "oopsie/hacked/remote",

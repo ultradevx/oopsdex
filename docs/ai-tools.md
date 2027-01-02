@@ -9,7 +9,7 @@ without installing anything. ChatGPT can use [the online version](#online-withou
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). Your AI tool then checks code for possible
-security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them eleven tools:
+security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them twelve tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -20,6 +20,7 @@ security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
+| `security_help` | Advice for everybody: what to do after a hack or a scam, and how to protect a computer, a phone or an account. Our team reviewed the answers, and the most urgent one comes first. Your AI only names a topic, and not what happened to you |
 | `check_message` | Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
 | `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, what a shortcut of Windows starts, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
 | `recent_requests` | Lists the last requests to the web app that you develop: method, path, status, time, and which ones failed. Only if you turned it on in [the app](#your-ai-sees-what-went-wrong-in-your-web-app) |
@@ -119,8 +120,8 @@ https://mcp.oopsdex.com/mcp
 In Claude Code: `claude mcp add --transport http oopsdex https://mcp.oopsdex.com/mcp`.
 In Codex: `codex mcp add oopsdex --url https://mcp.oopsdex.com/mcp`. In Gemini CLI:
 `gemini mcp add --transport http oopsdex https://mcp.oopsdex.com/mcp`. The online version has
-`check_code`, `explain_error`, `search_handbook` and `get_entry`. `check_code` checks a piece of code
-that you give it. This version can't read your files, so it has no `check_project`. What you send goes
+`check_code`, `explain_error`, `security_help`, `search_handbook` and `get_entry`. `check_code` checks a
+piece of code that you give it. This version can't read your files, so it has no `check_project`. What you send goes
 to our server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.com/privacy/).
 
 You can ask, for example:

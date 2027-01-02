@@ -29,6 +29,7 @@ const INSTRUCTIONS = `Oopsdex is a handbook of security problems and errors, wri
 - check_code looks for possible security problems in a piece of code. Each result is possible, not certain.
 - explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes.
 - In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. A second line with "✓ Works with" and "✗ Doesn't work with" says how it went with other versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
+- security_help is for everybody, not only for developers: somebody was hacked, got a strange message, opened a bad file, or wants to protect a computer, a phone or an account. Our team reviewed its answers. Explain them in the language and the words of the person, and start with what is urgent. If no topic fits, say that the answer is not from Oopsdex.
 - search_handbook finds entries by a few words. get_entry gives the whole entry.
 This online version can't read files.`;
 
@@ -118,7 +119,7 @@ function call({ method, params = {} }, modern, tools) {
     case "ping":
       return {};
     case "tools/list":
-      return { tools: TOOLS.map(({ run, ...tool }) => ({ ...tool, _meta: { ui: { resourceUri: CARD.uri }, "ui/resourceUri": CARD.uri } })), ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+      return { tools: TOOLS.map(({ run, ...tool }) => ({ ...tool, inputSchema: typeof tool.inputSchema === "function" ? tool.inputSchema(tools.handbook) : tool.inputSchema, _meta: { ui: { resourceUri: CARD.uri }, "ui/resourceUri": CARD.uri } })), ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
     case "resources/list":
       return { resources: [CARD], ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
     case "resources/templates/list":
@@ -176,6 +177,14 @@ const entryData = (entry) => ({
 });
 const short = (entry) => ({ id: entry.id, title: entry.title, page: page(entry.id) });
 
+// topicsOf gives what security_help can answer. The AI chooses from their titles, so it works in every language, and the story of
+// the person never comes to us.
+const topicsOf = (handbook) => handbook.oopsie.topics.filter((topic) => !topic.chat);
+const nameOf = (topic) => topic.id.replace("oopsie/", "");
+const MOST_TOPICS = 3;
+
+const LIMITS = "Oopsdex can't see the computer, the phone or the account. So nobody can say from here that they are clean.";
+
 // A description only says what its own tool does and when it helps. Claude's directory doesn't
 // allow texts about other tools, or about how the AI should behave.
 const TOOLS = [
@@ -205,6 +214,31 @@ const TOOLS = [
           similar: similar.map(short),
           unknown,
         },
+      };
+    },
+  },
+  {
+    name: "security_help",
+    title: "Help with hacks, scams and protection",
+    description: "Gives reviewed advice about hacks, scams and protection for everybody, not only for developers: after somebody was hacked or lost money, for a stolen password, a strange link, file, call or message, " +
+      "and for how to protect a computer, a phone, accounts, children or the Wi-Fi at home. Also how the free Oopsdex app works. Use it when somebody is worried about something like that, or asks how to stay protected. " +
+      "Choose the topics that fit. Returns what to do for each, the most urgent first, with its page.",
+    inputSchema: (handbook) => schema({
+      topics: {
+        type: "array", minItems: 1, maxItems: MOST_TOPICS, items: { type: "string", enum: topicsOf(handbook).map(nameOf) },
+        description: "One to three topics, the most important one first:\n" + topicsOf(handbook).map((topic) => `${nameOf(topic)}: ${topic.title}`).join("\n"),
+      },
+    }, "topics"),
+    annotations: readOnly("Help with hacks, scams and protection"),
+    run({ topics }, { handbook }) {
+      if (!Array.isArray(topics) || !topics.length || topics.length > MOST_TOPICS) return failed(`"topics" must be a list with 1 to ${MOST_TOPICS} topics.`);
+      const all = topicsOf(handbook), chosen = [...new Set(topics)].map((name) => all.find((topic) => nameOf(topic) === name));
+      if (chosen.includes(undefined)) return failed("There is no such topic. These exist:\n" + all.map((topic) => `- ${nameOf(topic)}: ${topic.title}`).join("\n"));
+      const urgent = (topic) => (topic.first ? 2 : topic.urgent ? 1 : 0);
+      const answers = chosen.sort((a, b) => urgent(b) - urgent(a)).map((t) => ({ id: nameOf(t), title: t.title, urgent: Boolean(t.urgent), answer: t.answer, page: page((t.page || "oopsie/").slice(0, -1)) }));
+      return {
+        text: [...answers.map((a) => `${a.title}${a.urgent ? " (urgent)" : ""}\n\n${a.answer}\n\nPage: ${a.page}`), LIMITS].join("\n\n---\n\n"),
+        data: { answers },
       };
     },
   },

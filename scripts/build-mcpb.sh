@@ -62,6 +62,7 @@ jq -n --arg version "${version#v}" '{
     { name: "search_handbook", description: "Finds security checks, errors and services in the handbook with a few words." },
     { name: "get_entry", description: "Returns one entry of the handbook: the cause and the fix, or the risk and the fix." },
     { name: "redact", description: "Hides the passwords, keys, tokens, email addresses and public IP addresses of a log, before it is shared." },
+    { name: "security_help", description: "Advice for everybody: what to do after a hack or a scam, and how to protect a computer, a phone and accounts. Our team reviewed the answers, and the most urgent one comes first." },
     { name: "check_message", description: "Looks for the common signs of a scam in an email, an SMS or a chat message, and shows where its links really go. No sign doesn\u0027t prove that a message is real." },
     { name: "check_file", description: "Looks at a file of the project before somebody opens it: what it is, who made it, signs of malware, and what the antivirus program says. It never starts or changes it." },
     { name: "recent_requests", description: "Lists the last requests to the web app that you develop, if you turned that on in the Oopsdex app. It can only look, and passwords and tokens stay hidden." },

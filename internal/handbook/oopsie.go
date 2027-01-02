@@ -24,6 +24,12 @@ type Topic struct {
 	InApp  string // the answer in the app, if it is another one
 }
 
+// OnlyInChat says that an answer only makes sense in the chat of Oopsie, like "hello" or "Press the button below". The MCP
+// servers leave these out: there, another AI talks with the person.
+func (t Topic) OnlyInChat() bool { return t.Small || slices.Contains(chatTopics, t.ID) }
+
+var chatTopics = []string{"oopsie/about/contribute", "oopsie/about/cooperate", "oopsie/about/privacy", "oopsie/about/support", "oopsie/about/who-are-you"}
+
 // OopsieActions are all things that Oopsie can offer in the app. The app says what each one does, what the risk is and how to
 // undo it, and does it only after a click. So neither a file of the handbook nor the AI can bring a new one.
 var OopsieActions = []string{
