@@ -21,7 +21,7 @@ pages.starts = () => {
     shows: () => details("starts", v.extensions.length ? v.extensions : null, () => [
       detailTitle("ask", v.extensions.length === 1 ? "1 extension came from a file" : v.extensions.length + " extensions came from a file"),
       make("p", "", v.extensions.map((e) => e.name.trim()).join(", ") + (v.extensions.length === 1 ? ". It didn't come from the store of the editor. Do you know it?" : ". They didn't come from the store of the editor. Do you know them?")),
-      make("div", "acts", button(v.extensions.length === 1 ? "I know it" : "I know them", "main", () => ask("extensions"))),
+      make("div", "acts", button(v.extensions.length === 1 ? "I know it" : "I know them", "main", () => askAndSay("extensions", v.extensions.length === 1 ? "Oopsdex won't ask about this extension again." : "Oopsdex won't ask about these extensions again.", whatIsLeft, "known"))),
     ]),
   });
 };
@@ -51,7 +51,7 @@ function startRows(v) {
   });
 }
 
-const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff : ""]]), make("code", "box", s.command), ...(s.copy ? [copyOf("the command", "copy/text?id=" + s.copy)] : []), ...turner(s)];
+const startDetails = (s) => [detailTitle(s.new ? "info" : "", s.name), s.off ? "" : make("p", "", s.new ? "It is new since " + s.new + ". If you just installed something, this is normal." : "Oopsdex sees no warning sign here, so you don't need to do anything."), facts([["Runs", s.script], ["Started by", s.from], ["Signed", signedSays[s.signed]], ["New since", s.new], ["File changed", s.changed], ["Status", s.off ? turnedOff : ""]]), make("code", "box", s.command), ...(s.copy ? [copyOf("the command", "copy/text?id=" + s.copy)] : []), ...turner(s)];
 
 // turner is the switch of the system for a program that starts by itself. Most of its programs have none.
 function turner(s, main = "") {
@@ -68,7 +68,7 @@ function turner(s, main = "") {
 
 async function turnNow(s) {
   calmUntil = performance.now() + calm;
-  await ask("turn?off=" + !s.off + "&id=" + s.turn);
+  await askAndSay("turn?off=" + !s.off + "&id=" + s.turn, s.off ? s.name + " starts with the computer again." : s.name + " doesn't start with the computer any more.", s.off ? "That begins with the next start." : "What runs right now goes on. If you miss something after the next start, turn it on again here.");
   calmUntil = performance.now() + calm; // the other button is at the same place now, and somebody can click twice
 }
 
@@ -85,7 +85,7 @@ function browserRows(v) {
 const browserDetails = (b) => [
   detailTitle(b.id ? "ask" : "", b.name), make("p", "", b.why),
   facts([["Browser", b.browser], ["Profile", b.profiles], ["Folder", b.folder], ["May read", b.all ? "All websites. So it sees your emails there, and what you type" : "Only some websites"]]),
-  b.id ? make("div", "acts", button("I know it", "main", () => ask("browser?id=" + b.id))) : null,
+  b.id ? make("div", "acts", button("I know it", "main", () => askAndSay("browser?id=" + b.id, "Oopsdex won't ask about " + b.name + " again.", whatIsLeft, "known"))) : null,
   make("h3", "", "If you don't know it"), make("p", "", "Type ", make("code", "", b.page), " into the address bar of " + b.browser + (b.fixed ? ". There you can see it, but only who made the policy can remove it. If this is your own computer, scan it with your antivirus program." : ". There you can turn it off or remove it.") + " Oopsdex never changes your browser."),
 ];
 

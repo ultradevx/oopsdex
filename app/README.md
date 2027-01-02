@@ -68,6 +68,7 @@ This app looks for malware on your computer, and explains in simple words what t
   copies what the page shows, so a password that the page hides stays hidden.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
+  If it doesn't know the name, you can check a file, or get the steps for somebody who opened it.
 - **Quarantine** has the files that can't start any more. For each file, it explains three choices: leave it there, bring it back, or
   delete it for good. After a click, it says what happened and what comes next. **History** has the scans and what you know.
 - **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
@@ -86,6 +87,7 @@ at a file, it says so: that is never the same as "nothing found".
 - **Move to quarantine** puts a file into the quarantine, where it can't start. **Undo** brings it back.
 - **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
   command or its file changes. You can undo it, and all of them are on the page **History**.
+- After a click like **I know it** or **Turn it off**, a line on the page says what happened, what comes next, and how to undo it.
 - The first start has four steps. You can skip them, and the settings can show them again.
 - **Scan this computer once a week** in the settings does the same as **Scan now**, by itself. It is off at first. It waits
   while the computer runs on its battery, and it only tells you something if it found something.

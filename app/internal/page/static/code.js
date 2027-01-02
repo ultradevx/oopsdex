@@ -37,6 +37,7 @@ async function checkCode() {
 const chooseProject = () => ask("code/choose"); // Go opens the window of the system, and then this page
 
 function drawCode() {
+  drawDone("code");
   if (!code) return;
   const v = code, runs = v.state === "running";
   $("code-choose").hidden = runs;
@@ -66,7 +67,7 @@ function drawCode() {
 const packageOf = (p) => [
   detailTitle("bad", p.name),
   ...p.commands.flatMap((c) => [make("p", "", ...text(c.why)), make("code", "box", c.text), make("p", "q path", "The script " + c.when + " in " + p.file)]),
-  acts(button("I know this package", "", () => ask("code/know?id=" + p.id))),
+  acts(button("I know this package", "", () => askAndSay("code/know?id=" + p.id, "Oopsdex won't show " + p.name + " again.", "It only comes back if its command changes.", "known"))),
   make("h3", "", "What to do"), ...paragraphs(p.do),
 ];
 
@@ -141,6 +142,7 @@ function fixOf(f, one) {
   if (one && one.fixed) out.push(make("p", "", "You can change this line to:"), make("code", "box", one.fixed));
   out.push(...blocksOf(f.fix));
   if (f.fine.length) out.push(make("p", "", "Code without this problem looks like this:"), ...f.fine.map((c) => make("code", "box", c)));
+  out.push(make("p", "", "Did you change it? Then click on “Check again” above."));
   if (f.links.length) out.push(acts(...f.links.map((site, n) => button("Read more on " + site, "", () => ask("code/link?id=" + f.id + "&n=" + n)))));
   return out;
 }

@@ -242,7 +242,7 @@ func (l *Lookup) view(r explain.Report, file string, lines bool) View {
 	case len(v.Others) > 0:
 		v.Title, v.Text = "Oopsdex doesn't know this error"+in, "It isn't in the handbook yet."
 	default:
-		v.Title, v.Text = "Oopsdex found no error"+in, "It looks for lines that look like one. So something can still be wrong."
+		v.Title, v.Text = "Oopsdex found no error"+in, "It looks for lines that look like one. So something can still be wrong. Paste more lines of it, or open the whole log."
 	}
 	if n := r.OtherCount; n > 0 {
 		word := "lines look like errors"

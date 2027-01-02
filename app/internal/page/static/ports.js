@@ -3,7 +3,12 @@
 
 pages.ports = () => {
   const ports = looksAt("ports");
-  const lead = (ports && ports.said ? ports.said + " " : "") + "These programs wait until somebody connects to them. Oopsdex can't see whether your firewall lets others in." + (ports && ports.hidden ? " " + ports.hidden : "");
+  const said = ports ? ports.said : "";
+  part("ports-answer", said, () => {
+    $("ports-answer").hidden = !said;
+    $("ports-answer").replaceChildren(...(said ? [mark("info"), make("p", "", said)] : []));
+  });
+  const lead = "These programs wait until somebody connects to them. Most of this is normal. Oopsdex can't see whether your firewall lets others in." + (ports && ports.hidden ? " " + ports.hidden : "");
   part("ports-lead", lead, () => ($("ports-lead").textContent = lead));
   const rows = (ports ? ports.ports : []).map((p) => ({
     key: "port " + p.port + (p.udp ? " udp" : "") + p.name + p.file + p.pid, sign: p.risk ? "ask" : "", name: p.name || "Another program", port: p, finds: p.file,
@@ -27,7 +32,8 @@ function portDetails(p) {
   ] : [];
   const buttons = [...stopButtons(p), ...fireButton(p).map((b) => b.firstElementChild)];
   return [
-    detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + portName(p)), ...known, ...risk, ...(buttons.length ? [acts(...buttons)] : []), ...stopAdvice(p),
+    detailTitle(p.risk ? "ask" : "", (p.name || "Another program") + ", port " + portName(p)), ...known, ...risk,
+    p.name && !p.risk ? make("p", "", "You don't need to do anything." + (p.stop && !p.stuck ? " Stop it only if you need this port for something else, or don't want the program to run." : "")) : "", ...(buttons.length ? [acts(...buttons)] : []), ...stopAdvice(p),
     facts([["Place", p.file], ["Number (PID)", p.pid ? String(p.pid) : ""], ["Waits at", p.at], ["Who can reach it", p.open ? "This computer, and others in your network if your firewall allows it" : "Only programs on this computer"], ["Normally for", p.service && !p.risk ? upper(p.service) : ""]]),
   ];
 }
