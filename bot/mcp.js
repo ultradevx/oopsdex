@@ -6,10 +6,13 @@
 // It only reads the handbook, so it needs no login. It saves nothing, and never logs what
 // people send: an error or code can contain names, paths or passwords.
 
+import { CARD, CARD_PAGE, CARD_RULES } from "./card.js";
+
 const SITE = "https://oopsdex.com";
 export const VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 const STATELESS = "2026-07-28"; // the first version without a handshake
 const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
+const CARDS = "io.modelcontextprotocol/ui"; // the extension for cards, see card.js
 const SERVER = {
   name: "oopsdex", title: "Oopsdex", version: "online", websiteUrl: SITE,
   // For AI tools that show a picture next to us. Others look for /favicon.ico, see worker.js.
@@ -103,7 +106,7 @@ export async function serve(request, { handbook, explain, check }) {
 }
 
 function call({ method, params = {} }, modern, tools) {
-  const capabilities = { tools: {} };
+  const capabilities = { tools: {}, resources: {}, extensions: { [CARDS]: { mimeTypes: [CARD.mimeType] } } };
   switch (method) {
     case "initialize": { // only older clients
       const older = VERSIONS.slice(1);
@@ -115,7 +118,14 @@ function call({ method, params = {} }, modern, tools) {
     case "ping":
       return {};
     case "tools/list":
-      return { tools: TOOLS.map(({ run, ...tool }) => tool), ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+      return { tools: TOOLS.map(({ run, ...tool }) => ({ ...tool, _meta: { ui: { resourceUri: CARD.uri }, "ui/resourceUri": CARD.uri } })), ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+    case "resources/list":
+      return { resources: [CARD], ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+    case "resources/templates/list":
+      return { resourceTemplates: [] };
+    case "resources/read":
+      if (params.uri !== CARD.uri) throw Object.assign(new Error("There is no such resource."), { rpc: -32602 });
+      return { contents: [{ uri: CARD.uri, mimeType: CARD.mimeType, text: CARD_PAGE, _meta: CARD_RULES }], ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
     case "tools/call": {
       const tool = TOOLS.find((t) => t.name === params.name);
       if (!tool) throw Object.assign(new Error(`There is no tool called ${params.name}.`), { rpc: -32602 });

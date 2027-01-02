@@ -1929,6 +1929,91 @@ test("the MCP server answers older clients and those without a handshake", async
   }
 });
 
+// The card is a small page that an AI app shows in a closed frame, see card.js.
+test("AI apps get a card for our answers, and it needs nothing from outside", async () => {
+  const { resources } = (await mcp({ method: "resources/list" })).body.result;
+  assert.equal(resources.length, 1);
+  const { tools } = (await mcp({ method: "tools/list" })).body.result;
+  for (const t of tools) assert.equal(t._meta.ui.resourceUri, resources[0].uri, t.name);
+
+  const [card] = (await mcp({ method: "resources/read", params: { uri: resources[0].uri } })).body.result.contents;
+  assert.deepEqual([card.uri, card.mimeType], [resources[0].uri, "text/html;profile=mcp-app"]);
+  assert.match(card.text, /^<!doctype html>/);
+  assert.deepEqual(card._meta.ui.csp, { connectDomains: [], resourceDomains: [] });
+  // Nothing in it loads something, asks somebody, or writes a text as HTML.
+  const loads = card.text.match(/\s(src|href)=|url\((?!#)|@import|fetch\(|XMLHttpRequest|innerHTML|insertAdjacentHTML|document\.write|eval\(|localStorage|cookie/);
+  assert.equal(loads && loads[0], null);
+  assert.ok(card.text.length < 30_000, "it stays small");
+  const addresses = new Set(card.text.match(/https?:\/\/[^"'\s)]+/g));
+  assert.deepEqual([...addresses].sort(), ["http://www.w3.org/2000/svg", "https://oopsdex.com/contribute/"]);
+
+  // A small app around it: it answers the card, and gives it the answer of a tool.
+  const said = [];
+  const shown = cardWith(card.text, said);
+  await shown.start({ text: "npm error code ERESOLVE" }, await tool("explain_error", { text: "npm error code ERESOLVE" }));
+  assert.match(shown.text(), /Oopsdex knows this error.*npm packages need different versions.*Why it happens.*How to fix it.*npm install react@19 react-dom@19.*Fix it for me/);
+  assert.deepEqual(said.map((m) => m.method).filter((m) => m === "ui/message" || m === "ui/open-link"), [], "nothing goes out without a click");
+  await shown.click("Fix it for me");
+  assert.match(said.at(-1).params.content.text, /^Please fix this error with the steps of Oopsdex:\n- "npm packages need/);
+  await shown.click("Open the page");
+  assert.deepEqual([said.at(-1).method, said.at(-1).params.url], ["ui/open-link", "https://oopsdex.com/errors/js/npm/eresolve/"]);
+
+  const code = '<?php\n$db->query("SELECT * FROM users WHERE name = \'$name\'");\necho $_POST["<b>name"];';
+  await shown.gets({ code, language: "php" }, await tool("check_code", { code, language: "php" }));
+  assert.match(shown.text(), /2 possible problems.*PHP · 3 lines.*Line 2.*Line 3.*Possible, not certain/);
+  await shown.click("Fix all 2 for me");
+  assert.match(said.at(-1).params.content.text, /SQL[^]*echo/);
+
+  await shown.gets({ code: "1", language: "python" }, await tool("check_code", { code: "1", language: "python" }));
+  assert.match(shown.text(), /found nothing.*doesn't prove/);
+  await shown.gets({ query: "laravel csrf" }, await tool("search_handbook", { query: "laravel csrf" }));
+  assert.match(shown.text(), /The handbook.*“laravel csrf”.*Show it/);
+  await shown.gets({}, await tool("get_entry", { id: "there/is/none" }));
+  assert.match(shown.text(), /There is no entry/);
+});
+
+// cardWith runs the script of the card with a very small document.
+function cardWith(html, said) {
+  class Part {
+    constructor(tag) { Object.assign(this, { tag, children: [], style: { setProperty() {} }, dataset: {}, className: "", attributes: {} }); }
+    append(...all) { this.children.push(...all); }
+    replaceChildren(...all) { this.children = all; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    cloneNode() { return new Part("svg"); }
+    getBoundingClientRect() { return { width: 700, height: this.textContent.length }; }
+    get textContent() { return this.children.map((c) => (typeof c === "string" ? c : c.textContent)).join(" "); }
+    set textContent(text) { this.children = [text]; }
+    all() { return [this, ...this.children.flatMap((c) => (typeof c === "string" ? [] : c.all()))]; }
+  }
+  const root = new Part("main"), listen = [], app = {};
+  const wait = () => new Promise((done) => setTimeout(done, 5));
+  const gives = (message) => listen.forEach((f) => f({ source: app, data: { jsonrpc: "2.0", ...message } }));
+  app.postMessage = (m) => {
+    said.push(m);
+    if (m.id !== undefined) queueMicrotask(() => gives({ id: m.id, result: m.method === "ui/initialize" ? { hostCapabilities: {}, hostContext: { theme: "dark" } } : {} }));
+  };
+  const document = { getElementById: (id) => (id === "card" ? root : { content: new Part("svg") }), createElement: (tag) => new Part(tag), documentElement: new Part("html"), body: new Part("body") };
+  new Function("document", "parent", "addEventListener", "matchMedia", "ResizeObserver", "navigator", html.match(/<script>([^]*)<\/script>/)[1])(
+    document, app, (_, f) => listen.push(f), () => ({ matches: false }), class { observe() {} }, {});
+  const self = {
+    async gets(input, result) {
+      gives({ method: "ui/notifications/tool-input", params: { arguments: input } });
+      gives({ method: "ui/notifications/tool-result", params: result });
+      await wait();
+    },
+    async start(...all) {
+      await wait();
+      assert.ok(said.some((m) => m.method === "ui/notifications/initialized"));
+      listen.forEach((f) => f({ source: {}, data: { jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "from a stranger" }] } } }));
+      assert.equal(root.children.length, 0, "it only listens to its app");
+      await self.gets(...all);
+    },
+    async click(text) { root.all().find((p) => p.tag === "button" && p.textContent === text).onclick(); await wait(); },
+    text: () => root.textContent.replace(/\s+/g, " "),
+  };
+  return self;
+}
+
 // Claude's directory asks for this: https://claude.com/docs/connectors/building/review-criteria
 test("the description of an MCP tool is only about this tool", async () => {
   const response = await worker.fetch(new Request("https://bot.example/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), {});
@@ -2010,7 +2095,8 @@ test("the MCP server says clearly what is wrong", async () => {
   }
   assert.equal((await tool("explain_error", {})).content[0].text, '"text" is missing. It must be a text.');
   assert.equal((await mcp({ method: "tools/call", params: { name: "nope" } })).body.error.code, -32602);
-  assert.equal((await mcp({ method: "resources/list" })).body.error.code, -32601);
+  assert.equal((await mcp({ method: "prompts/list" })).body.error.code, -32601);
+  assert.equal((await mcp({ method: "resources/read", params: { uri: "ui://oopsdex/other" } })).body.error.code, -32602);
   assert.equal((await mcp("not json")).status, 400);
   assert.equal((await mcp("[]")).status, 400, "no batches");
   assert.equal((await mcp({ method: "ping" }, { "MCP-Protocol-Version": "2030-01-01" })).status, 400);
