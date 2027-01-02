@@ -107,11 +107,20 @@ func ActivityOf(pid int) (a Activity, ok bool) {
 		return a, false
 	}
 	if boot := bootTime(); !boot.IsZero() {
-		const perSecond = 100 // Linux counts in these for every program that reads /proc
-		a.Since = boot.Add(time.Duration(started) * time.Second / perSecond)
+		a.Since = startTime(boot, started)
 	}
 	a.Paused = f[0][0] == 'T'
 	return a, true
+}
+
+// startTime is when a program started, or zero if the number can't be right. Linux counts 100 in a second, for every program
+// that reads /proc.
+func startTime(boot time.Time, started uint64) time.Time {
+	const one, most = time.Second / 100, 100 * 60 * 60 * 24 * 365 * 100 // no computer runs for 100 years
+	if started > most {
+		return time.Time{}
+	}
+	return boot.Add(time.Duration(started) * one)
 }
 
 func parentOf(pid int) int {

@@ -10,3 +10,16 @@ func TestStartedIn(t *testing.T) {
 		}
 	}
 }
+
+func TestStartTime(t *testing.T) {
+	boot := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for started, want := range map[uint64]time.Time{
+		0: boot, 250: boot.Add(2500 * time.Millisecond),
+		100 * 60 * 60 * 24 * 365 * 5: boot.Add(5 * 365 * 24 * time.Hour), // five years without a restart
+		1 << 63:                      {},
+	} {
+		if got := startTime(boot, started); !got.Equal(want) {
+			t.Errorf("%d: %v, want %v", started, got, want)
+		}
+	}
+}
