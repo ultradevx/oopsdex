@@ -8,20 +8,25 @@
 without installing anything. ChatGPT can use [the online version](#online-without-installing) too.
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
-[Model Context Protocol](https://modelcontextprotocol.io). Your AI tool then checks code for possible
-security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them twelve tools:
+[Model Context Protocol](https://modelcontextprotocol.io). Your AI tool then looks up a reviewed answer
+instead of guessing, about an error, about your code, and after a hack or a scam.
+
+### All tools
+
+`oopsdex mcp` gives them thirteen tools. The ones with a ● are also [online](#online-without-installing), together with `check_code`:
 
 | Tool | What it does |
 | --- | --- |
 | `check_project` | Finds possible security problems in the code, with file, line, risk and fix. Its optional `exclude` leaves out files and folders, like `oopsdex check --exclude` |
 | `check_packages` | Finds known security problems in the installed packages, with the fixed version and how to update, like `oopsdex packages` |
-| `explain_error` | Explains an error message, the output of a command, or a log file of the project |
+| `explain_error` | ● Explains an error message, the output of a command, or a log file of the project |
 | `find_cause` | Reads a whole CI log, build output or server log, and names the first real error: the one that made the rest fail. It also returns the tests that failed, other errors in the same step, its commands and the last lines until it failed, in about two pages |
-| `search_handbook` | Finds entries with a few words, like "laravel csrf" |
-| `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
+| `search_handbook` | ● Finds entries with a few words, like "laravel csrf" |
+| `get_entry` | ● Returns one entry: the cause and the fix, or the risk and the fix |
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
-| `security_help` | Advice for everybody: what to do after a hack or a scam, and how to protect a computer, a phone or an account. Our team reviewed the answers, and the most urgent one comes first. Your AI only names a topic, and not what happened to you |
-| `check_message` | Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
+| `security_help` | ● Advice for everybody: what to do after a hack or a scam, and how to protect a computer, a phone or an account. Our team reviewed the answers, and the most urgent one comes first. Your AI only names a topic, and not what happened to you |
+| `check_message` | ● Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
+| `explain_malware` | ● Explains the name of a virus that an antivirus program shows, like "Trojan:Win32/Wacatac.B!ml": what it does, and what to do now |
 | `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, what a shortcut of Windows starts, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
 | `recent_requests` | Lists the last requests to the web app that you develop: method, path, status, time, and which ones failed. Only if you turned it on in [the app](#your-ai-sees-what-went-wrong-in-your-web-app) |
 | `get_request` | Returns one of these requests: its headers and bodies, what your app wrote into its log, and whether the handbook knows the error |
@@ -120,8 +125,8 @@ https://mcp.oopsdex.com/mcp
 In Claude Code: `claude mcp add --transport http oopsdex https://mcp.oopsdex.com/mcp`.
 In Codex: `codex mcp add oopsdex --url https://mcp.oopsdex.com/mcp`. In Gemini CLI:
 `gemini mcp add --transport http oopsdex https://mcp.oopsdex.com/mcp`. The online version has
-`check_code`, `explain_error`, `security_help`, `search_handbook` and `get_entry`. `check_code` checks a
-piece of code that you give it. This version can't read your files, so it has no `check_project`. What you send goes
+seven tools: `explain_error`, `check_code`, `security_help`, `check_message`, `explain_malware`,
+`search_handbook` and `get_entry`. `check_code` checks a piece of code that you give it. This version can't read your files, so it has no `check_project`. What you send goes
 to our server on Cloudflare, which saves nothing: see [privacy](https://oopsdex.com/privacy/).
 
 You can ask, for example:
@@ -130,6 +135,10 @@ You can ask, for example:
   what somebody could do with it, and the fix.
 - "Explain this error with Oopsdex: `SQLSTATE[HY000] [2002] Connection refused`" gives the cause,
   and how to check the database and `DB_HOST`.
+- "Is this SMS a scam?" with its text shows the tricks in it, and where each link really goes. Leave out
+  names and codes first.
+- "My antivirus shows Trojan:Win32/Wacatac.B!ml. What is that?" says what it does, and what to do now.
+- "A man called me and I gave him access to my computer" gives the steps, the most urgent one first.
 - "Search Oopsdex for laravel csrf" lists the entries about it, and your AI can open each one.
 
 If the connector gives no answer, remove it and add it again. Something else is wrong? Ask on

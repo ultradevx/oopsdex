@@ -26,6 +26,7 @@
     ["scan", "scanner"],
     ["files", "documents"],
     ["human", "person"],
+    ["myself", "yourself", "ourselves"],
     ["off", "disable", "deactivate"]
   ]
 }

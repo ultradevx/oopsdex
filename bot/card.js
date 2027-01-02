@@ -9,7 +9,7 @@ export const CARD = {
   uri: "ui://oopsdex/card",
   name: "oopsdex-card",
   title: "Oopsdex",
-  description: "Shows an error with its fix, possible security problems, help after a hack or a scam, or entries of the handbook.",
+  description: "Shows an error with its fix, possible security problems, help after a hack or a scam, the signs in a message, what a virus does, or entries of the handbook.",
   mimeType: "text/html;profile=mcp-app",
 };
 
@@ -40,6 +40,14 @@ ol{list-style:none;padding:0;counter-reset:n}
 ol>li{position:relative;padding:6px 0 6px 36px;counter-increment:n}
 ol>li::before{content:counter(n);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:var(--t);color:var(--c);display:grid;place-items:center;font-weight:700;font-size:12.5px}
 .points{margin:4px 0;padding-left:18px}
+.sign{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sign svg{width:18px;height:18px;margin-top:3px;color:var(--red)}
+.sign p{color:var(--q);font-size:14px;margin:0}
+.words{display:table;margin:4px 0;font-size:14px;background:var(--on);border-radius:5px;padding:1px 7px;overflow-wrap:anywhere}
+.goes{margin:8px 0;padding:9px 13px;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}
+.goes b{display:block}
+.goes .bad{color:var(--red)}
+.quiet{color:var(--q);font-size:14px}
 .ok{color:var(--ok);font-weight:600;font-size:13.5px}
 .not{color:var(--q);font-size:13.5px}
 .in>.not,.in>.ok{margin-top:10px}
@@ -68,7 +76,7 @@ button:disabled{opacity:.6;cursor:default}
 const SCRIPT = String.raw`
 "use strict";
 (() => {
-  const root = document.getElementById("card"), logo = document.getElementById("logo").content;
+  const root = document.getElementById("card"), logo = document.getElementById("logo").content, warn = document.getElementById("warn").content;
   const TICK = "\x60", FENCE = /^\x60{3}(\w*)/, ALONE = /^\x60([^\x60]+)\x60$/; // this file is in a text with ticks around it
   const waiting = new Map();
   let last = 0, input = {}, can = {}, chosen = 0, result = null, back = null;
@@ -245,6 +253,8 @@ const SCRIPT = String.raw`
 
   const tell = (e) => "\"" + e.title + "\"" + (e.text ? " in this line: " + e.text.trim() : "") + " (" + e.page + ")";
 
+  const backToList = () => (back ? button("Back to the list", "", () => { const b = back; back = null; result = b; chosen = 0; draw(); }) : null);
+
   function entryActs(e, all) {
     const check = isCheck(e), more = all.length > 1;
     return acts(
@@ -252,7 +262,7 @@ const SCRIPT = String.raw`
       more ? button("Fix only this one", "", say("Please fix only this one, with the steps of Oopsdex: " + tell(e))) : null,
       check ? null : button("It didn't help", "", say("The fix of Oopsdex for \"" + e.title + "\" didn't help. Please look for another cause."))  ,
       button("Open the page", "", open(e.page)),
-      back ? button("Back to the list", "", () => { const b = back; back = null; result = b; draw(); }) : null,
+      backToList(),
       check ? make("small", "", "Possible, not certain") : null);
   }
 
@@ -273,8 +283,32 @@ const SCRIPT = String.raw`
     const a = all[chosen] || all[0];
     show(top(a.urgent ? "Do this now" : "Oopsdex can help"), make("div", "in", make("h2", "", a.title), ...advice(a.answer)),
       acts(button("Go through it with me", "main", say("Please go through this with me, one step at a time, and wait for me after each one: \"" + a.title + "\" (" + a.page + ")")),
-        button("Not what I mean", "", say("That isn't quite what I mean. Please ask me what happened, one question at a time.")), button("Open the page", "", open(a.page))),
+        button("Not what I mean", "", say("That isn't quite what I mean. Please ask me what happened, one question at a time.")), button("Open the page", "", open(a.page)), backToList()),
       all.length > 1 ? make("ul", "hits", ...all.map((one, n) => (one === a ? null : make("li", "", make("div", "", one.title), button("Show it", "", () => { chosen = n; draw(); }))))) : null);
+  }
+
+  const LEVELS = { scam: "This looks like a scam", careful: "Be careful with this message", none: "Oopsdex found no sign of a scam" };
+
+  // message shows the signs of a scam. An address in it is only a text, and never a link.
+  function message({ level, signs, links, what_to_do: todo, limits }) {
+    const strange = links.filter((l) => l.strange);
+    show(top(LEVELS[level], signs.length ? signs.length + (signs.length === 1 ? " sign" : " signs") : ""), make("div", "in",
+      ...signs.map((s) => make("div", "sign", warn.cloneNode(true), make("div", "", make("b", "", s.title), ...s.in_message.map((w) => make("span", "words", w)), make("p", "", s.why)))),
+      strange.length ? make("h3", "", "Where it really goes") : null,
+      ...strange.map((l) => make("div", "goes", make("code", "", l.address), make("b", "bad", l.goes_to + (l.pretends_to_be ? ", and not " + l.pretends_to_be : "")))),
+      make("h3", "", "What to do"), make("ol", "", ...todo.map((t) => make("li", "", t))), make("p", "quiet", limits)),
+    acts(level === "none" ? null : button("I already clicked", "main", say("I already clicked, answered or paid. Please go through what to do now with me, one step at a time.")),
+      button(level === "none" ? "Something feels wrong" : "Help me to check it", level === "none" ? "main" : "", say("Please help me to find out if this message is real, without using the link or the number in it."))));
+  }
+
+  // malware explains a name. If it can mean several, the person sees all of them.
+  function malware({ sure, families }) {
+    if (!families.length) return show(top("Oopsdex doesn't know this name"), make("div", "in", make("p", "", "Antivirus programs also use names that many kinds of malware share, like Agent. So do what your antivirus program says.")));
+    if (!sure && chosen < 1 && families.length > 1) return show(top("It can be one of these"), make("ul", "hits", ...families.map((f, n) => make("li", "", make("div", "", f.title, make("small", "", f.systems.join(", "))), button("Show it", "", () => { chosen = n + 1; draw(); })))));
+    const f = families[chosen ? chosen - 1 : 0];
+    show(top("What this name means", f.systems.join(", ")), make("div", "in", make("h2", "", f.title), f.names.length ? make("p", "quiet", "Also called " + f.names.slice(0, 6).join(", ")) : null,
+      ...advice(f.about), ...f.parts.flatMap((p) => [make("h3", "", p.title), ...advice(p.text)])),
+    acts(button("My antivirus found it", "main", say("My antivirus program found " + f.title + ". Please go through what to do now with me, one step at a time.")), button("Open the page", "", open(f.page))));
   }
 
   async function openEntry(one, b) {
@@ -285,6 +319,7 @@ const SCRIPT = String.raw`
       if (!answer.structuredContent) throw new Error("no entry");
       back = result;
       result = answer;
+      chosen = 0;
       draw();
     } catch {
       b.disabled = false;
@@ -292,13 +327,15 @@ const SCRIPT = String.raw`
     }
   }
 
-  const hits = (all) => make("ul", "hits", ...all.map((one) => make("li", "", make("div", "", one.title, make("small", "", one.id.startsWith("security/") ? "Security" : "Error")), button("Show it", "", (b) => openEntry(one, b)))));
+  const hits = (all) => make("ul", "hits", ...all.map((one) => make("li", "", make("div", "", one.title, make("small", "", one.id.startsWith("security/") ? "Security" : one.id.startsWith("errors/") ? "Error" : "Help")), button("Show it", "", (b) => openEntry(one, b)))));
 
   function draw() {
     const data = result && result.structuredContent;
     if (!result) return;
     if (!data) return note((result.content || []).map((c) => c.text || "").join("\n") || "There is no answer.");
     if (data.answers && data.answers.length) return help(data.answers);
+    if (data.level) return message(data);
+    if (data.families) return malware(data);
     if (data.problems) {
       const about = [names[input.language], typeof input.code === "string" ? input.code.split("\n").length + (input.code.includes("\n") ? " lines" : " line") : ""].filter(Boolean).join(" · ");
       if (!data.problems.length) return show(top("Code check", about), make("div", "in", make("h2", "", "Oopsdex found nothing"), make("p", "", "That doesn't prove that the code is secure. Oopsdex only knows the patterns in its handbook.")));
@@ -343,6 +380,7 @@ export const CARD_PAGE = `<!doctype html>
 </head>
 <body>
 <template id="logo">${LOGO}</template>
+<template id="warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 10v4M12 17.2v.1"/></svg></template>
 <main id="card" aria-live="polite"></main>
 <script>${SCRIPT}</script>
 </body>

@@ -8,6 +8,8 @@ asks:
   - 'how can I protect my pc from viruses'
   - 'how can I avoid getting hacked'
   - 'security tips for beginners'
+  - 'security of my accounts and passwords'
+  - 'how do I make my accounts more secure'
 do:
   - scan
   - scan-weekly

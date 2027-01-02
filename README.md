@@ -229,8 +229,20 @@ offline and without the program, can't read your pages, and sends nothing anywhe
 
 ## In your AI tools (MCP)
 
-With Oopsdex, your AI tool checks code for possible security problems, and looks up a reviewed
-fix instead of guessing.
+Ask Claude, ChatGPT or another AI tool, and it looks in Oopsdex instead of guessing. It has seven tools
+online, some for developers and some for everybody:
+
+| What it does | What you can say | What you get |
+| --- | --- | --- |
+| **Explain an error message** | "npm install stops with ERESOLVE. Why?" | The cause, and how to fix it |
+| **Find security problems in code** | "Look at this login code." | Each possible problem, its risk and the fix |
+| **Get help after a hack, and stay protected** | "A man called me, and I gave him access to my computer." | What to do now, step by step. Also how to protect yourself, a phone or your children |
+| **Check a message for scam** | "Is this SMS from the post real?" | The tricks in it, and where each link really goes |
+| **Explain the name of a virus** | "My antivirus shows Trojan:Win32/Wacatac.B!ml." | What it does, and what you do now |
+| **Search the handbook** | "What does Oopsdex know about CORS?" | A list of the pages that fit |
+| **Read a page of the handbook** | "Show me the page about a missing APP_KEY." | The whole page |
+
+The answers come from our handbook, which our team reviewed. No AI makes them up.
 
 | AI tool | How to add it |
 | --- | --- |
@@ -241,8 +253,8 @@ fix instead of guessing.
 | ChatGPT | Add `https://mcp.oopsdex.com/mcp` as a connector |
 | Cursor, VS Code, Claude Desktop | [Add a few lines, or open one file](docs/ai-tools.md) |
 
-The commands use the program on your computer, so [install it](#install) first. It can check your
-whole project. In the Claude app and ChatGPT, Oopsdex runs online: it only sees what the AI tool
+The commands use the program on your computer, so [install it](#install) first. It has
+[more tools](docs/ai-tools.md#all-tools), and can check your whole project. In the Claude app and ChatGPT, Oopsdex runs online: it only sees what the AI tool
 sends to it, and saves nothing.
 
 <a id="skills-for-claude-code"></a>**[All AI tools, step by step](docs/ai-tools.md)**. There are

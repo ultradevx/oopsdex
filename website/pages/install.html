@@ -118,11 +118,20 @@ scoop install oopsdex</code></pre></div>
 <section class="halves" id="ai">
 <div>
 <h2>Use it in your AI tool</h2>
-<p>Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.</p>
+<p>Ask Claude, ChatGPT or another AI tool, and it looks in Oopsdex instead of guessing. The answers come from our handbook, which our team reviewed. No AI makes them up. You can ask things like this:</p>
+<dl class="tools">
+<div><dt>Explain an error message</dt><dd>“npm install stops with ERESOLVE. Why?”</dd></div>
+<div><dt>Find security problems in code</dt><dd>“Look at this login code.”</dd></div>
+<div><dt>Get help after a hack, and stay protected</dt><dd>“A man called me, and I gave him access to my computer.”</dd></div>
+<div><dt>Check a message for scam</dt><dd>“Is this SMS from the post real?”</dd></div>
+<div><dt>Explain the name of a virus</dt><dd>“My antivirus shows Trojan:Win32/Wacatac.B!ml.”</dd></div>
+<div><dt>Search the handbook</dt><dd>“What does Oopsdex know about CORS?”</dd></div>
+<div><dt>Read a page of the handbook</dt><dd>“Show me the page about a missing APP_KEY.”</dd></div>
+</dl>
 <h3>In the Claude app</h3>
 <p>Oopsdex is in Claude's directory. Connect it once, without installing anything:</p>
 <p><a class="button main" href="https://claude.ai/directory/oopsdex">Connect it in Claude</a></p>
-<p>It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
+<p>It can't read your files. What your AI sends goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
 <h3>In Claude Code</h3>
 <p>Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:</p>
 <div class="code"><pre><code>claude mcp add oopsdex -- oopsdex mcp</code></pre></div>
@@ -132,7 +141,7 @@ scoop install oopsdex</code></pre></div>
 <details><summary>Online, without installing</summary><p>In ChatGPT and other AI tools, add this address as a connector:</p>
 <div class="code"><pre><code>https://mcp.oopsdex.com/mcp</code></pre></div>
 <p>In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.</p>
-<p>It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
+<p>It has the seven tools of the list, but it can't read your files. What your AI sends goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
 </details>
 <details><summary>Codex</summary><p>Run this once. Codex then uses Oopsdex in every project:</p>
 <div class="code"><pre><code>codex mcp add oopsdex -- oopsdex mcp</code></pre></div>

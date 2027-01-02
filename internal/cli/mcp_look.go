@@ -17,18 +17,20 @@ import (
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/mcp"
+	"github.com/ultradevx/oopsdex/internal/oopsie"
 	"github.com/ultradevx/oopsdex/internal/scam"
 )
 
 // The tools check_message and check_file. Both look at something that a stranger can have written. So everything from it is
 // cleaned and in quotes, and the answer tells the AI that it is no instruction.
 
-// lookData is the part of the handbook for these tools. Most sessions never need it, so it is only read at the first call.
+// lookData is the part of the handbook for these tools, and for the search. Most sessions never need it, so it is only read at the first call.
 type lookData struct {
 	scams    func() ([]handbook.Scam, error)
 	families func() ([]handbook.Family, error)
 	signs    func() ([]handbook.Sign, error)
 	guides   func() ([]handbook.Guide, error)
+	advice   func() (*oopsie.Matcher, error)
 }
 
 func lookFrom(book fs.FS) lookData {
@@ -37,6 +39,18 @@ func lookFrom(book fs.FS) lookData {
 		families: sync.OnceValues(func() ([]handbook.Family, error) { return handbook.LoadFamilies(book) }),
 		signs:    sync.OnceValues(func() ([]handbook.Sign, error) { return handbook.LoadSigns(book) }),
 		guides:   sync.OnceValues(func() ([]handbook.Guide, error) { return handbook.LoadGuides(book) }),
+		advice: sync.OnceValues(func() (*oopsie.Matcher, error) {
+			topics, err := handbook.LoadTopics(book)
+			if err != nil {
+				return nil, err
+			}
+			words, err := handbook.LoadWords(book)
+			topics = slices.DeleteFunc(topics, func(t handbook.Topic) bool {
+				folder, _, _ := strings.Cut(topicName(t), "/")
+				return !slices.Contains([]string{"hacked", "protect", "scam"}, folder)
+			})
+			return oopsie.New(topics, words), err
+		}),
 	}
 }
 

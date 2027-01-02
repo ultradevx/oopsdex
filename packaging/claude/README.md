@@ -6,6 +6,18 @@ this plugin, Claude looks up the cause and the fix there instead of guessing.
 It has eight skills, and the Oopsdex connector, which the skills use. In a chat, you don't need to
 install a program or make an Oopsdex account.
 
+The connector has seven tools:
+
+| What it does | What you can say | What you get |
+| --- | --- | --- |
+| **Explain an error message** | "npm install stops with ERESOLVE. Why?" | The cause, and how to fix it |
+| **Find security problems in code** | "Look at this login code." | Each possible problem, its risk and the fix |
+| **Get help after a hack, and stay protected** | "A man called me, and I gave him access to my computer." | What to do now, step by step. Also how to protect yourself, a phone or your children |
+| **Check a message for scam** | "Is this SMS from the post real?" | The tricks in it, and where each link really goes |
+| **Explain the name of a virus** | "My antivirus shows Trojan:Win32/Wacatac.B!ml." | What it does, and what you do now |
+| **Search the handbook** | "What does Oopsdex know about CORS?" | A list of the pages that fit |
+| **Read a page of the handbook** | "Show me the page about a missing APP_KEY." | The whole page |
+
 ## Use it
 
 Connect Oopsdex on the page of this plugin, under **Connectors**. Then paste some code or
@@ -36,7 +48,7 @@ Oopsdex doesn't find everything. "Nothing found" doesn't mean that your code is 
 
 ## What it sends
 
-- **The connector** sends the error, the code or the search words to our server at
+- **The connector** sends the error, the code, the message, the name of a virus, the topic or the search words to our server at
   `mcp.oopsdex.com`, which runs on Cloudflare. It only reads our handbook, saves nothing
   and keeps no logs of what you send. Please leave out passwords and keys.
 - **In Claude Code,** `security-check` can also send the names and versions of your packages to
