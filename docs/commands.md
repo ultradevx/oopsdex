@@ -508,19 +508,17 @@ file. `oopsdex packages` asks OSV.dev whether a package is known as malware.
 ```
 $ oopsdex explain storage/logs/laravel.log
 
-❌ Laravel can't reach the database server
-   SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 127.0.0.1, …
-   (line 1,204, seen on 37 lines, last on line 9,881)
+● Laravel can't reach the database server
+  SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, Host: 127.0.0.1, …
+  (line 1,204, seen on 37 lines, last on line 9,881)
 
-   Cause:
-     Nothing is listening on the database host and port from your settings. The
-     database is stopped, or `DB_HOST` or `DB_PORT` is wrong.
+  Cause: Nothing is listening on the database host and port from your settings. The
+         database is stopped, or `DB_HOST` or `DB_PORT` is wrong.
 
-   Fix:
-     1. Check that the database is running.
-     2. Check `DB_HOST` and `DB_PORT` in `.env`. The error message shows the values
-        Laravel really used.
-     …
+  Fix:   1. Check that the database is running.
+         2. Check `DB_HOST` and `DB_PORT` in `.env`. The error message shows the values
+            Laravel really used.
+         …
 ```
 
 - **Works with any failure output:** error logs, build logs, CI logs, test
@@ -615,25 +613,24 @@ names the one that made the rest fail:
 $ oopsdex cause ci.log
 GitHub Actions, 4,812 lines. It failed in the step "Run npm test".
 
-❌ The first real error is in line 3,107:
+● The first real error is in line 3,107:
 
-     3105   FAIL src/cart.test.ts > adds a product
-   > 3107   TypeError: Cannot read properties of undefined (reading 'price')
-     3108    ❯ total src/cart.ts:14:22
+    3105 | FAIL src/cart.test.ts > adds a product
+  > 3107 | TypeError: Cannot read properties of undefined (reading 'price')
+    3108 |  ❯ total src/cart.ts:14:22
 
-   In your code: src/cart.ts:14
+  In your code: src/cart.ts:14
 
-   JavaScript code uses a value that isn't there
+● JavaScript code uses a value that isn't there
 
-   Cause:
-     …
-   Fix:
-     …
+  Cause: …
+
+  Fix:   …
 
 What came after it, and is only a result of it:
 
-     3140   npm error Lifecycle script `test` failed with error:
-     3155   Process completed with exit code 1.
+    3140 | npm error Lifecycle script `test` failed with error:
+    3155 | Process completed with exit code 1.
 
 Before it there are 2 lines that look like errors but didn't stop anything (first: line 212).
 ```

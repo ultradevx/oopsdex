@@ -34,7 +34,7 @@ func TestFollow(t *testing.T) {
 	writeFile(t, folder, "app.log", "npm error code EACCES\n")
 
 	code, out, errOut := follow(filepath.Join(folder, "app.log"), "fine\n", eresolve, "fine\n", eresolve)
-	if code != exitOK || strings.Count(out, "❌") != 1 || strings.Count(out, "Fix:") != 1 || strings.Contains(out, "EACCES") {
+	if code != exitOK || strings.Count(out, "●") != 1 || strings.Count(out, "Fix:") != 1 || strings.Contains(out, "EACCES") {
 		t.Errorf("only the new error should be explained, once. Exit code %d:\n%s", code, out)
 	}
 	if !strings.HasSuffix(out, "(seen on 2 lines)\n") {
@@ -45,7 +45,7 @@ func TestFollow(t *testing.T) {
 	}
 
 	code, out, errOut = follow(filepath.Join(folder, "later.log"), eresolve)
-	if code != exitOK || strings.Count(out, "❌") != 1 || !strings.Contains(errOut, `no file called`) {
+	if code != exitOK || strings.Count(out, "●") != 1 || !strings.Contains(errOut, `no file called`) {
 		t.Errorf("a log that comes later: exit code %d, error %q\n%s", code, errOut, out)
 	}
 	if code, out, _ = follow(filepath.Join(folder, "app.log"), "fine\n"); code != exitNothing || out != "" {

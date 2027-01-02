@@ -79,19 +79,9 @@ func (st style) codes(color bool) string {
 	switch st {
 	case strong:
 		return "1"
-	case riskHead:
+	case strongRed, strongYellow, strongGreen:
 		if color {
-			return "1;31"
-		}
-		return "1"
-	case causeHead:
-		if color {
-			return "1;33"
-		}
-		return "1"
-	case fixHead:
-		if color {
-			return "1;32"
+			return map[style]string{strongRed: "1;31", strongYellow: "1;33", strongGreen: "1;32"}[st]
 		}
 		return "1"
 	case badge:

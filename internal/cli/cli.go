@@ -1096,8 +1096,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	case online:
 		printVersions(stdout, compared)
 	case len(frameworks) > 0:
-		fmt.Fprintln(stdout, "\nIs a version you use too old, like PHP or PostgreSQL? This also compares them with our")
-		fmt.Fprintln(stdout, "security news from the internet: oopsdex check --online")
+		fmt.Fprintln(stdout)
+		dashboard.Note(stdout, "Is a version you use too old, like PHP or PostgreSQL? This also compares them with our")
+		dashboard.Note(stdout, "security news from the internet: `oopsdex check --online`")
 	}
 	return brokenPlugins(report, code, stderr)
 }

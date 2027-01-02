@@ -226,7 +226,7 @@ func (s *Screen) menuLines(rows int) []line {
 	for i, name := range tabNames {
 		look, looks := plain, strong
 		if s.count(i) != "0" && i != requestsPage {
-			looks = riskHead
+			looks = strongRed
 		}
 		if i == s.active {
 			look, looks = strong, badge
@@ -504,7 +504,7 @@ func (s *Screen) facts(it item, columns int, short bool) line {
 }
 
 // headings are the headings with a color of their own, like in the results of the commands.
-var headings = map[string]style{"Risk": riskHead, "Cause": causeHead, "Fix": fixHead}
+var headings = map[string]style{"Risk": strongRed, "Cause": strongYellow, "Fix": strongGreen}
 
 // layout turns blocks into lines that fit.
 func (s *Screen) layout(blocks []block, look room) []line {
