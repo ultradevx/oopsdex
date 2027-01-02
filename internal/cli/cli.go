@@ -1645,18 +1645,26 @@ func runUpdate(args []string, p update.Program, releases string, stdout io.Write
 	if err != nil {
 		return 0, err
 	}
+	// The extension for VS Code reads these words, also the copies that people have already. So for another program, they stay.
+	title := func(dot dashboard.Dot, text string) {
+		if dashboard.Painted(stdout) {
+			dashboard.Title(stdout, dot, text)
+		} else {
+			fmt.Fprintln(stdout, text)
+		}
+	}
 	order, known := update.Compare(p.Version, newest)
 	switch {
 	case !known:
-		dashboard.Title(stdout, dashboard.Careful, "You built this copy from the code. The newest version is "+newest+".")
+		title(dashboard.Careful, "You built this copy from the code. The newest version is "+newest+".")
 	case order == 0:
-		dashboard.Title(stdout, dashboard.Good, "You have the newest version, "+newest+".")
+		title(dashboard.Good, "You have the newest version, "+newest+".")
 		return exitOK, nil
 	case order > 0:
-		dashboard.Title(stdout, dashboard.Good, fmt.Sprintf("You have %s. It is newer than the newest release, %s.", p.Version, newest))
+		title(dashboard.Good, fmt.Sprintf("You have %s. It is newer than the newest release, %s.", p.Version, newest))
 		return exitOK, nil
 	default:
-		dashboard.Title(stdout, dashboard.Careful, fmt.Sprintf("You have %s. The newest version is %s.", p.Version, newest))
+		title(dashboard.Careful, fmt.Sprintf("You have %s. The newest version is %s.", p.Version, newest))
 	}
 	switch {
 	case install && p.Managed():
@@ -1667,19 +1675,27 @@ func runUpdate(args []string, p update.Program, releases string, stdout io.Write
 		err := p.Install(ctx, releases, newest, func(text string) { dashboard.Note(stdout, text) })
 		if err == nil {
 			fmt.Fprintln(stdout)
-			dashboard.Title(stdout, dashboard.Good, fmt.Sprintf("Updated %s from %s to %s.", printable(p.Path), p.Version, newest))
+			title(dashboard.Good, fmt.Sprintf("Updated %s from %s to %s.", printable(p.Path), p.Version, newest))
 			return exitOK, nil
 		}
 		if !errors.Is(err, update.ErrRights) {
 			return 0, err
 		}
 		fmt.Fprintln(stdout)
-		dashboard.Title(stdout, dashboard.Careful, "Your user may not change "+printable(filepath.Dir(p.Path))+", so nothing was changed.")
+		title(dashboard.Careful, "Your user may not change "+printable(filepath.Dir(p.Path))+", so nothing was changed.")
 		if p.System == "windows" {
 			fmt.Fprintln(stdout)
 			dashboard.Copy(stdout, "Do", "Open a terminal as administrator, and run it there:", "oopsdex update --install")
 			return exitProblem, nil
 		}
+	}
+	if !dashboard.Painted(stdout) {
+		fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
+		if !install && !p.Managed() && p.System != "windows" {
+			fmt.Fprintln(stdout, "\nOr let Oopsdex do it: oopsdex update --install")
+		}
+		fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
+		return exitProblem, nil
 	}
 	fmt.Fprintln(stdout)
 	part, run := "Do", "To update, run:"

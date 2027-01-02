@@ -69,6 +69,12 @@ func (p *painter) rows(indent string, lines []line) {
 // room is how many columns a text has after the spaces before it.
 func (p *painter) room(indent int) int { return max(20, min(textEnd, p.columns-1)-indent) }
 
+// Painted says whether a person reads w in a terminal. Another program gets plain text.
+func Painted(w io.Writer) bool {
+	_, ok := w.(*painter)
+	return ok
+}
+
 // Title prints the title of a result.
 func Title(w io.Writer, dot Dot, text string) {
 	p, ok := w.(*painter)
