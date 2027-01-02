@@ -66,7 +66,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page. `parts.html` has parts of pages that are only in English |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
-| `static/app.webp`, `static/app-large.webp` | The window of the app on the start page, with 1060 x 690 and 2120 x 1380 pixels. A new picture needs the same shape |
+| `static/app.webp`, `static/app-large.webp`, `static/app-dark.webp`, `static/app-dark-large.webp` | The window of the app on the start page, for the light and the dark look, with 1059 x 699 and 2118 x 1398 pixels. It is always a real screenshot of the newest app on a Mac, with transparent corners. A new picture needs the same shape |
 | `preview.html` | The source of the preview picture |
 | `google.html` | The source of the picture for the results of Google |
 | `share.go` | Makes the picture of each error and security check, with its title |
