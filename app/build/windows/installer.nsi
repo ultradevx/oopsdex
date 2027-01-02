@@ -786,7 +786,7 @@ Function un.Gone
     !insertmacro Line "$Kept files are still in the quarantine: ${DATA}"
   ${EndIf}
   ${If} $Rules > 0
-    !insertmacro Line "Your rules are still in Windows. The blocked programs are in its firewall, in the group “Oopsdex”."
+    !insertmacro Line "Your rules are still in Windows. The blocked programs are in its firewall, in the group “Oopsdex”, and the websites in its hosts file."
   ${EndIf}
   ${If} ${FileExists} "${SETTINGS}\app.json"
   ${OrIf} ${FileExists} "${DATA}\history.jsonl"

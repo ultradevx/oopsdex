@@ -97,6 +97,17 @@ func Settings() (found []Finding, unread []string) {
 	return hostsFindings(file)
 }
 
+// Hosts gives the hosts file of this computer, and its text. Without a file, the text is empty.
+func Hosts() (file, text string, err error) {
+	if file, err = hostsFile(); err != nil {
+		return "", "", err
+	}
+	if text, err = readHosts(file); errors.Is(err, fs.ErrNotExist) {
+		err = nil
+	}
+	return file, text, err
+}
+
 func hostsFindings(file string) (found []Finding, unread []string) {
 	text, err := readHosts(file)
 	switch {

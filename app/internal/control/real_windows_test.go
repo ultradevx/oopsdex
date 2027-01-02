@@ -22,6 +22,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
 // These tests change a real Windows. They only run on a computer that nobody needs, like the ones of GitHub, and with
@@ -601,6 +602,103 @@ func TestRealFirewall(t *testing.T) {
 	link := filepath.Join(folder, "link.exe")
 	if os.Symlink(filepath.Join(system, "curl.exe"), link) == nil && r.BlockFile(link) == nil {
 		t.Error("somebody can block Windows with a link")
+	}
+}
+
+// TestRealWebsites blocks a website in the real hosts file.
+func TestRealWebsites(t *testing.T) {
+	r := realPanel(t, realProgram(t))
+	file, before, err := guard.Hosts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if now, _ := r.system.Hosts(); now != before {
+			os.WriteFile(file, []byte(before), 0o644)
+		}
+	})
+	rights := func() string {
+		sd, err := windows.GetNamedSecurityInfo(file, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sd.String()
+	}
+	// leads asks Windows like a browser does, until the answer is the right one. For a name with the addresses of nobody,
+	// Windows says that there is no address. Without the internet, it says something like that too, so github.com has to work.
+	leads := func(name string, blocked bool) bool {
+		for range 20 {
+			list, err := net.LookupHost(name)
+			nobody := !slices.ContainsFunc(list, func(a string) bool { return a != "0.0.0.0" && a != "::" })
+			if nobody == blocked {
+				return true
+			}
+			t.Log(name, list, err)
+			time.Sleep(500 * time.Millisecond)
+		}
+		return false
+	}
+	system, _ := windows.GetSystemDirectory()
+	opens := func(address string) bool {
+		return exec.Command(filepath.Join(system, "curl.exe"), "-sS", "--max-time", "15", "-o", "NUL", address).Run() == nil
+	}
+	if !leads("www.youtube.com", false) || !opens("https://www.youtube.com") {
+		t.Fatal("this computer isn't online")
+	}
+	was := rights()
+	r.done(t, r.BlockSites("https://www.youtube.com/watch?v=1"))
+	v, err := r.Firewall()
+	if err != nil || len(v.Sites) != 1 || v.Sites[0].Site != "youtube.com" || v.Sites[0].Again {
+		t.Fatalf("%+v %v", v.Sites, err)
+	}
+	for _, name := range []string{"youtube.com", "www.youtube.com", "youtu.be"} {
+		if !leads(name, true) || opens("https://"+name) {
+			t.Errorf("%s is still there", name)
+		}
+	}
+	if !opens("https://github.com") {
+		t.Error("another website is gone too")
+	}
+	if now := rights(); now != was {
+		t.Errorf("the file has other rights:\n%s\n%s", was, now)
+	}
+	r.done(t, r.AllowSite("youtube.com"))
+	if now, err := r.system.Hosts(); now != before || err != nil {
+		t.Errorf("the file is different: %q, and not %q, %v", now, before, err)
+	}
+	if !leads("www.youtube.com", false) || !opens("https://www.youtube.com") {
+		t.Error("the website doesn't come back")
+	}
+	if now := rights(); now != was {
+		t.Errorf("at the end, the file has other rights:\n%s\n%s", was, now)
+	}
+
+	// Another program has the file open for a moment, and lets nobody write.
+	name, _ := windows.UTF16PtrFromString(file)
+	busy, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(time.Second, func() { windows.CloseHandle(busy) })
+	if err := r.system.SetHosts(before); err != nil {
+		t.Error("it doesn't wait for another program: ", err)
+	}
+
+	// Without a file, Oopsdex makes one. Only the system and administrators may change it, and not the user who said yes.
+	aside := file + ".oops-test"
+	if err := whenFree(func() error { return os.Rename(file, aside) }); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := whenFree(func() error { return os.Rename(aside, file) }); err != nil { // it takes the place of the new one
+			t.Error(err)
+		}
+	}()
+	if err := r.system.SetHosts("# new\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	if now := rights(); strings.Count(now, ";FA;") != 2 || !strings.Contains(now, ";FA;;;SY)") || !strings.Contains(now, ";FA;;;BA)") {
+		t.Error("somebody else can change the new file: ", now)
 	}
 }
 

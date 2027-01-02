@@ -34,6 +34,7 @@ type pretend struct {
 	users    []User
 	networks []Network
 	rules    []Rule
+	hosts    string
 	files    []string
 	fails    string // the function that doesn't work
 	ignores  bool   // Windows says yes, but does nothing
@@ -141,6 +142,16 @@ func (p *pretend) RemoveRule(name string) error {
 	return err
 }
 
+func (p *pretend) Hosts() (string, error) { return p.hosts, p.stop("Hosts") }
+
+func (p *pretend) SetHosts(text string) error {
+	ok, err := p.write("SetHosts")
+	if ok {
+		p.hosts = text
+	}
+	return err
+}
+
 func (p *pretend) File(program string) (string, bool) {
 	i := slices.IndexFunc(p.files, func(f string) bool { return strings.EqualFold(f, program) })
 	if i < 0 {
@@ -150,7 +161,7 @@ func (p *pretend) File(program string) (string, bool) {
 }
 
 func (p *pretend) state() string {
-	return fmt.Sprint(slices.Sorted(maps.Keys(p.numbers)), p.numbers, p.tries, p.users, p.rules)
+	return fmt.Sprint(slices.Sorted(maps.Keys(p.numbers)), p.numbers, p.tries, p.users, p.rules, p.hosts)
 }
 
 func ask(n uint32) Change { return Change{Kind: Number, Setting: Asks, Number: &n} }
@@ -183,6 +194,9 @@ func TestReadRequest(t *testing.T) {
 		"a try for nothing":      Request{Changes: []Change{ask(5)}, Try: try}.Text(),
 		"a wrong try":            Request{Changes: []Change{ask(1)}, Try: "../x"}.Text(),
 		"somebody without a try": Request{Changes: []Change{ask(5)}, By: boss}.Text(),
+		"a line in the website":  `{"changes":[{"kind":"website","site":"a.com\n1.2.3.4 bank.com","on":true}]}`,
+		"no website":             `{"changes":[{"kind":"website","site":"localhost","on":true}]}`,
+		"a website in a mix":     `{"changes":[{"kind":"website","site":"a.com","program":"C:\\a.exe","on":true}]}`,
 		"too long":               Request{Changes: []Change{{Kind: Block, Program: strings.Repeat("a", 31000), Side: Out, Where: 1}}}.Text(),
 	} {
 		if _, err := ReadRequest(text); err == nil {
@@ -239,6 +253,10 @@ func TestRefuse(t *testing.T) {
 		"Oopsdex":                             {nil, Request{Changes: []Change{block(`C:\Users\sara\AppData\Local\Programs\Oopsdex\Oopsdex.exe`)}}, yes, Protected},
 		"no program":                          {nil, Request{Changes: []Change{block(`C:\Games\readme.txt`)}}, yes, NotThere},
 		"a program that isn't there":          {nil, Request{Changes: []Change{block(`C:\Games\new.exe`)}}, yes, NotThere},
+		"a website":                           {nil, Request{Changes: []Change{{Kind: Website, Site: "youtube.com", On: true}}}, yes, Done},
+		"the updates of Windows":              {nil, Request{Changes: []Change{{Kind: Website, Site: "windowsupdate.com", On: true}}}, yes, Protected},
+		"a website of a company":              {func(p *pretend) { p.facts.Company = "it belongs to somebody" }, Request{Changes: []Change{{Kind: Website, Site: "youtube.com", On: true}}}, yes, Company},
+		"a website, and no in the middle":     {func(p *pretend) { p.fails = "SetNumber lock" }, Request{Changes: []Change{{Kind: Website, Site: "youtube.com", On: true}, set(Lock, 600)}}, yes, Failed},
 		"Windows says no in the middle":       {func(p *pretend) { p.fails = "SetTries" }, Request{Changes: []Change{ask(5), set(Lock, 600), {Kind: WrongTries, Tries: &Tries{10, 600, 600}}}}, yes, Failed},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -814,11 +832,12 @@ func TestLeave(t *testing.T) {
 		}
 		ok(t, r.Save(map[string]string{"asks": "1", "lock": "600", "tries": "10"}))
 		ok(t, r.BlockFile(`C:\Games\old.exe`))
-		if n := leave(false); n != 4 {
-			t.Errorf("%d, and not 4", n)
+		ok(t, r.BlockSites("youtube.com tiktok.com"))
+		if n := leave(false); n != 6 {
+			t.Errorf("%d, and not 6", n)
 		}
 		r.yes = r.questions
-		if n := leave(true); n != 4 {
+		if n := leave(true); n != 6 {
 			t.Errorf("somebody said no, but there are only %d", n)
 		}
 		r.yes = 99

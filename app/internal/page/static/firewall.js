@@ -1,5 +1,5 @@
-// The page Firewall: which programs may use the internet. The rules are in the firewall of Windows, and Oopsdex only knows
-// a program by its number here.
+// The page Firewall: which programs may use the internet, and which websites nobody can open. The rules are in the firewall
+// of Windows, and Oopsdex only knows a program by its number here. The websites are in its hosts file.
 "use strict";
 
 let fire = null, fireAsked = 0, fireGot = 0;
@@ -39,15 +39,26 @@ const fireActions = {
 
 function drawFire() {
   const v = fire, on = tabNow.firewall, busy = !!view.control.busy;
-  part("firewall-state", [v.mark, v.title, v.says, v.off, v.locked], () => fill($("firewall-state"), [
-    mark(v.mark), make("div", "", make("b", "", v.title), make("p", "", v.says), v.locked ? make("p", "note", v.locked) : null),
-    v.off ? button("Show me how to turn it on", "", () => openGuide("guides/windows/firewall")) : null,
+  const state = on === "sites" ? sitesState(v) : v;
+  part("firewall-state", [state.mark, state.title, state.says, state.off, state.locked], () => fill($("firewall-state"), [
+    mark(state.mark), make("div", "", make("b", "", state.title), make("p", "", state.says), state.locked ? make("p", "note", state.locked) : null),
+    state.off ? button("Show me how to turn it on", "", () => openGuide("guides/windows/firewall")) : null,
   ].filter(Boolean)));
   $("firewall-choose").hidden = busy || !!v.locked || v.other || on !== "allowed";
+  $("firewall-site").hidden = $("firewall-block").hidden = busy || !!v.noSites || on !== "sites";
   part("firewall-heads", on, () => {
-    const names = { allowed: ["Program", "Out to the internet", "In from outside", "Seen"], made: ["Program", "Rule", "Direction", "Where"], kinds: ["Network", "Firewall", "Who can begin", "Now"] }[on];
+    const names = { allowed: ["Program", "Out to the internet", "In from outside", "Seen"], sites: ["Website", "Rule", "For whom", "Names"], made: ["Program", "Rule", "Direction", "Where"], kinds: ["Network", "Firewall", "Who can begin", "Now"] }[on];
     [...$("firewall-table").querySelectorAll("th")].forEach((th, n) => headOf("firewall", th, n, names[n]));
+    const find = on === "sites" ? "Search a website" : on === "kinds" ? "Search a network" : "Search a program";
+    $("firewall-find").placeholder = find;
+    $("firewall-find").setAttribute("aria-label", find);
   });
+  if (on === "sites") {
+    return table("firewall", v.sites.map((s) => ({ key: "site " + s.site, sign: s.mark, name: s.site, cells: [s.does, "Everybody", many(s.names.length, "name")], finds: s.names.join(" "), site: s })), {
+      empty: v.noSites ? "" : "No website is blocked.",
+      shows: (r) => details("firewall", r && [r.site, busy, v.noSites], () => siteDetails(r.site, busy || !!v.noSites)),
+    });
+  }
   if (on === "allowed") {
     return table("firewall", v.programs.map((p) => ({ key: "program " + p.id, sign: p.mark, name: p.name, cells: [p.out, p.in, p.seen ? many(p.seen, "address").replace("addresss", "addresses") : ""], program: p })), {
       empty: "No program has been online since " + v.since + ".",
@@ -68,4 +79,30 @@ function fireDetails(p, busy) {
   return [detailTitle(p.mark, p.name), make("p", "", p.says), facts([["Place", p.file]]), busy || !buttons.length ? "" : make("div", "acts", ...buttons)].filter(Boolean);
 }
 
+// ---- Websites ----
+
+function sitesState(v) {
+  const n = v.sites.length;
+  return {
+    mark: v.sites.some((s) => s.again) ? "bad" : n ? "ok" : v.noSites ? "ask" : "wait", title: n ? many(n, "website") + (n === 1 ? " is blocked" : " are blocked") : v.noSites ? "You can't block a website here" : "Block a website",
+    says: "Type its name, or paste its address. Then no browser on this computer opens it, for everybody who uses it. Windows asks you first, and you can undo it here.", off: false, locked: v.noSites,
+  };
+}
+
+function siteDetails(s, still) {
+  const allow = button("Allow it again", "", () => ask("firewall/open?site=" + encodeURIComponent(s.site)));
+  const again = s.again ? button("Block it again", "main", () => ask("firewall/site?sites=" + encodeURIComponent(s.site))) : "";
+  return [detailTitle(s.mark, s.site), make("p", "", s.says), facts([["Blocked names", s.names.join(", ")]]), still ? "" : make("div", "acts", ...[again, allow].filter(Boolean))].filter(Boolean);
+}
+
+async function blockSite() {
+  const typed = $("firewall-site").value;
+  await ask("firewall/site?sites=" + encodeURIComponent(typed));
+  if (!failed && $("firewall-site").value === typed) $("firewall-site").value = ""; // after a mistake, somebody can repair it
+}
+
+$("firewall-block").onclick = blockSite;
+$("firewall-site").onkeydown = (e) => {
+  if (e.key === "Enter") e.preventDefault(), blockSite();
+};
 $("firewall-choose").onclick = () => ask("firewall/choose");

@@ -414,11 +414,12 @@ To delete them for good, delete the whole folder where this text is.
 		if text != "" {
 			text += "\n"
 		}
-		text += "Somebody removed Oopsdex, but " + are + ` still in Windows: what it asks before a change, or which programs can't
-use the internet.
+		text += "Somebody removed Oopsdex, but " + are + ` still in Windows: what it asks before a change, or which programs and
+websites are blocked.
 
 To take them back, install Oopsdex again and open its pages Rules and Firewall: https://oopsdex.com/
-In Windows itself, the blocked programs are in the firewall, in the group "Oopsdex".
+In Windows itself, the blocked programs are in the firewall, in the group "Oopsdex". The blocked websites are in the file
+C:\Windows\System32\drivers\etc\hosts, in the lines that end with "Oopsdex blocks" and the name of the website.
 `
 	}
 	if runtime.GOOS == "windows" {

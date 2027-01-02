@@ -116,6 +116,10 @@ func refuse(s System, facts Facts, r Request) Code {
 			code = refuseUser(facts, users, r, c)
 		case Block:
 			code = refuseBlock(facts, c)
+		case Website:
+			if c.On && protectedSite(c.Site) {
+				code = Protected
+			}
 		}
 		if code != Done {
 			return code
@@ -230,6 +234,10 @@ func before(s System, c Change) ([]Change, error) {
 			on = u.Enabled
 		}
 		return []Change{{Kind: c.Kind, User: c.User, On: on}}, nil
+	case Website:
+		hosts, err := s.Hosts()
+		_, whole := blockedSites(hosts)
+		return []Change{{Kind: Website, Site: c.Site, On: whole[c.Site]}}, err
 	}
 	rules, err := s.Rules()
 	return []Change{{Kind: Block, Program: c.Program, Side: c.Side, Where: blockedBy(rules, c.Program, c.Side)}}, err
@@ -255,6 +263,12 @@ func do(s System, c Change) error {
 		return s.SetAdministrator(c.User, c.On)
 	case Enabled:
 		return s.SetEnabled(c.User, c.On)
+	case Website:
+		hosts, err := s.Hosts()
+		if err != nil {
+			return err
+		}
+		return s.SetHosts(withSite(hosts, c.Site, c.On))
 	}
 	rules, err := s.Rules()
 	if err != nil {

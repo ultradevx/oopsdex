@@ -48,9 +48,9 @@ func (m *memory) save() error {
 	return os.WriteFile(m.file, append(data, '\n'), 0o600)
 }
 
-// undone says whether a change can be undone in Oopsdex. The rules of the firewall aren't here: Windows itself has them,
-// in a group of their own.
-func (c Change) undone() bool { return c.Kind != Block }
+// undone says whether a change can be undone in Oopsdex. The rules of the firewall and the websites aren't here: Windows
+// itself has them, in a group and in lines of their own.
+func (c Change) undone() bool { return c.Kind != Block && c.Kind != Website }
 
 // plan remembers what is there, before Oopsdex changes it.
 func (m *memory) plan(s System, changes []Change, now time.Time) error {
