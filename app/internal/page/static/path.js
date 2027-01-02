@@ -14,9 +14,10 @@ async function findingsOf(tab) {
 }
 
 // startPath collects everything that needs somebody: first what the watcher found, because that runs on the computer already.
-async function startPath() {
+// If somebody asks about one program, it is the first of all.
+async function startPath(first = 0) {
   trailFrom = page === "path" ? trailFrom : page;
-  const things = view.items.map((i) => ({ item: i.id, name: i.name }));
+  const things = view.items.map((i) => ({ item: i.id, name: i.name })).sort((a, b) => (b.item === first) - (a.item === first));
   try {
     for (const tab of scanTabs) for (const f of (await findingsOf(tab)).filter(needsSomebody)) things.push({ found: f.id, tab, name: f.name });
   } catch {

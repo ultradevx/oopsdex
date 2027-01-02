@@ -188,6 +188,7 @@ let page = "home"; // the id of its <main>
 const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup", "path"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
+  if (name !== page) told = null; // what happened in the quarantine, see history.js
   page = name;
   $("menu").hidden = $("status").hidden = alone(name);
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
@@ -369,14 +370,20 @@ function answered(v) {
   return [button("Undo", "main", () => ask("undo")), button(v.items.length ? "Show the next one" : "OK", "", () => ask("next"))];
 }
 
+// whatIsLeft says what comes after an answer.
+function whatIsLeft(v) {
+  const left = v.items.length + v.hosts.filter((h) => h.id).length + v.scan.count;
+  return left ? (left === 1 ? "1 more thing needs you." : left + " more things need you.") : "Nothing else needs you right now.";
+}
+
 // answer is the same on the other pages, in a line above the table.
 function answer(id) {
   const v = view;
-  part(id + "-answer", v.top === "answer" ? [v.title, v.text, v.items.length] : null, () => {
+  part(id + "-answer", v.top === "answer" ? [v.title, v.text, v.items.length, whatIsLeft(v)] : null, () => {
     $(id + "-answer").hidden = v.top !== "answer";
     if (v.top !== "answer") return;
     calmUntil = performance.now() + calm;
-    fill($(id + "-answer"), [make("p", "", make("b", "", v.title + ". "), v.text), ...answered(v)]);
+    fill($(id + "-answer"), [make("p", "", make("b", "", v.title + ". "), v.text + " " + whatIsLeft(v)), ...answered(v)]);
   });
 }
 
@@ -387,7 +394,8 @@ function itemDetails(i) {
   if (i.off) says.append(" Somebody turned it off, so it doesn't start right now. Anybody can turn it on again.");
   return [
     detailTitle("bad", i.name), says, make("div", "acts",
-      i.folder ? button("Open its folder", "main", () => ask("folder?id=" + i.id)) : null,
+      button("Show me step by step", "main", () => startPath(i.id)),
+      i.folder ? button("Open its folder", "", () => ask("folder?id=" + i.id)) : null,
       button("I know this program", "", () => ask("know?id=" + i.id)),
       i.gone ? button("OK, hide it", "", () => ask("hide?id=" + i.id)) : null,
     ),
