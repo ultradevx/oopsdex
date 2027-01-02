@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ultradevx/oopsdex/app/internal/blocks"
+	"github.com/ultradevx/oopsdex/app/internal/editor"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
@@ -35,6 +36,7 @@ type View struct {
 	Packages []Package `json:"packages"` // npm packages that run something strange
 	Missed   []Missed  `json:"missed"`   // what Oopsdex should have read, but couldn't
 	Left     []Missed  `json:"left"`     // what it left out on purpose
+	Editors  []string  `json:"editors"`  // the names of the editors that can open a place, or none
 }
 
 // The states of the page.
@@ -64,6 +66,7 @@ type Place struct {
 	Text  string `json:"text"`  // without passwords and keys, like in the terminal
 	From  int    `json:"from"`  // the line where a visitor can choose the value, or 0
 	Fixed string `json:"fixed"` // the same line without the problem, if that is certain
+	Whole bool   `json:"whole"` // it is a whole workspace, so no editor has a button for it. See editor.CanOpen
 }
 
 // Missed is what nobody read, for one reason. It is the same as in package scan.
@@ -100,7 +103,7 @@ func (c *Code) name(folder string) string {
 func (c *Code) View(most int) View {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	v := View{State: StateReady, Percent: -1, Findings: []Finding{}, Packages: []Package{}, Missed: []Missed{}, Left: []Missed{}}
+	v := View{State: StateReady, Percent: -1, Findings: []Finding{}, Packages: []Package{}, Missed: []Missed{}, Left: []Missed{}, Editors: append([]string{}, c.o.Editors...)}
 	switch {
 	case c.running != nil:
 		p := c.running.progress
@@ -217,7 +220,7 @@ func (c *Code) places(g group, from, most int) []Place {
 	out := []Place{}
 	for i := from; i < min(len(g.places), from+most); i++ {
 		p := g.places[i]
-		one := Place{ID: g.first + i, File: c.text(p.File), Line: p.Line, Text: c.text(p.Text), From: p.From}
+		one := Place{ID: g.first + i, File: c.text(p.File), Line: p.Line, Text: c.text(p.Text), From: p.From, Whole: !editor.CanOpen(p.File)}
 		if p.Fix != nil {
 			one.Fixed = c.text(strings.TrimSpace(p.Fix.New))
 		}

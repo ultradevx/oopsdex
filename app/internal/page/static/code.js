@@ -80,11 +80,11 @@ function problemOf(f) {
     drawCode();
   });
   shows.setAttribute("aria-expanded", String(open));
-  out.push(acts(shows, one ? showFile(one) : null));
+  out.push(acts(shows, one ? showFile(one) : null, ...(one ? editorsOf(one) : [])));
   if (open) out.push(make("div", "fix", ...fixOf(f, one)));
   if (!one) {
     const places = [...f.places, ...(morePlaces[f.id] || [])], rest = f.count - places.length;
-    out.push(make("ul", "places", ...places.map((p) => make("li", "", make("b", "path", where(p)), showFile(p), make("div", "", ...line(p))))));
+    out.push(make("ul", "places", ...places.map((p) => make("li", "", make("b", "path", where(p)), showFile(p), ...editorsOf(p), make("div", "", ...line(p))))));
     if (rest > 0) out.push(button("Show more places. " + rest.toLocaleString("en") + " are left", "link", () => showPlaces(f, places.length)));
   }
   out.push(make("p", "q", "Is this line fine? Write this comment on it, with your reason, and Oopsdex leaves it out: ", make("code", "", "oopsdex:ignore")));
@@ -98,6 +98,15 @@ function showFile(p) {
   b.setAttribute("aria-label", "Show the file " + where(p));
   return b;
 }
+
+// editorsOf are the buttons that open a place at its line, one for each editor that Go found on this computer. Go only
+// gets the number of the place and of the editor.
+const editorsOf = (p) =>
+  (p.whole ? [] : code.editors).map((name, n) => {
+    const b = button("Open in " + name, "", () => ask("code/edit?id=" + p.id + "&n=" + n));
+    b.setAttribute("aria-label", "Open " + where(p) + " in " + name);
+    return b;
+  });
 
 // line is the code of a place. Its number is a part of the box.
 function line(p) {

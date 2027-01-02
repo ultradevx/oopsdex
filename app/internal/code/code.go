@@ -32,6 +32,9 @@ type Options struct {
 	Visible func() bool // somebody has the window open
 
 	Remember func(guard.Record) // writes a line into the history
+
+	Editors []string                                 // the names of the editors on this computer, see package editor
+	Edit    func(n int, file string, line int) error // opens a file at a line, in editor n
 }
 
 // Code does one check after the other. Its methods can be called at the same time.
@@ -229,23 +232,43 @@ func (c *Code) group(r check.Report) []group {
 
 // File gives the file of a place, to show its folder.
 func (c *Code) File(id int) (string, error) {
+	file, _, err := c.place(id)
+	return file, err
+}
+
+// Edit opens the file of a place at its line, in editor n of Options.Editors.
+func (c *Code) Edit(id, n int) error {
+	if n < 0 || n >= len(c.o.Editors) || c.o.Edit == nil {
+		return errGone
+	}
+	file, line, err := c.place(id)
+	if err != nil {
+		return err
+	}
+	if err := c.o.Edit(n, file, line); err != nil {
+		return watch.ProblemOf("Oopsdex couldn't open "+c.o.Editors[n]+".", err)
+	}
+	return nil
+}
+
+// place gives the file and the line of a place, if the file is still there.
+func (c *Code) place(id int) (file string, line int, err error) {
 	c.mu.Lock()
-	file := ""
 	if c.last != nil {
 		for _, g := range c.last.groups {
 			if n := id - g.first; n >= 0 && n < len(g.places) {
-				file = filepath.Join(c.last.folder, filepath.FromSlash(g.places[n].File))
+				file, line = filepath.Join(c.last.folder, filepath.FromSlash(g.places[n].File)), g.places[n].Line
 			}
 		}
 	}
 	c.mu.Unlock()
 	switch {
 	case file == "":
-		return "", errGone
+		return "", 0, errGone
 	case !guard.OnThisComputer(file):
-		return "", &watch.Problem{Says: "This file isn't there any more."}
+		return "", 0, &watch.Problem{Says: "This file isn't there any more."}
 	}
-	return file, nil
+	return file, line, nil
 }
 
 // Link gives the address of a page about a problem. n counts from 0.

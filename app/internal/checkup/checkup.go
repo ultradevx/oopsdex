@@ -71,6 +71,7 @@ type Checkup struct {
 	checks  []Check
 	looking bool
 	at      time.Time
+	again   sync.WaitGroup // the looks after a repair, so that a test can wait for them
 }
 
 // New makes a Checkup. It looks at nothing before somebody asks for it.
@@ -252,7 +253,11 @@ func (c *Checkup) Repair(ctx context.Context, id string) error {
 	default:
 		return unknown{}
 	}
-	go c.Look(ctx)
+	c.again.Add(1)
+	go func() {
+		defer c.again.Done()
+		c.Look(ctx)
+	}()
 	return nil
 }
 

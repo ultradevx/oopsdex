@@ -21,6 +21,8 @@ This app looks for malware on your computer, and explains in simple words what t
   possible problem, it shows the line, the risk and the fix from [`handbook/security/`](../handbook/security).
   **History** says how many there were, and if it is fewer than the last time.
   It also looks at what the npm packages of the project run when somebody installs them, and shows a strange command.
+  If VS Code is on the computer, **Open in VS Code** opens the file of a place at its line. On Windows, Cursor works too.
+  Oopsdex opens only the file, and not the folder of the project, so the editor doesn't take the settings and tasks of the project.
 - **Errors** explains an error that somebody pastes, or all the ones in a log: the cause, the fix and the pages about it, from
   [`handbook/errors/`](../handbook/errors). It does the same as [`oopsdex explain`](../docs/commands.md), needs no internet, and
   remembers the text only until you quit Oopsdex.
@@ -250,6 +252,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
+| `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
 | `internal/deps/` | The page **Packages**: finds them, and asks OSV.dev after a click |
 | `internal/secrets/` | The page **Hide secrets** |

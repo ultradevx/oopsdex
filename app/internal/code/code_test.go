@@ -2,6 +2,7 @@ package code
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -218,6 +219,62 @@ func TestCheck(t *testing.T) {
 	os.Remove(filepath.Join(c.folder, "api", "main.go"))
 	if _, err := c.File(v.Findings[1].Places[0].ID); err == nil || err.Error() != "This file isn't there any more." {
 		t.Errorf("got %v", err)
+	}
+}
+
+// A place opens at its line, in the editor that the page means by its number. Other numbers open nothing.
+func TestEdit(t *testing.T) {
+	c := newTester(t, map[string]string{"go.mod": "module shop\n", "api/main.go": sql})
+	type opened struct {
+		n    int
+		file string
+		line int
+	}
+	var got []opened
+	c.o.Editors = []string{"VS Code", "Cursor"}
+	c.o.Edit = func(n int, file string, line int) error {
+		got = append(got, opened{n, file, line})
+		if n == 1 {
+			return errors.New("exit status 1")
+		}
+		return nil
+	}
+	v := c.check(t)
+	if !slices.Equal(v.Editors, []string{"VS Code", "Cursor"}) || len(v.Findings) != 1 {
+		t.Fatalf("got the editors %q, and %+v", v.Editors, v.Findings)
+	}
+	p := v.Findings[0].Places[0]
+	if err := c.Edit(p.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	if want := []opened{{0, filepath.Join(c.folder, "api", "main.go"), 3}}; !slices.Equal(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if err := c.Edit(p.ID, 1); err == nil || err.Error() != "Oopsdex couldn't open Cursor. exit status 1" {
+		t.Errorf("an editor that doesn't start: %v", err)
+	}
+	got = nil
+	for _, wrong := range [][2]int{{p.ID, 2}, {p.ID, -1}, {v.Findings[0].ID, 0}, {0, 0}, {-1, 0}, {999, 0}} {
+		if err := c.Edit(wrong[0], wrong[1]); err == nil {
+			t.Errorf("the place %d and the editor %d open something", wrong[0], wrong[1])
+		}
+	}
+	os.Remove(filepath.Join(c.folder, "api", "main.go"))
+	if err := c.Edit(p.ID, 0); err == nil || err.Error() != "This file isn't there any more." {
+		t.Errorf("got %v", err)
+	}
+	if len(got) != 0 {
+		t.Errorf("it opened %+v", got)
+	}
+
+	// Without an editor, the page gets an empty list, and nothing opens.
+	none := newTester(t, map[string]string{"go.mod": "module shop\n", "main.go": sql})
+	v = none.check(t)
+	if v.Editors == nil || len(v.Editors) != 0 || len(v.Findings) != 1 {
+		t.Fatalf("got the editors %q, and %+v", v.Editors, v.Findings)
+	}
+	if err := none.Edit(v.Findings[0].Places[0].ID, 0); err == nil {
+		t.Error("it opens a file without an editor")
 	}
 }
 
