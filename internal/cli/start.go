@@ -45,7 +45,7 @@ func (a App) start() int {
 			return a.Run([]string{"help"})
 		}
 		if err != nil {
-			fmt.Fprintln(a.Stderr, "Error:", printableError(err))
+			printError(a.Stderr, err)
 			return exitFailure
 		}
 		args, text := choice.Args, choice.Text
@@ -60,7 +60,7 @@ func (a App) start() int {
 		if len(args) > 0 {
 			a.Run(args)
 		} else if err := a.explainText(text); err != nil {
-			fmt.Fprintln(a.Stderr, "Error:", printableError(err))
+			printError(a.Stderr, err)
 		}
 	}
 }
@@ -141,7 +141,8 @@ func (a App) explainText(text string) error {
 	defer done()
 	printReports(out, []source{s})
 	if hint := ageHint(a.Program, time.Now()); hint != "" && len(s.report.Findings) == 0 {
-		fmt.Fprintf(out, "\n%s A newer version may know this error: oopsdex update\n", hint)
+		fmt.Fprintln(out)
+		dashboard.Note(out, hint+" A newer version may know this error: `oopsdex update`")
 	}
 	return nil
 }

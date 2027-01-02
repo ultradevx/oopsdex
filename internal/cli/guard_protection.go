@@ -12,7 +12,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
-var stateIcons = map[guard.State]string{guard.StateOn: "✓", guard.StateOff: "!", guard.StateOld: "!", guard.StateUnknown: "?"}
+var states = map[guard.State]dashboard.State{guard.StateOn: dashboard.Yes, guard.StateOff: dashboard.Look, guard.StateOld: dashboard.Look, guard.StateUnknown: dashboard.Unknown}
 
 // protection says what this computer does to protect itself, and how to turn on what is missing. With the name of
 // one thing, like "firewall", it only shows this one, and always its steps.
@@ -35,28 +35,40 @@ func (t guardTask) protection() (int, error) {
 	if t.asJSON {
 		return code, protectionJSON(stdout, checks, t.guides)
 	}
-	fmt.Fprintf(stdout, "Protection of this computer\n\n")
+	dashboard.Title(stdout, dashboard.Calm, "Protection of this computer")
+	fmt.Fprintln(stdout)
+	var rows []dashboard.Row
 	for _, c := range checks {
-		fmt.Fprintf(stdout, "%s %s: %s\n", stateIcons[c.State], c.Name, c.Text)
+		row := dashboard.Row{State: states[c.State], Name: c.Name, Text: c.Text}
 		if c.Reason != "" {
-			printText(stdout, c.Reason)
+			row.Notes = []string{c.Reason}
 		}
 		if c.State == guard.StateUnknown && c.Guide != nil && only == "" {
-			dashboard.Command(stdout, "oopsdex guard --protection "+c.ID)
+			row.Command = "oopsdex guard --protection " + c.ID
 		}
+		rows = append(rows, row)
 	}
+	dashboard.Rows(stdout, rows)
 	if only == "" {
-		fmt.Fprintf(stdout, "\n%s\n", guard.ProtectionAbout(checks))
+		dot := dashboard.Good
+		if code != exitOK {
+			dot = dashboard.Careful
+		}
+		fmt.Fprintln(stdout)
+		printAbout(stdout, dot, guard.ProtectionAbout(checks))
 	}
 	for _, c := range checks {
 		if c.Guide != nil && (c.NeedsYou() || only != "") {
+			fmt.Fprintln(stdout)
 			printGuide(stdout, c.Guide)
 		}
 		if g := c.ScannerGuide(t.guides); g != nil && only != "" {
+			fmt.Fprintln(stdout)
 			printGuide(stdout, g)
 		}
 	}
-	fmt.Fprintln(stdout, "\nOopsdex only looked. It changed nothing, and sent nothing.")
+	fmt.Fprintln(stdout)
+	dashboard.Dim(stdout, "Oopsdex only looked. It changed nothing, and sent nothing.")
 	return code, nil
 }
 
@@ -76,13 +88,18 @@ func (t guardTask) opened() (int, error) {
 		}{guide.About(), guideJSON(guide)})
 	}
 	if kind == "" {
+		title := "These steps are for every kind of malware."
 		if t.name != "" && t.name != handbook.GuideOther {
-			fmt.Fprintf(stdout, "Oopsdex doesn't know what %s does, so these steps are for every kind of malware.\n", printable(t.name))
+			title = fmt.Sprintf("Oopsdex doesn't know what %s does, so these steps are for every kind of malware.", printable(t.name))
 		}
-		fmt.Fprintln(stdout, "If you know what it was, there are better steps, like: oopsdex guard --opened stealer")
+		dashboard.Title(stdout, dashboard.Careful, title)
+		dashboard.Note(stdout, "If you know what it was, there are better steps, like: `oopsdex guard --opened stealer`")
+		fmt.Fprintln(stdout)
+		var kinds []dashboard.Fact
 		for _, k := range handbook.FamilyKinds {
-			fmt.Fprintf(stdout, "   %-11s %s\n", k.ID, k.Title)
+			kinds = append(kinds, dashboard.Fact{Name: k.ID, Text: k.Title})
 		}
+		dashboard.Facts(stdout, kinds)
 	}
 	printGuide(stdout, guide)
 	return exitOK, nil

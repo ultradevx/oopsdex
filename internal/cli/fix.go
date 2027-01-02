@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
@@ -38,7 +39,7 @@ func runFix(w io.Writer, folder string, r check.Report, checks []handbook.Check,
 	}
 	switch {
 	case len(all) == 0 && len(unfixed) == 0:
-		fmt.Fprintln(w, "Found nothing that Oopsdex can fix by itself.")
+		dashboard.Title(w, dashboard.Calm, "Found nothing that Oopsdex can fix by itself.")
 	case dryRun:
 		for _, f := range fixes {
 			printDiff(w, f)
@@ -46,7 +47,8 @@ func runFix(w io.Writer, folder string, r check.Report, checks []handbook.Check,
 		if len(fixes) > 0 {
 			fmt.Fprintln(w)
 		}
-		fmt.Fprintf(w, "--fix would change %s in %s. Nothing was changed.\n", plural(lines, "line"), plural(len(fixes), "file"))
+		dashboard.Title(w, dashboard.Calm, "--fix would change "+plural(lines, "line")+" in "+plural(len(fixes), "file")+".")
+		dashboard.Note(w, "Nothing was changed.")
 	default:
 		var done []check.FileFix
 		for _, f := range fixes {
@@ -60,14 +62,14 @@ func runFix(w io.Writer, folder string, r check.Report, checks []handbook.Check,
 		fixes = done
 	}
 	for _, u := range unfixed {
-		fmt.Fprintf(w, "Left %s as it is: %s.\n", printable(u.File), printable(u.Reason))
+		dashboard.Quote(w, "  ", "Left "+printable(u.File)+" as it is: "+printable(u.Reason)+".")
 	}
 	if notInGit > 0 {
 		it := "it"
 		if notInGit > 1 {
 			it = "them"
 		}
-		fmt.Fprintf(w, "Commit %s first, so that you can see each change with Git and undo it. Or add --force.\n", it)
+		dashboard.Note(w, "Commit "+it+" first, so that you can see each change with Git and undo it. Or add `--force`.")
 	}
 	if !dryRun {
 		fmt.Fprintln(w)
@@ -83,10 +85,11 @@ func printFixed(w io.Writer, fixes []check.FileFix) {
 	if lines == 0 {
 		return
 	}
-	fmt.Fprintf(w, "✓ Fixed %s in %s:\n", plural(lines, "line"), plural(len(fixes), "file"))
+	dashboard.Title(w, dashboard.Good, "Fixed "+plural(lines, "line")+" in "+plural(len(fixes), "file")+":")
 	for _, f := range fixes {
 		for _, l := range f.Lines {
-			fmt.Fprintf(w, "   %s:%d  %s\n", printable(f.File), l.Line, strings.Join(l.Titles, ", "))
+			dashboard.Place(w, fmt.Sprintf("%s:%d", printable(f.File), l.Line))
+			dashboard.Note(w, strings.Join(l.Titles, ", "))
 		}
 	}
 }

@@ -34,7 +34,8 @@ func runAgain(once func() (code int, stopped bool, err error), log string, wait 
 		case err != nil && first:
 			return 0, err
 		case err != nil: // another program may be building it right now
-			fmt.Fprintln(stderr, "\noopsdex:", err)
+			fmt.Fprintln(stderr)
+			say(stderr, "oopsdex: "+printableError(err))
 		}
 
 		// Somebody can save a file while the command is running. But many commands write files
@@ -59,14 +60,15 @@ func runAgain(once func() (code int, stopped bool, err error), log string, wait 
 		}
 		if len(changed) == 0 {
 			if len(again) > 0 {
-				fmt.Fprintf(stderr, "\noopsdex: %s changed in each run, so the command probably writes it. If it was you, save it again.\n", someFiles(again))
+				fmt.Fprintln(stderr)
+				say(stderr, "oopsdex: "+someFiles(again)+" changed in each run, so the command probably writes it. If it was you, save it again.")
 			}
+			text := "oopsdex: Waiting for a change in this folder. Ctrl+C ends it."
 			if err == nil && code == exitOK {
-				fmt.Fprint(stderr, "\noopsdex: the command worked.")
-			} else {
-				fmt.Fprint(stderr, "\noopsdex:")
+				text = strings.Replace(text, "W", "the command worked. W", 1)
 			}
-			fmt.Fprintln(stderr, " Waiting for a change in this folder. Ctrl+C ends it.")
+			fmt.Fprintln(stderr)
+			say(stderr, text)
 		}
 		for len(changed) == 0 {
 			if !wait() {
@@ -94,7 +96,9 @@ func runAgain(once func() (code int, stopped bool, err error), log string, wait 
 			changed = append(changed, more...)
 		}
 		slices.Sort(changed)
-		fmt.Fprintf(stderr, "\noopsdex: %s changed. Running the command again.\n\n", someFiles(slices.Compact(changed)))
+		fmt.Fprintln(stderr)
+		say(stderr, "oopsdex: "+someFiles(slices.Compact(changed))+" changed. Running the command again.")
+		fmt.Fprintln(stderr)
 	}
 }
 

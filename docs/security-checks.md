@@ -157,7 +157,8 @@ $ oopsdex check --fix --dry-run
 -const agent = new https.Agent({ rejectUnauthorized: false });
 +const agent = new https.Agent({ rejectUnauthorized: true });
 
---fix would change 1 line in 1 file. Nothing was changed.
+● --fix would change 1 line in 1 file.
+  Nothing was changed.
 ```
 
 - Without `--dry-run`, it changes the lines and then shows what is left, like `oopsdex check`.

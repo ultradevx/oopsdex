@@ -35,8 +35,8 @@ func TestGuardBrowserExtensions(t *testing.T) {
 	if code != exitOK {
 		t.Errorf("exit code %d", code)
 	}
-	for _, want := range []string{"or a policy installed them. Do you know them?", "   Quick PDF 1.2.0 (Chrome, profile Default), may read all websites\n      from the folder ",
-		"   Shop Helper 3.0.0 (Chrome, profile Default)\n      installed by a policy", "couldn't read these files of browser extensions:\n   " + filepath.Join(home, filepath.FromSlash(browser), "Profile 1", "Preferences")} {
+	for _, want := range []string{"or a policy installed them. Do you know them?", "  Quick PDF 1.2.0 (Chrome, profile Default), may read all websites\n    from the folder ",
+		"  Shop Helper 3.0.0 (Chrome, profile Default)\n    installed by a policy", "couldn't read these files of browser extensions:\n  " + filepath.Join(home, filepath.FromSlash(browser), "Profile 1", "Preferences")} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q is missing in:\n%s", want, out)
 		}

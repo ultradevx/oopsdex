@@ -158,37 +158,15 @@ func printSections(w io.Writer, name, text, fix string, links []string) {
 
 // printChange prints a silent change of an update.
 func printChange(w io.Writer, c *handbook.Change) {
-	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
-	fmt.Fprintf(w, "   From %s to %s, without an error. It can happen in %s.\n\n", c.Old, c.New, strings.Join(c.Hits, ", "))
-	for _, part := range [][2]string{{"What happens", c.Happens}, {"Example", c.Example}, {"Why it changed", c.Why}} {
-		dashboard.Heading(w, part[0])
-		printIndented(w, part[1])
+	dashboard.Title(w, dashboard.Calm, c.Title)
+	dashboard.Note(w, c.ID)
+	dashboard.Note(w, fmt.Sprintf("From %s to %s, without an error. It can happen in %s.", c.Old, c.New, strings.Join(c.Hits, ", ")))
+	for _, part := range [][2]string{{"What happens", c.Happens}, {"Example", c.Example}, {"Why", c.Why}, {"Fix", handbook.WithLabels(c.Fix, c.Tests)}} {
 		fmt.Fprintln(w)
+		dashboard.Part(w, part[0], part[1])
 	}
-	dashboard.Heading(w, "Fix")
-	printIndented(w, handbook.WithLabels(c.Fix, c.Tests))
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "More")
-	dashboard.Links(w, c.Links)
-}
-
-// printIndented prints Markdown as it is, minus the ``` lines, which only
-// matter on GitHub. In a terminal it is laid out.
-func printIndented(w io.Writer, text string) {
-	if dashboard.Markdown(w, text) {
-		return
-	}
-	for _, line := range strings.Split(text, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "```") {
-			continue
-		}
-		if line == "" {
-			fmt.Fprintln(w)
-			continue
-		}
-		// In Markdown, two spaces at the end start a new line. Here it is one already.
-		fmt.Fprintf(w, "     %s\n", strings.TrimRight(line, " "))
-	}
+	dashboard.LinkPart(w, "More", c.Links)
 }
 
 // jsonFinding is the --json format. Other tools depend on it: add fields
@@ -296,4 +274,20 @@ func plural(n int, word string) string {
 		return thousands(n) + " " + word + "es" // addresses
 	}
 	return thousands(n) + " " + word + "s"
+}
+
+// say tells on stderr what happens now. It isn't part of a result.
+func say(stderr io.Writer, text string) {
+	out, done := dashboard.Colors(stderr)
+	defer done()
+	dashboard.Dim(out, text)
+}
+
+// sayFirst is say for the line above a result. In a terminal, an empty line keeps them apart.
+func sayFirst(stderr io.Writer, text string) {
+	say(stderr, text)
+	if w, done := dashboard.Colors(stderr); dashboard.OnTerminal(w) {
+		io.WriteString(stderr, "\n")
+		done()
+	}
 }

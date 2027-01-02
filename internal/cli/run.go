@@ -97,7 +97,9 @@ func runOnce(options runOptions, command []string, entries []handbook.Entry, std
 		}
 		out, done := dashboard.Colors(stderr) // only now: the output of the command stays as it is
 		defer done()
-		fmt.Fprintf(out, "\noopsdex: %q failed with exit code %d.\n\n", strings.Join(command, " "), code)
+		fmt.Fprintln(out)
+		dashboard.Dim(out, fmt.Sprintf("oopsdex: %q failed with exit code %d.", strings.Join(command, " "), code))
+		fmt.Fprintln(out)
 		printRunReports(out, sources)
 		return code, false, nil
 	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
@@ -166,7 +168,8 @@ func printRunReports(w io.Writer, sources []source) {
 	found := false
 	for _, s := range sources {
 		if len(s.report.Findings) == 0 && len(s.report.Others) > 0 { // the known ones are in the output too
-			fmt.Fprintf(w, "\nIn %s:\n", printable(s.name))
+			fmt.Fprintln(w)
+			dashboard.Dim(w, "In "+printable(s.name)+":")
 			printOthers(w, s.report, false)
 			continue
 		}
@@ -181,7 +184,8 @@ func printRunReports(w io.Writer, sources []source) {
 			fmt.Fprintln(w)
 		}
 		if s.name != "" {
-			fmt.Fprintf(w, "In %s:\n\n", printable(s.name))
+			dashboard.Dim(w, "In "+printable(s.name)+":")
+			fmt.Fprintln(w)
 		}
 		printReportIn(w, s.report, false)
 		found = true

@@ -94,6 +94,6 @@ func brokenPlugins(report check.Report, code int, stderr io.Writer) (int, error)
 	if code == exitOK {
 		return 0, err
 	}
-	fmt.Fprintf(stderr, "Error: %s\n", printableError(err))
+	printError(stderr, err)
 	return code, nil
 }

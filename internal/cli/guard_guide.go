@@ -14,30 +14,37 @@ import (
 
 // printGuide shows a guide with all its steps.
 func printGuide(w io.Writer, g *handbook.Guide) {
-	fmt.Fprintln(w)
-	dashboard.Rule(w)
 	title := g.Title
 	if g.Version != "" {
 		title += " (" + g.Version + ")"
 	}
-	dashboard.Heading(w, title)
-	printText(w, g.Why)
+	fmt.Fprintln(w)
+	dashboard.Title(w, dashboard.Calm, title)
+	fmt.Fprintln(w)
+	dashboard.Part(w, "Why", g.Why)
+	part := "Do"
 	for i, s := range g.Steps {
-		fmt.Fprintln(w)
 		name := s.Title
 		if !strings.HasSuffix(name, "?") {
 			name += "."
 		}
-		if !dashboard.Markdown(w, fmt.Sprintf("%d. **%s** %s", i+1, name, s.Text)) {
-			fmt.Fprintf(w, "     %d. %s %s\n", i+1, name, s.Text)
+		if dashboard.OnTerminal(w) {
+			name = "**" + name + "**"
 		}
+		fmt.Fprintln(w)
+		dashboard.Part(w, part, fmt.Sprintf("%d. %s %s", i+1, name, s.Text))
+		part = ""
+		var below []string
 		for command := range strings.SplitSeq(s.Commands, "\n") {
 			if command != "" {
-				dashboard.Command(w, "   "+command)
+				below = append(below, "   "+command)
 			}
 		}
 		if s.Link != "" {
-			dashboard.Links(w, []string{"   " + s.Link})
+			below = append(below, "   "+s.Link)
+		}
+		if len(below) > 0 {
+			dashboard.Copy(w, "", "", below...)
 		}
 	}
 }
@@ -46,16 +53,15 @@ func printGuide(w io.Writer, g *handbook.Guide) {
 // and the steps for somebody who opened it. If it ran already, these come first.
 func printMalwareSteps(w io.Writer, steps string, programs []guard.Program, opened []guard.Opened) {
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "What to do")
 	if len(opened) > 0 && opened[0].Ran {
 		names := opened[0].Names
-		fmt.Fprintf(w, "   Somebody opened %s already: %s.\n\n", allNames(names, "and"), oneMany(len(names), "it runs, or it starts by itself", "they run, or they start by themselves"))
-	}
-	printText(w, steps)
-	if len(opened) > 0 && opened[0].Ran {
+		dashboard.Copy(w, "Do", fmt.Sprintf("Somebody opened %s already: %s.", allNames(names, "and"), oneMany(len(names), "it runs, or it starts by itself", "they run, or they start by themselves")))
+		fmt.Fprintln(w)
+		dashboard.Part(w, "", steps)
 		printGuide(w, opened[0].Guide)
-		dashboard.Rule(w)
 		opened = opened[1:]
+	} else {
+		dashboard.Part(w, "Do", steps)
 	}
 	printMoves(w, programs)
 	printOpenedCommands(w, opened...)
@@ -64,8 +70,7 @@ func printMalwareSteps(w io.Writer, steps string, programs []guard.Program, open
 // printWarnedSteps is for what an antivirus program warns about, but which isn't malware.
 func printWarnedSteps(w io.Writer, steps string, programs []guard.Program) {
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "What to do")
-	printText(w, steps)
+	dashboard.Part(w, "Do", steps)
 	printMoves(w, programs)
 }
 
@@ -77,13 +82,11 @@ func printMoves(w io.Writer, programs []guard.Program) {
 			files = append(files, p.File)
 		}
 	}
-	switch len(files) {
-	case 0:
-	case 1:
-		fmt.Fprintln(w, "\n   This moves the file into the quarantine, and asks you first:")
-	default:
-		fmt.Fprintln(w, "\n   Each of these moves one file into the quarantine, and asks you first:")
+	if len(files) == 0 {
+		return
 	}
+	fmt.Fprintln(w)
+	dashboard.Copy(w, "", oneMany(len(files), "This moves the file into the quarantine, and asks you first:", "Each of these moves one file into the quarantine, and asks you first:"))
 	for _, file := range files[:min(len(files), mostShown)] {
 		printCommand(w, "oopsdex guard --quarantine", file)
 	}
@@ -96,8 +99,8 @@ func printOpenedCommands(w io.Writer, opened ...guard.Opened) {
 		if o.Ran {
 			start = "Somebody opened " + allNames(o.Names, "and") + " already. This"
 		}
-		fmt.Fprintf(w, "\n   %s shows what to do now, step by step:\n", start)
-		dashboard.Command(w, "oopsdex guard --opened "+o.Guide.About())
+		fmt.Fprintln(w)
+		dashboard.Copy(w, "", start+" shows what to do now, step by step:", "oopsdex guard --opened "+o.Guide.About())
 	}
 }
 
@@ -122,21 +125,19 @@ func oneMany(n int, one, many string) string {
 
 // printGetAntivirus leads to an antivirus program that Oopsdex can ask.
 func printGetAntivirus(w io.Writer) {
-	fmt.Fprintln(w, "\n   This shows, step by step, how to get an antivirus program that Oopsdex can ask, or how to turn it on:")
-	dashboard.Command(w, "oopsdex guard --protection antivirus")
+	fmt.Fprintln(w)
+	dashboard.Copy(w, "", "This shows, step by step, how to get an antivirus program that Oopsdex can ask, or how to turn it on:", "oopsdex guard --protection antivirus")
 }
 
 // printCommand shows a command with a name from outside, to copy. A file can have a name that a terminal reads as
 // another command, so then nobody should copy it.
 func printCommand(w io.Writer, command, name string) {
 	if word, ok := shellWord(runtime.GOOS, name); ok {
-		dashboard.Command(w, command+" "+word)
+		dashboard.Copy(w, "", "", command+" "+word)
 		return
 	}
-	fmt.Fprintln(w, "     The name of this file has hidden signs, or signs that a terminal can read as a command:")
-	dashboard.Quote(w, "       ", printable(name))
-	fmt.Fprintln(w, "     So don't copy it. Give the file a simple name first, which doesn't start it. Then take its new path:")
-	dashboard.Command(w, command+` "the new path"`)
+	dashboard.Copy(w, "", "The name of this file has hidden signs, or signs that a terminal can read as a command:\n"+printable(name)+
+		"\nSo don't copy it. Give the file a simple name first, which doesn't start it. Then take its new path:", command+` "the new path"`)
 }
 
 // shellWord writes a name so that a terminal reads it as one word and nothing in it as a command. ok is false if

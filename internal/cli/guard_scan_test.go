@@ -52,7 +52,7 @@ func TestGuardScanPlaces(t *testing.T) {
 	found := guard.Found{Parts: []guard.PartID{guard.PartStarts}, Starts: []guard.Start{start}, Reasons: []guard.Finding{{Start: &start, Why: "Strange."}}}
 	var out bytes.Buffer
 	printFound(&out, redact.New(nil), []guard.Found{found})
-	for _, want := range []string{"! x.exe starts in place of app.exe\n", "     Runs a.js\n     Entry in HKLM\\Options\\app.exe\n     Windows starts it each time somebody opens app.exe.\n"} {
+	for _, want := range []string{"● x.exe starts in place of app.exe\n", "  Runs a.js\n  Entry in HKLM\\Options\\app.exe\n  Windows starts it each time somebody opens app.exe.\n"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("%q is missing in:\n%s", want, out.String())
 		}
@@ -95,12 +95,12 @@ func TestGuardScan(t *testing.T) {
 		Extensions: []guard.Extension{{ID: "free.theme", Version: "0.0.1", Editor: "VS Code"}}}
 
 	code, out, errOut := run("--scan")
-	hasAll(t, "a quick scan", code, exitProblem, out, "Starts by itself  14 programs, 1 to look at\n", "Downloads         366 files, 1 with malware, 1 to look at, 5 not scanned\n",
-		"ClamAV warns about 1 file.", "! Lumma Stealer is in your downloads\n     "+filepath.Join(downloads, "invoice?fdp.exe")+"\n     Win.Infostealer.Lumma-1, which is Lumma Stealer: Steals passwords.",
+	hasAll(t, "a quick scan", code, exitProblem, out, "  Starts by itself  14 programs, 1 to look at\n", "  Downloads         366 files, 1 with malware, 1 to look at, 5 not scanned\n",
+		"ClamAV warns about 1 file.", "● Lumma Stealer is in your downloads\n  "+filepath.Join(downloads, "invoice?fdp.exe")+"\n\n  Why:   Win.Infostealer.Lumma-1, which is Lumma Stealer: Steals passwords.",
 		"1. Don't open it. Move it into the quarantine", "The name of this file has hidden signs", `oopsdex guard --quarantine "the new path"`,
-		"If you opened invoice?fdp.exe already, this shows what to do now, step by step:\n     oopsdex guard --opened stealer\n", "! Update starts by itself from an unusual place", "Started by HKCU", "Strange.",
-		"Nobody signed 1 program from the internet", "free.theme 0.0.1 (VS Code)", "Nobody knows whether there is malware here:\n   Starts by itself: these need an administrator.\n     HKLM\n   Downloads, 5 files: This is only in the cloud.\n     /a\n     /b\n     /c?\n     and 2 more\n",
-		"Oopsdex also left these out:\n   Downloads, 1 file: This only leads", "It left out 1 finding that you know.", "Oopsdex didn't start or change any of these files, and sent nothing. It wrote the result into its history on this computer.")
+		"If you opened invoice?fdp.exe already, this shows what to do now, step by step:\n         oopsdex guard --opened stealer\n", "● Update starts by itself from an unusual place", "Started by HKCU", "Strange.",
+		"Nobody signed 1 program from the internet", "free.theme 0.0.1 (VS Code)", "Nobody knows whether there is malware here:\n  Starts by itself: these need an administrator.\n    HKLM\n  Downloads, 5 files: This is only in the cloud.\n    /a\n    /b\n    /c?\n    and 2 more\n",
+		"Oopsdex also left these out:\n  Downloads, 1 file: This only leads", "It left out 1 finding that you know.", "Oopsdex didn't start or change any of these files, and sent nothing. It wrote the result into its history on this computer.")
 	hasAll(t, "while it waits", code, exitProblem, errOut, "This can take some minutes. Ctrl+C stops it.")
 	for _, wrong := range []string{"What to do after", "--protection"} { // nobody knows that somebody opened it, and there is an antivirus program
 		if strings.Contains(out, wrong) {
@@ -128,7 +128,7 @@ func TestGuardScan(t *testing.T) {
 	hasAll(t, "stopped", code, exitProblem, out, "The scan was stopped before the end.")
 	report = guard.Report{Ended: time.Now(), Parts: []guard.Part{{ID: guard.PartChosen, Total: 3, Done: 3, Ready: true, Missed: []guard.Missed{{Reason: guard.ReasonAntivirus, Text: "ClamAV isn't installed.", Count: 3, Files: []string{"/x/a"}}}}}}
 	code, out, _ = run("--scan", "/x")
-	hasAll(t, "nobody looked", code, exitProblem, out, "3 files, 3 not scanned", "No antivirus program looked at 3 files", "ClamAV isn't installed.\n     /x/a\n     and 2 more")
+	hasAll(t, "nobody looked", code, exitProblem, out, "3 files, 3 not scanned", "No antivirus program looked at 3 files", "ClamAV isn't installed.\n    /x/a\n    and 2 more")
 	for _, word := range []string{"is safe", "clean"} {
 		if strings.Contains(out, word) {
 			t.Errorf("nobody can promise this: %s", out)
@@ -137,7 +137,7 @@ func TestGuardScan(t *testing.T) {
 	report.NoAntivirus = true
 	report.Parts = append(report.Parts, report.Parts[0])
 	code, out, _ = run("--scan", "/x")
-	hasAll(t, "no antivirus program", code, exitProblem, out, "No antivirus program looked at 6 files", "What to do:\n     ClamAV isn't installed.\n", "     oopsdex guard --protection antivirus\n")
+	hasAll(t, "no antivirus program", code, exitProblem, out, "No antivirus program looked at 6 files", "  Do:    ClamAV isn't installed.\n", "         oopsdex guard --protection antivirus\n")
 	if strings.Contains(out, "/x/a") || strings.Count(out, "ClamAV isn't installed.") != 1 {
 		t.Errorf("it says the same thing for every part:\n%s", out)
 	}
@@ -154,7 +154,7 @@ func TestGuardScan(t *testing.T) {
 	report = guard.Report{Antivirus: "ClamAV", Parts: []guard.Part{{ID: guard.PartRunning, Total: 2, Done: 2, Ready: true, Malware: 1}},
 		Findings: []guard.Found{{Parts: []guard.PartID{guard.PartRunning}, Program: &running}, {Parts: []guard.PartID{guard.PartDownloads}, Program: &malware}}}
 	code, out, _ = run("--scan")
-	hasAll(t, "it runs", code, exitProblem, out, "Somebody opened a $(b) already: it runs, or it starts by itself.\n\n     1. Take this computer offline now", "What to do after a miner ran", "oopsdex guard --opened stealer\n")
+	hasAll(t, "it runs", code, exitProblem, out, "Somebody opened a $(b) already: it runs, or it starts by itself.\n\n         1. Take this computer offline now", "What to do after a miner ran", "oopsdex guard --opened stealer\n")
 	if !strings.Contains(out, "oopsdex guard --quarantine '"+running.File+"'\n") {
 		t.Errorf("a terminal would read the name as a command:\n%s", out)
 	}
@@ -170,7 +170,7 @@ func TestGuardScan(t *testing.T) {
 	adware := guard.Program{File: filepath.Join(home, "ads.exe"), Name: "ads.exe", SHA256: "ab", Scan: guard.Scan{By: "ClamAV", Looked: true, Found: true, Threats: []guard.Threat{{Name: "Win.Adware.Zzunknown-1"}}}}
 	report = guard.Report{Antivirus: "ClamAV", Parts: []guard.Part{{ID: guard.PartDownloads, Total: 1, Done: 1, Scanned: 1, Ready: true, Mild: 1}}, Findings: []guard.Found{{Parts: []guard.PartID{guard.PartDownloads}, Program: &adware}}}
 	code, out, _ = run("--scan")
-	hasAll(t, "adware", code, exitProblem, out, "! An unwanted program is in your downloads", "That isn't malware", "oopsdex guard --quarantine")
+	hasAll(t, "adware", code, exitProblem, out, "● An unwanted program is in your downloads", "That isn't malware", "oopsdex guard --quarantine")
 	if strings.Contains(out, "--opened") {
 		t.Errorf("this only scares people:\n%s", out)
 	}
@@ -238,7 +238,7 @@ func TestGuardQuarantine(t *testing.T) {
 	_, id, _ := strings.Cut(out, "--restore ")
 	id = strings.TrimSpace(id)
 	code, out, _ = run("--quarantine")
-	hasAll(t, "list", code, exitOK, out, "1 file is in the quarantine.", id+"  setup.exe, 2 bytes, moved on ", "It was here:\n     "+file, "Why: ClamAV calls it Win.Infostealer.Lumma-1.")
+	hasAll(t, "list", code, exitOK, out, "1 file is in the quarantine.", "● setup.exe, 2 bytes\n  ID           "+id+"\n  Moved        ", "  It was here  "+file+"\n", "  Why          ClamAV calls it Win.Infostealer.Lumma-1.")
 	code, out, _ = run("--quarantine", "--json")
 	var list jsonQuarantine
 	if err := json.Unmarshal([]byte(out), &list); err != nil || code != exitOK || len(list.Files) != 1 || list.Files[0].ID != id || list.Files[0].File != file || list.Files[0].Result != "malware" {
@@ -248,7 +248,7 @@ func TestGuardQuarantine(t *testing.T) {
 	code, _, errOut = run("--restore", id)
 	hasAll(t, "malware without a yes", code, exitFailure, errOut, "ClamAV calls it Win.Infostealer.Lumma-1.", "add --yes")
 	code, out, _ = run("--restore", id, "--yes")
-	hasAll(t, "restore", code, exitOK, out, "setup.exe is back at its place:\n   "+file)
+	hasAll(t, "restore", code, exitOK, out, "setup.exe is back at its place:\n  "+file)
 	if data, err := os.ReadFile(file); err != nil || string(data) != "MZ" {
 		t.Errorf("%v %q", err, data)
 	}

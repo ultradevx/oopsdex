@@ -40,23 +40,25 @@ func (t guardTask) list() (int, error) {
 		return exitOK, writeJSON(t.stdout, out)
 	}
 	if len(list) == 0 {
-		fmt.Fprintln(t.stdout, "The quarantine is empty.")
+		dashboard.Title(t.stdout, dashboard.Calm, "The quarantine is empty.")
 	} else {
-		fmt.Fprintf(t.stdout, "%s in the quarantine. Nothing can start there.\n", count(len(list), "file is", "files are"))
+		dashboard.Title(t.stdout, dashboard.Calm, count(len(list), "file is", "files are")+" in the quarantine.")
+		dashboard.Note(t.stdout, "Nothing can start there.")
 	}
 	for _, f := range list {
-		fmt.Fprintf(t.stdout, "\n%s  %s, %s, moved on %s\n", f.ID, printable(f.Name()), sizeText(f.Size), f.Moved.Local().Format("2006-01-02 15:04"))
-		fmt.Fprintln(t.stdout, "   It was here:")
-		dashboard.Quote(t.stdout, "     ", printable(f.File))
-		fmt.Fprintf(t.stdout, "   Why: %s\n", printable(f.Why))
-	}
-	if len(list) > 0 {
-		fmt.Fprintln(t.stdout, "\nTo bring a file back to its place:")
-		dashboard.Command(t.stdout, "oopsdex guard --restore "+list[0].ID)
+		fmt.Fprintln(t.stdout)
+		dashboard.Title(t.stdout, dashboard.Calm, fmt.Sprintf("%s, %s", printable(f.Name()), sizeText(f.Size)))
+		dashboard.Facts(t.stdout, []dashboard.Fact{{Name: "ID", Text: f.ID}, {Name: "Moved", Text: f.Moved.Local().Format("2006-01-02 15:04")},
+			{Name: "It was here", Text: printable(f.File)}, {Name: "Why", Text: printable(f.Why)}})
 	}
 	if len(broken) > 0 {
-		fmt.Fprintln(t.stdout, "\nThese are damaged, so nobody can bring them back:")
+		fmt.Fprintln(t.stdout)
+		dashboard.Title(t.stdout, dashboard.Careful, "These are damaged, so nobody can bring them back:")
 		printNames(t.stdout, broken, len(broken))
+	}
+	if len(list) > 0 {
+		fmt.Fprintln(t.stdout)
+		dashboard.Next(t.stdout, dashboard.Step{Does: "Bring a file back to its place", Command: "oopsdex guard --restore " + list[0].ID})
 	}
 	return exitOK, nil
 }
@@ -66,14 +68,20 @@ func (t guardTask) move() (int, error) {
 		return 0, errors.New("this moves a file away, so Oopsdex asks first. Here, it can't ask. If you are sure, add --yes")
 	}
 	if !t.asJSON {
-		fmt.Fprintln(t.stderr, "Oopsdex looks at the file first. Your antivirus program looks at it too, if there is one. This can take a minute.")
+		sayFirst(t.stderr, "Oopsdex looks at the file first. Your antivirus program looks at it too, if there is one. This can take a minute.")
 	}
 	p, err := t.examine("stopped before the end. Nothing was moved")
 	if err != nil {
 		return 0, err
 	}
 	if !t.yes {
-		fmt.Fprintf(t.stderr, "\n%s is %s, %s.\n   %s\n%s\n\n", printable(p.Name), p.What(), sizeText(p.Size), printable(p.File), printable(p.About()))
+		out, done := dashboard.Colors(t.stderr)
+		fmt.Fprintln(out)
+		dashboard.Title(out, dashboard.Calm, fmt.Sprintf("%s is %s, %s.", printable(p.Name), p.What(), sizeText(p.Size)))
+		dashboard.Quote(out, "  ", printable(p.File))
+		printAbout(out, dotOf(p.Result()), printable(p.About()))
+		fmt.Fprintln(out)
+		done()
 		if !t.ask("Move it into the quarantine? It can't start there, and you can bring it back.") {
 			fmt.Fprintln(t.stderr, "Nothing was moved.")
 			return exitNo, nil
@@ -96,16 +104,17 @@ func (t guardTask) move() (int, error) {
 		out.Opened, out.Do = guideJSON(opened), f.Do()
 		return exitOK, writeJSON(t.stdout, out)
 	}
-	fmt.Fprintf(t.stdout, "%s is in the quarantine now, and can't start there.\n\n", printable(f.Name()))
-	dashboard.Heading(t.stdout, "What to do")
-	printText(t.stdout, f.Do())
+	dashboard.Title(t.stdout, dashboard.Good, printable(f.Name())+" is in the quarantine now.")
+	dashboard.Note(t.stdout, "It can't start there.")
+	fmt.Fprintln(t.stdout)
+	dashboard.Part(t.stdout, "Do", f.Do())
 	if opened != nil && f.Running {
 		printGuide(t.stdout, opened)
 	} else if opened != nil {
 		printOpenedCommands(t.stdout, guard.Opened{Guide: opened, Names: []string{f.Name()}})
 	}
-	fmt.Fprintln(t.stdout, "\n   To bring it back:")
-	dashboard.Command(t.stdout, "oopsdex guard --restore "+f.ID)
+	fmt.Fprintln(t.stdout)
+	dashboard.Next(t.stdout, dashboard.Step{Does: "Bring it back", Command: "oopsdex guard --restore " + f.ID})
 	return exitOK, nil
 }
 
@@ -125,7 +134,11 @@ func (t guardTask) restore() (int, error) {
 		if !t.canAsk() {
 			return 0, fmt.Errorf("%s So Oopsdex asks before it brings the file back, and here, it can't ask. If you are sure, add --yes", f.Why)
 		}
-		fmt.Fprintf(t.stderr, "%s\n   %s\n\n", printable(f.Why), printable(f.File))
+		out, done := dashboard.Colors(t.stderr)
+		dashboard.Title(out, dashboard.Bad, printable(f.Why))
+		dashboard.Quote(out, "  ", printable(f.File))
+		fmt.Fprintln(out)
+		done()
 		if !t.ask("Do you really want to bring it back? Then it can start again.") {
 			fmt.Fprintln(t.stderr, "Nothing was changed. The file stays in the quarantine.")
 			return exitNo, nil
@@ -144,10 +157,10 @@ func (t guardTask) restore() (int, error) {
 	if t.asJSON {
 		return exitOK, writeJSON(t.stdout, jsonOfKept(t.hide, f))
 	}
-	fmt.Fprintf(t.stdout, "%s is back at its place:\n", printable(f.Name()))
-	dashboard.Quote(t.stdout, "   ", printable(f.File))
+	dashboard.Title(t.stdout, dashboard.Good, printable(f.Name())+" is back at its place:")
+	dashboard.Quote(t.stdout, "  ", printable(f.File))
 	if f.Note != "" {
-		fmt.Fprintln(t.stdout, f.Note)
+		dashboard.Quote(t.stdout, "  ", f.Note)
 	}
 	return exitOK, nil
 }

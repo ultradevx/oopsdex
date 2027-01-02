@@ -72,30 +72,6 @@ func AllServices() []Detection {
 	return list
 }
 
-func icon(indicator string) string {
-	switch indicator {
-	case "none":
-		return "[OK]  "
-	case "minor":
-		return "[WARN]"
-	case "error":
-		return "[??]  "
-	default:
-		return "[DOWN]"
-	}
-}
-
-// Print shows the results and reports whether a service is down.
-func Print(w io.Writer, results []Result) (anyDown bool) {
-	for _, r := range results {
-		fmt.Fprintf(w, "%s %-20s %s\n", icon(r.Indicator), r.Name, r.Description)
-		if r.Indicator == "major" || r.Indicator == "critical" {
-			anyDown = true
-		}
-	}
-	return anyDown
-}
-
 var page = template.Must(template.New("page").Parse(`<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Oopsdex</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
