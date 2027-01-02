@@ -235,6 +235,52 @@ for (const list of document.querySelectorAll("header details")) {
   });
 }
 
+// The chat with Oopsie opens in a small window on a computer, and the page stays. It is the page oopsie/ in a frame, so this page
+// itself still can't reach our server. On a phone, and where the rule of the page has no frames, the button is a normal link.
+const chatLink = document.querySelector(".ask[data-window]");
+let chatBox = null;
+
+function openChat() {
+  if (!chatBox) {
+    const icon = (path) => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      line.setAttribute("d", path);
+      svg.append(line);
+      return svg;
+    };
+    const large = node("a", { href: chatLink.href, target: "_blank", title: "Open the chat in a new tab", ariaLabel: "Open the chat in a new tab" }, icon("M14 4h6v6M20 4l-9 9M10 5H5v14h14v-5"));
+    const close = node("button", { type: "button", title: "Close", ariaLabel: "Close the chat" }, icon("M6 6l12 12M18 6 6 18"));
+    close.onclick = closeChat;
+    // It is only in English, like the page oopsie/.
+    chatBox = node("section", { className: "chatbox", lang: "en", dir: "ltr", ariaLabel: "Chat with Oopsie" },
+      node("div", {}, node("img", { src: chatLink.querySelector("img").src, alt: "", width: 34, height: 34 }), node("strong", {}, "Oopsie"), large, close),
+      node("iframe", { src: `${chatLink.href}?window`, title: "Chat with Oopsie" }));
+    chatBox.addEventListener("keydown", (event) => { if (event.key === "Escape") closeChat(); });
+    // The same key inside of the frame
+    addEventListener("message", (event) => { if (event.data === "close" && event.source === chatBox.querySelector("iframe").contentWindow) closeChat(); });
+    chatLink.after(chatBox);
+  }
+  chatBox.hidden = false;
+  chatLink.hidden = true;
+  const frame = chatBox.querySelector("iframe");
+  frame.focus();
+  frame.contentDocument?.getElementById("question")?.focus(); // the first time, it does that by itself
+}
+
+function closeChat() {
+  chatBox.hidden = true; // what somebody wrote is still there the next time
+  chatLink.hidden = false;
+  chatLink.focus();
+}
+
+chatLink?.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !matchMedia("(min-width: 861px) and (min-height: 480px)").matches) return;
+  event.preventDefault();
+  openChat();
+});
+
 // The key / jumps into the search of every page.
 addEventListener("keydown", (event) => {
   if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.("input, textarea")) return;

@@ -1163,7 +1163,26 @@ footer a:is([href$="help/"], [href$="hacked/"]) { margin-inline-end: 20px; }
 [dir=rtl] .ask { padding: 9px 11px 9px 18px; }
 @media (max-width: 760px) { .ask { padding: 9px !important; } .ask span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 footer:has(+ .ask) { padding-bottom: 52px; }
-@media print { .ask { display: none; } }
+@media print { .ask, .chatbox { display: none !important; } }
+.ask[hidden], .chatbox[hidden] { display: none; }
+/* The small window with the chat, over a page. page.js makes it. */
+.chatbox { position: fixed; inset-block-end: 18px; inset-inline-end: 18px; z-index: 8; display: flex; flex-direction: column; width: min(410px, 100vw - 36px); height: min(650px, 100dvh / var(--zoom) - 36px); overflow: hidden; border-radius: 20px; background: var(--page); box-shadow: var(--float); animation: chat-opens .16s ease-out; }
+@keyframes chat-opens { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .chatbox { animation: none; } }
+.chatbox > div { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--seam); background: var(--top); color: var(--bright); }
+.chatbox strong { flex: 1; margin-inline-start: 7px; }
+.chatbox :is(a, button) { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 12px; background: none; }
+.chatbox :is(a, button):hover { background: var(--box); }
+.chatbox svg { width: 22px; height: 22px; fill: none; stroke: var(--soft); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.chatbox iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+/* And the page oopsie/ in it: only the chat, with the field always in sight */
+:root[data-window] :is(.skip, header, footer, .top, aside) { display: none; }
+:root[data-window] .oopsie { display: block; max-width: none; padding: 0 14px; font-size: 16px; }
+:root[data-window] article { display: flex; flex-direction: column; height: 100dvh; }
+:root[data-window] .oopsie #chat { flex: 1; min-height: 0; margin: 0 -14px 10px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+:root[data-window] .line { padding: 11px 15px 13px; }
+:root[data-window] .picks :is(button, .button) { padding: 8px 13px; font-size: 15px; }
+:root[data-window] .oopsie .sent { margin: 8px 0 11px; font-size: 12.5px; line-height: 1.4; }
 .oopsie #chat { display: flex; flex-direction: column; gap: 14px; margin: 0 0 18px; }
 .line { align-self: flex-start; max-width: min(68ch, 94%); padding: 15px 20px 17px; border-radius: 4px 18px 18px 18px; background: var(--box); overflow-wrap: anywhere; scroll-margin-top: 14px; }
 .line.mine { align-self: flex-end; padding: 10px 17px; border-radius: 18px 18px 4px 18px; background: var(--pick); color: var(--bright); white-space: pre-wrap; unicode-bidi: plaintext; }

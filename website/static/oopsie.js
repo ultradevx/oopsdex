@@ -15,6 +15,14 @@ const chat = document.getElementById("chat"), form = document.getElementById("as
 const before = []; // the last questions with their answers, so that the AI understands "and then?"
 let busy = false;
 
+// In the small window of another page (page.js), a link opens a new tab. So the chat stays, and the page too.
+const small = "window" in document.documentElement.dataset;
+if (small) {
+  document.head.append(Object.assign(document.createElement("base"), { target: "_blank" }));
+  addEventListener("keydown", (event) => { if (event.key === "Escape") parent.postMessage("close", location.origin); });
+  field.focus();
+}
+
 // The face next to the field, see face.js.
 const face = globalThis.oopsieFace.make();
 document.getElementById("face").replaceChildren(face.element);
@@ -134,7 +142,7 @@ async function ask(text) {
   wait.remove();
   busy = false;
   // On a phone, the begin of a long answer would be above the screen.
-  if (mine.getBoundingClientRect().top < 0 || chat.lastElementChild.getBoundingClientRect().bottom > innerHeight) mine.scrollIntoView({ block: "start" });
+  if (mine.getBoundingClientRect().top < 0 || chat.lastElementChild.getBoundingClientRect().bottom > Math.min(innerHeight, form.getBoundingClientRect().top)) mine.scrollIntoView({ block: "start" });
 }
 
 // answer decides what to do with a message:
@@ -229,7 +237,7 @@ function writeMail() {
     }
     const own = `mailto:${SUPPORT}?${new URLSearchParams({ subject: "A question", body: safe }).toString().replaceAll("+", "%20")}`;
     const why = { 400: "Look at your email address and your message again.", 429: "You sent us some messages already. Try it again in a minute, or tomorrow." }[response.status] ?? "Our server can't send it right now.";
-    status.replaceChildren(`${why} You can also `, Object.assign(make("a", "", "send it with your own email program"), { href: own }), ` to ${SUPPORT}.`);
+    status.replaceChildren(`${why} You can also `, Object.assign(make("a", "", "send it with your own email program"), { href: own, target: "_top" }), ` to ${SUPPORT}.`);
   };
   says(make("p", "", `Your message goes to ${SUPPORT} through our server, with your address for the answer. Passwords and keys in it are hidden.`), letter);
   email.focus();

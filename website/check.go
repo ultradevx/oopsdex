@@ -20,14 +20,19 @@ import (
 // the same program for a log.
 
 // pagePolicy is a rule for the browser. The search box on every page says "Nothing is sent", and
-// this makes sure of it: a page can only load files from our own website, and reach nothing else.
+// this makes sure of it: a page can only load files from our own website, and reach nothing else. The chat is a page of its own
+// with its own rule, and can open in a small window over this one.
 const pagePolicy = "default-src 'none'; script-src 'self'; connect-src 'self'; " +
-	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'" + chatWindow
+
+// chatWindow lets a page show the chat in a small window. The pages check/ and share/ never get it: people trust them with their
+// code and their logs, so nothing that can reach a server may be in them. Their button opens the chat in a new tab.
+const chatWindow = "; frame-src 'self'"
 
 // donatePolicy is for the page donate/. It is the same, but the page can also send the name of
 // somebody who bought a tea to our bot (bot/tea.js), and ask it for the thank-you list, and only there.
 const donatePolicy = "default-src 'none'; script-src 'self'; connect-src 'self' https://mcp.oopsdex.com/tea https://mcp.oopsdex.com/tea/look https://mcp.oopsdex.com/teas; " +
-	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'" + chatWindow
 
 // oopsiePolicy is for the page oopsie/, the chat. It is the same as for other pages, but a question that the handbook can't answer
 // goes to the AI on our server (bot/chat.js), and a message to our support too.
@@ -47,8 +52,8 @@ const sharePolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; w
 	"style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
 // startPolicy is for the start page. It is the same as for share/, because a long log goes into the same
-// program. The page only has videos too.
-const startPolicy = sharePolicy + "; media-src 'self'"
+// program. The page only has videos and the window of the chat too.
+const startPolicy = sharePolicy + "; media-src 'self'" + chatWindow
 
 // buildProgram compiles the program in browser/ to WebAssembly. It needs the go command, which
 // is there because "go run" started us.

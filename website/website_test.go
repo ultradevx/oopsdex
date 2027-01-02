@@ -729,8 +729,11 @@ func TestPagePolicy(t *testing.T) {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}
 	const server = "https://mcp.oopsdex.com/"
-	if strings.Replace(oopsiePolicy, " "+server+"ask "+server+"mail", "", 1) != pagePolicy || !strings.Contains(string(files["oopsie.js"]), `"`+server+`ask"`) || !strings.Contains(string(files["oopsie.js"]), `"`+server+`mail"`) {
+	if strings.Replace(oopsiePolicy, " "+server+"ask "+server+"mail", "", 1)+chatWindow != pagePolicy || !strings.Contains(string(files["oopsie.js"]), `"`+server+`ask"`) || !strings.Contains(string(files["oopsie.js"]), `"`+server+`mail"`) {
 		t.Errorf("oopsie/ must have the same rule as other pages, only with the two addresses of our chat: %s", oopsiePolicy)
+	}
+	if strings.Contains(checkPolicy+sharePolicy+oopsiePolicy, "frame-src") {
+		t.Error("check/ and share/ get the code and the logs of people, so the chat must not open in them")
 	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`
 	for name, data := range files {
@@ -759,6 +762,9 @@ func TestPagePolicy(t *testing.T) {
 			if strings.Contains(before, tag) {
 				t.Errorf("%s has a %s before the rule, so it doesn't count for that", name, tag)
 			}
+		}
+		if button := strings.Contains(page, `oopsie/" data-window>`); button != strings.Contains(want, chatWindow) {
+			t.Errorf("%s: the chat opens in a window: %v, but its rule says something else", name, button)
 		}
 		// The rule blocks these, so they would do nothing.
 		for _, m := range blocked.FindAllString(string(data), -1) {

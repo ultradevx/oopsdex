@@ -1354,7 +1354,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
   "/malware/": "true", "/malware/stealer/": "true", "/malware/package/": "true", "/malware/remote/asyncrat/": "true", "/malware/wacatac/": "true", "/malware/stealer/lumma-stealer/": "true", "/guides/": "true", "/guides/debian/firewall/": "true",
-  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/help/": "true", "/oopsie/": "true", "/404.html": "true",
+  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/help/": "true", "/oopsie/": "true", "/oopsie/?window": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
   // With the first error of a long log
@@ -1380,7 +1380,7 @@ test("everybody can use the pages", { skip, concurrency: 3 }, async (t) => {
       const problems = violations.filter(({ impact }) => impact === "serious" || impact === "critical")
         .map(({ id, help, nodes }) => ({ id, help, places: nodes.map((node) => node.html.slice(0, 200) + ": " + node.failureSummary) }));
       await fetch("/told", { method: "POST", body: JSON.stringify({ problems, dark: matchMedia("(prefers-color-scheme: dark)").matches }) });`;
-    const seen = await visit(page, (name, data) => (name !== page.replace("?example", "") ? data : data
+    const seen = await visit(page, (name, data) => (name !== page.split("?")[0] ? data : data
       .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
       .replaceAll('"https://oopsdex.com/', '"/') // the page for wrong addresses has full links, also to its style
       .replace("</body>", () => `<script>${axe}</script><script type="module">${script}</script></body>`)),
@@ -1432,6 +1432,42 @@ test("the chat answers in the browser, and sends only what the handbook doesn't 
   assert.match(seen.failed.link, /^mailto:support@oopsdex\.com\?subject=A%20question&body=It%20is%20red%20%26%20blue/);
   assert.match(seen.failed.kept, /^It is red/);
   assert.match(seen.end, /Sent\. A real person reads it/);
+});
+
+test("the chat opens in a small window on a computer, and as a page on a phone", { skip }, async () => {
+  await drive("/errors/", (name, data) => data, async ({ run, until, size, go, click, press, type }) => {
+    const inside = (what) => `document.querySelector(".chatbox iframe")?.contentDocument?.${what}`;
+    const state = () => run(`({ path: location.pathname, open: document.querySelector(".chatbox")?.checkVisibility() ?? false, button: document.querySelector(".ask").checkVisibility() })`);
+    await size(1280, 800);
+    await go("/errors/");
+    await until(`document.readyState === "complete" && document.querySelector(".ask")`);
+    await click(".ask");
+    await until(inside(`activeElement?.id === "question"`)); // somebody can type at once
+    assert.deepEqual(await state(), { path: "/errors/", open: true, button: false });
+    const seen = await run(`(() => {
+      const frame = document.querySelector(".chatbox iframe"), box = document.querySelector(".chatbox").getBoundingClientRect(), doc = frame.contentDocument, field = doc.getElementById("question").getBoundingClientRect();
+      return { inSight: box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, field: field.top > 0 && field.bottom < frame.clientHeight,
+        only: ["header", "footer", ".top", "aside"].filter((name) => doc.querySelector(name).checkVisibility()), wide: doc.documentElement.scrollWidth > frame.clientWidth, says: doc.querySelector(".sent").checkVisibility() };
+    })()`);
+    assert.deepEqual(seen, { inSight: true, field: true, only: [], wide: false, says: true });
+    await type("somebody stole my password");
+    await press("Enter");
+    await until(inside(`getElementById("chat").textContent.includes("Change this password now")`));
+    assert.equal(await run(inside(`querySelector(".picks a").closest("html").querySelector("base").target`)), "_blank", "a link doesn't take the chat away");
+    await press("Escape");
+    await until(`document.activeElement === document.querySelector(".ask")`);
+    assert.deepEqual(await state(), { path: "/errors/", open: false, button: true });
+    await press("Enter");
+    await until(inside(`activeElement?.id === "question"`));
+    assert.ok(await run(inside(`getElementById("chat").textContent.includes("Change this password now")`)), "the chat is still there");
+    await click(".chatbox button");
+    assert.equal((await state()).open, false);
+
+    await size(390, 800);
+    await click(".ask");
+    await until(`location.pathname === "/oopsie/" && document.readyState === "complete"`);
+    assert.equal(await run(`document.querySelector("header").checkVisibility()`), true);
+  });
 });
 
 test("nothing can be sent to another website", { skip }, async () => {
