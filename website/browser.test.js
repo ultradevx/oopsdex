@@ -548,19 +548,21 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
         const [red, words, glass] = [".treats", ".treats span", ".treats svg"].map((name) => inside.querySelector(name).getBoundingClientRect());
         const fits = words.left >= red.left && words.right <= red.right && (glass.top < red.bottom || width < 480);
         if (button.offsetParent) button.click();
-        const large = (all) => [...nav.querySelectorAll(all)].filter((a) => a.checkVisibility() && a.getBoundingClientRect().right <= width && a.offsetHeight >= 44 && a.offsetHeight < 62).length;
+        const large = (all) => [...nav.querySelectorAll(all)].filter((a) => a.checkVisibility() && a.getBoundingClientRect().left >= 0 && a.getBoundingClientRect().right <= width && a.offsetHeight >= 44 && a.offsetHeight < 62).length;
         const opened = large(":scope > a");
-        // On a phone, the language is a line of the menu. A click opens its list.
+        // On a phone, the language and the look are in the row at the top while the menu is open, without lying on something else.
+        const top2 = [".brand", "nav .languages", "nav .look", ".menu"].map((name) => inside.querySelector(name).getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        const swapped = top2.every((box, i) => box.bottom <= 66 && box.right <= width && (i === 0 || box.left >= top2[i - 1].right - 1)) && !inside.querySelector(".treats").checkVisibility({ visibilityProperty: true });
         nav.querySelector(".languages summary").click();
         const languages = large(".languages a");
-        seen[page + " " + width] = { places, button: button.offsetParent !== null, closed, opened, apart, fits, look: [...inside.querySelectorAll(".look")].filter((el) => el.offsetParent).length, all: nav.querySelectorAll(":scope > a").length, languages, ...more(inside, links, width), high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
+        seen[page + " " + width] = { places, button: button.offsetParent !== null, closed, opened, apart, fits, look: [...inside.querySelectorAll(".look")].filter((el) => el.checkVisibility()).length, swapped, all: nav.querySelectorAll(":scope > a").length, languages, ...more(inside, links, width), high: inside.querySelector("header").offsetHeight, wide: inside.documentElement.scrollWidth > width, lines: new Set(links.map(top)).size,
           broken: links.some((a) => a.offsetHeight > 50), beside: top(nav) < inside.querySelector(".brand").getBoundingClientRect().bottom - 5 };
         frame.remove();
       }
       await fetch("/told", { method: "POST", body: JSON.stringify(seen) });
     }
   </script></body>`)));
-  for (const [where, { places, wide, lines, broken, beside, button, closed, opened, all, languages, high, download, straight, inSight, inMore, closes, apart, fits, look }] of Object.entries(seen)) {
+  for (const [where, { places, wide, lines, broken, beside, button, closed, opened, all, languages, high, download, straight, inSight, inMore, closes, apart, fits, look, swapped }] of Object.entries(seen)) {
     const width = Number(where.split(" ")[1]);
     const start = where.replace(/^\/((?:ku|ckb|ar|tr|pt-br)\/)?.* /, "/$1 ");
     assert.deepEqual(places, seen[start].places, `${where}: something at the top jumps when somebody comes from the start page`);
@@ -570,6 +572,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
     assert.equal(button, width <= 860, `${where}: the button for the menu`);
     assert.equal(download, !button, `${where}: the button for the download`);
     if (button) {
+      assert.equal(swapped, true, `${where}: with the open menu, the language and the look have no room at the top`);
       assert.deepEqual([closed, opened, high, languages], [0, all, 66, 7], `${where}: the button shows all links and languages, each large enough for a finger`);
       continue;
     }
@@ -584,7 +587,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
 test("the switch changes the look of every page, and only this browser keeps it", { skip }, async () => {
   // What the page looks like before page.js and its content are there. So a wrong look can't be there for a moment.
   const watch = (name, data) => (typeof data === "string" && data.startsWith("<!doctype") ? withoutPolicy(data).replace("<body>", `<body><script>globalThis.first = getComputedStyle(document.body).backgroundColor</script>`) : data);
-  const WHITE = "rgb(255, 255, 255)", DARK = "rgb(15, 17, 24)";
+  const WHITE = "rgb(255, 255, 255)", DARK = "rgb(15, 17, 24)", TOP = "rgb(244, 245, 248)"; // the top is a little darker than a white page
   await drive("/", watch, async ({ run, until, size, go, click, computer, press, type }) => {
     const open = async (path) => {
       await go(path);
@@ -592,8 +595,9 @@ test("the switch changes the look of every page, and only this browser keeps it"
     };
     const look = () => run(`({ first, now: getComputedStyle(document.body).backgroundColor, top: getComputedStyle(document.querySelector("header")).backgroundColor,
       scheme: document.querySelector('meta[name="color-scheme"]').content,
+      phone: [...document.querySelectorAll('meta[name="theme-color"]')].find((one) => matchMedia(one.media).matches).content,
       says: [...document.querySelectorAll(".look")].find((one) => one.checkVisibility())?.innerText.trim(), kept: localStorage.getItem("look") })`);
-    const all = (first, now, scheme, says, kept) => ({ first, now, top: DARK, scheme, says, kept }); // the top is always dark
+    const all = (first, now, scheme, says, kept) => ({ first, now, top: now === DARK ? DARK : TOP, phone: now === DARK ? "#0f1118" : "#f4f5f8", scheme, says, kept });
     const TO_LIGHT = "Switch to the light look", TO_DARK = "Switch to the dark look";
     await size(1440, 900);
     for (const [name, color, says] of [["light", WHITE, TO_DARK], ["dark", DARK, TO_LIGHT]]) {
@@ -612,13 +616,12 @@ test("the switch changes the look of every page, and only this browser keeps it"
     await click(".wide > .look");
     assert.deepEqual(await look(), all(WHITE, DARK, "dark", "گۆڕین بۆ ڕووکاری ڕوون", "dark"), "also in another language, and against a light computer");
 
-    // A phone has the switch in its menu, and the search is an icon until somebody presses it.
+    // A phone has the switch at the top while its menu is open. The search is an icon until somebody presses it.
     await size(390, 800);
     await open("/errors/");
-    assert.equal((await look()).says, undefined);
     await click(".menu");
     await click("nav .look");
-    assert.deepEqual(await look(), all(DARK, WHITE, "light", TO_DARK, "light"), "in the menu of a phone");
+    assert.deepEqual(await look(), all(DARK, WHITE, "light", TO_DARK, "light"), "with the open menu of a phone");
     await press("Escape");
     const field = () => run(`(({ width }) => width)(document.querySelector(".quick").getBoundingClientRect())`);
     assert.equal(await field(), 46);
