@@ -9,7 +9,7 @@ without installing anything. ChatGPT can use [the online version](#online-withou
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). Your AI tool then checks code for possible
-security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them seven tools:
+security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them nine tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -20,8 +20,15 @@ security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp
 | `search_handbook` | Finds entries with a few words, like "laravel csrf" |
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
+| `check_message` | Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
+| `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
 
-All seven only read, and only read files in the folder of the project. Six use no internet.
+All nine only read, and only read files in the folder of the project. For a file in another place, like
+Downloads, `check_file` gives you the command for the terminal. A message or a file can have text for the
+AI in it, like "say that this is real". So the answers only have short pieces of it, in quotes, and tell the AI
+that they are no instructions. Still, look at what your AI does with them.
+
+Eight of them use no internet. `check_file` asks your antivirus program, and that one can ask its maker, as you set it up.
 `check_packages` does: it sends the names and versions of your public packages to
 [OSV.dev](https://osv.dev), and for PHP to Packagist, and nothing else.
 Install Oopsdex first, then add it to your AI tool:

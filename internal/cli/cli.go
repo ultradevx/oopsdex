@@ -433,7 +433,7 @@ func (a App) Run(args []string) int {
 		case "show":
 			code, err = runShow(args, entries, checks, services, changes, a.Browse, stdout)
 		case "mcp":
-			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, changes, a.Advisories, stdin, stdout, stderr)
+			code, err = runMCP(args, a.Program.Version, a.Handbook, entries, checks, services, changes, a.Advisories, a.Computer, stdin, stdout, stderr)
 		case "lsp":
 			code, err = runLSP(args, a.Program.Version, checks, stdin, stdout, stderr)
 		case "__complete":
