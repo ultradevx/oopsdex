@@ -32,6 +32,7 @@ jobs:
           - { package: follow, test: FuzzJavaScript }
           - { package: follow, test: FuzzPython }
           - { package: guard, test: FuzzShortcut }
+          - { package: reveal, test: FuzzReveal }
     name: ${{ matrix.test }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

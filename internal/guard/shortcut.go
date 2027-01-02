@@ -13,6 +13,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
+	"github.com/ultradevx/oopsdex/internal/reveal"
 )
 
 // Shortcut is what a shortcut of Windows starts: a .lnk file. Microsoft describes its format in MS-SHLLINK.
@@ -162,6 +163,15 @@ func commandWarnings(s Shortcut, signs []handbook.Sign) []Warning {
 				break signs // the clearest reason is enough
 			}
 		}
+	}
+	for _, forms := range commands {
+		eachHidden(reveal.Command(forms[0]), signs, func(t reveal.Text, line string, sign *handbook.Sign) {
+			if !seen[sign.Title] {
+				seen[sign.Title] = true
+				out = append(out, Warning{ID: sign.ID, Title: sign.Title, Code: logs.Shorten([]byte(strings.TrimSpace(line)), maxCode), Sign: sign, Hidden: hiddenHow(t),
+					Why: "This was hidden in the command of this shortcut, " + hiddenHow(t) + ". Good programs rarely hide what they do."})
+			}
+		})
 	}
 	return out
 }

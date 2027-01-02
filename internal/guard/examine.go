@@ -62,6 +62,7 @@ type Warning struct {
 	Code   string           // the line, or a file in an archive
 	Sign   *handbook.Sign   // the sign that a script has
 	Family *handbook.Family // the malware that leaves a file with this name
+	Hidden string           // how Code was hidden in this line, like "in Base64". "" if everybody can read it there
 }
 
 // Result says what somebody should think about first.
@@ -316,9 +317,12 @@ func (s system) read(ctx context.Context, main string, p *Program, signs []handb
 		if size > maxScript {
 			p.Unread = append(p.Unread, fmt.Sprintf("The file is very long. Oopsdex only looked for signs in its first %d MB.", maxScript>>20))
 		}
-		if out.lines, err = scriptWarnings(untilStopped{ctx, io.NewSectionReader(f, 0, maxScript)}, language, whose, signs); err != nil {
+		lines, unread, err := scriptWarnings(ctx, untilStopped{ctx, io.NewSectionReader(f, 0, maxScript)}, language, whose, signs)
+		if err != nil {
 			return fail(err)
 		}
+		out.lines = lines
+		p.Unread = append(p.Unread, unread...)
 	}
 	if out.kind == KindDocument && out.of == "Office" {
 		macros, warnings, unread := macrosOf(ctx, f, size, signs)

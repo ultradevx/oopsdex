@@ -181,7 +181,8 @@ func macrosOf(ctx context.Context, r io.ReaderAt, size int64, signs []handbook.S
 		if used {
 			out.Names = append(out.Names, name)
 		}
-		lines, _ := scriptWarnings(strings.NewReader(m.Text), "VBA", " of the macro "+name, signs)
+		lines, more, _ := scriptWarnings(ctx, strings.NewReader(m.Text), "VBA", " of the macro "+name, signs)
+		unread = append(unread, more...)
 		for _, w := range lines {
 			where[w.Sign] = name
 			signed = append(signed, w)
