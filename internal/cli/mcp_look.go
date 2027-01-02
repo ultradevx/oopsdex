@@ -28,6 +28,7 @@ import (
 type lookData struct {
 	scams    func() ([]handbook.Scam, error)
 	families func() ([]handbook.Family, error)
+	names    func() ([]handbook.Family, error) // like Wacatac, which many different things share
 	signs    func() ([]handbook.Sign, error)
 	guides   func() ([]handbook.Guide, error)
 	advice   func() (*oopsie.Matcher, error)
@@ -37,6 +38,7 @@ func lookFrom(book fs.FS) lookData {
 	return lookData{
 		scams:    sync.OnceValues(func() ([]handbook.Scam, error) { return handbook.LoadScams(book) }),
 		families: sync.OnceValues(func() ([]handbook.Family, error) { return handbook.LoadFamilies(book) }),
+		names:    sync.OnceValues(func() ([]handbook.Family, error) { return handbook.LoadNames(book) }),
 		signs:    sync.OnceValues(func() ([]handbook.Sign, error) { return handbook.LoadSigns(book) }),
 		guides:   sync.OnceValues(func() ([]handbook.Guide, error) { return handbook.LoadGuides(book) }),
 		advice: sync.OnceValues(func() (*oopsie.Matcher, error) {

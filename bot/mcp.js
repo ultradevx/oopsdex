@@ -7,7 +7,7 @@
 // people send: an error or code can contain names, paths or passwords.
 
 import { CARD, CARD_PAGE, CARD_RULES } from "./card.js";
-import { malwareFinder } from "./malware.js";
+import { MOST as MOST_NAME, malwareFinder } from "./malware.js";
 import { matcher } from "./match.js";
 import { MOST as MOST_MESSAGE, scamFinder } from "./scam.js";
 
@@ -197,7 +197,15 @@ const MOST_TOPICS = 3;
 
 const LIMITS = "Oopsdex can't see the computer, the phone or the account. So nobody can say from here that they are clean.";
 
-let looks, names, topicsIn; // the finders, made at the first use
+let looks, names, topicsIn; // the finders
+
+// warm makes the finders when the server starts. They need some milliseconds, and Cloudflare gives an answer only 10 of them.
+export function warm(handbook) {
+  looks = scamFinder(handbook.scam);
+  names = malwareFinder(handbook.malware);
+  looks("Hello, this is PayPal. Confirm your account: https://paypal.com.example.top/id");
+  names("Trojan:Win32/LummaStealer.CCJB!MTB");
+}
 const strings = (...lines) => lines.filter(Boolean).join("\n");
 
 // clean is a piece of a message from a stranger: short, in one line, and without signs that nobody sees. Without https://, no
@@ -348,18 +356,20 @@ const TOOLS = [
     annotations: readOnly("Explain the name of a virus"),
     run(args, { handbook }) {
       const name = text(args, "name").trim();
-      if (name.length > 200) return failed("This is too long for a name. Give only the name that the antivirus program shows.");
-      const { sure, families } = (names ??= malwareFinder(handbook.malware))(name);
-      const found = families.map((f) => ({ id: f.id, title: f.title, names: f.names ?? [], systems: f.systems ?? [], ...(f.since && { since: f.since }), about: f.about, parts: f.parts ?? [], page: f.page }));
+      if (name.length > MOST_NAME) return failed("This is too long for a name. Give only the name that the antivirus program shows.");
+      const { sure, families, shared } = (names ??= malwareFinder(handbook.malware))(name);
+      const data = (f, many) => ({ id: f.id, title: f.title, names: f.names ?? [], systems: f.systems ?? [], ...(f.since && { since: f.since }), shared: many, about: f.about, parts: f.parts ?? [], page: `${SITE}/${f.page}` });
+      const found = shared ? [data(shared, true)] : families.map((f) => data(f, false));
+      const opened = `If somebody opened the file already, these are the steps: ${page("hacked")}`;
       if (!found.length) {
-        return { text: "Oopsdex doesn't know this name. Antivirus programs also use names that many kinds of malware share, like Agent or Generic. So do what the antivirus program says, also without an answer here.\n\n" +
-          `If somebody opened the file already, these are the steps: ${page("hacked")}`, data: { sure: false, families: [] } };
+        return { text: "Oopsdex doesn't know this name. Antivirus programs also use names that many kinds of malware share, like Agent or Generic. So do what the antivirus program says, also without an answer here.\n\n" + opened, data: { sure, families: [] } };
       }
+      const clear = sure || Boolean(shared);
       return {
-        text: [!sure && "The name can mean each of these, so don't say that it is one of them for sure:",
-          ...found.map((f) => [strings(f.title, f.names.length && `Other names: ${f.names.join(", ")}`, `Runs on: ${f.systems.join(", ")}${f.since ? `. Known since ${f.since}` : ""}`), f.about, ...f.parts.map((p) => `${p.title}\n${p.text}`), `Page: ${f.page}`].join("\n\n")),
-          `An antivirus program can be wrong, but don't open the file to find out. If somebody opened it already, these are the steps: ${page("hacked")}`].filter(Boolean).join("\n\n---\n\n"),
-        data: { sure, families: found },
+        text: [!clear && "The name can mean each of these, so nobody can say for sure which one it is:", shared && "Antivirus programs give this name to many different things:",
+          ...found.map((f) => [strings(f.title, f.names.length && `Other names: ${f.names.join(", ")}`, f.systems.length && `Runs on: ${f.systems.join(", ")}${f.since ? `. Known since ${f.since}` : ""}`), f.about, ...f.parts.map((p) => `${p.title}\n${p.text}`), `Page: ${f.page}`].join("\n\n")),
+          `An antivirus program can be wrong, but don't open the file to find out. ${opened}`].filter(Boolean).join("\n\n---\n\n"),
+        data: { sure: clear, families: found },
       };
     },
   },

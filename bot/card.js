@@ -165,8 +165,8 @@ const SCRIPT = String.raw`
 
   const code = (text, name) => make("div", "code", make("div", "", make("span", "", name || ""), button("Copy", "", (b) => copy(text, b))), make("pre", "", text));
 
-  // inline reads code between two ticks in a sentence.
-  const inline = (text) => text.split(TICK).map((part, n) => (n % 2 ? make("code", "", part) : part)).filter((part) => part !== "");
+  // inline reads code between two ticks in a sentence, and bold words.
+  const inline = (text) => text.split(TICK).flatMap((part, n) => (n % 2 ? [make("code", "", part)] : part.split("**").map((words, m) => (m % 2 ? make("b", "", words) : words)))).filter((part) => part !== "");
 
   // block reads the small part of Markdown that the handbook uses: paragraphs, and code.
   function block(text) {
@@ -306,7 +306,7 @@ const SCRIPT = String.raw`
     if (!families.length) return show(top("Oopsdex doesn't know this name"), make("div", "in", make("p", "", "Antivirus programs also use names that many kinds of malware share, like Agent. So do what your antivirus program says.")));
     if (!sure && chosen < 1 && families.length > 1) return show(top("It can be one of these"), make("ul", "hits", ...families.map((f, n) => make("li", "", make("div", "", f.title, make("small", "", f.systems.join(", "))), button("Show it", "", () => { chosen = n + 1; draw(); })))));
     const f = families[chosen ? chosen - 1 : 0];
-    show(top("What this name means", f.systems.join(", ")), make("div", "in", make("h2", "", f.title), f.names.length ? make("p", "quiet", "Also called " + f.names.slice(0, 6).join(", ")) : null,
+    show(top(f.shared ? "Many things have this name" : "What this name means", f.systems.join(", ")), make("div", "in", make("h2", "", f.title), f.names.length ? make("p", "quiet", "Also called " + f.names.slice(0, 6).join(", ")) : null,
       ...advice(f.about), ...f.parts.flatMap((p) => [make("h3", "", p.title), ...advice(p.text)])),
     acts(button("My antivirus found it", "main", say("My antivirus program found " + f.title + ". Please go through what to do now with me, one step at a time.")), button("Open the page", "", open(f.page))));
   }

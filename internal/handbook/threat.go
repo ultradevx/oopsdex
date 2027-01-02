@@ -51,6 +51,25 @@ func FamiliesFor(families []Family, threat string) []*Family {
 	return found
 }
 
+// NameFor finds a name like Wacatac, which antivirus programs give to many different things. They aren't a family, so FamilyFor
+// doesn't know them. names are from LoadNames.
+func NameFor(names []Family, threat string) *Family {
+	threat = strings.TrimSpace(threat)
+	for i := range names {
+		if slices.ContainsFunc(names[i].Defender, func(name string) bool { return strings.EqualFold(name, threat) }) {
+			return &names[i]
+		}
+	}
+	for _, word := range readThreat(threat).words {
+		for i := range names {
+			if key := letters(word); key != "" && slices.ContainsFunc(names[i].names(), func(name string) bool { return wholeName(name) == key }) {
+				return &names[i]
+			}
+		}
+	}
+	return nil
+}
+
 func (t threat) hasWord(f *Family, word string) bool {
 	word = strings.ToLower(word)
 	if isGeneral(letters(word)) || kindAtStart.MatchString(word+".") || kindInName.MatchString(" "+word) || !t.fits(f, letters(word)) {
