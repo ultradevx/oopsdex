@@ -16,7 +16,6 @@
   --bright: #0f1118; --soft: #3a3c46; --hint: #55565e; --here: #c42c19; --focus: #0f1118; --press: #353a49;
   --box: #eceef3; --edge: #eceef3; --chip: #eceef3; --pick: #e0e2e8; --seam: #dcdde2; --band: #0f1118;
   --tile: #eceef3; --list: #fff; --float: 0 0 0 2px #0f1118, 0 18px 50px #0f111838;
-  --bleed: 0; /* for the videos */
   --around: #fff; /* the line around the lightning of Oopsie */
 }
 /* The dark look is here twice: for a computer that is dark, and for somebody who chose it (look.js).
@@ -32,7 +31,7 @@
     --bright: #fff; --soft: #c9cad1; --hint: #a9abb6; --here: #ffcf33; --focus: #ffcf33; --press: #e4e5ea;
     --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
     --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
-    --bleed: 1; --around: #0f1118;
+    --around: #0f1118;
   }
 }
 header, :root[data-look="dark"] {
@@ -44,7 +43,7 @@ header, :root[data-look="dark"] {
   --bright: #fff; --soft: #c9cad1; --hint: #a9abb6; --here: #ffcf33; --focus: #ffcf33; --press: #e4e5ea;
   --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
   --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
-  --bleed: 1; --around: #0f1118;
+  --around: #0f1118;
 }
 
 /* On a very large screen, like a 4K monitor, the whole page grows. Lengths in vh divide by --zoom, because they grow too. */
@@ -463,9 +462,8 @@ main > .wide { padding-block: 44px; }
 .picture { aspect-ratio: 1228 / 930; overflow: hidden; border-radius: 14px; }
 .picture img { display: block; width: 105.86%; max-width: none; height: auto; margin: -2.93%; }
 .code + .picture { margin-top: 14px; }
-/* The video has 28 of its 916 pixels of page around the terminal. In the dark look nobody sees
-   it, and this lines the terminal up with the text. In the light one it is the frame of the terminal (--bleed: 0). */
-.demo video { display: block; width: calc(100% + 6.83% * var(--bleed)); max-width: none; height: auto; margin: calc(-3.18% * var(--bleed)) calc(-3.41% * var(--bleed)) calc(-3.41% * var(--bleed)); border-radius: calc(18px * (1 - var(--bleed))); }
+/* A window of a Mac. Around its round corners, the video has the color of the page. */
+.demo video { display: block; width: 100%; height: auto; }
 .follow { max-width: 640px; }
 .demo { position: relative; max-width: 920px; }
 .stop { position: absolute; inset: auto 14px 14px auto; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; border: 2px solid #4a4f60; border-radius: 50%; background: #0f1118; color: #fff; cursor: pointer; }
