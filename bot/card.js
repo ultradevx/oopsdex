@@ -41,6 +41,8 @@ ol>li{position:relative;padding:6px 0 6px 36px;counter-increment:n}
 ol>li::before{content:counter(n);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:var(--t);color:var(--c);display:grid;place-items:center;font-weight:700;font-size:12.5px}
 .points{margin:4px 0;padding-left:18px}
 .ok{color:var(--ok);font-weight:600;font-size:13.5px}
+.not{color:var(--q);font-size:13.5px}
+.in>.not,.in>.ok{margin-top:10px}
 .two{display:grid;grid-template-columns:236px minmax(0,1fr)}
 .list{padding:8px;border-right:1px solid var(--line)}
 .list button{display:block;width:100%;min-height:0;padding:9px 11px;border:0;background:none;text-align:left;font-weight:600;line-height:1.3}
@@ -194,12 +196,13 @@ const SCRIPT = String.raw`
     return out;
   }
 
-  // steps reads a fix. ran has the numbers of the steps that somebody tried on a real app.
-  function steps(text, ran) {
-    const parts = text.split(/^\d+\. +/m);
-    if (parts.length < 2) return block(text);
-    const list = make("ol", "", ...parts.slice(1).map((part, n) => make("li", "", ...block(part), ran.has(n + 1) ? make("p", "ok", "✓ Somebody tried this on a real app") : null)));
-    return [...(parts[0].trim() ? block(parts[0]) : []), list];
+  // steps reads a fix, and says what somebody tried on a real app. The text for the AI says the same, see tested.go.
+  function steps(text, tests) {
+    const ran = new Set(tests.flatMap((t) => t.steps || [])), parts = text.split(/^\d+\. +/m);
+    const end = ran.size && parts.length > 1 ? [] : [tests.length ? make("p", "ok", "✓ A part of this fix ran on a real app") : make("p", "not", "○ Not tested on a real app yet")];
+    if (parts.length < 2) return [...block(text), ...end];
+    const list = make("ol", "", ...parts.slice(1).map((part, n) => make("li", "", ...block(part), ran.has(n + 1) ? make("p", "ok", "✓ Somebody tried this on a real app") : ran.size ? make("p", "not", "○ Not tested yet") : null)));
+    return [...(parts[0].trim() ? block(parts[0]) : []), list, ...end];
   }
 
   const top = (title, about) => make("div", "top", logo.cloneNode(true), make("b", "", title), about ? make("span", "", about) : null);
@@ -224,12 +227,12 @@ const SCRIPT = String.raw`
   }
 
   function entry(e) {
-    const ran = new Set((e.tests || []).flatMap((t) => t.steps || [])), n = lineOf(e);
+    const n = lineOf(e);
     return make("div", "in",
       make("h2", "", e.title),
       e.text ? code(e.text.trim(), n ? "Line " + n : isCheck(e) ? "Your code" : "Your error") : null,
       make("h3", "", isCheck(e) ? "What can happen" : "Why it happens"), ...block(e.risk || e.cause || ""),
-      make("h3", "", isCheck(e) ? "Write it like this" : "How to fix it"), ...steps(e.fix || "", ran));
+      make("h3", "", isCheck(e) ? "Write it like this" : "How to fix it"), ...steps(e.fix || "", e.tests || []));
   }
 
   const tell = (e) => "\"" + e.title + "\"" + (e.text ? " in this line: " + e.text.trim() : "") + " (" + e.page + ")";
