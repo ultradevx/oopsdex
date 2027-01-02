@@ -624,12 +624,13 @@ func TestRealWebsites(t *testing.T) {
 		}
 		return sd.String()
 	}
-	// leads asks Windows like a browser does. The addresses are only known after a moment.
+	// leads asks Windows like a browser does, until the answer is the right one. For a name with the addresses of nobody,
+	// Windows says that there is no address. Without the internet, it says something like that too, so github.com has to work.
 	leads := func(name string, blocked bool) bool {
 		for range 20 {
 			list, err := net.LookupHost(name)
-			nobody := err == nil && !slices.ContainsFunc(list, func(a string) bool { return a != "0.0.0.0" && a != "::" })
-			if err == nil && nobody == blocked {
+			nobody := !slices.ContainsFunc(list, func(a string) bool { return a != "0.0.0.0" && a != "::" })
+			if nobody == blocked {
 				return true
 			}
 			t.Log(name, list, err)
@@ -668,8 +669,25 @@ func TestRealWebsites(t *testing.T) {
 	if !leads("www.youtube.com", false) || !opens("https://www.youtube.com") {
 		t.Error("the website doesn't come back")
 	}
-	if left, _ := filepath.Glob(file + ".oops*"); len(left) > 0 {
-		t.Error("a file stays: ", left)
+	if now := rights(); now != was {
+		t.Errorf("at the end, the file has other rights:\n%s\n%s", was, now)
+	}
+
+	// Without a file, Oopsdex makes one. Only the system and administrators may change it, and not the user who said yes.
+	aside := file + ".oops-test"
+	if err := os.Rename(file, aside); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := errors.Join(os.Remove(file), os.Rename(aside, file)); err != nil {
+			t.Error(err)
+		}
+	}()
+	if err := r.system.SetHosts("# new\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	if now := rights(); strings.Count(now, ";FA;") != 2 || !strings.Contains(now, ";FA;;;SY)") || !strings.Contains(now, ";FA;;;BA)") {
+		t.Error("somebody else can change the new file: ", now)
 	}
 }
 
