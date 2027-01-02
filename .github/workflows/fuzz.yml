@@ -23,6 +23,8 @@ jobs:
           - { package: redact, test: FuzzSecrets }
           - { package: redact, test: FuzzPrivateKey }
           - { package: handbook, test: FuzzPatterns }
+          - { package: guard, test: FuzzPasted }
+          - { package: scam, test: FuzzLook }
           - { package: requests, test: FuzzBody }
           - { package: yaml, test: FuzzParse }
           - { package: wasm, test: FuzzRead }

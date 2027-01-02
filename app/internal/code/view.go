@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ultradevx/oopsdex/app/internal/blocks"
+	"github.com/ultradevx/oopsdex/app/internal/editor"
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
@@ -65,6 +66,7 @@ type Place struct {
 	Text  string `json:"text"`  // without passwords and keys, like in the terminal
 	From  int    `json:"from"`  // the line where a visitor can choose the value, or 0
 	Fixed string `json:"fixed"` // the same line without the problem, if that is certain
+	Whole bool   `json:"whole"` // it is a whole workspace, so no editor has a button for it. See editor.CanOpen
 }
 
 // Missed is what nobody read, for one reason. It is the same as in package scan.
@@ -218,7 +220,7 @@ func (c *Code) places(g group, from, most int) []Place {
 	out := []Place{}
 	for i := from; i < min(len(g.places), from+most); i++ {
 		p := g.places[i]
-		one := Place{ID: g.first + i, File: c.text(p.File), Line: p.Line, Text: c.text(p.Text), From: p.From}
+		one := Place{ID: g.first + i, File: c.text(p.File), Line: p.Line, Text: c.text(p.Text), From: p.From, Whole: !editor.CanOpen(p.File)}
 		if p.Fix != nil {
 			one.Fixed = c.text(strings.TrimSpace(p.Fix.New))
 		}

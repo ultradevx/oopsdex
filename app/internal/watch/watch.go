@@ -45,6 +45,7 @@ type Computer struct {
 	Hosts       func() (found []guard.Finding, unread []string) // lines in the hosts file
 	Names       func([]netip.Addr) map[netip.Addr][]string      // of addresses, without asking a server
 	Listeners   func() (list []guard.Listener, unread []string) // programs that wait for a connection
+	UDP         func() (list []guard.Listener, unread []string) // programs that wait for messages with UDP
 	Network     func() (list []guard.NetworkSetting, unread []string)
 	WhoStops    func(guard.Listener) (guard.Stops, guard.Running)
 	Stop        func(r guard.Running, force bool) error
@@ -69,6 +70,8 @@ type Options struct {
 	Settings *settings.Settings
 	Startup  Startup
 	Program  string // the file of Oopsdex itself
+	Home     string // the folder of the user, which a saved file calls ~
+	System   string // like runtime.GOOS. It decides how the lines of a saved file end
 
 	Notify  func(...notice.Notice) // new events. They can come at any time
 	Knows   func(name string)      // for the history: somebody knows a program now
@@ -762,6 +765,19 @@ func (w *Watch) Program(id int) (string, error) {
 	return program, nil
 }
 
+// Health says if the looks work, for package checkup.
+type Health struct {
+	Stopped bool // somebody stopped them
+	Late    bool // they don't end, because something doesn't answer
+}
+
+// Health says if the looks work.
+func (w *Watch) Health() Health {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return Health{Stopped: !w.until.IsZero(), Late: w.late}
+}
+
 // Stop ends the looks for some time.
 func (w *Watch) Stop(d time.Duration) {
 	w.mu.Lock()
@@ -837,8 +853,14 @@ func (w *Watch) SetStartup(on bool) error {
 }
 
 // EndFirstStart is for somebody who finished or skipped the steps of the first start. They never come back by themselves.
-func (w *Watch) EndFirstStart() error {
-	return w.set(func(s *settings.Settings) { s.Asked = true })
+// copied says that they have read that Oopsdex looks at copied commands. Without that, it never does.
+func (w *Watch) EndFirstStart(copied bool) error {
+	return w.set(func(s *settings.Settings) {
+		s.Asked = true
+		if copied && s.Copied == "" {
+			s.Copied = settings.On
+		}
+	})
 }
 
 // TeaShown is for the moment before the page asks for a tea. So it asks only once, also if the app ends right after it.
@@ -944,6 +966,35 @@ func (w *Watch) AsksDisks() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return !w.o.Settings.NoDisks && w.o.Settings.Asked
+}
+
+// SetCopied turns the look at copied commands off or on.
+func (w *Watch) SetCopied(on bool) error {
+	return w.set(func(s *settings.Settings) {
+		s.Copied = settings.Off
+		if on {
+			s.Copied = settings.On
+		}
+	})
+}
+
+// LooksAtCopied says whether Oopsdex may look at what somebody copies, right now.
+func (w *Watch) LooksAtCopied() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.o.Settings.Copied == settings.On && w.until.IsZero()
+}
+
+// Hacked is where somebody is in the steps after something bad happened.
+func (w *Watch) Hacked() settings.Hacked {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.o.Settings.Hacked
+}
+
+// SetHacked changes that.
+func (w *Watch) SetHacked(change func(*settings.Hacked)) error {
+	return w.set(func(s *settings.Settings) { change(&s.Hacked) })
 }
 
 // Updates is what is known about new versions of the app. ready says that the first start is over, where somebody can

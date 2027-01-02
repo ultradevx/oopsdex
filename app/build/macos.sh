@@ -10,13 +10,14 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p dist
+after=$(build/after.sh "$version")
 app=$work/dmg/Oopsdex.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 export MACOSX_DEPLOYMENT_TARGET=13.0 # the same as in Info.plist
 for arch in arm64 amd64; do
   GOARCH=$arch CGO_ENABLED=1 CC="clang -arch ${arch/amd64/x86_64}" go build -tags production -trimpath \
-    -ldflags "-s -w -X main.version=$version" -o "$work/$arch" .
+    -ldflags "-s -w -X main.version=$version -X main.after=$after" -o "$work/$arch" .
 done
 lipo -create -output "$app/Contents/MacOS/Oopsdex" "$work/arm64" "$work/amd64"
 

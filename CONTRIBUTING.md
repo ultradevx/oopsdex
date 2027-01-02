@@ -325,11 +325,27 @@ It needs a test that runs the old version, the new version, and the new version 
 [Add a change that gives no error](labs/README.md#add-a-change-that-gives-no-error). Try to find a
 case where your sentence isn't true: an older app, a new app, or another way to write the code.
 
+## Adding a sign of a scam
+
+The page "Is this a scam?" of the app looks for signs in a message. Each one is a file in [`handbook/scam/`](handbook/scam). Copy
+[`_template.md`](handbook/scam/_template.md). You don't need Go for it.
+
+- `match` finds the words. Stay in one sentence: `[^.!?\n]` is every letter until its end.
+- `except` is for sentences with the same words that are fine, like "Never send this code to anybody".
+- `strong: yes` is only for something that nobody good ever writes. Without it, one sign alone only says "Be careful".
+- `scam` has invented messages with the sign, at least one for each `match`. `fine` has normal messages that look similar. **Never use a
+  real message:** it can have a name, a number or a harmful link.
+
+A false warning is worse than a missed one, because people stop reading. So add normal messages to `examFine` in
+[`internal/scam/exam_test.go`](internal/scam/exam_test.go) too. The companies that criminals imitate are in
+[`internal/scam/names.go`](internal/scam/names.go).
+
 ## Adding a sign of malware
 
 `oopsdex guard` looks for things that malware does and good programs almost never. Each sign is a file in
 [`handbook/guard/`](handbook/guard): in `start/` for the command of a program that starts by itself, and
-in `install/` for a script of an npm package. Copy one, like
+in `install/` for a script of an npm package. In `paste/` are commands that a website wants somebody to
+paste, for the desktop app. Copy one, like
 [`runs-from-the-internet.md`](handbook/guard/start/runs-from-the-internet.md).
 
 - `match` finds the command. Write it in small letters: it then finds capital letters too.
@@ -516,7 +532,8 @@ The systems change their buttons often, so **correcting a guide is as good as ad
   antivirus program of a system about a file, `scanner` says how to get one that it can ask, like `macos/scanner.md`.
 - For Linux, the folder is the `ID` in `/etc/os-release`, like `arch/`. A guide in `linux/` is for all the
   others.
-- In `opened/`, the name is the kind of malware, like `stealer.md`.
+- In `opened/`, the name is the kind of malware, like `stealer.md`, or `password.md`.
+  Google shows the title in `guideSearch` in [`website/guides.go`](website/guides.go): the words that somebody types in this moment.
 
 Copy [`_template.md`](handbook/guides/_template.md). A step looks like this:
 

@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	payments "github.com/ultradevx/oopsdex/internal/gifts"
+	"github.com/ultradevx/oopsdex/internal/qr"
 )
 
 // A wallet is a public address for gifts. Whoever changes one gets all the money, so compare each
@@ -39,7 +40,7 @@ func (w wallet) Short() string {
 }
 
 // QR is the path of the QR code.
-func (w wallet) QR() (string, error) { return qr(w.Address) }
+func (w wallet) QR() (string, error) { return qr.Path(w.Address) }
 
 // A network carries coins. The same coin on another network is lost, so people have to choose it.
 type network struct {

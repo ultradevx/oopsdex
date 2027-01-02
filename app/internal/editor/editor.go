@@ -4,6 +4,7 @@
 package editor
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -60,7 +61,16 @@ func (e Editor) Open(file string, line int) error {
 	if err != nil {
 		return err
 	}
-	return start(exec.Command(e.program, arguments...))
+	cmd := exec.Command(e.program, arguments...)
+	// With this variable, VS Code runs as Node.js and not as an editor. Oopsdex can have got it from an editor.
+	cmd.Env = slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(strings.ToUpper(v), "ELECTRON_RUN_AS_NODE=") })
+	return start(cmd)
+}
+
+// CanOpen says whether an editor opens only this file. A file like shop.code-workspace opens a whole workspace, with the
+// settings and tasks that its author wrote. The author can be a stranger.
+func CanOpen(file string) bool {
+	return !strings.EqualFold(filepath.Ext(strings.TrimRight(file, ". ")), ".code-workspace") // Windows ignores points and spaces at the end
 }
 
 // args are what the editor gets. The file is a whole path, so it never starts with a "-". With --goto, VS Code splits
@@ -69,6 +79,9 @@ func (e Editor) Open(file string, line int) error {
 func args(file string, line int) ([]string, error) {
 	if !filepath.IsAbs(file) {
 		return nil, fmt.Errorf("%q isn't a whole path", file)
+	}
+	if !CanOpen(file) {
+		return nil, errors.New("it is a workspace, and not only a file. It would open with its folders, settings and tasks")
 	}
 	if line < 1 || strings.Contains(file[len(filepath.VolumeName(file)):], ":") {
 		return []string{file}, nil

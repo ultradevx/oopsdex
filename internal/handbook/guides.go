@@ -41,6 +41,8 @@ const (
 	GuideOpened = "opened"
 	// GuideOther is for malware whose kind nobody knows. Most names of antivirus programs are like that.
 	GuideOther = "other"
+	// GuidePassword is for somebody whose password is stolen, also without any malware.
+	GuidePassword = "password"
 )
 
 // GuideThings are what a computer can have to protect itself. Each one can have a guide for each system.
@@ -175,7 +177,7 @@ func (g *Guide) checkName() error {
 		}
 		return nil
 	}
-	kinds := []string{GuideOther}
+	kinds := []string{GuideOther, GuidePassword}
 	for _, k := range FamilyKinds {
 		kinds = append(kinds, k.ID)
 	}

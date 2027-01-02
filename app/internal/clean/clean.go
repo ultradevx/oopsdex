@@ -4,6 +4,7 @@ package clean
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -85,6 +86,20 @@ func ends(text string) string {
 		end = end[i:]
 	}
 	return strings.ToValidUTF8(start+" … "+end, "")
+}
+
+// ForFile makes a text ready for a file that somebody shows to another person. The folder of the user
+// becomes ~, and on Windows (system is like runtime.GOOS) the lines end in a way that the old Notepad shows.
+func ForFile(text, home, system string) string {
+	if home = strings.TrimRight(home, `/\`); home != "" {
+		// Windows doesn't care about capital letters in a path. After the folder, the name must be over: sara isn't sarah.
+		own := regexp.MustCompile(`(?im)` + regexp.QuoteMeta(home) + `([/\\"'\s]|$)`)
+		text = own.ReplaceAllString(text, "~$1")
+	}
+	if system == "windows" {
+		text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", "\r\n")
+	}
+	return text
 }
 
 // Sentence makes a sentence of a text that begins small, like the one of an error.

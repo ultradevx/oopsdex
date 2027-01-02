@@ -539,6 +539,10 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: fmt.Sprintf("%d families of malware that have a name: what each one does, the signs of it, and what to do now.", s.FamilyCount())}),
 		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy policy", SearchTitle: "Privacy policy: we never collect your data",
 			Description: "We never collect your data: no accounts, no telemetry, no tracking. Here is what the website, the program, the online MCP server and our Discord bot do, and how you can check it yourself."}),
+		add("hacked/index.html", "hacked.html", page{Path: "hacked/", Title: "Is my computer hacked?", SearchTitle: "Is my computer hacked? The signs, and what to do now",
+			Description: "How to tell if your laptop or PC is hacked: strong signs, harmless signs, how to check Windows and Mac, and what to do first. Free, in simple words."}),
+		add("help/index.html", "help.html", page{Path: "help/", Title: "Get help with Oopsdex", SearchTitle: "Get help with Oopsdex: ask a question or report a problem",
+			Description: "Where to ask a question, how to report a problem, and what to do if Oopsdex doesn't answer in Claude or in another AI tool."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)

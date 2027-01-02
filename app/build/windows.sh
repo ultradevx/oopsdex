@@ -13,12 +13,13 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work" "rsrc_windows_$arch.syso"' EXIT
 mkdir -p dist
+after=$(build/after.sh "$version")
 
 # The icon, the version and the manifest. Go puts a .syso file into the program by itself.
 go run github.com/tc-hib/go-winres@v0.3.3 make --in build/windows/winres.json --out rsrc --arch "$arch" \
   --file-version "$version.0" --product-version "$version.0"
 GOOS=windows GOARCH=$arch CGO_ENABLED=0 go build -tags production -trimpath \
-  -ldflags "-s -w -H windowsgui -X main.version=$version" -o "$work/Oopsdex.exe" .
+  -ldflags "-s -w -H windowsgui -X main.version=$version -X main.after=$after" -o "$work/Oopsdex.exe" .
 
 # The program for the terminal, for the ones who want it too. It is the same as in a release, see
 # scripts/build-release.sh.

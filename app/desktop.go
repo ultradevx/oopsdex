@@ -222,6 +222,12 @@ func (d *desktop) OpenPanel(address string) error {
 	return d.app.Browser.OpenURL(address)
 }
 
+// Pasted gives the text in the clipboard.
+func (d *desktop) Pasted() string {
+	text, _ := d.app.Clipboard.Text()
+	return text
+}
+
 // Copy puts a text where Ctrl and V find it.
 func (d *desktop) Copy(text string) error {
 	if !d.app.Clipboard.SetText(text) {

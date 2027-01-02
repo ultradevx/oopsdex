@@ -1,0 +1,91 @@
+{{define "main"}}
+<section class="top"><div class="wide">
+<h1>{{.Title}}</h1>
+<p>Look at the signs below. One weak sign alone is often harmless. One strong sign is enough to begin with the steps now.</p>
+<p><a class="button" href="#now">I'm sure. What do I do now?</a></p>
+</div></section>
+<div class="wide text hacked">
+<article>
+<h2 id="signs">Strong signs that your computer is hacked</h2>
+<ul>
+<li><strong>The mouse moves by itself,</strong> opens windows or types, and nobody helps you from far away.</li>
+<li><strong>Your files don't open any more,</strong> have a new ending, and a note wants money.</li>
+<li><strong>Your antivirus program or firewall is off,</strong> you didn't do it, and it turns off again.</li>
+<li><strong>Your password is wrong</strong> and you didn't change it, or you get a login code that you didn't ask for.</li>
+<li><strong>Your friends get messages from you</strong> that you never wrote.</li>
+<li><strong>Money is missing,</strong> or there are orders that you don't know.</li>
+<li><strong>A new user or a program for remote help</strong> is on the computer, like AnyDesk or TeamViewer, and you didn't install it.</li>
+</ul>
+<h2>Weak signs, often harmless</h2>
+<ul>
+<li><strong>The laptop is slow, hot or loud.</strong> Mostly it is an update, a full disk, dust or too many tabs. If the fan is loud while you do nothing, look which program uses the processor.</li>
+<li><strong>A web page says that you have a virus.</strong> That is an advertisement or a scam. A web page can't see that. Close it, and never call the number.</li>
+<li><strong>The browser has another start page or search engine.</strong> That is mostly an unwanted program or an extension. Remove it.</li>
+<li><strong>An email says "I hacked you" and wants Bitcoin.</strong> Criminals send the same text to millions of people. An old password in it comes from a website that lost it, and not from your computer. Don't pay. Change this password everywhere.</li>
+</ul>
+<h2 id="check">How to check if your computer is hacked</h2>
+<h3>On Windows 10 and 11</h3>
+<ol>
+<li>Open <strong>Windows Security</strong>, then Virus &amp; threat protection. It must be on. Look at Protection history too.</li>
+<li>Under Scan options, choose <strong>Full scan</strong>. Is something strange after that? Choose Microsoft Defender Antivirus (offline scan). It restarts the computer, and looks before malware can hide. <a href="https://support.microsoft.com/en-us/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app">Microsoft: how to scan</a></li>
+<li>Press Ctrl + Shift + Esc, and open <strong>Startup apps</strong>. Is there a program that you don't know?</li>
+<li>Open Settings, Apps, Installed apps, and sort by the date. What came on the day when it began?</li>
+<li>Open Settings, Accounts, Other users. Is there somebody you don't know?</li>
+</ol>
+<h3>On a Mac</h3>
+<ol>
+<li>Open System Settings, General, <strong>Login Items &amp; Extensions</strong>. Is there a program that you don't know?</li>
+<li>Open System Settings, Privacy &amp; Security, and look who may use <strong>Accessibility</strong> and <strong>Screen &amp; System Audio Recording</strong>. These programs can control or see your screen.</li>
+<li>Open System Settings, Users &amp; Groups. Is there somebody you don't know?</li>
+<li>Install the updates. They bring the new malware list of Apple too. <a href="https://support.apple.com/guide/mac-help/keep-your-mac-up-to-date-mchlpx1065/mac">Apple: update your Mac</a></li>
+</ol>
+<h3>Your accounts</h3>
+<p>Often only an account is hacked, and not the computer. In the security settings of your email, look at the list of your devices. End every session that isn't yours.</p>
+<h3>With Oopsdex</h3>
+<p>Our free app looks at what starts by itself, which programs are connected to the internet, and your downloads. It explains each finding in simple words. It works together with your antivirus program, and doesn't replace it. If it finds nothing, that doesn't prove that everything is fine. <a href="{{.Root}}install/">Get the free app</a></p>
+<h2 id="now">Hacked? What to do first</h2>
+<ol>
+<li><strong>Take the computer offline.</strong> Turn the Wi-Fi off, and pull the network cable out. Then nobody can control it or send more files away.</li>
+<li><strong>Take your phone or another device.</strong> Don't type any password on this computer now.</li>
+<li><strong>Change the password of your email first,</strong> then your bank, then the rest. End all sessions, and turn on two-step login.</li>
+<li><strong>Call your bank</strong> if you used it on this computer, or if money is missing. Use the number on your card.</li>
+<li><strong>Don't pay anybody, and don't delete anything yet.</strong> The police or your bank may need it.</li>
+</ol>
+<h2 id="what">What happened to you? All steps for it</h2>
+<ul class="entries">
+{{range .Happened}}<li><a href="{{$.Root}}{{.Path}}">{{.Says}}<small>{{.More}}</small></a></li>
+{{end}}</ul>
+<h2 id="questions">Questions that many people ask</h2>
+<h3>Can I be hacked and not see it?</h3>
+<p>Yes. Malware that steals passwords is often finished after some seconds, and the computer then works like before. If you opened something bad, do the steps, also without any sign.</p>
+<h3>Does a reset remove the hacker?</h3>
+<p>Nearly always, if you choose "Remove everything" and don't copy programs back. But it doesn't help your accounts: whoever has your password still has it. So change your passwords too.</p>
+<h3>Should I turn the computer off?</h3>
+<p>Taking it offline is the important part, and mostly enough. If you can't do that, turn it off.</p>
+<h3>Is my phone hacked too?</h3>
+<p>Mostly not. Malware for Windows doesn't run on a phone. But an account that you use on both can be open. <a href="{{.Root}}guides/opened/phone/">What to do if your phone is hacked</a></p>
+<h3>Can somebody find out who hacked me?</h3>
+<p>You can't, and nobody who offers it for money can. Such offers are the next scam. Report it to the police in your country. The bank often needs this report.</p>
+</article>
+<aside>
+<h2>On this page</h2>
+<ul class="links">
+<li><a href="#signs">Strong and weak signs</a></li>
+<li><a href="#check">Check your computer</a></li>
+<li><a href="#now">What to do first</a></li>
+<li><a href="#what">All steps for your case</a></li>
+<li><a href="#questions">Questions</a></li>
+</ul>
+<h2>Do you know a name?</h2>
+<p>Did your antivirus program show a name, like Wacatac? <a href="{{.Root}}malware/">Look up what it does</a></p>
+<h2>Where this comes from</h2>
+<ul class="links">
+<li><a href="https://www.ncsc.gov.uk/guidance/hacked-device-action-to-take">NCSC: a hacked device</a></li>
+<li><a href="https://www.ncsc.gov.uk/guidance/recovering-a-hacked-account">NCSC: a hacked account</a></li>
+<li><a href="https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams">FTC: false helpers</a></li>
+<li><a href="https://www.cisa.gov/stopransomware/ransomware-guide">CISA: ransomware</a></li>
+</ul>
+<p>Is something wrong here? <a href="{{.Root}}help/">Tell us</a></p>
+</aside>
+</div>
+{{end}}

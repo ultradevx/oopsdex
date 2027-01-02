@@ -416,7 +416,7 @@ To delete them for good, delete the whole folder where this text is.
 		text += "Somebody removed Oopsdex, but " + are + ` still in Windows: what it asks before a change, or which programs can't
 use the internet.
 
-To take them back, install Oopsdex again and open its pages Rules and Firewall: https://oopsdex.ultradevx.dev/
+To take them back, install Oopsdex again and open its pages Rules and Firewall: https://oopsdex.com/
 In Windows itself, the blocked programs are in the firewall, in the group "Oopsdex".
 `
 	}

@@ -7,14 +7,17 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-var getExtendedTCPTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")
+var (
+	getExtendedTCPTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")
+	getExtendedUDPTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedUdpTable")
+)
 
 // Connections gives the open connections of the programs on this computer. unread has the programs
 // whose path only an administrator sees, like some parts of Windows. Their connections are in the
 // list.
 func Connections() (list []Connection, unread []string) {
 	for _, family := range []uint32{windows.AF_INET, windows.AF_INET6} {
-		table, err := tcpTable(family, tcpConnections)
+		table, err := askTable(getExtendedTCPTable, family, tcpConnections)
 		if err != nil {
 			unread = append(unread, "the open connections: "+err.Error())
 			continue
@@ -33,13 +36,32 @@ func Connections() (list []Connection, unread []string) {
 // Listeners gives the programs on this computer that wait for a connection. unread is like for Connections.
 func Listeners() (list []Listener, unread []string) {
 	for _, family := range []uint32{windows.AF_INET, windows.AF_INET6} {
-		table, err := tcpTable(family, tcpListeners)
+		table, err := askTable(getExtendedTCPTable, family, tcpListeners)
 		if err != nil {
 			unread = append(unread, "the programs that wait for a connection: "+err.Error())
 			continue
 		}
 		list = append(list, readTCPWaiting(table, family == windows.AF_INET6)...)
 	}
+	return withPrograms(list, unread)
+}
+
+// UDPListeners gives the programs on this computer that wait for messages with UDP, like a DNS server or a game. It leaves
+// out the ports that a program has only for a moment, like a browser. unread is like for Connections.
+func UDPListeners() (list []Listener, unread []string) {
+	for _, family := range []uint32{windows.AF_INET, windows.AF_INET6} {
+		table, err := askTable(getExtendedUDPTable, family, udpPorts)
+		if err != nil {
+			unread = append(unread, "the programs that wait for UDP messages: "+err.Error())
+			continue
+		}
+		list = append(list, readUDPWaiting(table, family == windows.AF_INET6)...)
+	}
+	return withPrograms(list, unread)
+}
+
+// withPrograms adds the program to each port. A program without a name ended in the meantime.
+func withPrograms(list []Listener, unread []string) ([]Listener, []string) {
 	programs := newProgramList()
 	for i, l := range list {
 		one := programs.of(l.PID)
@@ -82,19 +104,21 @@ func (l *programList) of(pid int) Connection {
 	return one
 }
 
-// What tcpTable can ask for.
+// What askTable can ask for.
 const (
 	tcpListeners   = 3 // TCP_TABLE_OWNER_PID_LISTENER
 	tcpConnections = 4 // TCP_TABLE_OWNER_PID_CONNECTIONS
+	udpPorts       = 2 // UDP_TABLE_OWNER_MODULE, because only it says whether the program asked for the port
 )
 
-// tcpTable asks Windows for what is open with IPv4 or IPv6, together with the programs.
-func tcpTable(family uint32, what uintptr) ([]byte, error) {
+// askTable asks Windows for what is open with IPv4 or IPv6, together with the programs. get is GetExtendedTcpTable or
+// GetExtendedUdpTable.
+func askTable(get *windows.LazyProc, family uint32, what uintptr) ([]byte, error) {
 	size := uint32(16 << 10)
 	var err error
 	for range 10 { // a new connection can make the table larger between two calls
 		table := make([]byte, size)
-		code, _, _ := getExtendedTCPTable.Call(uintptr(unsafe.Pointer(&table[0])), uintptr(unsafe.Pointer(&size)), 0, uintptr(family), what, 0)
+		code, _, _ := get.Call(uintptr(unsafe.Pointer(&table[0])), uintptr(unsafe.Pointer(&size)), 0, uintptr(family), what, 0)
 		if code == 0 {
 			return table, nil
 		}

@@ -71,6 +71,19 @@ func TestArgs(t *testing.T) {
 }
 
 // The editor gets exactly these arguments from the system, without a shell.
+// A workspace would open with its folders, settings and tasks. In the project of a stranger, nobody wants that.
+func TestWorkspace(t *testing.T) {
+	folder := t.TempDir()
+	for name, can := range map[string]bool{"shop.code-workspace": false, "SHOP.Code-Workspace": false, "shop.code-workspace. ": false, "code-workspace": true, "shop.code-workspace.js": true, "a.js": true} {
+		if CanOpen(name) != can {
+			t.Errorf("%q: want %v", name, can)
+		}
+		if got, err := args(filepath.Join(folder, name), 4); (err == nil) != can {
+			t.Errorf("%q gives %q, %v", name, got, err)
+		}
+	}
+}
+
 func TestOpen(t *testing.T) {
 	test, err := os.Executable()
 	if err != nil {

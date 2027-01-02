@@ -57,6 +57,44 @@ func TestStopProgram(t *testing.T) {
 	}
 }
 
+// With UDP, the answer is about the ports with TCP, and only for a program without them about its UDP ports. Many programs
+// can share a UDP port, so a copy that was there already doesn't count as back.
+func TestStopSaysUDP(t *testing.T) {
+	before := backAfter
+	backAfter = 0
+	defer func() { backAfter = before }()
+	at := func(name string, pid int, port string, udp bool) guard.Listener {
+		return guard.Listener{Program: `C:\` + name + ".exe", Name: name + ".exe", PID: pid, At: netip.MustParseAddrPort("0.0.0.0:" + port), UDP: udp}
+	}
+	game, mdns, shared, copied := at("game", 5, "27015", true), at("game", 5, "5353", true), at("svchost", 9, "5353", true), at("game", 6, "27015", true)
+	const back = "game.exe ended, but it is there again. Something starts it each time, like a service or a tool that watches your code. Stop that one instead."
+	for _, one := range []struct {
+		tcp, udp, udpAfter []guard.Listener
+		want               string
+	}{
+		{udp: []guard.Listener{game}, want: "game.exe is stopped. UDP port 27015 is free now."},
+		{udp: []guard.Listener{game, mdns, shared}, udpAfter: []guard.Listener{shared}, want: "game.exe is stopped. Another program still waits at UDP port 5353."},
+		{udp: []guard.Listener{game, mdns}, want: "game.exe is stopped. Its ports are free now."},
+		{udp: []guard.Listener{game}, udpAfter: []guard.Listener{copied}, want: back},
+		{udp: []guard.Listener{game, copied}, udpAfter: []guard.Listener{copied}, want: "game.exe is stopped. Another program still waits at UDP port 27015."},
+		{tcp: []guard.Listener{at("game", 5, "3000", false)}, udp: []guard.Listener{mdns, shared}, udpAfter: []guard.Listener{shared}, want: "game.exe is stopped. Port 3000 is free now."},
+		{tcp: []guard.Listener{at("game", 5, "3000", false)}, udp: []guard.Listener{game}, udpAfter: []guard.Listener{at("game", 7, "27015", true)}, want: back},
+	} {
+		c := newComputer(t)
+		c.who, c.listeners, c.udp = guard.StopsUser, one.tcp, one.udp
+		c.stopping = func(bool) error { c.listeners, c.udp = nil, one.udpAfter; return nil }
+		id := 0
+		for _, p := range c.watch.Ports().Ports {
+			if p.PID == 5 {
+				id = p.Stop
+			}
+		}
+		if err := c.watch.StopProgram(id, false, true); err != nil || c.watch.Ports().Said != one.want {
+			t.Errorf("got %v and %q, want %q", err, c.watch.Ports().Said, one.want)
+		}
+	}
+}
+
 func TestStopSays(t *testing.T) {
 	before := backAfter
 	backAfter = 0

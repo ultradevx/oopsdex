@@ -102,7 +102,7 @@ function showFile(p) {
 // editorsOf are the buttons that open a place at its line, one for each editor that Go found on this computer. Go only
 // gets the number of the place and of the editor.
 const editorsOf = (p) =>
-  code.editors.map((name, n) => {
+  (p.whole ? [] : code.editors).map((name, n) => {
     const b = button("Open in " + name, "", () => ask("code/edit?id=" + p.id + "&n=" + n));
     b.setAttribute("aria-label", "Open " + where(p) + " in " + name);
     return b;

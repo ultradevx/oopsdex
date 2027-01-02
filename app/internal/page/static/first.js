@@ -4,6 +4,7 @@
 
 let stepNow = 0; // the step that somebody sees
 let greeted = false; // this window has shown it already
+let readCopied = false; // somebody has seen that Oopsdex looks at what they copy
 
 const steps = [
   () => ({
@@ -31,8 +32,9 @@ const steps = [
     rows: [
       marked("ok", "New programs", "I tell you when a program wants to start by itself"),
       marked(view.downloads ? "ok" : "wait", "New downloads", view.downloads ? "I look at each new program and archive" : "off, you can turn this on in the settings"),
+      view.copied.has && view.looksCopied !== "off" ? marked("ok", "Dangerous commands", "I look at what you copy, and warn you if a website put a trap there. I forget it at once") : null,
       marked("ok", "Where I am", view.tray ? "near the clock, and my window stays closed" : "in the background, and my window stays closed"),
-    ],
+    ].filter(Boolean),
     note: "No is fine too. You can change it in the settings.",
   }),
   () => ({
@@ -64,6 +66,7 @@ function antivirusSays(p) {
 }
 
 pages.first = () => {
+  readCopied = readCopied || (stepNow === 2 && view.copied.has);
   const s = steps[stepNow]();
   part("first-title", s.title, () => ($("first-title").textContent = s.title));
   part("first-text", s.text, () => ($("first-text").textContent = s.text));
@@ -83,7 +86,7 @@ pages.first = () => {
       else li.removeAttribute("aria-current");
     });
   });
-  part("first-rows", [stepNow, stepNow === 1 && view.protection, view.downloads, view.tray], () => fill($("first-rows"), s.rows));
+  part("first-rows", [stepNow, stepNow === 1 && view.protection, view.downloads, view.tray, view.copied.has, view.looksCopied], () => fill($("first-rows"), s.rows));
   part("first-foot", stepNow, () => {
     const foot = [button("Skip", "link", () => endFirst("home"))];
     if (stepNow) foot.push(button("Back", "", () => toStep(stepNow - 1)));
@@ -112,12 +115,12 @@ async function startsByItself(on) {
 
 // asks says that somebody was at the last step, so the question for a tea may come.
 async function endFirst(to, asks) {
-  if (view.first) await ask("first/done");
+  if (view.first) await ask("first/done" + (readCopied ? "?copied=true" : ""));
   if (!asks || !(await askForTea(to))) go(to);
 }
 
 async function firstScan() {
-  if (view.first) await ask("first/done");
+  if (view.first) await ask("first/done" + (readCopied ? "?copied=true" : ""));
   await ask("scan/start");
   if (!failed && !(await askForTea("computer"))) go("computer");
 }
