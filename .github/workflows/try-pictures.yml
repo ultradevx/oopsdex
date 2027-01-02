@@ -98,6 +98,7 @@ jobs:
           (./screen > /tmp/screen 2>&1 &); sleep 8; cat /tmp/screen; system_profiler SPDisplaysDataType | grep -E 'Resolution|Main|UI Looks|^ {8}[A-Z]' || true
           mkdir -p ~/Library/Application\ Support/oopsdex ~/Downloads
           echo '{"asked": true, "told": true, "tea": true, "look": "light", "updates": {"off": true}}' > ~/Library/Application\ Support/oopsdex/app.json
+          defaults write -g AppleShowScrollBars -string WhenScrolling
           printf 'package main\nfunc main() {}\n' > /tmp/hello.go; GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o ~/Downloads/invoice.pdf.exe /tmp/hello.go # does nothing
           echo hello > ~/Downloads/holiday.txt
       - name: Build and click
@@ -110,21 +111,22 @@ jobs:
           for name in Runner.Worker Runner.Listener; do go run . guard --trust "$name" || true; done
           (/Applications/Oopsdex.app/Contents/MacOS/Oopsdex --window > /tmp/says 2>&1 &); sleep 15
           ./shot box
-          snap() { ./shot away; sleep 1; screencapture -x -o -l "$(./shot id)" "out/$1.png"; echo "SNAP $1"; }
+          snap() { ./shot away; sleep 1.5; screencapture -x -o -l "$(./shot id)" "out/$1.png"; echo "SNAP $1"; }
           press() { ./shot press "$1" || true; sleep "${2:-2}"; }
+          ./shot click 620 14; sleep 2 # the first click only wakes the window up
+          for i in 1 2 3; do press "Show me step by step" 3; for n in 1 2 3 4; do press "Yes, I know it" 2; press "Show me the next one" 2; done; press "Finish" 2; press "Back to Home" 2; done
           snap 1-home
-          ./shot click 68 112; sleep 2; press "Scan now" 5
-          for i in $(seq 60); do ./shot press "Save as a file" > /dev/null 2>&1 && break; sleep 5; done; sleep 2
+          ./shot click 68 112; sleep 3; press "Scan now" 5
+          for i in $(seq 70); do ./shot press "Save as a file" > /dev/null 2>&1 && break; sleep 5; done; sleep 3
           osascript -e 'tell application "System Events" to key code 53' || true; sleep 2
           snap 2-scan
           ./shot click 68 54; sleep 2; snap 3-home-after
           press "Show me step by step" 3; snap 4-path
-          press "I'm not sure" 2; snap 5-path-help; press "Stop here" 2
+          press "No, I don't know it" 2; snap 5-path-away; press "Stop here" 2
           ./shot click 68 54; sleep 2
           printf 'Hello, this is PayPal. Your account was locked because of a strange login. You have 24 hours, or your money is lost.\n\nConfirm here: paypal.com.login-help.top/id\n\nThen send us the code that you get by SMS.' | pbcopy
           press "Is this a scam?" 2; press "Paste from the clipboard" 3; snap 6-scam; press "Back" 2
-          press "I think I have been hacked" 2; snap 7-hacked; press "Back" 2
-          ./shot click 68 652; sleep 2; snap 8-settings
+          ./shot click 68 652; sleep 2; press "Dark" 2; ./shot click 68 112; sleep 3; snap 7-scan-dark
           cat /tmp/says | tail -5
       - name: Pictures
         if: always()
