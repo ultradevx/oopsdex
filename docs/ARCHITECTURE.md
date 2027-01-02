@@ -793,6 +793,12 @@ shows what they return. The package has these parts:
 - `run.go` and `terminal.go` connect that to a real terminal. They put it back as it was
   at the end, also after a signal or a crash.
 
+**`oopsdex check --look`** is the same screen with only one list, see `look.go`. Its answer comes from the pieces below, so it
+looks like the result of `check`. `internal/cli/look.go` decides who gets the question after a check. A script, a hook, CI or
+a task of an editor must never wait for a key: on Linux and macOS, Oopsdex only asks if it is the leader of its process
+group and not of its session, which a shell only does for a command that somebody typed. On Windows nobody can tell, so there
+the question has a limit.
+
 Log lines and file names come from outside and could contain codes that control the
 terminal. So text is cleaned before it is laid out, and `encode` cleans it once more: it
 is the only function that writes terminal codes for such text.

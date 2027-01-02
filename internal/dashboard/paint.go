@@ -122,9 +122,7 @@ func Links(w io.Writer, links []string) {
 // continues below its start.
 func Quote(w io.Writer, indent, text string) {
 	if p, ok := w.(*painter); ok {
-		for _, l := range (line{{text, plain}}).wrap(max(20, p.columns-len(indent)-1)) {
-			p.write(indent + l.encode(p.color) + "\n")
-		}
+		p.rows(indent, (line{{text, plain}}).wrap(max(20, p.columns-len(indent)-1)))
 		return
 	}
 	io.WriteString(w, indent+text+"\n")
@@ -138,13 +136,21 @@ var stepMark = regexp.MustCompile(`^[0-9]+\. $`)
 type painter struct {
 	out     io.Writer
 	columns int
-	color   bool   // false with NO_COLOR: then it only uses bold and faint text
-	rest    []byte // a line that isn't complete yet
+	color   bool    // false with NO_COLOR: then it only uses bold and faint text
+	rest    []byte  // a line that isn't complete yet
+	keep    *[]line // takes the lines in place of out, for a screen that draws them itself
 }
 
 func (p *painter) Write(b []byte) (int, error) {
 	p.rest = append(p.rest, b...)
 	end := bytes.LastIndexByte(p.rest, '\n') + 1
+	if p.keep != nil {
+		for l := range strings.Lines(string(p.rest[:end])) {
+			*p.keep = append(*p.keep, textLine(strings.TrimSuffix(l, "\n")))
+		}
+		p.rest = append(p.rest[:0], p.rest[end:]...)
+		return len(b), nil
+	}
 	var out strings.Builder
 	for _, l := range strings.SplitAfter(string(p.rest[:end]), "\n") {
 		if text, ok := strings.CutSuffix(l, "\n"); ok {
@@ -164,7 +170,19 @@ func (p *painter) write(text string) {
 	io.WriteString(p.out, text)
 }
 
+// textLine is a line without a style.
+func textLine(text string) line {
+	if text == "" {
+		return nil
+	}
+	return line{{text, plain}}
+}
+
 func (p *painter) flush() {
+	if len(p.rest) > 0 && p.keep != nil {
+		*p.keep = append(*p.keep, textLine(string(p.rest)))
+		p.rest = p.rest[:0]
+	}
 	if len(p.rest) > 0 {
 		io.WriteString(p.out, p.paint(string(p.rest)))
 		p.rest = p.rest[:0]
