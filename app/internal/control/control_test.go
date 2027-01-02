@@ -33,6 +33,7 @@ type pretend struct {
 	tries    Tries
 	users    []User
 	networks []Network
+	silent   int // how many times the firewall gives an error
 	rules    []Rule
 	hosts    string
 	files    []string
@@ -121,8 +122,14 @@ func (p *pretend) SetEnabled(sid string, on bool) error {
 	return err
 }
 
-func (p *pretend) Networks() ([]Network, error) { return p.networks, nil }
-func (p *pretend) Rules() ([]Rule, error)       { return slices.Clone(p.rules), p.stop("Rules") }
+func (p *pretend) Networks() ([]Network, error) {
+	if p.silent > 0 {
+		p.silent--
+		return nil, errors.New("LocalPolicyModifyState: Exception occurred.")
+	}
+	return p.networks, nil
+}
+func (p *pretend) Rules() ([]Rule, error) { return slices.Clone(p.rules), p.stop("Rules") }
 
 func (p *pretend) AddRule(r Rule) error {
 	ok, err := p.write("AddRule")

@@ -515,6 +515,7 @@ type FirewallView struct {
 	Networks []NetworkView `json:"networks"`
 	Sites    []SiteView    `json:"sites"`
 	NoSites  string        `json:"noSites"` // why nobody can block a website here, or ""
+	Silent   bool          `json:"silent"`  // Windows doesn't answer about its firewall, so the programs, rules and networks are missing
 	Since    string        `json:"since"`
 }
 
@@ -596,19 +597,20 @@ func (p *Panel) Firewall() (FirewallView, error) {
 	if err != nil {
 		return FirewallView{}, err
 	}
-	networks, err := p.o.System.Networks()
-	if err != nil {
-		return FirewallView{}, err
-	}
-	rules, err := p.rules()
-	if err != nil {
-		return FirewallView{}, err
-	}
+	networks, rules, silent := p.askFirewall()
 	v := FirewallView{Locked: lockedFor(facts), Programs: []ProgramView{}, Rules: []RuleView{}, Networks: []NetworkView{}, Other: facts.Firewall != "", Since: p.since.Local().Format("15:04")}
 	v.Mark, v.Title, v.Says, v.Off = firewallState(facts, networks)
 	v.NoSites = v.Locked
 	if v.Sites, err = p.sites(); err != nil {
 		v.NoSites = "Oopsdex can't read the hosts file of Windows right now, so it doesn't know which websites are blocked."
+	}
+	if silent != nil && facts.Firewall == "" {
+		v.Mark, v.Title, v.Says, v.Off = "ask", "Windows doesn't answer about its firewall", "So Oopsdex doesn't know which programs are blocked. Your rules are still there. Windows said: "+p.o.Clean.Text(silent.Error()), false
+	}
+	if silent != nil {
+		// The websites are in the hosts file, so they work without the firewall.
+		v.Silent, v.Locked = true, cmp.Or(v.Locked, "You can't change a program right now. Open this page again in a moment.")
+		return v, nil
 	}
 	if v.Locked == "" && slices.ContainsFunc(networks, func(n Network) bool { return n.Now && n.Policies }) {
 		v.Locked = "Windows ignores new rules here, because somebody else decides about its firewall."
@@ -726,6 +728,23 @@ func (p *Panel) Firewall() (FirewallView, error) {
 		v.Networks = append(v.Networks, one)
 	}
 	return v, nil
+}
+
+// askFirewall asks a second time after an error. On a real computer, the firewall of Windows gave one right after the start, and then never
+// again.
+func (p *Panel) askFirewall() (networks []Network, rules []Rule, err error) {
+	for try := range 2 {
+		if try > 0 {
+			time.Sleep(300 * time.Millisecond)
+		}
+		if networks, err = p.o.System.Networks(); err != nil {
+			continue
+		}
+		if rules, err = p.rules(); err == nil {
+			return networks, rules, nil
+		}
+	}
+	return nil, nil, err
 }
 
 func firewallState(facts Facts, networks []Network) (mark, title, says string, off bool) {
