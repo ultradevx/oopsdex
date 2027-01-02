@@ -20,6 +20,9 @@ func listens(name string, pid int, at string) guard.Listener {
 
 // It asks, and doesn't warn: many programs wait on purpose, and Oopsdex can't see the firewall.
 func TestGuardPorts(t *testing.T) {
+	before := isAdministrator
+	t.Cleanup(func() { isAdministrator = before })
+	isAdministrator = func() bool { return false }
 	w := &watched{settings: t.TempDir(), unseen: []string{"the programs of other users"}, listeners: []guard.Listener{
 		listens("node", 4242, "0.0.0.0:3000"),
 		listens("postgres", 812, "0.0.0.0:5432"),
@@ -104,6 +107,30 @@ It couldn't read these. Mostly, they need an administrator:
 	for _, wrong := range [][]string{{"--ports", "--connections"}, {"--ports", "--watch"}, {"--trust", "x", "--ports"}, {"--ports", "--trusted-folders"}} {
 		if code, out, errOut := w.guard(".", wrong); code != exitFailure || out != "" || !strings.HasPrefix(errOut, "Error: ") {
 			t.Errorf("%q: exit code %d, %q, %q", wrong, code, out, errOut)
+		}
+	}
+}
+
+// It never says that there is nothing if it couldn't look, and it says how to see more.
+func TestGuardPortsUnseen(t *testing.T) {
+	before := isAdministrator
+	t.Cleanup(func() { isAdministrator = before })
+	for _, test := range []struct {
+		admin     bool
+		unseen    []string
+		listeners []guard.Listener
+		want, not string
+	}{
+		{want: "No program waits for a connection right now.\n", not: "sees"},
+		{unseen: []string{"/proc/net/tcp"}, want: "Oopsdex sees no program that waits for a connection right now.\n", not: "No program"},
+		{listeners: []guard.Listener{listens("", 0, "127.0.0.1:5432")}, want: "Only an administrator can see which program it is: sudo oopsdex guard --ports\n"},
+		{unseen: []string{"the programs of other users"}, listeners: []guard.Listener{listens("node", 5, "127.0.0.1:3000")}, want: "Oopsdex sees no program that waits for a connection from your network. Only this computer reaches node at port 3000.\n", not: "sudo"},
+		{admin: true, listeners: []guard.Listener{listens("", 0, "0.0.0.0:2049")}, want: "Oopsdex can't see which program it is.\n", not: "sudo"},
+	} {
+		isAdministrator = func() bool { return test.admin }
+		w := &watched{settings: t.TempDir(), unseen: test.unseen, listeners: test.listeners}
+		if _, out, _ := w.guard(".", []string{"--ports"}); !strings.Contains(out, test.want) || test.not != "" && strings.Contains(out, test.not) {
+			t.Errorf("want %q and not %q, got:\n%s", test.want, test.not, out)
 		}
 	}
 }

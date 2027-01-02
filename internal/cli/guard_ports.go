@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -58,11 +59,15 @@ func printPorts(w io.Writer, asJSON bool, c *Computer) error {
 			here = append(here, p)
 		}
 	}
+	none := "No program waits"
+	if len(unread) > 0 { // there can be more that nobody sees
+		none = "Oopsdex sees no program that waits"
+	}
 	switch n := len(programs); {
 	case len(open) == 0 && len(here) == 0:
-		fmt.Fprintln(w, "No program waits for a connection right now.")
+		fmt.Fprintln(w, none+" for a connection right now.")
 	case len(open) == 0:
-		fmt.Fprintf(w, "No program waits for a connection from your network. Only this computer reaches %s.\n", fewPorts(here))
+		fmt.Fprintf(w, "%s for a connection from your network. Only this computer reaches %s.\n", none, fewPorts(here))
 	case n == 1:
 		fmt.Fprintln(w, "1 program waits for a connection, and others in your network can try to reach it.")
 	default:
@@ -75,7 +80,7 @@ func printPorts(w io.Writer, asJSON bool, c *Computer) error {
 		}
 		fmt.Fprintf(w, "\n%s%s, port %d, at %s\n", mark, p.who(), p.number, p.at())
 		if p.name == "" { // Windows and macOS leave these out
-			fmt.Fprintln(w, "   It belongs to another user or to the system. Only an administrator can see which program it is: sudo oopsdex guard --ports")
+			fmt.Fprintln(w, "   "+hiddenProgram("It belongs", "it is"))
 		}
 		switch {
 		case p.question():
@@ -92,6 +97,11 @@ func printPorts(w io.Writer, asJSON bool, c *Computer) error {
 		}
 		fmt.Fprintln(w, "Oopsdex can't see whether your firewall lets others in.")
 	}
+	if !slices.ContainsFunc(open, func(p port) bool { return p.name == "" }) { // otherwise, it is above already
+		if slices.ContainsFunc(here, func(p port) bool { return p.name == "" }) {
+			fmt.Fprintln(w, hiddenProgram("A program without a name belongs", "it is"))
+		}
+	}
 	if len(unread) > 0 {
 		fmt.Fprintf(w, "\nIt couldn't read these. Mostly, they need an administrator:\n")
 		for _, u := range unread {
@@ -99,6 +109,17 @@ func printPorts(w io.Writer, asJSON bool, c *Computer) error {
 		}
 	}
 	return nil
+}
+
+// isAdministrator is for tests. On Windows, Geteuid gives -1, and Windows always says which program it is.
+var isAdministrator = func() bool { return os.Geteuid() == 0 }
+
+// hiddenProgram says why a program has no name here, and how to see it.
+func hiddenProgram(it, is string) string {
+	if isAdministrator() {
+		return it + " to the system or to a container, and Oopsdex can't see which program " + is + "."
+	}
+	return it + " to another user or to the system. Only an administrator can see which program " + is + ": sudo oopsdex guard --ports"
 }
 
 func printPortsJSON(w io.Writer, list []guard.Listener, unread []string) error {
