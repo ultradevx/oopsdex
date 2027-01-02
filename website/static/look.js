@@ -1,5 +1,5 @@
 // The light or the dark look. The page follows the computer, until somebody presses the switch at the
-// top. Only this browser keeps the choice. This is no module, because a module runs after the first
+// top, or on a phone at the end of the page. Only this browser keeps the choice. This is no module, because a module runs after the first
 // picture of the page, and that would have the wrong look for a moment.
 (() => {
   const root = document.documentElement;
@@ -8,6 +8,8 @@
     root.dataset.look = look;
     // The browser draws its own parts like this: fields, and the bars for scrolling.
     document.querySelector('meta[name="color-scheme"]').content = look;
+    // And a phone draws the place above the page like our header: --top in style.css.
+    for (const one of document.querySelectorAll('meta[name="theme-color"]')) one.content = look === "dark" ? "#0f1118" : "#f4f5f8";
   }
 
   function remember() {
