@@ -235,12 +235,34 @@ for (const list of document.querySelectorAll("header details")) {
   });
 }
 
-// The chat with Oopsie opens in a small window on a computer, and the page stays. It is the page oopsie/ in a frame, so this page
-// itself still can't reach our server. On a phone, and where the rule of the page has no frames, the button is a normal link.
+// The chat with Oopsie opens in a small window, and the page stays. On a phone, it comes up from the bottom. It is the page oopsie/ in a
+// frame, so this page itself still can't reach our server. Where the rule of the page has no frames, the button is a normal link.
 const chatLink = document.querySelector(".ask[data-window]");
-let chatBox = null;
+const besides = matchMedia("(min-width: 861px) and (min-height: 480px)"); // the window has place next to the text. style.css has the same numbers
+let chatBox = null, chatShade = null;
 
-function openChat() {
+// An old chat of oopsie.js goes away with the next visit, also if nobody opens the chat again.
+try {
+  const until = JSON.parse(localStorage.getItem("oopsie"))?.until;
+  if (until !== undefined && !(until > Date.now())) localStorage.removeItem("oopsie");
+} catch {} // this browser keeps nothing
+
+// This tab remembers that the window is open, so that it opens again on the next page.
+function chatStays(open) {
+  try {
+    if (open) sessionStorage.setItem("oopsie-open", "1");
+    else sessionStorage.removeItem("oopsie-open");
+  } catch {}
+}
+
+// The keyboard of a phone covers the bottom of the page, and with it the field of the chat. So the window moves above it.
+function aboveKeyboard() {
+  const seen = visualViewport, covered = seen.scale > 1.05 ? 0 : Math.max(0, innerHeight - seen.height - seen.offsetTop);
+  chatBox.style.setProperty("--covered", `${Math.round(covered)}px`);
+}
+
+// openChat shows the window. quiet means that nobody clicked now, so the keyboard stays where it is.
+function openChat(quiet = false) {
   if (!chatBox) {
     const icon = (path) => {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), line = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -256,30 +278,48 @@ function openChat() {
     // It is only in English, like the page oopsie/.
     chatBox = node("section", { className: "chatbox", lang: "en", dir: "ltr", ariaLabel: "Chat with Oopsie" },
       node("div", {}, node("img", { src: chatLink.querySelector("img").src, alt: "", width: 34, height: 34 }), node("strong", {}, "Oopsie"), large, close),
-      node("iframe", { src: `${chatLink.href}?window`, title: "Chat with Oopsie" }));
+      node("iframe", { src: `${chatLink.href}?window${quiet || !besides.matches ? "#quiet" : ""}`, title: "Chat with Oopsie" }));
+    chatShade = node("div", { className: "chatshade" });
+    chatShade.onclick = closeChat;
     chatBox.addEventListener("keydown", (event) => { if (event.key === "Escape") closeChat(); });
     // The same key inside of the frame
     addEventListener("message", (event) => { if (event.data === "close" && event.source === chatBox.querySelector("iframe").contentWindow) closeChat(); });
-    chatLink.after(chatBox);
+    chatLink.after(chatShade, chatBox);
+    globalThis.visualViewport?.addEventListener("resize", aboveKeyboard);
   }
-  chatBox.hidden = false;
+  chatBox.classList.toggle("still", quiet);
+  chatBox.hidden = chatShade.hidden = false;
   chatLink.hidden = true;
+  chatStays(true);
+  if (quiet) return;
+  if (!besides.matches) return chatBox.querySelector("button").focus(); // the field would open the keyboard, over what Oopsie says
   const frame = chatBox.querySelector("iframe");
   frame.focus();
   frame.contentDocument?.getElementById("question")?.focus(); // the first time, it does that by itself
 }
 
 function closeChat() {
-  chatBox.hidden = true; // what somebody wrote is still there the next time
+  chatBox.hidden = chatShade.hidden = true; // what somebody wrote is still there the next time
+  chatStays(false);
   chatLink.hidden = false;
   chatLink.focus();
 }
 
 chatLink?.addEventListener("click", (event) => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !matchMedia("(min-width: 861px) and (min-height: 480px)").matches) return;
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   openChat();
 });
+
+// On a phone, the window covers the page. So there it only comes back after a reload, and not over a page that somebody has just chosen.
+if (chatLink) {
+  let open = false;
+  try {
+    open = sessionStorage.getItem("oopsie-open") !== null;
+  } catch {}
+  if (open && (besides.matches || performance.getEntriesByType("navigation")[0]?.type === "reload")) openChat(true);
+  else chatStays(false);
+}
 
 // The key / jumps into the search of every page.
 addEventListener("keydown", (event) => {

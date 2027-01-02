@@ -1,6 +1,8 @@
 // The chat on the page oopsie/. It looks for the answer in handbook/oopsie/ and in the errors here in the browser (bot/match.js and
 // bot/search.js). Only a question that isn't there goes to our server (bot/chat.js), where an AI answers it. Another button sends a
 // message to our support. Everything goes into the page as text, also what the AI wrote: it never becomes a link or HTML.
+//
+// This browser keeps the chat for a day, so that it is still there after a reload, on the next page and in another tab.
 import "./face.js";
 import { hide } from "./hide.js";
 import { matcher, worth } from "./match.js";
@@ -12,7 +14,12 @@ const LONGEST = 1000; // letters of a question for the AI
 const HOME = new URL(".", import.meta.url);
 
 const chat = document.getElementById("chat"), form = document.getElementById("ask"), field = document.getElementById("question");
-const before = []; // the last questions with their answers, so that the AI understands "and then?"
+const KEPT = "oopsie"; // the name in localStorage. page.js deletes an old chat under this name too
+const DAY = 24 * 60 * 60 * 1000;
+const MOST = 60; // lines that stay
+
+let lines = []; // everything that both said, see says
+let before = []; // the last questions with their answers, so that the AI understands "and then?"
 let busy = false;
 
 // In the small window of another page (page.js), a link opens a new tab. So the chat stays, and the page too.
@@ -20,7 +27,7 @@ const small = "window" in document.documentElement.dataset;
 if (small) {
   document.head.append(Object.assign(document.createElement("base"), { target: "_blank" }));
   addEventListener("keydown", (event) => { if (event.key === "Escape") parent.postMessage("close", location.origin); });
-  field.focus();
+  if (location.hash !== "#quiet") field.focus();
 }
 
 // The face next to the field, see face.js.
@@ -95,26 +102,109 @@ function canRead(pattern) {
   }
 }
 
-function says(...children) {
+// now shows a line that doesn't stay, like "One moment".
+function now(...children) {
   const line = make("div", "line", Object.assign(make("img", "avatar"), { src: `${HOME}logo.svg`, alt: "", width: 40, height: 40 }), ...children);
   chat.append(line);
   return line;
 }
 
-const support = () => button("Write to support", writeMail);
+// The buttons below an answer. In a line, each one is only data.
+const SUPPORT_PICK = { mail: true };
+const asks = (topic) => ({ ask: topic.title });
+function pick(one) {
+  if (one.mail) return button("Write to support", writeMail);
+  if (one.ask) return button(one.ask, () => ask(one.ask));
+  if (one.topic) return button(one.title, () => topicOf(one.topic).then((topic) => topic && show(topic.title, topic)).catch(() => {}));
+  return link(one.title, HOME + one.page);
+}
+
+// draw shows a line. It is { mine } for what the person wrote. For Oopsie, it is { text } and maybe: by, a small sentence above it. picks,
+// the buttons. also, more topics. doubt, the question that the AI could answer better. urgent.
+function draw({ mine, text, by, picks = [], also = [], doubt, urgent }) {
+  if (mine !== undefined) {
+    const line = make("div", "line mine", make("span", "hidden", "You: "), mine);
+    chat.append(line);
+    return line;
+  }
+  const line = now(by ? make("p", "by", by) : null, ...written(text), make("div", "picks", ...picks.map(pick)),
+    also.length > 0 ? make("p", "by", "I also read about this in your message:") : null, also.length > 0 ? make("div", "picks", ...also.map(pick)) : null,
+    doubt ? make("p", "by", "Not what you mean? ", button("Ask the AI", () => run(() => askAI(doubt)), "text")) : null);
+  line.classList.toggle("urgent", Boolean(urgent));
+  return line;
+}
+
+// says shows a line and keeps it. kept is what stays, if that is something else.
+function says(line, kept = line) {
+  lines.push(kept);
+  keep();
+  return draw(line);
+}
+
+// ---- What this browser keeps ----
+
+const forget = document.getElementById("forget"), hello = chat.firstElementChild;
+
+function keep() {
+  lines = lines.slice(-MOST);
+  forget.hidden = lines.length === 0;
+  try {
+    if (lines.length > 0) localStorage.setItem(KEPT, JSON.stringify({ until: Date.now() + DAY, lines, before }));
+    else localStorage.removeItem(KEPT);
+  } catch {} // this browser keeps nothing. Then the chat is gone with the page
+}
+
+// restore shows the chat of before. elsewhere means that another tab has just changed it.
+function restore(elsewhere) {
+  let kept = null;
+  try {
+    kept = JSON.parse(localStorage.getItem(KEPT));
+  } catch {}
+  const fresh = kept?.until > Date.now() && Array.isArray(kept.lines) && Array.isArray(kept.before);
+  lines = fresh ? kept.lines : [];
+  before = fresh ? kept.before : [];
+  chat.replaceChildren(hello);
+  for (const line of lines) draw(line);
+  forget.hidden = lines.length === 0;
+  const mine = lines.at(-1)?.mine;
+  if (mine !== undefined && !elsewhere) {
+    now(make("p", "", "The page closed before I could answer."), make("div", "picks", button("Ask me again", () => {
+      if (busy) return;
+      lines.pop();
+      chat.lastElementChild.remove();
+      chat.lastElementChild.remove();
+      ask(mine);
+    })));
+  }
+  const last = [...chat.querySelectorAll(".mine")].at(-1);
+  if (small && last) chat.scrollTop = last.offsetTop - chat.offsetTop - 14;
+}
+restore(false);
+addEventListener("storage", (event) => {
+  // null is for a browser that deletes everything of our website
+  if ((event.key === KEPT || event.key === null) && !busy && !document.getElementById("letter")) restore(true);
+});
+
+forget.onclick = () => {
+  if (busy) return;
+  lines = [];
+  before = [];
+  keep();
+  chat.replaceChildren(hello);
+  face.serious(false);
+  face.mood("hi");
+  field.focus();
+};
 
 // show answers with a topic of the handbook. clear means that the question was exactly this one. Otherwise, it says what it understood.
 function show(question, topic, { clear = true, also = [] } = {}) {
-  const line = says(clear ? null : make("p", "by", `I understood: ${topic.title}`), ...written(topic.answer),
-    make("div", "picks", topic.page ? link("Open the page about it", HOME + topic.page) : null, topic.do?.includes("mail") ? support() : null),
-    also.length > 0 ? make("p", "by", "I also read about this in your message:") : null,
-    also.length > 0 ? make("div", "picks", ...also.map((one) => button(one.title, () => ask(one.title)))) : null,
-    clear && !topic.small && worth(question) ? make("p", "by", "Not what you mean? ", button("Ask the AI", () => run(() => askAI(question)), "text")) : null);
-  line.classList.toggle("urgent", Boolean(topic.urgent));
+  remember(question, topic.answer);
+  says({ by: clear ? "" : `I understood: ${topic.title}`, text: topic.answer, also: also.map(asks), urgent: Boolean(topic.urgent),
+    picks: [topic.page && { title: "Open the page about it", page: topic.page }, topic.do?.includes("mail") && SUPPORT_PICK].filter(Boolean),
+    doubt: clear && !topic.small && worth(question) ? question : "" });
   face.serious(Boolean(topic.urgent));
   const feeling = face.moodOf(question);
   face.mood(topic.urgent ? "stress" : feeling === "stress" ? "look" : feeling || "happy");
-  remember(question, topic.answer);
 }
 
 function remember(question, answer) {
@@ -129,15 +219,14 @@ async function ask(text) {
   field.value = "";
   face.typing("", 0);
   face.mood("think", Infinity);
-  const safe = hide(text), mine = make("div", "line mine", make("span", "hidden", "You: "), safe);
-  chat.append(mine);
-  if (safe !== text) says(make("p", "", "I hid a password or a key in your message. Nobody needs it, and I don't either. If you wrote it to somebody else, change it."));
-  const wait = says(make("p", "", "One moment …"));
+  const safe = hide(text), mine = says({ mine: safe });
+  if (safe !== text) draw({ text: "I hid a password or a key in your message. Nobody needs it, and I don't either. If you wrote it to somebody else, change it." });
+  const wait = now(make("p", "", "One moment …"));
   try {
     await answer(safe);
   } catch {
     face.mood("sad");
-    says(make("p", "", "This didn't work. Are you offline? Try it again, or write to us."), make("div", "picks", support()));
+    says({ text: "This didn't work. Are you offline? Try it again, or write to us.", picks: [SUPPORT_PICK] });
   }
   wait.remove();
   busy = false;
@@ -157,8 +246,8 @@ async function answer(text) {
   if (!topic) face.serious(false);
   if (error) {
     face.mood("happy");
-    says(make("p", "", `I know this error: ${error.title}.`), ...written(error.why), make("div", "picks", link("See how to fix it", `${HOME}${error.id}/`)));
     remember(text, error.title);
+    says({ text: `I know this error: ${error.title}.\n${error.why}`, picks: [{ title: "See how to fix it", page: `${error.id}/` }] });
   } else if (topic && (clear || text.length > LONGEST)) {
     show(text, topic, { clear, also });
   } else if (topic?.urgent) {
@@ -166,12 +255,12 @@ async function answer(text) {
     await askAI(text, { shown: topic });
   } else if (text.length > LONGEST) {
     face.mood("wow");
-    says(make("p", "", "This is too long for me. Is it a log? Then use the box on our start page: it finds the first real error, and the log stays in your browser. Or ask me in one or two sentences."), make("div", "picks", link("Open the start page", HOME)));
+    says({ text: "This is too long for me. Is it a log? Then use the box on our start page: it finds the first real error, and the log stays in your browser. Or ask me in one or two sentences.", picks: [{ title: "Open the start page", page: "" }] });
   } else if (!worth(text)) {
     face.mood("wow");
-    says(make("p", "", "Hm, I don't understand that. Tell me in a few words what happened."));
+    says({ text: "Hm, I don't understand that. Tell me in a few words what happened." });
   } else {
-    await askAI(text, { instead: topic ? () => show(text, topic, { clear, also }) : maybe.length > 0 ? () => says(make("p", "", "Do you mean one of these?"), make("div", "picks", ...maybe.map((one) => button(one.title, () => ask(one.title))), support())) : null });
+    await askAI(text, { instead: topic ? () => show(text, topic, { clear, also }) : maybe.length > 0 ? () => says({ text: "Do you mean one of these?", picks: [...maybe.map(asks), SUPPORT_PICK] }) : null });
   }
 }
 
@@ -179,7 +268,7 @@ async function answer(text) {
 async function run(does) {
   if (busy) return;
   busy = true;
-  const wait = says(make("p", "", "One moment …"));
+  const wait = now(make("p", "", "One moment …"));
   try {
     await does();
   } finally {
@@ -193,7 +282,7 @@ const post = (address, body) => fetch(address, { method: "POST", signal: AbortSi
 // askAI lets the AI think about a question. shown is a topic that is there already, and instead is what to do if the AI can't answer.
 async function askAI(question, { shown = null, instead = null } = {}) {
   if (!shown) face.mood("think", Infinity);
-  const wait = shown ? says(make("p", "by", "I'm reading your message once more …")) : null;
+  const wait = shown ? now(make("p", "by", "I'm reading your message once more …")) : null;
   const response = await post(ASK, { question: question.slice(0, LONGEST), before: shown ? before.slice(0, -1) : before, where: "web" });
   const got = response.ok ? await response.json().catch(() => null) : null;
   wait?.remove();
@@ -202,14 +291,13 @@ async function askAI(question, { shown = null, instead = null } = {}) {
     if (instead) return instead();
     face.mood("sad");
     const why = { 0: "I can't reach our server. Are you offline?", 429: "Those were a lot of questions for the AI. Try it again in a minute, or tomorrow." }[response.status] ?? "The AI can't answer right now. It has a limit for each day, so try it again tomorrow.";
-    says(make("p", "", `${why} You can also write to us.`), make("div", "picks", support()));
+    says({ text: `${why} You can also write to us.`, picks: [SUPPORT_PICK] });
     return;
   }
   const feeling = face.moodOf(question), chosen = await topicOf(got.topic);
   face.mood(feeling === "stress" ? "look" : feeling || "happy");
-  says(make("p", "by", "An AI thought about it and wrote this, so it can be wrong."), ...written(got.answer),
-    make("div", "picks", chosen && chosen !== shown ? button(chosen.title, () => show(chosen.title, chosen)) : null, support()));
   remember(question, got.answer);
+  says({ by: "An AI thought about it and wrote this, so it can be wrong.", text: got.answer, picks: [...(chosen && chosen !== shown ? [{ title: chosen.title, topic: chosen.id }] : []), SUPPORT_PICK] });
 }
 
 // topicOf gives the topic that the AI chose. People wrote it, so it is better than what an AI says.
@@ -232,14 +320,16 @@ function writeMail() {
     send.disabled = false;
     face.mood(response.ok ? "cute" : "sad");
     if (response.ok) {
-      letter.replaceWith(make("p", "", `Sent. A real person reads it, and answers to ${email.value.trim()}. That can take some days. We never ask you for a password or money.`));
+      const sent = (to) => ({ text: `Sent. A real person reads it, and answers ${to}. That can take some days. We never ask you for a password or money.` });
+      letter.closest(".line").remove();
+      says(sent(`to ${email.value.trim()}`), sent("by email")); // the address doesn't stay in this browser
       return;
     }
     const own = `mailto:${SUPPORT}?${new URLSearchParams({ subject: "A question", body: safe }).toString().replaceAll("+", "%20")}`;
     const why = { 400: "Look at your email address and your message again.", 429: "You sent us some messages already. Try it again in a minute, or tomorrow." }[response.status] ?? "Our server can't send it right now.";
     status.replaceChildren(`${why} You can also `, Object.assign(make("a", "", "send it with your own email program"), { href: own, target: "_top" }), ` to ${SUPPORT}.`);
   };
-  says(make("p", "", `Your message goes to ${SUPPORT} through our server, with your address for the answer. Passwords and keys in it are hidden.`), letter);
+  now(make("p", "", `Your message goes to ${SUPPORT} through our server, with your address for the answer. Passwords and keys in it are hidden.`), letter);
   email.focus();
 }
 
@@ -253,4 +343,4 @@ field.onkeydown = (event) => {
   ask(field.value);
 };
 field.oninput = () => face.typing(field.value, field.value ? (field.selectionStart % 50) / 50 : 0);
-for (const pick of chat.querySelectorAll("button")) pick.onclick = () => ask(pick.textContent);
+for (const one of hello.querySelectorAll("button")) one.onclick = () => ask(one.textContent);

@@ -1,4 +1,4 @@
-// "Ask Oopsie": the chat. Go has what both said, see internal/oopsie, and everything that Oopsie can do. Before Oopsie does
+// "Ask Oopsie": the chat, in a small window over every page. It stays there when somebody goes to another page. Go has what both said, see internal/oopsie, and everything that Oopsie can do. Before Oopsie does
 // something, there is a card that says what happens, what the risk is and how to undo it. Only a click on its yes, or a typed
 // "yes", does it. Everything here is text, also what an AI wrote: it never becomes a link or HTML.
 "use strict";
@@ -9,11 +9,48 @@ const beginnings = [
 
 let chat = null, chatBusy = false;
 
+// ---- The window ----
+
+const chatOpen = () => !$("oopsie").hidden;
+
+async function openChat() {
+  showChat(true);
+  $("oopsie-text").focus();
+  if (!chat) {
+    try {
+      chat = await (await fetch("/api/oopsie")).json(); // Go keeps the chat until somebody quits Oopsdex
+      face.mood("hi");
+    } catch {
+      return; // the program is ending
+    }
+  }
+  drawChat();
+}
+
+function showChat(open) {
+  $("oopsie").hidden = !open;
+  for (const id of ["oopsie-open", "to-oopsie"]) $(id).setAttribute("aria-expanded", String(open));
+}
+
+const closeChat = () => showChat(false);
+
+// leaveChat is for somebody who closes it: the keyboard goes back to the button.
+function leaveChat() {
+  closeChat();
+  $("oopsie-open").focus();
+}
+
+$("oopsie-open").onclick = () => (chatOpen() ? leaveChat() : openChat());
+$("oopsie-close").onclick = leaveChat;
+$("oopsie").onkeydown = (e) => {
+  if (e.key === "Escape") leaveChat();
+};
+
 // ---- The face, see face.js ----
 
 const face = oopsieFace.make();
 $("oopsie-face").replaceChildren(face.element);
-setInterval(() => { if (page === "oopsie" && !document.hidden) face.tick(); }, 250);
+setInterval(() => { if (chatOpen() && !document.hidden) face.tick(); }, 250);
 
 // react shows how Oopsie feels about the last answer.
 function react(asked) {
@@ -28,18 +65,6 @@ function react(asked) {
   else if (last.send && last.send.state === "failed") face.mood("sad");
   else face.mood(last.ai || last.mail === "done" ? "happy" : "look");
 }
-
-pages.oopsie = async () => {
-  if (!chat) {
-    try {
-      chat = await (await fetch("/api/oopsie")).json();
-      face.mood("hi");
-    } catch {
-      return; // the program is ending
-    }
-  }
-  if (page === "oopsie") drawChat();
-};
 
 function drawChat() {
   part("oopsie", [chat, chatBusy], () => {
@@ -154,7 +179,7 @@ async function say(text) {
   face.typing("", 0);
   await talk("say", text);
   if (failed) $("oopsie-text").value = text;
-  if (page === "oopsie") $("oopsie-text").focus();
+  if (chatOpen()) $("oopsie-text").focus();
 }
 
 $("oopsie-send").onclick = () => say($("oopsie-text").value);

@@ -165,7 +165,7 @@ func (p Parts) blockRemote() (oopsie.Result, error) {
 	return oopsie.Result{Says: "Windows asks you now. After your yes there, the page Rules shows if it worked.", Page: "rules"}, p.Control.Save(map[string]string{"remote": "1"})
 }
 
-// oopsie adds what the page "Ask Oopsie" needs.
+// oopsie adds what the window "Ask Oopsie" needs.
 func (p Parts) oopsie(mux *http.ServeMux, failed func(http.ResponseWriter, error)) {
 	if p.Oopsie == nil {
 		return

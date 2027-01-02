@@ -571,7 +571,7 @@ the same entries as the pages. [docs/data.md](data.md) explains it to the people
 
 ## How the chat with Oopsie works
 
-Oopsie answers on the page `oopsie/` of the website and on the page **Ask Oopsie** of the desktop app.
+Oopsie answers on the page `oopsie/` of the website and in the window **Ask Oopsie** of the desktop app. Both open over the page that somebody is on.
 
 1. **It reads the message.** `internal/oopsie/match.go` and `bot/match.js` compare it with `handbook/oopsie/`: the whole text, and
    each sentence alone. What is urgent comes first, "I was *not* hacked" isn't the same as "I was hacked", and a "hello" only
@@ -592,7 +592,8 @@ These rules keep it safe:
 - **Oopsie never sees a password.** Windows asks for it in its own window. `hide.js` and `internal/redact` hide one that somebody types.
 - **Nobody can make it expensive.** There are limits for each person in a minute and in a day, and for all people together. The one for a day is
   lower than what Cloudflare gives for free. They come before the AI, and the cheapest one comes first.
-- **Nothing is saved,** except for the numbers of these limits.
+- **Our server saves nothing,** except for the numbers of these limits. On the website, the browser of the person keeps the chat for a day (`static/oopsie.js`), as
+  text and never as HTML. The app keeps it in its memory until somebody quits it, and never on the disk: a list of environment variables can be in it.
 
 `face.js` in the app is the face next to the field, with its moods. The website uses the same file.
 

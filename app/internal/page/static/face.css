@@ -5,9 +5,13 @@
 .face .pupil { transition: transform .22s; }
 .face .lid { transition: transform .2s; }
 .face .lid.one { transform-origin: 164px 220px; } .face .lid.two { transform-origin: 358px 250px; }
-.face .hand { opacity: 0; transform-origin: 500px 470px; transition: opacity .2s; }
+.face .hand { opacity: 0; transform-origin: 548px 380px; transition: opacity .2s; }
+.face .eyes { transform-origin: 256px 278px; }
+.face .closed { opacity: 0; }
 .face .mouth, .face .smiling, .face .blush, .face .tear, .face .sweat, .face .hearts, .face .dots, .face .zzz { visibility: hidden; }
-.face.blink .lid { animation: oopsie-blink .2s; }
+/* The eyes close to a line. An eyelid that only slides down would show the eye again above it. */
+.face.blink .eyes { animation: oopsie-shut .24s ease-in-out; }
+.face.blink .closed { animation: oopsie-line .24s ease-in-out; }
 
 /* The mouth */
 .face:is([data-mood="calm"], [data-mood="look"], [data-mood="think"]) .smirk,
@@ -16,11 +20,13 @@
 
 /* The eyes: open, worried, half closed, or smiling */
 .face:is([data-mood="hi"], [data-mood="look"]) .lid { transform: translateY(-26px); }
+.face[data-mood="think"] .lid { transform: translateY(-58px); }
 .face:is([data-mood="wow"], [data-mood="freak"]) .lid { transform: translateY(-90px); }
 .face:is([data-mood="sad"], [data-mood="stress"]) .lid.one { transform: rotate(-20deg) translateY(-14px); }
 .face:is([data-mood="sad"], [data-mood="stress"]) .lid.two { transform: rotate(24deg) translateY(-10px); }
-.face[data-mood="sleep"] .lid { transform: translateY(74px); }
-.face:is([data-mood="cute"], [data-mood="happy"]) :is(.eyes, .lid) { visibility: hidden; }
+.face:is([data-mood="cute"], [data-mood="happy"], [data-mood="sleep"]) :is(.eyes, .lid) { visibility: hidden; }
+.face:is([data-mood="cute"], [data-mood="happy"]) .closed { visibility: hidden; }
+.face[data-mood="sleep"] .closed { opacity: 1; animation: none; }
 .face:is([data-mood="cute"], [data-mood="happy"]) .smiling { visibility: visible; }
 
 /* Each mood is a small scene of 3 to 5 seconds, and begins again as long as the mood is there. */
@@ -68,10 +74,11 @@
 .face[data-mood="sleep"] .zzz { visibility: visible; }
 .face .zzz path { animation: oopsie-drift 4.8s ease-in-out infinite both; } .face .zzz path + path { animation-delay: .9s; }
 
-@keyframes oopsie-blink { 50% { transform: translateY(150px); } }
+@keyframes oopsie-shut { 0%, 100% { transform: none; opacity: 1; } 34%, 66% { transform: scaleY(.14); opacity: 1; } 35%, 65% { transform: scaleY(.14); opacity: 0; } }
+@keyframes oopsie-line { 0%, 34%, 66%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
 @keyframes oopsie-breathe { 50% { transform: scale(1.015, .98); } }
 @keyframes oopsie-greet { 0%, 100% { transform: none; } 8% { transform: translateY(-40px) scale(.97, 1.05); } 16% { transform: scale(1.06, .93); } 22% { transform: rotate(-7deg); } 38% { transform: rotate(5deg); } 54% { transform: rotate(-6deg); } 70% { transform: rotate(4deg); } 84% { transform: none; } }
-@keyframes oopsie-wave { 0% { transform: translate(-90px, 40px); } 14%, 34%, 54%, 74% { transform: rotate(18deg) translateY(-70px); } 24%, 44%, 64% { transform: rotate(-16deg) translateY(-50px); } 92%, 100% { transform: translate(-90px, 40px); } }
+@keyframes oopsie-wave { 0%, 4% { transform: translate(-90px, 60px) scale(.5); } 14%, 34%, 54%, 74% { transform: translate(14px, -34px) rotate(24deg); } 24%, 44%, 64% { transform: translate(14px, -34px) rotate(-14deg); } 90%, 100% { transform: translate(-90px, 60px) scale(.5); } }
 @keyframes oopsie-read { 0%, 100% { transform: rotate(2deg) translateY(6px); } 45% { transform: rotate(6deg) translateY(10px); } 55% { transform: rotate(6deg) translateY(2px); } 65% { transform: rotate(6deg) translateY(10px); } }
 @keyframes oopsie-ponder { 0%, 100% { transform: rotate(-5deg); } 45% { transform: rotate(5deg) translateY(-6px); } 80% { transform: rotate(-3deg); } }
 @keyframes oopsie-wander { 0%, 100% { transform: translate(-46px, -22px); } 35% { transform: translate(-12px, -34px); } 55%, 70% { transform: translate(16px, -24px); } }

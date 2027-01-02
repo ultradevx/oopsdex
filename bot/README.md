@@ -93,7 +93,7 @@ checks that.
 
 ## The chat on our website and in the app
 
-The page [oopsie/](https://oopsdex.com/oopsie/) and the page **Ask Oopsie** of the app answer clear questions themselves, from
+The page [oopsie/](https://oopsdex.com/oopsie/) and the window **Ask Oopsie** of the app answer clear questions themselves, from
 [`handbook/oopsie/`](../handbook/oopsie). For the rest, they ask the same worker ([chat.js](chat.js)). How it thinks and why it is safe is in
 [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-chat-with-oopsie-works).
 
