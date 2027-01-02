@@ -1,5 +1,8 @@
 // Export prints the handbook as JSON for Oopsie, our Discord bot. Run it from the
 // main folder: go run ./bot > bot/handbook.json
+//
+// "go run ./bot golden" prints what the program itself finds in the messages and names of its tests. bot.test.js compares it
+// with scam.js and malware.js. It isn't in handbook.json, because that one goes to Cloudflare.
 package main
 
 import (
@@ -72,7 +75,11 @@ func topics(files fs.FS) (oopsie, error) {
 }
 
 func main() {
-	if err := export(); err != nil {
+	run := export
+	if len(os.Args) == 2 && os.Args[1] == "golden" {
+		run = golden
+	}
+	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
@@ -95,6 +102,10 @@ func export() error {
 		// What Oopsie knows, see match.js and chat.js.
 		Oopsie oopsie `json:"oopsie"`
 
+		// The signs of a scam and the names of malware, see scam.js and malware.js.
+		Scam    scamData    `json:"scam"`
+		Malware malwareData `json:"malware"`
+
 		// What the program finds for the searches in internal/explain/testdata, for the tests.
 		Similar map[string][]string `json:"similar"`
 
@@ -116,9 +127,19 @@ func export() error {
 	if out.Oopsie, err = topics(files); err != nil {
 		return err
 	}
+	if out.Scam, err = scams(files); err != nil {
+		return err
+	}
+	if out.Malware, err = malware(files); err != nil {
+		return err
+	}
 	if out.Similar, err = similar(errs); err != nil {
 		return err
 	}
+	return write(out)
+}
+
+func write(out any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", " ")

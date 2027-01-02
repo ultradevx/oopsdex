@@ -1,5 +1,8 @@
 // Package scam looks for the signs of a scam in a message that somebody pasted. It only reads the text: it opens no link,
 // asks nobody, and keeps nothing. No sign doesn't mean that a message is real, so nothing here ever says that.
+//
+// bot/scam.js does the same for our online server. If you change one, change both: bot/bot.test.js compares them. The lists
+// with words and names are only here, see Data.
 package scam
 
 import (
@@ -176,4 +179,23 @@ func foreign(text string) bool {
 		}
 	}
 	return known*12 < len(words)
+}
+
+// Lists are the words and names that bot/scam.js needs too.
+type Lists struct {
+	English  []string `json:"english"`
+	Endings  []string `json:"endings"`
+	Words    []string `json:"words"`
+	Cheap    []string `json:"cheap"`
+	Short    []string `json:"short"`
+	Free     []string `json:"free"`
+	Second   []string `json:"second"`
+	Behind   []string `json:"behind"`
+	Alike    []string `json:"alike"` // in pairs: a sign, and the letter that it looks like
+	Everyone []name   `json:"names"`
+}
+
+// Data gives all lists of this package.
+func Data() Lists {
+	return Lists{english, endings, words, cheap, short, free, second, behind, alikeLetters, names}
 }

@@ -434,6 +434,10 @@ main > .wide { padding-block: 44px; }
 .ink .code { background: var(--band); }
 .halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px 64px; }
 .halves p:first-child { margin-top: 0; }
+.tools { margin: 16px 0 24px; border-top: 1px solid var(--line); }
+.tools div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tools dt { font-weight: 650; }
+.tools dd { margin: 2px 0 0; color: var(--quiet); }
 .button { display: inline-block; text-decoration: none; }
 /* The files of the desktop app and the tools for developers. They are also on install/. */
 .both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 52px 88px; }

@@ -9,6 +9,8 @@ import (
 // FamilyFor finds the family that an antivirus program means with a name like
 // "Trojan:Win32/LummaStealer.CCJB!MTB" or "Win.Malware.Lumma-10012345-0". It gives nil if it isn't
 // sure, because no family is better than a wrong one.
+//
+// bot/malware.js does the same for our online server. If you change one, change both: bot/bot.test.js compares them.
 func FamilyFor(families []Family, threat string) *Family {
 	threat = strings.TrimSpace(threat)
 	for i := range families {
@@ -47,6 +49,25 @@ func FamiliesFor(families []Family, threat string) []*Family {
 		}
 	}
 	return found
+}
+
+// NameFor finds a name like Wacatac, which antivirus programs give to many different things. They aren't a family, so FamilyFor
+// doesn't know them. names are from LoadNames.
+func NameFor(names []Family, threat string) *Family {
+	threat = strings.TrimSpace(threat)
+	for i := range names {
+		if slices.ContainsFunc(names[i].Defender, func(name string) bool { return strings.EqualFold(name, threat) }) {
+			return &names[i]
+		}
+	}
+	for _, word := range readThreat(threat).words {
+		for i := range names {
+			if key := letters(word); key != "" && slices.ContainsFunc(names[i].names(), func(name string) bool { return wholeName(name) == key }) {
+				return &names[i]
+			}
+		}
+	}
+	return nil
 }
 
 func (t threat) hasWord(f *Family, word string) bool {
@@ -201,3 +222,8 @@ var generalNames = strings.Fields(`
 	speakup spica spyagent stop sunspot supernova tangelo teardrop terracotta textmate trailblazer trik
 	trinity triton troll uppercut vermin viper vultur warlock warzone windshield winmm wiper woody xfiles
 	zlib`)
+
+// ThreatWords gives the lists that bot/malware.js needs too: the general names, and the systems behind their short names.
+func ThreatWords() (general []string, systems map[string][]string) {
+	return generalNames, threatSystems
+}

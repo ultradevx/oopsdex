@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/mcp"
@@ -54,7 +56,7 @@ func (t mcpTools) helpTool(schema func(properties map[string]any, required ...st
 	}
 	return mcp.Tool{
 		Name:        "security_help",
-		Title:       "Help with hacks, scams and protection",
+		Title:       "Get help after a hack, and stay protected",
 		Description: helpDescription,
 		Input: schema(map[string]any{"topics": map[string]any{
 			"type": "array", "minItems": 1, "maxItems": mostTopics, "items": map[string]any{"type": "string", "enum": names},
@@ -93,17 +95,48 @@ func (t mcpTools) securityHelp(data json.RawMessage) mcp.Result {
 		return 0
 	}
 	slices.SortStableFunc(chosen, func(a, b handbook.Topic) int { return urgent(b) - urgent(a) })
+	return adviceResult(chosen)
+}
+
+func topicPage(t handbook.Topic) string { return website + cmp.Or(t.Page, "oopsie/") }
+
+func adviceResult(topics []handbook.Topic) mcp.Result {
 	answers, parts := []jsonAnswer{}, []string{}
-	for _, topic := range chosen {
-		page, note := topic.Page, ""
-		if page == "" {
-			page = "oopsie/"
-		}
+	for _, topic := range topics {
+		note := ""
 		if topic.Urgent {
 			note = " (urgent)"
 		}
-		answers = append(answers, jsonAnswer{topicName(topic), topic.Title, topic.Urgent, topic.Answer, website + page})
-		parts = append(parts, fmt.Sprintf("%s%s\n\n%s\n\nPage: %s", topic.Title, note, topic.Answer, website+page))
+		answers = append(answers, jsonAnswer{topicName(topic), topic.Title, topic.Urgent, topic.Answer, topicPage(topic)})
+		parts = append(parts, fmt.Sprintf("%s%s\n\n%s\n\nPage: %s", topic.Title, note, topic.Answer, topicPage(topic)))
 	}
 	return mcp.Result{Text: strings.Join(append(parts, helpLimits), "\n\n---\n\n"), Structured: map[string]any{"answers": answers}}
+}
+
+// adviceFor gives the advice for a search, or nothing if it isn't clear. The topics about our app and about code stay out:
+// "port" and "package" are words of developers too.
+func (t mcpTools) adviceFor(query string) []handbook.Topic {
+	finder, err := t.look.advice()
+	if err != nil {
+		return nil
+	}
+	found := finder.Find(query)
+	if found.Topic == nil {
+		return nil
+	}
+	return append([]handbook.Topic{*found.Topic}, found.Also...)
+}
+
+// sameWords says whether at least half of the words of a title are in a search.
+func sameWords(query, title string) bool {
+	words := func(text string) []string {
+		return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '.' })
+	}
+	has, all, both := words(query), words(title), 0
+	for _, w := range all {
+		if slices.Contains(has, w) {
+			both++
+		}
+	}
+	return both*2 >= len(all)
 }

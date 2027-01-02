@@ -8,7 +8,7 @@ import { serve as serveChat } from "./chat.js";
 import { check, explain, prepare } from "./search.js";
 import { receive } from "./github.js";
 import { bytes } from "./hex.js";
-import { GLAMA, serve as serveMCP } from "./mcp.js";
+import { GLAMA, serve as serveMCP, warm } from "./mcp.js";
 import { checked, explained, form, say, task } from "./reply.js";
 import { openWindow, problem, save, toggleNews } from "./roles.js";
 import { decide, lost, receive as receiveTea, sweep } from "./tea.js";
@@ -17,6 +17,7 @@ import { EVERY_HOUR, updateWebsite } from "./website.js";
 import { welcomeAll } from "./welcome.js";
 
 const ready = prepare(handbook);
+warm(ready);
 const { errors, checks, similar } = ready;
 const explainText = (text) => explained({ ...explain(text, errors), similar: similar(text) });
 
