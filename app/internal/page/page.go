@@ -18,18 +18,24 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/checkup"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/copied"
 	"github.com/ultradevx/oopsdex/app/internal/deps"
+	"github.com/ultradevx/oopsdex/app/internal/hacked"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
+	"github.com/ultradevx/oopsdex/app/internal/scams"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
 	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/scam"
 )
 
 //go:embed static
@@ -41,6 +47,7 @@ type Window interface {
 	OpenLink(address string) error  // in the browser of the computer
 	OpenPanel(address string) error // a page of the settings of the computer
 	Copy(text string) error
+	Pasted() string                                         // the text in the clipboard. Only somebody who clicks asks for it
 	Choose(folder bool, chosen func(places []string)) error // asks for files, or for a folder. It doesn't wait
 	Save(name string, saves func(place string)) error       // asks where a new file should be. It doesn't wait either
 	Go(page string)                                         // shows a page
@@ -96,6 +103,10 @@ type Parts struct {
 	Remove  *remove.Remover
 	Update  *newer.Updater
 	Control *control.Panel
+	Copied  *copied.Copied
+	Hacked  *hacked.Way
+	Scams   []handbook.Scam // the signs of a scam
+	Checkup *checkup.Checkup
 	Menu    Menu
 	Version string
 	Window  Window
@@ -139,7 +150,9 @@ func Handler(p Parts) http.Handler {
 			Menu       string          `json:"menu"`     // "on" or "off", or "" if this system has none
 			Update     newer.View      `json:"update"`
 			Control    control.Summary `json:"control"`
-		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary()})
+			Copied     copied.View     `json:"copied"`
+			Hacked     hacked.View     `json:"hacked"`
+		}{w.View(), p.colors(), p.Version, p.Help.Protection(), p.Scan.Summary(), p.Code.Summary(), p.Scan.HasDisks(), p.menu(), p.Update.View(), p.Control.Summary(), p.Copied.View(), p.Hacked.View()})
 	})
 	// get adds something that the page can read.
 	get := func(what string, f func(r *http.Request) (any, error)) {
@@ -186,6 +199,19 @@ func Handler(p Parts) http.Handler {
 		})
 	}
 	get("errors", func(*http.Request) (any, error) { return p.Errors.View(), nil })
+	take("scam/look", func(_ *http.Request, text string) (any, error) { return scams.Look(text, p.Scams) })
+	take("scam/paste", func(*http.Request, string) (any, error) { // a page of the internet can't ask for it
+		text := window.Pasted()
+		if strings.TrimSpace(text) == "" {
+			return nil, &watch.Problem{Says: "There is no text in the clipboard. Copy the message first."}
+		}
+		if len(text) > scam.Most {
+			return nil, &watch.Problem{Says: "This is too long for a message. Copy only the important part, with its link."}
+		}
+		return struct {
+			Text string `json:"text"`
+		}{text}, nil
+	})
 	take("errors/look", func(_ *http.Request, text string) (any, error) { return p.Errors.Look(text) })
 	// Only the address says what stays, because the body is the text.
 	keeps := func(r *http.Request) secrets.Keep {
@@ -216,6 +242,13 @@ func Handler(p Parts) http.Handler {
 	do("undo", func(*http.Request) error { return w.Undo() })
 	do("next", func(*http.Request) error { w.Next(); return nil })
 	do("turn", func(r *http.Request) error { return w.Turn(id(r), r.FormValue("off") == "true") })
+	do("starts/save", func(*http.Request) error {
+		text, name, err := w.Text(p.Version)
+		if err != nil {
+			return err
+		}
+		return window.Save(name, func(place string) { p.save(place, text) })
+	})
 	do("hide", func(r *http.Request) error { return w.Hide(id(r)) })
 	do("back", func(r *http.Request) error { return w.TakeBack(id(r)) })
 	do("extensions", func(*http.Request) error { return w.KnowExtensions() })
@@ -411,7 +444,39 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	})
-	do("first/done", func(*http.Request) error { return w.EndFirstStart() })
+	do("first/done", func(r *http.Request) error { return w.EndFirstStart(r.FormValue("copied") == "true") })
+	get("checkup", func(*http.Request) (any, error) { return p.Checkup.View(), nil })
+	do("checkup/look", func(*http.Request) error { go p.Checkup.Look(context.Background()); return nil })
+	do("checkup/repair", func(r *http.Request) error { return p.Checkup.Repair(context.Background(), r.FormValue("id")) })
+	do("checkup/save", func(*http.Request) error {
+		text, name, ok := p.Checkup.Report()
+		if !ok {
+			return &watch.Problem{Says: "Oopsdex still looks at itself. Try it again in a moment."}
+		}
+		return window.Save(name, func(place string) { p.save(place, text) })
+	})
+	do("hacked/start", func(r *http.Request) error { return p.Hacked.Start(r.FormValue("what")) })
+	do("hacked/done", func(r *http.Request) error { return p.Hacked.Done(number(r, "n"), r.FormValue("left") != "true") })
+	do("hacked/show", func(r *http.Request) error { return p.Hacked.Show(number(r, "n")) })
+	do("hacked/end", func(*http.Request) error { return p.Hacked.End() })
+	mux.HandleFunc("GET /phone.svg", func(rw http.ResponseWriter, _ *http.Request) { // for the page with the steps
+		picture, err := p.Hacked.Picture()
+		if err != nil {
+			http.NotFound(rw, nil)
+			return
+		}
+		rw.Header().Set("Content-Type", "image/svg+xml")
+		rw.Header().Set("Cache-Control", "no-store")
+		io.WriteString(rw, picture)
+	})
+	do("copied", func(r *http.Request) error { return w.SetCopied(r.FormValue("on") == "true") })
+	do("copied/empty", func(*http.Request) error {
+		if err := p.Copied.Empty(); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't empty the clipboard. Copy something else, like a word. Then the command is gone too.", Detail: err.Error()}
+		}
+		return nil
+	})
+	do("copied/close", func(r *http.Request) error { p.Copied.Close(r.FormValue("known") == "true"); return nil })
 	do("first/tea", func(*http.Request) error { return w.TeaShown() })
 	do("downloads", func(r *http.Request) error { return w.SetDownloads(r.FormValue("on") == "true") })
 	do("notices", func(r *http.Request) error { return w.SetOnlyWarnings(r.FormValue("only") == "true") })

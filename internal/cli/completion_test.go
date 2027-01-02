@@ -17,7 +17,7 @@ func TestComplete(t *testing.T) {
 		{"--", "--help --version"},
 		{"__", ""},
 		{"check --", "--dry-run --exclude --fix --force --help --json --no-cache --online --plugin --sarif --since --staged"},
-		{"guard --", "--connections --exclude --file --help --json --opened --protection --quarantine --restore --scan --trust --trust-folder --trusted-folders --untrust-folder --watch --yes"},
+		{"guard --", "--connections --exclude --file --help --json --opened --ports --protection --quarantine --restore --scan --trust --trust-folder --trusted-folders --untrust-folder --watch --yes"},
 		{"guard --opened s", "server stealer"},
 		{"guard --protection ", "antivirus apps disk firewall login system updates"},
 		{"guard --file ", ""},

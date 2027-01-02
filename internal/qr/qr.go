@@ -1,4 +1,5 @@
-package main
+// Package qr makes the picture of a QR code, without asking anybody.
+package qr
 
 import (
 	"fmt"
@@ -15,8 +16,11 @@ const (
 	qrRepair = 18 // bytes that repair each block
 )
 
-// qr returns the path of an SVG with the dark squares of a QR code.
-func qr(text string) (string, error) {
+// Size is how many squares are in each row of Path.
+const Size = qrSize
+
+// Path returns the path of an SVG with the dark squares of a QR code.
+func Path(text string) (string, error) {
 	if text == "" || len(text) > qrLetter {
 		return "", fmt.Errorf("a QR code needs 1 to %d letters, not %d", qrLetter, len(text))
 	}

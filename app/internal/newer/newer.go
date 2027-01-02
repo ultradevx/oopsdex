@@ -37,6 +37,7 @@ type Memory interface {
 // Options is what an Updater needs.
 type Options struct {
 	Version  string // like 0.28.0, or something else if somebody built it from the code
+	After    string // for a test version like 0.0.171: the last release before it, like 0.30.0
 	Releases string // the address that leads to the newest release
 	Program  remove.Program
 	Folder   string // for the download. Nobody else uses it
@@ -105,9 +106,18 @@ func (u *Updater) release() bool {
 	return ok
 }
 
+// since is the version that a release must be newer than. A test version has a small number, but it is newer than the last
+// release.
+func (u *Updater) since() string {
+	if u.o.After != "" {
+		return "v" + u.o.After
+	}
+	return "v" + u.o.Version
+}
+
 // newest gives the newer version, or "" if there is none.
 func (u *Updater) newest(m settings.Updates) string {
-	if order, ok := update.Compare("v"+u.o.Version, m.Newest); ok && order < 0 {
+	if order, ok := update.Compare(u.since(), m.Newest); ok && order < 0 {
 		return strings.TrimPrefix(m.Newest, "v")
 	}
 	return ""
@@ -163,6 +173,8 @@ func (u *Updater) View() View {
 		v.Says = "You have " + u.o.Version + ". Oopsdex doesn't know if there is a newer one."
 	case !v.Looked:
 		v.Says = "You have " + u.o.Version + ". Oopsdex asks in a moment if there is a newer one."
+	case u.o.After != "":
+		v.Says = "You have the test version " + u.o.Version + ". It is newer than the last release, " + u.o.After + "."
 	default:
 		v.Says = "You have the newest version, " + u.o.Version + ". The last look was " + when(m.Looked, u.now()) + "."
 	}
@@ -223,7 +235,7 @@ func (u *Updater) Look(ctx context.Context) {
 	u.o.Changed()
 
 	version, err := update.Newest(u.o.Releases)
-	if order, ok := update.Compare("v"+u.o.Version, version); err == nil && ok && order < 0 && u.file != "" {
+	if order, ok := update.Compare(u.since(), version); err == nil && ok && order < 0 && u.file != "" {
 		// The files come a little later than the release, and somebody could click on Update before that.
 		_, err = update.Sum(ctx, u.o.Releases, version, u.file)
 	}
@@ -246,6 +258,17 @@ func (u *Updater) Look(ctx context.Context) {
 		}
 	}
 	u.o.Changed()
+}
+
+// Answers asks GitHub now. asked is false if somebody doesn't want that, or if this copy can't be updated.
+func (u *Updater) Answers(ctx context.Context) (asked, answered bool) {
+	if m, _ := u.o.Memory.Updates(); m.Off || !u.release() {
+		return false, false
+	}
+	u.Look(ctx)
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return true, !u.failed
 }
 
 // Turn turns the daily look on or off. Off also forgets the answer, so the button goes away.

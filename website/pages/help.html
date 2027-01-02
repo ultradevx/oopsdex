@@ -1,0 +1,56 @@
+{{define "main"}}
+<section class="top short"><div class="wide">
+<h1>{{.Title}}</h1><p>{{.Description}}</p>
+</div></section>
+<div class="wide">
+<ul class="ways">
+<li>
+<h2>You have a question</h2>
+<p>Ask it on our Discord server. Real people read it and answer you there.</p>
+<a class="button" href="https://discord.gg/KgAMnmDbje">Ask on Discord</a>
+</li>
+<li>
+<h2>You want to write an email</h2>
+<p>Send it to <strong>support@oopsdex.com</strong>. You need no account for it. Discord is often faster.</p>
+<a class="button" href="mailto:support@oopsdex.com">Write an email</a>
+</li>
+<li>
+<h2>Something doesn't work</h2>
+<p>Tell us what you did, and what happened instead. You need a free GitHub account for it.</p>
+<a class="button" href="https://github.com/ultradevx/oopsdex/issues/new/choose">Report a problem</a>
+</li>
+<li>
+<h2>A warning is wrong</h2>
+<p>Oopsdex warned about something harmless, or an explanation isn't right? Tell us which one, and we correct it.</p>
+<a class="button" href="https://github.com/ultradevx/oopsdex/issues/new?template=wrong_entry.yml">Tell us which one</a>
+</li>
+<li>
+<h2>You found a security hole in Oopsdex</h2>
+<p>Please tell us in private, so that nobody can use it before it is fixed.</p>
+<a class="button" href="https://github.com/ultradevx/oopsdex/security/advisories/new">Write to us in private</a>
+</li>
+</ul>
+</div>
+<div class="wide text">
+<article>
+<h2 id="ai">Oopsdex in Claude and other AI tools</h2>
+<p>Oopsdex needs no account, no key and no sign-in there. If you don't get an answer, try this:</p>
+<ol>
+<li>Look if Oopsdex is <strong>connected</strong> in the settings of your AI tool.</li>
+<li>Disconnect it and connect it again. Then start a new chat.</li>
+<li>Did you add the address by hand? It is <code>https://mcp.oopsdex.com/mcp</code>. Older addresses still work.</li>
+<li>Ask for it by name, like: "Look up this error in Oopsdex".</li>
+</ol>
+<p><a href="{{.Root}}install/#ai">How to add it to each AI tool</a></p>
+<h2 id="malware">You think that your computer has malware</h2>
+<p>Don't wait for an answer from us. <a href="{{.Root}}hacked/">Look at the signs, and do the steps now</a>, or <a href="{{.Root}}malware/">search the name</a> that your antivirus program shows.</p>
+<h2>Before you write to us</h2>
+<p>Never send a password, a key or a whole log. <a href="{{.Root}}share/">Hide the secrets of a log first</a>. We never ask for your password, and our help costs nothing.</p>
+</article>
+<aside>
+<h2>In short</h2>
+<p>Oopsdex is free, and made by volunteers. We help as fast as we can, but nobody is here day and night.</p>
+<p>What happens with what you send: <a href="{{.Root}}privacy/">Privacy policy</a></p>
+</aside>
+</div>
+{{end}}

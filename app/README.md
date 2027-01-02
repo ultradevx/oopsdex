@@ -2,6 +2,15 @@
 
 This app looks for malware on your computer, and explains in simple words what to do.
 
+- **Show me step by step**, on Home and Scan, leads through everything that needs somebody: one thing at a time, with one question each,
+  like "Do you know this program?". Who isn't sure gets help to find it out. After each answer, it says what happened and what comes next.
+  It is for people who don't know much about computers. It has the same actions as the other pages, and does nothing without a click.
+- **I think I have been hacked**, on Home, is for the moment when something bad happened. It asks one question, and then shows one step
+  at a time, from [`handbook/guides/opened/`](../handbook/guides/opened). It works without the internet, remembers the step also after a
+  restart, and has a QR code, so that somebody can go on with their phone. It changes nothing on the computer.
+- **Is this a scam?**, on Home, looks at a message, an email or a link that somebody pastes. It marks what is strange, and shows which
+  part of a link says where it really goes. The signs are in [`handbook/scam/`](../handbook/scam), for now only in English. It opens no
+  link, sends nothing, and forgets the text. It knows only the common tricks, so it never says that a message is real.
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
   (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.
@@ -24,12 +33,17 @@ This app looks for malware on your computer, and explains in simple words what t
   [`oopsdex packages`](../docs/commands.md).
 - **Ports** has the programs that wait for a connection, like a database or a website that you build, and who can reach them:
   only this computer, or your network too. If a database is open for the network, it says what you can do. It looks at them only while
-  this page is open. It can't see if your firewall stops others.
+  this page is open. It can't see if your firewall stops others. On Windows, it also has the programs that wait for messages with
+  UDP, like a game, and says **UDP** next to the number.
   **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
   program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
   the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
+- **A dangerous command in the clipboard** gives a warning at once, on Windows. Some websites show a false test for robots, copy a
+  command, and want you to paste it. Oopsdex asks before it looks at what you copy. It forgets each text at once, writes nothing
+  of it down, and never reads what a password manager marked as private. You can turn it off in the settings. The signs are in
+  [`handbook/guard/paste/`](../handbook/guard/paste). It knows only some of these commands, so no warning doesn't mean that a command is fine.
 - It **watches** what is new: a program that starts by itself now, a program in an unusual place that talks
   to the internet, and extensions that came from a file. These are the signs of
   [`oopsdex guard --watch`](../docs/commands.md#signs-of-malware), from [`handbook/guard/`](../handbook/guard).
@@ -40,6 +54,7 @@ This app looks for malware on your computer, and explains in simple words what t
   from the store.
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again. On Linux, it
   does the same as the settings of the desktop, for the programs in the autostart folders. Services and cron have no such button.
+  **Save as a file** writes all of it into a text file, the extensions too, for somebody who helps you. Oopsdex never sends it.
 - **Connections** shows which program talks to which address right now, as a table and as a map.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
   **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is
@@ -53,6 +68,10 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
 - **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
   is an administrator, and which programs may use the internet. See [Rules, users and the firewall](#rules-users-and-the-firewall).
+- **Check Oopsdex**, in Settings, About, is for somebody who has the feeling that Oopsdex itself doesn't work. It looks at its files, if it
+  watches and starts with the computer, the antivirus program, the folders, the quarantine and the connection to GitHub. For each one, it
+  says what it means and what to do. **Save a report** writes the answers into a text file, without names and folders.
+- **The installer for Windows**, started again, asks: repair it, change what is installed, or uninstall it.
 - **Updates**: once a day, it asks GitHub which version is the newest. If there is a new one, the button **Update**
   installs it. You can turn the question off in the settings, see [Updates](#updates).
 
@@ -299,7 +318,8 @@ the hidden app.
 - **Your code** can't know that a project has no problem. It says what it couldn't read, and what it left
   out on purpose. The history has only how many possible problems there were, and never the problems or a line of code. The
   results themselves stay only until you quit Oopsdex. To check only the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
-- **Ports** only has TCP. UDP has no real connection, so nobody can say in the same way who waits there.
+- **Ports** has UDP only on Windows. There, it leaves out the UDP ports that Windows chose for a program, because a program that
+  only asks something gets one too, like a browser. So it misses a program that waits at such a port.
 - It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.

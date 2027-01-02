@@ -468,6 +468,32 @@ warning away. Names are missing:
 - on Linux and macOS, except those in the `hosts` file
 - when the cache has forgotten them, or a browser uses its own DNS, like DNS over HTTPS
 
+### Who can reach a program on this computer?
+
+`oopsdex guard --ports` shows the programs that wait for a connection, like a database or the server of
+a website, and whether others in your network can try to reach them. On a server, this matters most: a
+database that is open for the internet is found in minutes.
+
+```console
+$ oopsdex guard --ports
+2 programs wait for a connection, and others in your network can try to reach them.
+
+? postgres (PID 812), port 5432, at all addresses
+   This is the usual port of PostgreSQL. Whoever reaches it can try to read or change the data in it. …
+   If you use it only on this computer, let it wait at the address 127.0.0.1. …
+
+  node (PID 4242), port 3000, at all addresses
+
+Only this computer reaches 1 more: redis at port 6379.
+Oopsdex can't see whether your firewall lets others in.
+```
+
+It is a question and no warning, so the exit code stays 0: many programs wait on purpose. `--json` has
+every address of every port, also the ones that only this computer reaches.
+
+Without an administrator, Linux doesn't say which program of another user waits at a port. Such a port
+is still in the list, as "another program": `sudo oopsdex guard --ports` shows its name.
+
 ### What it can't do
 
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it

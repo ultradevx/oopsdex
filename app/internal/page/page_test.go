@@ -20,10 +20,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ultradevx/oopsdex/app/internal/checkup"
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
+	"github.com/ultradevx/oopsdex/app/internal/copied"
 	"github.com/ultradevx/oopsdex/app/internal/deps"
+	"github.com/ultradevx/oopsdex/app/internal/hacked"
 	"github.com/ultradevx/oopsdex/app/internal/help"
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
@@ -44,11 +47,18 @@ type window struct {
 	did    []string
 	dark   bool
 	broken error
+	copied string // what is in the clipboard
 
 	chooses []string // the files that somebody chooses
 	saves   string   // the place for a new file
 	parts   Parts    // what the pages show
 }
+
+type noStart struct{}
+
+func (noStart) Has() bool      { return false }
+func (noStart) On() bool       { return false }
+func (noStart) Set(bool) error { return nil }
 
 func (w *window) OpenFolder(program string) error {
 	w.did = append(w.did, "folder "+filepath.Base(program))
@@ -62,6 +72,7 @@ func (w *window) OpenPanel(address string) error {
 	w.did = append(w.did, "panel "+address)
 	return w.broken
 }
+func (w *window) Pasted() string { return w.copied }
 func (w *window) Copy(text string) error {
 	w.did = append(w.did, "copy "+text)
 	return w.broken
@@ -146,7 +157,13 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 		t.Fatal(err)
 	}
 	checker := code.New(code.Options{Checks: checks, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	scamSigns, err := handbook.LoadScams(files.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checker2 := checkup.New(checkup.Options{Version: "1.2.3", System: "linux", Config: t.TempDir(), Data: t.TempDir(), Health: w.Health, Start: w.Start, Startup: noStart{}, Changed: func() {},
+		Antivirus: func(context.Context) (string, bool, bool) { return "ClamAV", true, true }, Online: func(context.Context) (bool, bool) { return true, true }, Download: func() error { return nil }})
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Scams: scamSigns, Checkup: checker2, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
@@ -177,6 +194,16 @@ func TestPaste(t *testing.T) {
 	}
 	if code, _ := paste("errors/look", ""); code == 200 {
 		t.Error("nothing is no error")
+	}
+	if code, body := paste("scam/look", "This is PayPal: https://paypal-login.example.com"); code != 200 || !strings.Contains(body, `"level":"scam"`) || !strings.Contains(body, `"site":"example.com"`) {
+		t.Errorf("got %d, %s", code, body)
+	}
+	if code, body := paste("scam/paste", ""); code == 200 || !strings.Contains(body, "Copy the message first") {
+		t.Errorf("nothing is in the clipboard: %d, %s", code, body)
+	}
+	win.copied = "Hello"
+	if code, body := paste("scam/paste", ""); code != 200 || !strings.Contains(body, `"text":"Hello"`) {
+		t.Errorf("got %d, %s", code, body)
 	}
 	const log = "password=geheim123 of sara@my-shop.de\n"
 	if code, body := paste("secrets/hide?emails=keep", log); code != 200 || strings.Contains(body, "geheim123") || !strings.Contains(body, "sara@my-shop.de") {
@@ -297,8 +324,16 @@ func TestHandler(t *testing.T) {
 		t.Errorf("after next: %+v", v)
 	}
 	get("POST", "/api/first/done")
-	if view().First {
-		t.Error("the first start comes back")
+	if v = view(); v.First || v.LooksCopied != "" {
+		t.Errorf("the first start comes back, or it looks at what somebody copies: %+v", v)
+	}
+	if get("POST", "/api/copied?on=true"); view().LooksCopied != "on" {
+		t.Error("the yes for copied commands is lost")
+	}
+	for _, what := range []string{"copied/close", "copied/close?known=true", "copied/empty", "copied?on=false"} {
+		if code, body, _ := get("POST", "/api/"+what); code != 200 {
+			t.Errorf("%s: %d, %s", what, code, body)
+		}
 	}
 	if get("POST", "/api/first/tea"); view().Tea {
 		t.Error("the question for a tea comes back")
@@ -606,6 +641,28 @@ func TestLinks(t *testing.T) {
 	}
 }
 
+// What starts by itself goes only into the file that somebody chooses.
+func TestSaveStarts(t *testing.T) {
+	w, win, get := start(t)
+	if code, body, _ := get("POST", "/api/starts/save"); code == http.StatusOK || !strings.Contains(body, "still looking") || len(win.did) > 0 {
+		t.Errorf("before the first look: %d %s %q", code, body, win.did)
+	}
+	ended, end := context.WithCancel(t.Context())
+	end()
+	w.Run(ended) // only the first look
+	win.saves = filepath.Join(t.TempDir(), "starts.txt")
+	if code, body, _ := get("POST", "/api/starts/save"); code != http.StatusOK {
+		t.Fatalf("got %d %s", code, body)
+	}
+	text, err := os.ReadFile(win.saves)
+	if err != nil || !strings.Contains(string(text), "1. Loader\n") || !strings.Contains(string(text), "a.b 1 (Cursor)") {
+		t.Errorf("got %q, %v", text, err)
+	}
+	if len(win.did) != 2 || !strings.HasPrefix(win.did[0], "save Oopsdex starts by itself ") || win.did[1] != "folder starts.txt" {
+		t.Errorf("got %q", win.did)
+	}
+}
+
 func TestSaveResult(t *testing.T) {
 	_, win, get := start(t)
 	code, body, _ := get("POST", "/api/scan/save?tab=computer")
@@ -773,9 +830,21 @@ func TestColors(t *testing.T) {
 			}
 		}
 	}
-	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "here"}, {"menu-text", "menu"}, {"menu-quiet", "menu"}, {"menu-text", "menu-over"}, {"menu-on-text", "menu-on"}} {
+	for _, pair := range [][2]string{{"ink", "yellow"}, {"ink", "here"}} {
 		if c := contrast(t, light[pair[0]], light[pair[1]]); c < 4.5 {
 			t.Errorf("%v have a contrast of %.1f", pair, c)
+		}
+	}
+	for name, look := range map[string]map[string]string{"light": light, "dark": dark} {
+		for _, pair := range [][2]string{{"menu-text", "menu"}, {"menu-strong", "frame"}, {"menu-quiet", "menu"}, {"menu-strong", "menu-over"}, {"menu-on-text", "menu-on"}} {
+			if c := contrast(t, look[pair[0]], look[pair[1]]); c < 4.5 {
+				t.Errorf("%s: %v have a contrast of %.1f", name, pair, c)
+			}
+		}
+		for _, pair := range [][2]string{{"switch", "paper"}, {"switch-on", "paper"}} { // a switch isn't a text
+			if c := contrast(t, look[pair[0]], look[pair[1]]); c < 3 {
+				t.Errorf("%s: %v have a contrast of %.1f", name, pair, c)
+			}
 		}
 	}
 	if c := contrast(t, "ffffff", light["alarm"]); c < 4.5 {
@@ -878,7 +947,8 @@ func TestOopsieIsTheLogo(t *testing.T) {
 	}
 }
 
-// An old version of the app can be on a computer for years, so it has no address of a wallet, and no QR code.
+// An old version of the app can be on a computer for years, so it has no address of a wallet, and no QR code for one. The
+// only QR code is on the page with the steps. Package hacked makes it, and only with the address of a guide.
 func TestNoWallet(t *testing.T) {
 	wallet := regexp.MustCompile(`\b(bc1[a-z0-9]{20,}|0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b`)
 	err := fs.WalkDir(static, "static", func(name string, d fs.DirEntry, err error) error {
@@ -886,7 +956,8 @@ func TestNoWallet(t *testing.T) {
 			return err
 		}
 		data, err := static.ReadFile(name)
-		if found := wallet.Find(data); found != nil || strings.Contains(strings.ToLower(string(data)), "qr code") {
+		text := strings.Replace(strings.ToLower(string(data)), "a qr code with the address of these steps on oopsdex.com", "", 1)
+		if found := wallet.Find(data); found != nil || strings.Contains(text, "qr code") {
 			t.Errorf("%s has %q", name, found)
 		}
 		return err
@@ -896,5 +967,25 @@ func TestNoWallet(t *testing.T) {
 	}
 	if links["donate"] != "https://oopsdex.com/donate/" {
 		t.Errorf("the button opens %q", links["donate"])
+	}
+}
+
+// TestCheckup looks at Oopsdex itself, and saves the report.
+func TestCheckup(t *testing.T) {
+	_, win, get := start(t)
+	if code, _, _ := get("POST", "/api/checkup/save"); code == 200 {
+		t.Error("there is nothing to save yet")
+	}
+	win.parts.Checkup.Look(t.Context())
+	if _, body, _ := get("GET", "/api/checkup"); !strings.Contains(body, `"title":"Oopsdex works"`) || !strings.Contains(body, "ClamAV is on") {
+		t.Errorf("got %s", body)
+	}
+	win.saves = filepath.Join(t.TempDir(), "report.txt")
+	get("POST", "/api/checkup/save")
+	if data, err := os.ReadFile(win.saves); err != nil || !strings.Contains(string(data), "[good] The quarantine works") {
+		t.Errorf("got %q, %v", data, err)
+	}
+	if code, _, _ := get("POST", "/api/checkup/repair?id=antivirus"); code == 200 {
+		t.Error("it can't repair this")
 	}
 }

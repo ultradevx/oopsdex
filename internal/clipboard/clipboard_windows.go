@@ -26,24 +26,33 @@ const unicodeText = 13 // CF_UNICODETEXT
 
 // Read returns the text in the clipboard. It asks Windows itself, because PowerShell needs a
 // second to start.
-func Read() (string, error) {
+func Read() (string, error) { return read(0) }
+
+// read is Read, but it doesn't even copy a text with more than most bytes. 0 is for any length.
+func read(most uintptr) (string, error) {
 	// The thread that opens the clipboard must also close it.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
-	opened := false
+	if err := open(); err != nil {
+		return "", err
+	}
+	defer closeClipboard.Call()
+	return text(most)
+}
+
+func open() error {
 	for range 10 { // another program can have it open for a moment
 		if ok, _, _ := openClipboard.Call(0); ok != 0 {
-			opened = true
-			break
+			return nil
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if !opened {
-		return "", errors.New("another program uses the clipboard right now. Try again")
-	}
-	defer closeClipboard.Call()
+	return errors.New("another program uses the clipboard right now. Try again")
+}
 
+// text reads the clipboard that this thread has open.
+func text(most uintptr) (string, error) {
 	data, _, _ := getClipboardData.Call(unicodeText)
 	if data == 0 {
 		return "", ErrNoText // a picture, for example
@@ -54,6 +63,9 @@ func Read() (string, error) {
 	}
 	defer globalUnlock.Call(data)
 	size, _, _ := globalSize.Call(data)
+	if most > 0 && size > most {
+		return "", ErrNoText
+	}
 	units := make([]uint16, size/2)
 	if len(units) == 0 {
 		return "", ErrNoText

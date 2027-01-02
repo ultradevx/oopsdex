@@ -17,6 +17,10 @@
 <script src="settings.js" defer></script>
 <script src="update.js" defer></script>
 <script src="guide.js" defer></script>
+<script src="hacked.js" defer></script>
+<script src="scam.js" defer></script>
+<script src="checkup.js" defer></script>
+<script src="path.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="errors.js" defer></script>
@@ -69,7 +73,6 @@
     <button id="to-settings" title="Settings"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h7M15 6h1M4 14h1M9 14h7M13 4v4M7 12v4"/></svg><span class="name">Settings</span></button>
 </nav>
 <div class="content">
-<svg class="bolt" viewBox="0 0 40 52" aria-hidden="true"><path d="M24 2l11 2-9 16 11 3L12 50l6-19-13-3z"/></svg>
 
 <!-- The first start has no menu, see first.js. -->
 <main id="first" class="wizard" hidden>
@@ -119,6 +122,8 @@
       </div>
       <div class="acts" id="hero-acts"></div>
     </section>
+    <section id="danger" hidden></section>
+    <section id="sos"><div><h2 id="sos-title">Is something wrong?</h2><p class="q" id="sos-text"></p></div><div class="acts" id="sos-acts"></div></section>
     <section class="hero update" id="home-update" hidden></section>
     <section id="more" hidden><h2>Also look at</h2><ul class="lines"></ul></section>
     <div class="cols">
@@ -165,7 +170,7 @@
   <h1 id="starts-title" tabindex="-1">Starts by itself</h1>
   <div class="tabs" id="starts-tabs" role="tablist" aria-labelledby="starts-title"><button role="tab" id="tab-programs" aria-selected="true">Programs</button><button role="tab" id="tab-editors" aria-selected="false">Editor extensions<span class="count" id="count-editors" hidden><span></span><span class="only-heard"> to look at</span></span></button><button role="tab" id="tab-browsers" aria-selected="false">Browser extensions<span class="count" id="count-browsers" hidden><span></span><span class="only-heard"> to look at</span></span></button><button role="tab" id="tab-unread" aria-selected="false">Not readable</button></div>
   <div class="panel">
-    <div class="tools"><p class="lead" id="starts-lead"></p><input class="find" id="starts-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="tools"><p class="lead" id="starts-lead"></p><button id="starts-save" hidden>Save as a file</button><input class="find" id="starts-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
     <div class="answer" id="starts-answer" role="status" hidden></div>
     <div class="frame"><table id="starts-table" role="grid" class="wide4" aria-labelledby="starts-title"><thead><tr><th>Name</th><th>Started by</th><th>Status</th><th>Signed</th></tr></thead><tbody></tbody></table><div class="empty" id="starts-empty" hidden></div></div>
     <section class="details" id="starts-details" aria-label="Details" hidden></section>
@@ -345,6 +350,7 @@
     <label class="choice"><input type="checkbox" id="startup"><span>Start with the computer</span></label>
     <label class="choice"><input type="checkbox" id="downloads"><span>Check new downloads</span></label>
     <label class="choice" id="disks-line" hidden><input type="checkbox" id="disks"><span>Ask about a new USB stick</span></label>
+    <label class="choice" id="copied-line" hidden><input type="checkbox" id="copied"><span>Warn about dangerous commands that a website copied<span class="q">Oopsdex looks at what you copy, and forgets it at once. It never reads what a password manager marked as private.</span></span></label>
     <label class="choice"><input type="checkbox" id="scan-weekly"><span>Scan this computer once a week</span></label>
     <label class="choice" id="menu-line" hidden><input type="checkbox" id="right-click"><span>“Check with Oopsdex” in the right-click menu</span></label>
     <label class="choice"><input type="checkbox" id="weekly"><span>Show a weekly summary as a notice</span></label>
@@ -372,6 +378,7 @@
   <div class="scroll page" id="settings-about" hidden>
     <ul class="lines">
       <li><b>Version</b><span class="q" id="version"></span></li>
+      <li><b>Does something not work?</b><span class="q">Oopsdex looks at itself, and says what is wrong and what you can do. It takes some seconds.</span><button class="main" id="checkup-open">Check Oopsdex</button></li>
       <li><b>License</b><span class="q">MIT. Oopsdex is free, and everybody can read its code.</span><button id="license">Read it</button></li>
       <li><b>Tell us what's wrong</b><span class="q">Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.</span><button id="report">Report a problem</button></li>
       <li><b>First steps</b><span class="q">The welcome, your antivirus, and the first scan.</span><button id="first-again">Show them again</button></li>
@@ -413,6 +420,80 @@
 </main>
 
 <!-- A guide has no button in the menu. Other pages open it, see guide.js. -->
+<!-- "I think I have been hacked" on the page Home opens it, see hacked.js. -->
+<main id="hacked" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <h1 id="hacked-title" tabindex="-1"></h1>
+        <p id="hacked-text"></p>
+        <progress id="hacked-bar" aria-labelledby="hacked-text" hidden></progress>
+      </div>
+    </section>
+    <div id="hacked-what" role="group" aria-labelledby="hacked-title"></div>
+    <div id="hacked-step" hidden>
+      <div><h2 id="hacked-do"></h2><div id="hacked-how"></div><p class="q" id="hacked-next"></p></div>
+      <figure><img id="hacked-phone" alt="A QR code with the address of these steps on oopsdex.com"><figcaption><b>Go on with your phone</b><span class="q">The same steps, on our website</span></figcaption></figure>
+    </div>
+    <section class="lists" id="hacked-left" hidden><h2>You couldn't do these yet</h2><ul class="lines"></ul></section>
+  </div>
+  <footer class="next"><span id="hacked-note"></span><div class="acts" id="hacked-foot"></div></footer>
+</main>
+
+<!-- "Show me step by step" on the pages Home and Scan opens it, see path.js. -->
+<main id="path" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <p id="path-count"></p>
+        <h1 id="path-title" tabindex="-1"></h1>
+        <p id="path-text"></p>
+        <progress id="path-bar" aria-labelledby="path-count" hidden></progress>
+      </div>
+    </section>
+    <div id="path-more" hidden></div>
+    <div id="path-what" role="group" aria-labelledby="path-title"></div>
+  </div>
+  <footer class="next"><span>Nothing is moved or deleted without your click.</span><div class="acts" id="path-foot"></div></footer>
+</main>
+
+<!-- "Check Oopsdex" in the settings opens it, see checkup.js. -->
+<main id="checkup" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says"><h1 id="checkup-title" tabindex="-1"></h1><p id="checkup-text" role="status"></p></div>
+    </section>
+    <div class="progress unknown" id="checkup-wait" hidden><div></div></div>
+    <ul id="checkup-list"></ul>
+    <p class="q" id="checkup-more"><b>Is it still not right?</b> Save a report, and send it to support@oopsdex.com. It has only what you see here, and nothing private. You can also start the installer again, and choose “Repair it”.</p>
+  </div>
+  <footer class="next"><span>Nothing changes without your click.</span><div class="acts" id="checkup-foot"></div></footer>
+</main>
+
+<!-- "Is this a scam?" on the page Home opens it, see scam.js. -->
+<main id="scam" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says"><h1 id="scam-title" tabindex="-1"></h1><p id="scam-says"></p></div>
+    </section>
+    <div id="scam-ask">
+      <textarea id="scam-text" dir="auto" aria-labelledby="scam-title" placeholder="Paste it here" spellcheck="false" autocomplete="off"></textarea>
+      <div class="acts"><button class="main" id="scam-look">Look at it</button><button id="scam-paste">Paste from the clipboard</button></div>
+      <p class="q"><b>Good for:</b> WhatsApp, SMS, email, Instagram, job offers, a link from a friend</p>
+    </div>
+    <div id="scam-answer" hidden>
+      <div><h2>Your message</h2><div id="scam-message"></div><div id="scam-links"></div></div>
+      <div><h2 id="scam-strange"></h2><ul id="scam-why"></ul><p class="q" id="scam-foreign" hidden>I only know the words of scams in English. In this message, I could mostly look at the links only.</p></div>
+      <p id="scam-sure"></p>
+    </div>
+  </div>
+  <footer class="next"><span id="scam-note"></span><div class="acts" id="scam-foot"></div></footer>
+</main>
+
 <main id="guide" hidden>
   <h1 id="guide-title" tabindex="-1"></h1>
   <div class="scroll page">

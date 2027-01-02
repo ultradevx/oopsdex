@@ -33,7 +33,9 @@ type computer struct {
 	hosts       []guard.Finding
 	hostsClosed []string
 	listeners   []guard.Listener
-	notSeen     []string // of the listeners
+	notSeen     []string         // of the listeners
+	udp         []guard.Listener // the programs that wait for UDP messages
+	udpNotSeen  []string
 	network     []guard.NetworkSetting
 	netClosed   []string
 	who         guard.Stops
@@ -79,6 +81,7 @@ func newComputer(t *testing.T) *computer {
 			Browsers:    func() ([]guard.BrowserExtension, []string) { return c.browsers, c.closed },
 			Hosts:       func() ([]guard.Finding, []string) { return c.hosts, c.hostsClosed },
 			Listeners:   func() ([]guard.Listener, []string) { return c.listeners, c.notSeen },
+			UDP:         func() ([]guard.Listener, []string) { return c.udp, c.udpNotSeen },
 			Network:     func() ([]guard.NetworkSetting, []string) { return c.network, c.netClosed },
 			WhoStops: func(l guard.Listener) (guard.Stops, guard.Running) {
 				if l.PID == 0 || c.who != guard.StopsUser {
@@ -271,7 +274,7 @@ func TestFirstStart(t *testing.T) {
 	if v := c.watch.View(); !v.First || len(v.Items) != 1 || v.Top != TopItem {
 		t.Errorf("got %+v", v)
 	}
-	if err := c.watch.EndFirstStart(); err != nil || c.watch.View().First || !c.watch.o.Settings.Asked {
+	if err := c.watch.EndFirstStart(false); err != nil || c.watch.View().First || !c.watch.o.Settings.Asked {
 		t.Errorf("it comes back: %v", err)
 	}
 	if !c.watch.View().Tea {
@@ -279,6 +282,36 @@ func TestFirstStart(t *testing.T) {
 	}
 	if err := c.watch.TeaShown(); err != nil || c.watch.View().Tea || !c.watch.o.Settings.Tea {
 		t.Errorf("the question for a tea comes back: %v", err)
+	}
+}
+
+// What somebody copies is private. So Oopsdex only looks at it if they have read about it, or said yes.
+func TestCopied(t *testing.T) {
+	c := newComputer(t)
+	c.watch.o.Settings.Asked = false
+	if c.watch.LooksAtCopied() {
+		t.Error("it looks, but nobody has read about it")
+	}
+	if err := c.watch.EndFirstStart(false); err != nil || c.watch.LooksAtCopied() || c.watch.View().LooksCopied != "" {
+		t.Errorf("somebody skipped the first steps, but it looks: %v", err)
+	}
+	if err := c.watch.EndFirstStart(true); err != nil || !c.watch.LooksAtCopied() || c.watch.View().LooksCopied != "on" {
+		t.Errorf("somebody has read it, but it doesn't look: %v", err)
+	}
+	c.watch.Stop(time.Hour)
+	if c.watch.LooksAtCopied() {
+		t.Error("somebody stopped Oopsdex, but it looks")
+	}
+	c.watch.Start()
+	if err := c.watch.SetCopied(false); err != nil || c.watch.LooksAtCopied() {
+		t.Errorf("somebody said no, but it looks: %v", err)
+	}
+	// The steps can come again. The answer from before counts.
+	if err := c.watch.EndFirstStart(true); err != nil || c.watch.View().LooksCopied != "off" {
+		t.Errorf("the no is lost: %v", err)
+	}
+	if err := c.watch.SetCopied(true); err != nil || !c.watch.LooksAtCopied() {
+		t.Errorf("got %v", err)
 	}
 }
 

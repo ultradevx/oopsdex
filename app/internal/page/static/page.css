@@ -4,22 +4,22 @@
 @font-face { font-family: Rubik; src: url(fonts/noto-kufi-arabic.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: Mono; src: url(fonts/jetbrains-mono.woff2); font-weight: 100 800; }
 
-/* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The bar and the
-   menu are dark in both looks. */
+/* A window of a desktop: the menu at the left, tabs and buttons above the tables, and a bar at the bottom. The page is a
+   sheet with round corners on the frame, which has the color of the menu. */
 :root {
   --ink: #0f1118; --yellow: #ffcf33; --here: #ff4b33; --alarm: #c42c19; --pad: 22px;
-  /* The frame, the menu and the tabs. --here is the red of Oopsie, and only shows where somebody is. A warning has --red or
-     --alarm, its triangle, and words. */
-  --frame: var(--ink); --menu: var(--ink); --menu-text: #c9cad0; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #242731;
-  --menu-on: var(--menu); --menu-on-text: #fff; --menu-on-icon: var(--here); --menu-on-mark: none;
-  --tab-mark: inset 0 -3px var(--here); --row-mark: none; --frame-mark: none; --head: var(--here);
+  --sos: var(--here); /* only for somebody who needs help now, see hacked.js */
+  /* --here is the red of Oopsie, and only shows where somebody is: at the icon in the menu, and below a tab. A warning has
+     --red or --alarm, its triangle, and words. */
+  --menu-on-icon: var(--here); --tab-mark: inset 0 -3px var(--here);
+  --frame: #eceef3; --menu: #eceef3; --menu-text: #33353d; --menu-strong: #16171d; --menu-quiet: #585b66; --menu-line: #c4c8d2; --menu-over: #dfe2e9; --menu-on: #fff; --menu-on-text: #16171d; --switch: #85889a; --switch-on: #1c7d3d;
   color-scheme: light; --paper: #fff; --text: #16171d; --quiet: #55565e; --line: #d3d5dc; --edge: #b4b7c1; --bar: #f3f4f6; --stripe: #f9fafb; --on: #e2e4ea; --red: #c42c19; --green: #1c7d3d;
 }
 /* data-colors is what somebody chose, and "" is like the computer. The two dark ones are the same. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-colors="light"]) { color-scheme: dark; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
+  :root:not([data-colors="light"]) { color-scheme: dark; --frame: #0f1118; --menu: #0f1118; --menu-text: #c9cad0; --menu-strong: #fff; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #1b1e27; --menu-on: #272a35; --menu-on-text: #fff; --switch: #7d8191; --switch-on: #2a8f4d; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
 }
-:root[data-colors="dark"] { color-scheme: dark; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
+:root[data-colors="dark"] { color-scheme: dark; --frame: #0f1118; --menu: #0f1118; --menu-text: #c9cad0; --menu-strong: #fff; --menu-quiet: #9a9eac; --menu-line: #3a3e4a; --menu-over: #1b1e27; --menu-on: #272a35; --menu-on-text: #fff; --switch: #7d8191; --switch-on: #2a8f4d; --paper: #20232c; --text: #eceef3; --quiet: #acafbb; --line: #383b47; --edge: #5b5f6e; --bar: #282b35; --stripe: #242731; --on: #3a3e4b; --red: #ff7a66; --green: #58c27d; }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -29,6 +29,15 @@ body { display: flex; flex-direction: column; background: var(--paper); color: v
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--paper); }
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* Scroll bars: a round piece without a track and without arrows. It gets larger below the mouse. */
+html:not(.mac) ::-webkit-scrollbar { width: 12px; height: 12px; }
+html:not(.mac) ::-webkit-scrollbar-track, html:not(.mac) ::-webkit-scrollbar-corner { background: none; }
+html:not(.mac) ::-webkit-scrollbar-button { display: none; }
+html:not(.mac) ::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 6px; background: var(--edge) content-box; }
+html:not(.mac) ::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: var(--quiet); }
+html:not(.mac) nav::-webkit-scrollbar-thumb { background-color: var(--menu-line); }
+html:not(.mac) nav::-webkit-scrollbar-thumb:hover { background-color: var(--menu-quiet); }
 .q, .lead { color: var(--quiet); }
 ul { list-style: none; padding: 0; }
 p, li { text-wrap: pretty; }
@@ -64,37 +73,33 @@ button, summary, select, label[for], label:has(input), input[type=checkbox], inp
 button:disabled, select:disabled, input:disabled, label:has(:disabled), .controls button { cursor: default; }
 
 /* The bar with the name. Windows draws its own one, and macOS only its three buttons. */
-.bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); box-shadow: var(--frame-mark); color: #fff; }
+.bar { --wails-draggable: drag; height: 34px; flex: none; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 13px; background: var(--frame); color: var(--menu-strong); }
 .bar img { width: 17px; }
 .bar.mac { justify-content: center; padding: 0; }
 .controls { --wails-draggable: no-drag; margin-left: auto; display: flex; }
 .controls button { width: 46px; height: 34px; padding: 0; border: 0; border-radius: 0; background: none; display: grid; place-items: center; }
-.controls button:hover { background: #3a3d4a; }
-.controls #close:hover { background: var(--alarm); }
-.controls button:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.controls button:hover { background: var(--menu-over); }
+.controls #close:hover { background: var(--alarm); color: #fff; }
+.controls button:focus-visible { outline-color: var(--menu-strong); outline-offset: -4px; }
 .controls svg { width: 11px; height: 11px; stroke: currentColor; fill: none; }
 
 /* The menu */
 nav { flex: none; width: 204px; display: flex; flex-direction: column; gap: 1px; padding: 9px 8px; overflow-y: auto; background: var(--menu); color: var(--menu-text); }
 nav h2 { font-size: 12px; font-weight: 550; color: var(--menu-quiet); padding: 12px 11px 4px; }
-nav button { flex: none; gap: 11px; min-height: 33px; padding: 0 11px; border: 0; background: none; font-size: 14px; font-weight: 400; }
+nav button { flex: none; gap: 11px; min-height: 33px; padding: 0 11px; border: 0; border-radius: 7px; background: none; font-size: 14px; font-weight: 400; }
 nav button .ic { width: 17px; height: 17px; }
-nav button:hover { background: var(--menu-over); color: #fff; }
+nav button:hover { background: var(--menu-over); color: var(--menu-strong); }
 nav button:active, nav [aria-current], nav [aria-current]:hover { background: var(--menu-on); color: var(--menu-on-text); }
-nav [aria-current] { font-weight: 550; box-shadow: var(--menu-on-mark); }
+nav [aria-current] { font-weight: 550; box-shadow: 0 1px 2px #0f111826; }
 nav button { position: relative; }
-nav [aria-current]::before { content: ""; position: absolute; left: -8px; width: 5px; height: 21px; border-radius: 0 3px 3px 0; background: var(--head); }
 nav [aria-current] .ic { stroke: var(--menu-on-icon); }
-nav button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+nav button:focus-visible { outline-color: var(--menu-strong); outline-offset: -2px; }
 .space { flex: 1; }
 .count > :first-child { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--alarm); color: #fff; font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }
 nav .count { margin-left: auto; }
 
-/* The page sits in the red head of Oopsie, with his lightning. */
-nav:not([hidden]) + .content { position: relative; margin-top: 11px; border: solid var(--head); border-width: 7px 0 0 7px; border-radius: 34px 0 0; }
-nav:not([hidden]) + .content > main { border-radius: 27px 0 0; overflow: hidden; }
-.bolt { position: absolute; z-index: 2; top: -24px; right: 64px; width: 33px; height: 43px; overflow: visible; fill: var(--yellow); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
-nav[hidden] + .content > .bolt { display: none; }
+/* The sheet. The first start and the other pages without a menu fill the window. */
+nav:not([hidden]) + .content { margin: 0 8px 8px 0; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px #0f111824; }
 
 /* The bar at the bottom */
 .status { flex: none; min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; padding: 0 4px; border-top: 1px solid var(--line); background: var(--bar); color: var(--quiet); font-size: 12.5px; }
@@ -169,7 +174,6 @@ th:nth-child(1) { width: 31%; } th:nth-child(2) { width: 22%; } th:nth-child(4) 
 tr:nth-child(even):not(.group) td { background: var(--stripe); }
 tr:not(.group):hover td { background: var(--bar); }
 tr.on td, tr.on:hover td, tr.on:nth-child(even) td { background: var(--on); color: var(--text); }
-tr.on td:first-child { box-shadow: var(--row-mark); }
 tr:focus-visible { outline-offset: -2px; }
 td .name { display: flex; align-items: center; gap: 9px; color: var(--text); }
 td .name b { font-weight: 550; min-width: 0; }
@@ -231,12 +235,22 @@ section > .link { position: absolute; top: 1px; right: 0; }
 #protection .marked li > .q { grid-column: 2 / -1; grid-row: 2; }
 .details .lines li { grid-template-columns: minmax(0, 32%) minmax(0, 1fr); }
 
-.hero { display: flex; align-items: center; gap: 17px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 5px; }
+.hero { display: flex; align-items: center; gap: 17px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 9px; }
 .hero > img { flex: none; width: 62px; }
 .hero .says { flex: 1; min-width: 0; }
 .hero h2 { font-size: 19px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
 .hero p { color: var(--quiet); margin-top: 3px; max-width: 76ch; overflow-wrap: anywhere; }
 .hero .note { color: var(--text); margin: 0 0 2px; }
+#sos { display: flex; align-items: center; gap: 12px 17px; flex-wrap: wrap; margin-top: 10px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 9px; }
+#sos > div:first-child { flex: 1 1 260px; }
+#sos h2 { font-size: 15px; margin: 0; }
+#sos .acts { margin: 0; }
+#sos button:first-child { background: var(--sos); border-color: #c9341f; color: #16171d; font-weight: 600; }
+#danger { margin-top: 10px; }
+#danger h2 { margin-top: 14px; }
+#danger .acts { margin-top: 9px; }
+#danger > :is(p, ol) { max-width: 76ch; }
+#danger .box { padding: 9px 13px; border-radius: 5px; background: var(--ink); color: #f2f2f4; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; }
 .hero.update { padding: 9px 16px; margin-top: 10px; }
 .hero.update h2 { font-size: 15px; }
 .hero .scene img { width: 78px; }
@@ -307,13 +321,24 @@ input[type=radio]:checked { border-width: 5.5px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .choice b { margin-right: -12px; } /* so that the answers begin where the texts below begin */
 .choice label { display: flex; align-items: center; gap: 9px; }
-label.choice { gap: 9px; font-weight: 600; }
+label.choice { flex-wrap: nowrap; gap: 9px; font-weight: 600; }
 label.choice .q { display: block; font-weight: 400; }
 #remove label.choice { flex-wrap: nowrap; align-items: flex-start; }
 #remove label.choice input { margin-top: 2px; }
 .lists li.wide { grid-template-columns: minmax(0, 1fr) auto; }
 
 .tools .choice { padding: 0; border: 0; font-weight: 400; }
+
+/* The settings: lines in a box, with a switch at the end. Keyboard and screen readers know it as a check box. */
+#settings .choice { padding: 12px 16px; border: 1px solid var(--line); border-bottom-width: 0; }
+#settings .choice:first-child { border-radius: 9px 9px 0 0; }
+#settings .choice:last-child { border-bottom-width: 1px; border-radius: 0 0 9px 9px; }
+#settings section .choice { margin-top: 12px; border-radius: 9px; border-bottom-width: 1px; }
+#settings label.choice { flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
+#settings label.choice:hover { background: var(--stripe); }
+#settings input[type=checkbox] { width: 38px; height: 22px; padding: 0 3px; border: 0; border-radius: 11px; place-items: center start; background: var(--switch); }
+#settings input[type=checkbox]::after { content: ""; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
+#settings input[type=checkbox]:checked { place-items: center end; background: var(--switch-on); }
 
 /* Malware */
 .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 18px; }
@@ -389,6 +414,70 @@ label.choice .q { display: block; font-weight: 400; }
 .wizard .marked li > button { grid-column: 4; grid-row: 1; min-height: 30px; padding: 3px 12px; }
 .wizard .marked b { font-weight: 600; white-space: normal; }
 .wizard footer { position: sticky; bottom: 0; flex: none; background: var(--paper); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 13px 44px; border-top: 1px solid var(--line); }
+:is(#hacked, #scam, #checkup, #path) .hero { min-height: 0; }
+:is(#hacked, #scam, #checkup, #path) .hero > img { width: 88px; }
+:is(#hacked, #path) .says { flex: 1; }
+:is(#hacked-bar, #path-bar) { display: block; width: 100%; height: 5px; margin-top: 14px; appearance: none; border: 0; border-radius: 3px; background: #33363f; overflow: hidden; }
+:is(#hacked-bar, #path-bar)[hidden] { display: none; }
+:is(#hacked-bar, #path-bar)::-webkit-progress-bar { background: #33363f; }
+:is(#hacked-bar, #path-bar)::-webkit-progress-value { background: var(--yellow); }
+:is(#hacked-what, #path-what) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 10px; padding: 20px 44px; }
+#hacked-left li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#hacked-what[hidden] { display: none; }
+:is(#hacked-what, #path-what) button { display: flex; align-items: center; gap: 15px; min-height: 82px; padding: 12px 18px; border-radius: 7px; text-align: left; white-space: normal; }
+:is(#hacked-what, #path-what) .ic { flex: none; width: 26px; height: 26px; color: var(--sos); }
+:is(#hacked-what, #path-what) b { display: block; font-size: 16.5px; font-weight: 650; }
+:is(#hacked-what, #path-what) .q { font-size: 14px; font-weight: 400; }
+#hacked-step { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 40px; padding: 26px 44px; }
+#hacked-step[hidden] { display: none; }
+#hacked-step h2 { font-size: 27px; font-weight: 750; line-height: 1.15; margin-bottom: 10px; text-wrap: balance; }
+#hacked-how > p { font-size: 17px; line-height: 1.5; max-width: 58ch; }
+#hacked-how .box { padding: 10px 14px; border-radius: 5px; background: var(--ink); color: #f2f2f4; white-space: pre-wrap; width: fit-content; max-width: 100%; }
+#hacked-how .acts { margin-top: 20px; }
+#hacked-how .acts button { min-height: 44px; padding: 8px 22px; font-size: 16px; }
+#hacked-next { margin-top: 24px; }
+#hacked-step figure { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 7px; text-align: center; align-self: start; }
+#hacked-step figure img { width: 140px; height: 140px; }
+#hacked-step figcaption b { display: block; margin-top: 6px; }
+#hacked-step figcaption .q { font-size: 13px; }
+#scam-ask { padding: 22px 44px; }
+#scam-ask[hidden], #scam-answer[hidden] { display: none; }
+#scam-text { box-sizing: border-box; width: 100%; height: 190px; resize: none; padding: 14px 16px; border: 1.5px solid var(--edge); border-radius: 7px; background: var(--paper); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; }
+#scam-ask .acts { margin: 14px 0 22px; }
+#scam-ask .acts button { min-height: 44px; padding: 8px 22px; font-size: 16px; }
+#scam-ask b { color: var(--text); font-weight: 600; }
+#scam-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 18px 34px; padding: 22px 44px; }
+#scam-answer h2 { font-size: 16px; margin-bottom: 9px; }
+#scam-message { max-height: 250px; overflow: auto; padding: 15px 17px; border: 1px solid var(--line); border-radius: 7px; background: var(--bar); font-size: 15.5px; line-height: 1.65; white-space: pre-wrap; unicode-bidi: plaintext; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#scam-message mark { background: none; color: inherit; font-weight: 600; text-decoration: underline 3px var(--sos); text-underline-offset: 4px; }
+#scam-message sup, #scam-why i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--sos); color: #16171d; font-size: 12px; font-style: normal; font-weight: 700; line-height: 1; }
+#scam-message sup { margin: 0 2px 0 3px; vertical-align: 3px; }
+.addr { margin-top: 12px; padding: 12px 17px; border: 1px solid var(--line); border-radius: 7px; }
+.addr p { margin: 0; color: var(--quiet); font-size: 14px; }
+.addr code { display: block; margin: 5px 0; color: var(--quiet); font-size: 17px; overflow-wrap: anywhere; }
+.addr code b, .addr strong { color: var(--text); font-weight: 700; }
+.addr.strange code b { color: var(--red); }
+#scam-why { margin: 0; padding: 0; border: 0; list-style: none; }
+#scam-why li { display: flex; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#scam-why li:first-child { padding-top: 0; }
+#scam-why i { flex: none; margin-top: 1px; }
+#scam-why b { display: block; font-size: 15.5px; font-weight: 650; white-space: normal; }
+#scam-foreign { margin-top: 12px; }
+#scam-sure { grid-column: 1 / -1; margin: 0; padding: 13px 17px; border: 1.5px solid var(--edge); border-radius: 7px; }
+.wizard .hero #path-count { color: var(--yellow); font-weight: 600; font-size: 14px; }
+#path-more { padding: 18px 44px 0; }
+#path-what { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+#path-what .best { border-color: #cf9f00; box-shadow: inset 0 0 0 2px var(--yellow); } /* what Oopsdex recommends */
+#path-more dl { max-width: 78ch; }
+#checkup-list { padding: 8px 44px; border: 0; }
+#checkup-list li { display: flex; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+#checkup-list li > div { flex: 1; }
+#checkup-list b { display: block; font-size: 15.5px; font-weight: 650; white-space: normal; }
+#checkup-list .bad b { color: var(--red); }
+#checkup-list button { flex: none; }
+#checkup-wait { margin: 26px 44px; }
+#checkup-more { padding: 4px 44px 20px; max-width: 96ch; }
+#checkup-more b { color: var(--text); font-weight: 600; }
 #remove-command { width: fit-content; margin-top: 11px; }
 #remove-list ul { margin-top: 8px; }
 #remove-acts, #remove-why .acts { margin-top: 11px; }
@@ -418,6 +507,13 @@ dialog::backdrop { background: var(--ink); opacity: .6; }
 dialog p { margin-top: 7px; color: var(--quiet); overflow-wrap: anywhere; }
 dialog h2 { font-size: 17px; overflow-wrap: anywhere; }
 dialog .acts { margin-top: 16px; }
+
+/* The window has room for the whole menu when it opens, so nobody has to scroll to the settings. */
+@media (max-height: 760px) {
+  nav { gap: 0; padding-block: 5px; }
+  nav h2 { padding: 9px 11px 2px; }
+  nav button { min-height: 30px; }
+}
 
 /* A narrow window: the menu only has its pictures. A screen reader still says the names, and the mouse shows them. */
 @media (max-width: 880px) {
@@ -466,13 +562,11 @@ dialog .acts { margin-top: 16px; }
 
 /* A low window: then everything scrolls, because a table and its details have no place next to each other. */
 @media (max-height: 520px) {
-  .content { overflow-y: auto; }
-  .bolt { display: none; }
+  .content, nav:not([hidden]) + .content { overflow: hidden auto; }
   .content > main { flex: 1 0 auto; min-height: 0; }
   .content > main:not(.wizard) .panel, .content > main .scroll { flex: none; overflow: visible; }
   .frame { flex: none; max-height: 172px; }
   .details { flex: none; max-height: none; }
-  nav:not([hidden]) + .content > main { overflow: clip; } /* hidden would hold what is sticky */
   .save { position: sticky; bottom: 0; padding: 8px 0; background: var(--paper); }
   #rules-details { flex: none; overflow: visible; }
   .two { display: block; }

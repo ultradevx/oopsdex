@@ -194,7 +194,7 @@ function fill(e, children) {
 const pages = {};
 let page = "home"; // the id of its <main>
 
-const alone = (name) => ["first", "tea", "remove"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
+const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup", "path"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
   page = name;
@@ -277,44 +277,60 @@ let disksNow = null; // the questions about new disks on the page, or null befor
 
 pages.home = () => {
   const v = view;
-  const item = v.top === "item" ? v.items[0] : null;
+  const danger = v.copied.found; // nothing is more urgent: somebody can press Enter in the next second
+  const item = !danger && v.top === "item" ? v.items[0] : null;
   // What the scan found comes after what the watcher found: that one is on the computer already.
-  const found = item || v.top === "answer" ? null : v.scan.first;
-  const title = found ? found.title : v.title;
+  const found = danger || item || v.top === "answer" ? null : v.scan.first;
+  const title = danger ? danger.title : found ? found.title : v.title;
   const hosts = v.hosts.filter((h) => h.id);
   part("title", title, () => ($("title").textContent = title));
-  part("note", v.note, () => {
-    $("note").textContent = v.note;
-    $("note").hidden = !v.note;
+  const note = danger ? "" : v.copied.said || v.note;
+  part("note", note, () => {
+    $("note").textContent = note;
+    $("note").hidden = !note;
   });
-  part("top", [v.top, item && item.id, found && found.id], () => {
+  part("top", [v.top, item && item.id, found && found.id, danger && danger.command], () => {
     const calms = drawn.greeted; // not at the first look
     drawn.greeted = "yes";
     if (calms) calmUntil = performance.now() + calm;
   });
-  part("hero", [v.top, v.stopped, v.text, item, v.items.length, found, v.scan], () => {
-    fill($("hero"), hero(v, item, found));
-    fill($("hero-acts"), heroActs(v, item, found));
+  part("hero", [v.top, v.stopped, v.text, item, v.items.length, found, v.scan, danger], () => {
+    fill($("hero"), danger ? [make("p", "", danger.says + (danger.there ? "" : " It isn't in your clipboard any more."))] : hero(v, item, found));
+    fill($("hero-acts"), danger ? dangerActs(danger) : heroActs(v, item, found));
+  });
+  part("danger", danger, () => {
+    $("danger").hidden = !danger;
+    fill($("danger"), danger ? [make("h2", "", "Why it is dangerous"), ...paragraphs(danger.why), make("h2", "", "What to do"), ...paragraphs(danger.do), make("h2", "", "The command"), make("code", "box", danger.command), make("div", "acts", button("I know this command", "", () => ask("copied/close?known=true")))] : []);
   });
   const also = v.items.filter((i) => i !== item).map((i) => [i.name, i.short, () => lookAtItem(i)]);
-  if (hosts.length && (found || v.top !== "hosts")) also.push(["Your hosts file", hosts[0].name + " leads somewhere else" + (hosts.length > 1 ? ", and " + (hosts.length - 1) + " more" : ""), lookAtHosts]);
+  if (hosts.length && (danger || found || v.top !== "hosts")) also.push(["Your hosts file", hosts[0].name + " leads somewhere else" + (hosts.length > 1 ? ", and " + (hosts.length - 1) + " more" : ""), lookAtHosts]);
   if (v.control.rules) also.push(["Your PATH", "changed", () => { ruleNow = "path"; go("rules"); }]);
   if (v.control.fire) also.push([v.control.fire === 1 ? "A blocked program" : v.control.fire + " blocked programs", "in another folder now, so the rule does nothing", () => { openTab("firewall", "allowed"); go("firewall"); }]);
   if (v.scan.first && !found) also.push([v.scan.first.name, v.scan.first.short + (v.scan.count > 1 ? ", and " + (v.scan.count - 1) + " more" : ""), () => lookAt(v.scan.first)]);
   // At the end, so that no other button moves. Here, a wrong click does something: so a click that began before doesn't count.
   for (const d of v.scan.disks) also.push([d.name, "is a new disk. Do you want to look for malware on it?", null, d.id]);
+  if (v.copied.has && v.looksCopied === "" && !v.first) also.push(["Copied commands", "Some websites copy a dangerous command, and want you to paste it. May I look at what you copy, and warn you? I forget it at once.", null, null, true]);
   const disks = v.scan.disks.map((d) => d.id).join(" ");
   if (disksNow !== null && disksNow !== disks) calmUntil = performance.now() + calm;
   disksNow = disks;
   part("more", also, () => {
     $("more").hidden = !also.length;
-    fill($("more").querySelector("ul"), also.map(([name, says, does, disk]) => make("li", "", named(name), make("span", "q", says), disk ? make("div", "both", button("Scan it", "main", () => scanDisk(disk)), button("No", "", () => ask("scan/disk?yes=false&id=" + disk))) : button("Look", "", does))));
+    fill($("more").querySelector("ul"), also.map(([name, says, does, disk, copied]) => make("li", "", named(name), make("span", "q", says), copied ? make("div", "both", button("Yes, warn me", "main", () => ask("copied?on=true")), button("No", "", () => ask("copied?on=false"))) : disk ? make("div", "both", button("Scan it", "main", () => scanDisk(disk)), button("No", "", () => ask("scan/disk?yes=false&id=" + disk))) : button("Look", "", does))));
   });
   protection(v);
+  homeHacked(v.hacked);
   updateHome(v.update);
   drawToday();
   pages.history(); // for the table of today
 };
+
+// dangerActs are the buttons for a dangerous command in the clipboard.
+function dangerActs(d) {
+  return [
+    d.there ? button("Empty the clipboard", "main", () => ask("copied/empty")) : button("OK", "main", () => ask("copied/close")),
+    button("I pasted it already", "", () => startHacked("command")),
+  ];
+}
 
 function hero(v, item, found) {
   if (v.scan.running) return [make("p", "", "A scan is running. " + v.scan.now + ".")];
@@ -329,8 +345,8 @@ function hero(v, item, found) {
 // heroActs are the buttons of the box. The first one is yellow, because nothing on the page is more important.
 function heroActs(v, item, found) {
   if (v.top === "answer") return answered(v);
-  if (item) return [button("See what to do", "main", () => lookAtItem(item))];
-  if (found) return [button("See what to do", "main", () => lookAt(found))];
+  if (item) return [button("Show me step by step", "main", startPath), button("See the details", "", () => lookAtItem(item))];
+  if (found) return [button("Show me step by step", "main", startPath), button("See the details", "", () => lookAt(found))];
   if (v.top === "hosts") return [button("See what to do", "main", lookAtHosts)];
   if (v.scan.running) return [button("Show the scan", "main", () => go(v.scan.tab || "computer"))];
   return [button("Scan now", "main", startQuick), v.stopped ? button("Watch again", "", () => ask("start")) : button("Check a file", "", () => choosePlace("file"))];

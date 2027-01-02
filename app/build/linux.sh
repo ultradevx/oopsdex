@@ -14,6 +14,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 umask 022
 mkdir -p dist
+after=$(build/after.sh "$version")
 
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH
@@ -23,7 +24,7 @@ text="It looks for malware together with your antivirus program, and tells you w
  moves or deletes a file without your click, and sends nothing about you."
 website=https://oopsdex.com
 
-go build -tags production -trimpath -ldflags "-s -w -X main.version=$version" -o "$work/oopsdex-app" .
+go build -tags production -trimpath -ldflags "-s -w -X main.version=$version -X main.after=$after" -o "$work/oopsdex-app" .
 
 # files <folder>: what a package installs
 files() {

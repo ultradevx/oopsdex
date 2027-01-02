@@ -11,6 +11,7 @@ pages.starts = () => {
   const last = v.lookedAt ? " The last look was at " + v.lookedAt + "." : "";
   const lead = { programs: v.starting.text + "." + last, editors: v.editors.length ? "Extensions can read your code and your files." : "", browsers: "These didn't come from the store, or a policy installed them. Oopsdex looks at Chrome, Edge, Brave and Firefox." + (v.browsersClosed && v.browsers.length ? " It couldn't read all of them." : ""), unread: "Mostly, this needs an administrator. So nobody knows what is there." }[on];
   part("starts-lead", lead, () => ($("starts-lead").textContent = lead));
+  $("starts-save").hidden = !v.lookedAt; // the file has every tab, so it doesn't matter which one is open
   answer("starts");
   if (on === "programs") return startRows(v);
   if (on === "unread") return table("starts", v.unread.map((place) => ({ key: place, sign: "ask", name: place, cells: [] })), { shows: () => details("starts", null) });
@@ -87,3 +88,5 @@ const browserDetails = (b) => [
   b.id ? make("div", "acts", button("I know it", "main", () => ask("browser?id=" + b.id))) : null,
   make("h3", "", "If you don't know it"), make("p", "", "Type ", make("code", "", b.page), " into the address bar of " + b.browser + (b.fixed ? ". There you can see it, but only who made the policy can remove it. If this is your own computer, scan it with your antivirus program." : ". There you can turn it off or remove it.") + " Oopsdex never changes your browser."),
 ];
+
+$("starts-save").onclick = () => ask("starts/save");

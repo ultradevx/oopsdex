@@ -2,9 +2,9 @@ package scan
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 )
 
@@ -96,14 +96,6 @@ func (s *Scan) Text(tab Tab, version string) (text, name string, err error) {
 	}
 	missed("What it left out on purpose", v.Left)
 
-	text = b.String()
-	if home := strings.TrimRight(s.o.Home, `/\`); home != "" {
-		// Windows doesn't care about capital letters in a path. After the folder, the name must be over: sara isn't sarah.
-		own := regexp.MustCompile(`(?im)` + regexp.QuoteMeta(home) + `([/\\"'\s]|$)`)
-		text = own.ReplaceAllString(text, "~$1")
-	}
-	if s.o.System == "windows" {
-		text = strings.ReplaceAll(text, "\n", "\r\n")
-	}
+	text = clean.ForFile(b.String(), s.o.Home, s.o.System)
 	return text, "Oopsdex scan " + r.Ended.Format("2006-01-02 15.04") + ".txt", nil
 }

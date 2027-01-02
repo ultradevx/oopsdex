@@ -24,6 +24,7 @@ type Settings struct {
 	OnlyWarnings bool   `json:"onlyWarnings,omitempty"` // no notices about new things that are normal
 	NoDownloads  bool   `json:"noDownloads,omitempty"`  // no look at new downloads
 	NoDisks      bool   `json:"noDisks,omitempty"`      // no question about a new USB stick
+	Copied       string `json:"copied,omitempty"`       // On or Off for the look at copied commands, or "" if nobody has read about it
 	Look         string `json:"look,omitempty"`         // Light or Dark, or "" for the same as the computer
 
 	Weekly   bool      `json:"weekly,omitempty"`  // a notice with a summary, once a week
@@ -33,8 +34,16 @@ type Settings struct {
 	ScanFrom   time.Time `json:"scanFrom,omitzero"`    // when the last one began, or when somebody turned it on
 
 	Updates Updates `json:"updates,omitzero"`
+	Hacked  Hacked  `json:"hacked,omitzero"`
 
 	file string
+}
+
+// Hacked is where somebody is in the steps after something bad happened. See package hacked.
+type Hacked struct {
+	What string `json:"what,omitempty"` // what they chose
+	Step int    `json:"step,omitempty"` // the step that comes now, from 0
+	Left []int  `json:"left,omitempty"` // the steps that they couldn't do
 }
 
 // Updates is what is known about new versions of the app.
@@ -60,6 +69,12 @@ type Browser struct {
 	How     string `json:"how"`
 	Folder  string `json:"folder,omitempty"`
 }
+
+// The answers about copied commands.
+const (
+	On  = "on"
+	Off = "off"
+)
 
 // What somebody can choose for the look.
 const (

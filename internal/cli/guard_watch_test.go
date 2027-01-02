@@ -18,6 +18,8 @@ type watched struct {
 	starts      []guard.Start
 	connections []guard.Connection
 	unread      []string // of the connections
+	listeners   []guard.Listener
+	unseen      []string // of the listeners
 	settings    string
 	looks       int // at the programs that start by themselves
 }
@@ -30,6 +32,7 @@ func (w *watched) guard(folder string, args []string, steps ...func()) (int, str
 		Computer: &Computer{
 			Starts:      func() ([]guard.Start, []string) { w.looks++; return w.starts, nil },
 			Connections: func() ([]guard.Connection, []string) { return w.connections, w.unread },
+			Listeners:   func() ([]guard.Listener, []string) { return w.listeners, w.unseen },
 			Home:        w.settings, Known: filepath.Join(w.settings, "guard.json")},
 		Wait: func() bool {
 			if len(steps) == 0 {
