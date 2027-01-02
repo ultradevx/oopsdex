@@ -9,29 +9,40 @@ import (
 	"strings"
 )
 
-// Connections gives the open connections of the programs on this computer. unread has the ones
+// Connections gives the open connections of the programs on this computer, with TCP and UDP. unread has the ones
 // whose program can't be found, mostly because it belongs to another user.
 func Connections() (list []Connection, unread []string) {
-	sockets, unread := procSockets(readProcNet)
+	tcp, unread := procSockets(readProcNet, "/proc/net/tcp", "/proc/net/tcp6")
+	udp, missing := procSockets(readProcNet, "/proc/net/udp", "/proc/net/udp6")
+	if len(udp) > 0 {
+		trie, _ := os.ReadFile("/proc/net/fib_trie")
+		broadcasts := readBroadcasts(trie)
+		udp = slices.DeleteFunc(udp, func(s socket) bool { return usualUDP(s.remote, broadcasts) })
+	}
+	sockets := append(tcp, udp...)
 	programs := programsOf(sockets)
-	for _, s := range sockets {
+	for i, s := range sockets {
 		c, ok := programs[s.inode]
+		c.Remote, c.UDP = s.remote, i >= len(tcp)
 		if !ok {
-			if program := Behind + s.remote.String(); !slices.Contains(unread, program) {
+			program := Behind + c.Remote.String()
+			if c.UDP {
+				program += " (UDP)"
+			}
+			if !slices.Contains(unread, program) {
 				unread = append(unread, program)
 			}
 			continue
 		}
-		c.Remote = s.remote
 		list = append(list, c)
 	}
-	return list, unread
+	return list, append(unread, missing...)
 }
 
 // Listeners gives the programs on this computer that wait for a connection. If a program belongs to another user, only
 // its port is known.
 func Listeners() (list []Listener, unread []string) {
-	sockets, unread := procSockets(readProcWaiting)
+	sockets, unread := procSockets(readProcWaiting, "/proc/net/tcp", "/proc/net/tcp6")
 	programs := programsOf(sockets)
 	for _, s := range sockets {
 		c := programs[s.inode]
@@ -40,10 +51,11 @@ func Listeners() (list []Listener, unread []string) {
 	return list, unread
 }
 
-func procSockets(read func([]byte) []socket) (sockets []socket, unread []string) {
-	for _, file := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
+// procSockets reads the lists of Linux. The second one is for IPv6.
+func procSockets(read func([]byte) []socket, files ...string) (sockets []socket, unread []string) {
+	for i, file := range files {
 		data, err := os.ReadFile(file)
-		if err != nil && !(os.IsNotExist(err) && file == "/proc/net/tcp6") { // some computers have no IPv6
+		if err != nil && !(os.IsNotExist(err) && i == 1) { // some computers have no IPv6
 			unread = append(unread, file)
 		}
 		sockets = append(sockets, read(data)...)

@@ -454,6 +454,8 @@ It doesn't see everything:
   too, but not one inside of another command, like in `sh -c "node agent.js"` or `cmd /c`.
 - Without an administrator, it can't see the programs of other users. On Linux, the programs in containers
   are missing too.
+- On macOS and Windows, it sees only TCP. A program that only uses UDP, like a browser with HTTP/3, is
+  missing there.
 - It looks at the npm packages, the extensions and the hosts file only once, at the start.
 
 ### Which program talks to whom?
@@ -481,6 +483,13 @@ warning away. Names are missing:
 
 - on Linux and macOS, except those in the `hosts` file
 - when the cache has forgotten them, or a browser uses its own DNS, like DNS over HTTPS
+
+On Linux, the list has UDP too, with `(UDP)` behind the address, and `"udp": true` in `--json`. Browsers
+use it for HTTP/3. UDP has no real connection, so Linux knows the other side only if the program chose
+one, like a browser does. UDP in your own network is left out: to find printers and other devices (ports
+5353, 1900 and 5355), to get an address (67, 68, 546 and 547), to ask for the time (123), and to
+multicast and broadcast addresses. A question to the DNS server (port 53) stays, but it takes only a
+moment, so it is rarely in the list. On macOS and Windows, Oopsdex sees only TCP yet.
 
 ### Who can reach a program on this computer?
 

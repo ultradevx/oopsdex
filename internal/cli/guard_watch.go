@@ -93,6 +93,8 @@ type jsonRemote struct {
 	Port    int    `json:"port"`
 	// Names are the names that the computer knows for the address. Another program can have asked for them.
 	Names []string `json:"names,omitempty"`
+	// UDP is set for UDP, which only Linux shows yet. It has no real connection: the program chose the other side.
+	UDP bool `json:"udp,omitempty"`
 }
 
 // talkers puts the connections of each program together.
@@ -109,6 +111,12 @@ func talkers(list []guard.Connection) []talker {
 		if n := a.Remote.Compare(b.Remote); n != 0 {
 			return n
 		}
+		if a.UDP != b.UDP {
+			if a.UDP {
+				return 1
+			}
+			return -1
+		}
 		return a.PID - b.PID
 	})
 	for _, c := range list {
@@ -116,7 +124,7 @@ func talkers(list []guard.Connection) []talker {
 			out = append(out, talker{Name: c.Name, Program: c.Program})
 		}
 		t := &out[len(out)-1]
-		t.Connections = append(t.Connections, jsonRemote{PID: c.PID, Address: c.Remote.Addr().String(), Port: int(c.Remote.Port())})
+		t.Connections = append(t.Connections, jsonRemote{PID: c.PID, Address: c.Remote.Addr().String(), Port: int(c.Remote.Port()), UDP: c.UDP})
 	}
 	return out
 }
@@ -154,6 +162,9 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 		for _, r := range t.Connections {
 			pids = append(pids, r.PID)
 			address := net.JoinHostPort(r.Address, strconv.Itoa(r.Port))
+			if r.UDP {
+				address += " (UDP)"
+			}
 			if times[address]++; times[address] == 1 {
 				addresses = append(addresses, address)
 				names[address] = r.Names
