@@ -35,19 +35,27 @@ func startOf(pid int) (r Running, mine bool) {
 	return r, int(about.Eproc.Ucred.Uid) == os.Getuid() && os.Getuid() != 0
 }
 
-func (r Running) stop(force bool) error {
+// signal sends signals to exactly this program.
+func (r Running) signal(signals ...syscall.Signal) error {
 	if now, mine := runningOf(r.PID); !mine || now != r {
 		return ErrOther
 	}
-	signal := syscall.SIGTERM
-	if force {
-		signal = syscall.SIGKILL
+	for _, signal := range signals {
+		// The question above takes a moment, so this looks once more, right before it.
+		if now, mine := startOf(r.PID); !mine || now.Started != r.Started {
+			return ErrOther
+		}
+		if err := syscall.Kill(r.PID, signal); errors.Is(err, syscall.ESRCH) {
+			return errGone
+		} else if err != nil {
+			return err
+		}
 	}
-	// The question above takes a moment, so this looks once more, right before it.
-	if now, mine := startOf(r.PID); !mine || now.Started != r.Started {
-		return ErrOther
-	}
-	if err := syscall.Kill(r.PID, signal); errors.Is(err, syscall.ESRCH) {
+	return nil
+}
+
+func (r Running) stop(force bool) error {
+	if err := r.signal(r.stopSignals(force)...); errors.Is(err, errGone) {
 		return nil
 	} else if err != nil {
 		return err
@@ -60,4 +68,23 @@ func (r Running) stop(force bool) error {
 			return ErrStuck
 		}
 	}
+}
+
+// ActivityOf asks what a program does, and since when.
+func ActivityOf(pid int) (a Activity, ok bool) {
+	about, err := unix.SysctlKinfoProc("kern.proc.pid", pid)
+	const stopped, zombie = 4, 5
+	if err != nil || int(about.Proc.P_pid) != pid || about.Proc.P_stat == zombie {
+		return a, false
+	}
+	started := about.Proc.P_starttime
+	return Activity{Since: time.Unix(started.Sec, int64(started.Usec)*1000), Paused: about.Proc.P_stat == stopped}, true
+}
+
+func parentOf(pid int) int {
+	about, err := unix.SysctlKinfoProc("kern.proc.pid", pid)
+	if err != nil {
+		return 0
+	}
+	return int(about.Eproc.Ppid)
 }

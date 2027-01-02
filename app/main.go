@@ -198,7 +198,7 @@ func run(hidden bool) error {
 	})
 	explains := lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged})
 	traffic := web.New(web.Options{
-		Listeners: guard.Listeners, Folders: web.Folders, Knows: explains.Knows, Clean: texts, Checks: checks, System: runtime.GOOS, Data: data,
+		Listeners: guard.Listeners, Folders: guard.WorkFolders, Knows: explains.Knows, Clean: texts, Checks: checks, System: runtime.GOOS, Data: data,
 		Start: requests.StartWith, Remembered: d.watch.LogFolder, Remember: d.watch.SetLogFolder,
 	})
 	defer traffic.Stop()

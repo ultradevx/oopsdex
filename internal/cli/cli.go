@@ -92,6 +92,22 @@ Usage:
   oopsdex guard --ports            which programs wait for a connection, and
                                    whether others in your network can try to
                                    reach them
+  oopsdex ports                    the same as a list that stays up to date.
+                                   With the arrow keys you choose one, and with
+                                   a key you stop it, pause it, open it in the
+                                   browser or copy its address. It always says
+                                   first what happens. --look shows the list
+                                   where Oopsdex can't see who started it
+  oopsdex ports 3000               all about the program at this port: where it
+                                   runs, since when, and who can reach it
+  oopsdex ports --stop 3000        end the program at this port. It asks first.
+                                   --yes answers with yes, --pid <number> says
+                                   which one if more than one waits there, and
+                                   --force ends it by force if it doesn't end
+                                   when asked
+  oopsdex ports --pause 3000       freeze it. It keeps its port, and whoever
+                                   asks it for something waits. Not on Windows
+  oopsdex ports --resume 3000      let it go on
   oopsdex guard --trust <name>     you know this one: leave it out until it
                                    changes
   oopsdex guard --trust-folder <folder>
@@ -229,8 +245,8 @@ Outage check (needs internet):
 Options:
   --json                           print the result of explain, cause, check,
                                    watch, packages, doctor, changes, guard,
-                                   scam, malware, list or show as JSON. run
-                                   prints it to standard error, after the
+                                   ports, scam, malware, list or show as JSON.
+                                   run prints it to standard error, after the
                                    output of the command, and only if that
                                    fails
   --version, --help
@@ -257,6 +273,8 @@ Exit codes:
             with --protection: 0 = all of it is on, 1 = something is off or
             old, or Oopsdex can't see it
             with --opened, --watch, --connections, --ports or --trust: 0 = done
+  ports     0 = done, 1 = nobody waits at this port, you answered no, or it
+            didn't work
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
@@ -319,7 +337,7 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update", "changes", "status", "scan", "watch", "scam", "malware"}, cmd) &&
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update", "changes", "status", "scan", "watch", "scam", "malware", "ports"}, cmd) &&
 		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") && (cmd != "watch" || !slices.Contains(args, "--")) {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
@@ -382,6 +400,13 @@ func (a App) Run(args []string) int {
 
 	case "scam", "malware": // they need nothing about code
 		code, err := a.advise(cmd, args, stdin, stdout, stderr)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "ports": // and it must come at once, so it doesn't read the handbook
+		code, err := runPorts(args, a, stdin, stdout, stderr)
 		if err != nil {
 			return fail(err)
 		}

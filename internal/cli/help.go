@@ -32,6 +32,8 @@ Your computer
   oopsdex guard --opened       you already opened malware: what to do now
   oopsdex guard --protection   are your antivirus program, firewall and
                                updates on? With steps
+  oopsdex ports                programs that wait for a connection, like your
+                               web server. Stop, pause or open one with a key
   oopsdex scam "<message>"     is this message a scam? --clipboard takes what
                                you copied
   oopsdex malware <name>       what the name from your antivirus program means

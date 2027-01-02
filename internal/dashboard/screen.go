@@ -23,6 +23,8 @@ const (
 	Reload
 	OpenFile // the file of the chosen item, in an editor
 	CopyFix  // of the chosen item
+	Act      // what somebody chose for an item of a live list, see liveView.pending
+	Again    // look again at a live list
 )
 
 // Screen is the state of the dashboard.
@@ -34,13 +36,14 @@ type Screen struct {
 	requests      Tab
 	tabs          [3]view
 	active        int
-	menu          bool   // the arrows choose in the menu on the left
-	typing        bool   // the keys are text for the search
-	editor        string // the one that opens files, or ""
-	copies        bool   // there is a way to copy a fix
-	says          string // what happened after a key, until the next one
-	only          bool   // there is only one list, and no menu, see look.go
-	leftOut       int    // how many somebody took out of it
+	menu          bool      // the arrows choose in the menu on the left
+	typing        bool      // the keys are text for the search
+	editor        string    // the one that opens files, or ""
+	copies        bool      // there is a way to copy a fix
+	says          string    // what happened after a key, until the next one
+	only          bool      // there is only one list, and no menu, see look.go
+	leftOut       int       // how many somebody took out of it
+	live          *liveView // only for a list that changes by itself, see live.go
 
 	version  int    // changes when the data does
 	laidOut  []line // the last answer, see answer
@@ -194,6 +197,11 @@ func (s *Screen) Press(key Key) Action {
 	s.says = ""
 	if s.typing && s.pressTyping(key) {
 		return Nothing
+	}
+	if s.live != nil {
+		if action, ok := s.pressLive(key); ok {
+			return action
+		}
 	}
 	v := &s.tabs[s.active]
 	it, any := s.chosen()

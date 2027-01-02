@@ -1,4 +1,4 @@
-package web
+package guard
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Folders gives the folders where these programs run.
-func Folders(pids []int) map[int]string {
+// WorkFolders gives the folders where these programs run.
+func WorkFolders(pids []int) map[int]string {
 	var numbers []string
 	for _, pid := range pids {
 		numbers = append(numbers, strconv.Itoa(pid))

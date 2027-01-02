@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"strconv"
+	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -34,19 +36,26 @@ func startedOf(pid int) (started uint64, mine bool) {
 // startedIn reads the 22nd part of /proc/<number>/stat. The second one is the name, and can have spaces and brackets. A
 // program that ended, and that only its parent still has to notice, counts as gone.
 func startedIn(stat []byte) uint64 {
-	end := bytes.LastIndexByte(stat, ')')
-	if end < 0 {
-		return 0
-	}
-	f := bytes.Fields(stat[end+1:])
-	if len(f) < 20 || f[0][0] == 'Z' || f[0][0] == 'X' {
+	ok, f := partsOf(stat)
+	if !ok || f[0][0] == 'Z' || f[0][0] == 'X' {
 		return 0
 	}
 	n, _ := strconv.ParseUint(string(f[19]), 10, 64)
 	return n
 }
 
-func (r Running) stop(force bool) error {
+// partsOf gives the parts behind the name: first the state, and then the number of the parent.
+func partsOf(stat []byte) (ok bool, f [][]byte) {
+	end := bytes.LastIndexByte(stat, ')')
+	if end < 0 {
+		return false, nil
+	}
+	f = bytes.Fields(stat[end+1:])
+	return len(f) >= 20, f
+}
+
+// signal sends signals to exactly this program.
+func (r Running) signal(signals ...syscall.Signal) error {
 	// It stays the same program from here on, also if it ends and another one gets its number.
 	p, err := os.FindProcess(r.PID)
 	if err != nil {
@@ -56,11 +65,18 @@ func (r Running) stop(force bool) error {
 	if now, mine := runningOf(r.PID); !mine || now != r {
 		return ErrOther
 	}
-	signal := syscall.SIGTERM
-	if force {
-		signal = syscall.SIGKILL
+	for _, signal := range signals {
+		if err := p.Signal(signal); errors.Is(err, os.ErrProcessDone) {
+			return errGone
+		} else if err != nil {
+			return err
+		}
 	}
-	if err := p.Signal(signal); errors.Is(err, os.ErrProcessDone) {
+	return nil
+}
+
+func (r Running) stop(force bool) error {
+	if err := r.signal(r.stopSignals(force)...); errors.Is(err, errGone) {
 		return nil
 	} else if err != nil {
 		return err
@@ -78,3 +94,45 @@ func (r Running) waitForEnd() error {
 		}
 	}
 }
+
+// ActivityOf reads what a program does, and since when.
+func ActivityOf(pid int) (a Activity, ok bool) {
+	stat, err := os.ReadFile(procFile(pid, "stat"))
+	if err != nil {
+		return a, false
+	}
+	_, f := partsOf(stat)
+	started := startedIn(stat)
+	if started == 0 {
+		return a, false
+	}
+	if boot := bootTime(); !boot.IsZero() {
+		const perSecond = 100 // Linux counts in these for every program that reads /proc
+		a.Since = boot.Add(time.Duration(started) * time.Second / perSecond)
+	}
+	a.Paused = f[0][0] == 'T'
+	return a, true
+}
+
+func parentOf(pid int) int {
+	stat, _ := os.ReadFile(procFile(pid, "stat"))
+	ok, f := partsOf(stat)
+	if !ok {
+		return 0
+	}
+	parent, _ := strconv.Atoi(string(f[1]))
+	return parent
+}
+
+// bootTime is when this computer started.
+var bootTime = sync.OnceValue(func() time.Time {
+	data, _ := os.ReadFile("/proc/stat")
+	for line := range strings.Lines(string(data)) {
+		if seconds, ok := strings.CutPrefix(line, "btime "); ok {
+			if n, err := strconv.ParseInt(strings.TrimSpace(seconds), 10, 64); err == nil {
+				return time.Unix(n, 0)
+			}
+		}
+	}
+	return time.Time{}
+})

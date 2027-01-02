@@ -2,8 +2,6 @@ package watch
 
 import (
 	"errors"
-	"fmt"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -24,9 +22,7 @@ type portStops struct {
 
 const saidFor = 30 * time.Second
 
-// backAfter is how long Oopsdex waits before it looks whether a program is back. A service or a tool that watches the code
-// starts it again at once.
-var backAfter = 1500 * time.Millisecond
+var backAfter = guard.BackAfter // for tests
 
 func (p *portStops) saidNow(now time.Time) string {
 	p.Lock()
@@ -81,80 +77,28 @@ func (w *Watch) StopProgram(id int, force, sure bool) error {
 		return errGone
 	}
 	name := w.clean(strings.TrimLeft(running.Program[len(folderOf(running.Program)):], `/\`), maxName)
-	var before []heldPort // the ports that it has
 	list, _ := w.waiting()
-	for _, l := range list {
-		if h := heldOf(l); l.PID == running.PID && !slices.Contains(before, h) {
-			before = append(before, h)
-		}
-	}
-	twins := map[int]bool{} // other copies of the program that have one of these ports too. With UDP, many can share a port.
-	for _, l := range list {
-		if l.PID != running.PID && l.Program == running.Program && slices.Contains(before, heldOf(l)) {
-			twins[l.PID] = true
-		}
-	}
-	// The answer is about its ports with TCP. Only a program without them gets one about its UDP ports.
-	about := slices.DeleteFunc(slices.Clone(before), func(h heldPort) bool { return h.udp })
-	if len(about) == 0 {
-		about = before
-	}
-
+	ending := guard.BeforeStop(running, list)
 	err := w.o.Computer.Stop(running, force && stuck) // never by force without asking the program first
-	switch {
-	case errors.Is(err, guard.ErrOther):
-		return &Problem{Says: name + " isn't running any more, so Oopsdex stopped nothing."}
-	case errors.Is(err, guard.ErrStuck):
+	if errors.Is(err, guard.ErrStuck) {
 		w.ports.Lock()
 		w.ports.stuck[running] = true
 		w.ports.Unlock()
-		return &Problem{Says: name + " got the question to end, but it is still running. Maybe it is still saving something, or it waits for you. Look again in a moment. If it doesn't end, you can stop it by force."}
-	case err != nil:
+	}
+	if err != nil {
+		if says := guard.StopProblem(name, err); says != "" {
+			return &Problem{Says: says}
+		}
 		return ProblemOf("Your computer didn't let Oopsdex stop "+name+". It is still running.", err)
 	}
 
 	time.Sleep(backAfter)
-	back, taken := false, heldPort{}
 	list, _ = w.waiting()
-	for _, l := range list {
-		h := heldOf(l)
-		back = back || slices.Contains(before, h) && l.Program == running.Program && !twins[l.PID]
-		if slices.Contains(about, h) {
-			taken = h
-		}
-	}
-	said := name + " is stopped."
-	switch {
-	case back:
-		said = name + " ended, but it is there again. Something starts it each time, like a service or a tool that watches your code. Stop that one instead."
-	case taken != heldPort{}:
-		said += " Another program still waits at " + taken.String() + "."
-	case len(about) == 1:
-		port := about[0].String()
-		said += " " + strings.ToUpper(port[:1]) + port[1:] + " is free now."
-	case len(about) > 1:
-		said += " Its ports are free now."
-	}
+	said, _ := ending.Says(name, list)
 	w.ports.Lock()
 	delete(w.ports.known, running)
 	delete(w.ports.stuck, running)
 	w.ports.said, w.ports.until = said, w.now().Add(saidFor)
 	w.ports.Unlock()
 	return nil
-}
-
-// heldPort is a port with TCP, or one with UDP.
-type heldPort struct {
-	number int
-	udp    bool
-}
-
-func heldOf(l guard.Listener) heldPort { return heldPort{int(l.At.Port()), l.UDP} }
-
-// String is like "port 3000", or "UDP port 5353".
-func (h heldPort) String() string {
-	if h.udp {
-		return fmt.Sprintf("UDP port %d", h.number)
-	}
-	return fmt.Sprintf("port %d", h.number)
 }

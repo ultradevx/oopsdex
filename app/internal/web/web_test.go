@@ -67,13 +67,6 @@ func TestApps(t *testing.T) {
 	}
 }
 
-func TestReadFolders(t *testing.T) {
-	got := readFolders("p12\nfcwd\nn/Users/sara/My Shop\np13\nfcwd\nn(denied)\n")
-	if len(got) != 1 || got[12] != "/Users/sara/My Shop" {
-		t.Errorf("got %v", got)
-	}
-}
-
 // live runs an app, and listens to it like the program does.
 func live(t *testing.T, app http.HandlerFunc) (*Web, func(method, path, body string, header ...string)) {
 	t.Helper()

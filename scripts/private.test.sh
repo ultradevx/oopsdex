@@ -10,7 +10,8 @@ set -euo pipefail
 
 program=$(realpath "$1")
 folder=$(mktemp -d)
-trap 'rm -rf "$folder"' EXIT
+server=""
+trap '[ -z "$server" ] || kill "$server" 2>/dev/null || true; rm -rf "$folder"' EXIT
 export HOME="$folder/home" XDG_CACHE_HOME="$folder/home/.cache" XDG_CONFIG_HOME="$folder/home/.config" XDG_DATA_HOME="$folder/home/.local/share"
 mkdir -p "$HOME/Downloads" "$folder/shop" && cd "$folder/shop"
 
@@ -44,7 +45,7 @@ connections() {
 
 online="packages scan serve status update"
 failed=0
-for command in $("$program" __complete "") "guard --file" "guard --scan" "guard --quarantine" "guard --restore" "guard --opened" "guard --protection" "guard --connections" "guard --ports" "mcp --computer"; do
+for command in $("$program" __complete "") "guard --file" "guard --scan" "guard --quarantine" "guard --restore" "guard --opened" "guard --protection" "guard --connections" "guard --ports" "ports --stop" "mcp --computer"; do
   input=/dev/null
   case "$command" in
   cause | explain) arguments=(app.log) works="database" ;;
@@ -61,7 +62,13 @@ for command in $("$program" __complete "") "guard --file" "guard --scan" "guard 
   "guard --protection") arguments=() works="Firewall" ;;
   "guard --opened") arguments=(stealer) works="End all sessions" ;;
   "guard --connections") arguments=() works="open connection" ;;
-  "guard --ports") arguments=() works="for a connection" ;;
+  "guard --ports" | ports) arguments=() works="for a connection" ;;
+  "ports --stop") # an administrator can't stop anything with this
+    node -e 'require("net").createServer().listen(0, "127.0.0.1", function () { require("fs").writeFileSync("port.txt", String(this.address().port)) })' &
+    server=$!
+    for _ in $(seq 50); do [ -s port.txt ] || sleep 0.1; done
+    arguments=("$(cat port.txt)" --yes) works='is free now\|as the administrator'
+    ;;
   help) arguments=() works="explain" ;;
   list) arguments=() works="laravel" ;;
   lsp) arguments=() input=editor.txt works="capabilities" ;;

@@ -154,6 +154,18 @@ func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder
 	escTimer := time.NewTimer(escWait)
 	defer escTimer.Stop()
 
+	var fresh <-chan liveRead // one look at a live list
+	var looked time.Time
+	again := false // something changed since this look began
+	ended := make(chan liveDone, 1)
+	actsOn := ""
+	lookAgain := func() {
+		if screen.live != nil && fresh == nil {
+			fresh, again = screen.live.read(), false
+		}
+	}
+	lookAgain()
+
 	var keys typing
 	done := make(chan happened, 8)
 	drawn := ""
@@ -194,6 +206,9 @@ func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder
 				}
 				drawn = ""
 			}
+			if screen.live != nil && (again || time.Since(looked) > screen.live.Every) {
+				lookAgain()
+			}
 			if app != nil && app.Version() != version {
 				version = app.Version()
 				screen.ShowRequests(requestsTab(app))
@@ -203,6 +218,26 @@ func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder
 				panic(r.crash)
 			}
 			screen.Show(r.data)
+		case r := <-fresh:
+			if r.crash != "" {
+				panic(r.crash)
+			}
+			fresh, looked = nil, time.Now()
+			screen.showList(r.list)
+		case r := <-ended:
+			if r.crash != "" {
+				panic(r.crash)
+			}
+			if r.Copy != "" {
+				what := r.Says
+				r.Says = ""
+				go func() {
+					says, ask := t.help.copyText(what, r.Copy)
+					done <- happened{says, ask}
+				}()
+			}
+			screen.finished(r.LiveResult, actsOn)
+			again = true
 		case h := <-done:
 			screen.Say(h.says)
 			if _, err := io.WriteString(t.screen, h.ask); err != nil {
@@ -220,6 +255,11 @@ func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder
 			switch action {
 			case Quit:
 				return nil
+			case Act:
+				actsOn = it.id
+				screen.live.pending.start(ended)
+			case Again:
+				again = true
 			case Reload:
 				project = readInBackground(read)
 			case OpenFile:
@@ -232,7 +272,7 @@ func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder
 				}()
 			case CopyFix:
 				go func() {
-					says, ask := t.help.copyText(strings.TrimSpace(it.fix) + "\n")
+					says, ask := t.help.copyText("fix", strings.TrimSpace(it.fix)+"\n")
 					done <- happened{says, ask}
 				}()
 			}

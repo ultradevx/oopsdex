@@ -107,11 +107,15 @@ func printPorts(w io.Writer, asJSON bool, c *Computer) error {
 		}
 	}
 	printUnread(w, unread)
-	if len(open) == 0 {
+	if len(open)+len(here) == 0 {
 		return nil
 	}
+	steps := []dashboard.Step{{Does: "Stop, pause or open one", Command: "oopsdex ports"}}
+	if len(open) > 0 {
+		steps = append(steps, dashboard.Step{Does: "See if your firewall is on", Command: "oopsdex guard --protection firewall"})
+	}
 	fmt.Fprintln(w)
-	dashboard.Next(w, dashboard.Step{Does: "See if your firewall is on", Command: "oopsdex guard --protection firewall"})
+	dashboard.Next(w, steps...)
 	return nil
 }
 

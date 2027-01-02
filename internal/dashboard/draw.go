@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"fmt"
+	"io"
 	"path"
 	"slices"
 	"strings"
@@ -276,6 +277,8 @@ func (s *Screen) listHead() []line {
 	case v.search != "":
 		found := fmt.Sprintf("  %s of %s", number(len(s.found(s.active))), number(len(tab.items)))
 		out = line{{margin, plain}, {"/ ", faint}, {cutPath(v.search, max(1, s.listColumns()-width(margin)-2-width(found))), strong}, {found, faint}}
+	case s.live != nil && len(tab.items) > 0:
+		out = line{{margin, plain}, {clean(s.live.list.Head), strong}}.cut(s.listColumns())
 	case s.only && len(tab.items) > 0:
 		out = line{{margin, plain}, {plural(len(tab.items), "possible problem"), strong}}
 		if s.leftOut > 0 {
@@ -323,6 +326,9 @@ func (s *Screen) keys() []hint {
 	if s.menu {
 		return []hint{{"↑↓", "choose"}, {"→", "to the list"}, {"q", "quit"}}
 	}
+	if s.live != nil && s.live.ask != nil {
+		return []hint{{"y", s.live.ask.Yes}, {"n", "no, change nothing"}}
+	}
 	var out []hint
 	switch {
 	case v.open && small:
@@ -349,8 +355,20 @@ func (s *Screen) keys() []hint {
 		if any && len(it.places) > 1 {
 			out = append(out, hint{"n p", "next place"})
 		}
-		if any {
+		if any && s.live == nil {
 			out = append(out, hint{"h", "leave out"})
+		}
+		if s.live != nil {
+			if any {
+				out = append(out, s.liveHints(it)...)
+			}
+			switch {
+			case s.live.More == "":
+			case s.live.all:
+				out = append(out, hint{"a", s.live.Less})
+			default:
+				out = append(out, hint{"a", s.live.More})
+			}
 		}
 		if any && !v.open {
 			out = append(out, hint{"/", "search"})
@@ -376,7 +394,11 @@ func (s *Screen) list() page {
 		look = room{min(s.paneColumns(), maxText), 0, 0}
 	}
 	if tab == nil {
-		return page{lines: []line{{{strings.Repeat(" ", look.heading) + "Reading the project…", plain}}}}
+		says := "Reading the project…"
+		if s.live != nil {
+			says = "Oopsdex is looking…"
+		}
+		return page{lines: []line{{{strings.Repeat(" ", look.heading) + says, plain}}}}
 	}
 	items := s.found(s.active)
 	switch {
@@ -444,6 +466,10 @@ func (s *Screen) answer() []line {
 }
 
 func (s *Screen) layOutAnswer(it item) []line {
+	if s.live != nil && s.live.ask != nil {
+		ask := s.live.ask.Ask
+		it.print = func(w io.Writer, _ int) { ask(w) }
+	}
 	if it.print != nil {
 		if s.shape() != smallWindow {
 			out := s.printed(it, min(s.answerColumns(), maxText))
