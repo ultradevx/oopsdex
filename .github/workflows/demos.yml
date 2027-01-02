@@ -1,7 +1,9 @@
 # Records the demos of the README and the website on a real Mac. Somebody starts it when the output of Oopsdex changes, see
 # scripts/demos/README.md.
-name: Demos
-on: workflow_dispatch
+name: Try demos
+on:
+  push:
+    branches: [try/mac-demos]
 permissions:
   contents: read
 jobs:
@@ -25,3 +27,5 @@ jobs:
         with:
           name: demos
           path: ${{ runner.temp }}/videos
+      - if: always()
+        run: for f in "$RUNNER_TEMP"/videos/*.mp4; do echo "FILE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "END"; done
