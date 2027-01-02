@@ -148,6 +148,7 @@
       <label class="choice" id="scan-new" hidden><input type="checkbox" id="scan-downloads"><span>Check each new download</span></label>
       <input class="find" id="scan-find" type="search" maxlength="200" placeholder="Search the results" aria-label="Search the results" autocomplete="off" spellcheck="false">
     </div>
+    <div class="answer" id="scan-answer" role="status" hidden></div>
     <div class="result" id="scan-result"></div>
     <div class="progress" id="scan-bar" role="progressbar" aria-labelledby="scan-title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
     <div class="frame"><table id="scan-table" role="grid" class="wide4" aria-labelledby="scan-title"><thead><tr><th>Name</th><th>Where</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="scan-empty" hidden></div></div>
@@ -217,6 +218,7 @@
   <h1 id="ports-title" tabindex="-1">Ports</h1>
   <div class="panel">
     <div class="tools"><p class="lead" id="ports-lead"></p><input class="find" id="ports-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="answer" id="ports-answer" role="status" hidden></div>
     <div class="frame"><table id="ports-table" role="grid" class="wide4" aria-labelledby="ports-title"><thead><tr><th>Program</th><th>Normally for</th><th>Who can reach it</th><th>Port</th></tr></thead><tbody></tbody></table><div class="empty" id="ports-empty" hidden></div></div>
     <section class="details" id="ports-details" aria-label="Details" hidden></section>
   </div>
@@ -229,6 +231,7 @@
     <textarea class="paste" id="secrets-text" rows="5" aria-label="The log" autocomplete="off" spellcheck="false"></textarea>
     <div class="tools"><button class="main" id="secrets-hide">Hide secrets</button><button id="secrets-open">Open a log</button><button id="secrets-stop" hidden>Stop</button>
       <label class="choice"><input type="checkbox" id="secrets-emails" checked><span>Emails too</span></label><label class="choice"><input type="checkbox" id="secrets-ips" checked><span>IP addresses too</span></label><label class="choice"><input type="checkbox" id="secrets-users" checked><span>User names too</span></label></div>
+    <div class="answer" id="secrets-answer" role="status" hidden></div>
     <div class="result" id="secrets-result" role="status" hidden></div>
     <div class="frame" id="secrets-frame" hidden></div>
     <section class="details" id="secrets-details" aria-label="The result" hidden></section>
@@ -240,6 +243,7 @@
   <div class="tabs" id="history-tabs" role="tablist" aria-labelledby="history-title"><button role="tab" id="tab-happened" aria-selected="true">What happened</button><button role="tab" id="tab-known" aria-selected="false">What you know</button></div>
   <div class="panel">
     <div class="tools"><p class="lead" id="history-lead"></p><input class="find" id="history-find" type="search" maxlength="200" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+    <div class="answer" id="history-answer" role="status" hidden></div>
     <p class="note" id="history-said" role="status" hidden></p>
     <p class="red state" id="history-problems" hidden></p>
     <div class="frame"><table id="history-table" role="grid" class="wide4" aria-labelledby="history-title"><thead><tr><th>Name</th><th>What</th><th>Result</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="history-empty" hidden></div></div>
@@ -277,6 +281,7 @@
   <div class="panel">
     <div class="answer" id="rules-said" role="status" hidden></div>
     <p class="note" id="rules-locked" hidden></p>
+    <p class="lead">What Windows asks before something important changes. Normal is how most computers are. Strict makes it harder for bad programs, and for other people at your computer.</p>
     <div class="levels" role="radiogroup" aria-label="How strict Windows is">
       <label><input type="radio" name="level" id="level-normal"><b>Normal</b><span class="q">Asks yes or no</span></label>
       <label><input type="radio" name="level" id="level-strict"><b>Strict</b><span class="q">Asks for the password</span></label>
@@ -299,6 +304,7 @@
       <button id="code-stop" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6h8v8H6z"/></svg>Stop</button>
       <input class="find" id="code-find" type="search" maxlength="200" placeholder="Search the problems" aria-label="Search the problems" autocomplete="off" spellcheck="false">
     </div>
+    <div class="answer" id="code-answer" role="status" hidden></div>
     <div class="result" id="code-result"></div>
     <div class="progress" id="code-bar" role="progressbar" aria-labelledby="code-title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
     <div class="frame"><table id="code-table" role="grid" class="wide3" aria-labelledby="code-title"><thead><tr><th>Problem</th><th>Where</th><th>Places</th></tr></thead><tbody></tbody></table><div class="empty" id="code-empty" hidden></div></div>
@@ -317,6 +323,7 @@
       <div class="right">
         <h2 id="found-title"></h2>
         <p class="q" id="nothing" hidden>Oopsdex knows malware that has a name of its own. Antivirus programs also use names that many kinds of malware share, like Agent or Wacatac. So do what your antivirus program says, even if you find nothing here.</p>
+        <div class="acts" id="nothing-acts" hidden><button id="nothing-hacked">I opened it, show me what to do</button><button id="nothing-file">Check a file</button></div>
     <div class="frame"><table id="malware-table" role="grid" class="wide2" aria-labelledby="malware-title"><thead><tr><th>Name</th><th>What it does</th></tr></thead><tbody></tbody></table><div class="empty" id="malware-empty" hidden></div></div>
         <section class="details" id="malware-details" aria-label="Details" hidden></section>
         <div class="acts under"><button id="most" hidden>Show more</button></div>
@@ -347,11 +354,11 @@
   <h1 id="settings-title" tabindex="-1">Settings</h1>
   <div class="tabs" id="settings-tabs" role="tablist" aria-labelledby="settings-title"><button role="tab" id="tab-general" aria-selected="true">General</button><button role="tab" id="tab-updates" aria-selected="false">Updates and privacy</button><button role="tab" id="tab-about" aria-selected="false">About</button></div>
   <div class="scroll page" id="settings-general">
-    <label class="choice"><input type="checkbox" id="startup"><span>Start with the computer</span></label>
-    <label class="choice"><input type="checkbox" id="downloads"><span>Check new downloads</span></label>
+    <label class="choice"><input type="checkbox" id="startup"><span>Start with the computer<span class="q">We recommend it. Only then can Oopsdex warn you all the time.</span></span></label>
+    <label class="choice"><input type="checkbox" id="downloads"><span>Check new downloads<span class="q">We recommend it. Oopsdex looks at each new program and archive, soon after it is there.</span></span></label>
     <label class="choice" id="disks-line" hidden><input type="checkbox" id="disks"><span>Ask about a new USB stick</span></label>
     <label class="choice" id="copied-line" hidden><input type="checkbox" id="copied"><span>Warn about dangerous commands that a website copied<span class="q">Oopsdex looks at what you copy, and forgets it at once. It never reads what a password manager marked as private.</span></span></label>
-    <label class="choice"><input type="checkbox" id="scan-weekly"><span>Scan this computer once a week</span></label>
+    <label class="choice"><input type="checkbox" id="scan-weekly"><span>Scan this computer once a week<span class="q">You can keep working. If it finds something, a notice comes.</span></span></label>
     <label class="choice" id="menu-line" hidden><input type="checkbox" id="right-click"><span>“Check with Oopsdex” in the right-click menu</span></label>
     <label class="choice"><input type="checkbox" id="weekly"><span>Show a weekly summary as a notice</span></label>
     <div class="choice" role="radiogroup" aria-labelledby="notices-name">

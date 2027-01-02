@@ -351,6 +351,7 @@ label.choice .q { display: block; font-weight: 400; }
 .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 18px; }
 .right { min-height: 0; display: flex; flex-direction: column; }
 .right h2 { margin-bottom: 7px; }
+#nothing + .acts { margin-top: 11px; }
 #kinds { overflow-y: auto; border: 1px solid var(--line); border-radius: 5px; padding: 4px; }
 #kinds li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 9px; border-radius: 4px; }
 #kinds li:hover { background: var(--bar); }

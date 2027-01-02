@@ -191,6 +191,7 @@ function setTab(on, name) {
 }
 
 function openTab(on, name) {
+  done = null;
   setTab(on, name);
   drawPage();
 }

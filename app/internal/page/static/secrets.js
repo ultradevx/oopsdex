@@ -30,6 +30,7 @@ async function hideSecrets() {
 }
 
 function drawSecrets() {
+  drawDone("secrets");
   if (!hidden) return;
   const v = hidden;
   $("secrets-stop").hidden = v.state !== "running";
@@ -46,7 +47,7 @@ function drawSecrets() {
 // forgetSecrets is for somebody who leaves the computer: the log with its passwords is in the field too.
 function forgetSecrets() {
   $("secrets-text").value = "";
-  return ask("secrets/forget");
+  return askAndSay("secrets/forget", "Oopsdex forgot this log.", "It is gone from this window too. If you saved it as a file, that file is still there.");
 }
 
 $("secrets-hide").onclick = hideSecrets;

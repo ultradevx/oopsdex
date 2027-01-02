@@ -82,8 +82,9 @@ async function refresh() {
 const running = new Set();
 async function ask(what) {
   const kind = what.split("?")[0];
-  if (running.has(kind)) return; // the second half of a double click
+  if (running.has(kind)) return "busy"; // the second half of a double click
   running.add(kind);
+  done = null;
   let error = null;
   try {
     const answer = await fetch("/api/" + what, { method: "POST" });
@@ -101,6 +102,7 @@ const mostPaste = 300000; // letters. The window can't send much more at once
 
 // sendText sends what somebody pasted, and gives the answer. Without one, the page shows why.
 async function sendText(what, pasted) {
+  done = null;
   let answer = null, error = null;
   if (pasted.length > mostPaste) {
     error = { says: "This text is too long to paste. Open it as a file." };
@@ -197,7 +199,7 @@ let page = "home"; // the id of its <main>
 const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup", "path"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
-  if (name !== page) told = null; // what happened in the quarantine, see history.js
+  if (name !== page) told = done = null; // what happened after a click on the page before
   page = name;
   $("menu").hidden = $("status").hidden = alone(name);
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
@@ -388,11 +390,35 @@ function whatIsLeft(v) {
 // answer is the same on the other pages, in a line above the table.
 function answer(id) {
   const v = view;
-  part(id + "-answer", v.top === "answer" ? [v.title, v.text, v.items.length, whatIsLeft(v)] : null, () => {
-    $(id + "-answer").hidden = v.top !== "answer";
-    if (v.top !== "answer") return;
+  if (v.top !== "answer") return drawDone(id);
+  part(id + "-answer", [v.title, v.text, v.items.length, whatIsLeft(v)], () => {
+    $(id + "-answer").hidden = false;
     calmUntil = performance.now() + calm;
     fill($(id + "-answer"), [make("p", "", make("b", "", v.title + ". "), v.text + " " + whatIsLeft(v)), ...answered(v)]);
+  });
+}
+
+// done is what the last click did, for the line above a table, until somebody leaves the page or clicks on something else.
+let done = null; // { on, says, next, goes }, and goes is "known" or "home" for a button
+
+// askAndSay asks Go, and then says what happened and what comes next. next can depend on what is left after it.
+async function askAndSay(what, says, next, goes = "") {
+  const on = page;
+  if (await ask(what) || failed || page !== on) return; // the first click of a double click says it
+  done = { on, says, next: typeof next === "function" ? next(view) : next, goes };
+  drawPage();
+  $(on + "-answer").scrollIntoView({ block: "nearest" }); // in a low window, the button is far below it
+}
+
+function drawDone(id) {
+  const now = done && done.on === id ? done : null;
+  part(id + "-answer", now, () => {
+    $(id + "-answer").hidden = !now;
+    if (!now) return;
+    fill($(id + "-answer"), [
+      make("p", "", make("b", "", now.says + " "), now.next),
+      now.goes === "known" ? button("See what you know", "", () => { setTab("history", "known"); go("history"); }) : now.goes === "home" ? button("Back to Home", "", () => go("home")) : null,
+    ].filter(Boolean));
   });
 }
 

@@ -645,6 +645,7 @@ test("extensions that came from a file, and places that nobody could read", asyn
   assert.equal(p.$("starts-table").className, "wide3");
   await p.click("I know it");
   assert.deepEqual(p.asked, ["extensions"]);
+  assert.equal(p.$("starts-answer").textContent, "Oopsdex won't ask about this extension again. Nothing else needs you right now.See what you know");
   await p.to("tab-unread");
   assert.deepEqual(p.rows("starts"), ["Nobody knows: /etc/secret"]);
   await p.show(views()); // everything can be read now
@@ -662,8 +663,10 @@ test("somebody can turn a program off, and on again", async () => {
   assert.deepEqual(p.asked, []);
   await p.click("Turn it off");
   await p.click("Turn it off", p.$("sure"));
+  assert.match(p.$("starts-answer").textContent, /^alpha doesn't start with the computer any more\. What runs right now goes on\..*turn it on again here/);
   p.row("starts", 1).onclick();
   await p.click("Turn it on again");
+  assert.match(p.$("starts-answer").textContent, /^beta starts with the computer again\./);
   assert.deepEqual(p.asked, ["turn?off=true&id=5", "turn?off=false&id=6"]);
   p.row("starts", 2).onclick();
   assert.match(p.$("starts-details").textContent, /for all users.*administrator can turn it off, in the Task Manager/);
@@ -714,6 +717,7 @@ test("browser extensions from outside of the store are a question", async () => 
   assert.match(p.$("starts-details").textContent, /Somebody loaded it\..*All websites.*chrome:\/\/extensions/);
   await p.click("I know it");
   assert.deepEqual(p.asked, ["browser?id=7"]);
+  assert.match(p.$("starts-answer").textContent, /^Oopsdex won't ask about Quick PDF 1\.2\.0 again\./);
   p.row("starts", 1).onclick();
   assert.equal(p.button("I know it"), undefined);
   assert.match(p.$("starts-details").textContent, /There you can turn it off or remove it/);
@@ -813,6 +817,14 @@ test("somebody pastes an error, and sees its cause and its fix", async () => {
   assert.match(p.$("problem").textContent, /Paste an error first/);
 });
 
+test("one error that nobody knows says what to do next", async () => {
+  const p = await opened(views());
+  p.gives.errors = p.answers["errors/look"] = () => lookedUp({ title: "Oopsdex doesn't know this error", others: [{ text: "Error: flux", line: 1 }] });
+  await p.to("to-errors");
+  assert.match(p.$("errors-details").textContent, /Error: flux.*Search for this line on the internet, without passwords and names\./);
+  assert.ok(p.button("Add it on GitHub"));
+});
+
 test("packages: it shows what it would send, and sends it only after a click", async () => {
   const p = await opened(views(), "to-packages");
   assert.equal(p.$("packages-ask").hidden, true);
@@ -856,6 +868,7 @@ test("somebody pastes a log, and gets it back without secrets", async () => {
   await p.click("Open a log", p.$("secrets"));
   p.gives.secrets = () => ({ state: "ready", title: "", says: "", text: "", more: false });
   await p.click("Forget it");
+  assert.match(p.$("secrets-answer").textContent, /^Oopsdex forgot this log\. It is gone from this window too\./);
   assert.deepEqual(p.asked, ["secrets/copy", "secrets/save", "secrets/open?ips=keep", "secrets/forget"]);
   assert.equal(p.$("secrets-text").value, ""); // the passwords were in there too
   assert.equal(p.$("secrets-details").hidden, true);
@@ -898,7 +911,8 @@ test("a program stops only after a question that says everything that ends", asy
   now = { ...now, said: "node is stopped. Its ports are free now.", ports: now.ports.slice(1) };
   await p.click("Stop node", p.$("sure"));
   assert.deepEqual(p.asked, ["ports/stop?sure=true&force=false&id=4"]);
-  assert.match(p.$("ports-lead").textContent, /^node is stopped\. Its ports are free now\. These programs wait/);
+  assert.equal(p.$("ports-answer").textContent, "node is stopped. Its ports are free now.");
+  assert.match(p.$("ports-lead").textContent, /^These programs wait.*Most of this is normal/);
   assert.equal(p.button("Stop this program"), undefined);
   p.row("ports", 0).onclick();
   assert.match(p.$("ports-details").textContent, /docker stop \$\(docker ps -q --filter publish=5432\)/);
@@ -1496,6 +1510,15 @@ test("without a result, the page doesn't calm anybody", async () => {
   assert.match(p.$("nothing").textContent, /do what your antivirus program says/);
 });
 
+test("a name that nobody knows is no dead end", async () => {
+  const p = await opened(views(), "to-malware");
+  await typed(p, "Agent");
+  await p.click("Check a file");
+  assert.deepEqual(p.asked, ["scan/choose?what=file"]);
+  await p.click("I opened it, show me what to do");
+  assert.deepEqual(visible(p), ["hacked"]);
+});
+
 // ---- Settings ----
 
 test("a click on the title of a column sorts the table, and the third one brings the first order back", async () => {
@@ -1821,6 +1844,39 @@ test("malware: move it to the quarantine, undo, and what to do if somebody opene
   assert.equal(p.asked.pop(), "found/hide?id=7");
 });
 
+test("after an answer, the page says what happened, and what is left", async () => {
+  const p = await scanPage(scanned({ title: "x", mark: "look", findings: [finding(3), finding(4, { name: "b.exe", title: "b.exe: two endings", result: "malware", hide: true, moved: true })] }));
+  const says = () => p.$("scan-answer").textContent;
+  assert.equal(p.$("scan-answer").hidden, true);
+  p.view = views({ scan: summary({ count: 1 }) });
+  p.row("scan", 0).onclick();
+  await p.click("I know it");
+  assert.equal(says(), "Oopsdex won't show a.pdf.exe again. It only comes back if the file changes. 1 more thing needs you.See what you know");
+  // Any other click ends it, and so does another tab.
+  await p.click("Check a file");
+  assert.equal(p.$("scan-answer").hidden, true);
+  p.view = views();
+  p.row("scan", 1).onclick();
+  await p.click("I'm finished");
+  assert.equal(says(), "You are finished with b.exe. Nothing else needs you right now.Back to Home");
+  await p.to("tab-files");
+  assert.equal(p.$("scan-answer").hidden, true);
+  // If it didn't work, it doesn't say that it did.
+  await p.to("tab-computer");
+  p.fails = { says: "Oopsdex couldn't save this.", detail: "" };
+  p.row("scan", 0).onclick();
+  p.now += 2000;
+  p.button("I know it").onclick(); // also not after a double click
+  p.now += 2000;
+  p.button("I know it").onclick();
+  await p.settle();
+  assert.equal(p.$("scan-answer").hidden, true);
+  p.fails = null;
+  await p.click("I know it");
+  await p.click("See what you know");
+  assert.deepEqual([visible(p), p.$("tab-known").values["aria-selected"]], [["history"], "true"]);
+});
+
 test("a warning sign says why, and has no button that starts the file", async () => {
   const p = await scanPage(scanned({ title: "x", mark: "look", findings: [finding(3)] }));
   assert.match(p.about(), /^a\.pdf\.exeThe real one is the last one\.Place\/home\/sara\/a\.pdf\.exeMove to quarantine/);
@@ -1920,6 +1976,7 @@ test("an npm package with a strange command comes before all problems", async ()
   assert.match(p.about(), /^@evil\/color 1\.0\.0It runs curl\.curl -s http.*postinstall in node_modules.*Again\.curl y.*What to doDo this:Delete it/);
   await p.click("I know this package");
   assert.deepEqual(p.asked, ["code/know?id=8"]);
+  assert.match(p.$("code-answer").textContent, /^Oopsdex won't show @evil\/color 1\.0\.0 again\. It only comes back if its command changes/);
 });
 
 test("a problem shows its line, its risk and its fix, and only says which place it means", async () => {
@@ -1932,7 +1989,7 @@ test("a problem shows its line, its risk and its fix, and only says which place 
   await p.click("Show me the fix");
   assert.equal(p.button("Hide the fix").values["aria-expanded"], "true");
   assert.equal(p.document.activeElement, p.button("Hide the fix"));
-  assert.equal(p.$("code-details").querySelector(".fix").textContent, 'You can change this line to:db.query(q, [id])First.1Use ?.a\n  bA list2Test it.Code without this problem looks like this:db.query("SELECT ?", [id])Read more on owasp.org');
+  assert.equal(p.$("code-details").querySelector(".fix").textContent, 'You can change this line to:db.query(q, [id])First.1Use ?.a\n  bA list2Test it.Code without this problem looks like this:db.query("SELECT ?", [id])Did you change it? Then click on “Check again” above.Read more on owasp.org');
   await p.click("Show the file");
   await p.click("Read more on owasp.org");
   assert.deepEqual(p.asked, ["code/folder?id=4", "code/link?id=1&n=0"]);
@@ -2208,8 +2265,11 @@ test("somebody can take back that they know a program", async () => {
   assert.equal(p.$("history-table").className, "wide2");
   assert.equal(p.$("history-delete").hidden, true);
   p.row("history", 0).onclick();
+  p.view = views();
   await p.click("Take back");
   assert.deepEqual(p.asked, ["back?id=4"]);
+  assert.equal(p.$("history-answer").textContent, "You took back that you know shop.exe. If Oopsdex sees a warning sign there, it asks you again.");
+  assert.match(p.$("history-empty").textContent, /If you click on “I know it” somewhere, it comes here/);
 });
 
 test("a long history comes in parts", async () => {
