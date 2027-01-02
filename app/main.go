@@ -48,6 +48,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/packages"
+	"github.com/ultradevx/oopsdex/internal/peek"
 	"github.com/ultradevx/oopsdex/internal/requests"
 	"github.com/ultradevx/oopsdex/internal/update"
 )
@@ -188,10 +189,8 @@ func run(hidden bool) error {
 	})
 	explains := lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged})
 	traffic := web.New(web.Options{
-		Listeners: guard.Listeners, Folders: web.Folders, Knows: explains.Knows, Clean: texts, System: runtime.GOOS,
-		Start: func(port int) (*requests.Recorder, error) {
-			return requests.StartWith(port, requests.Options{Values: true})
-		},
+		Listeners: guard.Listeners, Folders: web.Folders, Knows: explains.Knows, Clean: texts, Checks: checks, System: runtime.GOOS, Data: data,
+		Start: requests.StartWith, Remembered: d.watch.LogFolder, Remember: d.watch.SetLogFolder,
 	})
 	defer traffic.Stop()
 	editors := editor.Find() // once: the page knows them by their number
@@ -215,7 +214,10 @@ func run(hidden bool) error {
 			Handler:        page.Handler(d.parts),
 			DisableLogging: true,
 		},
-		OnShutdown: scanner.End,
+		OnShutdown: func() {
+			traffic.Stop() // on a Mac, the program ends without the defers of this function
+			scanner.End()
+		},
 		// Closing the window doesn't end the app.
 		Mac:     application.MacOptions{ActivationPolicy: application.ActivationPolicyAccessory},
 		Windows: windowsOptions(),
@@ -242,6 +244,7 @@ func run(hidden bool) error {
 	if removeWanted(os.Args[1:]) {
 		return d.removeAll(os.Args[1:])
 	}
+	peek.Sweep(data) // no other Oopsdex runs, so this is from a crash
 	if err := start.Follow(saved.Startup); err == nil && start.Has() && saved.Startup != program {
 		saved.Startup = program
 		saved.Save()

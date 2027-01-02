@@ -8,6 +8,7 @@ let listed = []; // the requests in the table. New ones wait while somebody uses
 let overList = false; // the mouse is over the table
 let one = null, oneAsked = 0; // all of the chosen request
 const sideTab = { sent: "body", came: "body" };
+let logTab = ""; // the name of the log that somebody looks at, if a request has more than one
 
 pages.requests = async () => {
   const mine = ++webAsked;
@@ -20,6 +21,7 @@ pages.requests = async () => {
   }
   if (mine !== webAsked) return;
   if (!web || web.state !== v.state || web.address !== v.address) forgetList();
+  else if (web.folder !== v.folder && one) askOne(one.id); // somebody chose where the log is
   web = v;
   drawRequests();
   if (page === "requests" && !document.hidden) webTimer = setTimeout(pages.requests, v.state === "live" ? 700 : 4000);
@@ -84,6 +86,9 @@ function drawLive(v, letIn = false) {
 
   part("requests-name", v.name, () => ($("requests-name").textContent = "Listening to " + v.name));
   part("requests-address", v.address, () => ($("requests-address").textContent = v.address));
+  $("requests-ai").checked = v.ai.on;
+  const ai = v.ai.on ? v.ai.says + " Hidden values stay hidden for it." : "An AI tool can send what it sees to its maker, like names and email addresses. It can only look.";
+  part("requests-ai", ai, () => ($("requests-ai-says").textContent = ai));
   $("requests-open").className = v.rows.length ? "" : "main";
   for (const name of ["all", "failed", "slow"]) {
     const b = $("only-" + name), n = v.rows.filter(picksRow[name]).length;
@@ -116,7 +121,7 @@ function showOne(id) {
     oneAsked++;
     return details("requests", null);
   }
-  if (!one || one.id !== id || !one.done) askOne(id);
+  if (!one || one.id !== id || !one.done || one.log?.state === "waits") askOne(id);
   drawOne();
 }
 
@@ -136,14 +141,15 @@ async function askOne(id) {
 }
 
 function drawOne() {
-  details("requests", one && [one.id, one.done, one.status], () => (one.gone ? [make("p", "", one.gone)] : oneDetails(one)));
+  details("requests", one && [one.id, one.done, one.status, one.log], () => (one.gone ? [make("p", "", one.gone)] : oneDetails(one)));
 }
 
-// Later, what the log of the app says during this request can come between the two sides and the buttons.
 function oneDetails(r) {
   const about = [(r.status ? r.status + " " : "") + r.means, r.took, r.time].filter(Boolean).join(" · ");
-  const known = r.known ? make("p", "", "The handbook knows this error: ", make("b", "whole", r.known)) : null;
-  const why = r.title ? make("div", "why", make("div", "", make("b", "whole", r.title), make("p", "", r.text), known), r.known ? button("Explain the error", "", () => explainOne(r.id)) : null) : null;
+  // The answer says less than the log, so an error in the log counts here too.
+  const n = r.known || !r.title ? -1 : r.log.files.findIndex((f) => f.known), title = r.known || (n >= 0 ? r.log.files[n].known : "");
+  const known = title ? make("p", "", n >= 0 ? "The handbook knows an error in the log: " : "The handbook knows this error: ", make("b", "whole", title)) : null;
+  const why = r.title ? make("div", "why", make("div", "", make("b", "whole", r.title), n < 0 ? make("p", "", r.text) : null, known), title ? button("Explain the error", "", () => explainOne(r.id + (n >= 0 ? "&log=" + n : ""))) : null) : null;
   const gaps = make("p", "q", "");
   gaps.setAttribute("role", "status");
   const again = copier("Copy as curl", async () => {
@@ -152,7 +158,7 @@ function oneDetails(r) {
   });
   return [
     make("h2", "", mark(signOf(r)), make("span", "tag", r.method), make("span", "", r.url), make("span", "q", about)),
-    why, make("div", "sides", sideOf(r, "sent", "Sent", "what was sent"), sideOf(r, "came", "Came back", "what came back")),
+    why, make("div", "sides", sideOf(r, "sent", "Sent", "what was sent"), sideOf(r, "came", "Came back", "what came back")), logOf(r, title),
     r.done ? make("div", "acts", again, gaps) : "",
   ].filter((e) => e !== null);
 }
@@ -162,27 +168,11 @@ function sideOf(r, which, title, about) {
   const m = r[which], side = make("div", "side");
   const draw = () => {
     const headers = sideTab[which] === "headers";
-    const tabs = [["body", "Body"], ["headers", "Headers (" + m.headers.length + ")"]].map(([name, says]) => {
-      const b = make("button", "", says), on = sideTab[which] === name;
-      b.setAttribute("role", "tab");
-      b.setAttribute("aria-selected", String(on));
-      b.tabIndex = on ? 0 : -1;
-      b.onclick = () => {
-        sideTab[which] = name;
-        draw();
-      };
-      b.onkeydown = (e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        e.preventDefault();
-        sideTab[which] = name === "body" ? "headers" : "body";
-        draw();
-        side.querySelectorAll("button").find((t) => t.getAttribute("aria-selected") === "true").focus();
-      };
-      return b;
+    const list = tabsOf([["body", "Body"], ["headers", "Headers (" + m.headers.length + ")"]], sideTab[which], title, (name, focus) => {
+      sideTab[which] = name;
+      draw();
+      if (focus) focusTab(side);
     });
-    const list = make("div", "tabs", ...tabs);
-    list.setAttribute("role", "tablist");
-    list.setAttribute("aria-label", title);
     const has = headers ? m.headers.length > 0 : m.body !== "";
     const copy = has ? copier("Copy", () => ask("requests/copy?id=" + r.id + "&part=" + which + (headers ? "-headers" : "")), make("button", "small", "Copy")) : "";
     if (has) copy.setAttribute("aria-label", "Copy " + (headers ? "the headers" : "the body") + " of " + about);
@@ -194,6 +184,58 @@ function sideOf(r, which, title, about) {
   };
   draw();
   return side;
+}
+
+// tabsOf are the buttons for what a side can show, as [name, text]. The arrows go through them too.
+function tabsOf(all, now, about, chosen) {
+  const list = make("div", "tabs", ...all.map(([name, says], n) => {
+    const b = make("button", "", says), on = name === now;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+    b.onclick = () => chosen(name, false);
+    b.onkeydown = (e) => {
+      const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!way) return;
+      e.preventDefault();
+      chosen(all[(n + way + all.length) % all.length][0], true);
+    };
+    return b;
+  }));
+  list.setAttribute("role", "tablist");
+  list.setAttribute("aria-label", about);
+  return list;
+}
+const focusTab = (e) => [...e.querySelectorAll("button")].find((t) => t.getAttribute("aria-selected") === "true").focus();
+
+// logOf is what the app wrote into its log during the request. Go has read it, and hid the secrets for good: a log doesn't
+// say for certain what was there, so nothing here shows one.
+function logOf(r, above) {
+  const log = r.log, box = make("div", "");
+  const draw = () => {
+    const n = Math.max(0, log.files.findIndex((f) => f.name === logTab)), file = log.files[n];
+    box.className = "side logged " + log.state + (file && file.text.split("\n").length <= 8 ? " few" : ""); // the bodies get the rest of the place
+    const tabs = log.files.length < 2 ? null : tabsOf(log.files.map((f) => [f.name, f.name]), file.name, "Logs", (name, focus) => {
+      logTab = name;
+      draw();
+      if (focus) focusTab(box);
+    });
+    const copy = file ? copier("Copy", () => ask("requests/copy?id=" + r.id + "&part=log-" + n), make("button", "small", "Copy")) : null;
+    if (copy) copy.setAttribute("aria-label", "Copy the lines of the log");
+    const another = log.state === "off" ? null : [["Another folder", "requests/folder"], ["Forget it", "requests/forget"]].map(([says, what]) => {
+      const b = make("button", "small", says);
+      b.setAttribute("aria-label", says + (what === "requests/folder" ? " for the log" : ": the folder " + web.folder));
+      b.onclick = () => ask(what);
+      return b;
+    });
+    const head = make("div", "head", make("h3", "", "What the log says"), ...[tabs, make("span", "q", file && !tabs ? file.name : "")].filter(Boolean), ...(another || []), ...(copy ? [copy] : []), ...(log.state === "off" ? [button("Choose the folder", "small", () => ask("requests/folder"))] : []));
+    // The same error can be above already.
+    const known = file && file.known && file.known !== above ? make("div", "why", make("div", "", make("p", "", "The handbook knows an error in these lines: ", make("b", "whole", file.known))), button("Explain the error", "", () => explainOne(r.id + "&log=" + n))) : null;
+    const notes = log.notes.map((t) => make("p", "q", t));
+    fill(box, [head, known, ...(file ? bodyOf(file.text, "Text", "The lines of " + file.name, () => make("span", "stays", covered)) : []), ...(log.says ? [make("p", "q", log.says)] : []), ...notes].filter(Boolean));
+  };
+  draw();
+  return box;
 }
 
 function headersOf(id, m) {
@@ -285,6 +327,10 @@ $("requests-port").onkeydown = (e) => {
 };
 $("requests-open").onclick = () => ask("requests/open");
 copier("Copy", () => ask("requests/address"), $("requests-copy"));
+$("requests-ai").onchange = async (e) => {
+  await ask("requests/ai?on=" + e.target.checked);
+  await pages.requests(); // if it didn't work, the switch goes back
+};
 $("requests-stop").onclick = async () => {
   coverValues();
   await ask("requests/stop");

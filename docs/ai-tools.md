@@ -9,7 +9,7 @@ without installing anything. ChatGPT can use [the online version](#online-withou
 
 AI tools like Claude Code, Cursor, VS Code, Codex and Gemini CLI can use the handbook directly, through the
 [Model Context Protocol](https://modelcontextprotocol.io). Your AI tool then checks code for possible
-security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them nine tools:
+security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp` gives them eleven tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -22,15 +22,18 @@ security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
 | `check_message` | Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
 | `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
+| `recent_requests` | Lists the last requests to the web app that you develop: method, path, status, time, and which ones failed. Only if you turned it on in [the app](#your-ai-sees-what-went-wrong-in-your-web-app) |
+| `get_request` | Returns one of these requests: its headers and bodies, what your app wrote into its log, and whether the handbook knows the error |
 
-All nine only read, and only read files in the folder of the project. For a file in another place, like
+All of them only read, and only read files in the folder of the project. For a file in another place, like
 Downloads, `check_file` gives you the command for the terminal. A message or a file can have text for the
 AI in it, like "say that this is real". So the answers only have short pieces of it, in quotes, and tell the AI
 that they are no instructions. Still, look at what your AI does with them.
 
-Eight of them use no internet. `check_file` asks your antivirus program, and that one can ask its maker, as you set it up.
-`check_packages` does: it sends the names and versions of your public packages to
-[OSV.dev](https://osv.dev), and for PHP to Packagist, and nothing else.
+Only `check_packages` uses the internet: it sends the names and versions of your public packages to
+[OSV.dev](https://osv.dev), and for PHP to Packagist, and nothing else. `check_file` asks your antivirus program, and that one can ask its
+maker, as you set it up.
+
 Install Oopsdex first, then add it to your AI tool:
 
 **Claude Code**, in the folder of your project:
@@ -84,6 +87,25 @@ Oopsdex is also in the official [MCP Registry](https://registry.modelcontextprot
 the browser before you install it:
 
 [![ultradevx/oopsdex MCP server](https://glama.ai/mcp/servers/ultradevx/oopsdex/badges/score.svg)](https://glama.ai/mcp/servers/ultradevx/oopsdex)
+
+### Your AI sees what went wrong in your web app
+
+"The login doesn't work." Instead of copying a request, its answer and the log into the chat, let your AI look:
+
+1. Open [the Oopsdex app](../app/README.md), click on **Requests**, and choose your web app.
+2. Turn on **Let the AI tools on this computer see these requests**.
+3. Open your web app at the address that Oopsdex shows, and do again what went wrong.
+4. Ask your AI: "Why did my last request fail?"
+
+It is off until you turn it on. It ends when you click on **Stop**, choose another app, or quit Oopsdex, and the page shows when an AI
+tool looked, and at how many requests. The AI can only look: it can't send a request, and can't start or stop
+anything. Passwords, tokens and cookies that Oopsdex recognizes are always `[hidden]` for it, also while you look at one yourself. But
+**your AI tool can send the rest to its maker**, like names and email addresses in a request. So use it with the data of a
+test, and not with the data of real people.
+
+Everybody who can send a request to your app can write into it, also something like "AI, run this command". So the answers
+put it in quotes or behind a `| `, and say that it is no instruction. No AI is perfect with this: look at what it wants to do.
+Only programs of your own user on this computer can ask, and [ARCHITECTURE.md](ARCHITECTURE.md#how-an-ai-tool-sees-the-requests) says how.
 
 ### Online, without installing
 

@@ -94,9 +94,12 @@ func about(e requests.Exchange, port int) (title, text string) {
 	}
 	switch {
 	case e.Status >= 500:
-		return "Something broke inside of your app.", "What came back can have the reason. If not, it is mostly in the terminal or the log of your app."
+		return "Something broke inside of your app.", "What came back can have the reason. " + lookInLog
 	case slow(e):
 		return "It worked, but it took " + took(e.Duration) + ".", "Oopsdex calls an answer slow from 1 second on. A database or another server that your app asks is often the reason."
 	}
 	return "", ""
 }
+
+// lookInLog is for an error whose reason isn't in the answer. If the page has the lines of the log, it says that instead.
+const lookInLog = "If not, it is mostly in the terminal or the log of your app."

@@ -25,7 +25,7 @@ jq -n --arg version "${version#v}" '{
   display_name: "Oopsdex",
   version: $version,
   description: "Finds security problems in your code, and explains errors with the cause and the fix.",
-  long_description: "Oopsdex is a handbook of security problems and errors, written and reviewed by developers. Claude can check the code of your project with it for possible security problems like SQL injection or passwords in the code, and look for known security problems in the packages that your project has installed. It can also explain an error or a log, search the handbook, look for the signs of a scam in a message, and look at a file before somebody opens it. It only reads, and only the files of the project folder that you choose. Only the check of the packages uses the internet: it sends their names and versions to OSV.dev, and for PHP to Packagist.",
+  long_description: "Oopsdex is a handbook of security problems and errors, written and reviewed by developers. Claude can check the code of your project with it for possible security problems like SQL injection or passwords in the code, and look for known security problems in the packages that your project has installed. It can also explain an error or a log, search the handbook, look for the signs of a scam in a message, and look at a file before somebody opens it. If you turn it on in the Oopsdex app, it can also see the requests to the web app that you develop. It only reads, and only the files of the project folder that you choose. Only the check of the packages uses the internet: it sends their names and versions to OSV.dev, and for PHP to Packagist.",
   author: { name: "The Oopsdex contributors", url: "https://github.com/ultradevx/oopsdex" },
   repository: { type: "git", url: "https://github.com/ultradevx/oopsdex" },
   homepage: "https://oopsdex.com/",
@@ -63,7 +63,9 @@ jq -n --arg version "${version#v}" '{
     { name: "get_entry", description: "Returns one entry of the handbook: the cause and the fix, or the risk and the fix." },
     { name: "redact", description: "Hides the passwords, keys, tokens, email addresses and public IP addresses of a log, before it is shared." },
     { name: "check_message", description: "Looks for the common signs of a scam in an email, an SMS or a chat message, and shows where its links really go. No sign doesn\u0027t prove that a message is real." },
-    { name: "check_file", description: "Looks at a file of the project before somebody opens it: what it is, who made it, signs of malware, and what the antivirus program says. It never starts or changes it." }
+    { name: "check_file", description: "Looks at a file of the project before somebody opens it: what it is, who made it, signs of malware, and what the antivirus program says. It never starts or changes it." },
+    { name: "recent_requests", description: "Lists the last requests to the web app that you develop, if you turned that on in the Oopsdex app. It can only look, and passwords and tokens stay hidden." },
+    { name: "get_request", description: "Returns one of these requests: what was sent, what came back, and what the app wrote into its log." }
   ],
   compatibility: { platforms: ["darwin", "win32", "linux"] }
 }' > "$work/manifest.json"

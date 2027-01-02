@@ -42,7 +42,10 @@ func TestApps(t *testing.T) {
 			}
 			return map[int]string{4: "/home/sara/shop", 7: "/"}
 		},
-		Start: func(int) (*requests.Recorder, error) { t.Fatal("it opens something without a click"); return nil, nil },
+		Start: func(int, requests.Options) (*requests.Recorder, error) {
+			t.Fatal("it opens something without a click")
+			return nil, nil
+		},
 		Clean: clean.New(nil),
 	})
 	v := w.View("")
@@ -78,9 +81,7 @@ func live(t *testing.T, app http.HandlerFunc) (*Web, func(method, path, body str
 	t.Cleanup(server.Close)
 	w := New(Options{
 		Listeners: func() ([]guard.Listener, []string) { return nil, nil }, Clean: clean.New(nil), System: "linux",
-		Start: func(port int) (*requests.Recorder, error) {
-			return requests.StartWith(port, requests.Options{Values: true})
-		},
+		Start: requests.StartWith,
 		Knows: func(text string) string {
 			if strings.Contains(text, "ECONNREFUSED") {
 				return "The database doesn't answer"
@@ -262,7 +263,7 @@ func TestStop(t *testing.T) {
 }
 
 func TestListen(t *testing.T) {
-	w := New(Options{Listeners: func() ([]guard.Listener, []string) { return nil, nil }, Clean: clean.New(nil), Start: func(int) (*requests.Recorder, error) { return nil, errors.New("no place") }})
+	w := New(Options{Listeners: func() ([]guard.Listener, []string) { return nil, nil }, Clean: clean.New(nil), Start: func(int, requests.Options) (*requests.Recorder, error) { return nil, errors.New("no place") }})
 	for _, port := range []int{-1, 0, 65536} {
 		var p *watch.Problem
 		if err := w.Listen(port); !errors.As(err, &p) || !strings.Contains(p.Says, "1 to 65535") {
@@ -279,7 +280,7 @@ func TestAppIsNotRunning(t *testing.T) {
 	l, _ := net.Listen("tcp", "127.0.0.1:0")
 	port := l.Addr().(*net.TCPAddr).Port
 	l.Close()
-	w := New(Options{Listeners: func() ([]guard.Listener, []string) { return []guard.Listener{waits("node", 3000, 0)}, nil }, Clean: clean.New(nil), Start: requests.Start})
+	w := New(Options{Listeners: func() ([]guard.Listener, []string) { return []guard.Listener{waits("node", 3000, 0)}, nil }, Clean: clean.New(nil), Start: requests.StartWith})
 	t.Cleanup(w.Stop)
 	if err := w.Listen(port); err != nil {
 		t.Fatal(err)

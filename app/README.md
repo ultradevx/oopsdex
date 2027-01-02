@@ -44,9 +44,17 @@ This app looks for malware on your computer, and explains in simple words what t
   means. You choose your app in a list, or write its port. Then Oopsdex opens a second address for it, which only this computer
   reaches, and you open your app there. If the handbook knows the error in an answer, **Explain the error** opens it.
   **Copy as curl** gives a command that sends the same request again.
+  **What the log says** has the lines that your app wrote into its log during this request. Choose the folder of your project once,
+  and Oopsdex finds the logs in it, like [`oopsdex explain`](../docs/commands.md) does: files that end with `.log` in the folder
+  itself and in folders like `logs` or `storage/logs`. It only reads what is new, and remembers only which folder it was. The
+  secrets in these lines stay hidden, without a button. If your app only writes into its terminal, there is nothing to read, and
+  the page says how to change that. If another request ran at the same time, it says that the lines can belong to that one.
   Passwords, tokens and cookies that Oopsdex recognizes are `[hidden]`. A click on one shows only this one, for 30 seconds at
   most. Nothing is saved: the newest 200 requests and these values are only in the memory, until you click on **Stop** or quit
   Oopsdex.
+  **Let the AI tools on this computer see these requests** is for [`oopsdex mcp`](../docs/ai-tools.md#your-ai-sees-what-went-wrong-in-your-web-app).
+  It is off until you turn it on, and it ends with **Stop** and with Oopsdex. The AI can only look, and hidden values stay hidden for
+  it. The page shows when an AI tool looked, and at how many requests.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
   the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
@@ -297,10 +305,18 @@ nobody needs Wails to build `oopsdex` for the terminal.
   so the app makes a new window each time. It asks for what it shows with `GET /api/view`, and Go
   calls `refresh()` in the page when something is new.
 - **Nothing here opens a port by itself.** `/api/` only exists inside the window. Only the page **Requests** opens one, after a
-  click: on `127.0.0.1`, so no other computer reaches it, and it refuses requests with the name of another host.
+  click: on `127.0.0.1`, so no other computer reaches it, and it refuses requests with the name of another host. The switch for
+  the AI tools opens a second one, which only answers somebody with the key in a file of this user:
+  [how that works](../docs/ARCHITECTURE.md#how-an-ai-tool-sees-the-requests).
 - **A hidden value isn't in the page.** In **Requests**, the page only gets `[hidden]` and a number. Go gives one value after a
   click on it. It isn't in the search, in **Copy**, in **Copy as curl**, in the page **Errors** or in a file. The dashboard of
   the terminal keeps no such values at all.
+- **A log can be from a stranger.** In **Requests**, Oopsdex only opens normal files inside of the folder that somebody chose. It
+  follows no link that leads out of it, also if somebody puts one there a moment before (`os.Root`), and it doesn't wait for a
+  pipe. Right before a request it writes down how large each log is, and after the answer it reads only what came since then: 64 KB
+  and 400 lines at most, in `internal/web/log.go`. A line that began before the request is read from its start, because half a
+  secret doesn't look like one. Secrets are hidden before anything is kept, also those of the request itself and of others that
+  ran at the same time.
 - **The page never gives Go the path of a file.** Each finding and each file in the quarantine has a number or an
   ID. A new path only comes from the window of the system where somebody chooses a file, or from a drop.
 - **A scan belongs to Go, and not to the page.** It goes on when somebody opens another page or closes the

@@ -112,11 +112,11 @@ function page(view, search = () => null) {
   return p;
 }
 
-const choosing = (more) => ({ state: "choose", apps: [], hidden: "", name: "", port: 0, address: "", rows: [], leftOut: 0, most: 0, ...more });
+const choosing = (more) => ({ state: "choose", apps: [], hidden: "", name: "", port: 0, address: "", rows: [], leftOut: 0, most: 0, folder: "", ai: { on: false, says: "" }, ...more });
 const listens = (rows, more) => choosing({ state: "live", name: "shop", port: 8000, address: "http://localhost:18000", rows, most: 200, ...more });
 const sent = (id, more) => ({ id, method: "GET", url: "/page/" + id, status: 200, means: "OK", took: "12 ms", time: "14:02:07", done: true, failed: false, slow: false, found: false, ...more });
 const side = (more) => ({ kind: "", body: "", note: "Nothing.", size: "", headers: [], secrets: [], ...more });
-const whole = (row, more) => ({ ...row, title: "", text: "", known: "", gaps: "", sent: side(), came: side(), ...more });
+const whole = (row, more) => ({ ...row, title: "", text: "", known: "", gaps: "", sent: side(), came: side(), log: { state: "off", says: "Choose it once.", notes: [], files: [] }, ...more });
 const bought = (more) => ({ state: "done", title: "A title", text: "", mark: "", who: "OSV.dev", count: 0, notes: [], sends: [], more: 0, packages: [], ...more });
 const lookedUp = (more) => ({ state: "done", title: "Oopsdex knows this error", text: "", findings: [], others: [], similar: [], ...more });
 const update = (more) => ({ release: true, on: true, looked: true, failed: false, state: "", version: "", how: "install", percent: 0, says: "You have the newest version, 1.2.3.", ...more });
@@ -2737,4 +2737,88 @@ test("a large body waits for a click", async () => {
 test("a request that isn't there any more says so", async () => {
   const p = await withOne({ ...withBodies(), says: "This request isn't there any more.", title: "" });
   assert.equal(p.$("requests-details").textContent, "This request isn't there any more.");
+});
+
+const inLog = (p) => p.$("requests-details").querySelector(".logged");
+const logs = (more) => ({ state: "lines", says: "", notes: [], files: [{ name: "app.log", text: "one <b>x</b>\npassword=[hidden]", known: "" }], ...more });
+
+test("somebody chooses the folder of the log once, and the request shows its lines", async () => {
+  const one = whole(sent(7));
+  let folder = "", asked = 0;
+  const p = await opened(views());
+  p.gives.requests = () => listens([one], { folder });
+  p.gives["requests/one"] = () => (asked++, one);
+  await p.to("to-requests");
+  p.row("requests", 0).onclick();
+  await p.settle();
+  assert.match(inLog(p).textContent, /^What the log saysChoose the folderChoose it once\./);
+  assert.ok(!p.button("Another folder") && !p.button("Forget it"));
+  await p.click("Choose the folder");
+  assert.deepEqual(p.asked, ["requests/folder"], "the page says no path");
+  folder = "shop";
+  one.log = logs({ state: "none", says: "From the next one on.", files: [] });
+  await p.later();
+  await p.settle();
+  assert.match(inLog(p).textContent, /From the next one on/, "it asks again when the folder is there");
+  const before = asked;
+  await p.later();
+  await p.settle();
+  assert.equal(asked, before);
+  await p.click("Another folder");
+  await p.click("Forget it");
+  assert.deepEqual(p.asked.slice(1), ["requests/folder", "requests/forget"]);
+});
+
+test("the lines of the log have numbers, a Copy and the known error, and no button shows a secret", async () => {
+  const p = await withOne({ ...withBodies(), log: logs({ state: "waits", says: "It reads.", files: [] }) });
+  assert.match(inLog(p).textContent, /It reads/);
+  p.gives["requests/one"] = () => ({ ...withBodies(), log: logs({ notes: ["These lines can also belong to another request."], files: [
+    { name: "app.log", text: "one <b>x</b>\npassword=[hidden]", known: "A known error" }, { name: "logs/sql.log", text: "two", known: "Another error" }] }) });
+  await p.later(); // it asks until the lines are there
+  await p.settle();
+  assert.deepEqual(numbers(inLog(p)), ["1one <b>x</b>", "2password=[hidden]"]);
+  assert.equal(inLog(p).querySelectorAll("b").length, 0, "a log is never HTML");
+  assert.equal(inLog(p).querySelectorAll(".value").length, 0);
+  assert.match(inLog(p).textContent, /These lines can also belong to another request/);
+  assert.doesNotMatch(inLog(p).textContent, /handbook knows/, "the answer has the same error, and it is above");
+  await p.click("Copy", inLog(p));
+  const [first] = inLog(p).querySelectorAll("button").filter((b) => b.values.role === "tab");
+  first.onkeydown({ key: "ArrowRight", preventDefault() {} });
+  assert.equal(p.document.activeElement.textContent, "logs/sql.log");
+  assert.deepEqual(numbers(inLog(p)), ["1two"]);
+  assert.match(inLog(p).textContent, /The handbook knows an error in these lines: Another error/);
+  await p.click("Explain the error", inLog(p));
+  assert.deepEqual(p.asked, ["requests/copy?id=7&part=log-0", "requests/explain?id=7&log=1"]);
+  assert.deepEqual(visible(p), ["errors"]);
+});
+
+test("a known error in the log is above too, if the answer doesn't have one", async () => {
+  const one = { ...withBodies(), known: "", log: logs({ files: [{ name: "a.log", text: "x", known: "" }, { name: "b.log", text: "y", known: "An error" }] }) };
+  const p = await withOne(one);
+  const [why] = p.$("requests-details").querySelectorAll(".why");
+  assert.match(why.textContent, /The handbook knows an error in the log: An errorExplain the error$/);
+  await p.click("b.log");
+  assert.equal(p.$("requests-details").querySelectorAll(".why").length, 1, "only once");
+  await p.click("Explain the error");
+  assert.deepEqual(p.asked, ["requests/explain?id=7&log=1"]);
+});
+
+test("the AI tools see the requests only after somebody turned the switch on", async () => {
+  const p = await opened(views());
+  let ai = { on: false, says: "" };
+  p.gives.requests = () => listens([sent(1)], { ai });
+  await p.to("to-requests");
+  const box = p.$("requests-ai"), says = () => p.$("requests-ai-says").textContent;
+  assert.deepEqual([box.checked, p.asked], [false, []]);
+  assert.match(says(), /can send what it sees to its maker/);
+  ai = { on: true, says: "No AI tool has looked yet." };
+  box.checked = true;
+  await box.onchange({ target: box });
+  await p.settle();
+  assert.deepEqual([box.checked, p.asked], [true, ["requests/ai?on=true"]]);
+  assert.match(says(), /^No AI tool has looked yet\. Hidden values stay hidden for it/);
+  ai = { on: false, says: "" }; // it didn't work, or somebody stopped
+  await p.later();
+  await p.settle();
+  assert.equal(box.checked, false);
 });

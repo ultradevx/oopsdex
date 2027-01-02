@@ -15,6 +15,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
 	"github.com/ultradevx/oopsdex/internal/guard"
+	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/requests"
 )
 
@@ -24,11 +25,17 @@ const Slow = time.Second
 // Options is what a Web needs.
 type Options struct {
 	Listeners func() ([]guard.Listener, []string)
-	Folders   func(pids []int) map[int]string            // where these programs run, if the system says it. Folders of this package
-	Start     func(port int) (*requests.Recorder, error) // with Options.Values, or nobody can look at a hidden value
-	Knows     func(text string) string                   // the title of an error that the handbook knows, or ""
+	Folders   func(pids []int) map[int]string // where these programs run, if the system says it. Folders of this package
+	Start     func(port int, o requests.Options) (*requests.Recorder, error)
+	Knows     func(text string) string // the title of an error that the handbook knows, or ""
 	Clean     *clean.Cleaner
-	System    string // like runtime.GOOS
+	Checks    []handbook.Check // they find secrets in a log
+	System    string           // like runtime.GOOS
+	Data      string           // the data folder of Oopsdex. The way for AI tools is in there while somebody wants it
+
+	// The folder that somebody chose for the log of an app, for the next time. "" forgets it.
+	Remembered func(port int, app string) string
+	Remember   func(port int, app, folder string) error
 }
 
 // Web shows the requests to one app. Its methods can be called at the same time.
@@ -39,6 +46,8 @@ type Web struct {
 	recorder *requests.Recorder // nil before somebody chose an app
 	name     string             // of the app
 	known    map[int]string     // a request → what the handbook says about its answer
+	session  *session           // what the log of the app says. nil like recorder
+	shared   shared             // with the AI tools
 }
 
 // New makes a Web. It opens nothing.
@@ -56,6 +65,8 @@ type View struct {
 	Rows    []Row  `json:"rows"`    // the newest first
 	LeftOut int    `json:"leftOut"` // scripts, styles and images
 	Most    int    `json:"most"`    // how many requests stay
+	Folder  string `json:"folder"`  // the name of the one with the log, or ""
+	AI      AI     `json:"ai"`
 }
 
 // The states of the page.
@@ -82,19 +93,19 @@ type Row struct {
 // View gives what the page shows now. find are the words that somebody searches.
 func (w *Web) View(find string) View {
 	w.mu.Lock()
-	r, name := w.recorder, w.name
+	r, s, name, ai := w.recorder, w.session, w.name, w.ai()
 	w.mu.Unlock()
 	if r == nil {
 		apps, hidden := w.apps()
 		return View{State: StateChoose, Apps: apps, Hidden: hidden, Rows: []Row{}}
 	}
-	v := View{State: StateLive, Apps: []App{}, Name: name, Port: r.AppPort, Address: address(r.Port), Rows: []Row{}, Most: requests.Keep}
+	v := View{State: StateLive, Apps: []App{}, Name: name, Port: r.AppPort, Address: address(r.Port), Rows: []Row{}, Most: requests.Keep, AI: ai}
 	list, leftOut := r.List()
-	v.LeftOut = leftOut
+	v.LeftOut, v.Folder = leftOut, s.folderName()
 	find = strings.ToLower(strings.TrimSpace(find))
 	for _, e := range list {
 		row := rowOf(e)
-		row.Found = find != "" && has(e, find)
+		row.Found = find != "" && (has(e, find) || s.has(e.ID, find))
 		v.Rows = append(v.Rows, row)
 	}
 	return v
@@ -143,6 +154,8 @@ func (w *Web) Listen(port int) error {
 	if n := slices.IndexFunc(apps, func(a App) bool { return a.Port == port }); n >= 0 {
 		name = apps[n].Name
 	}
+	s := newSession(w.o.Knows)
+	s.use(w.remembered(port, name))
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.recorder != nil {
@@ -151,15 +164,15 @@ func (w *Web) Listen(port int) error {
 		}
 		w.stop()
 	}
-	r, err := w.o.Start(port)
+	r, err := w.o.Start(port, requests.Options{Values: true, During: s.begin})
 	if err != nil {
 		return watch.ProblemOf("Oopsdex couldn't open a second address for your app.", err)
 	}
-	w.recorder, w.name, w.known = r, name, map[int]string{}
+	w.recorder, w.session, w.name, w.known = r, s, name, map[int]string{}
 	return nil
 }
 
-// Stop closes the second address, and forgets all requests.
+// Stop closes the second address, and forgets all requests. No AI tool sees them any more.
 func (w *Web) Stop() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -167,10 +180,12 @@ func (w *Web) Stop() {
 }
 
 func (w *Web) stop() {
+	w.unshare() // first: nobody may see the next app by mistake
 	if w.recorder != nil {
 		w.recorder.Close()
+		w.session.stop()
 	}
-	w.recorder, w.name, w.known = nil, "", nil
+	w.recorder, w.session, w.name, w.known = nil, nil, "", nil
 }
 
 var errStopped = &watch.Problem{Says: "Oopsdex doesn't listen to an app right now."}
@@ -197,6 +212,7 @@ type Details struct {
 
 	Sent Message `json:"sent"`
 	Came Message `json:"came"`
+	Log  Log     `json:"log"`
 }
 
 // Message is what one side sent.
@@ -243,8 +259,18 @@ func (w *Web) Details(id int) (Details, error) {
 	if err != nil {
 		return Details{}, err
 	}
+	w.mu.Lock()
+	s := w.session
+	w.mu.Unlock()
+	if s == nil {
+		return Details{}, errStopped
+	}
 	d := Details{Row: rowOf(e), Sent: message(e.Request, true, e.Done), Came: message(e.Response, false, e.Done)}
+	d.Log = s.log(e, w.o.System)
 	d.Title, d.Text = about(e, r.AppPort)
+	if d.Log.State == LogLines {
+		d.Text = strings.Replace(d.Text, lookInLog, "If not, look at what the log says, further down.", 1)
+	}
 	if e.Done && failed(e) {
 		d.Known = w.knows(r, e)
 	}
@@ -353,9 +379,17 @@ func line(text string) string {
 	}, plain(text))
 }
 
-// Part gives a part of a request for a button Copy, exactly as the page shows it: "sent", "came", "sent-headers" or
-// "came-headers".
+// Part gives a part of a request for a button Copy, exactly as the page shows it: "sent", "came", "sent-headers",
+// "came-headers", or "log-0" for the lines of the first log.
 func (w *Web) Part(id int, part string) (string, error) {
+	if n, ok := strings.CutPrefix(part, "log-"); ok {
+		file, err := strconv.Atoi(n)
+		if err != nil {
+			file = -1
+		}
+		l, err := w.logFile(id, file)
+		return l.Text, err
+	}
 	nothing := &watch.Problem{Says: "There is nothing to copy."}
 	e, _, err := w.find(id)
 	if err != nil {
@@ -395,6 +429,18 @@ func (w *Web) Error(id int) (string, error) {
 		return "", &watch.Problem{Says: "The handbook doesn't know this one yet."}
 	}
 	return e.Response.Body, nil
+}
+
+// LogError is like Error, for the lines of a log.
+func (w *Web) LogError(id, file int) (string, error) {
+	l, err := w.logFile(id, file)
+	if err != nil {
+		return "", err
+	}
+	if l.Known == "" {
+		return "", &watch.Problem{Says: "The handbook doesn't know this one yet."}
+	}
+	return l.Text, nil
 }
 
 // Value gives one hidden value after a click on it. Nothing else has these values: not the list, not the details, no button
