@@ -16,88 +16,136 @@ import (
 // maxPlaces is how many places are printed for one problem. --json has all.
 const maxPlaces = 5
 
+// printCheck shows what a check found. Each problem looks like in printProblem.
 func printCheck(w io.Writer, r check.Report, frameworks []string) {
-	if len(frameworks) > 0 {
-		fmt.Fprintln(w, "Found:", strings.Join(frameworks, ", "))
-	}
-	kind := "code file"
-	if r.Staged > 0 {
-		kind = "staged code file"
-	}
-	fmt.Fprintf(w, "Read %s. Tests and installed packages are left out.\n", plural(r.Files, kind))
-	if r.Others > 0 {
-		fmt.Fprintf(w, "Looked for passwords and keys in %s too.\n", plural(r.Others, "other file"))
-	}
-	fmt.Fprintln(w)
-
+	dashboard.Dim(w, aboutCheck(r, frameworks))
 	places, fixes := 0, 0
-	for _, f := range r.Findings {
+	for i, f := range r.Findings {
 		places += len(f.Places)
-		dashboard.Rule(w)
-		fmt.Fprintf(w, "⚠️  Possible problem: %s\n", f.Check.Title)
-		for i, p := range f.Places {
+		for _, p := range f.Places {
 			if p.Fix != nil {
 				fixes++
 			}
-			if i >= maxPlaces {
-				continue
-			}
-			fmt.Fprintf(w, "   %s:%d\n", printable(p.File), p.Line)
-			dashboard.Quote(w, "     ", p.Text)
-			if p.From > 0 {
-				fmt.Fprintf(w, "     A visitor can choose the value. It comes from line %d.\n", p.From)
-			}
-			if p.Fix != nil {
-				fmt.Fprintf(w, "     Fix it: %s\n", logs.Excerpt([]byte(strings.TrimSpace(p.Fix.New))))
-			}
 		}
-		if len(f.Places) > maxPlaces {
-			fmt.Fprintf(w, "   … and %s (--json shows all)\n", plural(len(f.Places)-maxPlaces, "more place"))
+		if fmt.Fprintln(w); i > 0 {
+			fmt.Fprintln(w)
 		}
-		fmt.Fprintln(w)
-		printSections(w, "Risk", f.Check.Risk, handbook.WithLabels(f.Check.Fix, f.Check.Tests), f.Check.Links)
-		fmt.Fprintln(w)
+		printProblem(w, f, i+1, len(r.Findings))
 	}
+	fmt.Fprintln(w)
 
 	if len(r.Unread) > 0 {
-		fmt.Fprintf(w, "Couldn't read %s, for example %s.\n\n", plural(len(r.Unread), "file or folder"), printable(r.Unread[0]))
+		dashboard.Title(w, dashboard.Careful, fmt.Sprintf("Couldn't read %s, for example %s.", plural(len(r.Unread), "file or folder"), printable(r.Unread[0])))
+		fmt.Fprintln(w)
 	}
 	if len(r.Unclear) > 0 {
-		fmt.Fprintf(w, "Couldn't check the settings in %s:\n", plural(len(r.Unclear), "YAML file"))
+		dashboard.Title(w, dashboard.Careful, fmt.Sprintf("Couldn't check the settings in %s:", plural(len(r.Unclear), "YAML file")))
 		for _, u := range r.Unclear[:min(len(r.Unclear), maxPlaces)] {
-			fmt.Fprintf(w, "   %s: %s\n", printable(u.File), printable(u.Reason))
+			fmt.Fprintf(w, "  %s: %s\n", printable(u.File), printable(u.Reason))
 		}
 		if len(r.Unclear) > maxPlaces {
-			fmt.Fprintf(w, "   … and %s\n", plural(len(r.Unclear)-maxPlaces, "more file"))
+			dashboard.Note(w, "… and "+plural(len(r.Unclear)-maxPlaces, "more file"))
 		}
 		fmt.Fprintln(w)
 	}
 	if len(r.Findings) == 0 {
-		fmt.Fprintln(w, "No known problems found. That doesn't prove the project is secure: Oopsdex only")
-		fmt.Fprintln(w, "finds the patterns in its handbook.")
+		dashboard.Title(w, dashboard.Good, "No known problems found.")
+		dashboard.Note(w, "That doesn't prove the project is secure: Oopsdex only finds the patterns in its handbook.")
 		return
 	}
-	dashboard.Rule(w)
+	fmt.Fprintln(w)
 	// The end is what people see first after a long result, so it says everything once more.
-	fmt.Fprintf(w, "%s in %s:\n\n", plural(len(r.Findings), "possible problem"), plural(places, "place"))
-	for _, f := range r.Findings {
-		fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
+	dashboard.Title(w, dashboard.Bad, plural(len(r.Findings), "possible problem")+" in "+plural(places, "place"))
+	if len(r.Findings) > 1 {
+		for _, f := range r.Findings {
+			fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
+		}
+		fmt.Fprintln(w)
 	}
-	fmt.Fprintln(w, "\nOopsdex reads most code line by line, so some of them can be fine. Look at each one.")
-	fmt.Fprintln(w, "To hide one that is fine, add this comment to its line: oopsdex:ignore and the reason")
+	dashboard.Note(w, "Oopsdex reads most code line by line, so some of them can be fine. Look at each one.")
+	dashboard.Note(w, "To hide one that is fine, add this comment to its line: `oopsdex:ignore` and the reason")
 	if fixes > 0 && r.Staged == 0 {
-		fmt.Fprintf(w, "\nOopsdex can fix %s by itself: oopsdex check --fix\n", plural(fixes, "place"))
-		fmt.Fprintln(w, "Only show the changes: oopsdex check --fix --dry-run")
+		fmt.Fprintln(w)
+		dashboard.Note(w, "Oopsdex can fix "+plural(fixes, "place")+" by itself: `oopsdex check --fix`")
+		dashboard.Note(w, "Only show the changes: `oopsdex check --fix --dry-run`")
+	}
+}
+
+// aboutCheck says in one line what was read, and what wasn't.
+func aboutCheck(r check.Report, frameworks []string) string {
+	kind := "code file"
+	if r.Staged > 0 {
+		kind = "staged code file"
+	}
+	var parts []string
+	if len(frameworks) > 0 {
+		parts = append(parts, strings.Join(frameworks, ", "))
+	}
+	parts = append(parts, plural(r.Files, kind))
+	if r.Others > 0 {
+		parts = append(parts, plural(r.Others, "other")+" for passwords and keys")
+	}
+	return strings.Join(append(parts, "left out: tests, packages"), " · ")
+}
+
+// printProblem shows one problem: where it is, what can happen, and how to fix it. It is number of all problems.
+func printProblem(w io.Writer, f check.Finding, number, all int) {
+	dashboard.Title(w, dashboard.Bad, f.Check.Title)
+	if all > 1 {
+		dashboard.Note(w, fmt.Sprintf("Possible problem %d of %d", number, all))
+	} else {
+		dashboard.Note(w, "Possible problem")
+	}
+	fmt.Fprintln(w)
+	few := len(f.Places) <= mostWithLines
+	for i, p := range f.Places[:min(len(f.Places), maxPlaces)] {
+		if i > 0 {
+			fmt.Fprintln(w)
+		}
+		printProblemPlace(w, p, few)
+	}
+	if len(f.Places) > maxPlaces {
+		fmt.Fprintln(w)
+		dashboard.Note(w, fmt.Sprintf("… and %s (--json shows all)", plural(len(f.Places)-maxPlaces, "more place")))
+	}
+	fmt.Fprintln(w)
+	printSections(w, "Risk", f.Check.Risk, handbook.WithLabels(f.Check.Fix, f.Check.Tests), f.Check.Links)
+}
+
+// mostWithLines is for how many places of a problem the lines around them are shown. With more, nobody sees all of them.
+const mostWithLines = 2
+
+// printProblemPlace shows a line of code, and the lines around it.
+func printProblemPlace(w io.Writer, p check.Place, around bool) {
+	dashboard.Place(w, fmt.Sprintf("%s:%d", printable(p.File), p.Line))
+	lines := []dashboard.CodeLine{{Number: p.Line, Text: p.Near.Indent + p.Text, Main: true}}
+	if p.Near.End > 0 {
+		lines[0].Start, lines[0].End = len(p.Near.Indent)+p.Near.Start, len(p.Near.Indent)+p.Near.End
+	}
+	if around && p.Near.Before != "" {
+		lines = append([]dashboard.CodeLine{{Number: p.Line - 1, Text: p.Near.Before}}, lines...)
+	}
+	if around && p.Near.After != "" {
+		lines = append(lines, dashboard.CodeLine{Number: p.Line + 1, Text: p.Near.After})
+	}
+	dashboard.Code(w, lines)
+	if p.From > 0 {
+		dashboard.Note(w, fmt.Sprintf("A visitor can choose the value. It comes from line %d.", p.From))
+	}
+	if p.Fix != nil {
+		dashboard.Quote(w, "  ", "Fix it: "+logs.Excerpt([]byte(strings.TrimSpace(p.Fix.New))))
 	}
 }
 
 func printCheckEntry(w io.Writer, c *handbook.Check) {
-	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
+	dashboard.Title(w, dashboard.Calm, c.Title)
+	dashboard.Note(w, c.ID)
+	fmt.Fprintln(w)
 	if strings.Contains(c.Unsafe[0]+c.Safe[0], "\n") { // a part of a file
-		indent := func(text string) string { return "      " + strings.ReplaceAll(text, "\n", "\n      ") }
-		fmt.Fprintf(w, "   Unsafe:\n%s\n   Safe:\n%s\n\n", indent(c.Unsafe[0]), indent(c.Safe[0]))
+		indent := func(text string) string { return "    " + strings.ReplaceAll(text, "\n", "\n    ") }
+		fmt.Fprintf(w, "  Unsafe:\n%s\n  Safe:\n%s\n\n", indent(c.Unsafe[0]), indent(c.Safe[0]))
 	} else {
-		fmt.Fprintf(w, "   Unsafe: %s\n   Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
+		fmt.Fprintf(w, "  Unsafe: %s\n  Safe:   %s\n\n", c.Unsafe[0], c.Safe[0])
 	}
 	printSections(w, "Risk", c.Risk, handbook.WithLabels(c.Fix, c.Tests), c.Links)
 }

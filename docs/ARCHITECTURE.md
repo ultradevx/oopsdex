@@ -388,9 +388,9 @@ protocol, and has no dependencies.
 - **Two kinds of clients.** Since protocol version 2026-07-28, each request names its version in
   `_meta`, and there is no handshake. Older clients start with `initialize`. The server answers
   both.
-- **The tools are in `internal/cli/mcp.go`.** They print the same text as the commands, with
-  the same functions, and add the same fields as `--json`. So an answer in an AI tool and in
-  the terminal is always the same.
+- **The tools are in `internal/cli/mcp.go`.** They give the same facts as the commands,
+  and add the same fields as `--json`. Their texts are in `mcp_text.go` and not the ones of the terminal:
+  an AI tool needs no layout, and `bot/mcp.js` writes the same ones. Both change together.
 - **They only read, and only in one folder:** the one that `oopsdex mcp` gets, or the one where
   it starts. A path outside it, also through a link, is refused. It doesn't start in `/` or in
   the home folder, because then the AI could read every file of the computer.
@@ -810,6 +810,22 @@ The same package has what people see when they only type `oopsdex`:
   would take the first key of the next one.
 - `clipboard_windows.go` asks `internal/clipboard` for Ctrl+V in the older console window of
   Windows. All other terminals paste by themselves.
+
+### What a command prints
+
+`pieces.go` in `internal/dashboard/` has the pieces of the output: a title with a dot, a fainter note, lines of code with
+their numbers, and a part like "Risk" or "Fix" with its text next to it. A command only calls them, for example in
+`printProblem` in `internal/cli/check_output.go`. Each piece knows three ways:
+
+- **In a terminal,** it uses the width of the window and the 16 colors of the person's own theme. Below 55 columns, the name
+  of a part is above its text.
+- **With `NO_COLOR`,** signs say what the colors say, like `^^^` below a part of a line.
+- **In a pipe, a file or CI,** there are no codes of a terminal, no line is broken, and a colon follows each name ("Fix:"), so
+  that other programs can find it.
+
+`check` also shows the line before and after a problem. Nobody checked those, so `internal/check/near.go` hides in them what
+`oopsdex redact` hides in a log. It only marks a part of a line if it is sure: not if a secret is hidden in the line, and not if
+the check found the whole line.
 
 ### The requests to an app
 

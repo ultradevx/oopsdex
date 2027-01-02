@@ -19,6 +19,9 @@ const (
 	yellow       // the mark of a possible security problem
 	green        // the mark of a request that worked
 	tabOpen
+	strongRed // names of parts
+	strongYellow
+	strongGreen
 )
 
 // span is a piece of text with one style, and line is one row of the screen.

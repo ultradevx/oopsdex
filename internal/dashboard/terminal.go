@@ -78,6 +78,11 @@ func (st style) codes(color bool) string {
 	switch st {
 	case strong:
 		return "1"
+	case strongRed, strongYellow, strongGreen:
+		if color {
+			return map[style]string{strongRed: "1;31", strongYellow: "1;33", strongGreen: "1;32"}[st]
+		}
+		return "1"
 	case faint:
 		return "2"
 	case tabOpen:

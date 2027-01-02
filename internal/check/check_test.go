@@ -77,7 +77,7 @@ func TestProjectPlace(t *testing.T) {
 	}
 	f := report.Findings[0]
 	want := Place{File: "a/main.go", Line: 3, Text: `var q = fmt.Sprintf("SELECT * FROM users WHERE id = %s", id)`}
-	if f.Check.ID != "security/go/sql-injection" || len(f.Places) != 1 || f.Places[0] != want {
+	if f.Check.ID != "security/go/sql-injection" || !slices.Equal(withoutNear(f.Places), []Place{want}) {
 		t.Errorf("got %s %+v", f.Check.ID, f.Places)
 	}
 }

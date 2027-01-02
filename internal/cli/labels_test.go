@@ -64,8 +64,10 @@ func TestLabels(t *testing.T) {
 		{[]string{"show", "security/js/flux"}, labeledCheck},
 	} {
 		_, out, errOut := runLabeled("", tt.args...)
-		if !strings.Contains(out, "   Fix:\n"+tt.want) {
-			t.Errorf("%q should have the text\n%s\nbut it says\n%s%s", tt.args, tt.want, out, errOut)
+		// The same lines, but next to the name of the part.
+		want := "  Fix:   " + strings.TrimPrefix(strings.ReplaceAll("\n"+tt.want, "\n     ", "\n         "), "\n         ")
+		if !strings.Contains(out, want) {
+			t.Errorf("%q should have the text\n%s\nbut it says\n%s%s", tt.args, want, out, errOut)
 		}
 		for _, line := range strings.Split(out, "\n") {
 			if strings.HasSuffix(line, " ") {
@@ -158,6 +160,32 @@ func TestLabelsMCP(t *testing.T) {
 	for _, sign := range []string{handbook.Ran, handbook.NotRan} {
 		if !strings.Contains(mcpInstructions, sign) {
 			t.Errorf("the instructions don't say what %s means", sign)
+		}
+	}
+}
+
+// AI tools get the same layout as from mcp.oopsdex.com, see bot/mcp.js. So it doesn't change with the one for people.
+func TestMCPTexts(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "app.js", "a()\nopenFlux(1)\n")
+	for _, tt := range []struct{ tool, arguments, want string }{
+		{"explain_error", `{"text":"Error: flux is empty"}`, "❌ The flux is empty\n   flux is empty\n   (line 1)\n\n   Cause:\n     Nobody filled it.\n\n   Fix:\n" + labeledError +
+			"\n   More:\n     https://example.com/"},
+		{"get_entry", `{"id":"js/flux"}`, "The flux is empty\n(js/flux)\n\n   Example: Error: flux is empty\n\n   Cause:\n     Nobody filled it.\n\n   Fix:\n" + labeledError +
+			"\n   More:\n     https://example.com/"},
+		{"get_entry", `{"id":"security/js/flux"}`, "The flux is open\n(security/js/flux)\n\n   Unsafe: openFlux(1)\n   Safe:   closeFlux(1)\n\n   Risk:\n     Anybody can drink it.\n\n   Fix:\n" +
+			strings.TrimSuffix(labeledCheck, "\n")},
+		{"check_project", `{}`, "Read 1 code file. Tests and installed packages are left out.\n\n⚠️  Possible problem: The flux is open\n   app.js:2\n     openFlux(1)\n\n" +
+			"   Risk:\n     Anybody can drink it.\n\n   Fix:\n" + labeledCheck + "\n1 possible problem in 1 place:\n\n     1  The flux is open\n\n" +
+			"Oopsdex reads most code line by line, so some of them can be fine. Look at each one.\nTo hide one that is fine, add this comment to its line: oopsdex:ignore and the reason"},
+	} {
+		_, out, errOut := runLabeled(fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":%q,"arguments":%s,"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}`+"\n",
+			tt.tool, tt.arguments), "mcp", dir)
+		var answer struct {
+			Result struct{ Content []struct{ Text string } }
+		}
+		if err := json.Unmarshal([]byte(out), &answer); err != nil || len(answer.Result.Content) == 0 || answer.Result.Content[0].Text != tt.want {
+			t.Errorf("%s %s: %v %s\ngot  %q\nwant %q", tt.tool, tt.arguments, err, errOut, answer.Result.Content, tt.want)
 		}
 	}
 }
