@@ -85,6 +85,27 @@ func TestWarnsOnceAndAtOnce(t *testing.T) {
 	}
 }
 
+// Somebody copies a command out of Oopsdex, to ask a friend about it. That is no website that tells them to paste it.
+func TestOwnCopy(t *testing.T) {
+	pc := start(t)
+	two := bad + "\n" + bad
+	pc.Ours(two)
+	pc.look(strings.ReplaceAll(two, "\n", "\r\n"))
+	pc.look(two) // Windows tells it twice
+	if len(pc.notices) != 0 || pc.View().Found != nil {
+		t.Fatalf("it warns about its own button: %+v", pc.notices)
+	}
+	pc.look(bad)
+	if len(pc.notices) != 1 {
+		t.Error("another command gives no warning")
+	}
+	pc.clock = pc.clock.Add(time.Minute)
+	pc.look(two)
+	if len(pc.notices) != 2 {
+		t.Error("a website copies the same later, and nobody hears about it")
+	}
+}
+
 func TestAnswers(t *testing.T) {
 	pc := start(t)
 	pc.look(bad)

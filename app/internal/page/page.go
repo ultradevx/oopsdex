@@ -290,7 +290,7 @@ func Handler(p Parts) http.Handler {
 	do("found/again", func(r *http.Request) error { return p.Scan.Again(id(r)) })
 	do("found/folder", func(r *http.Request) error { return p.openFolder(p.Scan.File(id(r))) })
 	do("found/copy", func(r *http.Request) error { return p.copyText(p.Scan.Sum(id(r))) })
-	do("copy/text", func(r *http.Request) error { return p.copyText(w.Text(id(r))) })
+	do("copy/text", func(r *http.Request) error { return p.copyText(w.CopyText(id(r))) })
 	do("code/choose", func(*http.Request) error {
 		return window.Choose(true, func(places []string) {
 			if len(places) == 0 {

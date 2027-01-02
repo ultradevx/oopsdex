@@ -1043,7 +1043,7 @@ func TestCopy(t *testing.T) {
 	v := c.watch.View()
 	text := func(n int) string {
 		t.Helper()
-		got, err := c.watch.Text(n)
+		got, err := c.watch.CopyText(n)
 		if err != nil {
 			t.Errorf("the number %d: %v", n, err)
 		}
@@ -1072,7 +1072,7 @@ func TestCopy(t *testing.T) {
 		}
 	}
 	for _, wrong := range []int{0, -1, c.watch.copied + 1} {
-		if got, err := c.watch.Text(wrong); err == nil {
+		if got, err := c.watch.CopyText(wrong); err == nil {
 			t.Errorf("the number %d copies %q", wrong, got)
 		}
 	}
@@ -1083,7 +1083,7 @@ func TestCopy(t *testing.T) {
 		c.watch.copyOf(fmt.Sprint("text ", i))
 	}
 	c.watch.mu.Unlock()
-	if got, err := c.watch.Text(old); err == nil {
+	if got, err := c.watch.CopyText(old); err == nil {
 		t.Errorf("an old number copies %q", got)
 	}
 	if s := c.watch.View().Starts[sync]; s.Copy == old || s.Copy <= maxCopies || text(s.Copy) != s.Command {

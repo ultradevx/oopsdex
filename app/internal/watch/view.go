@@ -418,7 +418,7 @@ const (
 const maxCopies = 10000
 
 // copyOf gives the number of a text that the page shows, for its button Copy. The page only sends the number back, and
-// Text gives exactly this text. So a secret that the page hides stays hidden. The caller holds mu.
+// CopyText gives exactly this text. So a secret that the page hides stays hidden. The caller holds mu.
 func (w *Watch) copyOf(text string) int {
 	if text == "" {
 		return 0
@@ -434,8 +434,8 @@ func (w *Watch) copyOf(text string) int {
 	return w.copied
 }
 
-// Text gives the text of a button Copy, as the page shows it.
-func (w *Watch) Text(n int) (string, error) {
+// CopyText gives the text of a button Copy, as the page shows it.
+func (w *Watch) CopyText(n int) (string, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for text, i := range w.copies {
