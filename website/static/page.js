@@ -226,7 +226,7 @@ if (quick) {
 }
 
 // The languages and "More" close after a click next to them, and with Escape.
-for (const list of document.querySelectorAll("header details, footer details")) {
+for (const list of document.querySelectorAll("header details")) {
   addEventListener("pointerdown", (event) => { if (!list.contains(event.target)) list.open = false; });
   list.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !list.open) return;

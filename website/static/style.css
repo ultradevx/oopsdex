@@ -756,10 +756,10 @@ main > .last { padding-bottom: 48px; }
 
 /* Other entries, at the end of one */
 main > .near { padding-block: 4px 56px; }
-.near ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 14px; }
-.near a { display: block; height: 100%; padding: 17px 20px; border-radius: 18px; background: var(--box); color: var(--bright); font-size: 18px; font-weight: 600; line-height: 1.35; text-decoration: none; }
-.near a:hover { background: var(--pick); }
-.near code { display: block; margin-top: 7px; overflow: hidden; color: var(--soft); font-size: 14.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+main .near ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 14px; }
+main .near a { display: block; height: 100%; padding: 17px 20px; border-radius: 18px; background: var(--box); color: var(--bright); font-size: 18px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+main .near a:hover { background: var(--pick); }
+main .near code { display: block; margin-top: 7px; overflow: hidden; color: var(--soft); font-size: 14.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 
 /* support/ */
 .ways { list-style: none; margin: -26px 0 0; padding: 0; }
@@ -1049,14 +1049,6 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
 footer p { margin: 6px 0; }
 footer a[href$="privacy/"] { font-weight: 700; }
 footer a:is([href$="help/"], [href$="hacked/"]) { margin-inline-end: 20px; }
-/* The language, for a phone. The list of the languages opens above its button. */
-.settings { display: none; }
-.settings .languages summary { display: flex; background: var(--box); gap: 10px; width: auto; padding: 0 15px 0 12px; font-weight: 600; }
-.settings .languages summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.settings .languages summary::after { content: ""; width: 8px; height: 8px; margin: 5px 0 0 4px; border: solid var(--soft); border-width: 2.5px 0 0 2.5px; transform: rotate(45deg); }
-.settings .languages ul { inset: auto auto calc(100% + 10px) 0; }
-[dir=rtl] .settings .languages ul { inset: auto 0 calc(100% + 10px) auto; }
-.settings .languages a { min-height: 46px; }
 
 @media (max-width: 860px) {
   .text, #report .text { grid-template-columns: minmax(0, 1fr); }
@@ -1092,13 +1084,19 @@ footer a:is([href$="help/"], [href$="hacked/"]) { margin-inline-end: 20px; }
     header nav::backdrop { inset: 66px 0 0; background: #0f111899; }
     header nav a { grid-column: 1 / -1; margin-inline: -14px; padding: 10px 14px; border-radius: 14px; font-size: 21px; }
     header nav > [aria-current] { background: var(--chip); }
-    .download, .others, header .languages { display: none; }
-    .settings { display: flex; width: 100%; margin-top: 14px; }
+    .download, .others, header .wide > .languages, header .wide > .look { display: none; }
+    /* While the menu is open, the language and the look are where the search and the tea were. So there are never many
+       buttons at once. The list of the languages goes on below the other buttons, so that it also fits on a small phone. */
+    header:has(:popover-open) :is(.quick, .treats) { visibility: hidden; }
+    nav :is(.languages, .look) { position: fixed; z-index: 1; top: 10px; inset-inline-end: calc(max(20px, 4vw) + 91px); }
+    nav .look { inset-inline-end: calc(max(20px, 4vw) + 39px); }
+    nav .languages ul { top: calc(100% + 8px); inset-inline-end: -96px; }
+    nav .languages a { min-height: 46px; margin: 0; padding: 9px 13px; border-radius: 9px; font-size: inherit; }
     header nav .far { grid-column: auto; justify-content: center; gap: 10px; margin: 14px 0 0; padding-inline: 4px; background: var(--chip); font-size: 17px; text-align: center; }
   }
   @media (max-width: 700px) {
-    /* Only what somebody needs at once: the search, the look, the tea and the menu, each as its picture. */
-    .look svg { stroke: var(--bright); stroke-width: 2.3; }
+    /* Only what somebody needs at once: the search, the tea and the menu, each as its picture. */
+    :is(.languages summary, .look) svg { stroke: var(--bright); stroke-width: 2.3; }
     .quick { margin-inline-start: auto; }
     .quick:not(:focus-within, :has(.hits:not([hidden]))) { border-color: transparent; background: none; }
     .quick:not(:focus-within, :has(.hits:not([hidden]))) svg { width: 24px; margin-inline-start: -2px; stroke: var(--bright); }
@@ -1109,7 +1107,7 @@ footer a:is([href$="help/"], [href$="hacked/"]) { margin-inline-end: 20px; }
     .quick:is(:focus-within, :has(.hits:not([hidden]))) { position: absolute; z-index: 1; inset: 10px max(20px, 4vw) auto; max-width: none; }
     .quick .hits { inset: calc(100% + 10px) 0 auto; width: auto; }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 340px) {
     .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
 }
