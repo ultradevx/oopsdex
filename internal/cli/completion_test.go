@@ -13,7 +13,7 @@ func TestComplete(t *testing.T) {
 		want  string
 	}{
 		{"sh", "show"},
-		{"s", "scan serve show status"},
+		{"s", "scam scan serve show status"},
 		{"--", "--help --version"},
 		{"__", ""},
 		{"check --", "--dry-run --exclude --fix --force --help --json --look --no-cache --online --plugin --sarif --since --staged"},

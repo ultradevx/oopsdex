@@ -27,6 +27,7 @@ cat >questions.txt <<'JSON'
 {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "explain_error", "arguments": {"error": "SQLSTATE[HY000] [2002] Connection refused"}}}
 {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "check_code", "arguments": {"path": "app.js"}}}
 JSON
+echo '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "check_computer", "arguments": {}}}' >computer.txt
 hello='{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"processId": null, "rootUri": null, "capabilities": {}}}'
 printf 'Content-Length: %d\r\n\r\n%s' "${#hello}" "$hello" >editor.txt
 
@@ -43,7 +44,7 @@ connections() {
 
 online="packages scan serve status update"
 failed=0
-for command in $("$program" __complete "") "guard --file" "guard --scan" "guard --quarantine" "guard --restore" "guard --opened" "guard --protection" "guard --connections" "guard --ports"; do
+for command in $("$program" __complete "") "guard --file" "guard --scan" "guard --quarantine" "guard --restore" "guard --opened" "guard --protection" "guard --connections" "guard --ports" "mcp --computer"; do
   input=/dev/null
   case "$command" in
   cause | explain) arguments=(app.log) works="database" ;;
@@ -64,9 +65,12 @@ for command in $("$program" __complete "") "guard --file" "guard --scan" "guard 
   help) arguments=() works="explain" ;;
   list) arguments=() works="laravel" ;;
   lsp) arguments=() input=editor.txt works="capabilities" ;;
+  malware) arguments=("Trojan:Win32/Wacatac.B!ml") works="false alarm" ;;
   mcp) arguments=() input=questions.txt works="SQL" ;;
+  "mcp --computer") arguments=() input=computer.txt works="What starts by itself" ;;
   redact) arguments=(app.log) works="SQLSTATE" ;;
   run) arguments=(-- node -e "console.error('SQLSTATE[HY000] [2002] Connection refused'); process.exit(1)") works="database" ;;
+  scam) arguments=("This is PayPal. Confirm: https://paypal.com.example.top/id") works="looks like a scam" ;; # it must never open the link
   show) arguments=(php/laravel/missing-app-key) works="APP_KEY" ;;
   version) arguments=() works="oopsdex" ;;
   watch) arguments=() works="Stripe" ;;

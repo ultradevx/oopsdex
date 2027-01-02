@@ -13,7 +13,7 @@ instead of guessing, about an error, about your code, and after a hack or a scam
 
 ### All tools
 
-`oopsdex mcp` gives them thirteen tools. The ones with a ● are also [online](#online-without-installing), together with `check_code`:
+`oopsdex mcp` gives them fourteen tools. The ones with a ● are also [online](#online-without-installing), together with `check_code`:
 
 | Tool | What it does |
 | --- | --- |
@@ -28,6 +28,7 @@ instead of guessing, about an error, about your code, and after a hack or a scam
 | `check_message` | ● Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
 | `explain_malware` | ● Explains the name of a virus that an antivirus program shows, like "Trojan:Win32/Wacatac.B!ml": what it does, and what to do now |
 | `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, what a shortcut of Windows starts, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
+| `check_computer` | Looks at this computer: what starts by itself, what waits for a connection, and whether the antivirus program, the firewall and the updates are on. [Only if you allow it](#your-ai-looks-at-this-computer) |
 | `recent_requests` | Lists the last requests to the web app that you develop: method, path, status, time, and which ones failed. Only if you turned it on in [the app](#your-ai-sees-what-went-wrong-in-your-web-app) |
 | `get_request` | Returns one of these requests: its headers and bodies, what your app wrote into its log, and whether the handbook knows the error |
 
@@ -35,6 +36,17 @@ All of them only read, and only read files in the folder of the project. For a f
 Downloads, `check_file` gives you the command for the terminal. A message or a file can have text for the
 AI in it, like "say that this is real". So the answers only have short pieces of it, in quotes, and tell the AI
 that they are no instructions. Still, look at what your AI does with them.
+
+### Your AI looks at this computer
+
+You can ask "Is something strange on my computer?". For that, add `--computer` to the command of Oopsdex, like this in Claude Code:
+
+```sh
+claude mcp add oopsdex -- oopsdex mcp --computer
+```
+
+It is off without this, because your AI tool can send the names of your programs, and of your folders, to its maker. It only looks: it never
+stops, moves or changes something. It doesn't scan your files either. For that, run `oopsdex guard --scan`, or use the app.
 
 Only `check_packages` uses the internet: it sends the names and versions of your public packages to
 [OSV.dev](https://osv.dev), and for PHP to Packagist, and nothing else. `check_file` asks your antivirus program, and that one can ask its

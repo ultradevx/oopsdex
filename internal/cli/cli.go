@@ -164,6 +164,15 @@ Usage:
                                    folder, like:
                                    oopsdex run --watch -- npm test
                                    Ctrl+C ends it
+  oopsdex scam "<message>"         is this email, SMS or chat message a scam?
+                                   It shows the tricks in it, and where the
+                                   links really go. It opens none of them, and
+                                   sends nothing
+  oopsdex scam --clipboard         the same for the message you copied. Or give
+                                   a file with it
+  oopsdex malware <name>           what the name means that your antivirus
+                                   program shows, like:
+                                   oopsdex malware "Trojan:Win32/Wacatac.B!ml"
   oopsdex redact <file>            the log without passwords, keys, emails and
                                    public IP addresses, to share it. --output
                                    safe.log writes a file. --keep
@@ -186,7 +195,8 @@ Usage:
                                    address if no browser opens
   oopsdex mcp [folder]             let AI tools like Claude Code, Codex or
                                    Cursor use the handbook and the security
-                                   check. The README says how
+                                   check. The README says how. --computer also
+                                   lets them look at this computer
   oopsdex lsp                      let editors like Neovim, Helix or Emacs show
                                    the security checks while you write.
                                    docs/editors.md says how
@@ -219,15 +229,18 @@ Outage check (needs internet):
 Options:
   --json                           print the result of explain, cause, check,
                                    watch, packages, doctor, changes, guard,
-                                   list or show as JSON. run prints it to
-                                   standard error, after the output of the
-                                   command, and only if that fails
+                                   scam, malware, list or show as JSON. run
+                                   prints it to standard error, after the
+                                   output of the command, and only if that
+                                   fails
   --version, --help
 
 Exit codes:
   explain   0 = explained, 1 = no known error found
   cause     0 = found it, 1 = nothing in the log failed
   run       the exit code of the command
+  scam      0 = no sign found, 1 = there is a sign of a scam
+  malware   0 = explained, 1 = Oopsdex doesn't know the name
   redact    0 = done
   doctor    0 = no problem (warnings are fine), 1 = a problem
   check     0 = nothing found, 1 = possible problems found (with --fix: left
@@ -253,7 +266,7 @@ Exit codes:
 
 const (
 	exitOK      = 0
-	exitNothing = 1 // explain found no known error, or cause no error at all
+	exitNothing = 1 // explain found no known error, cause no error at all, or malware no such name
 	exitProblem = 1 // check, watch, guard or packages found something to look at, scan a service that is down, or update a newer version
 	exitFailure = 2
 )
@@ -306,7 +319,7 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update", "changes", "status", "scan", "watch"}, cmd) &&
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update", "changes", "status", "scan", "watch", "scam", "malware"}, cmd) &&
 		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") && (cmd != "watch" || !slices.Contains(args, "--")) {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
@@ -362,6 +375,13 @@ func (a App) Run(args []string) int {
 
 	case "completion":
 		code, err := runCompletion(args, stdout)
+		if err != nil {
+			return fail(err)
+		}
+		return code
+
+	case "scam", "malware": // they need nothing about code
+		code, err := a.advise(cmd, args, stdin, stdout, stderr)
 		if err != nil {
 			return fail(err)
 		}

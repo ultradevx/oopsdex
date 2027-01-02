@@ -51,6 +51,10 @@ oopsdex cause ci.log                         # the first real error in a long lo
 gh run view --log-failed | oopsdex cause     # the same for a failed run on GitHub
 oopsdex redact app.log --output safe.log     # the log without its secrets, to share it
 
+oopsdex scam "Your parcel is waiting: https://…"   # is this message a scam?
+oopsdex scam --clipboard                     # the same for the message you copied
+oopsdex malware "Trojan:Win32/Wacatac.B!ml"  # what the name from your antivirus program means
+
 oopsdex doctor                               # everything at once: one line for each part of your project
 oopsdex dashboard                            # security problems and errors with their fixes, in one screen
 oopsdex dashboard --app 8000                 # also the requests to your app on this port
@@ -738,6 +742,25 @@ $ oopsdex doctor
   there is a problem, and with 0 for warnings, so it also works in CI.
 
 [For GitHub Actions](github-actions.md#the-report-of-your-project), there is `--markdown`.
+
+## Check a message, and the name of a virus
+
+Did you get a strange email, SMS or chat message? Copy it, and run:
+
+```sh
+oopsdex scam --clipboard
+```
+
+It shows the tricks in the message, and where each link really goes. You can also give the text in quotes, a file with it, or
+pipe it in. It opens no link and sends nothing. It knows common tricks in English, so no sign never means that a message is real.
+
+Your antivirus program shows a name? This says what it does:
+
+```sh
+oopsdex malware "Trojan:Win32/Wacatac.B!ml"
+```
+
+Many different things can have the same name, and sometimes it is a false alarm. Then it says so. `--json` works for both.
 
 ## Share a log without its secrets
 
