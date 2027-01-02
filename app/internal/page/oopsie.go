@@ -127,7 +127,7 @@ func (p Parts) actions(system string, environ func() []string, texts *clean.Clea
 		"open-packages":   open("packages", "the page Packages", "It finds packages with known security problems. Before it asks the internet, it shows what it would send."),
 		"open-ports":      open("ports", "the page Ports", "It shows which programs wait for a connection, and who can reach them."),
 		"open-secrets":    open("secrets", "the page “Hide secrets”", "You can paste a log there, and I take passwords and keys out."),
-		"open-firewall":   on(open("firewall", "the page Firewall", "You can block a program there. Before something changes, Windows asks you."), windows),
+		"open-firewall":   on(open("firewall", "the page Firewall", "You can block a program or a website there. Before something changes, Windows asks you."), windows),
 		"open-users":      on(open("users", "the page Users", "It shows who can use this computer, and who is an administrator."), windows),
 		"open-rules":      on(open("rules", "the page Rules", "It shows what Windows asks before somebody changes something important."), windows),
 		"check-oopsdex":   open("checkup", "“Check Oopsdex”", "I look if everything in Oopsdex works, and tell you what to do. For that, I also ask GitHub if it answers."),

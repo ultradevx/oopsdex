@@ -76,7 +76,7 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Quarantine** has the files that can't start any more. For each file, it explains three choices: leave it there, bring it back, or
   delete it for good. After a click, it says what happened and what comes next. **History** has the scans and what you know.
 - **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
-  is an administrator, and which programs may use the internet. See [Rules, users and the firewall](#rules-users-and-the-firewall).
+  is an administrator, which programs may use the internet, and which websites nobody can open. See [Rules, users and the firewall](#rules-users-and-the-firewall).
 - **Check Oopsdex**, in Settings, About, is for somebody who has the feeling that Oopsdex itself doesn't work. It looks at its files, if it
   watches and starts with the computer, the antivirus program, the folders, the quarantine and the connection to GitHub. For each one, it
   says what it means and what to do. **Save a report** writes the answers into a text file, without names and folders.
@@ -158,8 +158,12 @@ Only on Windows. Everybody can see these pages, and for each change, Windows ask
 | --- | --- |
 | **Rules** | Windows asks administrators for yes or no, or for the password. It locks the screen after some minutes, and a user after ten wrong passwords. It allows or blocks Remote Desktop. And Oopsdex tells you when your own PATH changes, and can bring back the old one |
 | **Users** | Make somebody a normal user or an administrator, and turn a user off or on. Passwords and new users are in the windows of Windows itself, so Oopsdex never sees a password |
-| **Firewall** | Block a program everywhere, or let it out only at home. Oopsdex shows the rules of others, and doesn't change them. Its own ones are in the group `Oopsdex` |
+| **Firewall** | Block a program everywhere, or let it out only at home. Oopsdex shows the rules of others, and doesn't change them. Its own ones are in the group `Oopsdex`. On the tab **Websites**, block a website like youtube.com in every browser, for everybody who uses the computer |
 
+- **A blocked website is in the hosts file of Windows,** in lines that end with `# Oopsdex blocks youtube.com`. Oopsdex never touches
+  another line. This file has no "everything below a name", so [`sites.go`](internal/control/sites.go) knows the other names of large websites, like
+  `youtu.be`. Somebody with a VPN, a proxy or the Tor Browser can go around it, and the page says so. Windows Update, the
+  sign-in of Microsoft and Oopsdex itself can't be blocked.
 - **You can undo it.** Oopsdex remembers what was there before, also if there was nothing. If somebody else changes it after that, it
   isn't ours any more.
 - **Nobody locks themselves out.** Before Windows asks for a password for good, somebody has to type it once. If that doesn't work,

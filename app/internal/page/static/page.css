@@ -312,6 +312,7 @@ select:disabled { opacity: 1; color: var(--quiet); background: var(--bar); }
 .answer > span { flex: 1; }
 #users-table th:nth-child(2) { width: 27%; } #users-table th:nth-child(4) { width: 130px; }
 #firewall-table th:nth-child(4) { width: 112px; }
+.find.site { margin-left: 0 !important; width: 250px; }
 #lock ol { padding-left: 1.4em; margin-top: 7px; }
 #lock li { margin-top: 4px; }
 #lock-who { display: flex; align-items: center; gap: 10px; }

@@ -513,6 +513,8 @@ type FirewallView struct {
 	Programs []ProgramView `json:"programs"`
 	Rules    []RuleView    `json:"rules"`
 	Networks []NetworkView `json:"networks"`
+	Sites    []SiteView    `json:"sites"`
+	NoSites  string        `json:"noSites"` // why nobody can block a website here, or ""
 	Since    string        `json:"since"`
 }
 
@@ -604,6 +606,10 @@ func (p *Panel) Firewall() (FirewallView, error) {
 	}
 	v := FirewallView{Locked: lockedFor(facts), Programs: []ProgramView{}, Rules: []RuleView{}, Networks: []NetworkView{}, Other: facts.Firewall != "", Since: p.since.Local().Format("15:04")}
 	v.Mark, v.Title, v.Says, v.Off = firewallState(facts, networks)
+	v.NoSites = v.Locked
+	if v.Sites, err = p.sites(); err != nil {
+		v.NoSites = "Oopsdex can't read the hosts file of Windows right now, so it doesn't know which websites are blocked."
+	}
 	if v.Locked == "" && slices.ContainsFunc(networks, func(n Network) bool { return n.Now && n.Policies }) {
 		v.Locked = "Windows ignores new rules here, because somebody else decides about its firewall."
 	}

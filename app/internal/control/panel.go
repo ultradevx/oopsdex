@@ -683,7 +683,7 @@ func Leave(s System, ask Asker, file string, back bool) (left int) {
 	}
 	things := map[string]bool{}
 	for _, c := range changes {
-		things[string(c.Kind)+string(c.Setting)+strings.ToLower(c.Program)] = true // both sides of a program are one rule
+		things[string(c.Kind)+string(c.Setting)+c.Site+strings.ToLower(c.Program)] = true // both sides of a program are one rule
 	}
 	return len(things)
 }
@@ -692,6 +692,12 @@ func (p *Panel) leaving() (changes []Change) {
 	for _, k := range p.memory.Kept {
 		if k.Back.Kind == Number || k.Back.Kind == WrongTries {
 			changes = append(changes, k.Back)
+		}
+	}
+	if hosts, err := p.o.System.Hosts(); err == nil {
+		sites, _ := blockedSites(hosts)
+		for _, site := range sites {
+			changes = append(changes, Change{Kind: Website, Site: site})
 		}
 	}
 	rules, err := p.o.System.Rules()

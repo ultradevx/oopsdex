@@ -22,6 +22,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
 // These tests change a real Windows. They only run on a computer that nobody needs, like the ones of GitHub, and with
@@ -601,6 +602,74 @@ func TestRealFirewall(t *testing.T) {
 	link := filepath.Join(folder, "link.exe")
 	if os.Symlink(filepath.Join(system, "curl.exe"), link) == nil && r.BlockFile(link) == nil {
 		t.Error("somebody can block Windows with a link")
+	}
+}
+
+// TestRealWebsites blocks a website in the real hosts file.
+func TestRealWebsites(t *testing.T) {
+	r := realPanel(t, realProgram(t))
+	file, before, err := guard.Hosts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if now, _ := r.system.Hosts(); now != before {
+			os.WriteFile(file, []byte(before), 0o644)
+		}
+	})
+	rights := func() string {
+		sd, err := windows.GetNamedSecurityInfo(file, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sd.String()
+	}
+	// leads asks Windows like a browser does. The addresses are only known after a moment.
+	leads := func(name string, blocked bool) bool {
+		for range 20 {
+			list, err := net.LookupHost(name)
+			nobody := err == nil && !slices.ContainsFunc(list, func(a string) bool { return a != "0.0.0.0" && a != "::" })
+			if err == nil && nobody == blocked {
+				return true
+			}
+			t.Log(name, list, err)
+			time.Sleep(500 * time.Millisecond)
+		}
+		return false
+	}
+	system, _ := windows.GetSystemDirectory()
+	opens := func(address string) bool {
+		return exec.Command(filepath.Join(system, "curl.exe"), "-sS", "--max-time", "15", "-o", "NUL", address).Run() == nil
+	}
+	if !leads("www.youtube.com", false) || !opens("https://www.youtube.com") {
+		t.Fatal("this computer isn't online")
+	}
+	was := rights()
+	r.done(t, r.BlockSites("https://www.youtube.com/watch?v=1"))
+	v, err := r.Firewall()
+	if err != nil || len(v.Sites) != 1 || v.Sites[0].Site != "youtube.com" || v.Sites[0].Again {
+		t.Fatalf("%+v %v", v.Sites, err)
+	}
+	for _, name := range []string{"youtube.com", "www.youtube.com", "youtu.be"} {
+		if !leads(name, true) || opens("https://"+name) {
+			t.Errorf("%s is still there", name)
+		}
+	}
+	if !opens("https://github.com") {
+		t.Error("another website is gone too")
+	}
+	if now := rights(); now != was {
+		t.Errorf("the file has other rights:\n%s\n%s", was, now)
+	}
+	r.done(t, r.AllowSite("youtube.com"))
+	if now, err := r.system.Hosts(); now != before || err != nil {
+		t.Errorf("the file is different: %q, and not %q, %v", now, before, err)
+	}
+	if !leads("www.youtube.com", false) || !opens("https://www.youtube.com") {
+		t.Error("the website doesn't come back")
+	}
+	if left, _ := filepath.Glob(file + ".oops*"); len(left) > 0 {
+		t.Error("a file stays: ", left)
 	}
 }
 

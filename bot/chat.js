@@ -33,7 +33,7 @@ export const ACTIONS = {
   "env-open": "open the window of Windows to edit environment variables", "env-show": "show the environment variables", hacked: "ask what happened, and lead through the steps after a hack",
   "hacked-command": "steps after somebody pasted a command from a website", "hacked-file": "steps after a bad file was opened", "hacked-locked": "steps after ransomware",
   "hacked-password": "steps after a stolen password or account", "hacked-person": "steps after a stranger controlled the computer", mail: "write to our support",
-  "open-antivirus": "open the antivirus settings", "open-code": "open the page that checks code", "open-errors": "open the page that explains errors", "open-firewall": "open the firewall page, to block a program",
+  "open-antivirus": "open the antivirus settings", "open-code": "open the page that checks code", "open-errors": "open the page that explains errors", "open-firewall": "open the firewall page, to block a program or a website",
   "open-history": "open the history", "open-malware": "look up the name of a malware", "open-net": "show which programs use the internet", "open-network": "open the network settings, to go offline",
   "open-packages": "check the packages of a project", "open-ports": "show open ports", "open-quarantine": "open the quarantine", "open-rules": "open the rules of Windows", "open-scan": "open the page to scan a file or folder",
   "open-secrets": "hide secrets in a log", "open-settings": "open the settings of Oopsdex", "open-starts": "show what starts by itself", "open-updates": "open the updates of the system", "open-users": "show who can use the computer",

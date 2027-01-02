@@ -349,7 +349,7 @@ const fires = (more) => ({
   locked: "", mark: "ok", title: "The firewall of Windows is on", says: "Says.", off: false, since: "09:12",
   programs: [{ id: 3, name: "old.exe", file: "C:\\Games\\old.exe", mark: "", out: "Allowed", in: "Blocked", seen: 1, says: "No rule.", actions: ["block", "home"] }],
   rules: [{ program: "old.exe", file: "C:\\Games\\old.exe", side: "Out", does: "Blocks", where: "Everywhere", mine: true, name: "Oopsdex blocks old.exe (out)" }],
-  networks: [{ name: "At home", mark: "ok", does: "On", in: "Only programs with a rule", now: true }], ...more,
+  networks: [{ name: "At home", mark: "ok", does: "On", in: "Only programs with a rule", now: true }], sites: [], noSites: "", ...more,
 });
 const rule = (p, id) => p.document.getElementById("rule-" + id);
 const change = (p, id, value) => { rule(p, id).value = value; rule(p, id).onchange(); };
@@ -502,6 +502,41 @@ test("a user only gets the buttons that are possible, and what takes something a
   await p.to("sure-yes");
   await p.to("users-add");
   assert.deepEqual(p.asked, ["users/password?id=2", "users/set?id=2&to=off", "users/add"]);
+});
+
+const siteOf = (site, more) => ({ site, mark: "ok", does: "Blocked", names: [site, "www." + site], says: "Nobody finds it.", again: false, ...more });
+
+test("somebody blocks a website for everybody, and allows it again", async () => {
+  const p = await opened(views(), "to-firewall"), field = p.$("firewall-site");
+  assert.equal(field.hidden, true); // only on its own tab
+  await p.to("tab-sites");
+  assert.deepEqual([field.hidden, p.$("firewall-block").hidden, p.$("firewall-choose").hidden], [false, false, true]);
+  assert.match(p.$("firewall-state").textContent, /^Block a website/);
+  assert.match(p.$("firewall-empty").textContent, /No website is blocked/);
+  field.value = "https://youtube.com/a?b=1&c=2, tiktok.com";
+  await p.to("firewall-block");
+  assert.deepEqual(p.asked, ["firewall/site?sites=https%3A%2F%2Fyoutube.com%2Fa%3Fb%3D1%26c%3D2%2C%20tiktok.com"]);
+  assert.equal(field.value, "");
+
+  p.gives.firewall = () => fires({ sites: [siteOf("tiktok.com", { mark: "bad", does: "Only a part", again: true }), siteOf("youtube.com")] });
+  await p.to("tab-allowed");
+  await p.to("tab-sites");
+  await p.to("to-firewall");
+  assert.deepEqual(p.rows("firewall"), ["Look at it: tiktok.com | Only a part | Everybody | 2 names", "Fine: youtube.com | Blocked | Everybody | 2 names"]);
+  assert.match(p.$("firewall-state").textContent, /^2 websites are blocked/);
+  p.row("firewall", 1).onclick();
+  assert.equal(p.button("Block it again"), undefined);
+  await p.click("Allow it again");
+  p.row("firewall", 0).onclick();
+  await p.click("Block it again");
+  assert.deepEqual(p.asked.slice(1), ["firewall/open?site=youtube.com", "firewall/site?sites=tiktok.com"]);
+
+  // On the computer of a company, somebody only sees them.
+  p.gives.firewall = () => fires({ sites: [siteOf("youtube.com")], noSites: "You can't change this here." });
+  await p.to("to-firewall");
+  p.row("firewall", 0).onclick();
+  assert.equal(p.$("firewall-details").querySelectorAll("button").length, 0);
+  assert.deepEqual([field.hidden, p.$("firewall-block").hidden], [true, true]);
 });
 
 test("the firewall blocks a program by its number, and shows the rules of others without a button", async () => {

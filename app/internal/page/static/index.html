@@ -267,11 +267,11 @@
 <!-- Only for Windows. See "Control" in page.js, and internal/control. -->
 <main id="firewall" hidden>
   <h1 id="firewall-title" tabindex="-1">Firewall</h1>
-  <div class="tabs" id="firewall-tabs" role="tablist" aria-labelledby="firewall-title"><button role="tab" id="tab-allowed" aria-selected="true">Programs</button><button role="tab" id="tab-made" aria-selected="false">Rules</button><button role="tab" id="tab-kinds" aria-selected="false">Networks</button></div>
+  <div class="tabs" id="firewall-tabs" role="tablist" aria-labelledby="firewall-title"><button role="tab" id="tab-allowed" aria-selected="true">Programs</button><button role="tab" id="tab-sites" aria-selected="false">Websites</button><button role="tab" id="tab-made" aria-selected="false">Rules</button><button role="tab" id="tab-kinds" aria-selected="false">Networks</button></div>
   <div class="panel">
     <div class="answer" id="firewall-said" role="status" hidden></div>
     <div class="result" id="firewall-state"></div>
-    <div class="tools"><button id="firewall-choose">Block a program</button><input class="find" id="firewall-find" type="search" maxlength="200" placeholder="Search a program" aria-label="Search a program" autocomplete="off" spellcheck="false"></div>
+    <div class="tools"><button id="firewall-choose">Block a program</button><input class="find site" id="firewall-site" type="text" maxlength="4000" placeholder="youtube.com" aria-label="A website to block" autocomplete="off" autocapitalize="off" spellcheck="false" hidden><button class="main" id="firewall-block" hidden>Block this website</button><input class="find" id="firewall-find" type="search" maxlength="200" placeholder="Search a program" aria-label="Search a program" autocomplete="off" spellcheck="false"></div>
     <div class="frame"><table id="firewall-table" role="grid" aria-labelledby="firewall-title"><thead><tr><th>Program</th><th>Out to the internet</th><th>In from outside</th><th>Seen</th></tr></thead><tbody></tbody></table><div class="empty" id="firewall-empty" hidden></div></div>
     <section class="details" id="firewall-details" aria-label="Details" hidden></section>
   </div>

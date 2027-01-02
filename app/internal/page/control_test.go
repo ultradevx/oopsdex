@@ -25,6 +25,7 @@ type pretend struct {
 	tries   control.Tries
 	users   []control.User
 	rules   []control.Rule
+	hosts   string
 	path    control.UserPath
 	yes     bool          // what somebody answers when Windows asks
 	pause   time.Duration // before that
@@ -79,6 +80,8 @@ func (p *pretend) RemoveRule(name string) error {
 	p.rules = slices.DeleteFunc(p.rules, func(r control.Rule) bool { return r.Name == name })
 	return nil
 }
+func (p *pretend) Hosts() (string, error)     { return p.hosts, nil }
+func (p *pretend) SetHosts(text string) error { p.hosts = text; return nil }
 func (p *pretend) File(program string) (string, bool) {
 	return program, !strings.Contains(program, "gone")
 }
@@ -177,6 +180,16 @@ func TestControl(t *testing.T) {
 	fire, _ := panel.Firewall()
 	done(fmt.Sprintf("firewall/set?id=%d&to=block", fire.Programs[0].ID))
 	has("firewall", `"out":"Blocked"`, `"mine":true`)
+	done("firewall/site?sites=https%3A%2F%2Fyoutube.com%2Fa%2C+example.com")
+	has("firewall", `"site":"youtube.com"`, `"site":"example.com"`, `"noSites":""`)
+	done("firewall/open?site=youtube.com")
+	done("firewall/open?site=example.com")
+	if computer.hosts != "" {
+		t.Errorf("something stays: %q", computer.hosts)
+	}
+	if code, _, _ := ask("POST", "/api/firewall/site?sites=update.microsoft.com"); code != 409 || computer.hosts != "" {
+		t.Error("it blocks the updates of Windows")
+	}
 	if code, _, _ := ask("POST", "/api/users/set?id=99&to=off"); code != 409 {
 		t.Error("it changes somebody who isn't there")
 	}

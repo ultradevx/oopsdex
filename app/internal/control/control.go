@@ -1,5 +1,5 @@
 // Package control changes what Windows asks before somebody changes something important, who is an administrator, and
-// which programs may use the internet.
+// which programs may use the internet. It also blocks websites, see sites.go.
 //
 // Oopsdex itself is a normal program without the rights of an administrator. For a change, it starts its own file once
 // more, and Windows asks somebody for these rights. That second process gets one argument with a list of changes, checks
@@ -31,6 +31,8 @@ type System interface {
 	Rules() ([]Rule, error)
 	AddRule(Rule) error
 	RemoveRule(name string) error
+	Hosts() (string, error) // the text of the hosts file
+	SetHosts(text string) error
 	// File gives the real place of a program, without links and short names. ok is false if it isn't a file here.
 	File(program string) (place string, ok bool)
 }
@@ -154,6 +156,7 @@ type Change struct {
 	Program string  `json:"program,omitempty"`
 	Side    Side    `json:"side,omitempty"`
 	Where   int     `json:"where,omitempty"` // the kinds of networks where the program is blocked. 0 takes the rule away
+	Site    string  `json:"site,omitempty"`  // like "youtube.com"
 }
 
 // Kind is a kind of a change.
@@ -165,6 +168,7 @@ const (
 	Administrator Kind = "administrator" // User is one, or isn't
 	Enabled       Kind = "enabled"       // User can sign in, or can't
 	Block         Kind = "block"         // Program, on one Side
+	Website       Kind = "website"       // Site is blocked, or isn't
 )
 
 // thing says what a change is about. Two changes of the same thing don't go together.
@@ -176,6 +180,8 @@ func (c Change) thing() string {
 		return string(c.Kind) + " " + c.User
 	case Block:
 		return "block " + string(c.Side) + " " + strings.ToLower(c.Program)
+	case Website:
+		return "website " + c.Site
 	}
 	return string(c.Kind)
 }
@@ -206,6 +212,11 @@ func (c Change) valid() bool {
 			return false
 		}
 		only.Program, only.Side, only.Where = "", "", 0
+	case Website:
+		if !validSite(c.Site) {
+			return false
+		}
+		only.Site, only.On = "", false
 	default:
 		return false
 	}

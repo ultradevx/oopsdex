@@ -535,6 +535,8 @@ func Handler(p Parts) http.Handler {
 			}
 		})
 	})
+	change("firewall/site", func(r *http.Request) error { return p.Control.BlockSites(r.FormValue("sites")) })
+	change("firewall/open", func(r *http.Request) error { return p.Control.AllowSite(r.FormValue("site")) })
 	// These two take longer than the question of the page.
 	do("update/look", func(r *http.Request) error { go p.Update.Look(context.WithoutCancel(r.Context())); return nil })
 	do("update/on", func(r *http.Request) error { return p.Update.Turn(r.FormValue("on") == "true") })

@@ -31,6 +31,8 @@
     "hey": "oopsie/about/hello",
     "Thank you so much!": "oopsie/about/thanks",
     "who are you": "oopsie/about/who-are-you",
+    "how can I block youtube.com on this computer": "oopsie/app/block-website",
+    "block tiktok for my kids": "oopsie/app/block-website",
     "my pc is so slow": "oopsie/app/slow",
     "what is 2FA?": "oopsie/protect/two-step"
   },
