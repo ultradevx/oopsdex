@@ -83,6 +83,11 @@ address as a connector, and the Claude app has it in
 the handbook, needs no login, saves nothing, and never logs what people send. It can't read
 files, so a whole project needs the program: `oopsdex mcp`.
 
+AI apps that can show more than text, like Claude and ChatGPT, get a card for each answer, from [card.js](card.js). It is an
+[MCP App](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp): one small page that the app shows in
+a closed frame. It loads nothing and sends us nothing. Its buttons write into the chat or open a page, only after a click. Every
+other AI tool gets the same text as before.
+
 In Claude's directory, the description of a tool may only be about this tool. `bot.test.js`
 checks that.
 
