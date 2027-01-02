@@ -114,6 +114,7 @@ func TestRepair(t *testing.T) {
 			t.Errorf("it repaired %q", id)
 		}
 	}
+	c.again.Wait() // it writes into the folder of this test
 	// On a system without a start with the computer, nobody hears about it.
 	o.Startup = &start{}
 	c = New(o)
