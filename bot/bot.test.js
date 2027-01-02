@@ -26,7 +26,9 @@ import { matcher, worth } from "./match.js";
 import { serve as serveMCP } from "./mcp.js";
 import { clean, fits } from "./names.js";
 import { readEthereum, readRpc, readSolana, search } from "./payments.js";
+import { malwareFinder, MOST as MOST_NAME } from "./malware.js";
 import { matches } from "./queue.js";
+import { MOST as MOST_MESSAGE, scamFinder } from "./scam.js";
 import { much, cupOf } from "./cups.js";
 import { DONATIONS } from "./thanks.js";
 import { checked, explained, flow, task } from "./reply.js";
@@ -2329,6 +2331,62 @@ test("listens only to GitHub, and proves who it is", async (t) => {
   }
   assert.deepEqual(await send(JSON.stringify({ ...event, action: "requested" })), [202, 0]);
   assert.equal(hub.written.length, 2);
+});
+
+// ---- The signs of a scam, and the names of malware ----
+
+let program; // what "go run ./bot golden" prints. It needs some seconds
+const golden = () => {
+  if (program) return program;
+  const { stdout, stderr } = spawnSync("go", ["run", "./bot", "golden"], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 1 << 26 });
+  assert.ok(stdout, stderr);
+  return (program = JSON.parse(stdout));
+};
+
+test("finds the same signs of a scam as the program", () => {
+  const look = scamFinder(handbook.scam), all = golden().scam;
+  assert.ok(all.length > 300);
+  for (const { text, report: r } of all) {
+    const got = look(text);
+    assert.deepEqual([got.level, got.foreign, got.check], [r.Level, r.Foreign, r.Check], text);
+    assert.deepEqual(got.signs.map((s) => [s.title, s.why, s.strong]), (r.Signs ?? []).map((s) => [s.Title, s.Why, s.Strong]), text);
+    assert.deepEqual(got.links.map((l) => [l.before, l.site, l.after, l.strange, l.not, l.mail]), (r.Links ?? []).map((l) => [l.Before, l.Site, l.After, l.Strange, l.Not, l.Mail]), text);
+    assert.deepEqual(got.parts.map((p) => [p.text, p.signs]), (r.Text ?? []).map((p) => [p.Text, p.Signs ?? []]), text);
+    for (const sign of got.signs) assert.ok(sign.in.length > 0 && sign.in.every((words) => got.parts.some((p) => p.text === words)), text);
+  }
+});
+
+test("a long or a strange message is no problem for the signs of a scam", () => {
+  const look = scamFinder(handbook.scam);
+  const pieces = ["a.", "a@", "a@b.cc ", "a-.", "é.", "1.1 ", "https://a.b/ ", "[a.com](https://b.top) ", "a.com <", "order", "send stuck 1 money ", "transfer ", "urgently urgently ", "this is PayPal ", "x", " ", "\n", "\u{1d4b6}."];
+  look("warm up: https://paypal.example.com");
+  for (const piece of pieces) {
+    const text = piece.repeat(Math.floor(MOST_MESSAGE / Buffer.byteLength(piece))), start = performance.now();
+    look(text);
+    const took = performance.now() - start;
+    assert.ok(took < 500, `${JSON.stringify(piece)} takes ${took} ms`); // 35 ms here, but the computer of a test can be busy
+  }
+  assert.equal(look("Send me the code. ".repeat(1000)).level, "none", "a longer text is no message");
+  assert.equal(look("").level, "none");
+  assert.equal(look("\ud800 \udc00 https://\ud800.com/\u0000").level, "none");
+  // The old s and the sign for Kelvin are the same letters for Go.
+  assert.equal(look("Can you purcha\u017fe gift cards for me?").signs[0].title, "It wants gift cards");
+  assert.equal(look("Loo\u212a: https://192.168.1.1/ and https://[fe80::1]/a and https://[::ffff:10.0.0.1]/").links.length, 0, "the own network");
+});
+
+test("finds the same malware behind a name as the program", () => {
+  const find = malwareFinder(handbook.malware), all = Object.entries(golden().malware);
+  assert.ok(all.length > 400);
+  for (const [name, [...ids]] of all) {
+    const got = find(name), sure = ids[0] === "sure";
+    assert.deepEqual([got.sure, got.families.map((f) => f.id)], [sure, ids.slice(Number(sure)).slice(0, 5)], name);
+  }
+  // Names that many things have get our page about the name, and never a family.
+  for (const f of handbook.malware.shared) for (const name of [...f.defender, f.title]) assert.deepEqual([find(name).sure, find(name).shared?.id], [false, f.id], name);
+  const [lumma] = find("Trojan:Win32/LummaStealer.CCJB!MTB").families;
+  assert.deepEqual([lumma.title, lumma.kind, lumma.does, lumma.page], ["Lumma Stealer", "stealer", "Steals passwords", "malware/stealer/lumma-stealer/"]);
+  assert.ok(lumma.parts.length > 0 && find("AcidPour").families[0].page === "malware/wiper/#acidpour");
+  for (const name of ["", "-", "x".repeat(MOST_NAME + 1), "-1".repeat(MOST_NAME / 2), "constructor", "__proto__"]) assert.deepEqual(find(name), { sure: false, families: [], shared: null }, name);
 });
 
 // ---- The chat on our website and in the app ----

@@ -765,7 +765,7 @@ var functions = template.FuncMap{
 	"logo":     logo,
 	"anchor":   anchor,
 	"facts":    facts,
-	"website":  website,
+	"website":  handbook.Website,
 	"next":     func(i int) int { return i + 1 }, // people count from 1
 	"together": together,
 	// oopsdex:ignore: inline escapes the text, and only adds <code>
