@@ -39,6 +39,14 @@ This app looks for malware on your computer, and explains in simple words what t
   UDP, like a game, and says **UDP** next to the number.
   **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
   program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
+- **Requests** shows what a browser sends to your own web app, and what the app answers, so you don't have to read its log:
+  each request with its body and its headers, which ones failed or took 1 second or longer, and what the number of an answer
+  means. You choose your app in a list, or write its port. Then Oopsdex opens a second address for it, which only this computer
+  reaches, and you open your app there. If the handbook knows the error in an answer, **Explain the error** opens it.
+  **Copy as curl** gives a command that sends the same request again.
+  Passwords, tokens and cookies that Oopsdex recognizes are `[hidden]`. A click on one shows only this one, for 30 seconds at
+  most. Nothing is saved: the newest 200 requests and these values are only in the memory, until you click on **Stop** or quit
+  Oopsdex.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
   the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
@@ -258,6 +266,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
 | `../internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The dashboard of the terminal uses it too |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
+| `internal/web/` | The page **Requests**: finds web apps in the list of ports, and shows what `internal/requests` of the program for the terminal recorded |
 | `internal/deps/` | The page **Packages**: finds them, and asks OSV.dev after a click |
 | `internal/secrets/` | The page **Hide secrets** |
 | `internal/blocks/` | Reads the steps, lists and code of the handbook for the pages |
@@ -287,13 +296,17 @@ nobody needs Wails to build `oopsdex` for the terminal.
 - **A closed window doesn't exist.** The part that shows web pages needs more memory than the rest,
   so the app makes a new window each time. It asks for what it shows with `GET /api/view`, and Go
   calls `refresh()` in the page when something is new.
-- **Nothing here opens a port.** `/api/` only exists inside the window.
+- **Nothing here opens a port by itself.** `/api/` only exists inside the window. Only the page **Requests** opens one, after a
+  click: on `127.0.0.1`, so no other computer reaches it, and it refuses requests with the name of another host.
+- **A hidden value isn't in the page.** In **Requests**, the page only gets `[hidden]` and a number. Go gives one value after a
+  click on it. It isn't in the search, in **Copy**, in **Copy as curl**, in the page **Errors** or in a file. The dashboard of
+  the terminal keeps no such values at all.
 - **The page never gives Go the path of a file.** Each finding and each file in the quarantine has a number or an
   ID. A new path only comes from the window of the system where somebody chooses a file, or from a drop.
 - **A scan belongs to Go, and not to the page.** It goes on when somebody opens another page or closes the
   window. Only one runs at a time, and the end of the app stops it, together with the antivirus program.
 - **The page never gives Go an address.** It only says which link it means. Go knows the address,
-  from its own short list or from the handbook, and opens it in the browser.
+  from its own short list or from the handbook, and opens it in the browser. In **Requests**, it only says a port.
 - **A button Copy only sends a number.** Go gave the page the text together with this number, and copies exactly this
   text. So it can't copy something that the page doesn't show.
 - **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection without a click. Only
@@ -327,7 +340,10 @@ the hidden app.
   results themselves stay only until you quit Oopsdex. To check only the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
 - **Ports** has UDP only on Windows. There, it leaves out the UDP ports that Windows chose for a program, because a program that
   only asks something gets one too, like a browser. So it misses a program that waits at such a port.
-- It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
+- **Requests** only sees what goes through its second address, and nothing else on this computer. It shows at most the first 128 KB
+  of a body, and no pictures or other files. A secret in the middle of a text, in an address or in a body that was cut stays
+  hidden, and has no button. Scripts, styles and images only appear if they fail.
+- On the page **Connections**, it can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.
 - **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.

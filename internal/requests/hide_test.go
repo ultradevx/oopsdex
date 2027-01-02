@@ -123,10 +123,19 @@ func FuzzBody(f *testing.F) {
 	f.Add("application/json", `{"a":[1,"\u12",{"password":{"x":"}`)
 	f.Add("text/html", `<input value="<meta name=token`)
 	f.Add("", `[[[[{{{"`)
+	f.Add("", `{"password":"x","a":"x [hidden]x","token":["x"],"b":"{\"token\":\"yy\"}"}`)
+	f.Add("application/x-www-form-urlencoded", "token=a&b=a[hidden]a&secret=hidden")
 	f.Fuzz(func(t *testing.T, kind, body string) {
 		h := &hider{}
 		h.Known(h.body(kind, body))
 		h.URL(body)
 		h.header("Cookie", body)
+
+		// With the hidden values, the text is the same.
+		plain, keeps := &hider{}, &hider{keep: newKeeper()}
+		want, got := plain.Known(plain.body(kind, body)), keeps.Known(keeps.body(kind, body))
+		if got, _ = keeps.keep.take(got, -1); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
 	})
 }

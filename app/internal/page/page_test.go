@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"math"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -37,10 +39,12 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/app/internal/web"
 	files "github.com/ultradevx/oopsdex/handbook"
 	"github.com/ultradevx/oopsdex/internal/guard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/packages"
+	"github.com/ultradevx/oopsdex/internal/requests"
 )
 
 type window struct {
@@ -163,12 +167,108 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 	}
 	checker2 := checkup.New(checkup.Options{Version: "1.2.3", System: "linux", Config: t.TempDir(), Data: t.TempDir(), Health: w.Health, Start: w.Start, Startup: noStart{}, Changed: func() {},
 		Antivirus: func(context.Context) (string, bool, bool) { return "ClamAV", true, true }, Online: func(context.Context) (bool, bool) { return true, true }, Download: func() error { return nil }})
-	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Scams: scamSigns, Checkup: checker2, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
+	win.parts = Parts{Watch: w, Help: helper, Scan: scanner, Code: checker, Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: clean.New(checks), Changed: func() {}}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: clean.New(checks), Changed: func() {}}), Web: traffic(t), Deps: deps.New(deps.Options{Ask: func([]packages.Package) ([]packages.Result, error) { return nil, errors.New("no internet in a test") }, Clean: clean.New(checks), Notify: w.Notify, Changed: func() {}, Visible: func() bool { return true }}), Remove: remover, Update: newer.NewUpdater(newer.Options{Version: "1.2.3", Releases: "http://127.0.0.1:1/", Memory: w, Changed: func() {}}), Control: control.NewPanel(control.Options{}), Copied: copied.New(copied.Options{Changed: func() {}}), Scams: scamSigns, Checkup: checker2, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: w.Hacked, Save: w.SetHacked}), Menu: &startup{}, Version: "1.2.3", Window: win, Extra: extra}
 	h := Handler(win.parts)
 	return w, win, func(method, path string) (int, string, http.Header) {
 		answer := httptest.NewRecorder()
 		h.ServeHTTP(answer, httptest.NewRequest(method, path, nil))
 		return answer.Code, answer.Body.String(), answer.Header()
+	}
+}
+
+// traffic is the page Requests, without the programs of this computer.
+func traffic(t *testing.T) *web.Web {
+	w := web.New(web.Options{
+		Listeners: func() ([]guard.Listener, []string) { return nil, nil }, Clean: clean.New(nil), System: "linux",
+		Start: func(port int) (*requests.Recorder, error) {
+			return requests.StartWith(port, requests.Options{Values: true})
+		},
+		Knows: func(text string) string {
+			if strings.Contains(text, "executable file not found") {
+				return "A program is missing"
+			}
+			return ""
+		},
+	})
+	t.Cleanup(w.Stop)
+	return w
+}
+
+func TestRequests(t *testing.T) {
+	app := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+		rw.WriteHeader(500)
+		io.WriteString(rw, `exec: "python": executable file not found in $PATH: unknown`)
+	}))
+	defer app.Close()
+	_, win, get := start(t)
+	if _, body, _ := get("GET", "/api/requests"); !strings.Contains(body, `"state":"choose"`) {
+		t.Fatalf("got %s", body)
+	}
+	for _, path := range []string{"requests/open", "requests/address", "requests/copy?id=1&part=sent", "requests/curl?id=1", "requests/explain?id=1", "requests/value?id=1&n=0", "requests/start?port=0", "requests/start?port=abc"} {
+		if code, _, _ := get("POST", "/api/"+path); code == 200 {
+			t.Errorf("%s works before somebody chose an app", path)
+		}
+	}
+	if code, _, _ := get("GET", "/api/requests/start?port=8000"); code != http.StatusNotFound {
+		t.Errorf("a link can start it: %d", code)
+	}
+	if code, body, _ := get("POST", fmt.Sprintf("/api/requests/start?port=%d", app.Listener.Addr().(*net.TCPAddr).Port)); code != 200 {
+		t.Fatalf("got %d, %s", code, body)
+	}
+	get("POST", "/api/requests/open")
+	address, ok := strings.CutPrefix(win.did[len(win.did)-1], "link ")
+	if !ok || !strings.HasPrefix(address, "http://localhost:") {
+		t.Fatalf("got %q", win.did)
+	}
+	get("POST", "/api/requests/address")
+	if win.did[len(win.did)-1] != "copy "+address {
+		t.Errorf("got %q", win.did)
+	}
+	resp, err := http.Post(address+"/login", "application/json", strings.NewReader(`{"password":"geheim-geheim"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	var v web.View
+	for range 400 {
+		_, body, _ := get("GET", "/api/requests?find=python")
+		if json.Unmarshal([]byte(body), &v); len(v.Rows) > 0 && v.Rows[0].Done {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if len(v.Rows) != 1 || !v.Rows[0].Found || !v.Rows[0].Failed {
+		t.Fatalf("got %+v", v)
+	}
+	one := fmt.Sprintf("id=%d", v.Rows[0].ID)
+	var d web.Details
+	_, body, _ := get("GET", "/api/requests/one?"+one)
+	if err := json.Unmarshal([]byte(body), &d); err != nil || strings.Contains(body, "geheim") || d.Known != "A program is missing" || len(d.Sent.Secrets) != 1 {
+		t.Fatalf("got %s", body)
+	}
+	if code, _, _ := get("GET", "/api/requests/value?"+one+"&n=0"); code != http.StatusNotFound {
+		t.Errorf("a link can ask for a hidden value: %d", code)
+	}
+	if code, body, _ := get("POST", fmt.Sprintf("/api/requests/value?%s&n=%d", one, d.Sent.Secrets[0].N)); code != 200 || !strings.Contains(body, `{"value":"geheim-geheim"}`) {
+		t.Errorf("got %d, %s", code, body)
+	}
+	get("POST", "/api/requests/copy?"+one+"&part=sent")
+	if got := win.did[len(win.did)-1]; got != "copy "+d.Sent.Body {
+		t.Errorf("got %q", got)
+	}
+	get("POST", "/api/requests/curl?"+one)
+	if got := win.did[len(win.did)-1]; !strings.HasPrefix(got, "copy curl ") || strings.Contains(got, "geheim") {
+		t.Errorf("got %q", got)
+	}
+	if code, body, _ := get("POST", "/api/requests/explain?"+one); code != 200 {
+		t.Errorf("got %d, %s", code, body)
+	}
+	if _, body, _ := get("GET", "/api/errors"); !strings.Contains(body, `"state":"done"`) {
+		t.Errorf("the page Errors has nothing: %s", body)
+	}
+	get("POST", "/api/requests/stop")
+	if code, _, _ := get("GET", "/api/requests/one?"+one); code == 200 {
+		t.Error("it still has the request")
 	}
 }
 
