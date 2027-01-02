@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 )
@@ -115,6 +116,11 @@ func (f Finding) Name() string {
 		return f.Script.Package
 	case f.Connection != nil:
 		return f.Connection.Program // the name alone could be any file
+	case f.Python != nil:
+		if f.Python.Package != "" {
+			return f.Python.Package
+		}
+		return path.Base(f.Python.File) // a file that no package brought, like sitecustomize.py
 	}
 	return f.Start.Name
 }
@@ -132,6 +138,10 @@ func (f Finding) key() string {
 	}
 	if s := f.Script; s != nil {
 		fmt.Fprintf(h, "script\x00%s\x00%s\x00%s", s.Package, s.When, s.Command)
+		return hex.EncodeToString(h.Sum(nil))
+	}
+	if p := f.Python; p != nil {
+		fmt.Fprintf(h, "python\x00%s\x00%s\x00%s", p.File, p.Via, p.Code)
 		return hex.EncodeToString(h.Sum(nil))
 	}
 	program := ""

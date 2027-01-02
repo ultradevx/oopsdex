@@ -344,8 +344,8 @@ A false warning is worse than a missed one, because people stop reading. So add 
 
 `oopsdex guard` looks for things that malware does and good programs almost never. Each sign is a file in
 [`handbook/guard/`](handbook/guard): in `start/` for the command of a program that starts by itself, and
-in `install/` for a script of an npm package. In `paste/` are commands that a website wants somebody to
-paste, for the desktop app. Copy one, like
+in `install/` for a script of an npm package. In `python/` are the lines that a Python environment runs at
+each start, and in `paste/` the commands that a website wants somebody to paste, for the desktop app. Copy one, like
 [`runs-from-the-internet.md`](handbook/guard/start/runs-from-the-internet.md).
 
 - `match` finds the command. Write it in small letters: it then finds capital letters too.

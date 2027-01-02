@@ -14,7 +14,7 @@ import (
 type Sign struct {
 	ID       string // like "guard/start/hidden-powershell"
 	Title    string
-	About    string // SignStart, SignInstall or SignPaste
+	About    string // SignStart, SignInstall, SignPaste or SignPython
 	Patterns Patterns
 	Except   []*regexp.Regexp
 	Unsafe   []string // commands with the sign
@@ -29,6 +29,7 @@ const (
 	SignStart   = "start"   // the command of a program that starts by itself
 	SignInstall = "install" // a script that a package runs when it is installed
 	SignPaste   = "paste"   // a command that a website wants somebody to paste, see guard.Pasted
+	SignPython  = "python"  // a line that Python runs at each start, see guard.PythonStarts
 )
 
 var signFormat = format{
@@ -60,8 +61,8 @@ func ParseSign(id, text string) (Sign, error) {
 		return Sign{}, err
 	}
 	parts := strings.Split(id, "/")
-	if len(parts) != 3 || !slices.Contains([]string{SignStart, SignInstall, SignPaste}, parts[1]) {
-		return Sign{}, fmt.Errorf("the file must be in handbook/guard/%s/, handbook/guard/%s/ or handbook/guard/%s/", SignStart, SignInstall, SignPaste)
+	if len(parts) != 3 || !slices.Contains([]string{SignStart, SignInstall, SignPaste, SignPython}, parts[1]) {
+		return Sign{}, fmt.Errorf("the file must be in handbook/guard/%s/, handbook/guard/%s/, handbook/guard/%s/ or handbook/guard/%s/", SignStart, SignInstall, SignPaste, SignPython)
 	}
 	for _, key := range []string{"match", "unsafe", "safe", "links"} {
 		if len(d.header[key]) == 0 {

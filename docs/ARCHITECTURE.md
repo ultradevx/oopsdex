@@ -21,7 +21,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/malware/` | One file per malware family, for the pages in `malware/` of the website. One with more sections than "What it does" gets a long page of its own |
 | `handbook/names/` | Names that antivirus programs give to many different things, like Wacatac. They have a page on the website, but the app and `oopsdex guard` don't take them for one family |
 | `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran, or after somebody stole a password. The desktop app leads through them, one step at a time |
-| `handbook/guard/` | One file per sign of malware, for `oopsdex guard`. The ones in `paste/` are for the desktop app: a command that a website wants somebody to paste |
+| `handbook/guard/` | One file per sign of malware, for `oopsdex guard`. The ones in `python/` are for the lines that a Python environment runs at each start. The ones in `paste/` are for the desktop app: a command that a website wants somebody to paste |
 | `handbook/scam/` | One file per sign of a scam in a message, for the page "Is this a scam?" of the desktop app |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
@@ -676,6 +676,10 @@ It only reads what the system says, without an administrator:
   come from `handbook/guard/`.
 - `script_of.go` finds the script in a command like `node agent.js`. It only reads the text, and gives
   nothing if it isn't sure.
+- `python.go` reads the Python environments in the folder of a project: the lines of `.pth` files that Python
+  runs, the modules that `.start` files name, and `sitecustomize.py`. It never starts Python, because that
+  would already run the code. It reads the `RECORD` files, which say which package brought a file, only
+  when it found something.
 - `known.go` remembers what somebody knows, with a hash of the program and of its script. The desktop
   app in `app/` uses the same file at the same time, so it reads the file again before it writes.
 - `watcher.go` is for `--watch`. It gets each result, and gives back what is new. It looks at
