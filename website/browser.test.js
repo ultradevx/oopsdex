@@ -1515,10 +1515,11 @@ test("the browser keeps the chat for a day, and somebody can delete it", { skip 
     assert.equal(await run(`[...document.querySelectorAll("#chat .picks a")].map((a) => new URL(a.href).pathname).join()`), "/guides/opened/password/", "the buttons work again");
 
     // What is saved is only a text, also if somebody changed it. Without an answer, the page offers to ask again.
-    await run(`(() => { const kept = JSON.parse(localStorage.oopsie); kept.lines.push({ text: "<img src=x>" }, { mine: "hello" }); localStorage.oopsie = JSON.stringify(kept); })()`);
+    await run(`(() => { const kept = JSON.parse(localStorage.oopsie); kept.lines.push({ text: "<img src=x>", picks: [{ title: "Bad", page: "javascript:alert(1)" }] }, { mine: "hello" }); localStorage.oopsie = JSON.stringify(kept); })()`);
     await again();
     await until(says("<img src=x>"));
     assert.equal(await run(`document.querySelectorAll("#chat img:not(.avatar)").length`), 0);
+    assert.ok(await run(`[...document.querySelectorAll("#chat a")].every((a) => a.href.startsWith(location.origin + "/"))`), "a link only leads to our website");
     await run(`[...document.querySelectorAll("#chat button")].find((b) => b.textContent === "Ask me again").click()`);
     await until(`!${says("The page closed")} && !document.querySelector(".typing")`);
     assert.equal(await run(`[...document.querySelectorAll(".mine")].filter((one) => one.textContent === "You: hello").length`), 1);

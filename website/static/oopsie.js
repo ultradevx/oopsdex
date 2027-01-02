@@ -52,7 +52,8 @@ function button(text, does, look = "") {
   return element;
 }
 
-const link = (text, to) => Object.assign(make("a", "button", text), { href: to });
+// link leads to a page of our website, and never to something else, also if somebody changed the saved chat.
+const link = (text, page) => Object.assign(make("a", "button", text), { href: HOME + String(page).split("/").map(encodeURIComponent).join("/") });
 
 // inline makes `code` in a text a code.
 const inline = (text) => text.split("`").map((part, at) => (at % 2 ? make("code", "", part) : part));
@@ -136,7 +137,7 @@ function pick(one) {
     const topic = await topicOf(one.topic);
     if (topic) await show(topic.title, topic);
   }).catch(() => {}));
-  return link(one.title, HOME + one.page);
+  return link(one.title, one.page);
 }
 
 // draw shows a line. It is { mine } for what the person wrote. For Oopsie, it is { text } and maybe: by, a small sentence above it. picks,
