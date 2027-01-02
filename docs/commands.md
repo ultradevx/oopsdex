@@ -196,6 +196,11 @@ After that, it says what to do, with the commands for it.
   runs them. It says if it can't read them, for example because of a password. It can't read the very old macros in
   the cells of Excel, and no macros in an old `.ppt` file. Somebody can also write a harmless text over a bad macro,
   and what Office compiled from it still runs. Nobody sees that here, so scan the file too.
+- **Shortcuts of Windows:** a `.lnk` file can start any program with any command, and its properties show only the start of
+  that command. Oopsdex shows the program and the whole command. Many spaces in a row become their number, like `[500 spaces]`,
+  and `--json` has the command exactly. It warns about signs in the command, about many spaces that hide the rest, and about a
+  shortcut whose parts name different programs. It can't read a part that goes through a special folder of Windows, like the
+  Control Panel, and says so. It doesn't read `.url`, `.desktop` and `.webloc` files yet.
 
 For a link, it looks at the file that the link leads to. For a macOS app, the SHA-256 is from the program in
 it that starts. If there is something that Oopsdex can't look into, like a RAR file, it says so.

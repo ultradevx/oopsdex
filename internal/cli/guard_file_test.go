@@ -100,6 +100,21 @@ func TestGuardFile(t *testing.T) {
 	_, out, _ = run("--file", "Tool.app", "--json")
 	has("a link to an app", 0, 0, out, `"file": "/real/Tool.app"`, `"link": "/home/sara/Tool\n.app"`, `"main_program": "/real/Tool.app/Contents/MacOS/to\nol"`, `"gone": true`)
 
+	program = guard.Program{Name: "invoice.pdf.lnk", Size: 1500, Kind: guard.KindShortcut, Type: "Windows", Scan: guard.Scan{By: "Microsoft Defender", Looked: true},
+		Shortcut: guard.Shortcut{Programs: []string{`C:\Windows\notepad.exe`, `C:\Users\Public\update.exe`}, Arguments: strings.Repeat(" ", 500) + "--token " + token},
+		Warnings: []guard.Warning{{ID: "shortcut-programs", Title: "It names different programs", Why: "Its parts don't agree."}}}
+	code, out, _ = run("--file", "invoice.pdf.lnk")
+	has("a shortcut", code, exitProblem, out, "\n  Starts   C:\\Windows\\notepad.exe [500 spaces] --token ", "\n  Or       C:\\Users\\Public\\update.exe [500 spaces] --token ")
+	if strings.Contains(out, "a1B2a1B2") {
+		t.Errorf("a shortcut shows a secret:\n%s", out)
+	}
+	_, out, _ = run("--file", "invoice.pdf.lnk", "--json")
+	got = jsonProgram{}
+	if err := json.Unmarshal([]byte(out), &got); err != nil || got.Shortcut == nil || len(got.Shortcut.Programs) != 2 || !strings.HasPrefix(got.Shortcut.Arguments, strings.Repeat(" ", 500)+"--token ") ||
+		strings.Contains(out, "a1B2a1B2") {
+		t.Errorf("--json of a shortcut: %v\n%s", err, out)
+	}
+
 	problem = fmt.Errorf("stat: %w", fs.ErrNotExist)
 	code, _, errOut = run("--file", "nope.exe")
 	has("a missing file", code, exitFailure, errOut, "there is no file nope.exe")

@@ -681,8 +681,9 @@ go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
 ```
 
 The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain and cause),
-`FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml) and `FuzzRead` (wasm). When one fails, Go saves the input
-in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
+`FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml), `FuzzRead` (wasm) and
+`FuzzShortcut` (guard). When one fails, Go saves the input in `testdata/fuzz/`. Fix the problem,
+and commit that file with the fix. The
 [Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.
 
 ## Other ways to help
