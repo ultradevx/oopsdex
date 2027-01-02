@@ -204,6 +204,12 @@ After that, it says what to do, with the commands for it.
 - **Other warnings:** a name that hides what the file is, a script that loads and runs something from the
   internet, a download that nobody signed, or an archive with a password. On macOS, also an app that macOS
   itself doesn't accept.
+- **Names of Windows:** a program with the name of a part of Windows, like `svchost.exe`, that isn't where the
+  real one is, and a name that only looks like one, like `svch0st.exe` or one with a Cyrillic `о`. A word with
+  Latin and Cyrillic or Greek letters in the name of a program is a warning too, because many of them look the
+  same. Other letters alone are fine, like in a Kurdish, Arabic, Russian or Chinese name. The copies of Windows
+  in `WinSxS` count as real, but not the ones in an old Windows folder like `C:\Windows.old`, because anybody
+  can make a folder with that name.
 - **Macros in documents of Office:** a macro is a small program in a Word, Excel or PowerPoint file. Many companies
   have such documents, so a macro alone is no warning. It is one if the macro runs by itself and also starts a
   program, loads something from the internet or hides what it uses, also in another macro that it calls. It only reads the text of the macros, and never

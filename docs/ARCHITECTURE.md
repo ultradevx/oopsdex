@@ -727,6 +727,10 @@ an app with windows can use it too. The parts are:
 
 - `kind.go` finds out what the file is from its first bytes. `pretend.go` compares that with its name.
   A computer goes by the name of a script, so a `.bat` file is a script, also if it begins like a PDF.
+- `system_name.go` knows the programs of Windows whose names malware takes, and the folders of the real ones.
+  It also knows a small part of the letters that look the same, from the list of Unicode. The scan of running
+  programs uses it too, through `nameWarnings`. `handbook/guard/start/system-name.md` has the same names for
+  the commands of programs that start by themselves, and a test keeps the two lists the same.
 - `script_signs.go` looks for the signs of `handbook/guard/` in each line of a script, and of every other text.
 - `examine_*.go` asks the system who made the file and where it came from. `origin.go` and
   `parse_signer.go` read the answers, on every system, for the tests.

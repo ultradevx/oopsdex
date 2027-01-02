@@ -2,8 +2,10 @@ package guard
 
 import (
 	"fmt"
+	"os"
 	"path"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"unicode"
@@ -117,8 +119,9 @@ func describe(kind Kind, of string) string {
 	return text
 }
 
-// nameWarnings looks at the names of a file, and at the names in an archive. A link has two names.
-func (c contents) nameWarnings(names ...string) []Warning {
+// nameWarnings looks at the names of a file, and at the names in an archive. A link has two names. file is where the
+// file really is.
+func (c contents) nameWarnings(file string, names ...string) []Warning {
 	var out []Warning
 	add := func(w Warning) {
 		if !slices.ContainsFunc(out, func(o Warning) bool { return o.ID == w.ID }) {
@@ -135,6 +138,10 @@ func (c contents) nameWarnings(names ...string) []Warning {
 				add(Warning{ID: "wrong-ending", Title: "Its name doesn't fit what it is", Why: why})
 			}
 		}
+	}
+	program := c.kind.starts() || slices.ContainsFunc(names, func(name string) bool { return slices.Contains(programEndings, ending(name)) })
+	if w, ok := fakeName(runtime.GOOS, os.Getenv("SYSTEMROOT"), file, program, names...); ok {
+		add(w)
 	}
 	for _, inside := range c.names {
 		if id, _, why := pretends(path.Base(strings.ReplaceAll(inside, `\`, "/"))); id != "" {
