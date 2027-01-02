@@ -266,3 +266,17 @@ func (u untilStopped) Read(b []byte) (int, error) {
 	}
 	return u.r.Read(b)
 }
+
+// Known looks an error up for the chat with Oopsie. It changes nothing on the page Errors. If nobody knows it, the title is empty.
+func (l *Lookup) Known(text string) (title string, cause, fix []blocks.Block) {
+	entries, err := l.load()
+	if err != nil {
+		return "", nil, nil
+	}
+	report, err := explain.Text(text, entries)
+	if err != nil || len(report.Findings) == 0 {
+		return "", nil, nil
+	}
+	e := report.Findings[0].Entry
+	return e.Title, blocks.Of(e.Cause), blocks.Of(e.Fix)
+}

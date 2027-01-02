@@ -35,6 +35,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
 	"github.com/ultradevx/oopsdex/app/internal/notice"
+	"github.com/ultradevx/oopsdex/app/internal/oopsie"
 	"github.com/ultradevx/oopsdex/app/internal/page"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
@@ -104,6 +105,14 @@ func run(hidden bool) error {
 		return err
 	}
 	families, err := handbook.LoadFamilies(files.Files)
+	if err != nil {
+		return err
+	}
+	topics, err := handbook.LoadTopics(files.Files)
+	if err != nil {
+		return err
+	}
+	words, err := handbook.LoadWords(files.Files)
 	if err != nil {
 		return err
 	}
@@ -185,8 +194,10 @@ func run(hidden bool) error {
 		Download: func() error { return d.OpenLink(newer.Page) }, Changed: d.somethingChanged,
 	})
 	editors := editor.Find() // once: the page knows them by their number
+	known := lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged})
 	d.parts = page.Parts{
-		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Editors: editor.Names(editors), Edit: func(n int, file string, line int) error { return editors[n].Open(file, line) }}), Malware: malware.New(files.Files), Errors: lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged}), Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Copied: clipboardGuard, Scams: scamSigns, Checkup: check, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: d.watch.Hacked, Save: d.watch.SetHacked}), Menu: rightClick{program}, Version: version, Window: d,
+		Oopsie: oopsie.New(oopsie.Options{Topics: topics, Words: words, Checks: checks, Errors: known.Known, Server: oopsie.Server{Address: oopsie.Home, About: "the app, " + version + ", " + runtime.GOOS}}), Clean: texts,
+		Watch: d.watch, Help: helper, Scan: scanner, Code: code.New(code.Options{Checks: checks, Signs: signs, Known: filepath.Join(places.config, "guard.json"), Learn: d.watch.Learn, Remember: func(r guard.Record) { scanner.Remember(r) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible, Editors: editor.Names(editors), Edit: func(n int, file string, line int) error { return editors[n].Open(file, line) }}), Malware: malware.New(files.Files), Errors: known, Secrets: secrets.New(secrets.Options{Checks: checks, Clean: texts, Changed: d.somethingChanged}), Deps: deps.New(deps.Options{Ask: func(list []packages.Package) ([]packages.Result, error) { return packages.Ask(packages.Public, list) }, Clean: texts, Notify: d.watch.Notify, Changed: d.somethingChanged, Visible: d.visible}), Remove: d.remover, Update: updater, Control: panel, Copied: clipboardGuard, Scams: scamSigns, Checkup: check, Hacked: hacked.New(hacked.Options{Guide: helper.Guide, Load: d.watch.Hacked, Save: d.watch.SetHacked}), Menu: rightClick{program}, Version: version, Window: d,
 		Extra: application.BundledAssetFileServer(fstest.MapFS{}), // of Wails, the pages only need /wails/runtime.js
 	}
 

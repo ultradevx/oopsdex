@@ -111,5 +111,6 @@
 <p>No cookies, no ads, no tracking. <a href="{{.Root}}privacy/">Privacy policy</a></p>
 </div>
 </footer>
-</body>
+{{if not (.In "oopsie/")}}<a class="ask" href="{{.Root}}oopsie/"><img src="{{.Root}}logo.svg" alt="" width="34" height="34"><span>Ask Oopsie</span></a>
+{{end}}</body>
 </html>

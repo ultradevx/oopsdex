@@ -55,13 +55,14 @@ const GuideScanner = "scanner"
 // settingsPages are all addresses that a guide may open, with their system in the words of Go. An address
 // can start a program, so a file of the handbook can't bring a new one.
 var settingsPages = map[string]string{
-	"ms-settings:windowsupdate":    "windows",
-	"ms-settings:deviceencryption": "windows",
-	"ms-settings:signinoptions":    "windows",
-	"ms-settings:windowsdefender":  "windows",
-	"windowsdefender:":             "windows",
-	"windowsdefender://threat":     "windows",
-	"windowsdefender://network":    "windows",
+	"ms-settings:windowsupdate":        "windows",
+	"ms-settings:deviceencryption":     "windows",
+	"ms-settings:signinoptions":        "windows",
+	"ms-settings:windowsdefender":      "windows",
+	"ms-settings:network-airplanemode": "windows", // the switch to go offline, for Oopsie
+	"windowsdefender:":                 "windows",
+	"windowsdefender://threat":         "windows",
+	"windowsdefender://network":        "windows",
 
 	"x-apple.systempreferences:com.apple.Software-Update-Settings.extension": "darwin",
 	"x-apple.systempreferences:com.apple.Network-Settings.extension":         "darwin",

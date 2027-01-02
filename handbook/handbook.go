@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-//go:embed errors guard guides malware scam security
+//go:embed errors guard guides malware oopsie scam security
 var files embed.FS
 
 // Files has the same names as in the repository, like "handbook/guard/start/hidden-command.md".

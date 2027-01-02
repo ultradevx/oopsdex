@@ -62,7 +62,7 @@ function page(view, search = () => null) {
     at.append(e);
     if (!["meta", "link", "img", "input", "path", "rect", "circle"].includes(tag)) at = e;
   }
-  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }), secrets: () => ({ state: "ready", title: "", says: "", text: "", more: false }), packages: () => bought({ state: "ready", title: "Check your packages" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
+  const p = { asked: [], searched: [], pasted: [], answers: {}, gives: { oopsie: () => ({ lines: [] }), history: () => history(), scan: () => scanned({ state: "ready", mark: "", when: "" }), code: () => checked({ state: "ready", title: "Check a project" }), rules: () => ruled(), users: () => people(), firewall: () => fires(), errors: () => lookedUp({ state: "ready" }), secrets: () => ({ state: "ready", title: "", says: "", text: "", more: false }), packages: () => bought({ state: "ready", title: "Check your packages" }) }, now: 5000, view, fails: null, $: (id) => ids[id] };
   const document = {
     body: root.querySelector("body"), getElementById: (id) => ids[id] || root.all.find((e) => e.id === id) || null, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelector: (what) => root.querySelector(what), querySelectorAll: (what) => root.querySelectorAll(what), addEventListener() {}, hidden: false,
@@ -2476,4 +2476,111 @@ test("nobody asks for a tea next to a finding", async () => {
   assert.deepEqual(visible(p), ["scan"]);
   assert.match(p.$("scan-details").textContent, /^Lumma Stealer is in your downloads/);
   assert.equal(p.$("tea").checkVisibility(), false);
+});
+
+// ---- Ask Oopsie ----
+
+const line = (more) => ({ id: 1, you: false, text: "A text.", ai: false, urgent: false, blocks: null, maybe: null, cards: null, send: null, mail: "", ...more });
+const may = (more) => ({ id: 7, title: "Scan this computer", does: "I look at your files.", risk: "It can be slow.", undo: "Stop it.", yes: "Yes, scan it", admin: false, state: "asks", says: "", rows: null, ...more });
+async function chatting(lines, answers = {}) {
+  const p = page(views());
+  p.gives.oopsie = () => ({ lines });
+  for (const [name, says] of Object.entries(answers)) p.answers["oopsie/" + name] = () => ({ page: "", lines: [], ...says });
+  await p.settle();
+  await p.to("to-oopsie");
+  return p;
+}
+
+test("the chat begins with what people ask for, and sends their words only in the body", async () => {
+  const p = await chatting([], { say: { lines: [line({ you: true, text: "Scan my computer" })] } });
+  assert.match(p.$("oopsie-chat").textContent, /Before I do something, I tell you the risk and wait for your yes/);
+  await p.click("Scan my computer");
+  assert.deepEqual(p.pasted, [["oopsie/say", "Scan my computer"]]);
+  p.$("oopsie-text").value = "my <b>words</b>";
+  p.$("oopsie-text").onkeydown({ key: "Enter", shiftKey: true, preventDefault() {} });
+  assert.equal(p.pasted.length, 1, "Shift and Enter is a new line");
+  p.$("oopsie-text").onkeydown({ key: "Enter", preventDefault() {} });
+  await p.settle();
+  assert.deepEqual(p.pasted[1], ["oopsie/say", "my <b>words</b>"]);
+  assert.equal(p.$("oopsie-text").value, "");
+});
+
+test("before Oopsie does something, the risk and the way back are there, and only a yes does it", async () => {
+  const p = await chatting([line({ cards: [may()] })], { answer: { page: "computer", lines: [line({ cards: [may({ state: "done", says: "It is running." })] })] } });
+  const card = p.$("oopsie-chat").querySelector(".may");
+  for (const says of ["I look at your files.", "It can be slow.", "Stop it."]) assert.ok(card.textContent.includes(says), says);
+  assert.ok(!card.textContent.includes("administrator"));
+  assert.deepEqual(p.pasted, [], "looking at it does nothing");
+  await p.click("Yes, scan it");
+  assert.deepEqual(p.pasted, [["oopsie/answer?yes=true&id=7", ""]]);
+  assert.deepEqual(visible(p), ["scan"], "the page for it opens");
+  await p.to("to-oopsie");
+  assert.match(p.$("oopsie-chat").textContent, /It is running\..*Undo it: Stop it\./);
+  assert.equal(p.button("Yes, scan it"), undefined);
+});
+
+test("a no does nothing, and somebody can change their mind", async () => {
+  const p = await chatting([line({ cards: [may({ admin: true })] })], { answer: { lines: [line({ cards: [may({ state: "no" })] })] }, choose: { lines: [line({ cards: [may()] })] } });
+  assert.match(p.$("oopsie-chat").textContent, /password of an administrator, in its own window\. Only type it there/);
+  await p.click("No");
+  await p.click("Scan this computer");
+  assert.deepEqual(p.pasted.map(([what]) => what), ["oopsie/answer?yes=false&id=7", "oopsie/choose?id=7"]);
+  assert.deepEqual(visible(p), ["oopsie"]);
+});
+
+test("the AI gets a question only after a click, and its answer says that it is from an AI", async () => {
+  const p = await chatting([line({ id: 4, send: { text: "What I send", state: "asks" }, maybe: ["Is this a scam?"] })], { ask: { lines: [line({ ai: true, text: "Do this:\n1. One\n2. Two\n<img src=x>" })] } });
+  assert.equal(p.$("oopsie-chat").querySelector("blockquote").textContent, "What I send");
+  assert.ok(p.button("Is this a scam?"));
+  assert.deepEqual(p.pasted, []);
+  await p.click("Yes, ask the AI");
+  assert.deepEqual(p.pasted, [["oopsie/ask?yes=true&id=4", ""]]);
+  const says = p.$("oopsie-chat").querySelector(".says");
+  assert.match(says.textContent, /An AI thought about it and wrote this, so it can be wrong/);
+  assert.equal(says.querySelectorAll("ol").length, 1);
+  assert.equal(says.querySelectorAll("li").length, 2);
+  assert.ok(says.textContent.includes("<img src=x>") && says.querySelectorAll("img").every((e) => e.className === "avatar"), "it is text, and never HTML");
+});
+
+test("a message to our support stays in the field if it can't be sent", async () => {
+  const p = await chatting([line({ mail: "asks" })], { mail: { lines: [line({ mail: "done" })] } });
+  const write = (id, text) => { const e = p.$("oopsie-chat").all.find((one) => one.id === id); e.value = text; e.oninput(); };
+  write("letter-email", "sara@example.com");
+  write("letter-text", "It is red.");
+  p.fails = { says: "Our server can't send it right now." };
+  await p.click("Send");
+  assert.match(p.$("problem").textContent, /can't send it/);
+  assert.equal(p.$("oopsie-chat").all.find((one) => one.id === "letter-text").value, "It is red.");
+  p.fails = null;
+  await p.click("Send");
+  assert.deepEqual(p.pasted[1], ["oopsie/mail", JSON.stringify({ email: "sara@example.com", text: "It is red." })]);
+  assert.match(p.$("oopsie-chat").textContent, /You sent this message/);
+});
+
+test("Oopsie says what it understood, and somebody can say that it is something else", async () => {
+  const p = await chatting([line({ id: 5, got: "Somebody was on my computer", doubt: true, maybe: ["My password is stolen"] })], { doubt: { lines: [line({ send: { text: "My story", state: "asks", before: { question: "Before", answer: "An answer" } } })] } });
+  assert.match(p.$("oopsie-chat").textContent, /I understood: Somebody was on my computer.*I also read about this in your message:My password is stolen/);
+  await p.click("Ask the AI");
+  assert.deepEqual(p.pasted, [["oopsie/doubt?id=5", ""]], "it only shows what it would send");
+  assert.deepEqual(p.$("oopsie-chat").querySelectorAll("blockquote").map((q) => q.textContent), ["Before\n\nAn answer", "My story"]);
+});
+
+test("the face shows what is going on", async () => {
+  const mood = () => p.$("oopsie-face").querySelector("svg").getAttribute("data-mood");
+  const p = await chatting([], { say: { lines: [line({ urgent: true })] } });
+  assert.equal(mood(), "hi");
+  const type = (text) => { const e = p.$("oopsie-text"); e.value = text; e.selectionStart = text.length; p.now += 1000; e.oninput({ target: e }); return mood(); };
+  assert.deepEqual([type("m"), type("my"), type("thank you"), type("x".repeat(200))], ["look", "look", "cute", "wow"]);
+  await p.click("I think I have been hacked");
+  assert.equal(mood(), "stress");
+  assert.equal(type("haha lol"), "look", "no jokes for somebody who was hacked");
+});
+
+test("forgetting the chat asks first", async () => {
+  const p = await chatting([line()], { forget: {} });
+  await p.click("Forget this chat");
+  assert.deepEqual([p.$("sure").open, p.pasted], [true, []]);
+  await p.click("Forget it", p.$("sure"));
+  assert.deepEqual(p.pasted, [["oopsie/forget", ""]]);
+  assert.match(p.$("oopsie-chat").textContent, /^Hi, I'm Oopsie!/);
 });

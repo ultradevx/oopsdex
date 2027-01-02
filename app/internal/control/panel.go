@@ -49,6 +49,7 @@ const (
 	Passwords   = "passwords" // of everybody
 	Accounts    = "accounts"
 	Unknown     = "unknown programs"
+	Variables   = "environment variables"
 )
 
 // Panel is what the pages Rules, Users and Firewall show and do.
@@ -394,7 +395,9 @@ func (p *Panel) Password(id int) error {
 
 // Open opens a window of Windows.
 func (p *Panel) Open(page string) error {
-	if err := p.o.Windows(page); err != nil {
+	if err := p.o.Windows(page); err != nil && page == Variables {
+		return watch.ProblemOf("Oopsdex couldn't open this window of Windows. Press the Windows key, and type “environment variables”.", err)
+	} else if err != nil {
 		return watch.ProblemOf("Oopsdex couldn't open this window of Windows. You find it in its settings, under Accounts.", err)
 	}
 	return nil

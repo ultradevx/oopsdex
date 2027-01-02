@@ -728,6 +728,10 @@ func TestPagePolicy(t *testing.T) {
 		!strings.Contains(string(files["teas.js"]), `"`+botTeas+`"`) || botTeas != bot+"s" {
 		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
 	}
+	const server = "https://mcp.oopsdex.com/"
+	if strings.Replace(oopsiePolicy, " "+server+"ask "+server+"mail", "", 1) != pagePolicy || !strings.Contains(string(files["oopsie.js"]), `"`+server+`ask"`) || !strings.Contains(string(files["oopsie.js"]), `"`+server+`mail"`) {
+		t.Errorf("oopsie/ must have the same rule as other pages, only with the two addresses of our chat: %s", oopsiePolicy)
+	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`
 	for name, data := range files {
 		if path.Ext(name) != ".html" {
@@ -741,6 +745,8 @@ func TestPagePolicy(t *testing.T) {
 			want = sharePolicy
 		case strings.HasSuffix(name, "donate/index.html"):
 			want = donatePolicy
+		case name == "oopsie/index.html":
+			want = oopsiePolicy
 		case home[name]:
 			want = startPolicy
 		}
@@ -762,6 +768,19 @@ func TestPagePolicy(t *testing.T) {
 }
 
 var blocked = regexp.MustCompile(`<script(?:>| type="module">)|<style|<[^>]* (?:style|on[a-z]+)="`)
+
+// TestTopicPages checks that each answer of Oopsie leads to a page that is there.
+func TestTopicPages(t *testing.T) {
+	s, files := buildSite(t)
+	if len(s.topics) == 0 || len(files["oopsie.json"]) == 0 {
+		t.Fatal("Oopsie knows nothing")
+	}
+	for _, topic := range s.topics {
+		if topic.Page != "" && len(files[topic.Page+"index.html"]) == 0 {
+			t.Errorf("handbook/%s.md: our website has no page %s", topic.ID, topic.Page)
+		}
+	}
+}
 
 // TestCheckPage checks that the page knows every security check, and that the example works.
 func TestCheckPage(t *testing.T) {

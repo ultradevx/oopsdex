@@ -11,6 +11,11 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Is this a scam?**, on Home, looks at a message, an email or a link that somebody pastes. It marks what is strange, and shows which
   part of a link says where it really goes. The signs are in [`handbook/scam/`](../handbook/scam), for now only in English. It opens no
   link, sends nothing, and forgets the text. It knows only the common tricks, so it never says that a message is real.
+- **Ask Oopsie** is a chat. Oopsie reads what happened in somebody's own words, and says what to do, from [`handbook/oopsie/`](../handbook/oopsie). It
+  works without the internet. It can also do something, like a scan, block Remote Desktop, or show the environment variables without
+  their secrets. Before each one, it says **what it does, the risk and how to undo it**, and waits for a yes. For a change that needs an
+  administrator, Windows asks too, and Oopsie never sees the password. If Oopsie doesn't know something, it shows exactly what it would send
+  to an AI on our server, and only a click sends it. It can also send a message to our support. The chat is gone when Oopsdex quits.
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
   (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.
@@ -253,6 +258,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `../internal/guard/` | Looks at the computer. The program for the terminal uses it too, with the same file for **I know this program** |
 | `internal/watch/` | Looks again and again, remembers what it found, and decides what the pages say |
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
+| `internal/oopsie/` | The chat with Oopsie. What it can do, with the risk of each, is in `internal/page/oopsie.go` |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
 | `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |

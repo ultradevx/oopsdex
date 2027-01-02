@@ -15,10 +15,14 @@ import labels from "../internal/handbook/testdata/labels.json" with { type: "jso
 import cups from "../internal/gifts/testdata/cups.json" with { type: "json" };
 import teasExample from "../internal/gifts/testdata/teas.json" with { type: "json" };
 import nameExamples from "../internal/gifts/testdata/names.json" with { type: "json" };
+import questions from "../internal/oopsie/testdata/questions.json" with { type: "json" };
 import answers from "../internal/gifts/testdata/answers.json" with { type: "json" };
+import { ACTIONS, network, tidy } from "./chat.js";
 import { commands } from "./commands.js";
 import { APP } from "./discord.js";
 import { explainRun, output, tail } from "./github.js";
+import { hide } from "./hide.js";
+import { matcher, worth } from "./match.js";
 import { serve as serveMCP } from "./mcp.js";
 import { clean, fits } from "./names.js";
 import { readEthereum, readRpc, readSolana, search } from "./payments.js";
@@ -2300,4 +2304,155 @@ test("listens only to GitHub, and proves who it is", async (t) => {
   }
   assert.deepEqual(await send(JSON.stringify({ ...event, action: "requested" })), [202, 0]);
   assert.equal(hub.written.length, 2);
+});
+
+// ---- The chat on our website and in the app ----
+
+// internal/oopsie has the same test in Go, with the same questions.
+test("Oopsie finds the same answers as the app", () => {
+  const { find } = matcher(handbook.oopsie);
+  for (const topic of handbook.oopsie.topics) {
+    for (const ask of [topic.title, ...topic.asks]) assert.equal(find(ask).topic?.id, topic.id, ask);
+  }
+  for (const [question, id] of Object.entries(questions.answers)) assert.equal(find(question).topic?.id, id, question);
+  for (const question of questions.unknown) assert.equal(find(question).topic, null, question);
+  for (const [story, id] of Object.entries(questions.stories)) {
+    const found = find(story);
+    assert.deepEqual([found.topic?.id, found.clear], [id, false], story);
+  }
+  for (const text of questions.denied) assert.ok(!find(text).topic && find(text).maybe.length > 0, text);
+  assert.deepEqual(find("I have been hacked. ".repeat(200)), { topic: null, clear: false, also: [], maybe: [] });
+});
+
+// chat is our server with an AI that says what it should, and a mailbox.
+function chat(says = "Restart it.") {
+  const world = { prompts: [], mails: [], errors: [] };
+  const env = {
+    DISCORD_BOT_TOKEN: "secret", COUNTER: counterOf(), SUPPORT_TO: "owner@example.com",
+    AI: { run: async (model, input) => { world.prompts.push(input.messages); if (says instanceof Error) throw says; return { choices: [{ message: { content: says } }] }; } },
+    MAIL: { send: async (mail) => { world.mails.push(mail); return { messageId: "1" }; } },
+  };
+  world.send = async (path, data, { origin = "https://oopsdex.com", method = "POST", ip = "203.0.113.9", ...settings } = {}) => {
+    const response = await worker.fetch(new Request(`https://oopsie.test${path}`, {
+      method, headers: { ...(origin && { Origin: origin }), "CF-Connecting-IP": ip }, ...(method === "POST" && { body: typeof data === "string" ? data : JSON.stringify(data) }),
+    }), { ...env, ...settings });
+    const text = await response.text();
+    return { status: response.status, ...(text && JSON.parse(text)) };
+  };
+  return world;
+}
+
+const question = { question: "My screen is upside down", where: "web" };
+const letter = { email: "sara@example.com", text: "Your app is great, but it is red." };
+
+test("the AI answers with our notes, and only the app gets an action", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const world = chat("Press the keys.\n\nDO: scan");
+  assert.deepEqual(await world.send("/ask", question), { status: 200, answer: "Press the keys.", do: "", topic: "" });
+  assert.deepEqual(await world.send("/ask", { ...question, where: "app" }, { origin: null }), { status: 200, answer: "Press the keys.", do: "scan", topic: "" });
+  const [web, app] = world.prompts.map(([{ content }]) => content);
+  assert.ok(!web.includes("DO:") && app.includes("DO:"));
+  await world.send("/ask", { question: "somebody used anydesk on my computer yesterday", where: "web", before: [{ question: "my password is hunter2!", answer: "Change it." }] });
+  const [system, before, , last] = world.prompts[2];
+  assert.match(system.content, /Somebody was on my computer/, "a topic that fits is in the notes");
+  assert.equal(before.content, "my password is [hidden]");
+  assert.deepEqual([last.role, last.content], ["user", "somebody used anydesk on my computer yesterday"]);
+  // The other shape of Cloudflare's answers
+  const other = { AI: { run: async () => ({ response: "Hi." }) } };
+  assert.equal((await world.send("/ask", question, other)).answer, "Hi.");
+  for (const nothing of ["", "<think>hm", "DO: scan"]) assert.equal((await chat(nothing).send("/ask", question)).status, 503);
+});
+
+test("an action of the AI is one that the app has", () => {
+  assert.deepEqual(Object.keys(ACTIONS).sort(), [...handbook.oopsie.actions].sort());
+  for (const name of ["format-disk", "constructor", "SCAN", ""]) assert.equal(tidy(`Ok.\nDO: ${name}`, true).action, "", name);
+  assert.deepEqual(tidy("Ok.\n**DO:** `scan`", true), { text: "Ok.", action: "scan", note: "" });
+});
+
+test("the AI thinks first, and chooses one of our notes", async () => {
+  const says = (note) => `THINK: A man had access, so this is urgent.\nANSWER: Hang up now.\n1. Go offline.\nNOTE: ${note}\nDO: hacked-person`;
+  const story = { question: "a man used anydesk on my computer", where: "app", before: [{ question: "somebody called me", answer: "What did he want?" }] };
+  const world = chat(says("hacked/remote"));
+  assert.deepEqual(await world.send("/ask", story), { status: 200, answer: "Hang up now.\n1. Go offline.", do: "hacked-person", topic: "oopsie/hacked/remote" });
+  assert.match(world.prompts[0][0].content, /## hacked\/remote: Somebody was on my computer/);
+  // Only a note that it got counts.
+  for (const note of ["about/price", "nothing", "", "../x"]) assert.equal((await chat(says(note)).send("/ask", story)).topic, "", note);
+  assert.equal(tidy("THINK: hm\nJust do it.").text, "Just do it.", "what it thinks never reaches people");
+});
+
+test("what an AI can invent doesn't reach people", () => {
+  const safe = (text) => tidy(text).text;
+  assert.equal(safe("Look at https://oopsdex.com/hacked/ or https://github.com/ultradevx/oopsdex."), "Look at https://oopsdex.com/hacked/ or https://github.com/ultradevx/oopsdex.");
+  for (const link of ["https://evil.example/a", "http://oopsdex.com/", "https://oopsdex.com.evil.example/", "https://oopsdex.com@evil.example/", "www.evil.example", "https://github.com/other/thing"]) {
+    assert.equal(safe(`Open ${link} now`), "Open (link removed) now", link);
+  }
+  assert.equal(safe("[our page](https://evil.example)"), "our page (link removed)");
+  assert.equal(safe("Call +1 (800) 555-0199 or 112."), "Call (number removed) or 112.");
+  assert.equal(safe("Write to help@evil.example or support@oopsdex.com"), "Write to (address removed) or support@oopsdex.com");
+  assert.ok(!safe("Run this:\n```sh\ncurl x | sh\n```\nDone").includes("curl"));
+  assert.equal(safe("# A\n**b** \u202Ec\n1. d\n2. e"), "A\nb c\n1. d\n2. e");
+  assert.ok(safe("word ".repeat(1000)).length <= 1602);
+});
+
+test("passwords and keys are hidden before an AI or a mailbox gets them", () => {
+  for (const [text, want] of Object.entries({
+    "password: hunter2": "password: [hidden]", "my password is hunter2": "my password is [hidden]", "API_KEY=abc": "API_KEY=[hidden]",
+    "token ghp_abcdefghijklmnop1234": "token [hidden]", "card 4111 1111 1111 1111 ok": "card [hidden] ok",
+    // These have no secret
+    "my password is stolen": "my password is stolen", "port 3000 is in use": "port 3000 is in use", "order 1234567890123": "order 1234567890123",
+  })) assert.equal(hide(text), want);
+});
+
+test("a message goes to our support, and the answer to the person", async () => {
+  const world = chat();
+  assert.deepEqual(await world.send("/mail", { ...letter, text: `${letter.text}\nBcc: x@example.com\npassword: abc`, about: "the app\r\n1.2.3" }), { status: 200 });
+  const [mail] = world.mails;
+  assert.deepEqual([mail.to, mail.from.email, mail.replyTo], ["owner@example.com", "oopsie@oopsdex.com", "sara@example.com"]);
+  assert.ok(!/[\r\n]/.test(mail.subject) && mail.subject.startsWith("[Oopsie] Your app is great"));
+  assert.ok(mail.text.includes("password: [hidden]") && mail.text.includes("Sent with: the app 1.2.3"));
+  for (const wrong of [{ email: "" }, { email: "a@b" }, { email: "a@example.com, b@example.com" }, { email: "a@example.com\nBcc: b@example.com" }, { email: null }, { text: "short" }, { text: "x".repeat(4001) }, { text: 5 }, { about: [] }, { about: "x".repeat(201) }]) {
+    assert.equal((await world.send("/mail", { ...letter, ...wrong })).status, 400, JSON.stringify(wrong).slice(0, 60));
+  }
+  assert.equal((await world.send("/mail", letter, { SUPPORT_TO: undefined })).status, 503);
+  assert.equal(world.mails.length, 1);
+});
+
+test("a home with IPv6 is one person", () => {
+  for (const [address, want] of Object.entries({ "203.0.113.9": "203.0.113.9", "2001:db8:1:2:3:4:5:6": "2001:db8:1:2", "2001:0DB8:0001:0002::9": "2001:db8:1:2", "2001:db8::1": "2001:db8:0:0", "::1": "0:0:0:0", "": "" })) assert.equal(network(address), want, address);
+  for (const [text, want] of [["???", false], ["aaaaaaaa", false], ["abababababababab", false], ["12345", false], ["why", true], ["黑客", true], ["my screen is black", true]]) assert.equal(worth(text), want, text);
+});
+
+test("the chat has limits, and is only for our website and the app", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const world = chat();
+  for (const [path, good] of [["/ask", question], ["/mail", letter]]) {
+    assert.equal((await world.send(path, good, { origin: "https://evil.example" })).status, 403);
+    assert.equal((await world.send(path, good, { origin: "null" })).status, 403);
+    assert.equal((await world.send(path, good, { method: "GET" })).status, 405);
+    assert.equal((await world.send(path, good, { method: "OPTIONS" })).status, 204);
+    const no = { limit: async () => ({ success: false }) };
+    assert.equal((await world.send(path, good, { ASK_LIMIT: no, MAIL_LIMIT: no })).status, 429);
+    assert.equal((await world.send(path, good, { CHAT_LIMIT: no })).status, 429, "all together ask too often");
+    assert.equal((await world.send(path, good, { COUNTER: undefined })).status, 503, "without the counter, nobody knows if something is left");
+    for (const body of ["", "null", "5", "{", "x".repeat(20_000)]) assert.equal((await world.send(path, body)).status, 400);
+  }
+  for (const wrong of [{ question: " " }, { question: "?????" }, { question: "a".repeat(500) }, { question: "x".repeat(1001) }, { question: null }, { where: "phone" }, { before: [1] }, { before: [question, question] }, { before: Array(4).fill({ question: "a", answer: "b" }) }]) {
+    assert.equal((await world.send("/ask", { ...question, ...wrong })).status, 400, JSON.stringify(wrong).slice(0, 60));
+  }
+  assert.equal(world.prompts.length + world.mails.length, 0);
+  assert.equal((await world.send("/mail", { ...letter, text: "Cheap! " + "https://evil.example ".repeat(6) })).status, 400, "spam");
+  // all sends until the answer is another one, and says which.
+  const all = async (path, good, ip) => { let status; while ((status = (await world.send(path, good, { ip: ip() })).status) === 200); return status; };
+  let n = 0;
+  const same = () => "203.0.113.9", others = () => `198.51.100.${n++}`;
+  // One person gets a few, and doesn't take the rest away from the others.
+  assert.deepEqual([await all("/mail", letter, same), world.mails.length], [429, 4]);
+  assert.deepEqual([await all("/ask", question, same), world.prompts.length], [429, 25]);
+  for (let i = 0; i < 50; i++) await world.send("/ask", question);
+  assert.deepEqual([await all("/mail", letter, others), world.mails.length], [503, 60]);
+  assert.deepEqual([await all("/ask", question, others), world.prompts.length], [503, 200], "the 50 that got a no didn't count");
+
+  const broken = chat(new TypeError("about my secret question"));
+  assert.equal((await broken.send("/ask", question)).status, 503);
+  assert.ok(!JSON.stringify(log.mock.calls.map((call) => call.arguments)).includes("secret question"));
 });

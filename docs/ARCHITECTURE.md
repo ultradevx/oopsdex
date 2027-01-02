@@ -23,6 +23,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `handbook/guides/` | Help in steps, for `oopsdex guard` and the pages in `guides/` of the website: one folder per system for turning a protection on, and `opened/` for what to do after malware ran, or after somebody stole a password. The desktop app leads through them, one step at a time |
 | `handbook/guard/` | One file per sign of malware, for `oopsdex guard`. The ones in `paste/` are for the desktop app: a command that a website wants somebody to paste |
 | `handbook/scam/` | One file per sign of a scam in a message, for the page "Is this a scam?" of the desktop app |
+| `handbook/oopsie/` | One file per question that somebody can ask Oopsie, with the answer, for the chat on our website and in the desktop app. `words.json` has the words that mean the same |
 | `handbook/updates/` | One file per change that gives no error after an update, like from Laravel 12 to 13 |
 | `handbook/services/` | One file per online service, with its addresses |
 | `handbook/logs.json` | How the logs of CI systems, build tools and servers look, for `oopsdex cause` |
@@ -39,7 +40,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `editors/zed/` | The extension for Zed. It gets the program and starts `oopsdex lsp` |
 | `editors/browser/` | The extension for Chrome and Firefox. It has the handbook in it, and searches it with `bot/search.js`. `scripts/build-browser.sh` builds it |
 | `app/` | The desktop app for Windows, macOS and Linux. It shows what `internal/guard/` and `internal/check/` find in a window. It has its own `go.mod`, see its [README](../app/README.md) |
-| `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/`, `handbook/scam/` and `handbook/malware/` |
+| `handbook/handbook.go` | Gives the files of the handbook that the desktop app needs, like `handbook/guard/`, `handbook/guides/`, `handbook/scam/`, `handbook/oopsie/` and `handbook/malware/` |
 | `main.go` | Starts the program and builds the handbook into it |
 | `action.yml` | Our GitHub Action. It starts `scripts/action.sh` |
 | `internal/cli/` | The commands and what they print |
@@ -51,6 +52,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
 | `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
 | `internal/scam/` | Looks for the signs of `handbook/scam/` in a message, and finds out where its links really go. It never goes online |
+| `internal/oopsie/` | Finds the answer to a message in `handbook/oopsie/`. `bot/match.js` does the same in JavaScript, and both have the same questions as a test |
 | `internal/qr/` | Makes a QR code, for the addresses on the page `donate/` and for the steps in the desktop app |
 | `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |
@@ -533,6 +535,33 @@ the same entries as the pages. [docs/data.md](data.md) explains it to the people
   otherwise. Never take a key away or give it another meaning without a new `format`.
 
 `scripts/build-data.sh` puts the same file into each release.
+
+## How the chat with Oopsie works
+
+Oopsie answers on the page `oopsie/` of the website and on the page **Ask Oopsie** of the desktop app.
+
+1. **It reads the message.** `internal/oopsie/match.go` and `bot/match.js` compare it with `handbook/oopsie/`: the whole text, and
+   each sentence alone. What is urgent comes first, "I was *not* hacked" isn't the same as "I was hacked", and a "hello" only
+   counts alone. `testdata/questions.json` has questions and whole stories for the tests of both. They must always agree.
+2. **A clear question gets the answer of the handbook,** without a server. An error goes to `handbook/errors/`.
+3. **For everything else, an AI can think about it** (`bot/chat.js`), a model that runs at Cloudflare. It gets the topics that fit best, first
+   writes down what happened, and then answers, asks back, or chooses a topic or an action. The website asks it by itself, and says so next
+   to the field. The app shows exactly what it would send, and waits for a click each time.
+4. **If the AI doesn't answer,** the website goes back to what the handbook found. So Oopsie works without it too.
+
+These rules keep it safe:
+
+- **The AI can't do anything.** It can only name an action from `handbook.OopsieActions`. What people read about it, with the risk and the way
+  back, is always from `app/internal/page/oopsie.go`, and nothing happens before a yes. Each yes counts once. Never add an action that takes
+  a text, like a file or a command: the AI, or a message that somebody pasted, could choose it.
+- **What an AI invents doesn't reach people.** `tidy` takes out addresses, phone numbers and commands, except for our own
+  addresses. The rest is only shown as text.
+- **Oopsie never sees a password.** Windows asks for it in its own window. `hide.js` and `internal/redact` hide one that somebody types.
+- **Nobody can make it expensive.** There are limits for each person in a minute and in a day, and for all people together. The one for a day is
+  lower than what Cloudflare gives for free. They come before the AI, and the cheapest one comes first.
+- **Nothing is saved,** except for the numbers of these limits.
+
+`face.js` in the app is the face next to the field, with its moods. The website uses the same file.
 
 ## How the Discord server stays up to date
 

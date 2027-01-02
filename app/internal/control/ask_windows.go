@@ -255,6 +255,7 @@ func OpenWindows(page string) error {
 		Accounts:    "ms-settings:otherusers",
 		Unknown:     "ms-settings:windowsdefender",
 		Passwords:   filepath.Join(system, "netplwiz.exe"), // it is there in every Windows, also in Home
+		Variables:   filepath.Join(system, "rundll32.exe"),
 	}[page]
 	if what == "" {
 		return errors.New("nobody knows this window")
@@ -263,8 +264,12 @@ func OpenWindows(page string) error {
 	if err != nil {
 		return err
 	}
+	var with *uint16
+	if page == Variables { // the same as the button in the settings of the system
+		with, _ = windows.UTF16PtrFromString(filepath.Join(system, "sysdm.cpl") + ",EditEnvironmentVariables")
+	}
 	verb, _ := windows.UTF16PtrFromString("open")
-	err = windows.ShellExecute(0, verb, file, nil, nil, windows.SW_SHOWNORMAL)
+	err = windows.ShellExecute(0, verb, file, with, nil, windows.SW_SHOWNORMAL)
 	if errors.Is(err, windows.ERROR_CANCELLED) {
 		return nil // somebody said no
 	}

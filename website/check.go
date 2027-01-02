@@ -29,6 +29,11 @@ const pagePolicy = "default-src 'none'; script-src 'self'; connect-src 'self'; "
 const donatePolicy = "default-src 'none'; script-src 'self'; connect-src 'self' https://mcp.oopsdex.com/tea https://mcp.oopsdex.com/tea/look https://mcp.oopsdex.com/teas; " +
 	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
+// oopsiePolicy is for the page oopsie/, the chat. It is the same as for other pages, but a question that the handbook can't answer
+// goes to the AI on our server (bot/chat.js), and a message to our support too.
+const oopsiePolicy = "default-src 'none'; script-src 'self'; connect-src 'self' https://mcp.oopsdex.com/ask https://mcp.oopsdex.com/mail; " +
+	"style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+
 // checkPolicy is the rule of the page check/: it blocks requests to other websites, except to the two
 // lists of security problems. Never add an address without a very good reason, because people
 // trust this page with their code.

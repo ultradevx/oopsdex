@@ -1344,7 +1344,7 @@ test("donate/ works in a browser that keeps nothing, and only reaches our bot", 
 const PAGES = {
   "/": "true", "/errors/": "true", "/security/": "true", "/errors/php/laravel/missing-app-key/": "true", "/updates/laravel-13/": "true", "/updates/tailwind-4/": "true",
   "/malware/": "true", "/malware/stealer/": "true", "/malware/package/": "true", "/malware/remote/asyncrat/": "true", "/malware/wacatac/": "true", "/malware/stealer/lumma-stealer/": "true", "/guides/": "true", "/guides/debian/firewall/": "true",
-  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/help/": "true", "/404.html": "true",
+  "/security/js/node/sql-injection/": "true", "/news/": "true", "/install/": "true", "/contribute/": "true", "/donate/": "true", "/privacy/": "true", "/help/": "true", "/oopsie/": "true", "/404.html": "true",
   "/check/?example": 'document.querySelector("#top.done")', // wait until the example is there
   "/share/?example": '!document.getElementById("fixes").hidden',
   // With the first error of a long log
@@ -1379,6 +1379,49 @@ test("everybody can use the pages", { skip, concurrency: 3 }, async (t) => {
   };
   await Promise.all(Object.entries(PAGES).flatMap(([page, ready]) =>
     [false, true].map((dark) => t.test(`${page} ${dark ? "dark" : "light"}`, () => look(page, ready, dark)))));
+});
+
+test("the chat answers in the browser, and sends only what the handbook doesn't know", { skip }, async () => {
+  const seen = await visit("/oopsie/", (name, data) => (name !== "/oopsie.js" ? data : `${data}
+    const real = fetch, sent = [], steps = [];
+    globalThis.fetch = async (to, how) => {
+      if (!String(to).startsWith("https://")) return real(to, how);
+      sent.push([String(to), how.body]);
+      if (String(to).endsWith("/mail")) return new Response("", { status: sent.length > 2 ? 200 : 503 });
+      return Response.json({ answer: "Turn it.\\n1. One\\n2. Two\\n<img src=x>" });
+    };
+    const last = () => chat.lastElementChild;
+    const say = async (text) => { await ask(text); steps.push({ text: last().innerText, sent: sent.length, pictures: last().querySelectorAll("img:not(.avatar)").length, items: last().querySelectorAll("li").length, links: [...last().querySelectorAll("a")].map((a) => new URL(a.href).pathname) }); };
+    (async () => {
+      await say("somebody stole my password");
+      await say("npm error code ERESOLVE");
+      await say("my screen is upside down, and my key is sk_live_0123456789abcdefghij");
+      [...last().querySelectorAll("button")].find((b) => b.textContent === "Write to support").click();
+      const letter = document.getElementById("letter");
+      letter.querySelector("input").value = "sara@example.com";
+      letter.querySelector("textarea").value = "It is red & blue, password: abc";
+      const send = async () => { letter.requestSubmit(); await new Promise((done) => setTimeout(done, 200)); };
+      await send();
+      const failed = { text: letter.innerText, link: letter.querySelector("a")?.href, kept: letter.querySelector("textarea").value };
+      await send();
+      await real("/told", { method: "POST", body: JSON.stringify({ steps, sent, failed, end: last().innerText }) });
+    })();`));
+  const [password, error, screen] = seen.steps;
+  assert.match(password.text, /Change this password now/);
+  assert.deepEqual([password.sent, password.links], [0, ["/guides/opened/password/"]]);
+  assert.match(error.text, /I know this error/);
+  assert.ok(error.sent === 0 && error.links[0].startsWith("/errors/"), "an error stays in the browser");
+  assert.match(screen.text, /An AI thought about it and wrote this, so it can be wrong\.[^]*<img src=x>/);
+  assert.deepEqual([screen.sent, screen.pictures, screen.items], [1, 0, 2]);
+  const [[to, body], [mailTo, mail]] = seen.sent;
+  assert.deepEqual([to, mailTo], ["https://mcp.oopsdex.com/ask", "https://mcp.oopsdex.com/mail"]);
+  assert.ok(!body.includes("sk_live") && JSON.parse(body).question.includes("[hidden]"));
+  assert.equal(JSON.parse(body).before.length, 2);
+  assert.deepEqual(JSON.parse(mail), { email: "sara@example.com", text: "It is red & blue, password: [hidden]", about: "the website" });
+  assert.match(seen.failed.text, /can't send it right now/);
+  assert.match(seen.failed.link, /^mailto:support@oopsdex\.com\?subject=A%20question&body=It%20is%20red%20%26%20blue/);
+  assert.match(seen.failed.kept, /^It is red/);
+  assert.match(seen.end, /Sent\. A real person reads it/);
 });
 
 test("nothing can be sent to another website", { skip }, async () => {
