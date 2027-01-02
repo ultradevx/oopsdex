@@ -106,30 +106,8 @@ func (t mcpTools) checkMessage(data json.RawMessage) mcp.Result {
 	if err != nil {
 		return mcp.Failed("%v", err)
 	}
-	r := scam.Look(text, known)
-
-	signs := []jsonScamSign{}
-	for i, s := range r.Signs {
-		sign := jsonScamSign{Title: s.Title, Why: s.Why, Strong: s.Strong, InMessage: []string{}}
-		for _, p := range r.Text {
-			if q := quoted(clickable.ReplaceAllString(p.Text, "")); slices.Contains(p.Signs, i) && !slices.Contains(sign.InMessage, q) {
-				sign.InMessage = append(sign.InMessage, q)
-			}
-		}
-		signs = append(signs, sign)
-	}
-	links := []jsonScamLink{}
-	for _, l := range r.Links[:min(len(r.Links), maxScamLink)] {
-		links = append(links, jsonScamLink{Address: quoted(l.Before + l.Site + l.After), GoesTo: quoted(l.Site), Strange: l.Strange, PretendsToBe: l.Not, Mail: l.Mail})
-	}
-	do := scamSteps(r)
-	limits := onlyTricks
-	if r.Foreign {
-		limits = mostlyAbroad + " " + limits
-	}
-	return mcp.Result{Text: mcpScam(r.Level, signs, links, len(r.Links), do, limits), Structured: map[string]any{
-		"level": r.Level, "signs": signs, "links": links, "what_to_do": do, "limits": limits,
-	}}
+	m := lookAtMessage(text, known)
+	return mcp.Result{Text: mcpScam(m.Level, m.Signs, m.Links, m.allLinks, m.Do, m.Limits), Structured: m}
 }
 
 // scamSteps says what the person should do now.

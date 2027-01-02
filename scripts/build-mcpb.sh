@@ -66,6 +66,7 @@ jq -n --arg version "${version#v}" '{
     { name: "check_message", description: "Looks for the common signs of a scam in an email, an SMS or a chat message, and shows where its links really go. No sign doesn\u0027t prove that a message is real." },
     { name: "explain_malware", description: "Explains the name of a virus that an antivirus program shows: what it does, and what to do now. It says so when many kinds of malware share the name." },
     { name: "check_file", description: "Looks at a file of the project before somebody opens it: what it is, who made it, signs of malware, and what the antivirus program says. It never starts or changes it." },
+    { name: "check_computer", description: "Looks at this computer: what starts by itself, what waits for a connection, and whether the antivirus program, the firewall and the updates are on. Only if you allow it with --computer. It changes nothing." },
     { name: "recent_requests", description: "Lists the last requests to the web app that you develop, if you turned that on in the Oopsdex app. It can only look, and passwords and tokens stay hidden." },
     { name: "get_request", description: "Returns one of these requests: what was sent, what came back, and what the app wrote into its log." }
   ],

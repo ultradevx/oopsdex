@@ -32,6 +32,9 @@ Your computer
   oopsdex guard --opened       you already opened malware: what to do now
   oopsdex guard --protection   are your antivirus program, firewall and
                                updates on? With steps
+  oopsdex scam "<message>"     is this message a scam? --clipboard takes what
+                               you copied
+  oopsdex malware <name>       what the name from your antivirus program means
 
 Errors
   oopsdex explain <file>       explain the errors in a log
