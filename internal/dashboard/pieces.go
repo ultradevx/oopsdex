@@ -45,6 +45,16 @@ const (
 
 // rows prints lines that have their style already, each one after the same spaces.
 func (p *painter) rows(indent string, lines []line) {
+	if p.keep != nil {
+		p.flush()
+		for _, l := range lines {
+			if len(l) > 0 && indent != "" {
+				l = append(line{{indent, plain}}, l...)
+			}
+			*p.keep = append(*p.keep, l)
+		}
+		return
+	}
 	var b strings.Builder
 	for _, l := range lines {
 		if len(l) > 0 {

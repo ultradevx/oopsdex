@@ -27,6 +27,7 @@ var startMenu = []dashboard.MenuItem{
 // start shows the start screen again and again, until the user leaves it. Without a
 // terminal, for example in a pipe, it prints the help.
 func (a App) start() int {
+	a.startScreen = true
 	folder, err := os.Getwd()
 	if err != nil {
 		folder = "."

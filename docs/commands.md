@@ -13,6 +13,7 @@ oopsdex check app.js src/db.py               # only these files, like in a hook 
 oopsdex check --online                       # also old versions of PHP, Node.js, PostgreSQL ... (needs internet)
 oopsdex check --since main                   # only problems on lines that you changed
 oopsdex check --staged                       # only what is staged for the next commit
+oopsdex check --look                         # look through the problems with the arrow keys
 oopsdex check --no-cache                     # check every file again, also unchanged ones
 oopsdex check --exclude "examples/**"        # leave out files and folders
 oopsdex check --plugin empty-catch.wasm      # also a check that somebody wrote as a program, in a sandbox

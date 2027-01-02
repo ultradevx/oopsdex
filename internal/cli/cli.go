@@ -49,6 +49,10 @@ Usage:
   oopsdex check --online           also old versions of PHP, Node.js,
                                    PostgreSQL and others. It downloads our list
                                    of news, and sends nothing
+  oopsdex check --look             look through the problems with the arrow
+                                   keys, open the file in your editor, and copy
+                                   the fix. If you typed the command yourself,
+                                   Enter does that too after the result
   oopsdex check --no-cache         check every file again. Otherwise, unchanged
                                    files are not checked twice
   oopsdex check --exclude <pattern>
@@ -274,6 +278,8 @@ type App struct {
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
+
+	startScreen bool // somebody chose the command there, see start
 }
 
 // Run runs one command and returns the exit code.
@@ -396,7 +402,7 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout, stderr)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, terminalPerson(a), stdout, stderr)
 		case "watch":
 			if container, ok, wrong := takeContainer(args); wrong != nil {
 				err = wrong
@@ -934,7 +940,7 @@ func takeSince(args []string) (rest []string, since string, found bool, err erro
 	return rest, since, found, nil
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout, stderr io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, who person, stdout, stderr io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
@@ -943,9 +949,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	if err != nil {
 		return 0, err
 	}
-	var online, staged, asSARIF, fix, dryRun, force, noCache bool
+	var online, staged, asSARIF, fix, dryRun, force, noCache, lookNow bool
 	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
-		"--no-cache": &noCache})
+		"--no-cache": &noCache, "--look": &lookNow})
 	args, since, onlyChanged, err := takeSince(args)
 	if err != nil {
 		return 0, err
@@ -969,6 +975,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
 	case asSARIF && (fix || staged || online || onlyChanged):
 		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged, --since or --online")
+	case lookNow && (asJSON || asSARIF || staged || fix):
+		return 0, errors.New("--look is for a person, and it changes nothing. It doesn't work with --json, --sarif, --staged or --fix")
+	case lookNow && !dashboard.IsTerminal(who.in, who.out):
+		return 0, errNoLook
 	case staged && onlyChanged:
 		return 0, errors.New("--staged checks what is in the next commit, and --since what changed since a branch. Use one of the two")
 	case staged && fix:
@@ -1100,7 +1110,11 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		dashboard.Note(stdout, "Is a version you use too old, like PHP or PostgreSQL? This also compares them with our")
 		dashboard.Note(stdout, "security news from the internet: `oopsdex check --online`")
 	}
-	return brokenPlugins(report, code, stderr)
+	code, err = brokenPlugins(report, code, stderr)
+	if err == nil && !asJSON && (lookNow || !fix && len(pluginFiles) == 0) {
+		offerLook(who, lookNow, folder, report, stdout, stderr)
+	}
+	return code, err
 }
 
 // runPackages looks for known security problems in the packages that a project installs.
