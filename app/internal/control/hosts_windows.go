@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -30,7 +31,8 @@ func (computer) SetHosts(text string) error {
 	if strings.Contains(old, "\x00") {
 		return errors.New("the hosts file isn't a normal text")
 	}
-	file, err := os.OpenFile(path, os.O_RDWR, 0)
+	var file *os.File
+	err = whenFree(func() error { file, err = os.OpenFile(path, os.O_RDWR, 0); return err })
 	if errors.Is(err, fs.ErrNotExist) {
 		file, err = newHosts(path)
 	}
@@ -43,6 +45,18 @@ func (computer) SetHosts(text string) error {
 	err = errors.Join(err, file.Close())
 	if forgetNames.Find() == nil {
 		forgetNames.Call() // Windows also does that by itself, after a moment
+	}
+	return err
+}
+
+// whenFree tries something again for some seconds while another program has the file open. Windows itself reads it after each
+// change, and so does an antivirus program.
+func whenFree(do func() error) (err error) {
+	for range 30 {
+		if err = do(); !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 	return err
 }

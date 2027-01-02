@@ -673,13 +673,24 @@ func TestRealWebsites(t *testing.T) {
 		t.Errorf("at the end, the file has other rights:\n%s\n%s", was, now)
 	}
 
+	// Another program has the file open for a moment, and lets nobody write.
+	name, _ := windows.UTF16PtrFromString(file)
+	busy, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(time.Second, func() { windows.CloseHandle(busy) })
+	if err := r.system.SetHosts(before); err != nil {
+		t.Error("it doesn't wait for another program: ", err)
+	}
+
 	// Without a file, Oopsdex makes one. Only the system and administrators may change it, and not the user who said yes.
 	aside := file + ".oops-test"
-	if err := os.Rename(file, aside); err != nil {
+	if err := whenFree(func() error { return os.Rename(file, aside) }); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		if err := errors.Join(os.Remove(file), os.Rename(aside, file)); err != nil {
+		if err := whenFree(func() error { return os.Rename(aside, file) }); err != nil { // it takes the place of the new one
 			t.Error(err)
 		}
 	}()
