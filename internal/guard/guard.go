@@ -8,6 +8,7 @@ package guard
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -59,6 +60,7 @@ type Finding struct {
 	Why        string         // in one sentence
 	Do         string         // what to do now
 	Short      string         // the reason in a few words, if it is the place that starts the program
+	Hidden     *Hidden        // what the command hides. nil if it hides nothing that Oopsdex can read
 }
 
 // Judge says why somebody should look at a program that starts by itself. Most programs have no
@@ -69,6 +71,15 @@ func (s Start) Judge(signs []handbook.Sign) []Finding {
 		if signs[i].About == handbook.SignStart && signs[i].Finds(s.Command) {
 			out = append(out, Finding{Start: &s, Sign: &signs[i], Why: signs[i].Why, Do: signs[i].Do})
 		}
+	}
+	more, hidden := findHidden(s.Command, handbook.SignStart, signs)
+	for _, sign := range more {
+		if !hasSign(out, sign) {
+			out = append(out, Finding{Start: &s, Sign: sign, Why: sign.Why, Do: sign.Do})
+		}
+	}
+	for i := range out {
+		out[i].Hidden = hidden
 	}
 	if len(out) > 0 {
 		if s.Way != WayItself {
@@ -166,7 +177,20 @@ func (s Script) Judge(signs []handbook.Sign) []Finding {
 			out = append(out, Finding{Script: &s, Sign: &signs[i], Why: signs[i].Why, Do: signs[i].Do})
 		}
 	}
+	more, hidden := findHidden(s.Command, handbook.SignInstall, signs)
+	for _, sign := range more {
+		if !hasSign(out, sign) {
+			out = append(out, Finding{Script: &s, Sign: sign, Why: sign.Why, Do: sign.Do})
+		}
+	}
+	for i := range out {
+		out[i].Hidden = hidden
+	}
 	return out
+}
+
+func hasSign(found []Finding, sign *handbook.Sign) bool {
+	return slices.ContainsFunc(found, func(f Finding) bool { return f.Sign.ID == sign.ID })
 }
 
 // baseName is the name of a program without its folder, for a path from any system.

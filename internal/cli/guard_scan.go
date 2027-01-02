@@ -193,6 +193,7 @@ func printFound(w io.Writer, hide *redact.Redactor, list []guard.Found) {
 		for _, reason := range f.Reasons {
 			if reason.Start != nil {
 				dashboard.Quote(w, "  ", printable(shortened(hide.Line(reason.Start.Command))))
+				printHidden(w, hide, reason.Hidden)
 				if script := reason.Start.Script; script != "" {
 					dashboard.Quote(w, "  ", "Runs "+printable(hide.Line(script)))
 				}

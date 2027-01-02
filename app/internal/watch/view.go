@@ -525,6 +525,9 @@ func (w *Watch) itemView(group []*item) Item {
 		out.Command = w.clean(i.Connection.Program, maxText)
 	}
 	out.Copy = w.copyOf(out.Command)
+	if f.Hidden != nil {
+		out.Also = append(out.Also, f.Hidden.Says()+" "+w.clean(f.Hidden.Text, maxText))
+	}
 	for _, o := range i.Findings[1:] {
 		out.Also = append(out.Also, "Another sign: "+short(o)+".")
 	}

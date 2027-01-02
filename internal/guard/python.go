@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"context"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/project"
+	"github.com/ultradevx/oopsdex/internal/reveal"
 )
 
 // maxPython is the largest file of an environment that is read, like a .pth file or a RECORD. Python also
@@ -195,10 +197,14 @@ func (p *pythonReader) pth(file string, owners *owners) {
 		return
 	}
 	seen := map[string]bool{}
+	var imports []codeLine
+	var code strings.Builder // the same lines, each one in one line
 	for _, line := range pythonLines(text) {
 		if !strings.HasPrefix(line.text, "import ") && !strings.HasPrefix(line.text, "import\t") {
 			continue
 		}
+		imports = append(imports, line)
+		code.WriteString(strings.ReplaceAll(line.text, "\n", " ") + "\n")
 		for i := range p.signs {
 			s := &p.signs[i]
 			if !s.Finds(line.text) {
@@ -210,6 +216,21 @@ func (p *pythonReader) pth(file string, owners *owners) {
 			}
 			break // the clearest reason is enough
 		}
+	}
+	// Malware in such a line is mostly in Base64, because all of it has to be in this one line.
+	r := reveal.Script(context.Background(), []byte(code.String()), "Python")
+	eachHidden(r, p.signs, func(t reveal.Text, hidden string, s *handbook.Sign) {
+		if line := imports[t.Line-1]; !seen[s.Title] {
+			seen[s.Title] = true
+			p.found(file, owners, s, PythonLine{Line: line.number, Code: logs.Shorten([]byte(strings.TrimSpace(line.text)), maxCode)})
+			p.out.Findings[len(p.out.Findings)-1].Hidden = &Hidden{logs.Shorten([]byte(strings.TrimSpace(hidden)), maxCode), hiddenHow(t)}
+		}
+	})
+	if r.Closed > 0 {
+		p.unread(file, fmt.Sprintf("line %d "+closedHidden, imports[r.Closed-1].number))
+	}
+	if r.Cut {
+		p.unread(file, lowerFirst(strings.TrimSuffix(unreadHidden, ".")))
 	}
 }
 
@@ -288,9 +309,20 @@ func (p *pythonReader) module(file string, owners *owners, via string, viaLine i
 	if !ok {
 		return
 	}
-	warnings, _ := scriptWarnings(strings.NewReader(text), "Python", "", p.signs) // what it found before an error counts too
+	warnings, unread, _ := scriptWarnings(context.Background(), strings.NewReader(text), "Python", "", p.signs) // what it found before an error counts too
+	lines := strings.Split(text, "\n")
 	for _, w := range warnings {
-		p.found(file, owners, w.Sign, PythonLine{Line: w.Line, Code: w.Code, Via: via, ViaLine: viaLine})
+		code := w.Code
+		if w.Hidden != "" && w.Line <= len(lines) {
+			code = logs.Shorten([]byte(strings.TrimSpace(lines[w.Line-1])), maxCode)
+		}
+		p.found(file, owners, w.Sign, PythonLine{Line: w.Line, Code: code, Via: via, ViaLine: viaLine})
+		if w.Hidden != "" {
+			p.out.Findings[len(p.out.Findings)-1].Hidden = &Hidden{w.Code, w.Hidden}
+		}
+	}
+	for _, u := range unread {
+		p.unread(file, lowerFirst(strings.TrimSuffix(u, ".")))
 	}
 }
 

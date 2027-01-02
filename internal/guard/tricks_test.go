@@ -103,13 +103,13 @@ func TestCommentsThatRun(t *testing.T) {
 		{"", "# " + loads, 0},
 		{"", loads, 1},
 	} {
-		got, err := scriptWarnings(strings.NewReader(tt.text), tt.of, "", signs)
+		got, _, err := scriptWarnings(t.Context(), strings.NewReader(tt.text), tt.of, "", signs)
 		if err != nil || len(got) != min(tt.line, 1) || len(got) == 1 && got[0].Line != tt.line {
 			t.Errorf("%s, %q: %v %+v", tt.of, tt.text, err, got)
 		}
 	}
 	long := "echo " + strings.Repeat("a", 5000) + "; " + loads
-	if got, _ := scriptWarnings(strings.NewReader(long), "Shell", "", signs); len(got) != 1 || len(got[0].Code) > maxCode+3 {
+	if got, _, _ := scriptWarnings(t.Context(), strings.NewReader(long), "Shell", "", signs); len(got) != 1 || len(got[0].Code) > maxCode+3 {
 		t.Errorf("a long line: %+v", got)
 	}
 }

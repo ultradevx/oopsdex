@@ -1,6 +1,8 @@
 package guard
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"slices"
@@ -8,6 +10,7 @@ import (
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
+	"github.com/ultradevx/oopsdex/internal/reveal"
 )
 
 // maxScript is how much of a script is read. A longer one is no script that a person wrote, or it has a
@@ -40,9 +43,23 @@ func isComment(of, line string) bool {
 		!slices.ContainsFunc(ends[of], func(e string) bool { return strings.Contains(start, e) })
 }
 
-// scriptWarnings looks for the signs of the handbook in each line of a script. Each sign is given once,
-// with its first line. whose is "" or " of its main program", for the text.
-func scriptWarnings(r io.Reader, of, whose string, signs []handbook.Sign) ([]Warning, error) {
+// scriptWarnings looks for the signs of the handbook in each line of a script, and in what the script hides. Each
+// sign is given once, with its first line. whose is "" or " of its main program", for the text. unread says what
+// nobody can read.
+func scriptWarnings(ctx context.Context, r io.Reader, of, whose string, signs []handbook.Sign) (warnings []Warning, unread []string, err error) {
+	code, err := io.ReadAll(logs.Text(r))
+	if err != nil {
+		return nil, nil, err
+	}
+	hidden := make(chan reveal.Result, 1)
+	go func() { hidden <- reveal.Script(ctx, code, of) }() // both take about a second for a file of 20 MB
+	warnings = lineWarnings(code, of, whose, signs)
+	warnings, unread = hiddenWarnings(<-hidden, whose, signs, warnings)
+	return warnings, unread, ctx.Err()
+}
+
+// lineWarnings looks for the signs in the lines as they are.
+func lineWarnings(code []byte, of, whose string, signs []handbook.Sign) []Warning {
 	var out []Warning
 	seen := map[string]bool{}
 	first, whole := 0, []byte{} // a line that goes on in the next one
@@ -63,7 +80,8 @@ func scriptWarnings(r io.Reader, of, whose string, signs []handbook.Sign) ([]War
 			return // the clearest reason is enough
 		}
 	}
-	err := logs.RawLines(r, func(number int, line []byte) {
+	// It can't fail, because the code is in the memory already.
+	_ = logs.RawLines(bytes.NewReader(code), func(number int, line []byte) {
 		// Most languages also end a line at a single carriage return, and JavaScript at two signs of its own.
 		// An editor may show all of that as one comment.
 		parts := strings.FieldsFunc(string(line), func(r rune) bool { return r == '\r' || r == '\u2028' || r == '\u2029' })
@@ -90,5 +108,5 @@ func scriptWarnings(r io.Reader, of, whose string, signs []handbook.Sign) ([]War
 	if len(whole) > 0 {
 		look(first, string(whole))
 	}
-	return out, err
+	return out
 }

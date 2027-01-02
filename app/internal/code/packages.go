@@ -74,7 +74,11 @@ func (c *Code) packagesView(list []pack) []Package {
 		first := p.findings[0]
 		v := Package{ID: p.id, Name: c.o.Clean.Name(strings.TrimSpace(first.Script.Package + " " + first.Script.Version)), File: c.text(first.Script.File), Do: first.Do}
 		for _, f := range p.findings {
-			v.Commands = append(v.Commands, Command{f.Script.When, c.o.Clean.Text(f.Script.Command), f.Why})
+			why := f.Why
+			if f.Hidden != nil {
+				why += " The command is hard to read. " + f.Hidden.Says() + " " + c.o.Clean.Text(f.Hidden.Text)
+			}
+			v.Commands = append(v.Commands, Command{f.Script.When, c.o.Clean.Text(f.Script.Command), why})
 		}
 		out = append(out, v)
 	}

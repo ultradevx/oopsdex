@@ -530,6 +530,9 @@ func (s *Scan) findingView(f *finding) Finding {
 				line.Title = s.line("It " + r.Start.Strange())
 			}
 			line.Code, line.Script, line.From = s.o.Clean.Text(r.Start.Command), s.o.Clean.Text(r.Start.Script), s.o.Clean.Text(r.Start.From)
+			if r.Hidden != nil {
+				line.Why += " The command is hard to read. " + r.Hidden.Says() + " " + s.line(r.Hidden.Text)
+			}
 		}
 		v.Reasons = append(v.Reasons, line)
 	}

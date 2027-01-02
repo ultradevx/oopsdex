@@ -57,6 +57,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
+| `internal/reveal/` | Makes the texts readable that a script hides, like `'ie' + 'x'` or Base64, for `oopsdex guard`. It never runs them |
 | `internal/office/` | Finds the macros in documents of Microsoft Office, and reads their text |
 | `internal/yaml/` | Reads YAML files with the line of each value, for the checks of settings |
 | `internal/plugin/` | Runs security checks that somebody wrote as a program, for `check --plugin` |
@@ -732,6 +733,7 @@ an app with windows can use it too. The parts are:
   programs uses it too, through `nameWarnings`. `handbook/guard/start/system-name.md` has the same names for
   the commands of programs that start by themselves, and a test keeps the two lists the same.
 - `script_signs.go` looks for the signs of `handbook/guard/` in each line of a script, and of every other text.
+  `hidden.go` does the same for what a script or a command hides. `internal/reveal` makes that readable.
 - `examine_*.go` asks the system who made the file and where it came from. `origin.go` and
   `parse_signer.go` read the answers, on every system, for the tests.
 - `antivirus.go` reads what Microsoft Defender and ClamAV print. The names of threats are found by their
@@ -751,6 +753,23 @@ was found. `tricks_test.go` has files that hide something. If you have ClamAV,
 
 Programs like `clamscan` are started without a shell and with the whole path of the file. So a file name
 can't become a command or an option.
+
+### What a script hides
+
+`internal/reveal` gets a script and gives the texts that it hides, with their line, and how they were hidden. It never
+runs anything and reads no files. `scan.go` finds Base64 and hexadecimal numbers in every kind of script. For PowerShell,
+JavaScript and Python, `walk.go` goes through the code once from top to bottom, and calculates only texts, numbers and lists
+that are in the script. `calls.go` knows functions like `atob`. `shell.go` and `batch.go` are for the shell and for
+Windows batch. It doesn't use `internal/follow`, because that needs code without mistakes, and malware is often broken or in
+one very long line. Three rules are important:
+
+- **Each text that it finds goes through all of it again**, so layers in each other need no code of their own.
+- **Everything counts for a limit:** what it reads, and what it makes. The limits are at the top of `reveal.go`. They count
+  bytes and not seconds, so that a slow computer finds the same. At a limit, it says so in `Cut`.
+- **Much good code is in pieces too**, like a long message in several lines. So `Plain` has what everybody could read
+  before. `hidden.go` only warns if the sign isn't in there.
+
+`TestStrange` tries files with the same few signs again and again. If you add a trick, add its signs there too.
 
 ### A scan of many files
 

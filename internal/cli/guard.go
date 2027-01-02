@@ -289,6 +289,7 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	}
 	dashboard.Title(w, dashboard.Careful, title)
 	dashboard.Quote(w, "  ", printable(shortened(hide.Line(command))))
+	printHidden(w, hide, f.Hidden)
 	if script != "" {
 		dashboard.Quote(w, "  ", "Runs "+printable(hide.Line(script)))
 		if filepath.IsAbs(script) {
@@ -311,6 +312,14 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	if name, ok := shellWord(runtime.GOOS, f.Name()); ok {
 		fmt.Fprintln(w)
 		dashboard.Copy(w, "", "If you know it, Oopsdex leaves it out until it changes:", "oopsdex guard --trust "+name)
+	}
+}
+
+// printHidden shows what a command hides, if Oopsdex can read it.
+func printHidden(w io.Writer, hide *redact.Redactor, h *guard.Hidden) {
+	if h != nil {
+		dashboard.Quote(w, "  ", h.Says())
+		dashboard.Quote(w, "    ", printable(shortened(hide.Line(h.Text))))
 	}
 }
 
@@ -419,6 +428,7 @@ type jsonSign struct {
 	Line    int    `json:"line,omitempty"`
 	Version string `json:"version,omitempty"`  // of the Python package that brought the file
 	NamedIn string `json:"named_in,omitempty"` // the .start file that names the module
+	Hidden  string `json:"hidden,omitempty"`   // what the command hides, if Oopsdex can read it
 }
 
 type jsonExtension struct {
@@ -448,6 +458,9 @@ func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
 	j := jsonSign{Name: f.Name(), Why: f.Why, Do: f.Do}
 	if f.Sign != nil {
 		j.ID = f.Sign.ID
+	}
+	if f.Hidden != nil {
+		j.Hidden = hide.Line(f.Hidden.Text)
 	}
 	if s := f.Setting; s != nil {
 		j.About, j.Command, j.From, j.Line = "setting", hide.Line(s.Text), s.File, s.Line
