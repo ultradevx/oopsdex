@@ -26,7 +26,7 @@ func TestCheck(t *testing.T) {
 		t.Errorf("exit code %d, want %d", code, exitProblem)
 	}
 	for _, want := range []string{
-		"Found: Go\n", "Read 1 code file.", "Possible problem: Go doesn't check who it is talking to",
+		"Go · 1 code file · ", "● Go doesn't check who it is talking to\n  Possible problem\n",
 		"main.go:5\n", "and 2 more places", "Risk:", "Fix:", "1 possible problem in 7 places", "oopsdex:ignore",
 	} {
 		if !strings.Contains(out, want) {
@@ -44,6 +44,24 @@ func TestCheck(t *testing.T) {
 	}
 	if code != exitProblem || len(list) != 7 || list[6].Line != 7 || list[0].ID != "security/go/tls-check-off" {
 		t.Errorf("exit code %d, JSON %+v", code, list)
+	}
+}
+
+// TestCheckLines looks at the lines around a problem. Nobody checked them, and they can have a secret.
+func TestCheckLines(t *testing.T) {
+	folder := t.TempDir()
+	token := "ghp_" + "Zk3vQ8xLr2TnW7cYb5HdJf9sPa4MgE6uKo1X"
+	writeFile(t, folder, "a.js", "login('"+token+"'); // oopsdex:ignore\n\tconst agent = new https.Agent({ rejectUnauthorized: false });\n\x1b[2J();\n")
+	_, out, _ := oopsdex("", "check", "--no-cache", folder)
+	want := "  a.js:2\n    1 | login('[hidden]'); // oopsdex:ignore\n  > 2 |     const agent = new https.Agent({ rejectUnauthorized: false });\n" +
+		"      |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^\n    3 | "
+	if !strings.Contains(out, want) || strings.Contains(out, token) || strings.Contains(out, "\x1b") {
+		t.Errorf("it should have\n%s\nbut it says\n%q", want, out)
+	}
+	// Three places are too many for the lines around each one.
+	writeFile(t, folder, "a.js", strings.Repeat("x()\nconst agent = new https.Agent({ rejectUnauthorized: false });\n", 3))
+	if _, out, _ = oopsdex("", "check", "--no-cache", folder); strings.Contains(out, "x()") || !strings.Contains(out, "\n\n  a.js:6\n  > 6 | const agent") {
+		t.Error(out)
 	}
 }
 

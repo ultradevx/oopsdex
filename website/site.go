@@ -365,6 +365,9 @@ type page struct {
 	Uses        string   // another script with texts that this one uses
 }
 
+// ChatWindow says whether the chat can open over this page.
+func (p page) ChatWindow() bool { return strings.HasSuffix(p.Policy, chatWindow) }
+
 // Texts are the translations for the scripts of the page.
 func (p page) Texts() (template.JS, error) {
 	if p.Language.ID == "en" {

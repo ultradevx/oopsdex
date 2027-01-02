@@ -23,6 +23,7 @@ type hit struct {
 	Line  int
 	Text  string // without passwords and keys, as it is shown
 	From  int    // the same as in Place
+	Near  Near
 	fix   *LineFix
 }
 

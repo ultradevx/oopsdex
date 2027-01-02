@@ -21,7 +21,7 @@ var login = requests.Exchange{
 }
 
 func TestRequestItem(t *testing.T) {
-	s := NewScreen(100, 44, true)
+	s := NewScreen(75, 44, true)
 	press(s, KeyThirdTab)
 	waiting, failed := login, login
 	waiting.ID, waiting.Status, waiting.Done = 8, 0, false
@@ -35,7 +35,7 @@ func TestRequestItem(t *testing.T) {
 	wantText(t, s, "Is it running?")
 	press(s, KeyBack, KeyEnd, KeyEnter)
 	wantText(t, s, "Request\n    email = ali@example.com\n    password = [hidden]\n", "Answer\n    {\n      \"message\": \"word", "\n      word",
-		"Only the first", "Request headers\n    Accept: */*", "It can't know every secret")
+		"Only the first", "Request headers\n    Accept: */*", "know every secret")
 
 	// An open request stays open when others arrive, until it is gone.
 	newer := login

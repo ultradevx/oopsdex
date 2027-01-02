@@ -77,7 +77,7 @@ func helper(t *testing.T, what string) []string {
 func TestRun(t *testing.T) {
 	code, out, errOut := oopsdex("", helper(t, "known")...)
 	if code != 3 || !strings.Contains(out, "building the app") || !strings.Contains(errOut, "address already in use :::3000") ||
-		!strings.Contains(errOut, "failed with exit code 3") || !strings.Contains(errOut, "❌ ") || strings.Contains(errOut, "(line ") {
+		!strings.Contains(errOut, "failed with exit code 3") || !strings.Contains(errOut, "● ") || strings.Contains(errOut, "(line ") {
 		t.Errorf("a known error: exit code %d\n%s\n%s", code, out, errOut)
 	}
 
@@ -92,7 +92,7 @@ func TestRun(t *testing.T) {
 	}
 
 	code, _, errOut = oopsdex("", helper(t, "colors")...)
-	if code != 1 || !strings.Contains(errOut, "\n❌ ") {
+	if code != 1 || !strings.Contains(errOut, "\n● ") {
 		t.Errorf("an error in color: exit code %d\n%s", code, errOut)
 	}
 
@@ -224,7 +224,7 @@ func TestRunLog(t *testing.T) {
 			}
 			code, out, errOut := runWithLog(t, path, tt.how, tt.text)
 			if code != 3 || out != "building the app\n" || !strings.Contains(errOut, "failed with exit code 3") ||
-				!strings.Contains(errOut, "In "+path+":\n\n❌ ") || !strings.Contains(errOut, "ERESOLVE") || strings.Contains(errOut, "EACCES") {
+				!strings.Contains(errOut, "In "+path+":\n\n● ") || !strings.Contains(errOut, "ERESOLVE") || strings.Contains(errOut, "EACCES") {
 				t.Errorf("only the new error of the log should be explained: exit code %d\n%s\n%s", code, out, errOut)
 			}
 		})
@@ -236,7 +236,7 @@ func TestRunLogTwice(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "build.log")
 	for run := range 2 {
 		code, _, errOut := runWithLog(t, path, "again", "npm error code ERESOLVE\n")
-		if code != 3 || !strings.Contains(errOut, "In "+path+":\n\n❌ ") {
+		if code != 3 || !strings.Contains(errOut, "In "+path+":\n\n● ") {
 			t.Errorf("run %d: exit code %d\n%s", run+1, code, errOut)
 		}
 		os.Chtimes(path, time.Time{}, time.Now().Add(-time.Hour))
@@ -261,7 +261,7 @@ func TestRunLogReports(t *testing.T) {
 
 	args := helper(t, "known")
 	_, _, errOut = oopsdex("", append([]string{"run", "--log", path}, args[1:]...)...)
-	if strings.Count(errOut, "❌ ") != 1 || strings.Contains(errOut, "In "+path) {
+	if strings.Count(errOut, "● ") != 1 || strings.Contains(errOut, "In "+path) {
 		t.Errorf("an error in the output only:\n%s", errOut)
 	}
 
@@ -274,7 +274,7 @@ func TestRunLogReports(t *testing.T) {
 	// The same error in the output and in the log is explained once.
 	args = append(helper(t, "log"), path, "both", inUse+"\n", "3")
 	code, _, errOut = oopsdex("", append([]string{"run", "--log", path}, args[1:]...)...)
-	if code != 3 || strings.Count(errOut, "❌ ") != 1 {
+	if code != 3 || strings.Count(errOut, "● ") != 1 {
 		t.Errorf("the same error twice: exit code %d\n%s", code, errOut)
 	}
 
@@ -309,7 +309,7 @@ func TestOnlyNew(t *testing.T) {
 		output := read(tt.output)
 		var out strings.Builder
 		printRunReports(&out, []source{{report: output}, {name: "app.log", report: onlyNew(read(known+unknown), output)}})
-		if got := strings.Count(out.String(), "flux capacitor"); got != tt.times || strings.Count(out.String(), "❌ ") != 1 ||
+		if got := strings.Count(out.String(), "flux capacitor"); got != tt.times || strings.Count(out.String(), "● ") != 1 ||
 			strings.Contains(out.String(), "In app.log") != (tt.output == known) {
 			t.Errorf("%d times:\n%s", got, out.String())
 		}

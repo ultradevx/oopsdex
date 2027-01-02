@@ -264,7 +264,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/scan/` | Starts the scans, keeps what they found, moves files into the quarantine and back, and looks at new downloads. The page **History** is here too |
 | `internal/oopsie/` | The chat with Oopsie. What it can do, with the risk of each, is in `internal/page/oopsie.go` |
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
-| `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them |
+| `../internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The dashboard of the terminal uses it too |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
 | `internal/deps/` | The page **Packages**: finds them, and asks OSV.dev after a click |
 | `internal/secrets/` | The page **Hide secrets** |

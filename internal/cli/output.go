@@ -33,17 +33,30 @@ func printReport(w io.Writer, r explain.Report) {
 func printReportIn(w io.Writer, r explain.Report, lines bool) {
 	for i, f := range r.Findings {
 		if i > 0 {
-			fmt.Fprintln(w)
-			dashboard.Rule(w)
+			fmt.Fprint(w, "\n\n")
 		}
-		fmt.Fprintf(w, "❌ %s\n", f.Entry.Title)
-		dashboard.Quote(w, "   ", f.Text)
+		at := ""
 		if lines {
-			fmt.Fprintf(w, "   (%s)\n", where(f))
+			at = where(f)
 		}
-		fmt.Fprintln(w)
-		printBody(w, f.Entry)
+		printKnown(w, f, at)
 	}
+	printRest(w, r, lines)
+}
+
+// printKnown shows one known error: what the log says, the cause and the fix. at is where it is in the log, or "".
+func printKnown(w io.Writer, f explain.Finding, at string) {
+	dashboard.Title(w, dashboard.Bad, f.Entry.Title)
+	dashboard.Quote(w, "  ", f.Text)
+	if at != "" {
+		dashboard.Note(w, "("+at+")")
+	}
+	fmt.Fprintln(w)
+	printBody(w, f.Entry)
+}
+
+// printRest says what else is in the log, or that it has no known error.
+func printRest(w io.Writer, r explain.Report, lines bool) {
 	if len(r.Findings) > 0 {
 		printOthers(w, r, lines)
 		return
@@ -91,7 +104,6 @@ func printOthers(w io.Writer, r explain.Report, lines bool) {
 		return
 	}
 	fmt.Fprintln(w)
-	dashboard.Rule(w)
 	if r.OtherCount == 1 {
 		fmt.Fprintln(w, "1 more line looks like an error, but it isn't in the handbook yet:")
 	} else {
@@ -111,10 +123,8 @@ func printFollowed(w io.Writer, f explain.Finding) {
 		fmt.Fprintf(w, "\n↻ Again: %s (seen on %s lines)\n", f.Entry.Title, thousands(f.Count))
 		return
 	}
-	fmt.Fprintf(w, "\n❌ %s\n", f.Entry.Title)
-	dashboard.Quote(w, "   ", f.Text)
 	fmt.Fprintln(w)
-	printBody(w, f.Entry)
+	printKnown(w, f, "")
 }
 
 func where(f explain.Finding) string {
@@ -126,8 +136,9 @@ func where(f explain.Finding) string {
 }
 
 func printEntry(w io.Writer, e *handbook.Entry) {
-	fmt.Fprintf(w, "%s\n(%s)\n\n", e.Title, e.ID)
-	fmt.Fprintf(w, "   Example: %s\n\n", e.Examples[0])
+	dashboard.Title(w, dashboard.Calm, e.Title)
+	dashboard.Note(w, e.ID)
+	fmt.Fprintf(w, "\n  Example: %s\n\n", e.Examples[0])
 	printBody(w, e)
 }
 
@@ -136,15 +147,12 @@ func printBody(w io.Writer, e *handbook.Entry) {
 }
 
 func printSections(w io.Writer, name, text, fix string, links []string) {
-	dashboard.Heading(w, name)
-	printIndented(w, text)
+	dashboard.Part(w, name, text)
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "Fix")
-	printIndented(w, fix)
+	dashboard.Part(w, "Fix", fix)
 	if len(links) > 0 {
 		fmt.Fprintln(w)
-		dashboard.Heading(w, "More")
-		dashboard.Links(w, links)
+		dashboard.LinkPart(w, "More", links)
 	}
 }
 

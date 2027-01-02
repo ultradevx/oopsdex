@@ -63,7 +63,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `static/look.js` | The switch between the light and the dark look. It runs before a page is drawn, so nobody sees the wrong look first |
 | `static/donate.js`, `static/tea.js` | The window on that page with its steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `static/teas.js` | The thank-you list: its pages, and the newest teas from our bot |
-| `static/oopsie.js` | The chat with Oopsie: what it answers by itself, and when it asks the AI of [our bot](../bot/README.md#the-chat-on-our-website-and-in-the-app) |
+| `static/oopsie.js` | The chat with Oopsie: what it answers by itself, and when it asks the AI of [our bot](../bot/README.md#the-chat-on-our-website-and-in-the-app). On a computer, `page.js` opens it in a small window over the other pages |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page. `parts.html` has parts of pages that are only in English |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |
@@ -74,7 +74,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `share/` | The card and the letters for these pictures, and the files that make them |
 
 **Colors:** every page has a light and a dark look. Take the colors from the lists at the top of `static/style.css`, like
-`var(--box)`, and look at your change in both, with the switch at the top of the page. The header is always dark. A color that is written
+`var(--box)`, and look at your change in both, with the switch at the top of the page, on a phone after a tap on the menu. The header is `var(--top)`. A color that is written
 directly into a rule has to fit both looks, like the yellow of the buttons.
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error

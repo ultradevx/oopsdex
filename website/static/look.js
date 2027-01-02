@@ -3,11 +3,15 @@
 // picture of the page, and that would have the wrong look for a moment.
 (() => {
   const root = document.documentElement;
+  // The chat in the small window of another page (page.js). style.css only shows the chat then, from the first picture on.
+  if (location.search === "?window") root.dataset.window = "";
 
   function show(look) {
     root.dataset.look = look;
     // The browser draws its own parts like this: fields, and the bars for scrolling.
     document.querySelector('meta[name="color-scheme"]').content = look;
+    // And a phone draws the place above the page like our header: --top in style.css.
+    for (const one of document.querySelectorAll('meta[name="theme-color"]')) one.content = look === "dark" ? "#0f1118" : "#f4f5f8";
   }
 
   function remember() {

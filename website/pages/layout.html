@@ -25,7 +25,8 @@
 <meta name="twitter:card" content="summary_large_image">
 {{else}}<meta name="robots" content="noindex">
 {{end}}<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0f1118">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1118">
 {{if .Site.Feed}}<link rel="alternate" type="application/atom+xml" title="Oopsdex: new security checks and errors" href="{{.Root}}feed.xml">
 {{end}}{{with .News}}<link rel="alternate" type="application/atom+xml" title="Oopsdex news" href="{{$.Root}}news/feed.xml">
 {{end}}<link rel="icon" href="{{.Root}}favicon.ico" sizes="48x48">
@@ -47,7 +48,7 @@
 <div class="wide">
 <a class="brand" href="{{.Home}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44"><span>Oopsdex</span></a>
 <!-- A computer shows the most important pages, "More" with the others, and the buttons for donate/ and install/.
-     On a phone, the button at the end opens one list with everything. "tight" are for a computer where
+     On a phone, the button at the end opens one list with all pages. "tight" are for a computer where
      the row is full: then Privacy is in "More". -->
 <nav id="menu" aria-label="Main" popover>
 <a href="{{.Home}}check/"{{if .In "check/"}} aria-current="page"{{end}}>Check</a>
@@ -59,9 +60,9 @@
 <a class="near" href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>
 <a class="near" href="{{.Root}}news/"{{if .In "news/"}} aria-current="page"{{end}}>News</a>
 <a class="near" href="{{.Home}}support/"{{if .In "support/"}} aria-current="page"{{end}}>Support us</a>
-<!-- Only on a phone. A computer has the languages in the row at the top. -->
+<!-- Only on a phone: they are in the row at the top while the menu is open. They must be in the menu, because a click next to it closes it. -->
 <details class="languages near">
-<summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg><span>Language</span>{{range .Menu}}{{if .Current}}<bdi lang="{{.ID}}">{{.Name}}</bdi>{{end}}{{end}}</summary>
+<summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg></summary>
 <ul>
 {{with .OnlyEnglish}}<li class="only">{{.}}</li>
 {{end}}{{range .Menu}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
@@ -111,6 +112,6 @@
 <p>No cookies, no ads, no tracking. <a href="{{.Root}}privacy/">Privacy policy</a></p>
 </div>
 </footer>
-{{if not (.In "oopsie/")}}<a class="ask" href="{{.Root}}oopsie/"><img src="{{.Root}}logo.svg" alt="" width="34" height="34"><span>Ask Oopsie</span></a>
+{{if not (.In "oopsie/")}}<a class="ask" href="{{.Root}}oopsie/"{{if .ChatWindow}} data-window{{else}} target="_blank"{{end}}><img src="{{.Root}}logo.svg" alt="" width="34" height="34"><span>Ask Oopsie</span></a>
 {{end}}</body>
 </html>

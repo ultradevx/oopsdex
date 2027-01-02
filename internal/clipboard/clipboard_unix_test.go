@@ -4,6 +4,8 @@ package clipboard
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -59,5 +61,47 @@ func TestRead(t *testing.T) {
 	start := time.Now()
 	if _, err := read(shell("sleep 60; exit"), 50*time.Millisecond); err == nil || !strings.Contains(err.Error(), "didn't answer") || time.Since(start) > 30*time.Second {
 		t.Errorf("a script that starts a tool that hangs: %v after %s", err, time.Since(start))
+	}
+}
+
+func TestWriter(t *testing.T) {
+	for _, tt := range []struct{ system, env, installed, want string }{
+		{system: "darwin", want: "pbcopy"},
+		{system: "darwin", env: "SSH_CONNECTION"}, // the other Mac has the clipboard, and not the person
+		{system: "linux", env: "WAYLAND_DISPLAY DISPLAY", installed: "wl-copy xclip", want: "wl-copy"},
+		{system: "linux", env: "WAYLAND_DISPLAY DISPLAY", installed: "xclip", want: "xclip -i -selection clipboard"},
+		{system: "linux", env: "WAYLAND_DISPLAY", installed: "xclip"},
+		{system: "linux", env: "DISPLAY", installed: "wl-copy"},
+		{system: "linux", installed: "wl-copy xclip"},
+	} {
+		has := func(list, name string) bool { return slices.Contains(strings.Fields(list), name) }
+		command := writer(tt.system, func(name string) string {
+			if has(tt.env, name) {
+				return "x"
+			}
+			return ""
+		}, func(name string) bool { return has(tt.installed, name) })
+		if got := strings.Join(command, " "); got != tt.want {
+			t.Errorf("%s with %q and %q: got %q, want %q", tt.system, tt.env, tt.installed, got, tt.want)
+		}
+	}
+}
+
+// TestWrite uses a shell in place of the tools, so it changes no clipboard.
+func TestWrite(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "copied")
+	const text = "1. Größer: `php artisan`\n"
+	// A tool like xclip stays in the background with the text.
+	if err := write([]string{"sh", "-c", `cat > "$0"; sleep 30 &`, file}, text, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != text {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if write([]string{"sh", "-c", "exit 1"}, text, time.Minute) == nil {
+		t.Error("the tool failed, but nobody says so")
+	}
+	if err := write([]string{"sh", "-c", "exec sleep 60"}, text, 50*time.Millisecond); err == nil || !strings.Contains(err.Error(), "didn't answer") {
+		t.Errorf("a tool that hangs: %v", err)
 	}
 }

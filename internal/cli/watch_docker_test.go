@@ -86,7 +86,7 @@ func TestWatchDocker(t *testing.T) {
 			return !strings.Contains(out.String(), "Fix:") && time.Now().Before(end)
 		}}
 		code := app.Run(append([]string{"watch"}, args...))
-		if code != exitOK || strings.Count(out.String(), "❌") != 1 || !strings.Contains(out.String(), "ERESOLVE") {
+		if code != exitOK || strings.Count(out.String(), "●") != 1 || !strings.Contains(out.String(), "ERESOLVE") {
 			t.Errorf("%q: exit code %d\n%s", args, code, out.String())
 		}
 	}

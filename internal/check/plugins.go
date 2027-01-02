@@ -27,9 +27,10 @@ func (r *Report) AddPlugins(root string, exclude project.Exclude, staged bool, c
 	}
 	file := ""
 	found := make([][]int, len(plugins)) // the lines in the current file
+	var near whole
 	line := func(line project.Line) {
 		if line.File != file {
-			file = line.File
+			file, near = line.File, whole{near: true}
 			r.count(file, line.Whole, checks)
 			for i, p := range plugins {
 				found[i] = nil
@@ -45,7 +46,7 @@ func (r *Report) AddPlugins(root string, exclude project.Exclude, staged bool, c
 			}
 			found[i] = slices.Delete(found[i], at, at+1) // a very long line comes in parts
 			text := logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
-			places[i] = append(places[i], Place{File: file, Line: line.Number, Text: text})
+			places[i] = append(places[i], Place{File: file, Line: line.Number, Text: text, Near: near.around(line, checks)})
 		}
 	}
 	var err error

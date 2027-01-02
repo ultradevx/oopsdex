@@ -80,3 +80,55 @@ func read(command []string, limit time.Duration) (string, error) {
 	}
 	return text, nil
 }
+
+// writeTime is how long a tool may take to copy. It only passes the text on.
+const writeTime = 3 * time.Second
+
+// Write copies a text. Without an error, the tool of this system has it. ErrNoTool means that there is none.
+func Write(text string) error {
+	command := writer(runtime.GOOS, os.Getenv, func(name string) bool {
+		_, err := exec.LookPath(name)
+		return err == nil
+	})
+	if command == nil {
+		return ErrNoTool
+	}
+	return write(command, text, writeTime)
+}
+
+// writer returns the command that copies what it gets, or nil.
+func writer(system string, env func(string) string, installed func(string) bool) []string {
+	if system == "darwin" {
+		if env("SSH_CONNECTION") != "" || env("SSH_TTY") != "" {
+			return nil // it would be the clipboard of the other Mac, and not the one of the person
+		}
+		return []string{"pbcopy"}
+	}
+	switch {
+	case env("WAYLAND_DISPLAY") != "" && installed("wl-copy"):
+		return []string{"wl-copy"}
+	case env("DISPLAY") != "" && installed("xclip"):
+		return []string{"xclip", "-i", "-selection", "clipboard"}
+	}
+	return nil
+}
+
+// write runs the tool and gives it the text.
+func write(command []string, text string, limit time.Duration) error {
+	ctx, stop := context.WithTimeout(context.Background(), limit)
+	defer stop()
+	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
+	cmd.WaitDelay = time.Second
+	cmd.Stdin = strings.NewReader(text)
+	if runtime.GOOS == "darwin" {
+		cmd.Env = append(os.Environ(), "LC_ALL=en_US.UTF-8") // as for pbpaste
+	}
+	// wl-copy and xclip stay in the background, because they have the text. So nobody waits for their output.
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf("%s didn't answer", command[0])
+		}
+		return fmt.Errorf("%s: %w", command[0], err)
+	}
+	return nil
+}

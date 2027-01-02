@@ -16,6 +16,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/project"
+	"github.com/ultradevx/oopsdex/internal/redact"
 	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
@@ -57,6 +58,14 @@ type Place struct {
 	Text string   // shortened, and without passwords and keys
 	From int      // the line where the value comes from a visitor, if it is another one, or 0
 	Fix  *LineFix // nil if Oopsdex can't fix it by itself
+	Near Near     // what somebody needs to find the line, for the terminal
+}
+
+// Near is how a line looks in its file: the lines around it, and which part of it a check found.
+type Near struct {
+	Before, After string // the lines around it, shortened and without secrets, or "" if they say nothing
+	Indent        string // the spaces before the line itself, because Text has none
+	Start, End    int    // the part of Text that a check found, in bytes. Both are 0 if that isn't certain
 }
 
 // LineFix is a certain fix for a line: the whole line before and after it, and what it does,
@@ -233,7 +242,7 @@ func checkThese(ctx context.Context, root string, only []string, exclude project
 				}
 				continue
 			}
-			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix})
+			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix, Near: h.Near})
 		}
 	}
 	for i := range checks {
@@ -266,6 +275,7 @@ func checkFile(root, name string, checks []handbook.Check, cache *resultCache) f
 		if !r.HasLines {
 			r.HasLines = true
 			s = readWhole(line.Whole, use, checks)
+			s.near = true
 			r.IsCode, r.Unclear = s.isCode, s.unclear
 		}
 		r.Hits = append(r.Hits, checkLine(line, use, checks, &s)...)
@@ -281,6 +291,11 @@ type whole struct {
 	fine    map[int][]int // the number of a check → the lines about which its patterns are wrong
 	isCode  bool          // whether a check reads the file for more than passwords and keys
 	unclear string        // why the file can't be read
+
+	near bool     // somebody needs the lines around a problem
+	safe []string // the lines without secrets, until the last problem
+	rest []string // the lines after them, as they are
+	hide *redact.Redactor
 }
 
 // lineOf returns a function that gives the line with a number.
@@ -362,6 +377,7 @@ func checkLine(line project.Line, use []int, checks []handbook.Check, s *whole) 
 	if !line.Comment {
 		for _, h := range s.lines[line.Number] {
 			h.Text = logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
+			h.Near = s.around(line, checks)
 			hits = append(hits, h)
 		}
 		delete(s.lines, line.Number) // a very long line comes in parts
@@ -378,6 +394,10 @@ func checkLine(line project.Line, use []int, checks []handbook.Check, s *whole) 
 		h := hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))}
 		if fixed, title, ok := fixLine(string(line.Text), i, use, checks); ok {
 			h.fix = &LineFix{Old: string(line.Text), New: fixed, Title: title}
+		}
+		h.Near = s.around(line, checks)
+		if s.near && !secret {
+			h.Near.Start, h.Near.End = found(line, h.Text, &checks[i])
 		}
 		hits = append(hits, h)
 	}
@@ -420,6 +440,7 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 		if line.File != last {
 			last = line.File
 			s = readWhole(line.Whole, use, checks)
+			s.near = true
 			if s.unclear != "" {
 				report.Unclear = append(report.Unclear, Unclear{line.File, s.unclear})
 			}
@@ -433,7 +454,7 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 			if checks[h.Check].IsSecret() && ignored(line.File) {
 				continue
 			}
-			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix})
+			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix, Near: h.Near})
 		}
 	})
 	if err != nil {

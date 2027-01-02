@@ -127,7 +127,7 @@ func TestCheckStaged(t *testing.T) {
 		t.Errorf("--exclude: %q", got)
 	}
 	code, out, errOut := oopsdexHere("check", "--staged")
-	if code != exitProblem || !strings.Contains(out, "Read 6 staged code files.") && !strings.Contains(out, "Read 7 staged code files.") ||
+	if code != exitProblem || !strings.Contains(out, "6 staged code files") && !strings.Contains(out, "7 staged code files") ||
 		strings.Contains(out, "AKIAQ3EGR7XNP2LMZK5T") || strings.Contains(out, "check --fix") {
 		t.Errorf("exit code %d\n%s%s", code, out, errOut)
 	}
@@ -137,7 +137,7 @@ func TestCheckStaged(t *testing.T) {
 	write("tests/c.js", unsafeJS)
 	git("add", "README.txt", "tests/c.js")
 	git("rm", "-q", "--cached", "old.js")
-	if code, out, errOut := oopsdexHere("check", "--staged"); code != exitOK || strings.Contains(out, "Possible problem") {
+	if code, out, errOut := oopsdexHere("check", "--staged"); code != exitOK || strings.Contains(out, "● ") && !strings.Contains(out, "● No known problems") {
 		t.Errorf("a commit without code: exit code %d\n%s%s", code, out, errOut)
 	}
 }
