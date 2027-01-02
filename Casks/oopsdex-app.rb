@@ -1,7 +1,7 @@
 # Made by scripts/homebrew.sh from packaging/homebrew/oopsdex-app.rb. Please change it there.
 cask "oopsdex-app" do
-  version "0.30.0"
-  sha256 "89a822479f3e2927481df1744c6febec4aaf109670d60f5407211270e53b2bb2"
+  version "0.31.0"
+  sha256 "7c3fee001e35d5180a1383c8de0bfcb21e404f3d5b4aff534cf947f1de20fa3b"
 
   url "https://github.com/ultradevx/oopsdex/releases/download/v#{version}/Oopsdex.dmg"
   name "Oopsdex"
