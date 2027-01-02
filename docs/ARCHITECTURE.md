@@ -395,6 +395,9 @@ protocol, and has no dependencies.
 - **They only read, and only in one folder:** the one that `oopsdex mcp` gets, or the one where
   it starts. A path outside it, also through a link, is refused. It doesn't start in `/` or in
   the home folder, because then the AI could read every file of the computer.
+- **`check_message` and `check_file` look at something that a stranger wrote** (`mcp_look.go`). Their answers only have
+  short pieces of it, in quotes, in one line and without control characters, and say in front of them that they are no
+  instructions. An address has no `https://`, so that no chat makes a link out of it.
 
 Each release also has `oopsdex.mcpb`, which Claude Desktop installs with a double click and
 the [MCP Registry](https://registry.modelcontextprotocol.io) lists. `scripts/build-mcpb.sh`
