@@ -20,6 +20,7 @@
 <script src="hacked.js" defer></script>
 <script src="scam.js" defer></script>
 <script src="checkup.js" defer></script>
+<script src="path.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="errors.js" defer></script>
@@ -438,6 +439,24 @@
     <section class="lists" id="hacked-left" hidden><h2>You couldn't do these yet</h2><ul class="lines"></ul></section>
   </div>
   <footer class="next"><span id="hacked-note"></span><div class="acts" id="hacked-foot"></div></footer>
+</main>
+
+<!-- "Show me step by step" on the pages Home and Scan opens it, see path.js. -->
+<main id="path" class="wizard" hidden>
+  <div class="scroll">
+    <section class="hero small">
+      <img src="oopsie.svg" alt="">
+      <div class="says">
+        <p id="path-count"></p>
+        <h1 id="path-title" tabindex="-1"></h1>
+        <p id="path-text"></p>
+        <progress id="path-bar" aria-labelledby="path-count" hidden></progress>
+      </div>
+    </section>
+    <div id="path-more" hidden></div>
+    <div id="path-what" role="group" aria-labelledby="path-title"></div>
+  </div>
+  <footer class="next"><span>Nothing is moved or deleted without your click.</span><div class="acts" id="path-foot"></div></footer>
 </main>
 
 <!-- "Check Oopsdex" in the settings opens it, see checkup.js. -->

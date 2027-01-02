@@ -2,6 +2,9 @@
 
 This app looks for malware on your computer, and explains in simple words what to do.
 
+- **Show me step by step**, on Home and Scan, leads through everything that needs somebody: one thing at a time, with one question each,
+  like "Do you know this program?". Who isn't sure gets help to find it out. After each answer, it says what happened and what comes next.
+  It is for people who don't know much about computers. It has the same actions as the other pages, and does nothing without a click.
 - **I think I have been hacked**, on Home, is for the moment when something bad happened. It asks one question, and then shows one step
   at a time, from [`handbook/guides/opened/`](../handbook/guides/opened). It works without the internet, remembers the step also after a
   restart, and has a QR code, so that somebody can go on with their phone. It changes nothing on the computer.

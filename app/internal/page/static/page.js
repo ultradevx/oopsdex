@@ -185,7 +185,7 @@ function fill(e, children) {
 const pages = {};
 let page = "home"; // the id of its <main>
 
-const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
+const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup", "path"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
   page = name;
@@ -336,8 +336,8 @@ function hero(v, item, found) {
 // heroActs are the buttons of the box. The first one is yellow, because nothing on the page is more important.
 function heroActs(v, item, found) {
   if (v.top === "answer") return answered(v);
-  if (item) return [button("See what to do", "main", () => lookAtItem(item))];
-  if (found) return [button("See what to do", "main", () => lookAt(found))];
+  if (item) return [button("Show me step by step", "main", startPath), button("See the details", "", () => lookAtItem(item))];
+  if (found) return [button("Show me step by step", "main", startPath), button("See the details", "", () => lookAt(found))];
   if (v.top === "hosts") return [button("See what to do", "main", lookAtHosts)];
   if (v.scan.running) return [button("Show the scan", "main", () => go(v.scan.tab || "computer"))];
   return [button("Scan now", "main", startQuick), v.stopped ? button("Watch again", "", () => ask("start")) : button("Check a file", "", () => choosePlace("file"))];
