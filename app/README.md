@@ -57,7 +57,8 @@ This app looks for malware on your computer, and explains in simple words what t
   On Windows, **Turn it off** does the same as the Task Manager for your own programs, and you can turn them on again. On Linux, it
   does the same as the settings of the desktop, for the programs in the autostart folders. Services and cron have no such button.
   **Save as a file** writes all of it into a text file, the extensions too, for somebody who helps you. Oopsdex never sends it.
-- **Connections** shows which program talks to which address right now, as a table and as a map.
+- **Connections** shows which program talks to which address right now, as a table and as a map. For each program, it says if you need
+  to do something. If one has a warning sign, **Show me step by step** begins with this one, also on **Starts by itself**.
   If Windows still knows the name of an address, it is there too. Names are only on this page, and never in the history.
   **Proxy and DNS** shows through which server your web traffic goes, and who tells your computer where a name leads. If the proxy is
   a program on this computer, it says which one. It never shows a password of a proxy, and it asks no server.
@@ -67,7 +68,8 @@ This app looks for malware on your computer, and explains in simple words what t
   copies what the page shows, so a password that the page hides stays hidden.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
-- **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
+- **Quarantine** has the files that can't start any more. For each file, it explains three choices: leave it there, bring it back, or
+  delete it for good. After a click, it says what happened and what comes next. **History** has the scans and what you know.
 - **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
   is an administrator, and which programs may use the internet. See [Rules, users and the firewall](#rules-users-and-the-firewall).
 - **Check Oopsdex**, in Settings, About, is for somebody who has the feeling that Oopsdex itself doesn't work. It looks at its files, if it

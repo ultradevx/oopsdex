@@ -14,7 +14,9 @@ pages.net = () => {
   heads("net", onHosts ? ["Name", "Leads to", "Line", "Status"] : ["Program", "Talks to", "Status", "How many"]);
   if (onHosts) return hostRows(v);
   askNames(v);
-  part("net-lead", ["list", v.hidden, v.stopped, v.until], () => ($("net-lead").textContent = v.stopped ? "Paused until " + v.until + "." : v.hidden || "Who your computer talks to right now."));
+  const signs = v.items.filter((i) => !isStart(i)).length;
+  const lead = v.stopped ? "Paused until " + v.until + "." : v.hidden || (signs ? (signs === 1 ? "1 program here has a warning sign. Look at it first." : signs + " programs here have a warning sign. Look at them first.") : "These programs talk to the internet right now, for example for updates or messages. Most of this is normal.");
+  part("net-lead", ["list", lead], () => ($("net-lead").textContent = lead));
   answer("net");
   const online = v.programs.map((p) => {
     const some = [...new Set(p.addresses.map((a) => a.address))];
@@ -39,7 +41,8 @@ function netDetails(r) {
   const p = r.program, item = r.key.startsWith("item ") ? view.items.find((i) => "item " + i.id === r.key) : null;
   const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", [namesOf(a.address).join(" or "), notesOf(a)].filter(Boolean).join(", ")), a.copy ? copyOf(a.address, "copy/text?id=" + a.copy) : null)))] : [];
   if (item) return [...itemDetails(item), ...(p ? fireButton(p) : []), ...where];
-  return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...fireButton(p), ...where];
+  const place = p.file || p.folder;
+  return [detailTitle("", p.name), make("p", "", "Oopsdex sees no warning sign here, so you don't need to do anything. If you don't know this name, " + (place ? "look at its place, or " : "") + "write the name into a search engine."), facts([["Place", place]]), ...fireButton(p), ...where];
 }
 
 // hostRows are the strange lines of the hosts file. All others are normal, like the ones of an ad blocker.

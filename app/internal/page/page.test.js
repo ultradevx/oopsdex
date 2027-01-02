@@ -147,7 +147,7 @@ test("a double click is an answer about one program only", async () => {
   p.button("Show the next one").onclick();
   await p.settle();
   assert.deepEqual(p.asked, ["know?id=1"]);
-  assert.match(p.$("starts-answer").textContent, /^Oopsdex won't show alpha again\. It comes back\.UndoShow the next one$/);
+  assert.match(p.$("starts-answer").textContent, /^Oopsdex won't show alpha again\. It comes back\. 1 more thing needs you\.UndoShow the next one$/);
   await p.click("Undo");
   assert.deepEqual(p.asked, ["know?id=1", "undo"]);
   await p.to("to-history", "tab-known");
@@ -169,7 +169,7 @@ test("the page with the connections has the same answer in the same place", asyn
   assert.match(p.$("net-details").textContent, /^alphaalpha talked to 203\.0\.113\.0\. Why alpha\./);
   p.view = views({ top: "answer", title: "Oopsdex won't show alpha again", text: "It comes back." });
   await p.click("I know this program");
-  assert.match(p.$("net-answer").textContent, /^Oopsdex won't show alpha again.*UndoOK$/);
+  assert.match(p.$("net-answer").textContent, /^Oopsdex won't show alpha again.*Nothing else needs you right now\.UndoOK$/);
 });
 
 test("it says that it can't see everything, in the table and on the map", async () => {
@@ -2095,20 +2095,90 @@ async function pastPage(answer, view, ...ids) {
   return p;
 }
 
+// does clicks one of the three choices for a file in the quarantine.
+const does = (p, says) => p.click(p.$("quarantine-details").querySelectorAll("button").map((b) => b.textContent).find((t) => t.startsWith(says)), p.$("quarantine-details"));
+
+test("the quarantine says what somebody can do, and after each click what comes next", async () => {
+  const files = [inQuarantine("bad"), inQuarantine("odd", { ask: false })];
+  const p = await pastPage(history({ kept: files }), {}, "to-quarantine");
+  const says = () => p.$("quarantine-answer").textContent;
+  assert.match(p.$("quarantine").textContent, /can't start any more.*don't need to do anything/);
+  assert.deepEqual([p.$("quarantine-answer").hidden, p.$("quarantine-details").hidden], [true, false], "the first file shows its choices at once");
+  assert.deepEqual(p.$("quarantine-details").querySelector(".choices").querySelectorAll("button").map((b) => [b.querySelector("b").textContent, b.className]), [["Leave it here", "best"], ["Bring it back", ""], ["Delete for good", ""]]);
+
+  // To leave it is an answer too, and it asks Go for nothing.
+  await does(p, "Leave it here");
+  assert.deepEqual(p.asked, []);
+  assert.equal(says(), "bad.exe stays in the quarantine. It can't start any more. But if you opened it before, it could already do something.I opened itBack to Home");
+  await p.click("Back to Home");
+  await p.to("to-quarantine");
+  assert.equal(p.$("quarantine-answer").hidden, true, "it isn't there any more the next time");
+
+  // The sentence comes from Go, after the file is gone. The next file gets no click by mistake.
+  await does(p, "Delete for good");
+  p.gives.history = () => history({ kept: [files[1]], said: "bad.exe is deleted for good." });
+  p.now += 1000;
+  p.$("sure-yes").onclick();
+  await p.settle();
+  assert.equal(says(), "bad.exe is deleted for good. It can't start any more. But if you opened it before, it could already do something.I opened itBack to Home");
+  p.$("quarantine-details").querySelector(".choices").querySelectorAll("button")[1].onclick();
+  await p.settle();
+  assert.deepEqual(p.asked, ["kept/delete?id=bad&sure=true"]);
+
+  p.gives.history = () => history({ said: "odd.exe is back at its place." });
+  await does(p, "Bring it back");
+  assert.match(says(), /^odd\.exe is back at its place\. It can start again now\. .*scan this computer\.Scan nowBack to Home$/);
+  assert.match(p.$("quarantine-empty").textContent, /is empty, so there is nothing to do here/);
+  assert.equal(p.$("quarantine-details").hidden, true);
+});
+
+test("if a click in the quarantine didn't work, the page doesn't say that it did", async () => {
+  const p = await pastPage(history({ kept: [inQuarantine("odd", { ask: false })], said: "old.exe is deleted for good." }), {}, "to-quarantine");
+  p.fails = { says: "The file is still in the quarantine.", detail: "The disk is full." };
+  await does(p, "Bring it back");
+  assert.deepEqual([p.$("quarantine-answer").hidden, p.$("problem").hidden], [true, false]);
+});
+
+test("somebody who opened a file before it came into the quarantine gets the steps", async () => {
+  const p = await pastPage(history({ kept: [inQuarantine("bad"), inQuarantine("odd", { ask: false })] }), {}, "to-quarantine");
+  p.row("quarantine", 1).onclick(); // nobody warns about this one
+  assert.equal(p.button("I opened it, show me what to do"), undefined);
+  p.row("quarantine", 0).onclick();
+  await p.click("I opened it, show me what to do");
+  assert.deepEqual(visible(p), ["hacked"]);
+});
+
+test("the page with the connections says what it is, and what somebody can do", async () => {
+  const p = await opened(views({ programs: [program("chat", 1), program("lost", 1, { file: "", folder: "" })], noProgram: "" }), "to-net");
+  assert.match(p.$("net-lead").textContent, /talk to the internet right now.*Most of this is normal/);
+  p.row("net", 0).onclick();
+  assert.match(p.$("net-details").textContent, /no warning sign here, so you don't need to do anything\. .*look at its place/);
+  p.row("net", 1).onclick();
+  assert.doesNotMatch(p.$("net-details").textContent, /place/i, "nobody can look at a place that isn't there");
+
+  // The guided path begins with the program that somebody asks about.
+  await p.show(views({ top: "item", items: [item(1, "alpha"), online(2, "beta"), online(3, "gamma")], programs: [program("beta", 1, { item: 2 }), program("gamma", 1, { item: 3 })], noProgram: "" }));
+  assert.equal(p.$("net-lead").textContent, "2 programs here have a warning sign. Look at them first.");
+  p.row("net", 1).onclick();
+  await p.click("Show me step by step");
+  assert.deepEqual([visible(p), p.$("path-count").textContent, p.$("path-title").textContent, p.asked], [["path"], "Thing 1 of 3", "Do you know gamma?", []]);
+});
+
 test("nothing is deleted or brought back without a clear yes", async () => {
   const p = await pastPage(history({ kept: [inQuarantine("bad"), inQuarantine("odd", { ask: false })], broken: ["half.kept"], days: [{ name: "Today", rows: [rowOf("14:10", "ok", "This computer", "Scan", "Nothing found")] }] }), {}, "to-quarantine");
   assert.deepEqual(p.rows("quarantine"), ["bad.exe | /home/sara/bad.exe | Microsoft Defender warns about it. | 11:42", "odd.exe | /home/sara/odd.exe | Microsoft Defender warns about it. | 11:42", "Nobody knows: half.kept |  | Damaged, nobody can bring it back | "]);
   p.row("quarantine", 0).onclick();
   for (const [text, asks] of [["Bring it back", "kept/back?id=bad&sure=true"], ["Delete for good", "kept/delete?id=bad&sure=true"], ["Delete the history", "history/delete?sure=true"]]) {
     if (text === "Delete the history") await p.to("to-history");
-    await p.click(text);
+    const click = () => (text === "Delete the history" ? p.click(text) : does(p, text));
+    await click();
     assert.equal(p.$("sure").open, true);
     assert.equal(p.document.activeElement, p.$("sure-no"));
     assert.deepEqual(p.asked, []);
     await p.to("sure-no");
     assert.equal(p.$("sure").open, false);
     assert.deepEqual(p.asked, []);
-    await p.click(text);
+    await click();
     p.now += 1000;
     await p.to("sure-yes");
     assert.deepEqual(p.asked, [asks]);
@@ -2116,7 +2186,7 @@ test("nothing is deleted or brought back without a clear yes", async () => {
   }
   await p.to("to-quarantine");
   p.row("quarantine", 1).onclick(); // nobody warns about this one
-  await p.click("Bring it back");
+  await does(p, "Bring it back");
   assert.equal(p.$("sure").open, false);
   assert.deepEqual(p.asked, ["kept/back?id=odd&sure=false"]);
   p.row("quarantine", 2).onclick();
