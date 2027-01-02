@@ -5,22 +5,26 @@
 ```
 $ oopsdex check
 
-Found: Express, Node.js
-Read 12 code files. Tests and installed packages are left out.
-Looked for passwords and keys in 9 other files too.
+Express, Node.js · 12 code files · 9 others for passwords and keys · left out: tests, packages
 
-⚠️  Possible problem: A JavaScript variable is put directly into an SQL query
-   core/appHandler.js:10
-     var query = "SELECT name,id FROM Users WHERE login='" + req.body.login + "'";
+● A JavaScript variable is put directly into an SQL query
+  Possible problem 1 of 4
 
-   Risk:
-     If the variable comes from a visitor, they can change the query. They could
-     read other people's data, log in as someone else or delete tables.
+  core/appHandler.js:10
+     9 | module.exports.userSearch = function (req, res) {
+  > 10 |     var query = "SELECT name,id FROM Users WHERE login='" + req.body.login + "'";
+       |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    11 |     db.sequelize.query(query, {
 
-   Fix:
-     1. Write a placeholder and pass the value separately:
-     …
+  Risk:  If the variable comes from a visitor, they can change the query. They could
+         read other people's data, log in as someone else or delete tables.
+
+  Fix:   1. Write a placeholder and pass the value separately:
+         …
 ```
+
+In a terminal, it has colors. The mark below the line shows which part of it the check found. If that isn't
+certain, there is none. Passwords and keys are hidden in the lines around a problem too.
 
 There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, Swift and Ruby,
 with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
@@ -42,9 +46,11 @@ GitHub and AI services, private keys, and passwords in the code. Oopsdex never s
 only the place:
 
 ```
-⚠️  Possible problem: An AWS access key is in the code
-   src/upload.js:3
-     const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+● An AWS access key is in the code
+  Possible problem 2 of 4
+
+  src/upload.js:3
+  > 3 | const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
 ```
 
 A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
