@@ -117,6 +117,16 @@ from a wrong page. `oopsdex guard` looks once for its typical signs, on Windows,
   what Windows itself has there. What needs an administrator is in a list at the end of the result.
 - **Install scripts:** what the npm packages in this folder run when they are installed. `node install.js`
   is fine, but reading `~/.npmrc` isn't.
+- **Python:** what Python runs at each start, in each environment in this folder. An environment is a folder
+  with `pyvenv.cfg`, like `.venv`. It reads the lines of `.pth` files that begin with `import`, the modules that
+  the `.start` files of Python 3.15 name, and `sitecustomize.py` and `usercustomize.py`. The `RECORD` of each
+  package says which one brought the file. Oopsdex never starts this Python, because that would already run
+  the code. Good packages like `coverage`, `setuptools` and `pip install -e .` have such lines too, so a line
+  alone gives no warning. It can't see the `setup.py` of a package, because that only runs during the
+  installation and isn't in the environment after that. It also doesn't follow an `import` into another
+  module, and doesn't read compiled files. An environment of Poetry or pipenv is often in another folder:
+  look at it with `oopsdex guard <its folder>`. A conda environment has no `pyvenv.cfg`, so Oopsdex doesn't
+  find it.
 - **Extensions of Chrome, Edge, Brave and Firefox** that didn't come from the store, or that a policy installed,
   in all profiles. It is a question, not a warning. Of a profile, it reads only `Preferences`, `Secure
   Preferences`, and the `manifest.json` and translations of an extension, and for Firefox only

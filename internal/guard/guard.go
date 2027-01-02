@@ -51,9 +51,10 @@ type Script struct {
 // Finding is something that somebody should look at.
 type Finding struct {
 	Setting    *Setting
-	Start      *Start // one of the four is set
+	Start      *Start // one of the five is set
 	Script     *Script
 	Connection *Connection
+	Python     *PythonLine
 	Sign       *handbook.Sign // from the handbook. nil if it is one of the signs below
 	Why        string         // in one sentence
 	Do         string         // what to do now

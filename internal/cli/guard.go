@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/netip"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -117,6 +118,10 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	if err != nil {
 		return 0, err
 	}
+	python, err := guard.PythonStarts(folder, exclude, signs)
+	if err != nil {
+		return 0, err
+	}
 	extensions := guard.Extensions(c.Home)
 	var found []guard.Finding
 	for _, s := range starts {
@@ -125,6 +130,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	for _, s := range scripts {
 		found = append(found, s.Judge(signs)...)
 	}
+	found = append(found, python.Findings...)
 	if c.Settings != nil { // before --trust, which has to find the line that somebody knows
 		settings, unreadSettings := c.Settings()
 		found, unread = append(found, settings...), append(unread, unreadSettings...)
@@ -156,10 +162,18 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		code = exitProblem
 	}
 	if asJSON {
-		return code, guardJSON(stdout, hide, open, files, browsers, unreadBrowsers, unread, len(starts), packages, len(scripts), len(extensions))
+		return code, guardJSON(stdout, hide, open, files, browsers, unreadBrowsers, unread, len(starts), packages, len(scripts), len(extensions), python)
 	}
-	dashboard.Dim(stdout, fmt.Sprintf("Oopsdex looked at %s, %s and %s.", count(len(starts), "program that starts by itself", "programs that start by themselves"),
-		count(packages, "npm package", "npm packages"), count(len(extensions), "editor extension", "editor extensions")))
+	looked := []string{count(len(starts), "program that starts by itself", "programs that start by themselves"), count(packages, "npm package", "npm packages")}
+	if len(python.Environments) > 0 {
+		looked = append(looked, count(python.Packages, "Python package", "Python packages"))
+	}
+	looked = append(looked, count(len(extensions), "editor extension", "editor extensions"))
+	dashboard.Dim(stdout, "Oopsdex looked at "+strings.Join(looked[:len(looked)-1], ", ")+" and "+looked[len(looked)-1]+".")
+	if len(python.Environments) == 0 && python.Project {
+		// "0 Python packages" would sound as if it had looked. Poetry, pipenv and conda keep it in another folder.
+		dashboard.Dim(stdout, "It found no Python environment in this folder, so it couldn't look at Python packages. Some tools keep it somewhere else: then look at it with oopsdex guard <its folder>.")
+	}
 	for i, f := range open {
 		if fmt.Fprintln(stdout); i > 0 {
 			fmt.Fprintln(stdout)
@@ -171,6 +185,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	}
 	printBrowserExtensions(stdout, browsers, unreadBrowsers)
 	printUnread(stdout, unread)
+	printPythonUnread(stdout, python.Unread)
 	fmt.Fprintln(stdout)
 	if len(open) == 0 {
 		dashboard.Title(stdout, dashboard.Calm, "It found no sign of malware.")
@@ -209,6 +224,18 @@ func printUnread(w io.Writer, unread []string) {
 	}
 }
 
+// printPythonUnread lists the files of Python environments that Oopsdex couldn't read, with the reason.
+func printPythonUnread(w io.Writer, unread []string) {
+	if len(unread) == 0 {
+		return
+	}
+	fmt.Fprintln(w)
+	dashboard.Title(w, dashboard.Calm, "It couldn't read these files of Python environments:")
+	for _, u := range unread {
+		dashboard.Quote(w, "  ", printable(u))
+	}
+}
+
 // printEditorExtensions asks whether somebody knows these extensions. It is a question and no warning.
 func printEditorExtensions(w io.Writer, list []guard.Extension) {
 	fmt.Fprintln(w)
@@ -235,6 +262,20 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 		s := f.Script
 		title += printable(s.Package+" "+s.Version) + " runs something when it is installed"
 		command, where = s.Command, fmt.Sprintf("%s in %s", printable(s.When), printable(s.File))
+	case f.Python != nil:
+		p := f.Python
+		who := path.Base(p.File)
+		if p.Package != "" {
+			who = p.Package + " " + p.Version
+		}
+		title += printable(who) + " runs something at each start of Python"
+		command, where = p.Code, fmt.Sprintf("Line %d of %s in %s", p.Line, printable(path.Base(p.File)), printable(path.Dir(p.File)))
+		if p.Via != "" {
+			where += fmt.Sprintf("\nLine %d of %s names it, so Python imports it at each start", p.ViaLine, printable(p.Via))
+		}
+		if p.Package == "" {
+			where += "\nNo package has this file in its RECORD."
+		}
 	default:
 		c := f.Connection
 		title += fmt.Sprintf("%s talks to %s", printable(c.Name), c.Remote)
@@ -333,7 +374,7 @@ func trustIn(name string, found []guard.Finding, known *guard.Known, stdout io.W
 		return 0, err
 	}
 	changes := "its command or its file changes"
-	if mine[0].Setting != nil {
+	if mine[0].Setting != nil || mine[0].Python != nil {
 		changes = "the line changes"
 	}
 	dashboard.Title(stdout, dashboard.Good, "Oopsdex leaves out "+printable(mine[0].Name())+" from now on.")
@@ -349,16 +390,19 @@ type jsonGuard struct {
 	Unread   []string        `json:"unread"`
 	Browsers []jsonBrowser   `json:"browser_extensions"`
 	NotRead  []string        `json:"browser_files_not_read"`
+	Python   []string        `json:"python_unread"` // files of Python environments, with the reason
 	Looked   struct {
-		Starts     int `json:"starts"`
-		Packages   int `json:"packages"`
-		Scripts    int `json:"install_scripts"`
-		Extensions int `json:"extensions"`
+		Starts       int      `json:"starts"`
+		Packages     int      `json:"packages"`
+		Scripts      int      `json:"install_scripts"`
+		Extensions   int      `json:"extensions"`
+		Environments []string `json:"python_environments"` // folders with pyvenv.cfg, relative to the project
+		Python       int      `json:"python_packages"`
 	} `json:"looked_at"`
 }
 
 type jsonSign struct {
-	About   string `json:"about"` // "start", "install" or "setting"
+	About   string `json:"about"` // "start", "install", "setting" or "python"
 	ID      string `json:"id,omitempty"`
 	Name    string `json:"name"`
 	Command string `json:"command"`
@@ -370,6 +414,8 @@ type jsonSign struct {
 	Why     string `json:"why"`
 	Do      string `json:"what_to_do"`
 	Line    int    `json:"line,omitempty"`
+	Version string `json:"version,omitempty"`  // of the Python package that brought the file
+	NamedIn string `json:"named_in,omitempty"` // the .start file that names the module
 }
 
 type jsonExtension struct {
@@ -378,9 +424,10 @@ type jsonExtension struct {
 	Editor  string `json:"editor"`
 }
 
-func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files []guard.Extension, browsers []guard.BrowserExtension, notRead, unread []string, starts, packages, scripts, extensions int) error {
+func guardJSON(w io.Writer, hide *redact.Redactor, found []guard.Finding, files []guard.Extension, browsers []guard.BrowserExtension, notRead, unread []string, starts, packages, scripts, extensions int, python guard.Python) error {
 	out := jsonGuard{Findings: []jsonSign{}, Files: []jsonExtension{}, Unread: append([]string{}, unread...)}
 	out.Browsers, out.NotRead = []jsonBrowser{}, append([]string{}, notRead...)
+	out.Python, out.Looked.Environments, out.Looked.Python = append([]string{}, python.Unread...), append([]string{}, python.Environments...), python.Packages
 	for _, e := range browsers {
 		out.Browsers = append(out.Browsers, jsonBrowser(e))
 	}
@@ -406,6 +453,8 @@ func jsonOfFinding(hide *redact.Redactor, f guard.Finding) jsonSign {
 		if s.Way != guard.WayItself {
 			j.Title = s.Name + " " + s.Title()
 		}
+	} else if p := f.Python; p != nil {
+		j.About, j.Command, j.From, j.Line, j.Version, j.NamedIn = handbook.SignPython, hide.Line(p.Code), p.File, p.Line, p.Version, p.Via
 	} else {
 		j.About, j.Command, j.From = handbook.SignInstall, hide.Line(f.Script.Command), f.Script.File
 	}

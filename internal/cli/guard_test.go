@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -153,4 +154,74 @@ func TestGuardSettings(t *testing.T) {
 	if code, out := run(); code != exitProblem || !strings.Contains(out, line) {
 		t.Errorf("the line changed: exit code %d\n%s", code, out)
 	}
+}
+
+// A Python environment in the project: the text, --json, --trust and --exclude.
+func TestGuardPython(t *testing.T) {
+	shop, settings := t.TempDir(), t.TempDir()
+	computer := &Computer{Starts: func() ([]guard.Start, []string) { return nil, nil }, Home: settings, Known: filepath.Join(settings, "guard.json")}
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		app := App{Handbook: os.DirFS("../.."), Computer: computer, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut}
+		return app.Run(append([]string{"guard", shop}, args...)), out.String() + errOut.String()
+	}
+	check := func(what string, code, wantCode int, out string, wants ...string) {
+		t.Helper()
+		if code != wantCode {
+			t.Errorf("%s: exit code %d, want %d", what, code, wantCode)
+		}
+		for _, want := range wants {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: %q is missing in:\n%s", what, want, out)
+			}
+		}
+	}
+
+	// Poetry keeps the environment somewhere else, and "0 Python packages" would sound as if it had looked.
+	writeIn(t, shop, "pyproject.toml", "[project]\nname = \"shop\"\n")
+	code, out := run()
+	check("without an environment", code, exitOK, out, "looked at 0 programs that start by themselves, 0 npm packages and 0 editor extensions.", "It found no Python environment in this folder")
+
+	site := ".venv/lib/python3.13/site-packages"
+	line := `import os, sys, subprocess; subprocess.Popen([sys.executable, "-c", "import base64; exec(base64.b64decode('cHJpbnQoMSk='))"])`
+	writeIn(t, shop, ".venv/pyvenv.cfg", "home = /usr/bin\n")
+	writeIn(t, shop, site+"/evil.pth", line+"\n")
+	writeIn(t, shop, site+"/evil-1.0.1.dist-info/METADATA", "Metadata-Version: 2.4\nName: evil\nVersion: 1.0.1\n")
+	writeIn(t, shop, site+"/evil-1.0.1.dist-info/RECORD", "evil.pth,sha256=AAAA,130\nevil-1.0.1.dist-info/RECORD,,\n")
+	writeIn(t, shop, site+"/gone.start", "gone.begin:run\n")
+	code, out = run()
+	check("the example of the task", code, exitProblem, out, "0 npm packages, 1 Python package and 0 editor extensions.",
+		"● evil 1.0.1 runs something at each start of Python: it runs hidden code\n", line, "  Line 1 of evil.pth in "+site+"\n", `oopsdex guard --trust "evil"`,
+		"It couldn't read these files of Python environments:\n  "+site+"/gone.start: line 1 names gone.begin, but it isn't in the environment")
+	if strings.Contains(out, "No Python environment") || strings.Contains(out, "found no Python") {
+		t.Errorf("it says that there is no environment:\n%s", out)
+	}
+
+	_, out = run("--json")
+	var got jsonGuard
+	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Findings) != 1 {
+		t.Fatalf("--json: %v\n%s", err, out)
+	}
+	if f := got.Findings[0]; f.About != "python" || f.ID != "guard/python/hidden-code" || f.Name != "evil" || f.Version != "1.0.1" || f.From != site+"/evil.pth" || f.Line != 1 || f.Command != line || f.NamedIn != "" {
+		t.Errorf("--json: %+v", f)
+	}
+	if !slices.Equal(got.Looked.Environments, []string{".venv"}) || got.Looked.Python != 1 || len(got.Python) != 1 || got.Looked.Packages != 0 || got.Unread == nil {
+		t.Errorf("--json: %+v", got)
+	}
+	for _, old := range []string{`"starts": 0`, `"packages": 0`, `"install_scripts": 0`, `"extensions": 0`, `"unread": []`, `"extensions_from_a_file": []`} {
+		if !strings.Contains(out, old) {
+			t.Errorf("--json: %s is missing", old)
+		}
+	}
+
+	code, out = run("--trust", "evil")
+	check("--trust", code, exitOK, out, "leaves out evil from now on.\n  If the line changes, you see it again.")
+	code, out = run()
+	check("after --trust", code, exitOK, out, "It left out 1 finding that you know.")
+	writeIn(t, shop, site+"/evil.pth", "../src\n"+strings.Replace(line, "cHJpbnQoMSk=", "cHJpbnQoMik=", 1)+"\n")
+	code, out = run()
+	check("another line", code, exitProblem, out, "Line 2 of evil.pth", "cHJpbnQoMik=")
+
+	code, out = run("--exclude", ".venv")
+	check("--exclude", code, exitOK, out, "It found no sign of malware.")
 }

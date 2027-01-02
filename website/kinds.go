@@ -64,7 +64,7 @@ var kindTexts = map[string]kindText{
 			{"Deleting the package doesn't undo it. The keys are gone already.", "guides/opened/package", "Deleting the package doesn't undo that"},
 		},
 		Looks: []string{"install", "start"},
-		Limit: "It reads the packages of npm, but not those of Python or other languages.",
+		Limit: "It reads the packages of npm. Of Python, it reads only what an environment in the folder runs at each start, and not the setup.py of a package. It doesn't read the packages of other languages.",
 	},
 	"ransomware": {
 		Name: "Ransomware", Heading: "Ransomware", Search: "Ransomware: what it does, its signs, and what to do now",
