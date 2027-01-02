@@ -299,6 +299,17 @@ func TestHandler(t *testing.T) {
 		t.Fatalf("after the first look: %+v", v)
 	}
 	item := fmt.Sprint("?id=", v.Items[0].ID)
+	// A button Copy copies what the page shows. The page only has a number for it.
+	get("POST", fmt.Sprint("/api/copy/text?id=", v.Items[0].Copy))
+	for _, wrong := range []string{"?id=99999", "?text=abc", ""} {
+		if code, _, _ := get("POST", "/api/copy/text"+wrong); code != http.StatusConflict {
+			t.Errorf("copy/text%s: %d", wrong, code)
+		}
+	}
+	if want := []string{"copy " + v.Items[0].Command}; v.Items[0].Copy == 0 || !slices.Equal(win.did, want) {
+		t.Errorf("the window did %q, want %q", win.did, want)
+	}
+	win.did = nil
 	get("POST", "/api/know"+item)
 	if v = view(); v.Top != watch.TopAnswer || len(v.Items) > 0 || len(v.Known) != 1 {
 		t.Errorf("after know: %+v", v)
@@ -428,6 +439,7 @@ func TestScan(t *testing.T) {
 		t.Fatalf("got %+v", v)
 	}
 	id := fmt.Sprint(v.Findings[0].ID)
+	get("POST", "/api/found/copy?id="+id)
 	get("POST", "/api/found/folder?id="+id)
 	get("POST", "/api/found/know?id="+id)
 	if v := done("computer"); len(v.Findings) > 0 {
@@ -440,7 +452,7 @@ func TestScan(t *testing.T) {
 	}
 	win.chooses = nil // somebody closed the window for the folder
 	get("POST", "/api/scan/choose?what=folder")
-	if want := []string{"folder a.pdf.exe", "choose false", "go files", "choose true"}; !slices.Equal(win.did, want) {
+	if want := []string{"copy ab", "folder a.pdf.exe", "choose false", "go files", "choose true"}; !slices.Equal(win.did, want) {
 		t.Errorf("the window did %q, want %q", win.did, want)
 	}
 	var past scan.HistoryView
@@ -456,7 +468,7 @@ func TestScan(t *testing.T) {
 	}
 	// The page can't name a file. It only has numbers, and these ones are wrong.
 	win.did = nil
-	for _, what := range []string{"move", "undo", "opened", "know", "hide", "again", "folder"} {
+	for _, what := range []string{"move", "undo", "opened", "know", "hide", "again", "folder", "copy"} {
 		for _, wrong := range []string{"", "?id=99", "?id=/etc/passwd", "?file=/etc/passwd"} {
 			if code, _, _ := get("POST", "/api/found/"+what+wrong); code != http.StatusConflict || len(win.did) > 0 {
 				t.Errorf("%s%s: %d %q", what, wrong, code, win.did)

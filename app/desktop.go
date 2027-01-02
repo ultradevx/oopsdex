@@ -230,6 +230,9 @@ func (d *desktop) Pasted() string {
 
 // Copy puts a text where Ctrl and V find it.
 func (d *desktop) Copy(text string) error {
+	if d.parts.Copied != nil {
+		d.parts.Copied.Ours(text)
+	}
 	if !d.app.Clipboard.SetText(text) {
 		return errors.New("the system didn't take the text")
 	}

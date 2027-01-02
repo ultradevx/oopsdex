@@ -37,7 +37,7 @@ pages.net = () => {
 
 function netDetails(r) {
   const p = r.program, item = r.key.startsWith("item ") ? view.items.find((i) => "item " + i.id === r.key) : null;
-  const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", [namesOf(a.address).join(" or "), notesOf(a)].filter(Boolean).join(", ")))))] : [];
+  const where = p ? [make("h3", "", "Talks to"), make("ul", "addresses", ...p.addresses.map((a) => make("li", "", make("code", "", a.address), make("span", "q", [namesOf(a.address).join(" or "), notesOf(a)].filter(Boolean).join(", ")), a.copy ? copyOf(a.address, "copy/text?id=" + a.copy) : null)))] : [];
   if (item) return [...itemDetails(item), ...(p ? fireButton(p) : []), ...where];
   return [detailTitle("", p.name), facts([["Place", p.file || p.folder]]), ...fireButton(p), ...where];
 }

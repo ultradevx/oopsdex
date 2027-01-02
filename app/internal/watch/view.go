@@ -86,6 +86,7 @@ type Start struct {
 	Changed string `json:"changed"` // when its file was changed, or ""
 	Turn    int    `json:"turn"`    // the number for the button that turns it off or on, or 0
 	Turns   string `json:"turns"`   // who can do that: "user", "admin" or ""
+	Copy    int    `json:"copy"`    // the number for the button that copies the command, see copyOf
 }
 
 // Editor is an extension of an editor.
@@ -122,6 +123,7 @@ type Item struct {
 	Changed string   `json:"changed"` // as in Start
 	Turn    int      `json:"turn"`    // as in Start
 	Turns   string   `json:"turns"`   // as in Start
+	Copy    int      `json:"copy"`    // as in Start, or 0 without a command
 }
 
 // News is a new program that starts by itself, or a new extension, without a sign of malware.
@@ -155,6 +157,7 @@ type Address struct {
 	Port    int    `json:"port"`
 	Times   int    `json:"times"`
 	Near    bool   `json:"near"` // in the same network, like a printer
+	Copy    int    `json:"copy"` // the number for the button that copies the address
 }
 
 // View gives what the pages show now.
@@ -239,6 +242,7 @@ func (w *Watch) View() View {
 func (w *Watch) startView(s guard.Start) Start {
 	out := Start{Name: w.clean(s.Name, maxName), Command: w.clean(s.Command, maxText), Script: w.clean(s.Script, maxText), From: w.clean(s.From, maxText), Off: s.Off, Changed: w.day(w.changedAt[startKey(s)])}
 	out.Turn, out.Turns = w.turns(s)
+	out.Copy = w.copyOf(out.Command)
 	switch s.Signed {
 	case guard.Valid:
 		out.Signed = "yes"
@@ -409,6 +413,39 @@ const (
 	fileID      = "file "
 )
 
+// maxCopies is how many texts keep their number for a button Copy. Then they all get new numbers, and a button of an
+// older page copies nothing any more. It never copies another text, because a number is never given twice.
+const maxCopies = 10000
+
+// copyOf gives the number of a text that the page shows, for its button Copy. The page only sends the number back, and
+// CopyText gives exactly this text. So a secret that the page hides stays hidden. The caller holds mu.
+func (w *Watch) copyOf(text string) int {
+	if text == "" {
+		return 0
+	}
+	if n, ok := w.copies[text]; ok {
+		return n
+	}
+	if len(w.copies) >= maxCopies {
+		clear(w.copies)
+	}
+	w.copied++
+	w.copies[text] = w.copied
+	return w.copied
+}
+
+// CopyText gives the text of a button Copy, as the page shows it.
+func (w *Watch) CopyText(n int) (string, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for text, i := range w.copies {
+		if i == n {
+			return text, nil
+		}
+	}
+	return "", errGone
+}
+
 // idOf gives a number to the page. It never gets a path or a name to send back.
 func (w *Watch) idOf(key string) int {
 	if w.ids[key] == 0 {
@@ -487,6 +524,7 @@ func (w *Watch) itemView(group []*item) Item {
 	} else {
 		out.Command = w.clean(i.Connection.Program, maxText)
 	}
+	out.Copy = w.copyOf(out.Command)
 	for _, o := range i.Findings[1:] {
 		out.Also = append(out.Also, "Another sign: "+short(o)+".")
 	}
@@ -604,6 +642,7 @@ func (w *Watch) programs() []Program {
 		if same := slices.IndexFunc(*list, func(b Address) bool { return b.Address == a.Address && b.Port == a.Port }); same >= 0 {
 			(*list)[same].Times++
 		} else {
+			a.Copy = w.copyOf(a.Address)
 			*list = append(*list, a)
 		}
 	}

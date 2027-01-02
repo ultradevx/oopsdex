@@ -61,6 +61,8 @@ This app looks for malware on your computer, and explains in simple words what t
   a program on this computer, it says which one. It never shows a password of a proxy, and it asks no server.
   On Linux, it knows the settings of GNOME and KDE, and the variables like `https_proxy`. If it can't read a proxy, it says so.
   The page also says if a line in the hosts file leads somewhere strange, like away from the updates of Windows. It never changes this file.
+- A small **Copy** button is next to the command of a program, an address on **Connections** and the SHA-256 of a file. It
+  copies what the page shows, so a password that the page hides stays hidden.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
 - **Quarantine** has the files that can't start any more, and **History** the scans and what you know.
@@ -285,6 +287,8 @@ nobody needs Wails to build `oopsdex` for the terminal.
   window. Only one runs at a time, and the end of the app stops it, together with the antivirus program.
 - **The page never gives Go an address.** It only says which link it means. Go knows the address,
   from its own short list or from the handbook, and opens it in the browser.
+- **A button Copy only sends a number.** Go gave the page the text together with this number, and copies exactly this
+  text. So it can't copy something that the page doesn't show.
 - **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection without a click. Only
   `internal/deps/` goes online too, after the click on **Ask OSV.dev**. A test on
   GitHub watches that, see `build/try-private.sh`.

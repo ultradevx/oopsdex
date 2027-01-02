@@ -628,6 +628,20 @@ func (s *Scan) File(id int) (string, error) {
 	return f.file(), nil
 }
 
+// Sum gives the SHA-256 of the file of a finding, as the page shows it, for the button Copy.
+func (s *Scan) Sum(id int) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, err := s.find(id)
+	switch {
+	case err != nil:
+		return "", err
+	case f.Program == nil || f.Program.SHA256 == "":
+		return "", &watch.Problem{Says: "Oopsdex doesn't know the SHA-256 of this file."}
+	}
+	return f.Program.SHA256, nil
+}
+
 func (f *finding) hasFolder() bool {
 	return f.kept == nil && f.Program != nil && !f.Program.Contained && !f.Program.Deleted && guard.OnThisComputer(f.file())
 }

@@ -5,6 +5,7 @@ package copied
 
 import (
 	"context"
+	"crypto/sha256"
 	"strings"
 	"sync"
 	"time"
@@ -45,6 +46,8 @@ type Copied struct {
 	there   bool   // it is still in the clipboard
 	fine    string // somebody knows this one
 	emptied time.Time
+	ours    [32]byte // the SHA-256 of what Oopsdex itself copied, see Ours. The text can be private
+	oursAt  time.Time
 }
 
 // New makes a Copied. Run starts it.
@@ -61,12 +64,27 @@ func (c *Copied) Run(ctx context.Context) error {
 	return c.o.Watch(ctx, c.o.Wanted, c.look)
 }
 
+// oursFor is how long a text counts as copied by Oopsdex. The system tells about it at once.
+const oursFor = 5 * time.Second
+
+// Ours says that Oopsdex itself copies this text now, for a button Copy. Somebody who sends a dangerous command to a friend
+// needs no warning about the website that told them to paste it. If a website copies the same later, the warning comes.
+func (c *Copied) Ours(text string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ours, c.oursAt = sum(text), c.now()
+}
+
+// sum is the same for the same text with other ends of its lines. Windows changes them in its clipboard.
+func sum(text string) [32]byte { return sha256.Sum256([]byte(strings.ReplaceAll(text, "\r\n", "\n"))) }
+
 // look gets each copied text, and forgets it at once if it isn't a dangerous command.
 func (c *Copied) look(text string) {
 	signs := guard.Pasted(text, c.o.Signs)
 	c.mu.Lock()
 	before := c.there
-	if len(signs) == 0 || text == c.fine {
+	ours := sum(text) == c.ours && c.now().Sub(c.oursAt) < oursFor
+	if len(signs) == 0 || text == c.fine || ours {
 		c.there = false
 		c.mu.Unlock()
 		if before {

@@ -143,7 +143,7 @@ function foundDetails(f, runs) {
   }
   if (f.note) out.push(make("p", "", f.note));
   if (f.busy) return [...out, make("p", "note", "One moment.")];
-  const about = f.facts.filter((one) => one.name !== "SHA-256").map((one) => [one.name, one.name === "What it is" ? upper(one.text) : one.text]), sum = f.facts.filter((one) => one.name === "SHA-256").map((one) => [one.name, one.text]);
+  const about = f.facts.filter((one) => one.name !== "SHA-256").map((one) => [one.name, one.name === "What it is" ? upper(one.text) : one.text]), sum = f.facts.filter((one) => one.name === "SHA-256").map((one) => [one.name, make("span", "", one.text, copyOf("the SHA-256", "found/copy?id=" + f.id))]);
   if (look && about.length) out.push(facts(about));
 
   const steps = !look || f.moved || showsSteps.has(f.id);
