@@ -85,7 +85,7 @@ func examineHeld(ctx context.Context, it *item, sys system, s Scan, o ScanOption
 	size := it.info.Size()
 	c := readContents(it.held, size, filepath.Base(it.named))
 	p := Program{File: it.named, Name: filepath.Base(it.named), Size: size, Kind: c.kind, Type: c.of, Deleted: it.deleted, Contained: !it.deleted, Scan: s,
-		Warnings: c.nameWarnings(filepath.Base(it.named))}
+		Warnings: c.nameWarnings(it.named, filepath.Base(it.named))}
 	p.Scan.Threats = slices.Clone(s.Threats)
 	for i := range p.Scan.Threats {
 		p.Scan.Threats[i].Family = handbook.FamilyFor(o.Families, p.Scan.Threats[i].Name)

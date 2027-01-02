@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -95,6 +96,21 @@ func TestScanDeletedProgram(t *testing.T) {
 	}
 	if r := s.quick(context.Background(), o); r.Parts[1].Total != 0 || len(r.Parts[1].Missed) != 0 {
 		t.Errorf("%+v", r.Parts[1])
+	}
+}
+
+// A program that runs without its file gets the same warnings about its name as a file.
+func TestScanRunningFakeName(t *testing.T) {
+	file, pid := startExample(t, "svchost.exe")
+	os.Remove(file)
+	s, o := scanExample(t)
+	s.running = func() ([]process, []string) {
+		return []process{{pid: pid, file: file, link: procFile(pid, "exe"), deleted: true}}, nil
+	}
+	r := s.quick(context.Background(), o)
+	if len(r.Findings) != 1 || r.Findings[0].Program == nil ||
+		!slices.ContainsFunc(r.Findings[0].Program.Warnings, func(w Warning) bool { return w.ID == systemNameID }) {
+		t.Errorf("%+v", r.Findings)
 	}
 }
 

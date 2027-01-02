@@ -133,7 +133,8 @@ func TestLogin(t *testing.T) {
 		{"Userinit", `userinit.exe`, []string{""}},
 		{"Userinit", `C:\Windows\system32\userinit.exe,C:\Program Files\App\x.exe`, []string{"", "only a program of Windows"}},
 		{"Shell", `explorer.exe, C:\Users\Sara\AppData\Local\Temp\x.exe`, []string{"", "temporary files"}},
-		{"Shell", `C:\Tools\explorer.exe`, []string{"only a program of Windows"}},
+		{"Shell", `C:\Tools\shell.exe`, []string{"only a program of Windows"}},
+		{"Shell", `C:\Tools\explorer.exe`, []string{"the names of the parts of Windows"}}, // the sign is clearer
 		{"Shell", `explorer.exe C:\Tools\x.exe`, []string{"only a program of Windows"}},
 		{"Shell", ``, nil},
 	} {

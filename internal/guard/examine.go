@@ -151,7 +151,7 @@ func (s system) examine(ctx context.Context, named string, families []handbook.F
 	if name := filepath.Base(file); name != p.Name {
 		names = append(names, name)
 	}
-	p.Warnings = append(seen.nameWarnings(names...), seen.lines...)
+	p.Warnings = append(seen.nameWarnings(file, names...), seen.lines...)
 	if f := traceOf(file, families); f != nil {
 		p.Warnings = append(p.Warnings, knownName(f))
 	}
