@@ -1,0 +1,27 @@
+# Records the demos of the README and the website on a real Mac. Somebody starts it when the output of Oopsdex changes, see
+# scripts/demos/README.md.
+name: Demos
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the newest version is in the tags
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Make a sharp screen
+        run: |
+          clang -fobjc-arc -framework Cocoa scripts/demos/screen.m -o /tmp/screen
+          (/tmp/screen > /dev/null 2>&1 &)
+          sleep 7
+      - run: scripts/demos/make.sh "$RUNNER_TEMP/videos"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demos
+          path: ${{ runner.temp }}/videos

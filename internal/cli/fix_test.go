@@ -190,7 +190,7 @@ func TestCheckFixJSON(t *testing.T) {
 	}
 
 	_, out, _ = oopsdex("", "check", folder)
-	for _, text := range []string{"     Fix it: " + safeAgent + "\n", "Oopsdex can fix 1 place by itself: oopsdex check --fix\n"} {
+	for _, text := range []string{"  Fix it: " + safeAgent + "\n", "Oopsdex can fix 1 place by itself: oopsdex check --fix\n"} {
 		if !strings.Contains(out, text) {
 			t.Errorf("output misses %q:\n%s", text, out)
 		}

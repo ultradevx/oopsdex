@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/explain"
@@ -23,6 +24,10 @@ type Data struct {
 	Frameworks []string // what it is built with
 	Errors     Tab
 	Security   Tab
+
+	root string    // the whole path of the folder, for an editor
+	logs int       // how many were read
+	at   time.Time // when it was read
 }
 
 // Tab is one of the lists.
@@ -38,7 +43,9 @@ type item struct {
 	dot    style    // the color of the mark in front
 	facts  []string // the most important first; a small window drops the last
 	file   string   // the first place, if there is one
-	detail []block  // what opens with Enter
+	detail []block  // the whole answer
+	fix    string   // the same fix to copy, as it is in the handbook
+	at     target   // the place that an editor opens
 }
 
 // block is a piece of text that isn't laid out yet, because that depends on the
@@ -62,16 +69,16 @@ const (
 
 // Read reads a project. It never changes a file and doesn't need internet.
 func Read(root string, exclude project.Exclude, entries []handbook.Entry, checks []handbook.Check) Data {
-	data := Data{Name: root}
+	data := Data{Name: root, at: time.Now()}
 	if full, err := filepath.Abs(root); err == nil {
-		data.Name = filepath.Base(full)
+		data.Name, data.root = filepath.Base(full), full
 	}
 	data.Frameworks, _ = project.Frameworks(root, exclude) // only decoration
 
 	if logs, err := explain.Project(root, exclude, entries); err != nil {
 		data.Errors = unreadable(err)
 	} else {
-		data.Errors = errorsTab(logs)
+		data.Errors, data.logs = errorsTab(logs), len(logs.Logs)
 	}
 	if code, err := check.ProjectExcept(root, exclude, checks); err != nil {
 		data.Security = unreadable(err)
@@ -114,7 +121,10 @@ func errorsTab(r explain.ProjectReport) Tab {
 		for _, f := range found {
 			g := byID[f.Entry.ID]
 			if g == nil {
-				g = &group{entry: f.Entry, sample: f.Text, item: &item{id: f.Entry.ID, title: f.Entry.Title, dot: red, file: l.File}}
+				g = &group{entry: f.Entry, sample: f.Text, item: &item{id: f.Entry.ID, title: f.Entry.Title, dot: red, file: l.File, fix: f.Entry.Fix, at: target{l.File, f.LastLine}}}
+				if l.Cut {
+					g.item.at.line = 0 // the number doesn't count from the start of the log
+				}
 				byID[f.Entry.ID] = g
 				groups = append(groups, g)
 			}
@@ -209,7 +219,7 @@ func securityTab(r check.Report, checks []handbook.Check) Tab {
 		first := f.Places[0]
 		it := item{
 			id: f.Check.ID, title: f.Check.Title, dot: yellow, file: fmt.Sprintf("%s:%d", first.File, first.Line),
-			facts: []string{plural(len(f.Places), "place")},
+			facts: []string{plural(len(f.Places), "place")}, fix: f.Check.Fix, at: target{first.File, first.Line},
 		}
 		if len(f.Places) > 1 {
 			it.facts = append(it.facts, "first")
@@ -271,7 +281,7 @@ func unread(files []string) []block {
 	return []block{{gap, ""}, {remark, "Couldn't read " + plural(len(files), "file or folder") + ", for example:"}, {place, files[0]}}
 }
 
-// detail is what opens with Enter. It is the same for errors and security
+// detail is the whole answer. It is the same for errors and security
 // problems, so both read the same way.
 func detail(sample, why, text, fix string, places []block, links []string) []block {
 	out := []block{
@@ -297,14 +307,20 @@ func isOrAre(n int) string {
 	return " were"
 }
 
-func plural(n int, word string) string {
-	if n == 1 {
-		return "1 " + word
-	}
+// number writes a number with commas, like 1,234.
+func number(n int) string {
 	s := strconv.Itoa(n)
 	for i := len(s) - 3; i > 0; i -= 3 {
 		s = s[:i] + "," + s[i:]
 	}
+	return s
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	s := number(n)
 	if singular, rest, ok := strings.Cut(word, " or "); ok {
 		return s + " " + singular + "s or " + rest + "s"
 	}

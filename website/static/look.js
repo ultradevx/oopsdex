@@ -8,6 +8,8 @@
     root.dataset.look = look;
     // The browser draws its own parts like this: fields, and the bars for scrolling.
     document.querySelector('meta[name="color-scheme"]').content = look;
+    // And a phone draws the place above the page like our header: --top in style.css.
+    for (const one of document.querySelectorAll('meta[name="theme-color"]')) one.content = look === "dark" ? "#0f1118" : "#f4f5f8";
   }
 
   function remember() {

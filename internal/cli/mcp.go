@@ -252,7 +252,7 @@ func (t mcpTools) explain(data json.RawMessage) mcp.Result {
 	}
 
 	var out bytes.Buffer
-	printReport(&out, report)
+	mcpReport(&out, report)
 	similar := []map[string]string{}
 	for _, e := range report.Similar {
 		similar = append(similar, map[string]string{"id": e.ID, "title": e.Title})
@@ -479,8 +479,12 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 	}
 	if id, _ := entry["id"].(string); entry["kind"] == "error" {
 		entry["page"] = website + "errors/" + id + "/"
+		text.Reset()
+		mcpEntry(&text, &t.entries[slices.IndexFunc(t.entries, func(e handbook.Entry) bool { return e.ID == id })])
 	} else if entry["kind"] == "security" {
 		entry["page"] = website + id + "/"
+		text.Reset()
+		mcpCheckEntry(&text, &t.checks[slices.IndexFunc(t.checks, func(c handbook.Check) bool { return c.ID == id })])
 	} else if i := slices.IndexFunc(t.changes, func(c handbook.Change) bool { return c.ID == id }); i >= 0 {
 		entry["page"] = website + t.changes[i].Page()
 	}
@@ -522,7 +526,7 @@ func (t mcpTools) check(data json.RawMessage) mcp.Result {
 		return mcp.Failed("%v", err)
 	}
 	var out bytes.Buffer
-	printCheck(&out, report, frameworks)
+	mcpCheck(&out, report, frameworks)
 	problems := problemsJSON(report)
 	for i := range problems {
 		problems[i].Page = website + problems[i].ID + "/"

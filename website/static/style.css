@@ -16,12 +16,12 @@
   --bright: #0f1118; --soft: #3a3c46; --hint: #55565e; --here: #c42c19; --focus: #0f1118; --press: #353a49;
   --box: #eceef3; --edge: #eceef3; --chip: #eceef3; --pick: #e0e2e8; --seam: #dcdde2; --band: #0f1118;
   --tile: #eceef3; --list: #fff; --float: 0 0 0 2px #0f1118, 0 18px 50px #0f111838;
-  --bleed: 0; /* for the videos */
   --around: #fff; /* the line around the lightning of Oopsie */
+  /* The header is a little darker than a white page, so that it doesn't melt into it. Then its search field. */
+  --top: #f4f5f8; --field: #fff; --rim: #d3d6de;
 }
 /* The dark look is here twice: for a computer that is dark, and for somebody who chose it (look.js).
-   CSS can't say both at once. A test checks that they are the same. The header is always dark, so that
-   it doesn't melt into a white page. */
+   CSS can't say both at once. A test checks that they are the same. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-look="light"]) {
     --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
@@ -32,10 +32,11 @@
     --bright: #fff; --soft: #c9cad1; --hint: #a9abb6; --here: #ffcf33; --focus: #ffcf33; --press: #e4e5ea;
     --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
     --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
-    --bleed: 1; --around: #0f1118;
+    --around: #0f1118;
+    --top: #0f1118; --field: #1e212c; --rim: #4a4f60;
   }
 }
-header, :root[data-look="dark"] {
+:root[data-look="dark"] {
   --page: #0f1118; --ink: #f3f3f5; --quiet: #b4b5bd; --line: #4a4e5d;
   --accent: #ff8b7c; --code: #1e212c; --good: #2f9e5e; --money: #4ade80;
   --easy: #3fcf6e; --medium: #ffcf33; --hard: #ff5f4a;
@@ -44,7 +45,8 @@ header, :root[data-look="dark"] {
   --bright: #fff; --soft: #c9cad1; --hint: #a9abb6; --here: #ffcf33; --focus: #ffcf33; --press: #e4e5ea;
   --box: #1e212c; --edge: #4a4f60; --chip: #262a36; --pick: #353a49; --seam: #262a36; --band: #262a36;
   --tile: color-mix(in srgb, #f3f3f5 9%, transparent); --list: #1e212c; --float: 0 0 0 2px #4a4f60, 0 18px 50px #000;
-  --bleed: 1; --around: #0f1118;
+  --around: #0f1118;
+  --top: #0f1118; --field: #1e212c; --rim: #4a4f60;
 }
 
 /* On a very large screen, like a 4K monitor, the whole page grows. Lengths in vh divide by --zoom, because they grow too. */
@@ -76,14 +78,14 @@ pre, code, textarea, .clean, .choices span { direction: ltr; unicode-bidi: isola
 
 /* The top of every page */
 header, .top, .hero { background: var(--page); color: var(--bright); }
-header { position: relative; z-index: 6; color-scheme: dark; }
+header { --chip: color-mix(in srgb, var(--bright) 6%, var(--top)); position: relative; z-index: 6; background: var(--top); box-shadow: 0 1px var(--seam); }
 header .wide { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; padding-block: 20px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; text-decoration: none; }
 header nav { order: 1; display: flex; flex-wrap: wrap; gap: 0 min(28px, 2.4vw); }
 header nav[popover] { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; border: 0; background: none; color: inherit; }
 .menu { display: none; }
 /* The small search on the pages without a large one. It is one line, but keeps all lines of a log. */
-.quick { position: relative; flex: 1 1 220px; display: flex; align-items: center; gap: 10px; max-width: 350px; height: 46px; margin-inline-start: auto; padding: 0 10px 0 13px; border: 2px solid var(--edge); border-radius: 14px; background: var(--box); }
+.quick { position: relative; flex: 1 1 220px; display: flex; align-items: center; gap: 10px; max-width: 350px; height: 46px; margin-inline-start: auto; padding: 0 10px 0 13px; border: 2px solid var(--rim); border-radius: 14px; background: var(--field); }
 @media (scripting: none) { .quick { display: none; } } /* page.js does the search */
 .quick svg { flex: none; width: 20px; fill: none; stroke: var(--soft); stroke-width: 2.6; stroke-linecap: round; }
 #quick { flex: 1; height: 24px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/24px Rubik, system-ui, sans-serif; white-space: pre; overflow: hidden; resize: none; }
@@ -102,7 +104,7 @@ header nav[popover] { position: static; width: auto; height: auto; margin: 0; pa
 .languages { position: relative; flex: none; }
 .languages summary { display: grid; place-items: center; width: 46px; height: 46px; margin: 0; padding: 0; border-radius: 14px; cursor: pointer; list-style: none; }
 .languages summary::-webkit-details-marker { display: none; }
-.languages summary:hover, .languages[open] summary { background: var(--box); }
+.languages summary:hover, .languages[open] summary { background: var(--chip); }
 .languages svg { width: 24px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; }
 .languages ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; min-width: 170px; max-height: min(70vh / var(--zoom), 520px); overflow-y: auto; margin: 0; padding: 8px; border-radius: 14px; box-shadow: var(--float); background: var(--list); list-style: none; }
 .languages a { display: flex; align-items: center; gap: 12px; padding: 9px 13px; border-radius: 9px; font-weight: 600; text-decoration: none; text-align: start; }
@@ -117,7 +119,7 @@ header nav svg { flex: none; width: 23px; height: 23px; fill: currentColor; }
 header nav .far { display: inline-flex; align-items: center; }
 /* The switch for the look (look.js). It has both sides, and shows the one that somebody can switch to. */
 .look { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 14px; background: none; color: inherit; }
-.look:hover { background: var(--box); }
+.look:hover { background: var(--chip); }
 .look > span { align-items: center; justify-content: center; }
 /* The moon in the light look, and the sun in the dark one */
 .look .to-dark { display: flex; }
@@ -145,7 +147,7 @@ header nav .far { display: inline-flex; align-items: center; }
 .others summary::-webkit-details-marker { display: none; }
 .others summary:hover { color: var(--here); }
 .others:has(li:not(.tight) > [aria-current]) summary { color: var(--here); }
-.others summary svg { width: 15px; fill: none; stroke: #ffcf33; stroke-width: 4; stroke-linecap: round; transition: transform .18s; }
+.others summary svg { width: 15px; fill: none; stroke: var(--here); stroke-width: 4; stroke-linecap: round; transition: transform .18s; }
 .others[open] summary svg { transform: rotate(45deg); }
 .others ul { position: absolute; z-index: 7; top: calc(100% + 10px); inset-inline-end: -14px; width: max-content; min-width: 190px; margin: 0; padding: 8px; border-radius: 18px; box-shadow: var(--float); background: var(--list); list-style: none; }
 .others li { margin: 0; }
@@ -175,7 +177,7 @@ header nav .far { display: inline-flex; align-items: center; }
 }
 @media (min-width: 1240px) and (min-height: 600px) {
   html { scroll-padding-top: 72px; }
-  header { position: sticky; top: 0; box-shadow: 0 2px var(--band); }
+  header { position: sticky; top: 0; box-shadow: 0 2px var(--seam); }
 }
 .top { padding-block: 20px 40px; border-bottom: 2px solid var(--seam); }
 @media (min-width: 1240px) { .top { padding-top: 32px; } }
@@ -463,9 +465,8 @@ main > .wide { padding-block: 44px; }
 .picture { aspect-ratio: 1228 / 930; overflow: hidden; border-radius: 14px; }
 .picture img { display: block; width: 105.86%; max-width: none; height: auto; margin: -2.93%; }
 .code + .picture { margin-top: 14px; }
-/* The video has 28 of its 916 pixels of page around the terminal. In the dark look nobody sees
-   it, and this lines the terminal up with the text. In the light one it is the frame of the terminal (--bleed: 0). */
-.demo video { display: block; width: calc(100% + 6.83% * var(--bleed)); max-width: none; height: auto; margin: calc(-3.18% * var(--bleed)) calc(-3.41% * var(--bleed)) calc(-3.41% * var(--bleed)); border-radius: calc(18px * (1 - var(--bleed))); }
+/* A window of a Mac. Around its round corners, the video has the color of the page. */
+.demo video { display: block; width: 100%; height: auto; }
 .follow { max-width: 640px; }
 .demo { position: relative; max-width: 920px; }
 .stop { position: absolute; inset: auto 14px 14px auto; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; border: 2px solid #4a4f60; border-radius: 50%; background: #0f1118; color: #fff; cursor: pointer; }
@@ -755,10 +756,10 @@ main > .last { padding-bottom: 48px; }
 
 /* Other entries, at the end of one */
 main > .near { padding-block: 4px 56px; }
-.near ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 14px; }
-.near a { display: block; height: 100%; padding: 17px 20px; border-radius: 18px; background: var(--box); color: var(--bright); font-size: 18px; font-weight: 600; line-height: 1.35; text-decoration: none; }
-.near a:hover { background: var(--pick); }
-.near code { display: block; margin-top: 7px; overflow: hidden; color: var(--soft); font-size: 14.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+main .near ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 14px; }
+main .near a { display: block; height: 100%; padding: 17px 20px; border-radius: 18px; background: var(--box); color: var(--bright); font-size: 18px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+main .near a:hover { background: var(--pick); }
+main .near code { display: block; margin-top: 7px; overflow: hidden; color: var(--soft); font-size: 14.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 
 /* support/ */
 .ways { list-style: none; margin: -26px 0 0; padding: 0; }
@@ -1079,28 +1080,23 @@ footer a:is([href$="help/"], [href$="hacked/"]) { margin-inline-end: 20px; }
     header:has(:popover-open) .menu path:first-child { transform: translateY(5px) rotate(45deg); }
     header:has(:popover-open) .menu path:last-child { transform: translateY(-5px) rotate(-45deg); }
     header nav[popover] { display: none; }
-    header nav[popover]:popover-open { position: fixed; inset: 66px 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; width: 100%; max-height: calc(100dvh - 66px); overflow-y: auto; padding: 6px max(20px, 4vw) 22px; border-radius: 0 0 24px 24px; box-shadow: 0 24px 50px #0009; background: var(--page); }
-    header nav::backdrop { inset: 66px 0 0; background: #000a; }
+    header nav[popover]:popover-open { position: fixed; inset: 66px 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; width: 100%; max-height: calc(100dvh - 66px); overflow-y: auto; padding: 6px max(20px, 4vw) 22px; border-radius: 0 0 24px 24px; box-shadow: 0 24px 50px #0005; background: var(--top); }
+    header nav::backdrop { inset: 66px 0 0; background: #0f111899; }
     header nav a { grid-column: 1 / -1; margin-inline: -14px; padding: 10px 14px; border-radius: 14px; font-size: 21px; }
     header nav > [aria-current] { background: var(--chip); }
     .download, .others, header .wide > .languages, header .wide > .look { display: none; }
-    /* The language is a line of the menu, and opens its list below it. */
-    nav .languages { grid-column: 1 / -1; margin: 8px 0 0; border-top: 1px solid var(--seam); }
-    nav .languages summary { display: flex; align-items: center; gap: 14px; width: auto; height: auto; padding: 12px 0; border-radius: 0; background: none !important; font-size: 21px; font-weight: 600; line-height: 1.55; }
-    nav .languages summary bdi { margin-inline-start: auto; color: var(--soft); font-size: 17px; font-weight: 500; }
-    nav .languages summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -5px 5px 0 0; border: solid var(--soft); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
-    nav .languages[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
-    nav .languages ul { position: static; width: auto; max-height: none; padding: 0 0 12px; box-shadow: none; background: none; }
-    nav .languages a { display: flex; gap: 12px; height: auto; min-height: 48px; margin: 0; padding: 9px 4px; border: 0; border-radius: 9px; background: none; color: inherit; font-size: 17px; }
-    nav .languages a[aria-current] { color: var(--here); }
-    nav .languages .only { max-width: none; padding-inline: 4px; }
-    header nav .look { grid-column: 1 / -1; width: 100%; height: auto; padding: 10px 0; border-radius: 0; font-size: 21px; line-height: 1.55; text-align: start; }
-    header nav .look > span { justify-content: flex-start; gap: 14px; }
-    header nav .look span span { position: static; width: auto; height: auto; clip-path: none; }
+    /* While the menu is open, the language and the look are where the search and the tea were. So there are never many
+       buttons at once. The list of the languages goes on below the other buttons, so that it also fits on a small phone. */
+    header:has(:popover-open) :is(.quick, .treats) { visibility: hidden; }
+    nav :is(.languages, .look) { position: fixed; z-index: 1; top: 10px; inset-inline-end: calc(max(20px, 4vw) + 91px); }
+    nav .look { inset-inline-end: calc(max(20px, 4vw) + 39px); }
+    nav .languages ul { top: calc(100% + 8px); inset-inline-end: -96px; }
+    nav .languages a { min-height: 46px; margin: 0; padding: 9px 13px; border-radius: 9px; font-size: inherit; }
     header nav .far { grid-column: auto; justify-content: center; gap: 10px; margin: 14px 0 0; padding-inline: 4px; background: var(--chip); font-size: 17px; text-align: center; }
   }
   @media (max-width: 700px) {
     /* Only what somebody needs at once: the search, the tea and the menu, each as its picture. */
+    :is(.languages summary, .look) svg { stroke: var(--bright); stroke-width: 2.3; }
     .quick { margin-inline-start: auto; }
     .quick:not(:focus-within, :has(.hits:not([hidden]))) { border-color: transparent; background: none; }
     .quick:not(:focus-within, :has(.hits:not([hidden]))) svg { width: 24px; margin-inline-start: -2px; stroke: var(--bright); }

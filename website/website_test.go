@@ -533,7 +533,7 @@ func TestLooks(t *testing.T) {
 		slices.Sort(found)
 		return found
 	}
-	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\nheader, :root[data-look=\"dark\"] {")
+	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\n:root[data-look=\"dark\"] {")
 	if computer != chosen {
 		t.Errorf("the two lists of the dark look are different:\n%s\n%s", computer, chosen)
 	}

@@ -50,7 +50,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/texts/` | Looks for many texts in a line at once, so that a log is read fast |
 | `internal/cause/` | Finds the first real error in a log, for `oopsdex cause`. What it knows about each tool is in `handbook/logs.json` |
 | `internal/hook/` | Remembers what the last failed command printed, for `oopsdex explain`. It runs between the terminal and the shell |
-| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard` |
+| `internal/clipboard/` | Reads the text that somebody copied, for `explain --clipboard`, and copies a fix for the dashboard |
 | `internal/scam/` | Looks for the signs of `handbook/scam/` in a message, and finds out where its links really go. It never goes online |
 | `internal/oopsie/` | Finds the answer to a message in `handbook/oopsie/`. `bot/match.js` does the same in JavaScript, and both have the same questions as a test |
 | `internal/qr/` | Makes a QR code, for the addresses on the page `donate/` and for the steps in the desktop app |
@@ -68,6 +68,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/hide/` | Hides secrets in text, by their name or their shape. `requests` and `redact` use it |
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
 | `internal/dashboard/` | Shows security problems, errors and requests in one terminal screen |
+| `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The desktop app uses it too |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
 | `internal/lsp/` | A small language server, so that editors can show the security checks with `oopsdex lsp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
@@ -93,7 +94,7 @@ Each folder in `internal/` has one job and its own tests. `cli` uses the others,
 and they never use `cli`:
 
 ```
-main → cli ─→ dashboard → explain, check, project, requests
+main → cli ─→ dashboard → explain, check, project, requests, editor, clipboard
            ├→ explain   → handbook, logs, project
            ├→ cause     → explain, handbook, logs, redact
            ├→ check     → handbook, logs, plugin, project
@@ -390,9 +391,9 @@ protocol, and has no dependencies.
 - **Two kinds of clients.** Since protocol version 2026-07-28, each request names its version in
   `_meta`, and there is no handshake. Older clients start with `initialize`. The server answers
   both.
-- **The tools are in `internal/cli/mcp.go`.** They print the same text as the commands, with
-  the same functions, and add the same fields as `--json`. So an answer in an AI tool and in
-  the terminal is always the same.
+- **The tools are in `internal/cli/mcp.go`.** They give the same facts as the commands,
+  and add the same fields as `--json`. Their texts are in `mcp_text.go` and not the ones of the terminal:
+  an AI tool needs no layout, and `bot/mcp.js` writes the same ones. Both change together.
 - **They only read, and only in one folder:** the one that `oopsdex mcp` gets, or the one where
   it starts. A path outside it, also through a link, is refused. It doesn't start in `/` or in
   the home folder, because then the AI could read every file of the computer.
@@ -810,11 +811,14 @@ which puts it in the right quotes, or says that nobody should copy it.
 ## How `oopsdex dashboard` works
 
 It doesn't find anything itself. `explain`, `check` and `requests` do, and the dashboard
-shows what they return. The package has three parts:
+shows what they return. The package has these parts:
 
 - `content.go` and `requests.go` turn the results into lists.
 - `screen.go` and `draw.go` hold the state and draw it as rows of text. They don't know
-  about a terminal, so the tests press keys and read the screen.
+  about a terminal, so the tests press keys and read the screen. `split.go` puts panes next to each other and lists the
+  keys below them. It knows nothing about the dashboard.
+- `act.go` opens a file with `internal/editor`, which the desktop app uses too, and copies a fix with
+  `internal/clipboard`. It says only that something is copied if that is certain.
 - `run.go` and `terminal.go` connect that to a real terminal. They put it back as it was
   at the end, also after a signal or a crash.
 
@@ -839,6 +843,22 @@ The same package has what people see when they only type `oopsdex`:
   would take the first key of the next one.
 - `clipboard_windows.go` asks `internal/clipboard` for Ctrl+V in the older console window of
   Windows. All other terminals paste by themselves.
+
+### What a command prints
+
+`pieces.go` in `internal/dashboard/` has the pieces of the output: a title with a dot, a fainter note, lines of code with
+their numbers, and a part like "Risk" or "Fix" with its text next to it. A command only calls them, for example in
+`printProblem` in `internal/cli/check_output.go`. Each piece knows three ways:
+
+- **In a terminal,** it uses the width of the window and the 16 colors of the person's own theme. Below 55 columns, the name
+  of a part is above its text.
+- **With `NO_COLOR`,** signs say what the colors say, like `^^^` below a part of a line.
+- **In a pipe, a file or CI,** there are no codes of a terminal, no line is broken, and a colon follows each name ("Fix:"), so
+  that other programs can find it.
+
+`check` also shows the line before and after a problem. Nobody checked those, so `internal/check/near.go` hides in them what
+`oopsdex redact` hides in a log. It only marks a part of a line if it is sure: not if a secret is hidden in the line, and not if
+the check found the whole line.
 
 ### The requests to an app
 
