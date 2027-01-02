@@ -1962,6 +1962,15 @@ test("AI apps get a card for our answers, and it needs nothing from outside", as
   await shown.click("Open the page");
   assert.deepEqual([said.at(-1).method, said.at(-1).params.url], ["ui/open-link", "https://oopsdex.com/errors/js/npm/eresolve/"]);
 
+  // The card says as honestly as the text which steps nobody tried.
+  const fix = (tests) => shown.gets({}, { structuredContent: { findings: [{ id: "errors/x", title: "X", page: "https://oopsdex.com/errors/x/", cause: "C.", fix: "1. One\n2. Two", tests }] } });
+  await fix([]);
+  assert.match(shown.text(), /One Two ○ Not tested on a real app yet/);
+  await fix([{ steps: [2] }]);
+  assert.match(shown.text(), /One ○ Not tested yet Two ✓ Somebody tried this on a real app (?!○)/);
+  await fix([{}]);
+  assert.match(shown.text(), /One Two ✓ A part of this fix ran on a real app/);
+
   const code = '<?php\n$db->query("SELECT * FROM users WHERE name = \'$name\'");\necho $_POST["<b>name"];';
   await shown.gets({ code, language: "php" }, await tool("check_code", { code, language: "php" }));
   assert.match(shown.text(), /2 possible problems.*PHP · 3 lines.*Line 2.*Line 3.*Possible, not certain/);
