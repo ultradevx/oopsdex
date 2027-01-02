@@ -55,6 +55,7 @@ func (w *Watch) stopsOf(p *Port, l guard.Listener) {
 			w.ports.known[running] = w.ports.next
 		}
 		p.Stops, p.Stop, p.Stuck = "user", w.ports.known[running], w.ports.stuck[running]
+		p.Pause = w.o.Computer.Pause != nil && running.MayPause()
 	}
 }
 
@@ -64,19 +65,10 @@ func (w *Watch) StopProgram(id int, force, sure bool) error {
 	if !sure {
 		return &Problem{Says: "Oopsdex needs a clear yes for this."}
 	}
-	w.ports.Lock()
-	var running guard.Running
-	for r, n := range w.ports.known {
-		if n == id && id != 0 {
-			running = r
-		}
-	}
-	stuck := w.ports.stuck[running]
-	w.ports.Unlock()
+	running, name, stuck := w.programOf(id)
 	if running == (guard.Running{}) {
 		return errGone
 	}
-	name := w.clean(strings.TrimLeft(running.Program[len(folderOf(running.Program)):], `/\`), maxName)
 	list, _ := w.waiting()
 	ending := guard.BeforeStop(running, list)
 	err := w.o.Computer.Stop(running, force && stuck) // never by force without asking the program first
@@ -98,6 +90,43 @@ func (w *Watch) StopProgram(id int, force, sure bool) error {
 	w.ports.Lock()
 	delete(w.ports.known, running)
 	delete(w.ports.stuck, running)
+	w.ports.said, w.ports.until = said, w.now().Add(saidFor)
+	w.ports.Unlock()
+	return nil
+}
+
+// programOf finds the program of a number.
+func (w *Watch) programOf(id int) (running guard.Running, name string, stuck bool) {
+	w.ports.Lock()
+	defer w.ports.Unlock()
+	for r, n := range w.ports.known {
+		if n == id && id != 0 {
+			running = r
+		}
+	}
+	return running, w.clean(strings.TrimLeft(running.Program[len(folderOf(running.Program)):], `/\`), maxName), w.ports.stuck[running]
+}
+
+// PauseProgram freezes a program that waits at a port, or lets it go on.
+func (w *Watch) PauseProgram(id int, pause, sure bool) error {
+	if !sure {
+		return &Problem{Says: "Oopsdex needs a clear yes for this."}
+	}
+	running, name, _ := w.programOf(id)
+	if running == (guard.Running{}) || w.o.Computer.Pause == nil || w.o.Computer.Resume == nil {
+		return errGone
+	}
+	change, said := w.o.Computer.Resume, name+" goes on."
+	if pause {
+		change, said = w.o.Computer.Pause, name+" is paused. Choose it in the list and click on “Go on” to wake it."
+	}
+	if err := change(running); err != nil {
+		if says := guard.PauseProblem(name, err); says != "" {
+			return &Problem{Says: says}
+		}
+		return ProblemOf("Your computer didn't let Oopsdex change "+name+".", err)
+	}
+	w.ports.Lock()
 	w.ports.said, w.ports.until = said, w.now().Add(saidFor)
 	w.ports.Unlock()
 	return nil

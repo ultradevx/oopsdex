@@ -44,6 +44,10 @@ This app looks for malware on your computer, and explains in simple words what t
   UDP, like a game, and says **UDP** next to the number.
   **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
   program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
+  For each program, you also see since when it runs and in which folder. **Open it** shows a web app in your browser, and
+  **Copy the address** is for everything else. On macOS and Linux, **Pause** freezes a program after a question, and **Go on** wakes
+  it: it keeps its port, and whoever asks it for something waits. It stays paused after you quit Oopsdex.
+  In a terminal, [`oopsdex ports`](../docs/commands.md#which-program-has-this-port-and-how-do-i-free-it) does the same.
 - **Requests** shows what a browser sends to your own web app, and what the app answers, so you don't have to read its log:
   each request with its body and its headers, which ones failed or took 1 second or longer, and what the number of an answer
   means. You choose your app in a list, or write its port. Then Oopsdex opens a second address for it, which only this computer

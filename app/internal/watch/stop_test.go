@@ -3,6 +3,7 @@ package watch
 import (
 	"errors"
 	"net/netip"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -126,6 +127,76 @@ func TestStopSays(t *testing.T) {
 		c.who, c.listeners = who, []guard.Listener{one}
 		if p := c.watch.Ports().Ports[0]; p.Stops != want || p.Stop != 0 {
 			t.Errorf("got %+v", p)
+		}
+	}
+}
+
+func TestPauseProgram(t *testing.T) {
+	c := newComputer(t)
+	c.who, c.listeners = guard.StopsUser, []guard.Listener{{Program: "/usr/bin/node", Name: "node", PID: 5, At: netip.MustParseAddrPort("127.0.0.1:3000")}}
+	one := func() Port { return c.watch.Ports().Ports[0] }
+	id := one().Stop
+	if one().Pause != guard.PauseWorks() || one().Paused || !strings.Contains(one().Runs, ", for 3 hours") {
+		t.Errorf("got %+v", one())
+	}
+	if c.watch.PauseProgram(id, true, false) == nil || c.watch.PauseProgram(99, true, true) == nil || c.watch.PauseProgram(0, true, true) == nil || len(c.stopped) > 0 {
+		t.Errorf("it did %q", c.stopped)
+	}
+	if err := c.watch.PauseProgram(id, true, true); err != nil || !one().Paused || one().Stop != id || !strings.HasPrefix(c.watch.Ports().Said, "node is paused. ") {
+		t.Errorf("got %v and %+v", err, c.watch.Ports())
+	}
+	if err := c.watch.PauseProgram(id, false, true); err != nil || one().Paused || c.watch.Ports().Said != "node goes on." || !slices.Equal(c.stopped, []string{"5 paused true", "5 paused false"}) {
+		t.Errorf("got %v, %q and %+v", err, c.stopped, c.watch.Ports())
+	}
+	for why, want := range map[error]string{guard.ErrOther: "isn't running any more", guard.ErrHoldsUs: "Oopsdex runs in node.", errors.New("no"): "didn't let Oopsdex change node"} {
+		c.pausing = why
+		if err := c.watch.PauseProgram(id, true, true); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+}
+
+// What a button does is about the program that waits there now, and not about the one that an old page shows.
+func TestPortButtons(t *testing.T) {
+	c := newComputer(t)
+	top, shop := filepath.VolumeName(t.TempDir())+string(filepath.Separator), filepath.Join(t.TempDir(), "sh\u202eop")
+	at := func(name string, pid int, where string) guard.Listener {
+		return guard.Listener{Program: "/bin/" + name, Name: name, PID: pid, At: netip.MustParseAddrPort(where)}
+	}
+	c.listeners = []guard.Listener{at("node", 5, "127.0.0.1:3000"), at("shop", 6, "127.0.0.1:41000"), at("redis", 7, "127.0.0.1:6379")}
+	c.folders = map[int]string{5: shop, 6: top}
+	ports := map[int]Port{}
+	for _, p := range c.watch.Ports().Ports {
+		ports[p.Port] = p
+	}
+	if p := ports[3000]; p.Address != "http://localhost:3000" || !p.Web || strings.Contains(p.Folder, "\u202e") || !strings.HasSuffix(p.Folder, "op") {
+		t.Errorf("got %+v", p)
+	}
+	if ports[41000].Web || ports[41000].Address == "" || ports[41000].Folder != "" || ports[6379].Address != "" {
+		t.Errorf("got %+v", ports)
+	}
+	if got, err := c.watch.PortAddress(3000, 5, false); err != nil || got != "http://localhost:3000" {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if got, err := c.watch.PortFolder(3000, 5); err != nil || got != shop {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if got, err := c.watch.PortCopy(6379, 7); err != nil || got != "localhost:6379" {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if got, err := c.watch.PortAddress(41000, 6, true); err != nil || got != "http://localhost:41000" {
+		t.Errorf("got %q, %v", got, err)
+	}
+	for name, try := range map[string]func() (string, error){
+		"without a yes":   func() (string, error) { return c.watch.PortAddress(41000, 6, false) },
+		"a database":      func() (string, error) { return c.watch.PortAddress(6379, 7, true) },
+		"another program": func() (string, error) { return c.watch.PortAddress(3000, 6, true) },
+		"nobody waits":    func() (string, error) { return c.watch.PortCopy(3001, 5) },
+		"the top folder":  func() (string, error) { return c.watch.PortFolder(41000, 6) },
+		"no such port":    func() (string, error) { return c.watch.PortFolder(0, 0) },
+	} {
+		if got, err := try(); err == nil || got != "" {
+			t.Errorf("%s: got %q", name, got)
 		}
 	}
 }

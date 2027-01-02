@@ -244,6 +244,12 @@ func Handler(p Parts) http.Handler {
 		}
 		return nil
 	}
+	openHere := func(address string) error { // a web app on this computer
+		if err := window.OpenLink(address); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't open your browser. The address is " + address, Detail: err.Error()}
+		}
+		return nil
+	}
 	do("know", func(r *http.Request) error { return w.Know(id(r)) })
 	do("undo", func(*http.Request) error { return w.Undo() })
 	do("next", func(*http.Request) error { w.Next(); return nil })
@@ -371,10 +377,7 @@ func Handler(p Parts) http.Handler {
 		if err != nil {
 			return err
 		}
-		if err := window.OpenLink(address); err != nil {
-			return &watch.Problem{Says: "Oopsdex couldn't open your browser. The address is " + address, Detail: err.Error()}
-		}
-		return nil
+		return openHere(address)
 	})
 	do("requests/address", func(*http.Request) error { return p.copyText(p.Web.Address()) })
 	do("requests/copy", func(r *http.Request) error { return p.copyText(p.Web.Part(id(r), r.FormValue("part"))) })
@@ -469,6 +472,16 @@ func Handler(p Parts) http.Handler {
 		return nil
 	})
 	do("ports/stop", func(r *http.Request) error { return w.StopProgram(id(r), r.FormValue("force") == "true", sure(r)) })
+	do("ports/pause", func(r *http.Request) error { return w.PauseProgram(id(r), r.FormValue("on") == "true", sure(r)) })
+	do("ports/open", func(r *http.Request) error {
+		address, err := w.PortAddress(number(r, "port"), number(r, "pid"), sure(r))
+		if err != nil {
+			return err
+		}
+		return openHere(address)
+	})
+	do("ports/copy", func(r *http.Request) error { return p.copyText(w.PortCopy(number(r, "port"), number(r, "pid"))) })
+	do("ports/folder", func(r *http.Request) error { return p.openFolder(w.PortFolder(number(r, "port"), number(r, "pid"))) })
 	do("kept/back", func(r *http.Request) error { return p.Scan.BringBack(r.FormValue("id"), sure(r)) })
 	do("kept/delete", func(r *http.Request) error { return p.Scan.Delete(r.FormValue("id"), sure(r)) })
 	do("history/delete", func(r *http.Request) error { return p.Scan.ClearHistory(sure(r)) })

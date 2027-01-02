@@ -53,8 +53,8 @@ func TestPorts(t *testing.T) {
 	const all = "all addresses of this computer"
 	want := []Port{
 		{Port: 5432, At: all, Open: true, Service: "PostgreSQL", Risk: "risk", Data: true},
-		{Name: "a?b", File: "/opt/a?b", Port: 80, At: "192.168.1.2", Open: true},
-		{Name: "node", File: "/usr/bin/node", Port: 3000, At: all, Open: true},
+		{Name: "a?b", File: "/opt/a?b", Port: 80, At: "192.168.1.2", Open: true, Address: "http://192.168.1.2:80", Web: true},
+		{Name: "node", File: "/usr/bin/node", Port: 3000, At: all, Open: true, Address: "http://localhost:3000", Web: true},
 		{Name: "redis", File: "/opt/redis", Port: 6379, At: "127.0.0.1, ::1", Service: "Redis", Data: true}, // only here, so there is no risk
 	}
 	for i := range got.Ports {
@@ -106,7 +106,7 @@ func TestPortsUDP(t *testing.T) {
 		t.Errorf("the buttons: %+v", got.Ports)
 	}
 	for i := range got.Ports {
-		got.Ports[i].Stop = 0
+		got.Ports[i].Stop, got.Ports[i].Pause, got.Ports[i].Address, got.Ports[i].Runs = 0, false, "", ""
 	}
 	if !reflect.DeepEqual(got.Ports[:4], want) {
 		t.Errorf("got  %+v\nwant %+v", got.Ports[:4], want)

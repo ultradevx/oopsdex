@@ -155,7 +155,8 @@ func run(hidden bool) error {
 				return names
 			},
 			Listeners: guard.Listeners, UDP: guard.UDPListeners, Network: guard.Network,
-			WhoStops: guard.WhoStops, Stop: guard.Running.Stop,
+			WhoStops: guard.WhoStops, Stop: guard.Running.Stop, Pause: guard.Running.Pause, Resume: guard.Running.Resume,
+			Activity: guard.ActivityOf, WorkFolders: guard.WorkFolders,
 			WhoTurnsOff: guard.WhoTurnsOff, TurnOff: guard.TurnOff,
 		},
 		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),

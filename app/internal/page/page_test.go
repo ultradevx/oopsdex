@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -123,6 +124,10 @@ func start(t *testing.T) (*watch.Watch, *window, func(method, path string) (int,
 			Extensions: func() []guard.Extension {
 				return []guard.Extension{{ID: "a.b", Version: "1", Editor: "Cursor", FromFile: true}}
 			},
+			Listeners: func() ([]guard.Listener, []string) {
+				return []guard.Listener{{Name: "node", Program: "/bin/node", PID: 5, At: netip.MustParseAddrPort("127.0.0.1:3000")}, {Name: "tool", PID: 6, At: netip.MustParseAddrPort("127.0.0.1:41000")}}, nil
+			},
+			WorkFolders: func([]int) map[int]string { return map[int]string{5: filepath.Join(folder, "shop")} },
 		},
 		Signs: signs, Clean: clean.New(nil),
 		Notify: func(...notice.Notice) {}, Changed: func() {}, Visible: func() bool { return true }, Tray: func() bool { return true },
@@ -200,6 +205,25 @@ func traffic(t *testing.T) *web.Web {
 	})
 	t.Cleanup(w.Stop)
 	return w
+}
+
+func TestPorts(t *testing.T) {
+	_, win, get := start(t)
+	for path, want := range map[string]string{"open?port=3000&pid=5": "link http://localhost:3000", "open?port=41000&pid=6&sure=true": "link http://localhost:41000", "copy?port=3000&pid=5": "copy http://localhost:3000", "folder?port=3000&pid=5": "folder shop"} {
+		get("POST", "/api/ports/"+path)
+		if len(win.did) != 1 || win.did[0] != want {
+			t.Errorf("%s: got %q", path, win.did)
+		}
+		win.did = nil
+	}
+	for _, wrong := range []string{"open?port=41000&pid=6", "open?port=3000&pid=6", "open", "copy?port=1&pid=5", "folder?port=41000&pid=6", "pause?id=1&on=true&sure=true", "pause?id=0&on=true", "stop?id=1"} {
+		if code, _, _ := get("POST", "/api/ports/"+wrong); code == 200 || len(win.did) > 0 {
+			t.Errorf("%s: got %d and %q", wrong, code, win.did)
+		}
+	}
+	if code, _, _ := get("GET", "/api/ports/open?port=3000&pid=5"); code != http.StatusNotFound || len(win.did) > 0 {
+		t.Errorf("a link can open it: %d, %q", code, win.did)
+	}
 }
 
 func TestRequests(t *testing.T) {
