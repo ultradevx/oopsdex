@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/dashboard"
@@ -32,33 +31,39 @@ func terminalPerson(a App) person {
 // notAPerson are variables of CI, of Git while it runs a hook, and of npm and make while they run a script.
 var notAPerson = []string{"CI", "CONTINUOUS_INTEGRATION", "BUILD_NUMBER", "TF_BUILD", "GIT_INDEX_FILE", "GIT_EXEC_PATH", "PRE_COMMIT", "npm_lifecycle_event", "MAKELEVEL"}
 
-// unsureWait is how long the question stays if nobody can say whether a script started Oopsdex.
-const unsureWait = 10 * time.Second
+// What a check can offer at its end.
+type offer int
 
-// asks says whether the question after a check makes sense, and how long it waits. 0 is without an end.
-func (p person) asks() (ok bool, limit time.Duration) {
+const (
+	nothing offer = iota
+	hint          // only a line with the command, because nobody knows whether a script started Oopsdex
+	question
+)
+
+// offers says what makes sense after a check.
+func (p person) offers() offer {
 	if !dashboard.IsTerminal(p.in, p.out) {
-		return false, 0
+		return nothing
 	}
 	return p.mayAsk()
 }
 
-func (p person) mayAsk() (ok bool, limit time.Duration) {
+func (p person) mayAsk() offer {
 	for _, name := range notAPerson {
 		if p.env(name) != "" {
-			return false, 0
+			return nothing
 		}
 	}
 	if p.typed {
-		return true, 0
+		return question
 	}
 	switch sure, never := p.direct(); {
 	case never:
-		return false, 0
+		return nothing
 	case !sure:
-		return true, unsureWait
+		return hint
 	}
-	return true, 0
+	return question
 }
 
 // offerLook asks whether somebody wants to look through the findings, and shows them. With now, it doesn't ask. Whatever
@@ -68,17 +73,17 @@ func offerLook(p person, now bool, folder string, r check.Report, stdout, stderr
 		return
 	}
 	if !now {
-		ok, limit := p.asks()
-		if !ok {
+		switch p.offers() {
+		case nothing:
+			return
+		case hint:
+			fmt.Fprintln(stdout)
+			dashboard.Question(stdout, "Look through them with the arrow keys: `oopsdex check --look`")
 			return
 		}
 		fmt.Fprintln(stdout)
-		question := "Press `Enter` to look through them, or any other key to end."
-		if limit > 0 {
-			question += fmt.Sprintf(" It ends by itself after %d seconds.", int(limit.Seconds()))
-		}
-		dashboard.Question(stdout, question)
-		if !dashboard.AskForEnter(p.in, p.out, limit) {
+		dashboard.Question(stdout, "Press `Enter` to look through them, or any other key to end.")
+		if !dashboard.AskForEnter(p.in, p.out) {
 			return
 		}
 	}
@@ -87,10 +92,10 @@ func offerLook(p person, now bool, folder string, r check.Report, stdout, stderr
 	}
 }
 
-func problemsToLook(r check.Report) []dashboard.Problem {
-	var list []dashboard.Problem
+func problemsToLook(r check.Report) []dashboard.Finding {
+	var list []dashboard.Finding
 	for _, f := range r.Findings {
-		p := dashboard.Problem{Title: f.Check.Title, Fix: f.Check.Fix, Print: func(w io.Writer, place int) { printLook(w, f, place) }}
+		p := dashboard.Finding{Title: f.Check.Title, Fix: f.Check.Fix, Print: func(w io.Writer, place int) { printLook(w, f, place) }}
 		for _, at := range f.Places {
 			p.Places = append(p.Places, dashboard.Spot{File: at.File, Line: at.Line})
 		}

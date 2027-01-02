@@ -19,29 +19,28 @@ func TestWhoIsAsked(t *testing.T) {
 		env         map[string]string
 		startScreen bool
 		direct      func() (bool, bool)
-		want        bool
-		limit       bool
+		want        offer
 	}{
-		"typed":                         {nil, false, typed, true, false},
-		"in a script":                   {nil, false, func() (bool, bool) { return false, true }, false, false},
-		"nobody can say":                {nil, false, func() (bool, bool) { return false, false }, true, true},
-		"on the start screen":           {nil, true, func() (bool, bool) { return false, true }, true, false},
-		"CI":                            {map[string]string{"CI": "true"}, false, typed, false, false},
-		"CI, on the start screen":       {map[string]string{"CI": "1"}, true, typed, false, false},
-		"a hook of Git":                 {map[string]string{"GIT_INDEX_FILE": ".git/index"}, false, typed, false, false},
-		"a script of npm":               {map[string]string{"npm_lifecycle_event": "lint"}, false, typed, false, false},
-		"make":                          {map[string]string{"MAKELEVEL": "1"}, false, typed, false, false},
-		"a variable that says nothing":  {map[string]string{"TERM": "xterm"}, false, typed, true, false},
-		"Azure, which doesn't set CI":   {map[string]string{"TF_BUILD": "True"}, false, typed, false, false},
-		"Jenkins, which doesn't either": {map[string]string{"BUILD_NUMBER": "7"}, false, typed, false, false},
+		"typed":                         {nil, false, typed, question},
+		"in a script":                   {nil, false, func() (bool, bool) { return false, true }, nothing},
+		"nobody can say":                {nil, false, func() (bool, bool) { return false, false }, hint},
+		"on the start screen":           {nil, true, func() (bool, bool) { return false, true }, question},
+		"CI":                            {map[string]string{"CI": "true"}, false, typed, nothing},
+		"CI, on the start screen":       {map[string]string{"CI": "1"}, true, typed, nothing},
+		"a hook of Git":                 {map[string]string{"GIT_INDEX_FILE": ".git/index"}, false, typed, nothing},
+		"a script of npm":               {map[string]string{"npm_lifecycle_event": "lint"}, false, typed, nothing},
+		"make":                          {map[string]string{"MAKELEVEL": "1"}, false, typed, nothing},
+		"a variable that says nothing":  {map[string]string{"TERM": "xterm"}, false, typed, question},
+		"Azure, which doesn't set CI":   {map[string]string{"TF_BUILD": "True"}, false, typed, nothing},
+		"Jenkins, which doesn't either": {map[string]string{"BUILD_NUMBER": "7"}, false, typed, nothing},
 	} {
 		p := person{typed: tt.startScreen, direct: tt.direct, env: func(name string) string { return tt.env[name] }}
-		if ok, limit := p.mayAsk(); ok != tt.want || (limit > 0) != tt.limit {
-			t.Errorf("%s: got %v, %v", name, ok, limit)
+		if got := p.mayAsk(); got != tt.want {
+			t.Errorf("%s: got %v, want %v", name, got, tt.want)
 		}
 	}
 	p := person{in: strings.NewReader("\r"), out: io.Discard, typed: true, env: func(string) string { return "" }, direct: typed}
-	if ok, _ := p.asks(); ok {
+	if p.offers() != nothing {
 		t.Error("nobody can press a key in a pipe")
 	}
 }

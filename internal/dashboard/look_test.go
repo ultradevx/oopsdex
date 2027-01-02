@@ -9,12 +9,11 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 )
 
-func testProblems() []Problem {
-	problem := func(title, fix string, places ...Spot) Problem {
-		return Problem{Title: title, Fix: fix, Places: places, Print: func(w io.Writer, place int) {
+func testProblems() []Finding {
+	problem := func(title, fix string, places ...Spot) Finding {
+		return Finding{Title: title, Fix: fix, Places: places, Print: func(w io.Writer, place int) {
 			Title(w, Bad, title)
 			Note(w, "Possible problem")
 			fmt.Fprintln(w)
@@ -27,7 +26,7 @@ func testProblems() []Problem {
 			LinkPart(w, "More", []string{"https://example.com/" + strings.Repeat("long", 20)})
 		}}
 	}
-	return []Problem{
+	return []Finding{
 		problem("A variable is in a query", "1. Use a placeholder", Spot{"src/a.js", 5}, Spot{"src/b.js", 9}, Spot{"lib/c.js", 1}),
 		problem("The certificate isn't checked", "1. Check it", Spot{"src/pay.js", 2}),
 		problem("A password is in the code", "", Spot{"src/db.js", 3}),
@@ -185,7 +184,7 @@ func TestLookWithoutColors(t *testing.T) {
 // A file name comes from a project of a stranger.
 func TestLookIsSafe(t *testing.T) {
 	const evil = "a\x1b]0;title\a\x1b[2J\u202egnp.exe\n"
-	list := []Problem{{Title: evil, Places: []Spot{{evil, 1}, {evil, 2}}, Print: func(w io.Writer, place int) {
+	list := []Finding{{Title: evil, Places: []Spot{{evil, 1}, {evil, 2}}, Print: func(w io.Writer, place int) {
 		Title(w, Bad, evil)
 		Place(w, evil)
 		Code(w, []CodeLine{{Number: 1, Text: evil, Main: true}})
@@ -257,7 +256,7 @@ func TestLookThroughPanic(t *testing.T) {
 			if when == "later" {
 				go io.WriteString(m.keys, "n")
 			}
-			m.lookThrough(".", []Problem{{Title: "x", Places: []Spot{{"a", 1}, {"a", 2}}, Print: func(_ io.Writer, place int) {
+			m.lookThrough(".", []Finding{{Title: "x", Places: []Spot{{"a", 1}, {"a", 2}}, Print: func(_ io.Writer, place int) {
 				if when == "at the start" || place == 1 {
 					panic("broken")
 				}
@@ -273,25 +272,21 @@ func TestAskForEnter(t *testing.T) {
 	for typed, want := range map[string]bool{"\r": true, "\n": true, "q": false, " ": false, "\x1b": false, "\x03": false, "git status\r": false, "\r\r": false} {
 		m := newMemory()
 		go io.WriteString(m.keys, typed)
-		if got := m.askForEnter(nil, 0); got != want || m.restored.Load() != 1 {
+		if got := m.askForEnter(nil); got != want || m.restored.Load() != 1 {
 			t.Errorf("%q: got %v, restored %d times", typed, got, m.restored.Load())
 		}
 	}
 	m, signals := newMemory(), make(chan os.Signal, 1)
 	signals <- os.Interrupt
-	if m.askForEnter(signals, 0) || m.restored.Load() != 1 {
+	if m.askForEnter(signals) || m.restored.Load() != 1 {
 		t.Error("a signal ends the question")
 	}
 	m = newMemory()
-	if m.askForEnter(nil, time.Millisecond) || m.restored.Load() != 1 {
-		t.Error("the question stays longer than its limit")
-	}
-	m = newMemory()
 	m.keys.CloseWithError(errors.New("no keyboard"))
-	if m.askForEnter(nil, 0) {
+	if m.askForEnter(nil) {
 		t.Error("nobody pressed Enter")
 	}
-	if AskForEnter(strings.NewReader("\r"), io.Discard, 0) || IsTerminal(strings.NewReader(""), io.Discard) {
+	if AskForEnter(strings.NewReader("\r"), io.Discard) || IsTerminal(strings.NewReader(""), io.Discard) {
 		t.Error("this isn't a terminal")
 	}
 	if err := LookThrough(strings.NewReader("q"), io.Discard, ".", testProblems()); !errors.Is(err, ErrNoTerminal) {

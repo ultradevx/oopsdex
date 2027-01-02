@@ -9,11 +9,10 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 )
 
-// Problem is one in the list of LookThrough.
-type Problem struct {
+// Finding is one in the list of LookThrough.
+type Finding struct {
 	Title  string
 	Fix    string // to copy, as it is in the handbook
 	Places []Spot // at least one
@@ -35,7 +34,7 @@ func IsTerminal(in io.Reader, out io.Writer) bool {
 
 // LookThrough shows problems next to each other: the list, and all about the chosen one. It is the dashboard with only
 // this list, and it reads nothing. It always puts the terminal back as it was.
-func LookThrough(in io.Reader, out io.Writer, folder string, problems []Problem) error {
+func LookThrough(in io.Reader, out io.Writer, folder string, problems []Finding) error {
 	signals := outsideSignals()
 	defer signal.Stop(signals)
 	t, err := openTerminal(in, out)
@@ -46,7 +45,7 @@ func LookThrough(in io.Reader, out io.Writer, folder string, problems []Problem)
 	return t.lookThrough(folder, problems, signals, useColor())
 }
 
-func (t *terminal) lookThrough(folder string, problems []Problem, signals <-chan os.Signal, color bool) error {
+func (t *terminal) lookThrough(folder string, problems []Finding, signals <-chan os.Signal, color bool) error {
 	ready := false
 	defer func() {
 		if !ready { // a crash before the screen is there
@@ -80,40 +79,34 @@ func Question(w io.Writer, text string) {
 	}
 }
 
-// AskForEnter waits for one key, and says whether it was Enter. With a limit, it stops to wait after that time. It is
-// false too if nobody can press a key here.
-func AskForEnter(in io.Reader, out io.Writer, limit time.Duration) bool {
+// AskForEnter waits for one key, and says whether it was Enter. It is false too if nobody can press a key here.
+func AskForEnter(in io.Reader, out io.Writer) bool {
 	signals := outsideSignals()
 	defer signal.Stop(signals)
 	t, err := openTerminal(in, out)
 	if err != nil {
 		return false
 	}
-	return t.askForEnter(signals, limit)
+	return t.askForEnter(signals)
 }
 
-func (t *terminal) askForEnter(signals <-chan os.Signal, limit time.Duration) bool {
+func (t *terminal) askForEnter(signals <-chan os.Signal) bool {
 	defer t.restore()
 	keyboard := listen(t.keys)
 	defer keyboard.stop()
 	keyboard.next()
-	var tooLate <-chan time.Time
-	if limit > 0 {
-		tooLate = time.After(limit)
-	}
 	select {
 	case r := <-keyboard.reads:
 		// More than one key at once is something that somebody typed before, or pasted.
 		pressed := string(r.bytes)
 		return r.err == nil && (pressed == "\r" || pressed == "\n" || pressed == "\r\n")
 	case <-signals:
-	case <-tooLate:
 	}
 	return false
 }
 
 // newLook is a screen with only one list, and without the menu and the tabs.
-func newLook(columns, rows int, color bool, folder string, problems []Problem) *Screen {
+func newLook(columns, rows int, color bool, folder string, problems []Finding) *Screen {
 	s := NewScreen(columns, rows, color)
 	s.only, s.active = true, securityPage
 	root, err := filepath.Abs(folder)

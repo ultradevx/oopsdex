@@ -44,8 +44,8 @@ window, Enter opens it.
 | q Esc | End |
 
 Nothing here changes a file, and the exit code stays the same. A script, a hook of Git, CI, a pipe and a task of an editor
-never get the question, so they never wait. On Windows, Oopsdex can't tell a script from a person. There, the question ends by
-itself after 10 seconds.
+never get the question, so they never wait. On Windows, Oopsdex can't tell a script from a person. There, it
+only shows the command: `oopsdex check --look`.
 
 There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, Swift and Ruby,
 with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
