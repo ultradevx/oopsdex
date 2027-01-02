@@ -221,15 +221,15 @@ func TestHelper(t *testing.T) {
 	// It only says "Copied" if that is certain.
 	var copied string
 	h.copy = func(text string) error { copied = text; return nil }
-	if says, ask := h.copyText("1. Größer"); says != "Copied the fix." || ask != "" || copied != "1. Größer" {
+	if says, ask := h.copyText("fix", "1. Größer"); says != "Copied the fix." || ask != "" || copied != "1. Größer" {
 		t.Errorf("got %q, %q, %q", says, ask, copied)
 	}
 	h.copy = func(string) error { return errors.New("busy") }
-	if says, ask := h.copyText("x"); !strings.Contains(says, "Couldn't copy the fix: busy") || ask != "" {
+	if says, ask := h.copyText("fix", "x"); !strings.Contains(says, "Couldn't copy the fix: busy") || ask != "" {
 		t.Errorf("got %q, %q", says, ask)
 	}
 	h.copy = func(string) error { return clipboard.ErrNoTool }
-	says, ask := h.copyText("1. Größer\x1b\a")
+	says, ask := h.copyText("fix", "1. Größer\x1b\a")
 	if want := "\x1b]52;c;" + base64.StdEncoding.EncodeToString([]byte("1. Größer\x1b\a")) + "\a"; ask != want || strings.Contains(says, "Copied") {
 		t.Errorf("got %q, %q", says, ask)
 	}

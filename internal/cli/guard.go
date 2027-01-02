@@ -31,6 +31,14 @@ type Computer struct {
 	// Scan looks at a file or a folder. For a quick scan, place is "".
 	Scan func(ctx context.Context, place string, o guard.ScanOptions) (guard.Report, error)
 
+	// These are only for the command ports. Without one, it leaves that out.
+	UDP           func() (list []guard.Listener, unread []string)
+	WhoStops      func(guard.Listener) (guard.Stops, guard.Running)
+	Activity      func(pid int) (guard.Activity, bool)
+	WorkFolders   func(pids []int) map[int]string
+	Stop          func(r guard.Running, force bool) error
+	Pause, Resume func(guard.Running) error
+
 	Home  string // the folder of the user, with the extensions of the editors
 	Known string // the file with what somebody knows
 	Data  string // the folder with the quarantine and the history
@@ -55,8 +63,13 @@ func thisComputer() (*Computer, error) {
 		}
 		return guard.ScanPlace(ctx, place, o)
 	}
-	return &Computer{Starts: guard.Starts, Settings: guard.Settings, Connections: guard.Connections, Listeners: guard.Listeners, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
-		Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data}, nil
+	c := &Computer{Starts: guard.Starts, Settings: guard.Settings, Connections: guard.Connections, Listeners: guard.Listeners, Examine: guard.Examine, Protection: guard.Protection, Scan: scan,
+		Home: home, Known: filepath.Join(settings, "oopsdex", "guard.json"), Data: data,
+		WhoStops: guard.WhoStops, Activity: guard.ActivityOf, WorkFolders: guard.WorkFolders, Stop: guard.Running.Stop, Pause: guard.Running.Pause, Resume: guard.Running.Resume}
+	if runtime.GOOS == "windows" { // the others don't have a list of these yet
+		c.UDP = guard.UDPListeners
+	}
+	return c, nil
 }
 
 // runGuard looks for signs of malware: once, or with --watch until somebody ends it. It only reads, and

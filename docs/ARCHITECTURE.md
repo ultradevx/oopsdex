@@ -54,7 +54,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/scam/` | Looks for the signs of `handbook/scam/` in a message, and finds out where its links really go. It never goes online |
 | `internal/oopsie/` | Finds the answer to a message in `handbook/oopsie/`. `bot/match.js` does the same in JavaScript, and both have the same questions as a test |
 | `internal/qr/` | Makes a QR code, for the addresses on the page `donate/` and for the steps in the desktop app |
-| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, and looks at the protection of the computer |
+| `internal/guard/` | Looks for signs of malware: what starts by itself, install scripts, editor extensions, open connections, and a program before somebody starts it. It also scans folders with the antivirus program of the computer, has a quarantine, looks at the protection of the computer, and can stop or pause a program of the user that waits at a port |
 | `internal/check/` | Finds possible security problems in code |
 | `internal/follow/` | Finds out where a value in JavaScript or Python comes from, for checks over several lines |
 | `internal/office/` | Finds the macros in documents of Microsoft Office, and reads their text |
@@ -67,7 +67,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/requests/` | Passes requests on to an app, and hides the secrets in what it shows |
 | `internal/hide/` | Hides secrets in text, by their name or their shape. `requests` and `redact` use it |
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
-| `internal/dashboard/` | Shows security problems, errors and requests in one terminal screen |
+| `internal/dashboard/` | Shows security problems, errors and requests in one terminal screen. `look.go` is the list of `check --look`, and `live.go` the one of `ports`, which changes by itself |
 | `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The desktop app uses it too |
 | `internal/peek/` | The way from `oopsdex mcp` to the requests in the app for the desktop, if somebody turned it on |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |

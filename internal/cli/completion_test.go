@@ -25,6 +25,8 @@ func TestComplete(t *testing.T) {
 		{"explain --", "--clipboard --follow --help --json"},
 		{"cause --", "--clipboard --help --json"},
 		{"pack", "packages"},
+		{"p", "packages ports"},
+		{"ports --", "--force --help --json --look --pause --pid --resume --stop --yes"},
 		{"run --j", "--json"},
 		{"run --l", "--log"},
 		{"run --w", "--watch"},

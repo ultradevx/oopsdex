@@ -155,7 +155,8 @@ func run(hidden bool) error {
 				return names
 			},
 			Listeners: guard.Listeners, UDP: guard.UDPListeners, Network: guard.Network,
-			WhoStops: guard.WhoStops, Stop: guard.Running.Stop,
+			WhoStops: guard.WhoStops, Stop: guard.Running.Stop, Pause: guard.Running.Pause, Resume: guard.Running.Resume,
+			Activity: guard.ActivityOf, WorkFolders: guard.WorkFolders,
 			WhoTurnsOff: guard.WhoTurnsOff, TurnOff: guard.TurnOff,
 		},
 		Signs: signs, Clean: texts, Known: filepath.Join(places.config, "guard.json"),
@@ -198,7 +199,7 @@ func run(hidden bool) error {
 	})
 	explains := lookup.New(lookup.Options{Load: func() ([]handbook.Entry, error) { return handbook.LoadErrors(files.Files) }, Clean: texts, Changed: d.somethingChanged})
 	traffic := web.New(web.Options{
-		Listeners: guard.Listeners, Folders: web.Folders, Knows: explains.Knows, Clean: texts, Checks: checks, System: runtime.GOOS, Data: data,
+		Listeners: guard.Listeners, Folders: guard.WorkFolders, Knows: explains.Knows, Clean: texts, Checks: checks, System: runtime.GOOS, Data: data,
 		Start: requests.StartWith, Remembered: d.watch.LogFolder, Remember: d.watch.SetLogFolder,
 	})
 	defer traffic.Stop()

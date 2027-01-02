@@ -971,6 +971,52 @@ test("a program stops only after a question that says everything that ends", asy
   assert.deepEqual(p.asked, ["ports/stop?sure=true&force=true&id=4"]);
 });
 
+test("a port opens in the browser, shows its folder, and its program can be paused", async () => {
+  const one = { name: "node", file: "/usr/bin/node", port: 3000, at: "127.0.0.1", open: false, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [], alsoUDP: [], stuck: false, pause: true, paused: false, runs: "since 11:20, for 3 hours", folder: "/home/sara/shop", address: "http://localhost:3000", web: true };
+  const p = await opened(views());
+  let now = { ports: [one, { ...one, name: "tool", port: 41000, pid: 6, stop: 5, web: false, address: "http://localhost:41000", folder: "" }, { ...one, name: "", file: "", port: 22, pid: 0, stop: 0, stops: "", service: "SSH", pause: false, runs: "", folder: "", address: "", web: false }], hidden: "", said: "" };
+  p.gives.ports = () => ({ title: "x", ...now });
+  await p.to("to-ports");
+  p.row("ports", 0).onclick();
+  const says = () => p.$("ports-details").textContent, box = () => p.$("sure").textContent;
+  assert.match(says(), /Folder\/home\/sara\/shopRunssince 11:20, for 3 hoursAddresshttp:\/\/localhost:3000/);
+  await p.click("Open it");
+  await p.click("Copy the address");
+  await p.click("Show the folder");
+  assert.deepEqual(p.asked, ["ports/open?sure=false&port=3000&pid=5", "ports/copy?port=3000&pid=5", "ports/folder?port=3000&pid=5"]);
+  // Pause asks first, and says how to undo it.
+  p.asked.length = 0;
+  await p.click("Pause");
+  assert.match(box(), /Pause node\?The program freezes, and it keeps its port.*waits until it goes on\. To undo it, click on “Go on”\. It stays paused, also after you quit Oopsdex.*Program\/usr\/bin\/nodeNumber \(PID\)5Keeps the port3000To wake itkill -CONT 5/);
+  p.$("sure-no").onclick();
+  assert.deepEqual(p.asked, []);
+  await p.click("Pause");
+  now = { ...now, said: "node is paused.", ports: [{ ...one, paused: true }, ...now.ports.slice(1)] };
+  await p.click("Pause node", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/pause?sure=true&on=true&id=4"]);
+  assert.equal(p.$("ports-answer").textContent, "node is paused.");
+  assert.match(p.rows("ports")[0], /^node, paused \|/);
+  assert.match(says(), /answers nobody until it goes on/);
+  assert.equal(p.button("Open it"), undefined); // it would wait forever
+  p.asked.length = 0;
+  await p.click("Go on");
+  assert.match(box(), /Let node go on\?It runs again from exactly where it was.*You can pause it again/);
+  now = { ...now, said: "node goes on.", ports: [one, ...now.ports.slice(1)] };
+  await p.click("Go on", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/pause?sure=true&on=false&id=4"]);
+  // What doesn't look like a web app gets a question first.
+  p.asked.length = 0;
+  p.row("ports", 1).onclick();
+  assert.equal(p.button("Show the folder"), undefined);
+  await p.click("Open it");
+  assert.deepEqual(p.asked, []);
+  assert.match(box(), /Open http:\/\/localhost:41000 in your browser\?This doesn't look like a web app/);
+  await p.click("Open it", p.$("sure"));
+  assert.deepEqual(p.asked, ["ports/open?sure=true&port=41000&pid=6"]);
+  p.row("ports", 2).onclick();
+  for (const no of ["Open it", "Pause", "Go on", "Show the folder", "Stop this program"]) assert.equal(p.button(no), undefined, no);
+});
+
 test("open ports: UDP says so next to its number, and it closes with the program too", async () => {
   const one = { name: "dns", file: "C:\\dns\\dns.exe", port: 53, udp: false, at: "all addresses of this computer", open: true, service: "", risk: "", data: false, pid: 5, stop: 4, stops: "user", also: [], alsoUDP: [53, 5353], stuck: false };
   const docker = { ...one, name: "com.docker.backend", file: "", port: 27015, udp: true, pid: 9, stop: 0, stops: "docker", alsoUDP: [] };

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -41,6 +42,9 @@ type computer struct {
 	who         guard.Stops
 	stopped     []string
 	stopping    func(force bool) error // what happens when somebody stops a program
+	paused      map[int]bool
+	pausing     error
+	folders     map[int]string // where programs run
 	startup     bool
 	broken      error // of the start with the computer
 	open        bool  // the window
@@ -49,6 +53,14 @@ type computer struct {
 	notices []string
 	known   string
 	watch   *Watch
+}
+
+func (c *computer) pause(r guard.Running, on bool) error {
+	c.stopped = append(c.stopped, fmt.Sprint(r.PID, " paused ", on))
+	if c.pausing == nil {
+		c.paused = map[int]bool{r.PID: on}
+	}
+	return c.pausing
 }
 
 func (c *computer) On() bool                { return c.startup }
@@ -93,6 +105,15 @@ func newComputer(t *testing.T) *computer {
 				c.stopped = append(c.stopped, fmt.Sprint(r.PID, " ", r.Program, " ", force))
 				return c.stopping(force)
 			},
+			Pause:  func(r guard.Running) error { return c.pause(r, true) },
+			Resume: func(r guard.Running) error { return c.pause(r, false) },
+			Activity: func(pid int) (guard.Activity, bool) {
+				if pid == 5 {
+					return guard.Activity{Since: c.now.Add(-3 * time.Hour), Paused: c.paused[pid]}, true
+				}
+				return guard.Activity{}, false
+			},
+			WorkFolders: func([]int) map[int]string { return maps.Clone(c.folders) },
 		},
 		Signs: signs, Clean: clean.New(checks), Known: c.known, Startup: c, Program: "/opt/oopsdex",
 		Settings: answered(filepath.Join(folder, "app.json")),

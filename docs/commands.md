@@ -29,6 +29,9 @@ oopsdex guard --scan path/to/folder          # look at everything in a folder
 oopsdex guard --quarantine setup.exe         # move this file away, so it can't start. You can bring it back
 oopsdex guard --protection                   # is your antivirus program on? And firewall, updates, disk and login?
 oopsdex guard --opened stealer               # you already opened malware: what to do now, step by step
+oopsdex ports                                # programs that wait for a connection. Stop, pause or open one with a key
+oopsdex ports 3000                           # which program has port 3000?
+oopsdex ports --stop 3000                    # end it, after a question. --pause and --resume freeze it and wake it
 
 oopsdex watch                                # the outside addresses in this folder's code
 oopsdex watch --exclude "examples/**"        # leave out files and folders
@@ -543,11 +546,62 @@ every address of every port, also the ones that only this computer reaches.
 Without an administrator, Linux doesn't say which program of another user waits at a port. Such a port
 is still in the list, as "another program": `sudo oopsdex guard --ports` shows its name.
 
+### Which program has this port, and how do I free it?
+
+"Port 3000 is already in use" mostly means that a server of yours still runs somewhere. `oopsdex ports` shows all
+programs that wait for a connection, and stays up to date while you look. Yours come first.
+
+```
+ 4 programs at a port         │ ● Port 3000: node
+                              │
+▌● 3000  node                 │   Program     /usr/local/bin/node
+▌  shop · 3 h                 │   PID         4242
+                              │   Folder      ~/code/shop
+ ● 8000  python3              │   Runs        since 11:20, for 3 hours
+   api · your network too     │   Address     http://localhost:3000
+                              │   Reached by  only programs on this computer
+──────────────────────────────┴────────────────────────────────────────────────
+ ↑↓ choose  s stop  p pause  o open in browser  c copy address  / search  q quit
+```
+
+You only see the keys that work for the chosen program. Before something changes, Oopsdex says what happens and how you
+get it back, and waits for `y`:
+
+- **s** ends the program. Oopsdex asks it to end first, so that it can save its work. Only if it is still running after that, you can
+  stop it by force, after a second question. Then Oopsdex looks whether the port is free, and says so if something started the
+  program again.
+- **p** freezes the program, and **p** again lets it go on. It keeps its port and its memory, and whoever asks it for something
+  waits. It stays paused after you quit Oopsdex, and `oopsdex ports --resume 3000` wakes it at any time. If you started it in a
+  terminal, that terminal says that it stopped. After it goes on, type `fg` there. Windows has no official way to do this, so Oopsdex leaves it out there.
+- **o** opens it in your browser. If it doesn't look like a web app, Oopsdex asks first. **c** copies its address.
+- **a** is only on Windows, and shows the programs that wait for messages with UDP too.
+
+Without the list, in a script or if you know the port already:
+
+```bash
+oopsdex ports 3000            # all about it. The exit code is 1 if nobody waits there
+oopsdex ports --stop 3000     # asks first
+oopsdex ports --pause 3000
+oopsdex ports --resume 3000
+oopsdex ports --json          # everything that guard --ports --json has, and also the folder, the start, and whether it is paused
+```
+
+Where nobody can answer, like in a script, these change nothing without `--yes`. If two programs wait at the same port, Oopsdex
+asks which one you mean, and with `--yes`, it needs `--pid`. A program that doesn't end stays, unless you add `--force`. The exit
+code is 0 if it worked, and 1 if nobody waits there, you answered no, or it didn't work.
+
+Oopsdex only touches your own programs, and right before it does, it looks again whether it is still the same one. It leaves the
+system, programs of other users and itself alone, and it never pauses the terminal where it runs. As an administrator, every
+program would be yours, so then it stops none. If Docker or WSL holds a port for another program, it says how to stop that one.
+
+`oopsdex ports` in a pipe or in a script prints the list once. On Windows, Oopsdex can't see whether a script started it, so add
+`--look` for the list with keys.
+
 ### What it can't do
 
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
-runs. Only `--file`, `--scan` and `--quarantine` ask the antivirus program that you have. It blocks nothing and ends
-no program. So keep your antivirus program on.
+runs. Only `--file`, `--scan` and `--quarantine` ask the antivirus program that you have. It blocks nothing, and the
+only command that ends a program is `oopsdex ports`, after your yes. So keep your antivirus program on.
 
 It sends nothing. It changes no file by itself: only `--quarantine` with a file and `--restore` do, and only that one
 file. `oopsdex packages` asks OSV.dev whether a package is known as malware.

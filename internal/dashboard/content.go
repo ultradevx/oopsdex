@@ -50,6 +50,7 @@ type item struct {
 
 	places []target                     // all of its places, if somebody can go through them. See look.go
 	print  func(w io.Writer, place int) // writes the whole answer, in place of detail
+	acts   []LiveAct                    // what somebody can do with it, in a live list
 }
 
 // block is a piece of text that isn't laid out yet, because that depends on the

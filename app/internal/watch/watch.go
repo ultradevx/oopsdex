@@ -49,6 +49,10 @@ type Computer struct {
 	Network     func() (list []guard.NetworkSetting, unread []string)
 	WhoStops    func(guard.Listener) (guard.Stops, guard.Running)
 	Stop        func(r guard.Running, force bool) error
+	Pause       func(guard.Running) error
+	Resume      func(guard.Running) error
+	Activity    func(pid int) (guard.Activity, bool)
+	WorkFolders func(pids []int) map[int]string // where programs run, mostly the folder of their project
 
 	WhoTurnsOff func(guard.Start) guard.TurnsOff
 	TurnOff     func(s guard.Start, off bool) error

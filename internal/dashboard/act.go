@@ -59,16 +59,16 @@ func (h helper) openFile(root string, t target) string {
 	return "" // the editor shows it
 }
 
-// copyText copies a text, and says what happened. It only says that it is copied if that is certain. Where no program can
+// copyText copies a text, like the fix, and says what happened. It only says that it is copied if that is certain. Where no program can
 // do it, like over SSH, it returns the code that asks the terminal to. Many do, but none of them answers.
-func (h helper) copyText(text string) (says, ask string) {
+func (h helper) copyText(what, text string) (says, ask string) {
 	switch err := h.copy(text); {
 	case errors.Is(err, clipboard.ErrNoTool):
-		return "Asked your terminal to copy the fix. Not every terminal does that, so paste it to see.", askToCopy(text)
+		return "Asked your terminal to copy the " + what + ". Not every terminal does that, so paste it to see.", askToCopy(text)
 	case err != nil:
-		return fmt.Sprintf("Couldn't copy the fix: %v", err), ""
+		return fmt.Sprintf("Couldn't copy the %s: %v", what, err), ""
 	}
-	return "Copied the fix.", ""
+	return "Copied the " + what + ".", ""
 }
 
 // askToCopy is the code OSC 52. The text is in Base64, so nothing in it can be a code for the terminal.

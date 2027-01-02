@@ -34,6 +34,10 @@ const (
 	KeyNextPlace // this one and the next two are only for LookThrough
 	KeyLastPlace
 	KeyLeaveOut
+	KeyStop // this one and the next three are only for a live list
+	KeyOpen
+	KeyAll
+	KeyYes
 	KeyErase // this one and those below are only for text
 	KeyEraseNext
 	KeyEraseWord
@@ -48,6 +52,7 @@ var plainKeys = map[rune]Key{
 	'\r': KeyEnter, '\n': KeyEnter, '\t': KeyTab, '1': KeyFirstTab, '2': KeySecondTab, '3': KeyThirdTab,
 	'r': KeyReload, 'R': KeyReload, 'q': KeyQuit, 'Q': KeyQuit, '/': KeySearch, 'c': KeyCopy, 'C': KeyCopy,
 	'n': KeyNextPlace, 'N': KeyNextPlace, 'p': KeyLastPlace, 'P': KeyLastPlace, 'h': KeyLeaveOut, 'H': KeyLeaveOut,
+	's': KeyStop, 'S': KeyStop, 'o': KeyOpen, 'O': KeyOpen, 'a': KeyAll, 'A': KeyAll, 'y': KeyYes, 'Y': KeyYes,
 	0x03: KeyQuit, // Ctrl+C, which is an ordinary key while the dashboard is open
 }
 

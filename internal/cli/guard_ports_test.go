@@ -55,7 +55,8 @@ Oopsdex can't see whether your firewall lets others in.
 ● It couldn't read these. Mostly, they need an administrator:
   the programs of other users
 
-  Next:  See if your firewall is on: oopsdex guard --protection firewall
+  Next:  Stop, pause or open one: oopsdex ports
+         See if your firewall is on: oopsdex guard --protection firewall
 `
 	if code != exitOK || out != want || w.looks != 0 {
 		t.Errorf("exit code %d, got:\n%s\nwant:\n%s", code, out, want)
@@ -84,12 +85,12 @@ Oopsdex can't see whether your firewall lets others in.
 		want      string
 	}{
 		{nil, "● No program waits for a connection right now.\n"},
-		{[]guard.Listener{listens("redis", 90, "127.0.0.1:6379")}, "● No program waits for a connection from your network.\n  Only this computer reaches redis at port 6379.\n"},
+		{[]guard.Listener{listens("redis", 90, "127.0.0.1:6379")}, "● No program waits for a connection from your network.\n  Only this computer reaches redis at port 6379.\n\n  Next:  Stop, pause or open one: oopsdex ports\n"},
 		{[]guard.Listener{listens("node", 7, "127.0.0.1:9229"), listens("node", 7, "[::1]:3000"), listens("node", 7, "127.0.0.1:3000")},
-			"● No program waits for a connection from your network.\n  Only this computer reaches node at ports 3000 and 9229.\n"},
+			"● No program waits for a connection from your network.\n  Only this computer reaches node at ports 3000 and 9229.\n\n  Next:  Stop, pause or open one: oopsdex ports\n"},
 		{[]guard.Listener{listens("vite", 8, "127.0.0.1:5173"), listens("vite", 8, "192.168.1.5:5173")},
 			"● 1 program waits for a connection, and others in your network can try to reach it.\n\n● vite (PID 8), port 5173, at 127.0.0.1, 192.168.1.5\n\nOopsdex can't see whether your firewall lets others in.\n" +
-				"\n  Next:  See if your firewall is on: oopsdex guard --protection firewall\n"},
+				"\n  Next:  Stop, pause or open one: oopsdex ports\n         See if your firewall is on: oopsdex guard --protection firewall\n"},
 	} {
 		w.listeners, w.unseen = c.listeners, nil
 		if code, out, _ := w.guard(".", []string{"--ports"}); code != exitOK || out != c.want {
@@ -100,7 +101,7 @@ Oopsdex can't see whether your firewall lets others in.
 	for n := range 7 {
 		w.listeners = append(w.listeners, listens(string(rune('a'+n)), n+1, fmt.Sprintf("127.0.0.1:%d", n+1)))
 	}
-	if _, out, _ := w.guard(".", []string{"--ports"}); !strings.HasSuffix(out, "a at port 1, b at port 2, c at port 3, d at port 4, e at port 5 and 2 others.\n") {
+	if _, out, _ := w.guard(".", []string{"--ports"}); !strings.HasSuffix(out, "a at port 1, b at port 2, c at port 3, d at port 4, e at port 5 and 2 others.\n\n  Next:  Stop, pause or open one: oopsdex ports\n") {
 		t.Errorf("many: %s", out)
 	}
 	w.listeners = nil

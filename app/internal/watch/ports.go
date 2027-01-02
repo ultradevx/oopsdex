@@ -3,6 +3,8 @@ package watch
 import (
 	"cmp"
 	"fmt"
+	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -35,6 +37,12 @@ type Port struct {
 	Also    []int  `json:"also"`    // the other ports that close with it
 	AlsoUDP []int  `json:"alsoUDP"` // the same for UDP
 	Stuck   bool   `json:"stuck"`   // somebody asked it to end, and it didn't
+	Paused  bool   `json:"paused"`  // it is frozen, by Oopsdex or by something else
+	Pause   bool   `json:"pause"`   // there is a button to pause it, or to let it go on
+	Runs    string `json:"runs"`    // since when, or ""
+	Folder  string `json:"folder"`  // where it runs, mostly its project, or ""
+	Address string `json:"address"` // for a browser, or "" if none can open it
+	Web     bool   `json:"web"`     // it is probably a web app
 }
 
 // waiting gives the programs that wait for a connection with TCP, and for messages with UDP.
@@ -55,6 +63,8 @@ func (w *Watch) Ports() Ports {
 	}
 	list, unread := w.waiting()
 	where := map[string]int{} // the program and its port → its place in the list
+	all := map[string][]guard.Listener{}
+	folders := w.foldersOf(list)
 	for _, l := range list {
 		everywhere := l.At.Addr().IsUnspecified()
 		at := l.At.Addr().String()
@@ -62,12 +72,19 @@ func (w *Watch) Ports() Ports {
 			at = "all addresses of this computer"
 		}
 		key := fmt.Sprint(l.Name, "\x00", l.Program, "\x00", l.PID, "\x00", l.At.Port(), "\x00", l.UDP)
+		all[key] = append(all[key], l)
 		n, ok := where[key] // mostly the same with IPv4 and IPv6
 		if !ok {
 			n = len(out.Ports)
 			where[key] = n
 			p := Port{Name: w.clean(l.Name, maxName), File: w.clean(l.Program, maxText), Port: int(l.At.Port()), UDP: l.UDP, PID: l.PID, Also: []int{}, AlsoUDP: []int{}}
 			w.stopsOf(&p, l)
+			if w.o.Computer.Activity != nil && l.PID > 0 {
+				now, _ := w.o.Computer.Activity(l.PID)
+				p.Runs, p.Paused = now.Runs(w.now()), now.Paused
+			}
+			p.Folder = w.clean(folders[l.PID], maxText)
+			_, p.Web = l.WebApp()
 			if s, ok := l.Service(); ok {
 				p.Service, p.Risk, p.Data = s.Name, s.Risk, s.IsData()
 			}
@@ -77,6 +94,9 @@ func (w *Watch) Ports() Ports {
 		p.Open = p.Open || !l.OnlyHere()
 		if !slices.Contains(strings.Split(p.At, ", "), at) {
 			p.At = strings.TrimPrefix(p.At+", "+at, ", ")
+		}
+		if p.Service == "" && !p.UDP { // a browser can't talk to a database
+			p.Address = guard.WebAddress(all[key])
 		}
 	}
 	for i := range out.Ports {
@@ -125,4 +145,73 @@ func (w *Watch) Ports() Ports {
 		out.Hidden = "Oopsdex couldn't see " + strings.Join(hidden, ", and ") + "."
 	}
 	return out
+}
+
+// foldersOf gives the folder of each program. A server of the system mostly runs in the top folder, which says nothing.
+func (w *Watch) foldersOf(list []guard.Listener) map[int]string {
+	if w.o.Computer.WorkFolders == nil {
+		return nil
+	}
+	var pids []int
+	for _, l := range list {
+		if l.PID > 0 && !slices.Contains(pids, l.PID) {
+			pids = append(pids, l.PID)
+		}
+	}
+	if len(pids) == 0 {
+		return nil
+	}
+	folders := w.o.Computer.WorkFolders(pids)
+	maps.DeleteFunc(folders, func(_ int, folder string) bool { return filepath.Dir(folder) == folder })
+	return folders
+}
+
+// portNow looks again who waits at a port with TCP, because the page can be older.
+func (w *Watch) portNow(port, pid int) (out []guard.Listener, err error) {
+	if w.o.Computer.Listeners != nil {
+		list, _ := w.o.Computer.Listeners()
+		for _, l := range list {
+			if l.PID == pid && int(l.At.Port()) == port && !l.UDP {
+				out = append(out, l)
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil, errGone
+	}
+	return out, nil
+}
+
+// PortAddress is what the browser opens. If it doesn't look like a web app, somebody has to say yes first.
+func (w *Watch) PortAddress(port, pid int, sure bool) (string, error) {
+	list, err := w.portNow(port, pid)
+	if err != nil {
+		return "", err
+	}
+	if _, known := list[0].Service(); known {
+		return "", &Problem{Says: "A browser can't open this port."}
+	}
+	if _, web := list[0].WebApp(); !web && !sure {
+		return "", &Problem{Says: "Oopsdex needs a clear yes for this."}
+	}
+	return guard.WebAddress(list), nil
+}
+
+// PortCopy is the address for the clipboard.
+func (w *Watch) PortCopy(port, pid int) (string, error) {
+	list, err := w.portNow(port, pid)
+	return guard.AddressToCopy(list), err
+}
+
+// PortFolder is where the program runs.
+func (w *Watch) PortFolder(port, pid int) (string, error) {
+	list, err := w.portNow(port, pid)
+	if err != nil {
+		return "", err
+	}
+	folder := w.foldersOf(list)[pid]
+	if folder == "" {
+		return "", errGone
+	}
+	return folder, nil
 }
