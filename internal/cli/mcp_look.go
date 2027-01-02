@@ -41,8 +41,9 @@ func lookFrom(book fs.FS) lookData {
 }
 
 const (
-	maxQuote    = 200 // characters of a message or a file in one quote
-	maxScamLink = 20  // links in the answer. The strange ones are the first
+	maxQuote    = 200  // characters of a message or a file in one quote
+	maxCommand  = 2000 // characters of the command in a shortcut. All of it can matter, so this is more
+	maxScamLink = 20   // links in the answer. The strange ones are the first
 
 	hackedPage   = website + "hacked/"
 	checkScam    = "Don't use the link or the number in the message. Look for the real website or the real number yourself."
@@ -228,6 +229,7 @@ func (t mcpTools) checkFile(data json.RawMessage) mcp.Result {
 	opened, get := p.OpenedGuide(families, guides), p.AntivirusGuide(guides)
 	hide := ownRedactor(t.checks)
 	from := printable(hide.Line(p.From()))
+	p.Shortcut.Arguments = hide.Line(p.Shortcut.Arguments) // before it gets shorter: half a secret looks like none
 	p = cleanProgram(p)
 	out := jsonOfProgram(hide, p)
 	out.Opened, out.GetAntivirus = guideJSON(opened), guideJSON(get)
@@ -259,6 +261,12 @@ func cleanProgram(p guard.Program) guard.Program {
 	}
 	clean(&p.File, &p.Link, &p.Name, &p.Main, &p.Type, &p.Signer, &p.Origin.URL, &p.Origin.Page, &p.Origin.App, &p.Scan.By, &p.Scan.Problem)
 	p.Unread, p.Macros.Names, p.Macros.Starts = all(p.Unread), all(p.Macros.Names), all(p.Macros.Starts)
+	p.Shortcut.Programs = all(p.Shortcut.Programs)
+	for i, program := range p.Shortcut.Programs {
+		p.Shortcut.Programs[i] = cutCommand(program)
+	}
+	// Without programs, this is only what comes after them, with a long row of spaces as its number.
+	p.Shortcut.Arguments = cutCommand(printable(strings.Join(guard.Shortcut{Arguments: p.Shortcut.Arguments}.Commands(), "")))
 	p.Warnings, p.Scan.Threats = slices.Clone(p.Warnings), slices.Clone(p.Scan.Threats)
 	for i := range p.Warnings {
 		p.Warnings[i].Code = quoted(p.Warnings[i].Code)
@@ -268,6 +276,15 @@ func cleanProgram(p guard.Program) guard.Program {
 		clean(&p.Scan.Threats[i].Name)
 	}
 	return p
+}
+
+// cutCommand shortens a part of the command in a shortcut, and says so: the bad part can be at the end.
+func cutCommand(text string) string {
+	letters := []rune(text)
+	if len(letters) <= maxCommand {
+		return text
+	}
+	return fmt.Sprintf("%s… [cut here, it has %s characters]", string(letters[:maxCommand]), thousands(len(letters)))
 }
 
 // mcpProgram is the text of check_file. j has the same facts, with the secrets hidden.
@@ -282,6 +299,13 @@ func mcpProgram(p guard.Program, j jsonProgram, from string, opened *handbook.Gu
 	fmt.Fprintf(&b, "From: %s\n", from)
 	if p.SHA256 != "" {
 		fmt.Fprintf(&b, "SHA-256: %s\n", p.SHA256)
+	}
+	for i, command := range p.Shortcut.Commands() {
+		label := "Starts"
+		if i > 0 {
+			label = "Or"
+		}
+		fmt.Fprintf(&b, "%s: %q\n", label, command)
 	}
 	if text := p.Macros.Text(); text != "" {
 		fmt.Fprintf(&b, "Macros: %s\n", printable(text))

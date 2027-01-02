@@ -21,7 +21,7 @@ security problems, and looks up a reviewed fix instead of guessing. `oopsdex mcp
 | `get_entry` | Returns one entry: the cause and the fix, or the risk and the fix |
 | `redact` | Hides the passwords, keys, emails, public IP addresses, card numbers and IBANs of a log, before the AI shares it |
 | `check_message` | Looks for the signs of a scam in an email, an SMS or a chat message: the strange words, where each link really goes, and what to do. It only knows common tricks in English, so it never says that a message is real |
-| `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
+| `check_file` | Looks at a file of the project before somebody opens it, like `oopsdex guard --file`: what it is, who made it, what a shortcut of Windows starts, signs of malware, and what your antivirus program says. It never starts, moves or deletes it |
 | `recent_requests` | Lists the last requests to the web app that you develop: method, path, status, time, and which ones failed. Only if you turned it on in [the app](#your-ai-sees-what-went-wrong-in-your-web-app) |
 | `get_request` | Returns one of these requests: its headers and bodies, what your app wrote into its log, and whether the handbook knows the error |
 
