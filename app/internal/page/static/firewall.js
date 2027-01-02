@@ -61,13 +61,13 @@ function drawFire() {
   }
   if (on === "allowed") {
     return table("firewall", v.programs.map((p) => ({ key: "program " + p.id, sign: p.mark, name: p.name, cells: [p.out, p.in, p.seen ? many(p.seen, "address").replace("addresss", "addresses") : ""], program: p })), {
-      empty: "No program has been online since " + v.since + ".",
+      empty: v.silent ? "" : "No program has been online since " + v.since + ".",
       shows: (r) => details("firewall", r && [r.program, busy], () => fireDetails(r.program, busy)),
     });
   }
   if (on === "made") {
     return table("firewall", v.rules.map((r, n) => ({ key: "rule " + n, sign: "", name: r.program, cells: [r.does, r.side, r.where], rule: r })), {
-      empty: "There are no rules for your programs.",
+      empty: v.silent ? "" : "There are no rules for your programs.",
       shows: (r) => details("firewall", r && r.rule, () => [detailTitle("", r.rule.program), facts([["Name of the rule", r.rule.name], ["Place", r.rule.file]]), make("p", "q", r.rule.mine ? "Oopsdex made this rule. You change it on the tab Programs." : "Windows, or another program, made this rule. Oopsdex only shows it.")]),
     });
   }

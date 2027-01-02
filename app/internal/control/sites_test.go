@@ -136,3 +136,22 @@ func TestWebsites(t *testing.T) {
 		}
 	})
 }
+
+// TestSilentFirewall checks that an error of the firewall is no reason to lose the websites: they don't need it.
+func TestSilentFirewall(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		computer := newPretend()
+		r := newRoom(t, computer)
+		computer.silent = 1
+		if v, err := r.Firewall(); err != nil || v.Silent || len(v.Networks) != 3 {
+			t.Errorf("it doesn't ask again: %+v %v", v, err)
+		}
+		computer.silent = 1000
+		ok(t, r.BlockSites("youtube.com"))
+		v, err := r.Firewall()
+		if err != nil || !v.Silent || v.NoSites != "" || len(v.Sites) != 1 || v.Locked == "" || !strings.Contains(v.Title, "doesn't answer") {
+			t.Errorf("got %+v %v", v, err)
+		}
+		ok(t, r.AllowSite("youtube.com"))
+	})
+}
