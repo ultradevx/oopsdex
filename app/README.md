@@ -44,6 +44,22 @@ This app looks for malware on your computer, and explains in simple words what t
   UDP, like a game, and says **UDP** next to the number.
   **Stop this program** ends one of your own programs there, like a server that you forgot. It first asks, and shows what ends: the
   program, its number and all its ports. Parts of the system, programs of other users and Docker have no such button.
+- **Requests** shows what a browser sends to your own web app, and what the app answers, so you don't have to read its log:
+  each request with its body and its headers, which ones failed or took 1 second or longer, and what the number of an answer
+  means. You choose your app in a list, or write its port. Then Oopsdex opens a second address for it, which only this computer
+  reaches, and you open your app there. If the handbook knows the error in an answer, **Explain the error** opens it.
+  **Copy as curl** gives a command that sends the same request again.
+  **What the log says** has the lines that your app wrote into its log during this request. Choose the folder of your project once,
+  and Oopsdex finds the logs in it, like [`oopsdex explain`](../docs/commands.md) does: files that end with `.log` in the folder
+  itself and in folders like `logs` or `storage/logs`. It only reads what is new, and remembers only which folder it was. The
+  secrets in these lines stay hidden, without a button. If your app only writes into its terminal, there is nothing to read, and
+  the page says how to change that. If another request ran at the same time, it says that the lines can belong to that one.
+  Passwords, tokens and cookies that Oopsdex recognizes are `[hidden]`. A click on one shows only this one, for 30 seconds at
+  most. Nothing is saved: the newest 200 requests and these values are only in the memory, until you click on **Stop** or quit
+  Oopsdex.
+  **Let the AI tools on this computer see these requests** is for [`oopsdex mcp`](../docs/ai-tools.md#your-ai-sees-what-went-wrong-in-your-web-app).
+  It is off until you turn it on, and it ends with **Stop** and with Oopsdex. The AI can only look, and hidden values stay hidden for
+  it. The page shows when an AI tool looked, and at how many requests.
 - **New downloads** are checked when they arrive: programs and archives. You can turn this off in the settings.
 - **A new USB stick** gives a question, on Windows and Linux: do you want to scan it? Only a click starts the scan. You can turn
   the question off in the settings. Windows says that some large USB disks are built in, so they give no question.
@@ -73,6 +89,7 @@ This app looks for malware on your computer, and explains in simple words what t
   copies what the page shows, so a password that the page hides stays hidden.
 - **Malware** is a page to look up a name that your antivirus program shows, like
   `Trojan:Win32/LummaStealer.A!MTB`. The list is from [`handbook/malware/`](../handbook/malware).
+  If it doesn't know the name, you can check a file, or get the steps for somebody who opened it.
 - **Quarantine** has the files that can't start any more. For each file, it explains three choices: leave it there, bring it back, or
   delete it for good. After a click, it says what happened and what comes next. **History** has the scans and what you know.
 - **Rules**, **Users** and **Firewall** are only on Windows: what Windows asks before somebody changes something important, who
@@ -91,6 +108,7 @@ at a file, it says so: that is never the same as "nothing found".
 - **Move to quarantine** puts a file into the quarantine, where it can't start. **Undo** brings it back.
 - **I know this program** is for a program that is fine. Oopsdex doesn't show it again, until its
   command or its file changes. You can undo it, and all of them are on the page **History**.
+- After a click like **I know it** or **Turn it off**, a line on the page says what happened, what comes next, and how to undo it.
 - The first start has four steps. You can skip them, and the settings can show them again.
 - **Scan this computer once a week** in the settings does the same as **Scan now**, by itself. It is off at first. It waits
   while the computer runs on its battery, and it only tells you something if it found something.
@@ -266,6 +284,7 @@ nobody needs Wails to build `oopsdex` for the terminal.
 | `internal/code/` | The page **Your code**: starts `../internal/check/`, and keeps what it found for the page |
 | `../internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The dashboard of the terminal uses it too |
 | `internal/lookup/` | The page **Errors**: looks an error up in the handbook |
+| `internal/web/` | The page **Requests**: finds web apps in the list of ports, and shows what `internal/requests` of the program for the terminal recorded |
 | `internal/deps/` | The page **Packages**: finds them, and asks OSV.dev after a click |
 | `internal/secrets/` | The page **Hide secrets** |
 | `internal/blocks/` | Reads the steps, lists and code of the handbook for the pages |
@@ -295,13 +314,25 @@ nobody needs Wails to build `oopsdex` for the terminal.
 - **A closed window doesn't exist.** The part that shows web pages needs more memory than the rest,
   so the app makes a new window each time. It asks for what it shows with `GET /api/view`, and Go
   calls `refresh()` in the page when something is new.
-- **Nothing here opens a port.** `/api/` only exists inside the window.
+- **Nothing here opens a port by itself.** `/api/` only exists inside the window. Only the page **Requests** opens one, after a
+  click: on `127.0.0.1`, so no other computer reaches it, and it refuses requests with the name of another host. The switch for
+  the AI tools opens a second one, which only answers somebody with the key in a file of this user:
+  [how that works](../docs/ARCHITECTURE.md#how-an-ai-tool-sees-the-requests).
+- **A hidden value isn't in the page.** In **Requests**, the page only gets `[hidden]` and a number. Go gives one value after a
+  click on it. It isn't in the search, in **Copy**, in **Copy as curl**, in the page **Errors** or in a file. The dashboard of
+  the terminal keeps no such values at all.
+- **A log can be from a stranger.** In **Requests**, Oopsdex only opens normal files inside of the folder that somebody chose. It
+  follows no link that leads out of it, also if somebody puts one there a moment before (`os.Root`), and it doesn't wait for a
+  pipe. Right before a request it writes down how large each log is, and after the answer it reads only what came since then: 64 KB
+  and 400 lines at most, in `internal/web/log.go`. A line that began before the request is read from its start, because half a
+  secret doesn't look like one. Secrets are hidden before anything is kept, also those of the request itself and of others that
+  ran at the same time.
 - **The page never gives Go the path of a file.** Each finding and each file in the quarantine has a number or an
   ID. A new path only comes from the window of the system where somebody chooses a file, or from a drop.
 - **A scan belongs to Go, and not to the page.** It goes on when somebody opens another page or closes the
   window. Only one runs at a time, and the end of the app stops it, together with the antivirus program.
 - **The page never gives Go an address.** It only says which link it means. Go knows the address,
-  from its own short list or from the handbook, and opens it in the browser.
+  from its own short list or from the handbook, and opens it in the browser. In **Requests**, it only says a port.
 - **A button Copy only sends a number.** Go gave the page the text together with this number, and copies exactly this
   text. So it can't copy something that the page doesn't show.
 - **Only `internal/newer/` goes online by itself.** With updates turned off, the app opens no connection without a click. Only
@@ -335,7 +366,10 @@ the hidden app.
   results themselves stay only until you quit Oopsdex. To check only the lines that are new (`--since`), or with a plugin, take `oopsdex check` in the terminal.
 - **Ports** has UDP only on Windows. There, it leaves out the UDP ports that Windows chose for a program, because a program that
   only asks something gets one too, like a browser. So it misses a program that waits at such a port.
-- It can't see what a program sends, and it misses connections that are shorter than 5 seconds.
+- **Requests** only sees what goes through its second address, and nothing else on this computer. It shows at most the first 128 KB
+  of a body, and no pictures or other files. A secret in the middle of a text, in an address or in a body that was cut stays
+  hidden, and has no button. Scripts, styles and images only appear if they fail.
+- On the page **Connections**, it can't see what a program sends, and it misses connections that are shorter than 5 seconds.
 - It doesn't look at the extensions of Safari, and not at programs that run without the internet
   and don't start by themselves.
 - **Rules**, **Users** and **Firewall** aren't there on macOS and Linux yet.

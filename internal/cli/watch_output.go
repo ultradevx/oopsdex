@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/watch"
 )
@@ -15,33 +16,37 @@ import (
 const newServiceURL = "https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#adding-a-service"
 
 func printWatch(w io.Writer, r watch.Report) {
-	fmt.Fprintf(w, "Read %s and found %s.\n", plural(r.Files, "file"), count(len(r.Addresses), "outside address", "outside addresses"))
-	fmt.Fprintln(w, "Tests, documentation, installed packages and links to click are left out.")
+	dashboard.Dim(w, plural(r.Files, "file")+" · "+count(len(r.Addresses), "outside address", "outside addresses")+" · left out: tests, documentation, packages, links to click")
 
 	printGroups(w, r.Addresses, func(a watch.Address) { printPlaces(w, a.Places) })
 
 	fmt.Fprintln(w)
 	if len(r.Unread) > 0 {
-		fmt.Fprintf(w, "Couldn't read %s, for example %s.\n", plural(len(r.Unread), "file or folder"), printable(r.Unread[0]))
+		dashboard.Title(w, dashboard.Careful, fmt.Sprintf("Couldn't read %s, for example %s.", plural(len(r.Unread), "file or folder"), printable(r.Unread[0])))
 	}
 	if len(r.Built) > 0 {
-		fmt.Fprintf(w, "%s put together while the app runs, so Oopsdex can't show them,\nfor example in %s:%d.\n",
-			count(len(r.Built), "address is", "addresses are"), printable(r.Built[0].File), r.Built[0].Line)
+		dashboard.Title(w, dashboard.Careful, count(len(r.Built), "address is", "addresses are")+" put together while the app runs, so Oopsdex can't show them")
+		dashboard.Place(w, fmt.Sprintf("%s:%d", printable(r.Built[0].File), r.Built[0].Line))
 	}
-	fmt.Fprintln(w, "\"Known\" says who runs the service, not that the request is fine. Oopsdex reads only")
-	fmt.Fprintln(w, "your own code, and it can miss an address that somebody hides on purpose.")
+	if len(r.Unread)+len(r.Built) > 0 {
+		fmt.Fprintln(w)
+	}
+	dashboard.Dim(w, "\"Known\" says who runs the service, not that the request is fine. Oopsdex reads only your own code, and it can miss an address that somebody hides on purpose.")
 	if slices.ContainsFunc(r.Addresses, func(a watch.Address) bool { return a.Service == nil }) {
-		fmt.Fprintf(w, "Is one of them a public service? Add it for everybody: %s\n", newServiceURL)
+		fmt.Fprintln(w)
+		dashboard.Next(w, dashboard.Step{Does: "See what your app really contacts, like", Command: "oopsdex watch -- npm run dev"},
+			dashboard.Step{Does: "Is one of them a public service? Add it for everybody", Command: newServiceURL})
 	}
 }
 
 var groups = []struct {
 	group       watch.Group
+	dot         dashboard.Dot
 	icon, title string
 }{
-	{watch.Suspect, "⚠️ ", "Look at these"},
-	{watch.Unknown, "❔", "Do you know these?"},
-	{watch.Known, "✅", "Known"},
+	{watch.Suspect, dashboard.Bad, "!", "Look at these"},
+	{watch.Unknown, dashboard.Careful, "?", "Do you know these?"},
+	{watch.Known, dashboard.Good, "✓", "Known"},
 }
 
 // printGroups prints the addresses under a title for each group. details prints what
@@ -53,15 +58,17 @@ func printGroups(w io.Writer, addresses []watch.Address, details func(watch.Addr
 			if a.Group != g.group {
 				continue
 			}
+			fmt.Fprintln(w)
 			if first {
-				fmt.Fprintf(w, "\n%s %s\n", g.icon, g.title)
+				dashboard.Title(w, g.dot, g.title)
+				fmt.Fprintln(w)
 				first = false
 			}
-			fmt.Fprintf(w, "   %s%s\n", printable(a.Name), serviceOf(a))
+			dashboard.Quote(w, "  ", printable(a.Name)+serviceOf(a))
 			if a.Reason != "" {
-				fmt.Fprintf(w, "     %s\n", a.Reason)
+				dashboard.Quote(w, "  ", a.Reason)
 			} else if a.Service != nil && a.Service.Shared {
-				fmt.Fprintln(w, "     Anybody can get an address or an account there. Check that this one is yours.")
+				dashboard.Quote(w, "  ", "Anybody can get an address or an account there. Check that this one is yours.")
 			}
 			details(a)
 		}
@@ -79,10 +86,10 @@ func printPlaces(w io.Writer, places []watch.Place) {
 	const most = 3 // --json has all
 	for i, p := range places {
 		if i == most {
-			fmt.Fprintf(w, "     … and %s\n", plural(len(places)-i, "more place"))
+			dashboard.Note(w, "… and "+plural(len(places)-i, "more place"))
 			break
 		}
-		fmt.Fprintf(w, "     %s:%d\n", printable(p.File), p.Line)
+		dashboard.Place(w, fmt.Sprintf("%s:%d", printable(p.File), p.Line))
 	}
 }
 
@@ -96,21 +103,22 @@ func printContact(w io.Writer, a watch.Address) {
 }
 
 func printLive(w io.Writer, live watch.Live) {
-	fmt.Fprintf(w, "\noopsdex: the app contacted %s.\n", count(len(live.Addresses), "outside address", "outside addresses"))
+	fmt.Fprintln(w)
+	dashboard.Dim(w, "oopsdex: the app contacted "+count(len(live.Addresses), "outside address", "outside addresses")+".")
 	printGroups(w, live.Addresses, func(a watch.Address) {
 		times := plural(a.Connections, "connection")
 		if !a.Reached {
 			times += ", but it couldn't be reached"
 		}
-		fmt.Fprintf(w, "     %s\n", times)
+		dashboard.Note(w, times)
 		if len(a.Places) > 0 {
 			printPlaces(w, a.Places)
 		} else if live.CodeRead {
-			fmt.Fprintln(w, "     Not found in your code. An installed package or a tool can be the reason.")
+			dashboard.Note(w, "Not found in your code. An installed package or a tool can be the reason.")
 		}
 	})
-	fmt.Fprintln(w, "\nOopsdex sees only requests that use the proxy settings it gives to the app. Some")
-	fmt.Fprintln(w, "tools ignore them, and harmful code can avoid them. So this list can be incomplete.")
+	fmt.Fprintln(w)
+	dashboard.Dim(w, "Oopsdex sees only requests that use the proxy settings it gives to the app. Some tools ignore them, and harmful code can avoid them. So this list can be incomplete.")
 }
 
 func count(n int, one, many string) string {
@@ -121,16 +129,20 @@ func count(n int, one, many string) string {
 }
 
 func printService(w io.Writer, s *handbook.Service) {
-	fmt.Fprintf(w, "%s\n(%s)\n\n", s.Title, s.ID)
-	fmt.Fprintf(w, "   For:       %s\n   Addresses: %s\n", s.About, strings.Join(s.Hosts, ", "))
+	dashboard.Title(w, dashboard.Calm, s.Title)
+	dashboard.Note(w, s.ID)
+	fmt.Fprintln(w)
+	dashboard.Facts(w, []dashboard.Fact{{Name: "For", Text: s.About}, {Name: "Addresses", Text: strings.Join(s.Hosts, ", ")}})
 	if s.Warning != "" {
-		fmt.Fprintf(w, "\n   ⚠️  %s\n", s.Warning)
+		fmt.Fprintln(w)
+		dashboard.Part(w, "Risk", s.Warning)
 	}
 	if s.Shared {
-		fmt.Fprintln(w, "\n   Anybody can get an address or an account there.")
+		fmt.Fprintln(w)
+		dashboard.Note(w, "Anybody can get an address or an account there.")
 	}
-	fmt.Fprintln(w, "\n   More:")
-	printIndented(w, strings.Join(s.Links, "\n"))
+	fmt.Fprintln(w)
+	dashboard.LinkPart(w, "More", s.Links)
 }
 
 // jsonAddress is the --json format of watch. Other tools depend on it: add

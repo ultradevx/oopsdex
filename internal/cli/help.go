@@ -1,8 +1,11 @@
 package cli
 
 import (
+	"io"
 	"regexp"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 )
 
 // shortHelp is what "oopsdex help" prints: every command once. "oopsdex help --all" prints
@@ -96,4 +99,61 @@ func commandHelp(cmd string) string {
 		text += "\nExit codes:\n" + strings.Join(codes, "\n") + "\n"
 	}
 	return text + "\nEverything on one page: oopsdex help --all\n"
+}
+
+// printHelp prints one of the texts above. In a terminal it is laid out for the width of the window.
+func printHelp(w io.Writer, text string) {
+	if !dashboard.OnTerminal(w) {
+		io.WriteString(w, text)
+		return
+	}
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	left := 0
+	for _, l := range lines {
+		if words, ok := strings.CutPrefix(l, "  "); ok && words[0] != ' ' {
+			if command, _, more := strings.Cut(words, "  "); more {
+				left = max(left, len(command))
+			}
+		}
+	}
+	var rows []dashboard.Column
+	flush := func() {
+		dashboard.Columns(w, left, rows)
+		rows = nil
+	}
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		words := strings.TrimLeft(l, " ")
+		switch {
+		case words == "":
+			flush()
+			io.WriteString(w, "\n")
+		case len(l)-len(words) > 2 && len(rows) > 0: // it goes on with the row before
+			last := &rows[len(rows)-1]
+			space := " "
+			if strings.HasPrefix(words, "with --") { // other exit codes, for an option
+				space = "\n"
+			}
+			last.Right = strings.TrimSpace(last.Right + space + words)
+		case len(l) > len(words): // a command or its name, and what it does
+			left, right, _ := strings.Cut(words, "  ")
+			rows = append(rows, dashboard.Column{Left: left, Right: strings.TrimSpace(right)})
+		case i+1 < len(lines) && strings.HasPrefix(lines[i+1], "  "):
+			flush()
+			dashboard.Title(w, dashboard.Calm, strings.TrimSuffix(l, ":"))
+		default: // a sentence can have several lines
+			flush()
+			for i+1 < len(lines) && lines[i+1] != "" && lines[i+1][0] != ' ' && !strings.HasSuffix(l, ".") && !strings.Contains(l, ": oopsdex ") {
+				i++
+				l += " " + lines[i]
+			}
+			at := strings.LastIndex(l, ": oopsdex ")
+			if at < 0 {
+				dashboard.Quote(w, "", l)
+				continue
+			}
+			dashboard.Dim(w, l[:at+2]+"`"+l[at+2:]+"`")
+		}
+	}
+	flush()
 }

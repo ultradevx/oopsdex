@@ -33,7 +33,7 @@ const menuColumns = 18
 
 func (s *Screen) shape() shape {
 	switch {
-	case s.columns >= 100 && s.rows >= 16:
+	case s.columns >= 100 && s.rows >= 16 && !s.only:
 		return wideWindow
 	case s.columns >= 76 && s.rows >= 12:
 		return mediumWindow
@@ -70,7 +70,7 @@ func (s *Screen) paneColumns() int {
 // Draw returns the rows of the window from top to bottom.
 func (s *Screen) Draw() []line {
 	if s.columns < minColumns || s.rows < minRows {
-		out := line{{"Make the window larger to see the dashboard. q quits.", plain}}.wrap(s.columns)
+		out := line{{"Make the window larger to see more. q quits.", plain}}.wrap(s.columns)
 		return fill(out, s.rows)
 	}
 	var out, body []line
@@ -103,7 +103,7 @@ func (s *Screen) Draw() []line {
 	}
 
 	switch {
-	case s.shape() == wideWindow:
+	case s.shape() == wideWindow, s.only:
 		out = []line{splitRule(above, false, panes...)}
 	case s.tall() && s.shape() == smallWindow:
 		out = []line{s.header(), nil, s.tabTitles(), splitRule(above, false, panes...), nil}
@@ -113,7 +113,13 @@ func (s *Screen) Draw() []line {
 	out = append(append(out, body...), splitRule("┴", true, panes...))
 	keys := keyLine(s.columns, s.keys())
 	if s.says != "" {
-		keys[0] = line{{"  " + clean(s.says), accent}}.cut(s.columns)
+		says := line{{clean(s.says), accent}}.wrap(s.columns - 3)
+		for i := range min(len(says), len(keys)) {
+			keys[i] = append(line{{"  ", plain}}, says[i]...)
+		}
+		if n := len(keys) - 1; len(says) > len(keys) {
+			keys[n] = append(keys[n], span{"…", accent})
+		}
 	}
 	return append(out, keys...)
 }
@@ -132,7 +138,7 @@ func fill(lines []line, rows int) []line {
 func (s *Screen) bodyRows() int {
 	rows := s.rows - 4 - len(keyLine(s.columns, s.keys()))
 	switch {
-	case s.shape() == wideWindow:
+	case s.shape() == wideWindow, s.only:
 		rows += 2 // the menu is on the left, and not above
 	case s.shape() == smallWindow && s.tall():
 		rows -= 2
@@ -270,6 +276,11 @@ func (s *Screen) listHead() []line {
 	case v.search != "":
 		found := fmt.Sprintf("  %s of %s", number(len(s.found(s.active))), number(len(tab.items)))
 		out = line{{margin, plain}, {"/ ", faint}, {cutPath(v.search, max(1, s.listColumns()-width(margin)-2-width(found))), strong}, {found, faint}}
+	case s.only && len(tab.items) > 0:
+		out = line{{margin, plain}, {plural(len(tab.items), "possible problem"), strong}}
+		if s.leftOut > 0 {
+			out = append(out, span{fmt.Sprintf("  %d left out", s.leftOut), faint})
+		}
 	case s.shape() == wideWindow && len(tab.items) > 0:
 		about := "the newest first"
 		switch {
@@ -334,6 +345,18 @@ func (s *Screen) keys() []hint {
 	if !v.open && v.search != "" {
 		out = append(out, hint{"Esc", "show all"})
 	}
+	if s.only {
+		if any && len(it.places) > 1 {
+			out = append(out, hint{"n p", "next place"})
+		}
+		if any {
+			out = append(out, hint{"h", "leave out"})
+		}
+		if any && !v.open {
+			out = append(out, hint{"/", "search"})
+		}
+		return append(out, hint{"q", "quit"})
+	}
 	out = append(out, hint{"Tab", "switch"})
 	if any && !v.open {
 		out = append(out, hint{"/", "search"})
@@ -376,6 +399,7 @@ func (s *Screen) list() page {
 		bar, text := faint, plain
 		if selected {
 			bar, text = s.bar(!v.open && !s.menu), strong
+			it, _ = s.chosen() // at the place that the answer shows
 		}
 		p.lines = append(p.lines, line{{margin + mark(selected), bar}, {"● ", it.dot}, {clean(it.title), text}}.cut(columns))
 		facts := append(line{{margin + mark(selected) + "  ", bar}}, s.facts(it, columns-3-len(margin), !small)...)
@@ -402,6 +426,7 @@ type answerOf struct {
 	columns, tab, version int
 	open                  bool
 	id                    string
+	place                 int
 }
 
 // answer lays out everything about the selected item. The body of a request can be very long, so it stays until something
@@ -411,7 +436,7 @@ func (s *Screen) answer() []line {
 	if !ok {
 		return nil
 	}
-	now := answerOf{s.shape(), s.columns, s.active, s.version, s.tabs[s.active].open, it.id}
+	now := answerOf{s.shape(), s.columns, s.active, s.version, s.tabs[s.active].open, it.id, s.tabs[s.active].place}
 	if s.laidOut == nil || s.answerOf != now {
 		s.laidOut, s.answerOf = s.layOutAnswer(it), now
 	}
@@ -419,6 +444,22 @@ func (s *Screen) answer() []line {
 }
 
 func (s *Screen) layOutAnswer(it item) []line {
+	if it.print != nil {
+		if s.shape() != smallWindow {
+			out := s.printed(it, min(s.answerColumns(), maxText))
+			if s.tabs[s.active].open && len(out) > 0 && len(out[0]) > 0 { // the arrows work here now
+				out[0] = append(line{{mark(true) + " ", accent}}, out[0][1:]...)
+			}
+			return out
+		}
+		out := s.printed(it, min(s.columns-3, maxText))
+		for i, l := range out {
+			if len(l) > 0 {
+				out[i] = append(line{{" ", plain}}, l...)
+			}
+		}
+		return out
+	}
 	if s.shape() == smallWindow {
 		var out []line
 		start := line{{"  ", plain}, {"● ", it.dot}}

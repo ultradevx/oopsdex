@@ -33,10 +33,19 @@ type Settings struct {
 	ScanWeekly bool      `json:"scanWeekly,omitempty"` // a scan once a week, by itself
 	ScanFrom   time.Time `json:"scanFrom,omitzero"`    // when the last one began, or when somebody turned it on
 
+	Logs []LogFolder `json:"logs,omitempty"` // for the page Requests, the newest last
+
 	Updates Updates `json:"updates,omitzero"`
 	Hacked  Hacked  `json:"hacked,omitzero"`
 
 	file string
+}
+
+// LogFolder is the project of a web app, where its log is. Another app at the same port is another one.
+type LogFolder struct {
+	Port   int    `json:"port"`
+	App    string `json:"app"`
+	Folder string `json:"folder"`
 }
 
 // Hacked is where somebody is in the steps after something bad happened. See package hacked.

@@ -26,6 +26,27 @@ Express, Node.js · 12 code files · 9 others for passwords and keys · left out
 In a terminal, it has colors. The mark below the line shows which part of it the check found. If that isn't
 certain, there is none. Passwords and keys are hidden in the lines around a problem too.
 
+## Look through the problems
+
+If you typed the command yourself and it found something, press Enter after the result. Or start it with
+`oopsdex check --look`. Then the problems are on the left, and all about the chosen one is on the right. In a narrow
+window, Enter opens it.
+
+| Key | What it does |
+| --- | --- |
+| ↑ ↓ | Choose a problem |
+| → ← | Scroll in the answer, and go back to the list |
+| Enter | Open the file at this line in VS Code or Cursor, if Oopsdex finds one of them |
+| c | Copy the fix |
+| n p | The next place of the same problem, or the one before |
+| h | Leave this problem out of the list. Oopsdex writes nothing, so the next check finds it again |
+| / | Search the list |
+| q Esc | End |
+
+Nothing here changes a file, and the exit code stays the same. A script, a hook of Git, CI, a pipe and a task of an editor
+never get the question, so they never wait. On Windows, Oopsdex can't tell a script from a person. There, it
+only shows the command: `oopsdex check --look`.
+
 There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, Swift and Ruby,
 with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
 injection, unescaped HTML and system commands built from input.
@@ -157,7 +178,8 @@ $ oopsdex check --fix --dry-run
 -const agent = new https.Agent({ rejectUnauthorized: false });
 +const agent = new https.Agent({ rejectUnauthorized: true });
 
---fix would change 1 line in 1 file. Nothing was changed.
+● --fix would change 1 line in 1 file.
+  Nothing was changed.
 ```
 
 - Without `--dry-run`, it changes the lines and then shows what is left, like `oopsdex check`.

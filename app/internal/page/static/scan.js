@@ -48,6 +48,12 @@ function tellFound(f, what) {
   return ask("found/" + what + (what.includes("?") ? "&" : "?") + "id=" + f.id);
 }
 
+// knowFound takes a finding out of the list, so the page says where it is now.
+function knowFound(f) {
+  calmUntil = performance.now() + calm; // the next finding takes its place
+  return askAndSay("found/know?id=" + f.id, "Oopsdex won't show " + f.name + " again.", (v) => "It only comes back if the file changes. " + whatIsLeft(v), "known");
+}
+
 const scanTabs = ["computer", "files", "downloads"];
 
 function drawScan() {
@@ -61,6 +67,7 @@ function drawScan() {
   $("scan-new").hidden = tab !== "downloads";
   $("scan-downloads").checked = view.downloads;
 
+  drawDone("scan");
   part("scan-result", [tab, v.state, v.title, v.text, v.file, v.mark, v.guide, v.stopping, v.busy, v.known, v.when, busy], () => fill($("scan-result"), result(v, runs)));
   $("scan-bar").hidden = !runs;
   if (runs) bar($("scan-bar"), v.percent);
@@ -150,10 +157,10 @@ function foundDetails(f, runs) {
   const buttons = [
     f.move ? mover(f) : null,
     look && !f.moved && f.steps.length ? button(steps ? "Hide the steps" : "What should I do?", "", () => { if (!showsSteps.delete(f.id)) showsSteps.add(f.id); drawPage(); }) : null,
-    f.know ? button("I know it", "", () => tellFound(f, "know")) : null,
+    f.know ? button("I know it", "", () => knowFound(f)) : null,
     f.folder && look ? button("Show the folder", "", () => tellFound(f, "folder")) : null,
     f.again && !runs ? button("Look at it again", "", () => begin("found/again?id=" + f.id, "files")) : null,
-    f.hide && (f.moved || !look) ? button("I'm finished", "", () => ask("found/hide?id=" + f.id)) : null,
+    f.hide && (f.moved || !look) ? button("I'm finished", "", () => askAndSay("found/hide?id=" + f.id, "You are finished with " + f.name + ".", whatIsLeft, "home")) : null,
   ];
   if (look) out.push(acts(...buttons));
   if (steps && f.steps.length) out.push(make("h3", "", f.result === "malware" ? "Do this now, step by step" : "What to do"), make("ol", "do", ...f.steps.map((s, n) => scanStep(f, s, n))));

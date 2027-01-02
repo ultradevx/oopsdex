@@ -134,7 +134,7 @@ func TestDoctor(t *testing.T) {
 		"✓ Services   npm and Docker Hub are up",
 		"! Oopsdex    you have v0.5.0, and v0.6.0 is out",
 		"→ oopsdex update",
-		"2 problems and 3 warnings. The command below each one shows the details.",
+		"2 problems and 3 warnings\n  The command below each one shows the details.",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
@@ -168,7 +168,7 @@ func TestDoctorOffline(t *testing.T) {
 	if code != exitProblem || strings.Count(out, "needs the internet, left out because of --offline") != 4 || !strings.Contains(out, "→ oopsdex check\n") {
 		t.Errorf("--offline: exit code %d\n%s", code, out)
 	}
-	if !strings.Contains(out, "1 problem and 1 warning.") {
+	if !strings.Contains(out, "● 1 problem and 1 warning\n") {
 		t.Errorf("warnings don't fail, and the left out areas don't count:\n%s", out)
 	}
 }
@@ -318,7 +318,11 @@ func TestNamesCantControlTheTerminal(t *testing.T) {
 	}
 	out.Reset()
 	found, err := outage.Scan(folder)
-	printDetected(&out, folder, found)
+	var results []outage.Result
+	for _, d := range found {
+		results = append(results, outage.Result{Name: d.Service.Name, Reason: d.Reason, Indicator: "error"})
+	}
+	printStatus(&out, results)
 	if err != nil || strings.ContainsAny(out.String(), "\x1b\u202e") || !strings.Contains(out.String(), `"stripe" in a?[2J`) {
 		t.Errorf("scan: %v, prints:\n%q", err, out.String())
 	}

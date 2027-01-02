@@ -89,13 +89,13 @@ func TestGuardWatch(t *testing.T) {
 	}
 	at := 0
 	for _, want := range []string{
-		"It found no sign of malware. That doesn't mean that there is none",
-		"  a.exe talks to 203.0.113.24:443\n   C:\\Users\\Sara\\AppData\\Local\\Temp\\a.exe\n   Running as PID 4242\n",
+		"It found no sign of malware.\n  That doesn't mean that there is none",
+		"  a.exe talks to 203.0.113.24:443\n  C:\\Users\\Sara\\AppData\\Local\\Temp\\a.exe\n  Running as PID 4242\n",
 		"It runs from a folder for temporary files",
 		`oopsdex guard --trust "C:\Users\Sara\AppData\Local\Temp\a.exe"`,
 		"  Loader starts by itself: it loads a program from the internet at each start\n",
 		"  Notes starts by itself now\n",
-		"\n   Runs C:\\Notes\\a.js\n   Started by HKCU\n",
+		"\n  Runs C:\\Notes\\a.js\n  Started by HKCU\n",
 		"It has no known sign of malware. If you just installed or updated something, this is normal.",
 		"  Editor starts with another command now\n",
 		"  Both starts by itself: it starts a hidden command\n",
@@ -146,18 +146,20 @@ func TestGuardConnections(t *testing.T) {
 	}}
 	w.connections[0].Program = ""
 	code, out, _ := w.guard(".", []string{"--connections"})
-	want := `2 programs have open connections right now:
+	want := `● 2 programs have open connections right now
 
-browser.exe (PID 30, 31)
-   C:\Program Files\Browser\browser.exe
-   → 203.0.113.80:443  (2 connections)
-   → [2001:db8::24]:443
+● browser.exe (PID 30, 31)
+  C:\Program Files\Browser\browser.exe
+  → 203.0.113.80:443  (2 connections)
+  → [2001:db8::24]:443
 
-svchost.exe (PID 900)
-   → 203.0.113.9:443
+● svchost.exe (PID 900)
+  → 203.0.113.9:443
 
-It couldn't read these. Mostly, they need an administrator:
-   the path of svchost.exe
+● It couldn't read these. Mostly, they need an administrator:
+  the path of svchost.exe
+
+  Next:  See which programs others in your network can try to reach: oopsdex guard --ports
 `
 	if code != exitOK || out != want || w.looks != 0 {
 		t.Errorf("exit code %d, got:\n%s\nwant:\n%s", code, out, want)
@@ -174,7 +176,7 @@ It couldn't read these. Mostly, they need an administrator:
 	}
 
 	w.connections, w.unread = nil, nil
-	if _, out, _ = w.guard(".", []string{"--connections"}); out != "Oopsdex sees no program with an open connection right now.\n" {
+	if _, out, _ = w.guard(".", []string{"--connections"}); out != "● Oopsdex sees no program with an open connection right now.\n" {
 		t.Errorf("no connection: got %q", out)
 	}
 	if _, out, _ = w.guard(".", []string{"--connections", "--json"}); strings.Join(strings.Fields(out), "") != `{"programs":[],"unread":[]}` {

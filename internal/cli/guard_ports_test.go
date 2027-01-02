@@ -34,25 +34,28 @@ func TestGuardPorts(t *testing.T) {
 		listens("node", 4242, "127.0.0.1:9229"),
 	}}
 	code, out, _ := w.guard(".", []string{"--ports"})
-	want := `4 programs wait for a connection, and others in your network can try to reach them.
+	want := `● 4 programs wait for a connection, and others in your network can try to reach them.
 
-? postgres (PID 812), port 5432, at all addresses
-   This is the usual port of PostgreSQL. Whoever reaches it can try to read or change the data in it. Many people run it without a good password on their own computer. So normally, only your own computer should reach it.
-   If you use it only on this computer, let it wait at the address 127.0.0.1. You find this in its settings. With Docker, write the address in front of the port, like 127.0.0.1:5432:5432. Then start it again.
+● postgres (PID 812), port 5432, at all addresses
 
-  another program, port 9000, at all addresses
-   It belongs to another user or to the system. Only an administrator can see which program it is: sudo oopsdex guard --ports
+  Why:   This is the usual port of PostgreSQL. Whoever reaches it can try to read or change the data in it. Many people run it without a good password on their own computer. So normally, only your own computer should reach it.
+  Do:    If you use it only on this computer, let it wait at the address 127.0.0.1. You find this in its settings. With Docker, write the address in front of the port, like 127.0.0.1:5432:5432. Then start it again.
 
-  node (PID 4242), port 3000, at all addresses
+● another program, port 9000, at all addresses
+  It belongs to another user or to the system. Only an administrator can see which program it is: sudo oopsdex guard --ports
 
-  sshd (PID 700), port 22, at all addresses
-   Normally for SSH, to work on this computer from another one.
+● node (PID 4242), port 3000, at all addresses
+
+● sshd (PID 700), port 22, at all addresses
+  Normally for SSH, to work on this computer from another one.
 
 Only this computer reaches 2 more: node at port 9229 and redis at port 6379.
 Oopsdex can't see whether your firewall lets others in.
 
-It couldn't read these. Mostly, they need an administrator:
-   the programs of other users
+● It couldn't read these. Mostly, they need an administrator:
+  the programs of other users
+
+  Next:  See if your firewall is on: oopsdex guard --protection firewall
 `
 	if code != exitOK || out != want || w.looks != 0 {
 		t.Errorf("exit code %d, got:\n%s\nwant:\n%s", code, out, want)
@@ -80,12 +83,13 @@ It couldn't read these. Mostly, they need an administrator:
 		listeners []guard.Listener
 		want      string
 	}{
-		{nil, "No program waits for a connection right now.\n"},
-		{[]guard.Listener{listens("redis", 90, "127.0.0.1:6379")}, "No program waits for a connection from your network. Only this computer reaches redis at port 6379.\n"},
+		{nil, "● No program waits for a connection right now.\n"},
+		{[]guard.Listener{listens("redis", 90, "127.0.0.1:6379")}, "● No program waits for a connection from your network.\n  Only this computer reaches redis at port 6379.\n"},
 		{[]guard.Listener{listens("node", 7, "127.0.0.1:9229"), listens("node", 7, "[::1]:3000"), listens("node", 7, "127.0.0.1:3000")},
-			"No program waits for a connection from your network. Only this computer reaches node at ports 3000 and 9229.\n"},
+			"● No program waits for a connection from your network.\n  Only this computer reaches node at ports 3000 and 9229.\n"},
 		{[]guard.Listener{listens("vite", 8, "127.0.0.1:5173"), listens("vite", 8, "192.168.1.5:5173")},
-			"1 program waits for a connection, and others in your network can try to reach it.\n\n  vite (PID 8), port 5173, at 127.0.0.1, 192.168.1.5\n\nOopsdex can't see whether your firewall lets others in.\n"},
+			"● 1 program waits for a connection, and others in your network can try to reach it.\n\n● vite (PID 8), port 5173, at 127.0.0.1, 192.168.1.5\n\nOopsdex can't see whether your firewall lets others in.\n" +
+				"\n  Next:  See if your firewall is on: oopsdex guard --protection firewall\n"},
 	} {
 		w.listeners, w.unseen = c.listeners, nil
 		if code, out, _ := w.guard(".", []string{"--ports"}); code != exitOK || out != c.want {
@@ -124,7 +128,7 @@ func TestGuardPortsUnseen(t *testing.T) {
 		{want: "No program waits for a connection right now.\n", not: "sees"},
 		{unseen: []string{"/proc/net/tcp"}, want: "Oopsdex sees no program that waits for a connection right now.\n", not: "No program"},
 		{listeners: []guard.Listener{listens("", 0, "127.0.0.1:5432")}, want: "Only an administrator can see which program it is: sudo oopsdex guard --ports\n"},
-		{unseen: []string{"the programs of other users"}, listeners: []guard.Listener{listens("node", 5, "127.0.0.1:3000")}, want: "Oopsdex sees no program that waits for a connection from your network. Only this computer reaches node at port 3000.\n", not: "sudo"},
+		{unseen: []string{"the programs of other users"}, listeners: []guard.Listener{listens("node", 5, "127.0.0.1:3000")}, want: "Oopsdex sees no program that waits for a connection from your network.\n  Only this computer reaches node at port 3000.\n", not: "sudo"},
 		{admin: true, listeners: []guard.Listener{listens("", 0, "0.0.0.0:2049")}, want: "Oopsdex can't see which program it is.\n", not: "sudo"},
 	} {
 		isAdministrator = func() bool { return test.admin }

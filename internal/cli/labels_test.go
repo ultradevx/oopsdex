@@ -190,6 +190,19 @@ func TestMCPTexts(t *testing.T) {
 	}
 }
 
+func TestMCPServiceAndChange(t *testing.T) {
+	var out strings.Builder
+	mcpService(&out, &handbook.Service{ID: "services/flux", Title: "Flux", About: "sends emails", Hosts: []string{"flux.example", "*.flux.example"}, Warning: "Look twice.", Shared: true, Links: []string{"https://flux.example/docs"}})
+	if want := "Flux\n(services/flux)\n\n   For:       sends emails\n   Addresses: flux.example, *.flux.example\n\n   ⚠️  Look twice.\n\n   Anybody can get an address or an account there.\n\n   More:\n     https://flux.example/docs\n"; out.String() != want {
+		t.Errorf("a service:\n%s\nwant\n%s", out.String(), want)
+	}
+	out.Reset()
+	mcpChange(&out, &handbook.Change{ID: "updates/js/flux-2/quiet", Title: "Flux is quiet", Old: "Flux 1", New: "Flux 2", Hits: []string{"a new app", "an old app"}, Happens: "Nothing.", Example: "```js\nflux()\n```", Why: "Nobody knows.", Fix: "Ask.", Links: []string{"https://flux.example/2"}})
+	if want := "Flux is quiet\n(updates/js/flux-2/quiet)\n\n   From Flux 1 to Flux 2, without an error. It can happen in a new app, an old app.\n\n   What happens:\n     Nothing.\n\n   Example:\n     flux()\n\n   Why it changed:\n     Nobody knows.\n\n   Fix:\n     Ask."; !strings.HasPrefix(out.String(), want) || !strings.HasSuffix(out.String(), "\n\n   More:\n     https://flux.example/2\n") {
+		t.Errorf("a silent change:\n%s\nwant\n%s", out.String(), want)
+	}
+}
+
 func TestLabelsLSP(t *testing.T) {
 	var in strings.Builder
 	for _, text := range []string{

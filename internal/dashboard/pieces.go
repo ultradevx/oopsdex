@@ -3,6 +3,7 @@ package dashboard
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -45,6 +46,16 @@ const (
 
 // rows prints lines that have their style already, each one after the same spaces.
 func (p *painter) rows(indent string, lines []line) {
+	if p.keep != nil {
+		p.flush()
+		for _, l := range lines {
+			if len(l) > 0 && indent != "" {
+				l = append(line{{indent, plain}}, l...)
+			}
+			*p.keep = append(*p.keep, l)
+		}
+		return
+	}
 	var b strings.Builder
 	for _, l := range lines {
 		if len(l) > 0 {
@@ -57,6 +68,12 @@ func (p *painter) rows(indent string, lines []line) {
 
 // room is how many columns a text has after the spaces before it.
 func (p *painter) room(indent int) int { return max(20, min(textEnd, p.columns-1)-indent) }
+
+// Painted says whether a person reads w in a terminal. Another program gets plain text.
+func Painted(w io.Writer) bool {
+	_, ok := w.(*painter)
+	return ok
+}
 
 // Title prints the title of a result.
 func Title(w io.Writer, dot Dot, text string) {
@@ -97,7 +114,7 @@ func inFaint(l line) line {
 	return l
 }
 
-// Part prints a part of a result: its name, and its text from the handbook.
+// Part prints a part of a result: its name, and its text from the handbook. Without a name, it goes on with the part before.
 func Part(w io.Writer, name, text string) {
 	p, ok := w.(*painter)
 	if !ok {
@@ -130,7 +147,10 @@ func LinkPart(w io.Writer, name string, links []string) {
 }
 
 func plainPart(w io.Writer, name string, lines []string) {
-	start := fmt.Sprintf("%-*s", partText, margin+name+":")
+	start := strings.Repeat(" ", partText)
+	if name != "" {
+		start = fmt.Sprintf("%-*s", partText, margin+name+":")
+	}
 	if len(name)+1 >= partName {
 		io.WriteString(w, margin+name+":\n")
 		start = strings.Repeat(" ", partText)
@@ -145,16 +165,18 @@ func (p *painter) part(name string, text func(room int) []line) {
 	look := strong
 	if p.color {
 		switch name {
-		case "Cause":
+		case "Cause", "Why":
 			look = strongYellow
 		case "Risk":
 			look = strongRed
-		case "Fix":
+		case "Fix", "Do", "Next":
 			look = strongGreen
 		}
 	}
 	if p.columns < narrow || width(name) > partName-2 {
-		p.rows(margin, []line{{{name, look}}})
+		if name != "" {
+			p.rows(margin, []line{{{name, look}}})
+		}
 		p.rows(margin+margin, text(p.room(2*len(margin))))
 		return
 	}
@@ -270,4 +292,252 @@ func Hints(w io.Writer, hints ...Hint) {
 		all = append(all, span{h.Key, accent}, span{" " + h.Does, faint})
 	}
 	p.rows(margin, all.wrap(p.room(len(margin))))
+}
+
+// OnTerminal says whether w is a terminal, where somebody reads. Everything else can be a program or a file.
+func OnTerminal(w io.Writer) bool {
+	_, ok := w.(*painter)
+	return ok
+}
+
+// State is what the sign before a row says.
+type State int
+
+const (
+	Yes State = iota
+	No
+	Look // somebody should look at it
+	Unknown
+	Skipped
+)
+
+func (s State) sign() span {
+	return []span{{"✓", green}, {"✗", red}, {"!", yellow}, {"?", strong}, {"–", faint}}[s]
+}
+
+// Row says how one thing is.
+type Row struct {
+	State   State
+	Name    string
+	Text    string
+	Notes   []string // more about it, in fainter color
+	Command string   // what helps, or shows more
+}
+
+// Rows prints one row after the other, and all texts start at the same column:
+//
+//	✓ Firewall   on
+//	! Updates    the last one is 40 days old
+//	             → oopsdex guard --protection updates
+func Rows(w io.Writer, rows []Row) {
+	names := 0
+	for _, r := range rows {
+		names = max(names, width(clean(r.Name)))
+	}
+	p, ok := w.(*painter)
+	if !ok {
+		start := strings.Repeat(" ", names+4)
+		for _, r := range rows {
+			line := r.State.sign().text + " " + r.Name + strings.Repeat(" ", names-width(clean(r.Name))) + "  " + r.Text
+			io.WriteString(w, strings.TrimRight(line, " ")+"\n")
+			for _, n := range r.Notes {
+				io.WriteString(w, start+n+"\n")
+			}
+			if r.Command != "" {
+				io.WriteString(w, start+"→ "+r.Command+"\n")
+			}
+		}
+		return
+	}
+	indent := 2 + names + 2
+	if p.columns < indent+30 {
+		indent = 2
+	}
+	notes := slices.ContainsFunc(rows, func(r Row) bool { return len(r.Notes) > 0 })
+	for i, r := range rows {
+		if notes && i > 0 { // long rows need some air between them
+			p.rows("", []line{nil})
+		}
+		name, text := strong, plain
+		if r.State == Skipped {
+			name, text = faint, faint
+		}
+		start := line{r.State.sign(), {" ", plain}, {r.Name, name}}
+		lines := (line{{r.Text, text}}).wrap(p.room(indent))
+		if indent == 2 || width(clean(r.Name)) > names {
+			p.rows("", (start).wrap(p.room(0)))
+		} else {
+			start = append(start, span{strings.Repeat(" ", names-width(clean(r.Name))+2), plain})
+			p.rows("", []line{append(start, lines[0]...)})
+			lines = lines[1:]
+		}
+		for _, n := range r.Notes {
+			lines = append(lines, (line{{n, faint}}).wrap(p.room(indent))...)
+		}
+		if r.Command != "" {
+			lines = append(lines, line{{"→ ", faint}, {r.Command, code}})
+		}
+		p.rows(strings.Repeat(" ", indent), lines)
+	}
+}
+
+// Column is a row of two texts.
+type Column struct{ Left, Right string }
+
+// Columns prints something to type on the left, like the name of a command, and what it is on the right. left is how
+// many columns the left side has. In a pipe, each row stays one line.
+func Columns(w io.Writer, left int, rows []Column) {
+	p, ok := w.(*painter)
+	if !ok {
+		for _, r := range rows {
+			fmt.Fprintf(w, "%-*s %s\n", left, r.Left, strings.ReplaceAll(r.Right, "\n", " "))
+		}
+		return
+	}
+	indent := len(margin) + left + 2
+	if p.columns < indent+30 { // then the right side is below the left one
+		indent = 2 * len(margin)
+	}
+	for _, r := range rows {
+		var lines []line
+		for t := range strings.SplitSeq(r.Right, "\n") {
+			if t != "" {
+				lines = append(lines, (line{{t, plain}}).wrap(p.room(indent))...)
+			}
+		}
+		start := line{{margin, plain}, {r.Left, code}}
+		if free := indent - start.width(); free >= 2 && len(lines) > 0 {
+			start = append(append(start, span{strings.Repeat(" ", free), plain}), lines[0]...)
+			lines = lines[1:]
+		}
+		p.rows("", []line{start})
+		p.rows(strings.Repeat(" ", indent), lines)
+	}
+}
+
+// Fact is something about a result, like who made a file. Without a name, it goes on with the one before.
+type Fact struct {
+	Name string
+	Text string
+	Dot  Dot // the color of the name
+}
+
+// Facts prints facts below a title. An address stays whole, so that a terminal can open it.
+func Facts(w io.Writer, facts []Fact) {
+	names := 0
+	for _, f := range facts {
+		names = max(names, width(clean(f.Name)))
+	}
+	p, ok := w.(*painter)
+	if !ok {
+		for _, f := range facts {
+			io.WriteString(w, strings.TrimRight(margin+f.Name+strings.Repeat(" ", names-width(clean(f.Name))+2)+f.Text, " ")+"\n")
+		}
+		return
+	}
+	indent := len(margin) + names + 2
+	below := p.columns < indent+30
+	if below {
+		indent = 2 * len(margin)
+	}
+	for _, f := range facts {
+		lines := (line{{f.Text, plain}}).wrap(p.room(indent))
+		if strings.HasPrefix(f.Text, "https://") {
+			lines = []line{{{f.Text, code}}}
+		}
+		if below {
+			if f.Name != "" {
+				p.rows(margin, []line{{{f.Name, f.Dot.style()}}})
+			}
+			p.rows(strings.Repeat(" ", indent), lines)
+			continue
+		}
+		start := line{{margin, plain}, {f.Name, f.Dot.style()}, {strings.Repeat(" ", names-width(clean(f.Name))+2), plain}}
+		p.rows("", []line{append(start, lines[0]...)})
+		p.rows(strings.Repeat(" ", indent), lines[1:])
+	}
+}
+
+// Copy is a part with commands to copy, or with addresses. Each one stays exactly as it is, in its own line. The text
+// before them can have names of files in it, so it is no Markdown. Without a name, it goes on with the part before.
+func Copy(w io.Writer, name, text string, commands ...string) {
+	p, ok := w.(*painter)
+	if !ok {
+		var lines []string
+		if text != "" {
+			lines = strings.Split(text, "\n")
+		}
+		plainPart(w, name, append(lines, commands...))
+		return
+	}
+	p.part(name, func(room int) []line {
+		var lines []line
+		if text != "" {
+			for _, t := range strings.Split(text, "\n") {
+				lines = append(lines, (line{{t, plain}}).wrap(room)...)
+			}
+		}
+		for _, c := range commands {
+			lines = append(lines, line{{c, code}})
+		}
+		return lines
+	})
+}
+
+// Step is something that somebody can do next, and the command for it.
+type Step struct{ Does, Command string }
+
+// Next prints what somebody can do now.
+func Next(w io.Writer, steps ...Step) {
+	p, ok := w.(*painter)
+	if !ok {
+		var lines []string
+		for _, s := range steps {
+			lines = append(lines, s.Does+": "+s.Command)
+		}
+		plainPart(w, "Next", lines)
+		return
+	}
+	p.part("Next", func(room int) []line {
+		var lines []line
+		for _, s := range steps {
+			if whole := (line{{s.Does + ": ", plain}, {s.Command, code}}); whole.width() <= room {
+				lines = append(lines, whole)
+				continue
+			}
+			lines = append(append(lines, (line{{s.Does + ":", plain}}).wrap(room)...), line{{s.Command, code}}) // it stays in one line
+		}
+		return lines
+	})
+}
+
+// Problem prints why a command stopped.
+func Problem(w io.Writer, text string) {
+	p, ok := w.(*painter)
+	if !ok {
+		io.WriteString(w, "Error: "+text+"\n")
+		return
+	}
+	for i, t := range strings.Split(text, "\n") {
+		sign := margin
+		l, room := line{{t, plain}}, p.room(len(margin))
+		example := ""
+		// An example comes last, like in "…, like: oopsdex check --since main".
+		if at := strings.LastIndex(t, ": oopsdex "); at >= 0 {
+			if l, example = (line{{t[:at+1], plain}}), t[at+2:]; len("Error: ")+width(t) <= room {
+				l, example = append(l, span{" ", plain}, span{example, code}), ""
+			}
+		}
+		if i == 0 {
+			l, sign = append(line{{"Error: ", strong}}, l...), "● "
+		}
+		lines := l.wrap(room)
+		if example != "" { // it stays in one line, so that somebody can copy it
+			lines = append(lines, line{{example, code}})
+		}
+		for _, part := range lines {
+			p.rows("", []line{append(line{{sign, red}}, part...)})
+			sign = margin
+		}
+	}
 }

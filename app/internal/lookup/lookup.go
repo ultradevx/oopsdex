@@ -112,6 +112,19 @@ func (l *Lookup) Look(text string) (View, error) {
 	return l.last, nil
 }
 
+// Knows gives the title of the first error in a text that the handbook knows for certain, or "". The page Errors stays as it is.
+func (l *Lookup) Knows(text string) string {
+	entries, err := l.load()
+	if err != nil || strings.TrimSpace(text) == "" {
+		return ""
+	}
+	report, err := explain.Text(text, entries)
+	if err != nil || len(report.Findings) == 0 {
+		return ""
+	}
+	return report.Findings[0].Entry.Title
+}
+
 // Read explains a log. It comes from the window of the system, and never from the page. It doesn't wait.
 func (l *Lookup) Read(file string) error {
 	if !guard.OnThisComputer(file) {
@@ -242,7 +255,7 @@ func (l *Lookup) view(r explain.Report, file string, lines bool) View {
 	case len(v.Others) > 0:
 		v.Title, v.Text = "Oopsdex doesn't know this error"+in, "It isn't in the handbook yet."
 	default:
-		v.Title, v.Text = "Oopsdex found no error"+in, "It looks for lines that look like one. So something can still be wrong."
+		v.Title, v.Text = "Oopsdex found no error"+in, "It looks for lines that look like one. So something can still be wrong. Paste more lines of it, or open the whole log."
 	}
 	if n := r.OtherCount; n > 0 {
 		word := "lines look like errors"

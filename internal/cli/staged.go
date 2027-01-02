@@ -5,6 +5,7 @@ import (
 	"io"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
@@ -29,9 +30,12 @@ func runCheckStaged(folder string, exclude project.Exclude, checks []handbook.Ch
 			return 0, err
 		}
 	case report.Staged == 0:
-		fmt.Fprintln(stdout, "Nothing is staged for the next commit, so there is nothing to check. Stage a file with: git add <file>")
+		dashboard.Title(stdout, dashboard.Calm, "Nothing is staged for the next commit, so there is nothing to check.")
+		fmt.Fprintln(stdout)
+		dashboard.Next(stdout, dashboard.Step{Does: "Stage a file", Command: "git add <file>"})
 	case report.Files+report.Others+len(report.Unread) == 0:
-		fmt.Fprintf(stdout, "%s staged, but none that Oopsdex can check. Tests and installed packages are left out.\n", plural(report.Staged, "file"))
+		dashboard.Title(stdout, dashboard.Calm, plural(report.Staged, "file")+" staged, but none that Oopsdex can check.")
+		dashboard.Note(stdout, "Tests and installed packages are left out.")
 	default:
 		printCheck(stdout, report, nil)
 	}

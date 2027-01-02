@@ -344,14 +344,15 @@ label.choice .q { display: block; font-weight: 400; }
 #settings section .choice { margin-top: 12px; border-radius: 9px; border-bottom-width: 1px; }
 #settings label.choice { flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
 #settings label.choice:hover { background: var(--stripe); }
-#settings input[type=checkbox] { width: 38px; height: 22px; padding: 0 3px; border: 0; border-radius: 11px; place-items: center start; background: var(--switch); }
-#settings input[type=checkbox]::after { content: ""; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
-#settings input[type=checkbox]:checked { place-items: center end; background: var(--switch-on); }
+:is(#settings, #requests-ai-line) input[type=checkbox] { width: 38px; height: 22px; padding: 0 3px; border: 0; border-radius: 11px; place-items: center start; background: var(--switch); }
+:is(#settings, #requests-ai-line) input[type=checkbox]::after { content: ""; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
+:is(#settings, #requests-ai-line) input[type=checkbox]:checked { place-items: center end; background: var(--switch-on); }
 
 /* Malware */
 .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 18px; }
 .right { min-height: 0; display: flex; flex-direction: column; }
 .right h2 { margin-bottom: 7px; }
+#nothing + .acts { margin-top: 11px; }
 #kinds { overflow-y: auto; border: 1px solid var(--line); border-radius: 5px; padding: 4px; }
 #kinds li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 9px; border-radius: 4px; }
 #kinds li:hover { background: var(--bar); }
@@ -621,3 +622,82 @@ dialog .acts { margin-top: 16px; }
 #oopsie-face { grid-row: 1 / 3; align-self: end; }
 #oopsie-chat .says { position: relative; margin-left: 42px; }
 #oopsie-chat .avatar { position: absolute; top: 0; left: -43px; width: 32px; margin: 0; }
+
+/* Requests */
+#requests { --key: #1b4f8f; --string: #1b6934; --digits: #8a4300; --word: #76308c; --amber: #8a5a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-colors="light"]) #requests { --key: #93bdf2; --string: #93d5a8; --digits: #f0b584; --word: #d6abe9; --amber: #ffcf33; } }
+:root[data-colors="dark"] #requests { --key: #93bdf2; --string: #93d5a8; --digits: #f0b584; --word: #d6abe9; --amber: #ffcf33; }
+#requests .amber { color: var(--amber); font-weight: 600; }
+#requests .mark.slow { stroke: var(--amber); stroke-width: 1.7; }
+#requests-start h2 { margin-top: 6px; }
+.apps { display: grid; gap: 8px; max-width: 660px; margin-top: 10px; }
+.apps button { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border-radius: 6px; text-align: left; white-space: normal; }
+.apps button > span { min-width: 0; }
+.apps b, .apps .q { display: block; overflow-wrap: anywhere; white-space: normal; }
+.apps b { font-weight: 650; }
+.apps .q { font-size: 13px; font-weight: 400; }
+.apps code { font-weight: 600; }
+.tools.other { margin: 14px 0 6px; }
+.tools.other .find { width: 90px; margin: 0 !important; }
+#requests .limits { max-width: 84ch; margin-top: 10px; }
+.live { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.live::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+.here { padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--bar); font-size: 12.5px; }
+#requests-stop { margin-left: auto; }
+#requests-ai-line { padding: 2px 0 9px; border: 0; }
+.filters { display: flex; gap: 6px; }
+.filters [aria-pressed="true"] { background: var(--on); font-weight: 650; }
+.tag { flex: none; min-width: 46px; padding: 1px 6px; border: 1px solid var(--edge); border-radius: 4px; font: 650 11.5px/1.5 Mono, monospace; text-align: center; }
+#requests-table .name b { font: 500 12.5px/1.5 Mono, monospace; }
+#requests-table th:nth-child(1) { width: auto; } #requests-table th:nth-child(2) { width: 31%; } #requests-table th:nth-child(3) { width: 84px; } #requests-table th:nth-child(4) { width: 92px; }
+#requests-table td:not(:first-child) { font-variant-numeric: tabular-nums; }
+.foot { flex: none; margin-top: 7px; font-size: 13px; }
+/* The bodies are what somebody comes for, so they get more place than the list. */
+#requests-details { flex: 2 1 0; min-height: 190px; max-height: none; display: flex; flex-direction: column; }
+#requests-details > * { flex: none; }
+#requests-details h2 { align-items: center; flex-wrap: wrap; gap: 4px 9px; }
+#requests-details h2 .mark { margin: 0; }
+#requests-details h2 .q { font-size: 13px; font-weight: 400; }
+.why { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 9px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 5px; }
+.why p { margin-top: 2px; }
+#requests-details > .sides { flex: 1 1 0; min-height: 130px; display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 9px; }
+/* What the log says, below them */
+.logged { flex: none; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+#requests-details > .logged.lines:not(.few) { flex: 1 1 0; min-height: 270px; }
+.logged .head > button { margin-left: 0; }
+.logged .head { flex-wrap: wrap; gap: 6px 9px; }
+.logged .tabs { min-width: 0; flex-wrap: wrap; }
+.logged .tabs button { overflow-wrap: anywhere; white-space: normal; }
+.logged .why { align-self: stretch; margin-top: 0; }
+.side { min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.side .head { align-self: stretch; display: flex; align-items: center; gap: 9px; }
+.side h3 { margin: 0; white-space: nowrap; }
+.side .tabs { margin: 0; border: 0; flex-wrap: nowrap; }
+.side .tabs button { min-height: 28px; padding: 0 8px; font-size: 13px; }
+.side .head .q { margin-left: auto; font-size: 12.5px; white-space: nowrap; }
+.side > p { margin: 0; }
+.payload { flex: 0 1 auto; align-self: stretch; min-height: 0; overflow: auto; padding: 7px 0; border: 1px solid var(--line); border-radius: 5px; background: var(--bar); font: 12.5px/1.55 Mono, monospace; }
+/* Lines that nobody sees cost nothing, so that a large body stays fast */
+.line { display: grid; grid-template-columns: 5ch 18px minmax(0, 1fr); padding-right: 10px; content-visibility: auto; contain-intrinsic-size: auto 19px; }
+.line code { font-size: inherit; white-space: pre-wrap; tab-size: 4; }
+.line .number { color: var(--quiet); text-align: right; user-select: none; -webkit-user-select: none; }
+.fold { min-height: 0; width: 18px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--quiet); font-size: 11px; line-height: 19px; justify-content: center; user-select: none; -webkit-user-select: none; }
+button.fold:hover { color: var(--text); background: var(--on); }
+.key { color: var(--key); } .string { color: var(--string); } .digits { color: var(--digits); } .word { color: var(--word); }
+/* A hidden value, and one that somebody looks at right now */
+.value { display: inline; min-height: 0; padding: 0 5px; border-radius: 3px; border: 1px solid var(--edge); background: var(--paper); color: var(--text); font: inherit; line-height: 1.3; text-indent: 0; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.value.shown { border-color: #cf9f00; background: var(--yellow); color: #16171d; }
+.stays { color: var(--quiet); }
+dl.payload { display: block; margin: 0; padding: 7px 12px; }
+dl.payload div { padding: 1px 0 1px 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
+dl.payload dt, dl.payload dd { display: inline; margin: 0; }
+dl.payload dt { color: var(--key); }
+dl.payload dt::after { content: ": "; white-space: pre; }
+#requests-details .acts { align-items: center; }
+#requests-details .acts p { margin: 0; flex: 1; font-size: 13px; }
+@media (max-width: 860px) {
+  #requests-details > .sides { flex: none; grid-template: none / minmax(0, 1fr); }
+  .live + .q { display: none; }
+  #requests-details > .logged.lines:not(.few) { flex: none; }
+  .payload { max-height: 260px; }
+}

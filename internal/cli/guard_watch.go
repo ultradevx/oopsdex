@@ -39,9 +39,11 @@ func watchComputer(c *Computer, watcher *guard.Watcher, hide *redact.Redactor, w
 	connections, unread := c.Connections()
 	show(watcher.LookAtConnections(connections))
 	if len(unread) > 0 {
-		fmt.Fprintln(stderr, "\nIt can't see the program behind every connection. This lists the others: oopsdex guard --connections")
+		fmt.Fprintln(stderr)
+		say(stderr, "It can't see the program behind every connection. This lists the others: oopsdex guard --connections")
 	}
-	fmt.Fprintln(stderr, "\nNow it shows only what is new. Ctrl+C ends it.")
+	fmt.Fprintln(stderr)
+	say(stderr, "Now it shows only what is new. Ctrl+C ends it.")
 	for look := 1; wait(); look++ {
 		if look%looksPerStart == 0 {
 			show(watcher.LookAtStarts(c.Starts()))
@@ -56,6 +58,7 @@ func watchComputer(c *Computer, watcher *guard.Watcher, hide *redact.Redactor, w
 // printEvent prints one new thing, with the time in front.
 func printEvent(w io.Writer, hide *redact.Redactor, now time.Time, e guard.Event) {
 	at := now.Format("15:04") + "  "
+	fmt.Fprintln(w)
 	if len(e.Findings) > 0 {
 		printFinding(w, hide, at, e.Findings[0], e.Findings[1:]...)
 		return
@@ -64,15 +67,15 @@ func printEvent(w io.Writer, hide *redact.Redactor, now time.Time, e guard.Event
 	if e.Changed {
 		what = "starts with another command now"
 	}
-	fmt.Fprintln(w)
-	dashboard.Rule(w)
-	fmt.Fprintln(w, at+printable(s.Name+" "+what))
-	dashboard.Quote(w, "   ", printable(shortened(hide.Line(s.Command))))
+	dashboard.Title(w, dashboard.Calm, at+printable(s.Name+" "+what))
+	dashboard.Quote(w, "  ", printable(shortened(hide.Line(s.Command))))
 	if s.Script != "" {
-		fmt.Fprintf(w, "   Runs %s\n", printable(hide.Line(s.Script)))
+		dashboard.Quote(w, "  ", "Runs "+printable(hide.Line(s.Script)))
 	}
-	fmt.Fprintln(w, "   "+startedBy(*s, hide))
-	fmt.Fprintln(w, "   It has no known sign of malware. If you just installed or updated something, this is normal.")
+	for line := range strings.SplitSeq(startedBy(*s, hide), "\n") {
+		dashboard.Quote(w, "  ", line)
+	}
+	dashboard.Note(w, "It has no known sign of malware. If you just installed or updated something, this is normal.")
 }
 
 // talker is a program with all its open connections.
@@ -139,9 +142,9 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 		}{programs, append([]string{}, unread...), why})
 	}
 	if len(programs) == 0 {
-		fmt.Fprintln(w, "Oopsdex sees no program with an open connection right now.")
+		dashboard.Title(w, dashboard.Calm, "Oopsdex sees no program with an open connection right now.")
 	} else {
-		fmt.Fprintf(w, "%s right now:\n", count(len(programs), "program has an open connection", "programs have open connections"))
+		dashboard.Title(w, dashboard.Calm, count(len(programs), "program has an open connection", "programs have open connections")+" right now")
 	}
 	for _, t := range programs {
 		var pids []int
@@ -157,12 +160,13 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 			}
 		}
 		slices.Sort(pids)
-		fmt.Fprintf(w, "\n%s (PID %s)\n", printable(t.Name), strings.Trim(strings.ReplaceAll(fmt.Sprint(slices.Compact(pids)), " ", ", "), "[]"))
+		fmt.Fprintln(w)
+		dashboard.Title(w, dashboard.Calm, fmt.Sprintf("%s (PID %s)", printable(t.Name), strings.Trim(strings.ReplaceAll(fmt.Sprint(slices.Compact(pids)), " ", ", "), "[]")))
 		if t.Program != "" {
-			dashboard.Quote(w, "   ", printable(t.Program))
+			dashboard.Quote(w, "  ", printable(t.Program))
 		}
 		if folder := leftOut[t.Program]; folder != "" {
-			fmt.Fprintf(w, "   No warning, because it is in %s, a folder that you trust.\n", printable(folder))
+			dashboard.Quote(w, "  ", "No warning, because it is in "+printable(folder)+", a folder that you trust.")
 		}
 		for _, a := range addresses {
 			line := a
@@ -172,18 +176,19 @@ func printConnections(w io.Writer, asJSON bool, c *Computer, folders *guard.Fold
 			if n := names[a]; len(n) > 0 {
 				line += "  probably " + fewNames(n)
 			}
-			fmt.Fprintf(w, "   → %s\n", line)
+			dashboard.Quote(w, "  ", "→ "+line)
 		}
 	}
-	if len(unread) > 0 {
-		fmt.Fprintf(w, "\nIt couldn't read these. Mostly, they need an administrator:\n")
-		for _, u := range unread {
-			fmt.Fprintf(w, "   %s\n", printable(u))
-		}
-	}
+	printUnread(w, unread)
 	if why != "" && len(programs) > 0 {
-		fmt.Fprintf(w, "\n%s\n", why)
+		fmt.Fprintln(w)
+		dashboard.Dim(w, why)
 	}
+	if len(programs) == 0 {
+		return nil
+	}
+	fmt.Fprintln(w)
+	dashboard.Next(w, dashboard.Step{Does: "See which programs others in your network can try to reach", Command: "oopsdex guard --ports"})
 	return nil
 }
 

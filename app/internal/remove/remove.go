@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/guard"
+	"github.com/ultradevx/oopsdex/internal/peek"
 )
 
 // Files is what should happen to the files in the quarantine.
@@ -343,7 +344,7 @@ func Clear(config, data string, c Choice, left int) error {
 	if err := os.RemoveAll(filepath.Join(data, Downloaded)); err != nil {
 		return err
 	}
-	files = append(files, filepath.Join(data, ReadMe))
+	files = append(files, filepath.Join(data, ReadMe), filepath.Join(data, peek.File))
 	if left == 0 {
 		quarantine := filepath.Join(data, "quarantine")
 		files = append(files, filepath.Join(quarantine, "lock"))

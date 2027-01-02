@@ -22,15 +22,16 @@ func TestGuardTrustedFolders(t *testing.T) {
 	if err := os.WriteFile(file, list, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	const next = "\n  Next:  Stop to trust one of them: oopsdex guard --untrust-folder <folder>\n"
 	for _, step := range []struct {
 		args []string
 		want string
 	}{
-		{[]string{"--trusted-folders"}, "You trust these folders:\n   " + shop + "\n   " + tools + "\n"},
-		{[]string{"--untrust-folder", tools}, "Oopsdex doesn't trust " + tools + " anymore.\n"},
-		{[]string{"--trusted-folders"}, "You trust these folders:\n   " + shop + "\n"},
-		{[]string{"--untrust-folder=" + shop}, "Oopsdex doesn't trust " + shop + " anymore.\n"},
-		{[]string{"--trusted-folders"}, "You trust no folder.\n"},
+		{[]string{"--trusted-folders"}, "● You trust these folders:\n  " + shop + "\n  " + tools + "\n" + next},
+		{[]string{"--untrust-folder", tools}, "● Oopsdex doesn't trust " + tools + " anymore.\n"},
+		{[]string{"--trusted-folders"}, "● You trust these folders:\n  " + shop + "\n" + next},
+		{[]string{"--untrust-folder=" + shop}, "● Oopsdex doesn't trust " + shop + " anymore.\n"},
+		{[]string{"--trusted-folders"}, "● You trust no folder.\n"},
 	} {
 		if code, out, errOut := w.guard(".", step.args); code != exitOK || out != step.want || errOut != "" {
 			t.Errorf("%q: exit code %d, %q, %q", step.args, code, out, errOut)

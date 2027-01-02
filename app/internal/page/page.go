@@ -36,6 +36,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/secrets"
 	"github.com/ultradevx/oopsdex/app/internal/settings"
 	"github.com/ultradevx/oopsdex/app/internal/watch"
+	"github.com/ultradevx/oopsdex/app/internal/web"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/scam"
 )
@@ -102,6 +103,7 @@ type Parts struct {
 	Errors  *lookup.Lookup
 	Secrets *secrets.Hider
 	Deps    *deps.Checker
+	Web     *web.Web // the page Requests
 	Remove  *remove.Remover
 	Update  *newer.Updater
 	Control *control.Panel
@@ -358,6 +360,61 @@ func Handler(p Parts) http.Handler {
 			return err
 		}
 		return window.Save("log without secrets.txt", func(place string) { p.save(place, text) })
+	})
+	get("requests", func(r *http.Request) (any, error) { return p.Web.View(r.FormValue("find")), nil })
+	get("requests/one", func(r *http.Request) (any, error) { return p.Web.Details(id(r)) })
+	do("requests/start", func(r *http.Request) error { return p.Web.Listen(number(r, "port")) }) // this one opens a port
+	do("requests/ai", func(r *http.Request) error { return p.Web.Share(r.FormValue("on") == "true") })
+	do("requests/stop", func(*http.Request) error { p.Web.Stop(); return nil })
+	do("requests/open", func(*http.Request) error {
+		address, err := p.Web.Address()
+		if err != nil {
+			return err
+		}
+		if err := window.OpenLink(address); err != nil {
+			return &watch.Problem{Says: "Oopsdex couldn't open your browser. The address is " + address, Detail: err.Error()}
+		}
+		return nil
+	})
+	do("requests/address", func(*http.Request) error { return p.copyText(p.Web.Address()) })
+	do("requests/copy", func(r *http.Request) error { return p.copyText(p.Web.Part(id(r), r.FormValue("part"))) })
+	do("requests/curl", func(r *http.Request) error { return p.copyText(p.Web.Curl(id(r))) })
+	take("requests/value", func(r *http.Request, _ string) (any, error) { // one hidden value, after a click on it
+		n, err := strconv.Atoi(r.URL.Query().Get("n"))
+		if err != nil {
+			return nil, &watch.Problem{Says: "Oopsdex can't show this value."}
+		}
+		request, _ := strconv.Atoi(r.URL.Query().Get("id"))
+		value, err := p.Web.Value(request, n)
+		return struct {
+			Value string `json:"value"`
+		}{value}, err
+	})
+	do("requests/folder", func(*http.Request) error { // of the log
+		return window.Choose(true, func(places []string) {
+			if len(places) == 0 {
+				return
+			}
+			if err := p.Web.LogFolder(places[0]); err != nil {
+				w.Say(watch.ProblemOf("Oopsdex couldn't read this folder.", err))
+				return
+			}
+			window.Go("requests")
+		})
+	})
+	do("requests/forget", func(*http.Request) error { return p.Web.ForgetFolder() })
+	do("requests/explain", func(r *http.Request) error { // the page Errors shows it
+		text, err := "", error(nil)
+		if n, isLog := strconv.Atoi(r.FormValue("log")); isLog == nil {
+			text, err = p.Web.LogError(id(r), n)
+		} else {
+			text, err = p.Web.Error(id(r))
+		}
+		if err != nil {
+			return err
+		}
+		_, err = p.Errors.Look(text)
+		return err
 	})
 	get("packages", func(*http.Request) (any, error) { return p.Deps.View(), nil })
 	do("packages/choose", func(*http.Request) error {

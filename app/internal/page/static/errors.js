@@ -41,7 +41,7 @@ function drawErrors() {
     ...v.others.map((o, n) => ({ key: "other " + n, sign: "ask", name: o.text, cells: [o.line ? String(o.line) : "", ""], other: o })),
   ];
   $("errors-frame").hidden = rows.length < 2; // one alone needs no list
-  table("errors", rows, { best: rows.length && rows[0].known ? rows[0].key : null, shows: (r) => details("errors", r, () => (r.known ? errorDetails(r.known, r.sign === "ask") : otherDetails(r.other))) });
+  table("errors", rows, { best: rows.length === 1 || (rows.length && rows[0].known) ? rows[0].key : null, shows: (r) => details("errors", r, () => (r.known ? errorDetails(r.known, r.sign === "ask") : otherDetails(r.other))) });
 }
 
 function errorDetails(f, guess) {
@@ -56,7 +56,8 @@ function errorDetails(f, guess) {
 
 const otherDetails = (o) => [
   detailTitle("ask", "Nobody knows this one yet"), make("code", "box", o.text),
-  make("p", "", "It looks like an error, but it isn't in the handbook. Did you solve it? Then you can add it, and help the next person. Take out passwords and names first."),
+  make("p", "", "It looks like an error, but it isn't in the handbook. Search for this line on the internet, without passwords and names."),
+  make("p", "", "Did you solve it? Then you can add it, and help the next person. Take out passwords and names first."),
   acts(button("Add it on GitHub", "", () => ask("link?to=report"))),
 ];
 
