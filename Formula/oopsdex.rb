@@ -6,23 +6,23 @@ class Oopsdex < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/ultradevx/oopsdex/releases/download/v0.31.0/oopsdex_darwin_arm64"
-      sha256 "7002752e4dcb2433a51a250137a77ad1076e7a9ab21d24a5eb10393efdcf30c9"
+      url "https://github.com/ultradevx/oopsdex/releases/download/v0.32.0/oopsdex_darwin_arm64"
+      sha256 "e0ecfe432e8d4c76e4d82f9999e6e363fd6ddb4b91848e01f8f813c9fb09e5c9"
     end
     on_intel do
-      url "https://github.com/ultradevx/oopsdex/releases/download/v0.31.0/oopsdex_darwin_amd64"
-      sha256 "9928a4adb867e88e27932797bd2f02d39e29cf45abee98108e3d48d512ff8af1"
+      url "https://github.com/ultradevx/oopsdex/releases/download/v0.32.0/oopsdex_darwin_amd64"
+      sha256 "6767a84fbcc0ffaaa21b807207b73896a158f11a2df44bc8de0aaf7a216f7ac7"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/ultradevx/oopsdex/releases/download/v0.31.0/oopsdex_linux_arm64"
-      sha256 "458ce0f1c82cb885979473b421c6110a4bc58d42b6d6713238af6202b2ddb0d7"
+      url "https://github.com/ultradevx/oopsdex/releases/download/v0.32.0/oopsdex_linux_arm64"
+      sha256 "35efe975640684cc60e912db74bfa57513850adf21c5e96faa132391a34faeb3"
     end
     on_intel do
-      url "https://github.com/ultradevx/oopsdex/releases/download/v0.31.0/oopsdex_linux_amd64"
-      sha256 "67e03ede8d957cfd3198b6cfb92bfe2e46c30bcbaa5ace52ee78624ff89d17c1"
+      url "https://github.com/ultradevx/oopsdex/releases/download/v0.32.0/oopsdex_linux_amd64"
+      sha256 "82266658c1279a40fa743e4d0ab355a78847a27c8fda9d4b030427be71d9bb6b"
     end
   end
 
