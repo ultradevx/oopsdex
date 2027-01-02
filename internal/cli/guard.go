@@ -73,14 +73,14 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	if err != nil {
 		return 0, err
 	}
-	var watching, connections, ports bool
-	args = takeFlags(args, map[string]*bool{"--watch": &watching, "--connections": &connections, "--ports": &ports})
+	var watching, connections, ports, keys bool
+	args = takeFlags(args, map[string]*bool{"--watch": &watching, "--connections": &connections, "--ports": &ports, "--keys": &keys})
 	folder, asJSON, err := folderAndJSON("guard", args)
 	switch {
 	case err != nil:
 		return 0, err
-	case countTrue(trust, watching, connections, ports) > 1:
-		return 0, errors.New("--trust, --watch, --connections and --ports don't work together. Use one of them")
+	case countTrue(trust, watching, connections, ports, keys) > 1:
+		return 0, errors.New("--trust, --watch, --connections, --ports and --keys don't work together. Use one of them")
 	case watching && asJSON:
 		return 0, errors.New("--watch can't print JSON, because it has no end. Use one of the two")
 	}
@@ -95,7 +95,7 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 		return 0, err
 	}
 	if change != nil {
-		if watching || connections || ports || trust || asJSON {
+		if watching || connections || ports || keys || trust || asJSON {
 			return 0, errors.New(change.option + " works alone, without other options")
 		}
 		return exitOK, change.run(stdout, folders)
@@ -103,6 +103,9 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 
 	if ports {
 		return exitOK, printPorts(stdout, asJSON, c)
+	}
+	if keys {
+		return exitOK, printKeys(stdout, asJSON, c)
 	}
 	if connections {
 		return exitOK, printConnections(stdout, asJSON, c, folders)
