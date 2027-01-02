@@ -55,8 +55,14 @@ function button(text, does, look = "") {
 // link leads to a page of our website, and never to something else, also if somebody changed the saved chat.
 const link = (text, page) => Object.assign(make("a", "button", text), { href: HOME + String(page).split("/").map(encodeURIComponent).join("/") });
 
-// inline makes `code` in a text a code.
-const inline = (text) => text.split("`").map((part, at) => (at % 2 ? make("code", "", part) : part));
+// fill puts a text into an element, always as text. `code` in it becomes a code.
+function fill(element, text) {
+  for (const [at, part] of text.split("`").entries()) {
+    const into = at % 2 ? element.appendChild(document.createElement("code")) : element;
+    into.append(part);
+  }
+  return element;
+}
 
 // written draws the small part of Markdown that the handbook uses. An AI doesn't always write it like that, so every new line
 // that isn't a step is a new paragraph.
@@ -67,11 +73,11 @@ function written(text) {
     const step = /^(\d+)\. +(.*)/.exec(one);
     if (!step) {
       steps = null;
-      out.push(make("p", "", ...inline(one)));
+      out.push(fill(make("p"), one));
       continue;
     }
     if (!steps) out.push((steps = Object.assign(make("ol", ""), { start: Number(step[1]) })));
-    steps.append(make("li", "", ...inline(step[2])));
+    steps.append(fill(make("li"), step[2]));
   }
   return out;
 }
