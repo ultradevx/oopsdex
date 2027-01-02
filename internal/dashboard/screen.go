@@ -7,6 +7,7 @@
 package dashboard
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -38,6 +39,8 @@ type Screen struct {
 	editor        string // the one that opens files, or ""
 	copies        bool   // there is a way to copy a fix
 	says          string // what happened after a key, until the next one
+	only          bool   // there is only one list, and no menu, see look.go
+	leftOut       int    // how many somebody took out of it
 
 	version  int    // changes when the data does
 	laidOut  []line // the last answer, see answer
@@ -50,6 +53,7 @@ type view struct {
 	top      int    // the first visible line of the list
 	open     bool   // the keys scroll the answer. In a small window, it is open in place of the list
 	openTop  int    // its first visible line
+	place    int    // which place of the selected item the answer shows
 	search   string // only items with these words are in the list
 }
 
@@ -138,7 +142,11 @@ func (s *Screen) found(i int) []item {
 	}
 	var out []item
 	for _, it := range tab.items {
-		text := strings.ToLower(clean(it.title + " " + it.file + " " + strings.Join(it.facts, " ")))
+		text := it.title + " " + it.file + " " + strings.Join(it.facts, " ")
+		for _, p := range it.places {
+			text += " " + p.file
+		}
+		text = strings.ToLower(clean(text))
 		if !slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(text, w) }) {
 			out = append(out, it)
 		}
@@ -152,7 +160,11 @@ func (s *Screen) chosen() (item, bool) {
 	if n >= len(items) {
 		return item{}, false
 	}
-	return items[n], true
+	it := items[n].atPlace(s.tabs[s.active].place)
+	if s.only && len(it.places) > 1 {
+		it.facts = []string{fmt.Sprintf("%s of %s", number(s.tabs[s.active].place+1), it.facts[0])}
+	}
+	return it, true
 }
 
 // opens says whether Enter can open the file of an item in an editor.
@@ -186,6 +198,22 @@ func (s *Screen) Press(key Key) Action {
 	v := &s.tabs[s.active]
 	it, any := s.chosen()
 	action := Nothing
+	if s.only {
+		switch key {
+		case KeyReload, KeyTab, KeyTabBack, KeyFirstTab, KeySecondTab, KeyThirdTab:
+			return Nothing
+		case KeyBack:
+			if !v.open && v.search == "" {
+				return Quit
+			}
+		case KeyNextPlace:
+			s.nextPlace(1)
+		case KeyLastPlace:
+			s.nextPlace(-1)
+		case KeyLeaveOut:
+			s.leaveOut()
+		}
+	}
 	switch key {
 	case KeyQuit:
 		return Quit
@@ -332,7 +360,7 @@ func (s *Screen) move(key Key) {
 		v.top = 0
 	}
 	if v.selected != before {
-		v.openTop = 0
+		v.openTop, v.place = 0, 0
 	}
 }
 

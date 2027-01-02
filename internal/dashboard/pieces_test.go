@@ -129,3 +129,112 @@ func TestLongPartName(t *testing.T) {
 		t.Errorf("got %q and %q", text, out.String())
 	}
 }
+
+// lists is a result with the pieces for more than one thing.
+func lists(w io.Writer) {
+	Rows(w, []Row{
+		{State: Yes, Name: "Logs", Text: "no known errors in 1 log"},
+		{State: No, Name: "Code", Text: "1 possible security problem: A variable is put into an SQL query", Command: "oopsdex check"},
+		{State: Look, Name: "Updates", Text: "47 days old", Notes: []string{"Somebody must install them."}},
+		{State: Unknown, Name: "Firewall", Text: "Oopsdex can't see it"},
+		{State: Skipped, Name: "Packages", Text: "left out"},
+	})
+	Columns(w, 20, []Column{{"oopsdex check", "problems in your code"}, {"oopsdex guard --file <file>", "look at it\nbefore you start it"}})
+	Facts(w, []Fact{{Name: "high", Text: "Command Injection", Dot: Bad}, {Text: "https://osv.dev/vulnerability/GHSA-0000-0000-0000"}, {Name: "From", Text: "the internet"}})
+	Copy(w, "Fix", "Update to 2.0 or **newer**:", "npm update lodash")
+	Copy(w, "", "Or look at it:", "oopsdex show lodash")
+	Next(w, Step{"Look at the rest", "oopsdex guard --scan"}, Step{"See all of them", "oopsdex list"})
+	Problem(w, "the option --since needs a branch, like: oopsdex check --since main")
+}
+
+func TestListPieces(t *testing.T) {
+	const wide = `✓ Logs      no known errors in 1 log
+
+✗ Code      1 possible security problem: A variable is put into an SQL query
+            → oopsdex check
+
+! Updates   47 days old
+            Somebody must install them.
+
+? Firewall  Oopsdex can't see it
+
+– Packages  left out
+  oopsdex check         problems in your code
+  oopsdex guard --file <file>
+                        look at it
+                        before you start it
+  high  Command Injection
+        https://osv.dev/vulnerability/GHSA-0000-0000-0000
+  From  the internet
+  Fix    Update to 2.0 or **newer**:
+         npm update lodash
+         Or look at it:
+         oopsdex show lodash
+  Next   Look at the rest: oopsdex guard --scan
+         See all of them: oopsdex list
+● Error: the option --since needs a branch, like: oopsdex check --since main
+`
+	text, codes := onScreen(90, true, lists)
+	if text != wide {
+		t.Errorf("got\n%s\nwant\n%s", text, wide)
+	}
+	for _, want := range []string{"\x1b[32m✓", "\x1b[31m✗", "\x1b[33m!", "\x1b[36moopsdex check\x1b[0m", "\x1b[1;32mNext\x1b[0m", "\x1b[31m● \x1b[0m", "\x1b[2mPackages"} {
+		if !strings.Contains(codes, want) {
+			t.Errorf("%q is missing in %q", want, codes)
+		}
+	}
+	// NO_COLOR: the signs are there, so nothing is lost.
+	text, codes = onScreen(90, false, lists)
+	if text != wide {
+		t.Errorf("without colors:\n%s\nwant\n%s", text, wide)
+	}
+	if color := regexp.MustCompile("\x1b\\[[0-9;]*[34][0-9]").FindString(codes); color != "" {
+		t.Errorf("there is a color: %q", color)
+	}
+}
+
+func TestListPiecesNarrow(t *testing.T) {
+	text, _ := onScreen(40, true, lists)
+	for l := range strings.SplitSeq(text, "\n") {
+		if width(l) > 40 && !strings.Contains(l, "https://") {
+			t.Errorf("%d columns: %q", width(l), l)
+		}
+	}
+	for _, want := range []string{"✗ Code\n  1 possible security problem", "\n  → oopsdex check\n", "  oopsdex check\n    problems in your code\n", "https://osv.dev/vulnerability/GHSA-0000-0000-0000\n", "\n  Fix\n    Update to", "\n  oopsdex check --since main\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%q is missing in\n%s", want, text)
+		}
+	}
+}
+
+// Other programs read a pipe: no codes, and each text stays in one line.
+func TestListPiecesInAPipe(t *testing.T) {
+	var out strings.Builder
+	lists(&out)
+	const want = `✓ Logs      no known errors in 1 log
+✗ Code      1 possible security problem: A variable is put into an SQL query
+            → oopsdex check
+! Updates   47 days old
+            Somebody must install them.
+? Firewall  Oopsdex can't see it
+– Packages  left out
+oopsdex check        problems in your code
+oopsdex guard --file <file> look at it before you start it
+  high  Command Injection
+        https://osv.dev/vulnerability/GHSA-0000-0000-0000
+  From  the internet
+  Fix:   Update to 2.0 or **newer**:
+         npm update lodash
+         Or look at it:
+         oopsdex show lodash
+  Next:  Look at the rest: oopsdex guard --scan
+         See all of them: oopsdex list
+Error: the option --since needs a branch, like: oopsdex check --since main
+`
+	if out.String() != want {
+		t.Errorf("got\n%s\nwant\n%s", out.String(), want)
+	}
+	if OnTerminal(&out) || !OnTerminal(&painter{}) {
+		t.Error("only a painter is a terminal")
+	}
+}

@@ -49,6 +49,10 @@ Usage:
   oopsdex check --online           also old versions of PHP, Node.js,
                                    PostgreSQL and others. It downloads our list
                                    of news, and sends nothing
+  oopsdex check --look             look through the problems with the arrow
+                                   keys, open the file in your editor, and copy
+                                   the fix. If you typed the command yourself,
+                                   Enter does that too after the result
   oopsdex check --no-cache         check every file again. Otherwise, unchanged
                                    files are not checked twice
   oopsdex check --exclude <pattern>
@@ -274,13 +278,15 @@ type App struct {
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
+
+	startScreen bool // somebody chose the command there, see start
 }
 
 // Run runs one command and returns the exit code.
 func (a App) Run(args []string) int {
 	stdin, stdout, stderr := a.Stdin, a.Stdout, a.Stderr
 	fail := func(err error) int {
-		fmt.Fprintln(stderr, "Error:", printableError(err))
+		printError(stderr, err)
 		return exitFailure
 	}
 	if len(args) == 0 {
@@ -300,8 +306,8 @@ func (a App) Run(args []string) int {
 	}
 
 	// The others print what a program prints, or something for a program.
-	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update"}, cmd) &&
-		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") {
+	if slices.Contains([]string{"help", "--help", "-h", "explain", "cause", "doctor", "check", "packages", "guard", "list", "show", "update", "changes", "status", "scan", "watch"}, cmd) &&
+		!slices.Contains(args, "--json") && !slices.Contains(args, "--sarif") && (cmd != "watch" || !slices.Contains(args, "--")) {
 		var done func()
 		stdout, done = dashboard.Colors(stdout)
 		defer done()
@@ -323,13 +329,13 @@ func (a App) Run(args []string) int {
 		case text == "":
 			text = shortHelp
 		}
-		fmt.Fprint(stdout, text)
+		printHelp(stdout, text)
 		return exitOK
 
 	case "version", "--version":
 		fmt.Fprintln(stdout, "oopsdex", a.Program.Version)
 		if hint := ageHint(a.Program, time.Now()); hint != "" {
-			fmt.Fprintln(stderr, hint, "Look for a newer version: oopsdex update")
+			say(stderr, hint+" Look for a newer version: oopsdex update")
 		}
 		return exitOK
 
@@ -396,7 +402,7 @@ func (a App) Run(args []string) int {
 			code, err = runDoctor(args, doctor{entries: entries, checks: checks, services: services, program: a.Program,
 				releases: a.Releases, advisories: a.Advisories, news: a.News, status: a.Status}, stdout)
 		case "check":
-			code, err = runCheck(args, checks, a.News, a.Program.Version, stdout, stderr)
+			code, err = runCheck(args, checks, a.News, a.Program.Version, terminalPerson(a), stdout, stderr)
 		case "watch":
 			if container, ok, wrong := takeContainer(args); wrong != nil {
 				err = wrong
@@ -454,7 +460,12 @@ func (a App) Run(args []string) int {
 		return code
 
 	case "status":
-		outage.Print(stdout, outage.Check(outage.AllServices()))
+		results := outage.Check(outage.AllServices())
+		dashboard.Title(stdout, dashboard.Calm, "What the services say about themselves right now")
+		fmt.Fprintln(stdout)
+		printStatus(stdout, results)
+		fmt.Fprintln(stdout)
+		dashboard.Next(stdout, dashboard.Step{Does: "See only the ones that your project uses", Command: "oopsdex scan"})
 		return exitOK
 
 	case "scan":
@@ -467,12 +478,12 @@ func (a App) Run(args []string) int {
 			return fail(err)
 		}
 		if len(found) == 0 {
-			fmt.Fprintln(stdout, "No known services detected in", printable(folder))
+			dashboard.Title(stdout, dashboard.Calm, "No known services detected in "+printable(folder))
 			return exitOK
 		}
-		printDetected(stdout, folder, found)
-		fmt.Fprintln(stdout, "\nStatus:")
-		if outage.Print(stdout, outage.Check(found)) {
+		dashboard.Title(stdout, dashboard.Calm, "Detected "+plural(len(found), "service")+" in "+printable(folder))
+		fmt.Fprintln(stdout)
+		if printStatus(stdout, outage.Check(found)) {
 			return exitProblem // lets scripts and CI notice a real outage
 		}
 		return exitOK
@@ -489,12 +500,23 @@ func (a App) Run(args []string) int {
 		return fail(outage.Serve(title, list, stdout))
 	}
 
-	fmt.Fprintf(stderr, "Unknown command %q.", cmd)
+	text := fmt.Sprintf("Unknown command %q.", cmd)
 	if near := nearCommand(cmd); near != "" {
-		fmt.Fprintf(stderr, " Did you mean %q?", near)
+		text += fmt.Sprintf(" Did you mean %q?", near)
 	}
-	fmt.Fprintf(stderr, "\n\n%s", shortHelp)
+	out, done := dashboard.Colors(stderr)
+	defer done()
+	dashboard.Problem(out, text)
+	fmt.Fprintln(out)
+	printHelp(out, shortHelp)
 	return exitFailure
+}
+
+// printError says why a command stopped.
+func printError(stderr io.Writer, err error) {
+	out, done := dashboard.Colors(stderr)
+	defer done()
+	dashboard.Problem(out, printableError(err))
 }
 
 // nearCommand returns the one command that differs from cmd by at most two letters, or ""
@@ -544,11 +566,27 @@ func editDistance(a, b string) int {
 	return d[len(ra)][len(rb)]
 }
 
-func printDetected(w io.Writer, folder string, found []outage.Detection) {
-	fmt.Fprintf(w, "Detected %s in %s:\n", plural(len(found), "service"), printable(folder))
-	for _, d := range found {
-		fmt.Fprintf(w, "  - %-20s (%s)\n", d.Service.Name, printable(d.Reason))
+// printStatus shows what the services say, and reports whether one of them is down.
+func printStatus(w io.Writer, results []outage.Result) (down bool) {
+	var rows []dashboard.Row
+	for _, r := range results {
+		row := dashboard.Row{State: dashboard.No, Name: printable(r.Name), Text: printable(r.Description)}
+		switch r.Indicator {
+		case "none":
+			row.State = dashboard.Yes
+		case "minor":
+			row.State = dashboard.Look
+		case "error": // nobody knows
+			row.State = dashboard.Unknown
+		}
+		if r.Reason != "" {
+			row.Notes = []string{printable(r.Reason)}
+		}
+		down = down || r.Indicator == "major" || r.Indicator == "critical"
+		rows = append(rows, row)
 	}
+	dashboard.Rows(w, rows)
+	return down
 }
 
 func runExplain(args []string, entries []handbook.Entry, ageHint string, copied func() (string, error), stdin io.Reader, stdout, stderr io.Writer) (int, error) {
@@ -616,7 +654,8 @@ func runExplain(args []string, entries []handbook.Entry, ageHint string, copied 
 		return len(s.report.Findings) == 0 && len(s.report.Unknown)+len(s.report.Similar) > 0
 	})
 	if unknown && ageHint != "" {
-		fmt.Fprintf(stdout, "\n%s A newer version may know this error: oopsdex update\n", ageHint)
+		fmt.Fprintln(stdout)
+		dashboard.Note(stdout, ageHint+" A newer version may know this error: `oopsdex update`")
 	}
 	return code, nil
 }
@@ -644,13 +683,13 @@ func runFollow(args []string, entries []handbook.Entry, wait func() bool, stdout
 	info, err := os.Stat(file)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		fmt.Fprintf(stderr, "There is no file called %q yet. Oopsdex waits for it, and explains the errors in it. Ctrl+C ends it.\n", file)
+		say(stderr, fmt.Sprintf("There is no file called %q yet. Oopsdex waits for it, and explains the errors in it. Ctrl+C ends it.", file))
 	case err != nil:
 		return 0, err
 	case info.IsDir():
 		return 0, isFolder(file)
 	default:
-		fmt.Fprintf(stderr, "Waiting for new errors in %s that the handbook knows. Ctrl+C ends it.\n", printable(file))
+		say(stderr, "Waiting for new errors in "+printable(file)+" that the handbook knows. Ctrl+C ends it.")
 	}
 
 	if wait == nil {
@@ -719,7 +758,7 @@ func runWatchContainer(name string, entries []handbook.Entry, wait func() bool, 
 	err := explain.FollowLines(container.Follow, entries, func() bool {
 		if first { // now it's sure that there is such a container
 			first = false
-			fmt.Fprintf(stderr, "Waiting for new errors in the log of %s that the handbook knows. Ctrl+C ends it.\n", name)
+			say(stderr, "Waiting for new errors in the log of "+name+" that the handbook knows. Ctrl+C ends it.")
 		}
 		return wait()
 	}, func(f explain.Finding) {
@@ -934,7 +973,7 @@ func takeSince(args []string) (rest []string, since string, found bool, err erro
 	return rest, since, found, nil
 }
 
-func runCheck(args []string, checks []handbook.Check, newsAddress, version string, stdout, stderr io.Writer) (int, error) {
+func runCheck(args []string, checks []handbook.Check, newsAddress, version string, who person, stdout, stderr io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
@@ -943,9 +982,9 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	if err != nil {
 		return 0, err
 	}
-	var online, staged, asSARIF, fix, dryRun, force, noCache bool
+	var online, staged, asSARIF, fix, dryRun, force, noCache, lookNow bool
 	args = takeFlags(args, map[string]*bool{"--online": &online, "--staged": &staged, "--sarif": &asSARIF, "--fix": &fix, "--dry-run": &dryRun, "--force": &force,
-		"--no-cache": &noCache})
+		"--no-cache": &noCache, "--look": &lookNow})
 	args, since, onlyChanged, err := takeSince(args)
 	if err != nil {
 		return 0, err
@@ -969,6 +1008,10 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return 0, errors.New("--sarif and --json are two formats for the same problems. Use one of the two")
 	case asSARIF && (fix || staged || online || onlyChanged):
 		return 0, errors.New("--sarif is the report about the code of the whole project. It doesn't work with --fix, --staged, --since or --online")
+	case lookNow && (asJSON || asSARIF || staged || fix):
+		return 0, errors.New("--look is for a person, and it changes nothing. It doesn't work with --json, --sarif, --staged or --fix")
+	case lookNow && !dashboard.IsTerminal(who.in, who.out):
+		return 0, errNoLook
 	case staged && onlyChanged:
 		return 0, errors.New("--staged checks what is in the next commit, and --since what changed since a branch. Use one of the two")
 	case staged && fix:
@@ -1012,7 +1055,7 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 	if onlyChanged {
 		report = report.Only(changes)
 		if !asJSON {
-			fmt.Fprintf(stdout, "Only problems on lines that are new or changed since %s are shown.\n", printable(since))
+			dashboard.Dim(stdout, "Only problems on lines that are new or changed since "+printable(since)+" are shown.")
 		}
 	}
 	var frameworks []string
@@ -1071,7 +1114,7 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		return brokenPlugins(report, code, stderr)
 	}
 	if only != nil && !asJSON && report.Files+report.Others+len(report.Unread)+len(report.Broken) == 0 {
-		fmt.Fprintln(stdout, "None of these files has something that Oopsdex can check.")
+		dashboard.Title(stdout, dashboard.Calm, "None of these files has something that Oopsdex can check.")
 		return code, nil
 	}
 	if !asJSON {
@@ -1100,7 +1143,11 @@ func runCheck(args []string, checks []handbook.Check, newsAddress, version strin
 		dashboard.Note(stdout, "Is a version you use too old, like PHP or PostgreSQL? This also compares them with our")
 		dashboard.Note(stdout, "security news from the internet: `oopsdex check --online`")
 	}
-	return brokenPlugins(report, code, stderr)
+	code, err = brokenPlugins(report, code, stderr)
+	if err == nil && !asJSON && (lookNow || !fix && len(pluginFiles) == 0) {
+		offerLook(who, lookNow, folder, report, stdout, stderr)
+	}
+	return code, err
 }
 
 // runPackages looks for known security problems in the packages that a project installs.
@@ -1150,8 +1197,8 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 		results, err = packages.Ask(advisories, list.Packages)
 	} else {
 		if from, old := offline.Old(list.Packages, time.Now()); old {
-			fmt.Fprintf(stderr, "Warning: %s is from %s, and newer problems aren't in it. To update it: oopsdex packages --download-db %[1]s\n",
-				printable(file), from.Format("2 January 2006"))
+			say(stderr, fmt.Sprintf("Warning: %s is from %s, and newer problems aren't in it. To update it: oopsdex packages --download-db %[1]s",
+				printable(file), from.Format("2 January 2006")))
 		}
 		results, err = offline.Ask(list.Packages)
 	}
@@ -1169,7 +1216,7 @@ func runPackages(args []string, advisories packages.Sources, stdout, stderr io.W
 		return 0, err
 	case len(results) > 0:
 		if len(list.Unread) > 0 {
-			fmt.Fprintf(stderr, "Error: %v. It wasn't checked\n", unread())
+			printError(stderr, fmt.Errorf("%w. It wasn't checked", unread()))
 		}
 		return exitProblem, nil
 	case len(list.Unread) > 0: // a problem could be in there
@@ -1218,11 +1265,13 @@ func downloadProblems(file string, args []string, from packages.Sources, stdout 
 			return 0, fmt.Errorf("found no packages in %s. Leave out the folder to download everything", folder)
 		}
 	}
-	fmt.Fprintf(stdout, "Downloading the known problems of %s from OSV.dev. Nothing is sent.\n", strings.Join(ecosystems, ", "))
-	if err := packages.DownloadOffline(from, file, ecosystems, func(part string) { fmt.Fprintln(stdout, "  "+part) }); err != nil {
+	dashboard.Dim(stdout, "Downloading the known problems of "+strings.Join(ecosystems, ", ")+" from OSV.dev. Nothing is sent.")
+	if err := packages.DownloadOffline(from, file, ecosystems, func(part string) { dashboard.Note(stdout, part) }); err != nil {
 		return 0, err
 	}
-	fmt.Fprintf(stdout, "\nNow this works without internet:\n  oopsdex packages --offline-db %s\n", update.Quote(file))
+	fmt.Fprintln(stdout)
+	dashboard.Title(stdout, dashboard.Good, "Now this works without internet:")
+	dashboard.Place(stdout, "oopsdex packages --offline-db "+update.Quote(file))
 	return exitOK, nil
 }
 
@@ -1293,12 +1342,14 @@ func runWatchCommand(args []string, services []handbook.Service, stdin io.Reader
 		return 0, fmt.Errorf("can't start %q: %w", args[0], cmd.Err)
 	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
-	fmt.Fprintf(stderr, "oopsdex: watching %q. Stop it as usual, for example with Ctrl+C, to see the result.\n", strings.Join(args, " "))
+	say(stderr, fmt.Sprintf("oopsdex: watching %q. Stop it as usual, for example with Ctrl+C, to see the result.", strings.Join(args, " ")))
 	live, err := watch.Command(cmd, ".", services, func(a watch.Address) { printContact(stderr, a) })
 	if err != nil {
 		return 0, err
 	}
-	printLive(stderr, live) // the output of the app itself stays clean
+	out, done := dashboard.Colors(stderr) // the output of the app itself stays clean
+	defer done()
+	printLive(out, live)
 	switch {
 	case live.ExitCode != 0 && !live.Stopped:
 		return max(live.ExitCode, 1), nil // -1 if a signal ended it
@@ -1413,6 +1464,7 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	}
 	count := 0
 	var rows []jsonShow
+	parts := map[string][]dashboard.Column{}
 	list := func(id, title, kind, about string) {
 		// "laravel" also means the updates of Laravel, which are in a folder like laravel-13.
 		names := "/" + id + "/" + updateNumber.ReplaceAllString(id, "/") + "/"
@@ -1427,7 +1479,7 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 		if kind == "service" {
 			title += ": " + about
 		}
-		fmt.Fprintf(stdout, "%-48s %s\n", id, title)
+		parts[kind] = append(parts[kind], dashboard.Column{Left: id, Right: title})
 	}
 	for _, e := range entries {
 		list(e.ID, e.Title, "error", "")
@@ -1446,6 +1498,30 @@ func runList(args []string, entries []handbook.Entry, checks []handbook.Check, s
 	}
 	if asJSON {
 		return exitOK, writeJSON(stdout, rows)
+	}
+	onTerminal, left := dashboard.OnTerminal(stdout), 48 // other programs get only the rows
+	if onTerminal {
+		longest := 0
+		for _, list := range parts {
+			for _, c := range list {
+				longest = max(longest, len(c.Left))
+			}
+		}
+		left = min(left, longest)
+	}
+	for _, part := range [][2]string{{"error", "error"}, {"security", "security check"}, {"service", "service"}, {"update", "silent change"}} {
+		list := parts[part[0]]
+		if onTerminal && len(list) > 0 {
+			dashboard.Title(stdout, dashboard.Calm, plural(len(list), part[1]))
+			fmt.Fprintln(stdout)
+		}
+		dashboard.Columns(stdout, left, list)
+		if onTerminal && len(list) > 0 {
+			fmt.Fprintln(stdout)
+		}
+	}
+	if onTerminal {
+		dashboard.Next(stdout, dashboard.Step{Does: "See one of them, with its fix", Command: "oopsdex show <id>"})
 	}
 	return exitOK, nil
 }
@@ -1569,44 +1645,68 @@ func runUpdate(args []string, p update.Program, releases string, stdout io.Write
 	if err != nil {
 		return 0, err
 	}
+	// The extension for VS Code reads these words, also the copies that people have already. So for another program, they stay.
+	title := func(dot dashboard.Dot, text string) {
+		if dashboard.Painted(stdout) {
+			dashboard.Title(stdout, dot, text)
+		} else {
+			fmt.Fprintln(stdout, text)
+		}
+	}
 	order, known := update.Compare(p.Version, newest)
 	switch {
 	case !known:
-		fmt.Fprintf(stdout, "You built this copy from the code. The newest version is %s.\n", newest)
+		title(dashboard.Careful, "You built this copy from the code. The newest version is "+newest+".")
 	case order == 0:
-		fmt.Fprintf(stdout, "You have the newest version, %s.\n", newest)
+		title(dashboard.Good, "You have the newest version, "+newest+".")
 		return exitOK, nil
 	case order > 0:
-		fmt.Fprintf(stdout, "You have %s. It is newer than the newest release, %s.\n", p.Version, newest)
+		title(dashboard.Good, fmt.Sprintf("You have %s. It is newer than the newest release, %s.", p.Version, newest))
 		return exitOK, nil
 	default:
-		fmt.Fprintf(stdout, "You have %s. The newest version is %s.\n", p.Version, newest)
+		title(dashboard.Careful, fmt.Sprintf("You have %s. The newest version is %s.", p.Version, newest))
 	}
 	switch {
 	case install && p.Managed():
-		fmt.Fprintln(stdout, "\n--install only updates a program that you downloaded from GitHub. This one was installed another way.")
+		dashboard.Note(stdout, "--install only updates a program that you downloaded from GitHub. This one was installed another way.")
 	case install:
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
-		err := p.Install(ctx, releases, newest, func(text string) { fmt.Fprintln(stdout, text) })
+		err := p.Install(ctx, releases, newest, func(text string) { dashboard.Note(stdout, text) })
 		if err == nil {
-			fmt.Fprintf(stdout, "Updated %s from %s to %s.\n", printable(p.Path), p.Version, newest)
+			fmt.Fprintln(stdout)
+			title(dashboard.Good, fmt.Sprintf("Updated %s from %s to %s.", printable(p.Path), p.Version, newest))
 			return exitOK, nil
 		}
 		if !errors.Is(err, update.ErrRights) {
 			return 0, err
 		}
-		fmt.Fprintf(stdout, "\nYour user may not change %s, so nothing was changed.\n", printable(filepath.Dir(p.Path)))
+		fmt.Fprintln(stdout)
+		title(dashboard.Careful, "Your user may not change "+printable(filepath.Dir(p.Path))+", so nothing was changed.")
 		if p.System == "windows" {
-			fmt.Fprintln(stdout, "Open a terminal as administrator, and run it there: oopsdex update --install")
+			fmt.Fprintln(stdout)
+			dashboard.Copy(stdout, "Do", "Open a terminal as administrator, and run it there:", "oopsdex update --install")
 			return exitProblem, nil
 		}
 	}
-	fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
-	if !install && !p.Managed() && p.System != "windows" { // there, it is the command
-		fmt.Fprintln(stdout, "\nOr let Oopsdex do it: oopsdex update --install")
+	if !dashboard.Painted(stdout) {
+		fmt.Fprintf(stdout, "\nTo update, run:\n  %s\n", p.Command(newest))
+		if !install && !p.Managed() && p.System != "windows" {
+			fmt.Fprintln(stdout, "\nOr let Oopsdex do it: oopsdex update --install")
+		}
+		fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
+		return exitProblem, nil
 	}
-	fmt.Fprintf(stdout, "\nWhat is new: %s\n", update.Releases)
+	fmt.Fprintln(stdout)
+	part, run := "Do", "To update, run:"
+	if !install && !p.Managed() && p.System != "windows" { // there, it is the command
+		dashboard.Copy(stdout, part, "Let Oopsdex do it:", "oopsdex update --install")
+		fmt.Fprintln(stdout)
+		part, run = "", "Or run this yourself:"
+	}
+	dashboard.Copy(stdout, part, run, p.Command(newest))
+	fmt.Fprintln(stdout)
+	dashboard.LinkPart(stdout, "New", []string{update.Releases})
 	return exitProblem, nil
 }
 

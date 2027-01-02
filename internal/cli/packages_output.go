@@ -21,26 +21,24 @@ const (
 // printPackageList says what was found in the project, and what is sent.
 // offline is the file with the known problems, or empty if it asks for them.
 func printPackageList(w io.Writer, l packages.List, offline string) {
-	fmt.Fprintf(w, "Found %s of packages: %s\n", plural(len(l.Files), "list"), someFiles(l.Files))
-	fmt.Fprintln(w, "Lists in folders for tests are left out.")
+	dashboard.Dim(w, "Found "+plural(len(l.Files), "list")+" of packages: "+someFiles(l.Files)+". Lists in folders for tests are left out.")
 	if n := len(l.Packages); n > 0 && offline != "" {
-		fmt.Fprintf(w, "Looking for %s in %s. Nothing is sent.\n", plural(n, "package"), printable(offline))
+		dashboard.Dim(w, "Looking for "+plural(n, "package")+" in "+printable(offline)+". Nothing is sent.")
 	} else if n > 0 {
 		who, gets := "OSV.dev", "It gets"
 		if slices.ContainsFunc(l.Packages, func(p packages.Package) bool { return p.Ecosystem == "Packagist" }) {
 			who, gets = "OSV.dev and Packagist", "They get"
 		}
-		fmt.Fprintf(w, "Asking %s about %s. %s the names and versions, and nothing else.\n", who, plural(n, "package"), gets)
+		dashboard.Dim(w, fmt.Sprintf("Asking %s about %s. %s the names and versions, and nothing else.", who, plural(n, "package"), gets))
 	}
 	if l.Elsewhere > 0 {
-		fmt.Fprintf(w, "Left out, and not sent: %s from another place, like a private registry.\n", plural(l.Elsewhere, "package"))
+		dashboard.Dim(w, "Left out, and not sent: "+plural(l.Elsewhere, "package")+" from another place, like a private registry.")
 	}
 	if l.Unclear > 0 {
-		fmt.Fprintf(w, "Left out: %s without an exact version.\n", plural(l.Unclear, "package"))
+		dashboard.Dim(w, "Left out: "+plural(l.Unclear, "package")+" without an exact version.")
 	}
 	if len(l.Direct) > 0 {
-		fmt.Fprintf(w, "Not in %s: the packages that your packages need.\n", someFiles(l.Direct))
-		fmt.Fprintln(w, "To check them too, run this next to it first: go mod tidy -go=1.17")
+		dashboard.Dim(w, "Not in "+someFiles(l.Direct)+": the packages that your packages need. To check them too, run this next to it first: `go mod tidy -go=1.17`")
 	}
 	fmt.Fprintln(w)
 }
@@ -62,50 +60,56 @@ func printPackages(w io.Writer, l packages.List, results []packages.Result, all 
 		problems += len(r.Problems)
 		if i < maxPackages {
 			printPackage(w, r, all)
+			fmt.Fprint(w, "\n\n")
 		}
 	}
 	if more := len(results) - maxPackages; more > 0 {
-		fmt.Fprintf(w, "… and %s (%s)\n\n", plural(more, "more package"), all)
+		dashboard.Note(w, fmt.Sprintf("… and %s (%s)", plural(more, "more package"), all))
+		fmt.Fprintln(w)
 	}
 	if len(results) == 0 {
-		fmt.Fprintf(w, "No known security problems in %s. That doesn't prove they are secure:\n", plural(len(l.Packages), "package"))
-		fmt.Fprintln(w, "the lists only have the problems that somebody found and reported.")
+		dashboard.Title(w, dashboard.Good, "No known security problems in "+plural(len(l.Packages), "package")+".")
+		dashboard.Note(w, "That doesn't prove they are secure: the lists only have the problems that somebody found and reported.")
 		return
 	}
-	fmt.Fprintf(w, "%s in %d of %s.\n\n",
-		plural(problems, "known security problem"), len(results), plural(len(l.Packages), "package"))
-	fmt.Fprintln(w, "- Begin with the critical and high ones. Your app may not use the part with the problem.")
-	fmt.Fprintln(w, "- Run your tests after an update.")
-	fmt.Fprintln(w, "- If a version stays the same, your project or another package asks for exactly that one.")
-	fmt.Fprintln(w, "  Change that first.")
+	dashboard.Title(w, dashboard.Bad, fmt.Sprintf("%s in %d of %s",
+		plural(problems, "known security problem"), len(results), plural(len(l.Packages), "package")))
+	fmt.Fprintln(w)
+	dashboard.Part(w, "Next", "- Begin with the critical and high ones. Your app may not use the part with the problem.\n"+
+		"- Run your tests after an update.\n"+
+		"- If a version stays the same, your project or another package asks for exactly that one. Change that first.")
 }
 
 func printPackage(w io.Writer, r packages.Result, all string) {
-	fmt.Fprintf(w, "⚠️  %s %s: %s\n", printable(r.Name), printable(r.Version), plural(len(r.Problems), "known security problem"))
-	fmt.Fprintf(w, "   %s\n\n", someFiles(r.Files))
+	dashboard.Title(w, dashboard.Bad, fmt.Sprintf("%s %s has %s", printable(r.Name), printable(r.Version), plural(len(r.Problems), "known security problem")))
+	dashboard.Note(w, someFiles(r.Files))
+	fmt.Fprintln(w)
+	var facts []dashboard.Fact
 	for i, p := range r.Problems {
 		if i == maxProblems {
-			fmt.Fprintf(w, "     … and %d more (%s)\n", len(r.Problems)-i, all)
+			facts = append(facts, dashboard.Fact{Text: fmt.Sprintf("… and %d more (%s)", len(r.Problems)-i, all)})
 			break
 		}
-		fmt.Fprintf(w, "     %-8s  %s\n               %s\n", p.Severity, shorten(printable(p.Title), maxTitle), printable(p.Link))
+		severity := p.Severity.String()
+		facts = append(facts, dashboard.Fact{Name: severity, Text: shorten(printable(p.Title), maxTitle), Dot: severityDot(severity)}, dashboard.Fact{Text: printable(p.Link)})
 		if line := useLine(r.Ecosystem, p); line != "" {
-			fmt.Fprintf(w, "               %s\n", line)
+			facts = append(facts, dashboard.Fact{Text: line})
 		}
 	}
+	dashboard.Facts(w, facts)
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "Fix")
-	fix := r.Fix()
+	fix, part := r.Fix(), "Fix"
 	for _, line := range slices.Concat(strings.Split(fix.Todo, "\n"), fix.Updates, []string{fix.Else}) {
 		switch {
 		case line == "":
+			continue
 		case slices.Contains(fix.Updates, line):
-			dashboard.Command(w, printable(line))
+			dashboard.Copy(w, part, "", printable(line))
 		default:
-			fmt.Fprintf(w, "     %s\n", printable(line))
+			dashboard.Copy(w, part, printable(line))
 		}
+		part = ""
 	}
-	fmt.Fprintln(w)
 }
 
 // useLine says whether the code of a Go project imports the package with a problem. "Not known" must

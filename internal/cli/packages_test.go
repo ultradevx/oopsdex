@@ -94,13 +94,13 @@ func TestPackages(t *testing.T) {
 		t.Errorf("exit code %d, error %q", code, errOut)
 	}
 	for _, want := range []string{
-		"Found 1 list of packages: package-lock.json\n",
+		"Found 1 list of packages: package-lock.json. Lists in folders for tests are left out.\n",
 		"Asking OSV.dev about 2 packages. It gets the names and versions, and nothing else.\n",
-		"⚠️  lodash 4.17.15: 1 known security problem\n",
-		"high      Command ?[31mInjection <b>\n",
+		"● lodash 4.17.15 has 1 known security problem\n",
+		"  high  Command ?[31mInjection <b>\n",
 		"https://osv.dev/vulnerability/GHSA-1\n",
-		"Update to 4.17.21 or newer:\n     npm update lodash\n",
-		"1 known security problem in 1 of 2 packages.",
+		"  Fix:   Update to 4.17.21 or newer:\n         npm update lodash\n",
+		"● 1 known security problem in 1 of 2 packages\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q is missing in:\n%s", want, out)
@@ -116,7 +116,7 @@ func TestPackages(t *testing.T) {
 	}
 
 	code, out, _, _ = checkPackages(t, map[string]string{"package-lock.json": npmLock("fine 1.0.0")})
-	if code != exitOK || !strings.Contains(out, "No known security problems in 1 package. That doesn't prove") {
+	if code != exitOK || !strings.Contains(out, "No known security problems in 1 package.\n  That doesn't prove") {
 		t.Errorf("no problems: exit code %d\n%s", code, out)
 	}
 }

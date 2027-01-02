@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"fmt"
+	"io"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -46,6 +47,9 @@ type item struct {
 	detail []block  // the whole answer
 	fix    string   // the same fix to copy, as it is in the handbook
 	at     target   // the place that an editor opens
+
+	places []target                     // all of its places, if somebody can go through them. See look.go
+	print  func(w io.Writer, place int) // writes the whole answer, in place of detail
 }
 
 // block is a piece of text that isn't laid out yet, because that depends on the

@@ -45,18 +45,18 @@ func TestGuardProtection(t *testing.T) {
 		has, not []string
 	}{
 		{"all on", []guard.Check{good}, []string{"--protection"}, exitOK,
-			[]string{"✓ Microsoft Defender: on, its list is from today", "doesn't prove", "sent nothing"}, []string{"Turn your antivirus program on"}},
+			[]string{"✓ Microsoft Defender  on, its list is from today", "doesn't prove", "sent nothing"}, []string{"Turn your antivirus program on"}},
 		{"one is old", []guard.Check{good, old}, []string{"--protection"}, exitProblem,
-			[]string{"! Windows updates: the last one is 47 days old", "1 thing needs you", "Install the updates of Windows (Windows 11)", "1. Open Windows Update."}, nil},
+			[]string{"! Windows updates     the last one is 47 days old", "1 thing needs you", "Install the updates of Windows (Windows 11)", "1. Open Windows Update."}, nil},
 		{"one is unknown", []guard.Check{good, unseen}, []string{"--protection"}, exitProblem,
-			[]string{"? Login: Oopsdex can't see it", "Windows doesn't tell it.", "oopsdex guard --protection login"}, []string{"Set up a PIN", "Login: off", "needs you"}},
+			[]string{"? Login               Oopsdex can't see it", "Windows doesn't tell it.", "oopsdex guard --protection login"}, []string{"Set up a PIN", "Login               off", "needs you"}},
 		{"only one", []guard.Check{good, unseen}, []string{"--protection", "antivirus"}, exitOK,
 			[]string{"Microsoft Defender", "Turn your antivirus program on"}, []string{"Login"}},
 		{"only one that nobody could see", []guard.Check{good, unseen}, []string{"--protection", "login"}, exitProblem,
 			[]string{"Set up a PIN"}, []string{"Defender"}},
 		{"nothing to look at", nil, []string{"--protection"}, exitProblem, []string{"can't look at the protection of this system"}, []string{"✓", "All of it"}},
 		{"macOS can't be asked about a file", []guard.Check{mac}, []string{"--protection", "antivirus"}, exitOK, []string{"XProtect", "ClamAV", "brew install clamav"}, nil},
-		{"macOS, everything on", []guard.Check{mac}, []string{"--protection"}, exitOK, []string{"XProtect: on"}, []string{"ClamAV"}},
+		{"macOS, everything on", []guard.Check{mac}, []string{"--protection"}, exitOK, []string{"XProtect  on"}, []string{"ClamAV"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			code, out, errOut := runGuardWith(c.checks, c.args...)

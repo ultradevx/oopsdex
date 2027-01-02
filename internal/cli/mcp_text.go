@@ -3,12 +3,14 @@ package cli
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
+	"github.com/ultradevx/oopsdex/internal/packages"
 )
 
 // The texts of the MCP server. An AI tool reads them, and no person in a terminal. bot/mcp.js writes the same ones, so
@@ -114,21 +116,119 @@ func mcpEntry(w io.Writer, e *handbook.Entry) {
 	mcpSections(w, "Cause", e.Cause, handbook.WithLabels(e.Fix, e.Tests), e.Links)
 }
 
-func mcpSections(w io.Writer, name, text, fix string, links []string) {
-	part := func(name, text string) {
-		fmt.Fprintf(w, "   %s:\n", name)
-		for _, line := range strings.Split(text, "\n") {
-			if strings.HasPrefix(strings.TrimSpace(line), "```") {
-				continue // these lines only matter on GitHub
-			}
-			fmt.Fprintln(w, strings.TrimRight("     "+line, " "))
-		}
+func mcpService(w io.Writer, s *handbook.Service) {
+	fmt.Fprintf(w, "%s\n(%s)\n\n", s.Title, s.ID)
+	fmt.Fprintf(w, "   For:       %s\n   Addresses: %s\n", s.About, strings.Join(s.Hosts, ", "))
+	if s.Warning != "" {
+		fmt.Fprintf(w, "\n   ⚠️  %s\n", s.Warning)
 	}
-	part(name, text)
+	if s.Shared {
+		fmt.Fprintln(w, "\n   Anybody can get an address or an account there.")
+	}
 	fmt.Fprintln(w)
-	part("Fix", fix)
+	mcpPart(w, "More", strings.Join(s.Links, "\n"))
+}
+
+func mcpChange(w io.Writer, c *handbook.Change) {
+	fmt.Fprintf(w, "%s\n(%s)\n\n", c.Title, c.ID)
+	fmt.Fprintf(w, "   From %s to %s, without an error. It can happen in %s.\n\n", c.Old, c.New, strings.Join(c.Hits, ", "))
+	for _, part := range [][2]string{{"What happens", c.Happens}, {"Example", c.Example}, {"Why it changed", c.Why}, {"Fix", handbook.WithLabels(c.Fix, c.Tests)}} {
+		mcpPart(w, part[0], part[1])
+		fmt.Fprintln(w)
+	}
+	mcpPart(w, "More", strings.Join(c.Links, "\n"))
+}
+
+func mcpSections(w io.Writer, name, text, fix string, links []string) {
+	mcpPart(w, name, text)
+	fmt.Fprintln(w)
+	mcpPart(w, "Fix", fix)
 	if len(links) > 0 {
 		fmt.Fprintln(w)
-		part("More", strings.Join(links, "\n"))
+		mcpPart(w, "More", strings.Join(links, "\n"))
 	}
+}
+
+func mcpPart(w io.Writer, name, text string) {
+	fmt.Fprintf(w, "   %s:\n", name)
+	for _, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+			continue // these lines only matter on GitHub
+		}
+		fmt.Fprintln(w, strings.TrimRight("     "+line, " "))
+	}
+}
+
+// mcpPackageList says what was found in the project, and what is sent.
+func mcpPackageList(w io.Writer, l packages.List) {
+	fmt.Fprintf(w, "Found %s of packages: %s\n", plural(len(l.Files), "list"), someFiles(l.Files))
+	fmt.Fprintln(w, "Lists in folders for tests are left out.")
+	if n := len(l.Packages); n > 0 {
+		who, gets := "OSV.dev", "It gets"
+		if slices.ContainsFunc(l.Packages, func(p packages.Package) bool { return p.Ecosystem == "Packagist" }) {
+			who, gets = "OSV.dev and Packagist", "They get"
+		}
+		fmt.Fprintf(w, "Asking %s about %s. %s the names and versions, and nothing else.\n", who, plural(n, "package"), gets)
+	}
+	if l.Elsewhere > 0 {
+		fmt.Fprintf(w, "Left out, and not sent: %s from another place, like a private registry.\n", plural(l.Elsewhere, "package"))
+	}
+	if l.Unclear > 0 {
+		fmt.Fprintf(w, "Left out: %s without an exact version.\n", plural(l.Unclear, "package"))
+	}
+	if len(l.Direct) > 0 {
+		fmt.Fprintf(w, "Not in %s: the packages that your packages need.\n", someFiles(l.Direct))
+		fmt.Fprintln(w, "To check them too, run this next to it first: go mod tidy -go=1.17")
+	}
+	fmt.Fprintln(w)
+}
+
+// mcpPackages shows the packages with problems. all says where the ones are that don't
+// fit, like "--json shows all".
+func mcpPackages(w io.Writer, l packages.List, results []packages.Result, all string) {
+	problems := 0
+	for i, r := range results {
+		problems += len(r.Problems)
+		if i < maxPackages {
+			mcpPackage(w, r, all)
+		}
+	}
+	if more := len(results) - maxPackages; more > 0 {
+		fmt.Fprintf(w, "… and %s (%s)\n\n", plural(more, "more package"), all)
+	}
+	if len(results) == 0 {
+		fmt.Fprintf(w, "No known security problems in %s. That doesn't prove they are secure:\n", plural(len(l.Packages), "package"))
+		fmt.Fprintln(w, "the lists only have the problems that somebody found and reported.")
+		return
+	}
+	fmt.Fprintf(w, "%s in %d of %s.\n\n",
+		plural(problems, "known security problem"), len(results), plural(len(l.Packages), "package"))
+	fmt.Fprintln(w, "- Begin with the critical and high ones. Your app may not use the part with the problem.")
+	fmt.Fprintln(w, "- Run your tests after an update.")
+	fmt.Fprintln(w, "- If a version stays the same, your project or another package asks for exactly that one.")
+	fmt.Fprintln(w, "  Change that first.")
+}
+
+func mcpPackage(w io.Writer, r packages.Result, all string) {
+	fmt.Fprintf(w, "⚠️  %s %s: %s\n", printable(r.Name), printable(r.Version), plural(len(r.Problems), "known security problem"))
+	fmt.Fprintf(w, "   %s\n\n", someFiles(r.Files))
+	for i, p := range r.Problems {
+		if i == maxProblems {
+			fmt.Fprintf(w, "     … and %d more (%s)\n", len(r.Problems)-i, all)
+			break
+		}
+		fmt.Fprintf(w, "     %-8s  %s\n               %s\n", p.Severity, shorten(printable(p.Title), maxTitle), printable(p.Link))
+		if line := useLine(r.Ecosystem, p); line != "" {
+			fmt.Fprintf(w, "               %s\n", line)
+		}
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "   Fix:")
+	fix := r.Fix()
+	for _, line := range slices.Concat(strings.Split(fix.Todo, "\n"), fix.Updates, []string{fix.Else}) {
+		if line != "" {
+			fmt.Fprintf(w, "     %s\n", printable(line))
+		}
+	}
+	fmt.Fprintln(w)
 }

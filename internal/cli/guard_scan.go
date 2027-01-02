@@ -28,7 +28,7 @@ func (t guardTask) scan() (int, error) {
 	o := guard.ScanOptions{Families: t.families, Signs: t.signs, Known: known, Home: t.c.Home, Data: t.c.Data}
 	done := func() {}
 	if !t.asJSON {
-		fmt.Fprintln(t.stderr, "Your antivirus program looks at each file too, if there is one. This can take some minutes. Ctrl+C stops it.")
+		sayFirst(t.stderr, "Your antivirus program looks at each file too, if there is one. This can take some minutes. Ctrl+C stops it.")
 		if f, ok := t.stderr.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
 			line := &progressLine{w: f, columns: func() int { width, _, _ := term.GetSize(int(f.Fd())); return width }}
 			o.Progress, done = line.show, line.clear
@@ -98,24 +98,21 @@ const (
 
 func (t guardTask) printScan(r guard.Report, saved bool) {
 	w, hide := t.stdout, t.hide
-	width := 0
-	for _, p := range r.Parts {
-		width = max(width, len(p.Title))
-	}
+	var parts []dashboard.Fact
 	for _, p := range r.Parts {
 		text := p.Text()
 		if text == "" {
 			text = "stopped before"
 		}
 		if p.ID == guard.PartChosen {
-			fmt.Fprintf(w, "%s: %s\n", printable(r.Place), text)
+			dashboard.Quote(w, "", printable(r.Place)+": "+text)
 		} else {
-			fmt.Fprintf(w, "%-*s  %s\n", width, p.Title, text)
+			parts = append(parts, dashboard.Fact{Name: p.Title, Text: text})
 		}
 	}
+	dashboard.Facts(w, parts)
 	fmt.Fprintln(w)
-	dashboard.Rule(w)
-	fmt.Fprintln(w, r.About())
+	printAbout(w, dotOf(r.Result()), r.About())
 
 	var malware, mild, look, weak []guard.Found
 	for _, f := range r.Findings {
@@ -140,35 +137,37 @@ func (t guardTask) printScan(r guard.Report, saved bool) {
 		printWarnedSteps(w, mild[0].Do(t.families), programsOf(mild))
 	}
 	printFound(w, hide, look)
-	for _, f := range append(look, weak...) {
-		if f.Program != nil {
-			fmt.Fprintln(w, "\n   This says more about a file, and what to do:")
-			printCommand(w, "oopsdex guard --file", f.Program.File)
-			break
-		}
-	}
 	if len(weak) > 0 {
-		fmt.Fprintf(w, "\nNobody signed %s from the internet, so nobody knows who made them. Many small tools are like this:\n", count(len(weak), "program", "programs"))
+		fmt.Fprintln(w)
+		dashboard.Title(w, dashboard.Careful, fmt.Sprintf("Nobody signed %s from the internet, so nobody knows who made them.", count(len(weak), "program", "programs")))
+		dashboard.Note(w, "Many small tools are like this:")
 		var names []string
 		for _, f := range weak {
 			names = append(names, f.Program.File)
 		}
 		printNames(w, names, len(names))
 	}
-	if len(r.Extensions) > 0 {
-		fmt.Fprintln(w, "\nThese extensions came from a file, and not from the store of the editor. Do you know them?")
-		for _, e := range r.Extensions {
-			fmt.Fprintf(w, "   %s %s (%s)\n", printable(e.ID), printable(e.Version), e.Editor)
+	for _, f := range append(look, weak...) {
+		if f.Program != nil {
+			fmt.Fprintln(w)
+			dashboard.Copy(w, "Next", "This says more about a file, and what to do:")
+			printCommand(w, "oopsdex guard --file", f.Program.File)
+			break
 		}
+	}
+	if len(r.Extensions) > 0 {
+		printEditorExtensions(w, r.Extensions)
 	}
 	printMissed(w, r)
 	if r.Known > 0 {
-		fmt.Fprintf(w, "\nIt left out %s that you know.\n", count(r.Known, "finding", "findings"))
+		fmt.Fprintln(w)
+		dashboard.Note(w, "It left out "+count(r.Known, "finding", "findings")+" that you know.")
 	}
 	if r.NoAntivirus {
 		printNoAntivirus(w, r)
 	}
-	fmt.Fprintln(w, "\n"+promiseAll(runtime.GOOS, saved))
+	fmt.Fprintln(w)
+	dashboard.Dim(w, promiseAll(runtime.GOOS, saved))
 }
 
 // promiseAll is promise for a scan of many files.
@@ -182,41 +181,53 @@ func promiseAll(system string, saved bool) string {
 
 func printFound(w io.Writer, hide *redact.Redactor, list []guard.Found) {
 	for i, f := range list {
+		fmt.Fprintln(w)
 		if i == mostShown {
-			fmt.Fprintf(w, "\nAnd %d more. --json shows all of them.\n", len(list)-i)
+			dashboard.Note(w, fmt.Sprintf("And %d more. --json shows all of them.", len(list)-i))
 			return
 		}
-		fmt.Fprintf(w, "\n! %s\n", printable(f.Title()))
+		dashboard.Title(w, dotOf(f.Result()), printable(f.Title()))
+		if f.Program != nil {
+			dashboard.Quote(w, "  ", printable(f.Program.File))
+		}
 		for _, reason := range f.Reasons {
 			if reason.Start != nil {
-				dashboard.Quote(w, "     ", printable(shortened(hide.Line(reason.Start.Command))))
+				dashboard.Quote(w, "  ", printable(shortened(hide.Line(reason.Start.Command))))
 				if script := reason.Start.Script; script != "" {
-					fmt.Fprintf(w, "     Runs %s\n", printable(hide.Line(script)))
+					dashboard.Quote(w, "  ", "Runs "+printable(hide.Line(script)))
 				}
-				fmt.Fprintln(w, "     "+strings.ReplaceAll(startedBy(*reason.Start, hide), "\n   ", "\n     "))
+				for line := range strings.SplitSeq(startedBy(*reason.Start, hide), "\n") {
+					dashboard.Quote(w, "  ", line)
+				}
 			}
-			printText(w, printable(reason.Why))
 		}
-		p := f.Program
-		if p == nil {
+		fmt.Fprintln(w)
+		part := "Why"
+		why := func(text string) {
+			dashboard.Part(w, part, text)
+			part = ""
+		}
+		for _, reason := range f.Reasons {
+			why(printableText(reason.Why))
+		}
+		if f.Program == nil {
 			continue
 		}
-		dashboard.Quote(w, "     ", printable(p.File))
-		for _, t := range p.Scan.Threats {
+		for _, t := range f.Program.Scan.Threats {
 			text := printable(t.Name)
 			if t.Family != nil {
 				text += ", which is " + t.Family.Title + ": " + t.Family.About
 			}
-			printText(w, text)
+			why(text)
 		}
-		for _, warning := range p.Warnings {
+		for _, warning := range f.Program.Warnings {
 			if warning.Title != "" && !strings.HasSuffix(strings.ToLower(f.Title()), strings.ToLower(warning.Title)) {
-				printText(w, warning.Title+".")
+				why(warning.Title + ".")
 			}
+			why(printableText(warning.Why))
 			if warning.Code != "" {
-				dashboard.Quote(w, "     ", printable(hide.Line(warning.Code)))
+				dashboard.Copy(w, "", "", printable(hide.Line(warning.Code)))
 			}
-			printText(w, printable(warning.Why))
 		}
 	}
 }
@@ -224,24 +235,29 @@ func printFound(w io.Writer, hide *redact.Redactor, list []guard.Found) {
 // printMissed says what nobody looked at, and why. That is as important as what it found.
 func printMissed(w io.Writer, r guard.Report) {
 	for _, open := range []bool{true, false} {
-		title := "\nNobody knows whether there is malware here:\n"
+		title, dot := "Nobody knows whether there is malware here:", dashboard.Careful
 		if !open {
-			title = "\nOopsdex also left these out:\n"
+			title, dot = "Oopsdex also left these out:", dashboard.Calm
+		}
+		start := func() {
+			if title != "" {
+				fmt.Fprintln(w)
+				dashboard.Title(w, dot, title)
+			}
+			title = ""
 		}
 		for _, p := range r.Parts {
 			for _, m := range p.Missed {
 				if m.Reason.Open() != open || r.NoAntivirus && m.Reason == guard.ReasonAntivirus {
 					continue // without an antivirus program, that is every file. printNoAntivirus says it once
 				}
-				fmt.Fprint(w, title)
-				title = ""
-				fmt.Fprintf(w, "   %s, %s: %s\n", p.Title, filesAndFolders(m.Count-m.Folders, m.Folders), printable(m.Text))
+				start()
+				dashboard.Quote(w, "  ", fmt.Sprintf("%s, %s: %s", p.Title, filesAndFolders(m.Count-m.Folders, m.Folders), printable(m.Text)))
 				printNames(w, m.Files, m.Count)
 			}
 			if open && len(p.Unread) > 0 {
-				fmt.Fprint(w, title)
-				title = ""
-				fmt.Fprintf(w, "   %s: these need an administrator.\n", p.Title)
+				start()
+				dashboard.Quote(w, "  ", p.Title+": these need an administrator.")
 				printNames(w, p.Unread, len(p.Unread))
 			}
 		}
@@ -251,13 +267,14 @@ func printMissed(w io.Writer, r guard.Report) {
 // printNoAntivirus says why no antivirus program looked at the files, and what helps.
 func printNoAntivirus(w io.Writer, r guard.Report) {
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "What to do")
+	part := "Do"
 	var said []string
 	for _, p := range r.Parts {
 		for _, m := range p.Missed {
 			if m.Reason == guard.ReasonAntivirus && !slices.Contains(said, m.Text) {
 				said = append(said, m.Text)
-				printText(w, printable(m.Text))
+				dashboard.Part(w, part, printableText(m.Text))
+				part = ""
 			}
 		}
 	}
@@ -284,9 +301,9 @@ func programsOf(list []guard.Found) (out []guard.Program) {
 func printNames(w io.Writer, names []string, count int) {
 	shown := names[:min(len(names), mostNames)]
 	for _, name := range shown {
-		dashboard.Quote(w, "     ", printable(name))
+		dashboard.Quote(w, "    ", printable(name))
 	}
 	if more := count - len(shown); more > 0 && len(shown) > 0 {
-		fmt.Fprintf(w, "     and %s more\n", thousands(more))
+		dashboard.Quote(w, "    ", "and "+thousands(more)+" more")
 	}
 }
