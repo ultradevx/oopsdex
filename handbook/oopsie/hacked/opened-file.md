@@ -6,6 +6,7 @@ asks:
   - 'I ran a crack and now I am scared'
   - 'I downloaded and started malware'
   - 'I opened a strange exe file'
+  - 'I downloaded a cracked game and now my computer is strange'
 urgent: yes
 do:
   - hacked-file

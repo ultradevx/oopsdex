@@ -8,6 +8,8 @@ asks:
   - 'somebody hacked my laptop, help me'
   - 'what do I do when I am hacked'
   - 'there is a hacker in my computer'
+  - 'I was hacked'
+  - 'I was hacked, what should I do'
 urgent: yes
 do:
   - hacked

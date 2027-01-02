@@ -78,9 +78,9 @@ Don't install it on this repository: here, `failed-tests.yml` explains failed te
 
 The same worker answers AI tools at `/mcp`, in [mcp.js](mcp.js): ChatGPT or Cursor add its
 address as a connector, and the Claude app has it in
-[Claude's directory](https://claude.ai/directory/oopsdex). It has four tools, `explain_error`,
-`search_handbook`, `get_entry` and `check_code`, with the same search as the bot. It only reads
-the handbook, needs no login, saves nothing, and never logs what people send. It can't read
+[Claude's directory](https://claude.ai/directory/oopsdex). It has five tools: `explain_error`,
+`search_handbook`, `get_entry` and `check_code`, with the same search as the bot, and `security_help`, which gives the
+answers in `handbook/oopsie/`. No other AI answers there, so it has no daily limit. It only reads the handbook, needs no login, saves nothing, and never logs what people send. It can't read
 files, so a whole project needs the program: `oopsdex mcp`.
 
 AI apps that can show more than text, like Claude and ChatGPT, get a card for each answer, from [card.js](card.js). It is an

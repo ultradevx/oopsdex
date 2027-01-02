@@ -16,6 +16,7 @@ export function prepare(handbook) {
   return {
     errors: handbook.errors.map(ready),
     checks: handbook.checks.map(ready),
+    oopsie: handbook.oopsie,
     similar: (text) => best(inErrors(text)),
     // For a few words like "api key", which can be about an error or about security.
     similarInAll: (text) => best([...inErrors(text), ...inChecks(text)]),

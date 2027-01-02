@@ -7,6 +7,8 @@ asks:
   - 'how do I know if a link is phishing'
   - 'check a suspicious message'
   - 'I got a strange sms about a parcel'
+  - 'how do I know if an email is phishing'
+  - 'what is phishing'
 do: scam
 page: help/
 ---

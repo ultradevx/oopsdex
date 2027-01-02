@@ -1925,7 +1925,7 @@ test("the MCP server answers older clients and those without a handshake", async
   assert.equal(discover.body.result._meta["io.modelcontextprotocol/serverInfo"].name, "oopsdex");
 
   const list = await mcp({ method: "tools/list" });
-  assert.deepEqual(list.body.result.tools.map((t) => t.name), ["explain_error", "search_handbook", "get_entry", "check_code"]);
+  assert.deepEqual(list.body.result.tools.map((t) => t.name), ["explain_error", "security_help", "search_handbook", "get_entry", "check_code"]);
   for (const t of list.body.result.tools) {
     assert.equal(t.annotations.readOnlyHint, true, `${t.name} only reads`);
     assert.equal(t.inputSchema.type, "object");
@@ -1961,6 +1961,31 @@ test("AI apps get a card for our answers, and it needs nothing from outside", as
   assert.match(said.at(-1).params.content.text, /^Please fix this error with the steps of Oopsdex:\n- "npm packages need/);
   await shown.click("Open the page");
   assert.deepEqual([said.at(-1).method, said.at(-1).params.url], ["ui/open-link", "https://oopsdex.com/errors/js/npm/eresolve/"]);
+
+  // Help for everybody. The AI chooses the topics, and the most urgent answer comes first.
+  const schema = tools.find((t) => t.name === "security_help").inputSchema.properties.topics, offers = schema.items.enum;
+  assert.ok(offers.includes("protect/myself") && !offers.includes("about/hello") && !offers.includes("about/support"), "without the small talk of our chat");
+  assert.match(schema.description, /^hacked\/bank: Money is missing/m);
+  const helped = await tool("security_help", { topics: ["hacked/password-stolen", "hacked/remote"] });
+  assert.deepEqual(helped.structuredContent.answers.map((a) => a.id), ["hacked/remote", "hacked/password-stolen"]);
+  assert.match(helped.content[0].text, /^Somebody was on my computer \(urgent\)[^]*Page: https:\/\/oopsdex.com\/guides\/opened\/remote\/[^]*nobody can say from here that they are clean/);
+  await shown.gets({}, helped);
+  assert.match(shown.text(), /Do this now.*Somebody was on my computer.*Take the computer offline now.*Go through it with me.*My password is stolen Show it/);
+  await shown.click("Go through it with me");
+  assert.match(said.at(-1).params.content.text, /one step at a time.*Somebody was on my computer/);
+  await shown.click("Show it");
+  assert.match(shown.text(), /My password is stolen.*Change this password now.*Somebody was on my computer Show it/);
+  for (const name of offers) assert.ok(!(await tool("security_help", { topics: [name] })).isError, name);
+  for (const wrong of [undefined, [], "hacked/bank", ["hacked/bank", "nope"], ["about/hello"], offers.slice(0, 4)]) assert.ok((await tool("security_help", { topics: wrong })).isError, String(wrong));
+
+  // The card says as honestly as the text which steps nobody tried.
+  const fix = (tests) => shown.gets({}, { structuredContent: { findings: [{ id: "errors/x", title: "X", page: "https://oopsdex.com/errors/x/", cause: "C.", fix: "1. One\n2. Two", tests }] } });
+  await fix([]);
+  assert.match(shown.text(), /One Two ○ Not tested on a real app yet/);
+  await fix([{ steps: [2] }]);
+  assert.match(shown.text(), /One ○ Not tested yet Two ✓ Somebody tried this on a real app (?!○)/);
+  await fix([{}]);
+  assert.match(shown.text(), /One Two ✓ A part of this fix ran on a real app/);
 
   const code = '<?php\n$db->query("SELECT * FROM users WHERE name = \'$name\'");\necho $_POST["<b>name"];';
   await shown.gets({ code, language: "php" }, await tool("check_code", { code, language: "php" }));
@@ -2022,7 +2047,7 @@ function cardWith(html, said) {
 test("the description of an MCP tool is only about this tool", async () => {
   const response = await worker.fetch(new Request("https://bot.example/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), {});
   const { tools } = (await response.json()).result;
-  assert.equal(tools.length, 4);
+  assert.equal(tools.length, 5);
   for (const { name, description, inputSchema } of tools) {
     const text = JSON.stringify([description, inputSchema]);
     for (const other of tools) if (other.name !== name) assert.ok(!text.includes(other.name), `${name} mentions ${other.name}`);
