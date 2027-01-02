@@ -3,7 +3,7 @@ title: It has the name of a part of Windows, but starts from another folder
 match:
   - '[\\/](audiodg|cmd|conhost|cscript|csrss|ctfmon|dllhost|dwm|explorer|fontdrvhost|lsaiso|lsass|mshta|msiexec|powershell|regsvr32|rundll32|runtimebroker|searchindexer|services|sihost|smss|spoolsv|svchost|taskhostw|taskmgr|userinit|wininit|winlogon|wmiprvse|wscript)\.exe\b'
 except:
-  - '([a-z]:[\\/]windows|drive_c[\\/]windows|%windir%|%systemroot%|(^|[\s"'',=])\\systemroot)[\\/](system32|syswow64|sysarm32|sychpe32)[\\/](wbem[\\/]|windowspowershell[\\/]v1\.0[\\/])?(audiodg|cmd|conhost|cscript|csrss|ctfmon|dllhost|dwm|explorer|fontdrvhost|lsaiso|lsass|mshta|msiexec|powershell|regsvr32|rundll32|runtimebroker|searchindexer|services|sihost|smss|spoolsv|svchost|taskhostw|taskmgr|userinit|wininit|winlogon|wmiprvse|wscript)\.exe\b'
+  - '([a-z]:[\\/]windows|drive_c[\\/]windows|%windir%|%systemroot%|(^|[\s"'',=])\\systemroot)[\\/](system32|sysnative|syswow64|sysarm32|sychpe32)[\\/](wbem[\\/]|windowspowershell[\\/]v1\.0[\\/])?(audiodg|cmd|conhost|cscript|csrss|ctfmon|dllhost|dwm|explorer|fontdrvhost|lsaiso|lsass|mshta|msiexec|powershell|regsvr32|rundll32|runtimebroker|searchindexer|services|sihost|smss|spoolsv|svchost|taskhostw|taskmgr|userinit|wininit|winlogon|wmiprvse|wscript)\.exe\b'
   - '([a-z]:[\\/]windows|drive_c[\\/]windows|%windir%|%systemroot%)[\\/]explorer\.exe\b'
 unsafe:
   - 'C:\Users\Sara\AppData\Roaming\Microsoft\svchost.exe'
@@ -17,6 +17,7 @@ safe:
   - '%windir%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -File "C:\Program Files\Backup\backup.ps1"'
   - 'C:\Windows\explorer.exe'
   - '"C:\Program Files\Explorer++\Explorer++.exe"'
+  - 'C:\Windows\Sysnative\cmd.exe /c "C:\Program Files (x86)\Backup\start.bat"'
 links:
   - https://attack.mitre.org/techniques/T1036/005/
 ---
