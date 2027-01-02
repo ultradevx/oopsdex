@@ -22,7 +22,8 @@ refused = "local.ERROR: SQLSTATE[HY000] [2002] Connection refused (Connection: m
 error = "SQLSTATE[42S02]: Base table or view not found: 1146 Table 'shop.posts' doesn't exist"
 # The command, what happens after it in seconds, and how long the demo goes on after it.
 scenes = {
-    "check": ("oopsdex check", [], 8.0),
+    # Enter opens the list of the problems. Then it goes to the next one.
+    "check": ("oopsdex check", [(4.0, "\r"), (8.5, "\x1b[B")], 13.0),
     "start": ("oopsdex", [(2.4, "\x1b[200~" + error + "\x1b[201~"), (3.9, "\r")], 10.5),
     "run": ("oopsdex run -- npm run build", [], 8.5),
     "follow": ("oopsdex explain --follow " + log, [
