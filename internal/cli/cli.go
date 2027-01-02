@@ -85,6 +85,9 @@ Usage:
                                    in a temporary folder. Ctrl+C ends it
   oopsdex guard --connections      which programs have an open connection right
                                    now, and to which addresses
+  oopsdex guard --ports            which programs wait for a connection, and
+                                   whether others in your network can try to
+                                   reach them
   oopsdex guard --trust <name>     you know this one: leave it out until it
                                    changes
   oopsdex guard --trust-folder <folder>
@@ -236,7 +239,7 @@ Exit codes:
             with --quarantine or --restore: 0 = done, 1 = you answered no
             with --protection: 0 = all of it is on, 1 = something is off or
             old, or Oopsdex can't see it
-            with --opened, --watch, --connections or --trust: 0 = done
+            with --opened, --watch, --connections, --ports or --trust: 0 = done
   packages  0 = nothing found, 1 = known security problems found
   scan      0 = fine, 1 = a service is down
   update    0 = you have the newest version, 1 = there is a newer one
