@@ -101,7 +101,7 @@
 <p>Free and <a href="https://github.com/ultradevx/oopsdex">open source on GitHub</a>, written by developers like you. <a href="{{.Home}}contribute/">Help build it</a>, or <a href="https://discord.gg/KgAMnmDbje">talk to us on Discord</a>.</p>
 <p><a href="{{.Root}}hacked/">Is my computer hacked?</a> <a href="{{.Root}}help/">Get help</a> <a href="{{.Home}}support/">Support Oopsdex</a></p>
 <p>No cookies, no ads, no tracking. <a href="{{.Root}}privacy/">Privacy policy</a></p>
-<!-- Only on a phone. A computer has both in the row at the top. -->
+<!-- Only on a phone. A computer has the languages in the row at the top. -->
 <div class="settings">
 <details class="languages">
 <summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg><span>Language</span>{{range .Menu}}{{if .Current}}<bdi lang="{{.ID}}">{{.Name}}</bdi>{{end}}{{end}}</summary>
@@ -110,7 +110,6 @@
 {{end}}{{range .Menu}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
 {{end}}</ul>
 </details>
-<button type="button" class="look"><span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span>Switch to the dark look</span></span><span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg><span>Switch to the light look</span></span></button>
 </div>
 </div>
 </footer>

@@ -73,7 +73,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `share/` | The card and the letters for these pictures, and the files that make them |
 
 **Colors:** every page has a light and a dark look. Take the colors from the lists at the top of `static/style.css`, like
-`var(--box)`, and look at your change in both, with the switch at the top of the page, or at its end on a phone. The header is `var(--top)`. A color that is written
+`var(--box)`, and look at your change in both, with the switch at the top of the page. The header is `var(--top)`. A color that is written
 directly into a rule has to fit both looks, like the yellow of the buttons.
 
 The box uses the same search as our Discord bot, [bot/search.js](../bot/search.js). If no error

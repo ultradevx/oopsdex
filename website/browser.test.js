@@ -567,7 +567,7 @@ test("the menu is one line on a computer and behind a button on a phone, and no 
     assert.deepEqual(places, seen[start].places, `${where}: something at the top jumps when somebody comes from the start page`);
     assert.equal(wide, false, `${where}: the page is wider than its window`);
     assert.deepEqual([apart, fits], [true, true], `${where}: something at the top has no room`);
-    assert.equal(look, 1, `${where}: the switch for the look must be there once, on a phone at the end of the page`);
+    assert.equal(look, 1, `${where}: the switch for the look must be there once, always in the row at the top`);
     assert.equal(button, width <= 860, `${where}: the button for the menu`);
     assert.equal(download, !button, `${where}: the button for the download`);
     if (button) {
@@ -614,12 +614,12 @@ test("the switch changes the look of every page, and only this browser keeps it"
     await click(".wide > .look");
     assert.deepEqual(await look(), all(WHITE, DARK, "dark", "گۆڕین بۆ ڕووکاری ڕوون", "dark"), "also in another language, and against a light computer");
 
-    // A phone has the switch at the end of the page, and the search is an icon until somebody presses it.
+    // A phone has the switch at the top too, and the languages at the end of the page. The search is an icon until somebody presses it.
     await size(390, 800);
     await open("/errors/");
-    assert.equal(await run(`[...document.querySelectorAll("header .look, header .languages")].some((one) => one.checkVisibility())`), false);
-    await click("footer .look");
-    assert.deepEqual(await look(), all(DARK, WHITE, "light", TO_DARK, "light"), "at the end of the page on a phone");
+    assert.equal(await run(`[...document.querySelectorAll("header .languages, footer .look")].some((one) => one.checkVisibility())`), false);
+    await click("header .look");
+    assert.deepEqual(await look(), all(DARK, WHITE, "light", TO_DARK, "light"), "at the top of a phone");
     const field = () => run(`(({ width }) => width)(document.querySelector(".quick").getBoundingClientRect())`);
     assert.equal(await field(), 46);
     await click(".quick");

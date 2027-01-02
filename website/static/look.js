@@ -1,5 +1,5 @@
 // The light or the dark look. The page follows the computer, until somebody presses the switch at the
-// top, or on a phone at the end of the page. Only this browser keeps the choice. This is no module, because a module runs after the first
+// top. Only this browser keeps the choice. This is no module, because a module runs after the first
 // picture of the page, and that would have the wrong look for a moment.
 (() => {
   const root = document.documentElement;
