@@ -3,6 +3,7 @@ package check
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,6 +16,7 @@ import (
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/logs"
 	"github.com/ultradevx/oopsdex/internal/project"
+	"github.com/ultradevx/oopsdex/internal/redact"
 	"github.com/ultradevx/oopsdex/internal/yaml"
 )
 
@@ -56,6 +58,14 @@ type Place struct {
 	Text string   // shortened, and without passwords and keys
 	From int      // the line where the value comes from a visitor, if it is another one, or 0
 	Fix  *LineFix // nil if Oopsdex can't fix it by itself
+	Near Near     // what somebody needs to find the line, for the terminal
+}
+
+// Near is how a line looks in its file: the lines around it, and which part of it a check found.
+type Near struct {
+	Before, After string // the lines around it, shortened and without secrets, or "" if they say nothing
+	Indent        string // the spaces before the line itself, because Text has none
+	Start, End    int    // the part of Text that a check found, in bytes. Both are 0 if that isn't certain
 }
 
 // LineFix is a certain fix for a line: the whole line before and after it, and what it does,
@@ -70,6 +80,45 @@ type Report struct {
 	Findings     []Finding // in the order of the handbook
 	Unclear      []Unclear // YAML files whose settings couldn't be checked
 	Broken       []Broken  // plugins with an error
+
+	// The program for the terminal doesn't show these.
+	Left    []LeftOut // what isn't read on purpose
+	Private []string  // files with a password that Git ignores, so nobody else gets them
+	Stopped bool
+	Rest    int // files that were still waiting when somebody stopped it
+}
+
+// LeftOut is what isn't read for one reason.
+type LeftOut struct {
+	Why   project.Why
+	Count int
+	Names []string // the first ones, relative to the project
+}
+
+// More reasons than the ones of package project.
+const (
+	WhyNotText  project.Why = "not text"  // it has the name of a file with code, but it is something else
+	WhyBigOther project.Why = "big other" // larger than project.MaxFile, and no code
+)
+
+const mostLeftOut = 20 // names for each reason
+
+// leaveOut adds a file or folder that isn't read. A photo is no gap, but a large file with code is one.
+func (r *Report) leaveOut(name string, why project.Why, checks []handbook.Check) {
+	if why == project.WhyBig || why == WhyNotText {
+		if !slices.ContainsFunc(checks, func(c handbook.Check) bool { return !c.IsSecret() && c.Reads(name) }) {
+			why = map[project.Why]project.Why{project.WhyBig: WhyBigOther, WhyNotText: project.WhyOther}[why]
+		}
+	}
+	at := slices.IndexFunc(r.Left, func(o LeftOut) bool { return o.Why == why })
+	if at < 0 {
+		at = len(r.Left)
+		r.Left = append(r.Left, LeftOut{Why: why})
+	}
+	o := &r.Left[at]
+	if o.Count++; len(o.Names) < mostLeftOut {
+		o.Names = append(o.Names, name)
+	}
 }
 
 // Unclear is a YAML file that Oopsdex can't read.
@@ -91,9 +140,40 @@ func ProjectExcept(root string, exclude project.Exclude, checks []handbook.Check
 // ProjectCached is like ProjectExcept, but keeps what it finds in each file in the folder
 // cacheDir. A file with the same name and content isn't checked again. "" is no cache.
 func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check, cacheDir string) (Report, error) {
-	names, unread, err := project.List(root, exclude, func(name string) bool {
+	return checkProject(context.Background(), root, exclude, checks, cacheDir, func(Progress) {})
+}
+
+// Files is like ProjectCached, but only for these files and folders in root. A file that somebody names is always
+// read, also a test. names are relative to root, with "/".
+func Files(root string, names []string, exclude project.Exclude, checks []handbook.Check, cacheDir string) (Report, error) {
+	return checkThese(context.Background(), root, names, exclude, checks, cacheDir, func(Progress) {})
+}
+
+// Progress says how far a check is.
+type Progress struct {
+	Done, Total int
+	File        string // the last one that it began with
+}
+
+// ProjectWatched is like Project, for somebody who waits for it. If ctx ends, the report has what was
+// found until then. progress can be called at the same time by several files.
+func ProjectWatched(ctx context.Context, root string, checks []handbook.Check, progress func(Progress)) (Report, error) {
+	return checkProject(ctx, root, nil, checks, "", progress)
+}
+
+func checkProject(ctx context.Context, root string, exclude project.Exclude, checks []handbook.Check, cacheDir string, progress func(Progress)) (Report, error) {
+	return checkThese(ctx, root, nil, exclude, checks, cacheDir, progress)
+}
+
+// checkThese checks everything in root, or only some files and folders in it.
+func checkThese(ctx context.Context, root string, only []string, exclude project.Exclude, checks []handbook.Check, cacheDir string, progress func(Progress)) (Report, error) {
+	var report Report
+	names, unread, err := project.ListOnly(ctx, root, only, exclude, func(name string) bool {
 		return slices.ContainsFunc(checks, func(c handbook.Check) bool { return c.Reads(name) })
-	})
+	}, func(name string, why project.Why) { report.leaveOut(name, why, checks) })
+	if ctx.Err() != nil {
+		return Report{Stopped: true}, nil // nobody knows how many files there are
+	}
 	if err != nil {
 		return Report{}, err
 	}
@@ -101,7 +181,7 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 
 	// Each worker takes the next file. The results keep the order of the files.
 	results := make([]fileResult, len(names))
-	var next atomic.Int64
+	var next, done atomic.Int64
 	var workers sync.WaitGroup
 	for range min(runtime.GOMAXPROCS(0), len(names)) {
 		workers.Add(1)
@@ -109,10 +189,13 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 			defer workers.Done()
 			for {
 				i := int(next.Add(1)) - 1
-				if i >= len(names) {
+				if i >= len(names) || ctx.Err() != nil {
 					return
 				}
+				progress(Progress{Done: int(done.Load()), Total: len(names), File: names[i]})
 				results[i] = checkFile(root, names[i], checks, cache)
+				results[i].done = true
+				done.Add(1)
 			}
 		}()
 	}
@@ -130,13 +213,17 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 	}
 	cache.save(results, private)
 
-	report := Report{}
+	report.Rest = len(names) - int(done.Load())
+	report.Stopped = report.Rest > 0
 	report.Unread = unread
 	places := make([][]Place, len(checks))
 	for i, r := range results {
 		name := names[i]
 		if r.unread {
 			report.Unread = append(report.Unread, name)
+		}
+		if r.notText {
+			report.leaveOut(name, WhyNotText, checks)
 		}
 		if r.HasLines {
 			if r.IsCode {
@@ -150,9 +237,12 @@ func ProjectCached(root string, exclude project.Exclude, checks []handbook.Check
 		}
 		for _, h := range r.Hits {
 			if private(i, h) {
+				if n := len(report.Private); n == 0 || report.Private[n-1] != name {
+					report.Private = append(report.Private, name)
+				}
 				continue
 			}
-			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix})
+			places[h.Check] = append(places[h.Check], Place{File: name, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix, Near: h.Near})
 		}
 	}
 	for i := range checks {
@@ -181,15 +271,16 @@ func checkFile(root, name string, checks []handbook.Check, cache *resultCache) f
 	}
 	r := fileResult{key: key}
 	var s whole
-	_, err = project.Lines(name, content, func(line project.Line) {
+	text, err := project.Lines(name, content, func(line project.Line) {
 		if !r.HasLines {
 			r.HasLines = true
 			s = readWhole(line.Whole, use, checks)
+			s.near = true
 			r.IsCode, r.Unclear = s.isCode, s.unclear
 		}
 		r.Hits = append(r.Hits, checkLine(line, use, checks, &s)...)
 	})
-	r.unread = err != nil
+	r.unread, r.notText = err != nil, !text
 	return r
 }
 
@@ -200,6 +291,11 @@ type whole struct {
 	fine    map[int][]int // the number of a check → the lines about which its patterns are wrong
 	isCode  bool          // whether a check reads the file for more than passwords and keys
 	unclear string        // why the file can't be read
+
+	near bool     // somebody needs the lines around a problem
+	safe []string // the lines without secrets, until the last problem
+	rest []string // the lines after them, as they are
+	hide *redact.Redactor
 }
 
 // lineOf returns a function that gives the line with a number.
@@ -281,6 +377,7 @@ func checkLine(line project.Line, use []int, checks []handbook.Check, s *whole) 
 	if !line.Comment {
 		for _, h := range s.lines[line.Number] {
 			h.Text = logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))
+			h.Near = s.around(line, checks)
 			hits = append(hits, h)
 		}
 		delete(s.lines, line.Number) // a very long line comes in parts
@@ -297,6 +394,10 @@ func checkLine(line project.Line, use []int, checks []handbook.Check, s *whole) 
 		h := hit{Check: i, Line: line.Number, Text: logs.Excerpt([]byte(hideSecrets(string(bytes.TrimSpace(line.Text)), checks)))}
 		if fixed, title, ok := fixLine(string(line.Text), i, use, checks); ok {
 			h.fix = &LineFix{Old: string(line.Text), New: fixed, Title: title}
+		}
+		h.Near = s.around(line, checks)
+		if s.near && !secret {
+			h.Near.Start, h.Near.End = found(line, h.Text, &checks[i])
 		}
 		hits = append(hits, h)
 	}
@@ -339,6 +440,7 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 		if line.File != last {
 			last = line.File
 			s = readWhole(line.Whole, use, checks)
+			s.near = true
 			if s.unclear != "" {
 				report.Unclear = append(report.Unclear, Unclear{line.File, s.unclear})
 			}
@@ -352,7 +454,7 @@ func run(checks []handbook.Check, ignored func(name string) bool,
 			if checks[h.Check].IsSecret() && ignored(line.File) {
 				continue
 			}
-			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix})
+			places[h.Check] = append(places[h.Check], Place{File: line.File, Line: h.Line, Text: h.Text, From: h.From, Fix: h.fix, Near: h.Near})
 		}
 	})
 	if err != nil {

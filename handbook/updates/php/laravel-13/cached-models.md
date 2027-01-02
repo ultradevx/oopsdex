@@ -5,6 +5,23 @@ new: Laravel 13
 hits:
   - a new app
   - an updated app with the new config files
+files:
+  - '*.php'
+match:
+  - '(Cache::|cache\(\)->)(store\([^)]*\)->)?(remember|rememberForever|flexible|sear|put|forever|add)\(.*(::all\(|->all\(|->get\(|->first\(|::find\(|->paginate\(|::first\()'
+  - '(Cache::|cache\(\)->)(store\([^)]*\)->)?(remember|rememberForever|flexible|sear)\(.*(function\s*\(.*\{|fn\s*\(\)\s*=>)\s*$'
+except:
+  - '->(toArray|toJson)\('
+  - '\)\s*:\s*\??(string|int|bool|float|array)\b'
+unsafe:
+  - '$products = Cache::remember(''products'', 600, fn () => Product::all());'
+  - 'return Cache::rememberForever(''menu'', function () {'
+  - 'cache()->put(''user'', User::find(1), 60);'
+safe:
+  - 'return Cache::rememberForever($key, function () use ($ip): string {'
+  - '$products = Cache::remember(''products'', 600, fn () => Product::all()->toArray());'
+  - '$n = Cache::remember(''count'', 600, fn () => Product::count());'
+  - 'Cache::put(''theme'', ''dark'');'
 links:
   - https://laravel.com/docs/13.x/upgrade#cache-serializable_classes-configuration
   - https://laravel.com/docs/13.x/cache

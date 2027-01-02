@@ -145,7 +145,7 @@ func randomLog(t *testing.T, r *rand.Rand, entries []handbook.Entry, size, quiet
 		case 9:
 			fmt.Fprintf(&log, "\x1b[31mError\x1b[0m: %s password=%s", example(), secret())
 		case 10:
-			fmt.Fprintf(&log, "\xff\xfe\x00 %s \xc2\x80 %s", secret(), example())
+			fmt.Fprintf(&log, "?\xff\xfe\x00 %s \xc2\x80 %s", secret(), example()) // not first: FF FE means UTF-16
 		case 11:
 			if r.IntN(10) == 0 {
 				fmt.Fprintf(&log, "%s%s%s", long(), example(), long())
@@ -374,6 +374,7 @@ func BenchmarkLog(b *testing.B) {
 	for _, kind := range []string{"app", "server", "JSON", "Docker", "unknown errors"} {
 		run(kind, ordinaryLog(kind, size), entries)
 	}
+	run("one unknown error, again and again", bytes.Repeat([]byte("ERROR: the frobnicator of the shop is broken, token=abc123def456\n"), 100_000), entries)
 	run("2000 entries", ordinaryLog("app", size), moreEntries(b, entries, 2000))
 	run("one line", []byte(entries[0].Examples[0]), entries)
 }

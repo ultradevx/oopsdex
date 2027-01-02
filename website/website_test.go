@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
@@ -53,7 +54,7 @@ func TestLinks(t *testing.T) {
 			file, ours := strings.CutPrefix(target, testURL)
 			switch {
 			case ours:
-			case strings.HasPrefix(target, "https://"):
+			case strings.HasPrefix(target, "https://"), target == "mailto:support@oopsdex.com": // our only one
 				continue
 			case target == "":
 				file = name
@@ -167,12 +168,22 @@ func TestSearchData(t *testing.T) {
 		Item     string
 	}
 	s, files := buildSite(t)
+	entries := map[string]bool{}
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		entries[e.Path+"/index.html"] = true
+	}
 	for name, data := range files {
 		_, rest, ok := strings.Cut(string(data), start)
 		if path.Ext(name) != ".html" || !ok || name == "index.html" { // TestSearchEngines looks at the home page
 			continue
 		}
 		text, _, _ := strings.Cut(rest, end)
+		if !entries[name] { // it only says which picture is ours, see TestSharedLinks
+			if !json.Valid([]byte(text)) {
+				t.Errorf("%s: a search engine can't read %s", name, text)
+			}
+			continue
+		}
 		var got struct {
 			Context string `json:"@context"`
 			Graph   []struct {
@@ -290,13 +301,23 @@ func TestSharedLinks(t *testing.T) {
 			t.Errorf("the page has no %s", want)
 		}
 	}
-	for _, name := range []string{"preview.png", "errors/php/laravel/missing-app-key/share.png"} {
+	for _, name := range []string{"preview.png", "google.png", "errors/php/laravel/missing-app-key/share.png"} {
 		if len(files[name]) == 0 {
 			t.Errorf("%s is missing", name)
 		}
 	}
 	if !strings.Contains(string(files["index.html"]), `property="og:image" content="`+testURL+`preview.png"`) {
 		t.Error("the start page must keep the picture of the website")
+	}
+	// Google chooses its own picture of a page if nothing says which one is ours.
+	for name, picture := range map[string]bool{"index.html": true, "install/index.html": true, "errors/php/laravel/missing-app-key/index.html": false} {
+		page := strings.ReplaceAll(string(files[name]), `\/`, "/")
+		if !strings.Contains(page, `name="robots" content="max-image-preview:large"`) {
+			t.Errorf("%s doesn't allow a large picture", name)
+		}
+		if strings.Contains(page, `"primaryImageOfPage": {"@type": "ImageObject", "url": "`+testURL+`google.png"`) != picture {
+			t.Errorf("%s has the wrong picture for Google", name)
+		}
 	}
 	if strings.Contains(string(files["404.html"]), "og:") {
 		t.Error("404.html must not look like a page to share")
@@ -316,7 +337,7 @@ func TestFileVersion(t *testing.T) {
 		var want []string
 		switch {
 		case path.Ext(name) == ".html":
-			want = []string{"style.css", "page.js"}
+			want = []string{"style.css", "look.js", "page.js"}
 		case name == "page.js":
 			want = []string{"search.js", "search.json", "log.js"}
 		case name == "check/report.js":
@@ -434,10 +455,37 @@ func TestDownloads(t *testing.T) {
 	if start := `tmp=$(mktemp) &amp;&amp; curl -fL -o &#34;$tmp&#34; `; strings.Count(page, start) != 4 || strings.Contains(page, "/tmp/") {
 		t.Error("the commands for macOS and Linux must download to a new file")
 	}
+	// The files for ARM have no place in the list of most people, but each one needs a link.
+	for _, file := range []string{"Oopsdex-setup-arm64.exe", "oopsdex-app-arm64.deb", "oopsdex-app-arm64.rpm"} {
+		if !strings.Contains(page, `href="`+newest+file+`"`) {
+			t.Errorf("there is no link for %s", file)
+		}
+		names, err := os.ReadFile("../scripts/app-files.sh")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(strings.Fields(string(names)), file) {
+			t.Errorf("a release has no file %s", file)
+		}
+	}
+	for _, app := range appFiles {
+		for _, name := range []string{"index.html", "install/index.html"} {
+			if !strings.Contains(string(files[name]), `<a class="button" id="get-`+app.ID+`" aria-labelledby="get-`+app.ID+` for-`+app.ID+`" href="`+app.URL()+`">`) {
+				t.Errorf("%s has no button for %s", name, app.File)
+			}
+		}
+		// page.js takes this one on a computer with an ARM chip.
+		if arm := app.ArmURL(); len(arm) > 1 && !strings.Contains(string(files["index.html"]), ` data-arm="`+arm+`"`) {
+			t.Errorf("the start page doesn't know %s", arm)
+		}
+		if !slices.ContainsFunc(systems, func(s system) bool { return s.ID == app.System }) {
+			t.Errorf("%s is for %q, which isn't a system", app.File, app.System)
+		}
+	}
 	// page.js and style.css know the systems by their names.
 	for _, system := range systems {
-		if !strings.Contains(string(files["index.html"]), `data-file="`+system.Files[0].URL()+`"`) {
-			t.Errorf("the start page has no download for %s", system.Name)
+		if !strings.Contains(string(files["index.html"]), `<p class="get" data-system="`+system.ID+`"`) {
+			t.Errorf("the start page has no buttons for %s", system.Name)
 		}
 		for _, name := range []string{"page.js", "style.css"} {
 			if !strings.Contains(string(files[name]), `"`+system.ID+`"`) {
@@ -467,6 +515,48 @@ func TestScript(t *testing.T) {
 	}
 }
 
+// TestLooks checks that the dark look is the same for a dark computer and for somebody who chose it, and
+// that the light one has the same names. Otherwise a color is missing in one of them, and nobody notices.
+func TestLooks(t *testing.T) {
+	_, files := buildSite(t)
+	style := string(files["style.css"])
+	colors := func(start string) string {
+		_, rest, ok := strings.Cut(style, start)
+		list, _, _ := strings.Cut(rest, "}")
+		if !ok {
+			t.Fatalf("style.css has no %s", start)
+		}
+		return strings.Join(strings.Fields(regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(list, "")), " ")
+	}
+	names := func(list string) []string {
+		found := regexp.MustCompile(`--[a-z-]+:`).FindAllString(list, -1)
+		slices.Sort(found)
+		return found
+	}
+	light, computer, chosen := colors("\n:root {"), colors(`:root:not([data-look="light"]) {`), colors("\n:root[data-look=\"dark\"] {")
+	if computer != chosen {
+		t.Errorf("the two lists of the dark look are different:\n%s\n%s", computer, chosen)
+	}
+	if got, want := names(chosen), names(light); len(want) < 20 || !slices.Equal(got, want) {
+		t.Errorf("the dark look has %v, and the light one %v", got, want)
+	}
+
+	// The script has to run before the first picture of the page, so it can't be a module.
+	for name, data := range files {
+		if path.Ext(name) != ".html" {
+			continue
+		}
+		page := string(data)
+		script := regexp.MustCompile(`<script src="[^"]*look\.js\?v=[0-9a-f]+"></script>`).FindStringIndex(page)
+		if script == nil || script[0] < strings.Index(page, `<meta name="color-scheme"`) || script[0] > strings.Index(page, "<body") {
+			t.Errorf("%s must ask for look.js in its head, after the colors for the browser", name)
+		}
+		if strings.Count(page, `class="treats" href="`) != 1 {
+			t.Errorf("%s needs the button for the tea at the top", name)
+		}
+	}
+}
+
 // TestNear checks the entries at the end of a page. They must help somebody with a similar error.
 func TestNear(t *testing.T) {
 	s, files := buildSite(t)
@@ -479,24 +569,25 @@ func TestNear(t *testing.T) {
 	}
 	page := string(files["errors/docker/port-already-allocated/index.html"])
 	_, near, _ := strings.Cut(page, "Not your error?")
-	if !strings.Contains(near, "errors/js/node/address-already-in-use/") {
-		t.Error("the Docker error about a port doesn't lead to the one of Node.js")
+	// Which one it is changes with every new Docker error, because those are similar too.
+	if !strings.Contains(near, "/address-already-in-use/") && !strings.Contains(near, "/port-already-in-use/") {
+		t.Error("the Docker error about a port doesn't lead to one about a busy port in another language")
 	}
 }
 
-// TestSearch checks that every page has exactly one search.
+// TestSearch checks that the search at the top is on every page, and that a page has at most one larger one.
 func TestSearch(t *testing.T) {
 	_, files := buildSite(t)
 	for name, data := range files {
 		if path.Ext(name) != ".html" {
 			continue
 		}
-		count := 0
-		for _, id := range []string{"quick", "find", "text"} {
-			count += strings.Count(string(data), ` id="`+id+`"`)
+		count := func(id string) int { return strings.Count(string(data), ` id="`+id+`"`) }
+		if n := count("quick"); n != 1 {
+			t.Errorf("%s has %d searches at the top, want 1", name, n)
 		}
-		if count != 1 {
-			t.Errorf("%s has %d searches, want 1", name, count)
+		if n := count("find") + count("text"); n > 1 {
+			t.Errorf("%s has %d large searches", name, n)
 		}
 	}
 }
@@ -509,6 +600,9 @@ func TestMarkdown(t *testing.T) {
 		{"command at the end", "Run it: `go test`", "<p>Run it:</p>\n" + code("go test")},
 		{"command on the next line", "Run it:\n`go test`", "<p>Run it:</p>\n" + code("go test")},
 		{"names are not commands", "`cv2`: `opencv-python`", "<p><code>cv2</code>: <code>opencv-python</code></p>\n"},
+		{"bold", "**Careful:** it deletes `**/*.js` in **this** and **that one**.", "<p><strong>Careful:</strong> it deletes <code>**/*.js</code> in <strong>this</strong> and <strong>that one</strong>.</p>\n"},
+		{"stars stay stars", "2 ** 3 ** 4, and ** a **.", "<p>2 ** 3 ** 4, and ** a **.</p>\n"},
+		{"HTML in bold stays text", "**<b onclick=x>**", "<p><strong>&lt;b onclick=x&gt;</strong></p>\n"},
 		{"HTML stays text", "A <script> & `<b>`.", "<p>A &lt;script&gt; &amp; <code>&lt;b&gt;</code>.</p>\n"},
 		{"list in a list", "1. One:\n   - a\n   - b\n2. Two\n   lines\n\nEnd.",
 			"<ol><li><p>One:</p>\n<ul><li><p>a</p>\n</li>\n<li><p>b</p>\n</li></ul>\n</li>\n<li><p>Two lines</p>\n</li></ol>\n<p>End.</p>\n"},
@@ -618,7 +712,8 @@ func TestCheckPolicy(t *testing.T) {
 }
 
 // TestPagePolicy checks that no page can send something to another website. The start page and the
-// pages check/ and share/ have their own rule, because they also start a program.
+// pages check/ and share/ have their own rule, because they also start a program. Only the page
+// donate/ can send a name to our bot, and read the thank-you list there.
 func TestPagePolicy(t *testing.T) {
 	s, files := buildSite(t)
 	home := map[string]bool{}
@@ -627,6 +722,18 @@ func TestPagePolicy(t *testing.T) {
 	}
 	if strings.Contains(startPolicy, "http") || !strings.Contains(startPolicy, "connect-src 'self';") {
 		t.Errorf("the start page can reach other websites: %s", startPolicy)
+	}
+	const bot = "https://mcp.oopsdex.com/tea"
+	if strings.Replace(donatePolicy, " "+bot+" "+bot+"/look "+bot+"s", "", 1) != pagePolicy || !strings.Contains(string(files["tea.js"]), `"`+bot+`"`) ||
+		!strings.Contains(string(files["teas.js"]), `"`+botTeas+`"`) || botTeas != bot+"s" {
+		t.Errorf("donate/ must have the same rule as other pages, only with the address of our bot: %s", donatePolicy)
+	}
+	const server = "https://mcp.oopsdex.com/"
+	if strings.Replace(oopsiePolicy, " "+server+"ask "+server+"mail", "", 1)+chatWindow != pagePolicy || !strings.Contains(string(files["oopsie.js"]), `"`+server+`ask"`) || !strings.Contains(string(files["oopsie.js"]), `"`+server+`mail"`) {
+		t.Errorf("oopsie/ must have the same rule as other pages, only with the two addresses of our chat: %s", oopsiePolicy)
+	}
+	if strings.Contains(checkPolicy+sharePolicy+oopsiePolicy, "frame-src") {
+		t.Error("check/ and share/ get the code and the logs of people, so the chat must not open in them")
 	}
 	const start = `<meta http-equiv="Content-Security-Policy" content="`
 	for name, data := range files {
@@ -639,6 +746,10 @@ func TestPagePolicy(t *testing.T) {
 			want = checkPolicy
 		case strings.HasSuffix(name, "share/index.html"):
 			want = sharePolicy
+		case strings.HasSuffix(name, "donate/index.html"):
+			want = donatePolicy
+		case name == "oopsie/index.html":
+			want = oopsiePolicy
 		case home[name]:
 			want = startPolicy
 		}
@@ -652,6 +763,9 @@ func TestPagePolicy(t *testing.T) {
 				t.Errorf("%s has a %s before the rule, so it doesn't count for that", name, tag)
 			}
 		}
+		if button := strings.Contains(page, `oopsie/" data-window>`); button != strings.Contains(want, chatWindow) {
+			t.Errorf("%s: the chat opens in a window: %v, but its rule says something else", name, button)
+		}
 		// The rule blocks these, so they would do nothing.
 		for _, m := range blocked.FindAllString(string(data), -1) {
 			t.Errorf("%s has %q, which its rule blocks. Put it into style.css or page.js", name, m)
@@ -660,6 +774,19 @@ func TestPagePolicy(t *testing.T) {
 }
 
 var blocked = regexp.MustCompile(`<script(?:>| type="module">)|<style|<[^>]* (?:style|on[a-z]+)="`)
+
+// TestTopicPages checks that each answer of Oopsie leads to a page that is there.
+func TestTopicPages(t *testing.T) {
+	s, files := buildSite(t)
+	if len(s.topics) == 0 || len(files["oopsie.json"]) == 0 {
+		t.Fatal("Oopsie knows nothing")
+	}
+	for _, topic := range s.topics {
+		if topic.Page != "" && len(files[topic.Page+"index.html"]) == 0 {
+			t.Errorf("handbook/%s.md: our website has no page %s", topic.ID, topic.Page)
+		}
+	}
+}
 
 // TestCheckPage checks that the page knows every security check, and that the example works.
 func TestCheckPage(t *testing.T) {
@@ -687,5 +814,64 @@ func TestCheckPage(t *testing.T) {
 		if len(files["check/"+name]) == 0 {
 			t.Errorf("check/%s is missing", name)
 		}
+	}
+}
+
+func TestSitemapLastChange(t *testing.T) {
+	day := time.Date(2026, 3, 4, 23, 0, 0, 0, time.UTC)
+	got := string(sitemap([]string{"https://example.com/", "https://example.com/a/"},
+		map[string]time.Time{"https://example.com/a/": day}))
+	if !strings.Contains(got, "<url><loc>https://example.com/a/</loc><lastmod>2026-03-04T23:00:00Z</lastmod></url>") {
+		t.Error("a page with a known day has no lastmod:", got)
+	}
+	if strings.Count(got, "<lastmod>") != 1 {
+		t.Error("a page without a known day must have no lastmod:", got)
+	}
+}
+
+// TestHelpPage checks the page that Claude's directory and our plugin lead to, if somebody needs help.
+func TestHelpPage(t *testing.T) {
+	_, files := buildSite(t)
+	page := string(files["help/index.html"])
+	for _, want := range []string{"<h1>Get help with Oopsdex</h1>", `href="https://discord.gg/KgAMnmDbje"`, `href="mailto:support@oopsdex.com"`, "/security/advisories/new", "https://mcp.oopsdex.com/mcp", `href="../privacy/"`, `href="../install/#ai"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("help/ has no %s", want)
+		}
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "/help/</loc>") || !strings.Contains(string(files["ar/index.html"]), `href="../help/"`) {
+		t.Error("nothing leads to help/")
+	}
+	plugin, err := os.ReadFile("../packaging/claude/.claude-plugin/plugin.json")
+	if err != nil || !strings.Contains(string(plugin), `"supportUrl": "https://oopsdex.com/help/"`) {
+		t.Error("the plugin for Claude doesn't lead to help/", err)
+	}
+}
+
+// TestHackedPage checks the page for somebody who searches "is my computer hacked". It has the same answers as the app.
+func TestHackedPage(t *testing.T) {
+	_, files := buildSite(t)
+	html := string(files["hacked/index.html"])
+	if !strings.Contains(html, "<title>Is my computer hacked? The signs, and what to do now | Oopsdex</title>") || !strings.Contains(html, "<h1>Is my computer hacked?</h1>") {
+		t.Error("hacked/ doesn't have the words that people search")
+	}
+	app, err := os.ReadFile("../app/internal/page/static/hacked.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range (page{}).Happened() {
+		if files[h.Path+"index.html"] == nil || !strings.Contains(html, `<a href="../`+h.Path+`">`+h.Says) {
+			t.Errorf("%q leads to no guide", h.Says)
+		}
+		if !strings.Contains(string(app), `"`+h.Says+`"`) {
+			t.Errorf("the app has other words than %q", h.Says)
+		}
+	}
+	for about := range guideSearch {
+		if files["guides/opened/"+about+"/index.html"] == nil {
+			t.Errorf("there is a title for the guide %s, but no such guide", about)
+		}
+	}
+	if !strings.Contains(string(files["sitemap.xml"]), "/hacked/</loc>") || !strings.Contains(string(files["index.html"]), `hacked/">Is my computer hacked?</a>`) {
+		t.Error("nothing leads to hacked/")
 	}
 }

@@ -1,11 +1,11 @@
 name: Bot
 
-# Publishes Oopsie, our Discord bot, when it or the handbook changes. It runs on
+# Publishes Oopsie, our Discord bot, when it, the handbook or the rules for payments change. It runs on
 # Cloudflare Workers. See bot/README.md.
 on:
   push:
     branches: [main]
-    paths: ["bot/**", "handbook/**", "internal/handbook/**", .github/workflows/bot.yml]
+    paths: ["bot/**", "handbook/**", "internal/handbook/**", "internal/gifts/**", "internal/oopsie/**", .github/workflows/bot.yml]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,7 @@ jobs:
       WEBSITE_KEY: ${{ secrets.WEBSITE_KEY }}
       EXPLAIN_APP_KEY: ${{ secrets.EXPLAIN_APP_KEY }}
       EXPLAIN_APP_SECRET: ${{ secrets.EXPLAIN_APP_SECRET }}
+      SUPPORT_TO: ${{ secrets.SUPPORT_TO }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -51,9 +52,12 @@ jobs:
           if [ -z "$EXPLAIN_APP_KEY" ] || [ -z "$EXPLAIN_APP_SECRET" ]; then
             echo "::notice::The secrets of the GitHub App are not set, so it doesn't explain failed runs."
           fi
+          if [ -z "$SUPPORT_TO" ]; then
+            echo "::notice::The secret SUPPORT_TO is not set, so the chat can't send emails, and shows our address instead."
+          fi
           secrets=()
-          if [ -n "$DISCORD_BOT_TOKEN$WEBSITE_KEY$EXPLAIN_APP_KEY$EXPLAIN_APP_SECRET" ]; then
-            jq -n 'env | {DISCORD_BOT_TOKEN, WEBSITE_KEY, EXPLAIN_APP_KEY, EXPLAIN_APP_SECRET} | map_values(select(. != ""))' > "$RUNNER_TEMP/secrets.json"
+          if [ -n "$DISCORD_BOT_TOKEN$WEBSITE_KEY$EXPLAIN_APP_KEY$EXPLAIN_APP_SECRET$SUPPORT_TO" ]; then
+            jq -n 'env | {DISCORD_BOT_TOKEN, WEBSITE_KEY, EXPLAIN_APP_KEY, EXPLAIN_APP_SECRET, SUPPORT_TO} | map_values(select(. != ""))' > "$RUNNER_TEMP/secrets.json"
             secrets=(--secrets-file "$RUNNER_TEMP/secrets.json")
           fi
           npx --yes wrangler@4.177.0 deploy "${secrets[@]}"

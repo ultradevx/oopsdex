@@ -3,6 +3,14 @@
 /oopsdex.exe
 dist/
 
+# Made by "go build" in app, and the icon that app/build/windows.sh puts into the program
+/app/app
+/app/oopsdex-app
+/app/*.exe
+/app/*.syso
+/app/look/
+/app/pictures/
+
 # Editors and OS
 .vscode/
 .idea/
@@ -16,6 +24,8 @@ bot/.wrangler/
 # Made by "go run ./website"
 website/public/
 discord.json
+/gifts.json
+/github.json
 
 node_modules/
 

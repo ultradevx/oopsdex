@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Publishes the packages that build.js made, in the order of names.txt. Those that npm already
-# has are left out, so it can run again after a failure. npm.yml starts it.
+# Hands the packages that build.js made to npm, in the order of names.txt. Nobody gets them before one of us says yes on
+# npm, with the second step of the login: npm wants that from security tools. Those that are already on npm are left out,
+# so it can run again after a failure. npm.yml starts it.
 # Usage: scripts/npm/publish.sh names.txt <folder with the packages>
 set -euo pipefail
 
@@ -21,5 +22,5 @@ while read -r name; do
     404) ;;
     *) echo "npm answered $status for $name. Try again later." >&2; exit 1 ;;
   esac
-  npm publish "$folder" --access public --provenance < /dev/null
+  npm stage publish "$folder" --access public --provenance < /dev/null
 done < "$names"

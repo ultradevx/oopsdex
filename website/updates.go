@@ -42,6 +42,13 @@ var updateTexts = map[string]updateText{
 			"<strong>With the new config files</strong> means that the official upgrade tool did the update: it moves your settings to the CSS file, " +
 			"and also changes many classes. <strong>A new app</strong> began with Tailwind CSS 4, and got HTML from an older project or tutorial.",
 	},
+	"updates/nextjs-16/": {
+		Intro:  "The build passes and the server shows no error",
+		Silent: "the build and the server showed no error",
+		Apps: "<strong>An updated app</strong> was updated by hand, with <code>npm install next@latest</code>. " +
+			"<strong>With the new config files</strong> means that the official tool did the update, with its two parts <code>upgrade</code> and <code>next-async-request-api</code>. " +
+			"<strong>A new app</strong> began with Next.js 16, and got code from an older project or tutorial.",
+	},
 }
 
 // Logo is the file in website/logos, without .svg, like "laravel".

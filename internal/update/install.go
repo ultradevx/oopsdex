@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	maxDownload = 100 << 20 // the program is about 17 MB
+	maxDownload = 200 << 20 // the program is about 17 MB, and the app is smaller than 100 MB
 	maxSums     = 64 << 10
 	timeLimit   = 5 * time.Minute
 )
@@ -38,7 +38,6 @@ var ErrRights = errors.New("your user may not change this folder")
 func (p Program) Install(ctx context.Context, releases, newest string, say func(string)) error {
 	ctx, cancel := context.WithTimeout(ctx, timeLimit)
 	defer cancel()
-	base := strings.TrimSuffix(releases, "/latest") + "/download/" + newest + "/"
 	name := "oopsdex_" + p.System + "_" + p.Processor
 	if p.System == "windows" {
 		name += ".exe"
@@ -63,21 +62,12 @@ func (p Program) Install(ctx context.Context, releases, newest string, say func(
 	defer os.Remove(file.Name()) // fails if it became the program, which is fine
 	defer file.Close()
 
-	var sums strings.Builder
-	if err := download(ctx, base+"checksums.txt", &sums, maxSums); err != nil {
+	if err := Fetch(ctx, releases, newest, name, file, func(done, _ int64) {
+		if done == 0 {
+			say("Downloading " + newest + " …")
+		}
+	}); err != nil {
 		return err
-	}
-	want, err := sumOf(sums.String(), name)
-	if err != nil {
-		return fmt.Errorf("%w. The old program is still there", err)
-	}
-	say("Downloading " + newest + " …")
-	hash := sha256.New()
-	if err := download(ctx, base+name, io.MultiWriter(file, hash), maxDownload); err != nil {
-		return err
-	}
-	if got := hex.EncodeToString(hash.Sum(nil)); got != want {
-		return fmt.Errorf("the download doesn't match checksums.txt of %s, so it was deleted. The old program is still there", newest)
 	}
 	// The same rights as before, and everybody who may read it may start it.
 	if err := errors.Join(file.Sync(), file.Chmod(old.Mode().Perm()|0o100), file.Close()); err != nil {
@@ -89,6 +79,41 @@ func (p Program) Install(ctx context.Context, releases, newest string, say func(
 	}
 	say("It matches checksums.txt.")
 	return replace(file.Name(), p.Path)
+}
+
+// Fetch downloads the file name of the release newest, and writes it to file. If it doesn't fit checksums.txt of that
+// release, it gives an error, and nobody may use the file. got gets how many bytes are there and how many come, first
+// with 0 bytes. The total is -1 if GitHub doesn't say it.
+func Fetch(ctx context.Context, releases, newest, name string, file io.Writer, got func(done, total int64)) error {
+	want, err := Sum(ctx, releases, newest, name)
+	if err != nil {
+		return err
+	}
+	hash := sha256.New()
+	if err := download(ctx, folderOf(releases, newest)+name, io.MultiWriter(file, hash), maxDownload, got); err != nil {
+		return err
+	}
+	if got := hex.EncodeToString(hash.Sum(nil)); got != want {
+		return fmt.Errorf("the download doesn't match checksums.txt of %s, so it was deleted. The old program is still there", newest)
+	}
+	return nil
+}
+
+func folderOf(releases, version string) string {
+	return strings.TrimSuffix(releases, "/latest") + "/download/" + version + "/"
+}
+
+// Sum gives the checksum of a file of a release. An error can also mean that the release doesn't have this file.
+func Sum(ctx context.Context, releases, version, name string) (string, error) {
+	var sums strings.Builder
+	if err := download(ctx, folderOf(releases, version)+"checksums.txt", &sums, maxSums, nil); err != nil {
+		return "", err
+	}
+	sum, err := sumOf(sums.String(), name)
+	if err != nil {
+		return "", fmt.Errorf("%w. The old program is still there", err)
+	}
+	return sum, nil
 }
 
 // oldSuffix is behind the name of the program that Windows still runs during an update.
@@ -144,7 +169,7 @@ func allowed(start, next *url.URL) bool {
 	return next.Scheme == "https" && slices.Contains(hosts, next.Host) || next.Scheme == start.Scheme && next.Host == start.Host
 }
 
-func download(ctx context.Context, address string, to io.Writer, limit int64) error {
+func download(ctx context.Context, address string, to io.Writer, limit int64, got func(done, total int64)) error {
 	client := http.Client{CheckRedirect: func(next *http.Request, before []*http.Request) error {
 		if len(before) >= 5 || !allowed(before[0].URL, next.URL) {
 			return errors.New("the download would come from " + next.URL.Host + ", which isn't GitHub")
@@ -167,6 +192,10 @@ func download(ctx context.Context, address string, to io.Writer, limit int64) er
 	if res.StatusCode != http.StatusOK {
 		return fail("GitHub answered " + res.Status)
 	}
+	if got != nil {
+		got(0, res.ContentLength)
+		to = io.MultiWriter(to, &counter{total: res.ContentLength, got: got})
+	}
 	n, err := io.Copy(to, io.LimitReader(res.Body, limit+1))
 	switch {
 	case err != nil:
@@ -177,12 +206,24 @@ func download(ctx context.Context, address string, to io.Writer, limit int64) er
 	return nil
 }
 
+// counter says how much of a download is there.
+type counter struct {
+	done, total int64
+	got         func(done, total int64)
+}
+
+func (c *counter) Write(data []byte) (int, error) {
+	c.done += int64(len(data))
+	c.got(c.done, c.total)
+	return len(data), nil
+}
+
 func reason(ctx context.Context, err error) string {
 	switch {
 	case errors.Is(ctx.Err(), context.Canceled):
 		return "you stopped it"
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return "it took longer than 5 minutes"
+		return "it took too long"
 	}
 	var u *url.Error
 	if errors.As(err, &u) {

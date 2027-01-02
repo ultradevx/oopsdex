@@ -19,7 +19,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A C# variable is put directly into an SQL query | [`csharp/sql-injection.cs`](csharp/sql-injection.cs) |  |
 | A C# variable is put directly into an SQL query (Entity Framework) | [`csharp/sql-injection.efcore.cs`](csharp/sql-injection.efcore.cs) |  |
 | An ASP.NET page prints a variable as HTML without escaping it (XSS) | [`csharp/unescaped-output.cshtml`](csharp/unescaped-output.cshtml) |  |
-| C# doesn't check who it is talking to | [`csharp/tls-check-off.cs`](csharp/tls-check-off.cs) |  |
+| C# doesn't check who it is talking to | [`csharp/tls-check-off.cs`](csharp/tls-check-off.cs) | Fix it |
 
 ## Dart and Flutter
 
@@ -34,6 +34,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 
 | Check | File | |
 | --- | --- | --- |
+| A container can control Docker, and so the whole computer | [`docker/docker-socket/compose.yaml`](docker/docker-socket/compose.yaml) |  |
 | A Docker container has full control over its computer | [`docker/privileged-container/compose.yaml`](docker/privileged-container/compose.yaml) |  |
 | Everybody in the network can reach the database in Docker | [`docker/open-database-port/compose.yaml`](docker/open-database-port/compose.yaml) |  |
 
@@ -60,7 +61,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Go variable is put into a shell command | [`go/shell-command.go`](go/shell-command.go) |  |
 | A Go variable is put into a shell command (Echo) | [`go/shell-command.echo.go`](go/shell-command.echo.go) |  |
 | A visitor may be able to choose which file Go opens | [`go/file-path-from-request.go`](go/file-path-from-request.go) |  |
-| Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) |  |
+| Go doesn't check who it is talking to | [`go/tls-check-off.go`](go/tls-check-off.go) | Fix it |
 | Go prints a variable as HTML without escaping it (XSS) | [`go/unescaped-output.go`](go/unescaped-output.go) |  |
 
 ## Java
@@ -135,6 +136,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A PHP variable is put into a system command | [`php/shell-command.php`](php/shell-command.php) |  |
 | A PHP variable is put into a system command (Symfony) | [`php/shell-command.symfony.php`](php/shell-command.symfony.php) |  |
 | A variable is put directly into an SQL query | [`php/sql-injection.php`](php/sql-injection.php) |  |
+| A variable is put directly into an SQL query (Laravel) | [`php/sql-injection.laravel.php`](php/sql-injection.laravel.php) |  |
 | A variable is put directly into an SQL query (WordPress) | [`php/sql-injection.wordpress.php`](php/sql-injection.wordpress.php) |  |
 | Debug mode is on in the settings for the public website | [`php/laravel/debug-mode-in-production/.env.production`](php/laravel/debug-mode-in-production/.env.production) | Fix it |
 | Laravel's debug mode is switched on in the code | [`php/laravel/debug-mode-on/config/app.php`](php/laravel/debug-mode-on/config/app.php) | Fix it |
@@ -178,6 +180,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | A Django view accepts forms sent from other websites | [`python/django/csrf-exempt.py`](python/django/csrf-exempt.py) |  |
 | A Python page prints a variable without escaping it (XSS) | [`python/unescaped-output.py`](python/unescaped-output.py) |  |
 | A Python variable is put directly into an SQL query | [`python/sql-injection.py`](python/sql-injection.py) |  |
+| A Python variable is put directly into an SQL query (Django) | [`python/sql-injection.django.py`](python/sql-injection.django.py) |  |
 | A Python variable is put directly into an SQL query (FastAPI) | [`python/sql-injection.fastapi.py`](python/sql-injection.fastapi.py) |  |
 | A Python variable is put into a system command | [`python/shell-command.py`](python/shell-command.py) |  |
 | A Python variable is put into a system command (FastAPI) | [`python/shell-command.fastapi.py`](python/shell-command.fastapi.py) |  |
@@ -215,7 +218,7 @@ These files are made to be unsafe. Don't copy them into a real project.
 | Every website may use this Rust API from a browser | [`rust/cors-allows-every-website.rs`](rust/cors-allows-every-website.rs) |  |
 | Rust code skips a safety check | [`rust/unchecked-access.rs`](rust/unchecked-access.rs) |  |
 | A Rust variable is put directly into an SQL query (rusqlite) | [`rust/sql-injection.rusqlite.rs`](rust/sql-injection.rusqlite.rs) |  |
-| Rust doesn't check who it is talking to | [`rust/tls-check-off.rs`](rust/tls-check-off.rs) |  |
+| Rust doesn't check who it is talking to | [`rust/tls-check-off.rs`](rust/tls-check-off.rs) | Fix it |
 | Rust runs a command through a shell | [`rust/shell-command.rs`](rust/shell-command.rs) |  |
 | Rust saves passwords with md5 or sha1 | [`rust/password-with-md5.rs`](rust/password-with-md5.rs) |  |
 | Tauri app doesn't limit which scripts can run | [`rust/tauri/no-content-security-policy/tauri.conf.json`](rust/tauri/no-content-security-policy/tauri.conf.json) |  |

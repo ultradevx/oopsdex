@@ -1,14 +1,17 @@
 package check
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
+	"github.com/ultradevx/oopsdex/internal/project"
 )
 
 // writeProject writes files to a new folder and returns its path.
@@ -74,7 +77,7 @@ func TestProjectPlace(t *testing.T) {
 	}
 	f := report.Findings[0]
 	want := Place{File: "a/main.go", Line: 3, Text: `var q = fmt.Sprintf("SELECT * FROM users WHERE id = %s", id)`}
-	if f.Check.ID != "security/go/sql-injection" || len(f.Places) != 1 || f.Places[0] != want {
+	if f.Check.ID != "security/go/sql-injection" || !slices.Equal(withoutNear(f.Places), []Place{want}) {
 		t.Errorf("got %s %+v", f.Check.ID, f.Places)
 	}
 }
@@ -255,5 +258,82 @@ func TestSecretInOtherFinding(t *testing.T) {
 func TestSettingsWithoutGit(t *testing.T) {
 	if _, files := find(t, writeProject(t, map[string]string{".env": "DB_PASSWORD=Winter2024"})); len(files) > 0 {
 		t.Errorf("found secrets in %v", files)
+	}
+}
+
+// TestProjectWatched: the app says what nobody read, and why.
+func TestProjectWatched(t *testing.T) {
+	checks, err := handbook.LoadChecks(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := writeProject(t, map[string]string{
+		".git/HEAD": "", ".gitignore": ".env\n", ".env": "DB_PASSWORD=Winter2024",
+		"main.go": unsafeGo, "b.go": "package main\n", "main_test.go": unsafeGo, "tests/a.go": unsafeGo, "public/app.min.js": "eval(code)",
+		"node_modules/x/x.js": "eval(code)", "photo.jpg": "\x00", "odd.js": "\x00\x01", "video.mp4": strings.Repeat("\x00", 1<<21), "huge.go": strings.Repeat("// long\n", 1<<18),
+	})
+	var mu sync.Mutex
+	most, seen := 0, 0
+	report, err := ProjectWatched(context.Background(), root, checks, func(p Progress) {
+		mu.Lock()
+		defer mu.Unlock()
+		most, seen = max(most, p.Total), seen+1
+		if p.Done >= p.Total || p.File == "" {
+			t.Errorf("got %+v", p)
+		}
+	})
+	if err != nil || report.Stopped || report.Rest != 0 || len(report.Findings) != 1 || seen != most || most < 3 {
+		t.Errorf("got %+v, %v, with %d of %d files", report, err, seen, most)
+	}
+	left := map[project.Why][]string{}
+	for _, l := range report.Left {
+		if left[l.Why] = l.Names; l.Count != len(l.Names) {
+			t.Errorf("%s: %d, but %q", l.Why, l.Count, l.Names)
+		}
+	}
+	for why, want := range map[project.Why][]string{
+		project.WhyPackages: {".git", "node_modules"}, project.WhyTests: {"main_test.go", "tests"}, project.WhyGenerated: {"public/app.min.js"},
+		project.WhyBig: {"huge.go"}, WhyNotText: {"odd.js"}, WhyBigOther: {"video.mp4"},
+	} {
+		if !slices.Equal(left[why], want) {
+			t.Errorf("%s: got %q, want %q", why, left[why], want)
+		}
+	}
+	if !slices.Contains(left[project.WhyOther], "photo.jpg") {
+		t.Errorf("got %q", left[project.WhyOther])
+	}
+	if !slices.Equal(report.Private, []string{".env"}) {
+		t.Errorf("got the private files %q", report.Private)
+	}
+}
+
+func TestProjectStopped(t *testing.T) {
+	files := map[string]string{}
+	for _, name := range strings.Split("abcdefghijklmnopqrstuvwxyz", "") {
+		for _, more := range []string{"1", "2", "3", "4"} {
+			files[name+more+".go"] = unsafeGo
+		}
+	}
+	checks, err := handbook.LoadChecks(os.DirFS("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := writeProject(t, files)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	report, err := ProjectWatched(ctx, root, checks, func(p Progress) {
+		if p.Done > 0 {
+			stop()
+		}
+	})
+	found := 0
+	for _, f := range report.Findings {
+		found += len(f.Places)
+	}
+	if err != nil || !report.Stopped || report.Rest == 0 || found == 0 || found+report.Rest != len(files) || report.Files != found {
+		t.Errorf("%d files, %d are left, and %d places: %v", report.Files, report.Rest, found, err)
+	}
+	if report, err := ProjectWatched(ctx, root, checks, func(Progress) {}); err != nil || !report.Stopped || report.Files != 0 {
+		t.Errorf("before the start: %+v, %v", report, err)
 	}
 }

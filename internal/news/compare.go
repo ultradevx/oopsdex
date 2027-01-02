@@ -9,7 +9,7 @@ import (
 )
 
 // Address is where our website has the newest news.
-const Address = "https://oopsdex.ultradevx.dev/news.json"
+const Address = "https://oopsdex.com/news.json"
 
 // Load gets the news from the website. It sends nothing about the user.
 func Load(address string) (*News, error) {

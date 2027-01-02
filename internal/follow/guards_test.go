@@ -162,3 +162,29 @@ func TestNotGuarded(t *testing.T) {
 		}
 	}
 }
+
+// A command and a redirect have no text like SELECT, and a redirect gets the value directly.
+func TestGuardsWithoutText(t *testing.T) {
+	const check = "if (!ALLOWED.includes(a)) return; "
+	for _, tt := range []struct {
+		rules *Rules
+		code  string
+		safe  bool
+	}{
+		{&command, check + "exec('ls ' + a)", true}, {&command, check + "exec(`ls ${a}`)", true}, {&command, check + "exec(a)", true},
+		{&command, "if (!ALLOWED.includes(a)) log(); exec('ls ' + a)", false}, {&command, check + "exec('ls ' + a + req.query.b)", false},
+		{&command, check + "exec('ls ' + a); exec(req.query.b)", false}, {&command, check + "exec(b ? a : req.query.b)", false},
+		{&address, check + "res.redirect(a)", true}, {&address, check + "res.redirect(302, a)", true}, {&address, check + "res.redirect(a || '/')", true},
+		{&address, "if (!ALLOWED.includes(req.query.a)) return; res.redirect(req.query.a)", true}, {&address, "if (ALLOWED.includes(a)) res.redirect(a)", true},
+		{&address, "res.redirect(ALLOWED.includes(req.query.a) ? req.query.a : '/')", true}, {&address, check + "fetch('https://' + a)", true},
+		{&address, "if (!ALLOWED.includes(a)) log(); res.redirect(a)", false}, {&address, check + "a = req.query.b; res.redirect(a)", false},
+		{&address, check + "res.redirect(302, req.query.b)", false}, {&address, check + "res.redirect(a); res.redirect(req.query.b)", false},
+		{&address, check + "res.redirect(a); res.redirect(b)", false}, {&address, "if (!a.startsWith('/')) return; res.redirect(a)", false},
+	} {
+		code := "const ALLOWED = ['/home', '/shop'];\nfunction c(req, res, b) { let a = req.query.a;\n" + tt.code + "\n}"
+		r, ok := JavaScript([]byte(code), *tt.rules)
+		if !ok || r.Safe[3] != tt.safe || tt.safe && len(r.Found) > 0 {
+			t.Errorf("safe is %v, found %v, want %v:\n%s", r.Safe[3], r.Found, tt.safe, tt.code)
+		}
+	}
+}

@@ -475,12 +475,21 @@ func readRequirement(line string) (e entry, ok bool) {
 
 // Go
 
-func readGoMod(data []byte, _ nearby) ([]entry, error) {
+// goMod is what a go.mod says.
+type goMod struct {
+	module   string
+	require  map[string]string   // module → version, like "v1.2.3"
+	replaced map[string][]string // a module, or "module version" → what is used instead
+	entries  []entry
+}
+
+func parseGoMod(data []byte) (goMod, error) {
 	module := goModule.FindSubmatch(data)
 	if module == nil {
-		return nil, errFormat
+		return goMod{}, errFormat
 	}
 	var entries []entry
+	require := map[string]string{}
 	replaced := map[string][]string{} // a module, or "module version" → what is used instead
 	block := ""
 	err := lines(data, func(line string) {
@@ -504,12 +513,22 @@ func readGoMod(data []byte, _ nearby) ([]entry, error) {
 		switch {
 		case block == "require" && len(words) == 2:
 			entries = append(entries, entry{name: words[0], version: exact(words[1])})
+			require[words[0]] = words[1]
 		case block == "replace":
 			if i := slices.Index(words, "=>"); i > 0 {
 				replaced[strings.Join(words[:i], " ")] = words[i+1:]
 			}
 		}
 	})
+	return goMod{strings.Trim(string(module[1]), `"`), require, replaced, entries}, err
+}
+
+func readGoMod(data []byte, _ nearby) ([]entry, error) {
+	mod, err := parseGoMod(data)
+	if mod.module == "" {
+		return nil, err
+	}
+	entries, replaced := mod.entries, mod.replaced
 	used := entries[:0]
 	for _, e := range entries {
 		instead, ok := replaced[e.name+" "+e.version]
@@ -525,7 +544,7 @@ func readGoMod(data []byte, _ nearby) ([]entry, error) {
 		e.elsewhere = isPrivateGo(e.name)
 		used = append(used, e)
 	}
-	return append(used, entry{name: strings.Trim(string(module[1]), `"`), own: true}), err
+	return append(used, entry{name: mod.module, own: true}), err
 }
 
 var (

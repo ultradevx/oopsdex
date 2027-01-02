@@ -16,8 +16,8 @@ import (
 
 func TestKeyReader(t *testing.T) {
 	var k keyReader
-	got := k.read([]byte("jk\x1b[A\x1bOB\x1b[5~\x1b[Z\r\t12rq\x03x\x1b[1;5C支"))
-	want := []Key{KeyDown, KeyUp, KeyUp, KeyDown, KeyPageUp, KeyTabBack, KeyEnter, KeyTab, KeyFirstTab, KeySecondTab, KeyReload, KeyQuit, KeyQuit}
+	got := k.read([]byte("jk\x1b[A\x1bOB\x1b[5~\x1b[Z\r\t12rq\x03x\x1b[1;5C支/cC\x1b[C\x1b[D"))
+	want := []Key{KeyDown, KeyUp, KeyUp, KeyDown, KeyPageUp, KeyTabBack, KeyEnter, KeyTab, KeyFirstTab, KeySecondTab, KeyReload, KeyQuit, KeyQuit, KeySearch, KeyCopy, KeyCopy, KeyRight, KeyLeft}
 	if !slices.Equal(got, want) || k.waiting() {
 		t.Errorf("got %v, want %v", got, want)
 	}

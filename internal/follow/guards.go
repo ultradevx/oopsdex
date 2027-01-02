@@ -20,6 +20,9 @@ type trusted struct {
 	version int       // of the variable. Another one means that it got a new value since then
 }
 
+// comparing are the functions in guard. They only look at a value, and do nothing with it.
+var comparing = map[string]bool{"includes": true, "has": true, "indexOf": true, "isNaN": true, "isFinite": true, "isInteger": true, "isSafeInteger": true}
+
 // maxTrusted is how many values one condition can check. More of them just stay unknown.
 const maxTrusted = 20
 

@@ -7,7 +7,10 @@
 <meta http-equiv="Content-Security-Policy" content="{{.Policy}}">
 <title>{{or .SearchTitle .Title}}{{if .Path}}{{" | Oopsdex"}}{{end}}</title>
 {{with .Description}}<meta name="description" content="{{.}}">
-<link rel="canonical" href="{{$.URL}}">
+<meta name="robots" content="max-image-preview:large"><!-- Without this, Google shows only a small picture -->
+{{if not $.Entry.Path}}<!-- The picture for this page in the results of Google -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": {{$.URL}}, "primaryImageOfPage": {"@type": "ImageObject", "url": {{print $.Site.URL "google.png"}}, "width": 1200, "height": 630}}</script>
+{{end}}<link rel="canonical" href="{{$.URL}}">
 {{range $.Languages}}<link rel="alternate" hreflang="{{.ID}}" href="{{.URL}}">
 {{if eq .ID "en"}}<link rel="alternate" hreflang="x-default" href="{{.URL}}">
 {{end}}{{end}}<meta property="og:type" content="website">
@@ -18,12 +21,13 @@
 <meta property="og:image" content="{{if $.Entry.Path}}{{$.URL}}share.png{{else}}{{$.Site.URL}}preview.png{{end}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: {{if $.Entry.Path}}{{$.Entry.Title}}{{else}}Paste your error{{end}}">
+<meta property="og:image:alt" content="Oopsie, a face with raised eyebrows, next to the words: {{if $.Entry.Path}}{{$.Entry.Title}}{{else}}Is your computer hiding something?{{end}}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0f1118">
 {{else}}<meta name="robots" content="noindex">
 {{end}}<meta name="color-scheme" content="light dark">
-{{if .Site.Feed}}<link rel="alternate" type="application/atom+xml" title="Oopsdex: new errors and security checks" href="{{.Root}}feed.xml">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1118">
+{{if .Site.Feed}}<link rel="alternate" type="application/atom+xml" title="Oopsdex: new security checks and errors" href="{{.Root}}feed.xml">
 {{end}}{{with .News}}<link rel="alternate" type="application/atom+xml" title="Oopsdex news" href="{{$.Root}}news/feed.xml">
 {{end}}<link rel="icon" href="{{.Root}}favicon.ico" sizes="48x48">
 <link rel="icon" href="{{.Root}}icon.png" type="image/png" sizes="512x512">
@@ -32,6 +36,7 @@
 {{if and .Description (not .Path) (eq .Language.ID "en")}}<!-- The name that Google shows above the address, and our logo for its pictures -->
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Oopsdex", "url": {{.URL}}, "image": {{print .URL "oopsdex-logo.png"}}}</script>
 {{end}}<link rel="preload" href="{{.Root}}fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<script src="{{.Root}}look.js"></script>
 <link rel="stylesheet" href="{{.Root}}style.css">
 <script type="module" src="{{.Root}}page.js"></script>
 {{with .Script}}<script type="module" src="{{$.Root}}{{.}}"></script>
@@ -42,30 +47,59 @@
 <header>
 <div class="wide">
 <a class="brand" href="{{.Home}}"><img src="{{.Root}}logo.svg" alt="" width="44" height="44"><span>Oopsdex</span></a>
-<!-- On a computer, the menu is always there. On a phone, the button at the end shows it. -->
+<!-- A computer shows the most important pages, "More" with the others, and the buttons for donate/ and install/.
+     On a phone, the button at the end opens one list with all pages. "tight" are for a computer where
+     the row is full: then Privacy is in "More". -->
 <nav id="menu" aria-label="Main" popover>
 <a href="{{.Home}}check/"{{if .In "check/"}} aria-current="page"{{end}}>Check</a>
-<a href="{{.Home}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
 <a href="{{.Home}}security/"{{if .In "security/"}} aria-current="page"{{end}}>Security</a>
-<a href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
-<a href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>
-<a href="{{.Root}}news/"{{if .In "news/"}} aria-current="page"{{end}}>News</a>
-<a class="far" href="https://discord.gg/KgAMnmDbje">Discord</a>
-<a class="far" href="https://github.com/ultradevx/oopsdex">GitHub</a>
-</nav>
-{{if .Search}}<!-- method="dialog" never sends the text anywhere. page.js shows the search. -->
-<form method="dialog" class="quick" role="search" hidden>
-<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg>
-<textarea id="quick" rows="1" aria-label="Search errors and security, or paste an error" placeholder="Search" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><kbd>/</kbd>
-<div class="hits" hidden><p role="status"></p><ul></ul></div>
-</form>
-{{end}}{{with .Languages}}<details class="languages">
+<a href="{{.Root}}malware/"{{if .In "malware/"}} aria-current="page"{{end}}>Malware</a>
+<a href="{{.Home}}errors/"{{if .In "errors/"}} aria-current="page"{{end}}>Errors</a>
+<a class="roomy" href="{{.Root}}privacy/"{{if .In "privacy/"}} aria-current="page"{{end}}>Privacy</a>
+<a class="near" href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Install</a>
+<a class="near" href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a>
+<a class="near" href="{{.Root}}news/"{{if .In "news/"}} aria-current="page"{{end}}>News</a>
+<a class="near" href="{{.Home}}support/"{{if .In "support/"}} aria-current="page"{{end}}>Support us</a>
+<!-- Only on a phone: they are in the row at the top while the menu is open. They must be in the menu, because a click next to it closes it. -->
+<details class="languages near">
 <summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg></summary>
 <ul>
-{{range .}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
+{{with .OnlyEnglish}}<li class="only">{{.}}</li>
+{{end}}{{range .Menu}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
 {{end}}</ul>
 </details>
-{{end}}<button type="button" class="menu" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M3 17h18"/></svg></button>
+<button type="button" class="look near"><span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span>Switch to the dark look</span></span><span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg><span>Switch to the light look</span></span></button>
+<a class="far near" href="https://discord.gg/KgAMnmDbje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Discord</span></a>
+<a class="far near" href="https://github.com/ultradevx/oopsdex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a>
+<details class="others">
+<summary>More <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></summary>
+<ul>
+<li class="tight"><a href="{{.Root}}privacy/"{{if .In "privacy/"}} aria-current="page"{{end}}>Privacy</a></li>
+<li><a href="{{.Home}}contribute/"{{if .In "contribute/"}} aria-current="page"{{end}}>Contribute</a></li>
+<li><a href="{{.Root}}news/"{{if .In "news/"}} aria-current="page"{{end}}>News</a></li>
+<li><a href="{{.Home}}support/"{{if .In "support/"}} aria-current="page"{{end}}>Support us</a></li>
+<li><a href="https://discord.gg/KgAMnmDbje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Discord</span></a></li>
+<li><a href="https://github.com/ultradevx/oopsdex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a></li>
+</ul>
+</details>
+</nav>
+<!-- The same on every page, so that nothing jumps. method="dialog" never sends the text anywhere. -->
+<form method="dialog" class="quick" role="search">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg>
+<textarea id="quick" rows="1" aria-label="Search security and errors, or paste an error" placeholder="Search" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><kbd>/</kbd>
+<div class="hits" hidden><p role="status"></p><ul></ul></div>
+</form>
+<details class="languages">
+<summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-7 6-7 13 0 19M12 2.5c7 6 7 13 0 19"/></svg></summary>
+<ul>
+{{with .OnlyEnglish}}<li class="only">{{.}}</li>
+{{end}}{{range .Menu}}<li><a href="{{.Link}}" lang="{{.ID}}" hreflang="{{.ID}}"{{if .Current}} aria-current="true"{{end}}><img src="{{$.Root}}flags/{{.ID}}.svg" alt="" width="24" height="18" loading="lazy"><bdi>{{.Name}}</bdi></a></li>
+{{end}}</ul>
+</details>
+<button type="button" class="look"><span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span>Switch to the dark look</span></span><span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg><span>Switch to the light look</span></span></button>
+{{if .Site.Gifts.Coins}}<a class="treats" href="{{.Home}}donate/"{{if .In "donate/"}} aria-current="page"{{end}}><span>Buy a tea</span><svg viewBox="2 4 116 122" aria-hidden="true"><ellipse cx="60" cy="110" rx="52" ry="12" fill="#fff" stroke="#0f1118" stroke-width="7"/><path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="#fff"/><path d="M34 30c4 9 8 14 8 22 0 12-14 16-14 34 0 15 14 22 32 22s32-7 32-22c0-18-14-22-14-34 0-8 4-13 8-22Z" fill="#c9301b"/><path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="none" stroke="#0f1118" stroke-width="7" stroke-linejoin="round"/></svg></a>
+{{end}}<a class="download" href="{{.Home}}install/"{{if .In "install/"}} aria-current="page"{{end}}>Download</a>
+<button type="button" class="menu" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M3 17h18"/></svg></button>
 </div>
 </header>
 <main id="main">
@@ -74,8 +108,10 @@
 <footer>
 <div class="wide">
 <p>Free and <a href="https://github.com/ultradevx/oopsdex">open source on GitHub</a>, written by developers like you. <a href="{{.Home}}contribute/">Help build it</a>, or <a href="https://discord.gg/KgAMnmDbje">talk to us on Discord</a>.</p>
-<p>No cookies, no ads, no tracking. <a href="{{.Root}}privacy/">Privacy</a></p>
+<p><a href="{{.Root}}hacked/">Is my computer hacked?</a> <a href="{{.Root}}help/">Get help</a> <a href="{{.Home}}support/">Support Oopsdex</a></p>
+<p>No cookies, no ads, no tracking. <a href="{{.Root}}privacy/">Privacy policy</a></p>
 </div>
 </footer>
-</body>
+{{if not (.In "oopsie/")}}<a class="ask" href="{{.Root}}oopsie/"{{if .ChatWindow}} data-window{{else}} target="_blank"{{end}}><img src="{{.Root}}logo.svg" alt="" width="34" height="34"><span>Ask Oopsie</span></a>
+{{end}}</body>
 </html>

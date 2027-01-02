@@ -23,11 +23,15 @@ jobs:
           - { package: redact, test: FuzzSecrets }
           - { package: redact, test: FuzzPrivateKey }
           - { package: handbook, test: FuzzPatterns }
+          - { package: guard, test: FuzzPasted }
+          - { package: scam, test: FuzzLook }
           - { package: requests, test: FuzzBody }
           - { package: yaml, test: FuzzParse }
           - { package: wasm, test: FuzzRead }
+          - { package: office, test: FuzzMacros }
           - { package: follow, test: FuzzJavaScript }
           - { package: follow, test: FuzzPython }
+          - { package: guard, test: FuzzShortcut }
     name: ${{ matrix.test }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -1,5 +1,5 @@
 // Makes the npm packages from the programs of a release: one for each system, and "oopsdex",
-// which starts the right one. npm.yml publishes them.
+// which starts the right one. npm.yml hands them to npm.
 // Usage: node scripts/npm/build.js v0.1.0 <folder with the programs> <new folder>
 "use strict";
 const fs = require("node:fs");
@@ -24,9 +24,13 @@ const version = tag.slice(1);
 const about = {
   version,
   license: "MIT",
-  homepage: "https://oopsdex.ultradevx.dev/",
+  homepage: "https://oopsdex.com/",
   repository: { type: "git", url: "git+https://github.com/ultradevx/oopsdex.git" },
   bugs: "https://github.com/ultradevx/oopsdex/issues",
+  // The program contains the names and patterns of malware, so npm once took it for malware itself. Security tools
+  // have to say what they are, here and in the file DISCLOSURE, and may never take it away again:
+  // https://docs.npmjs.com/policies/dual-use
+  contentPolicy: { class: "dual-use" },
 };
 
 function write(name, json, readme) {
@@ -35,6 +39,7 @@ function write(name, json, readme) {
   fs.writeFileSync(path.join(folder, "package.json"), JSON.stringify({ name, ...about, ...json }, null, 2) + "\n");
   fs.writeFileSync(path.join(folder, "README.md"), readme);
   fs.copyFileSync(path.join(__dirname, "../../LICENSE"), path.join(folder, "LICENSE"));
+  fs.copyFileSync(path.join(__dirname, "DISCLOSURE"), path.join(folder, "DISCLOSURE"));
   return folder;
 }
 
@@ -62,8 +67,8 @@ for (const [os, arch, platform, cpu] of systems) {
 const folder = write(
   "oopsdex",
   {
-    description: "Find out what is wrong with your app, why, and how to fix it. Explains errors, and finds security problems in your code.",
-    keywords: ["error", "errors", "debugging", "security", "cli", "npm", "laravel", "react", "node", "mcp"],
+    description: "Finds security problems in your code and signs of malware on your computer. Explains errors, and how to fix them.",
+    keywords: ["security", "malware", "error", "errors", "debugging", "cli", "npm", "laravel", "react", "node", "mcp"],
     bin: { oopsdex: "start.js" },
     engines: { node: ">=18" },
     optionalDependencies,

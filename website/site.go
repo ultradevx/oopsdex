@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	payments "github.com/ultradevx/oopsdex/internal/gifts"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/packages"
@@ -35,17 +36,26 @@ type site struct {
 	URL      string // where the website will be, with / at the end
 	Errors   []entry
 	Checks   []entry
-	Updates  []updatePage      // what changes without an error, see updates.go
+	Updates  []updatePage     // what changes without an error, see updates.go
+	Malware  []kindOfMalware  // every family, see malware.go
+	Names    []family         // names that antivirus programs give to many things, see handbook/names
+	guides   []guide          // help in steps, see guides.go
+	topics   []handbook.Topic // what Oopsie knows, for the page oopsie/
+	words    handbook.Words
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
 	News     *news.News        // if we asked for them
+	Teas     []tea             // the gifts, the newest first, if we asked the networks
+	gifts    *payments.Gifts   // the same with what the next search needs
 	Today    string            // the day of the build, like 2026-12-17
 	Changed  string            // the day of the newest change in the handbook, if we asked Git
 	Feed     bool              // whether there is a feed of the newest entries, see handbookFeed
 	pictures map[string][]byte // of these people
+	made     map[string]string // who made each commit
 	program  map[string][]byte // what the page check/ runs, see buildProgram
 	checks   []handbook.Check
+	changed  map[string]time.Time // when each file of the handbook changed the last time, if we asked Git
 
 	languages []*locale // English is the first one
 }
@@ -149,6 +159,7 @@ type entry struct {
 	Near      []entry
 	Author    *person   // who added it, if we asked GitHub
 	Added     time.Time // when, if we asked Git
+	Changed   time.Time // the last time, if we asked Git
 	matchText []string
 	search    searchItem
 }
@@ -207,7 +218,33 @@ func load(files fs.FS, url string) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{files: files, URL: url, checks: checks, Updates: loadUpdates(changes)}
+	families, err := handbook.LoadFamilies(files)
+	if err != nil {
+		return nil, err
+	}
+	guides, err := handbook.LoadGuides(files)
+	if err != nil {
+		return nil, err
+	}
+	signs, err := handbook.LoadSigns(files)
+	if err != nil {
+		return nil, err
+	}
+	topics, err := handbook.LoadTopics(files)
+	if err != nil {
+		return nil, err
+	}
+	words, err := handbook.LoadWords(files)
+	if err != nil {
+		return nil, err
+	}
+	s := &site{files: files, URL: url, checks: checks, topics: topics, words: words, Updates: loadUpdates(changes), guides: loadGuides(guides)}
+	if s.Malware, err = malwarePages(families, s.guides, signs); err != nil {
+		return nil, err
+	}
+	if s.Names, err = namePages(files, s.guides); err != nil {
+		return nil, err
+	}
 	if s.languages, err = loadLanguages(languageFiles); err != nil {
 		return nil, err
 	}
@@ -314,12 +351,22 @@ type page struct {
 	Groups      []group
 	Entry       entry
 	Systems     []system
+	Apps        []appFile
 	Hint        string // example words for the search in a list
 	News        *newsPage
 	Update      *updatePage
-	Policy      string // what the browser allows the page to do; empty for pagePolicy
-	Script      string // the page's own script, like "check/report.js"
+	Kind        *kindOfMalware
+	Family      *familyPage
+	Guide       *guide
+	Above       []folder // the pages above this one, for a page without an Entry
+	Source      []string // the files of the handbook that it comes from
+	Policy      string   // what the browser allows the page to do; empty for pagePolicy
+	Script      string   // the page's own script, like "check/report.js"
+	Uses        string   // another script with texts that this one uses
 }
+
+// ChatWindow says whether the chat can open over this page.
+func (p page) ChatWindow() bool { return strings.HasSuffix(p.Policy, chatWindow) }
 
 // Texts are the translations for the scripts of the page.
 func (p page) Texts() (template.JS, error) {
@@ -327,7 +374,7 @@ func (p page) Texts() (template.JS, error) {
 		return "", nil
 	}
 	var sources [][]byte
-	for _, name := range strings.Fields("page.js " + p.Script) {
+	for _, name := range strings.Fields("page.js pages.js " + p.Script + " " + p.Uses) {
 		data, err := staticFiles.ReadFile("static/" + name)
 		if err != nil {
 			return "", err
@@ -337,7 +384,28 @@ func (p page) Texts() (template.JS, error) {
 	return p.Language.scriptTexts(sources...)
 }
 
-// Languages are all languages of the page, for the menu at the top. Most pages are only in English.
+// Menu are the languages in the menu at the top. A page that is only in English leads to the start page of the others, so
+// that the menu is the same on every page.
+func (p page) Menu() []languageLink {
+	if p.Translated {
+		return p.Languages()
+	}
+	var list []languageLink
+	for _, l := range p.Site.languages {
+		list = append(list, languageLink{l, p.Root + l.Folder(), p.Site.URL + l.Folder(), l == p.Language})
+	}
+	return list
+}
+
+// OnlyEnglish is above that menu. Nobody has to translate it, because no translated page has it.
+func (p page) OnlyEnglish() string {
+	if p.Translated {
+		return ""
+	}
+	return "This page is only in English. These open the first page:"
+}
+
+// Languages are all languages of the page. Most pages are only in English.
 func (p page) Languages() []languageLink {
 	if !p.Translated {
 		return nil
@@ -370,14 +438,15 @@ func (p page) names(list string) string {
 	return strings.ReplaceAll(list, " and ", ", ")
 }
 
-// Search says whether the page needs the small search at the top. The start page and the
-// lists have a larger one.
-func (p page) Search() bool {
-	start := p.Path == "" && p.Title != notFound
-	return !start && p.Hint == ""
+// Folders are the pages above this one, which its first line shows.
+func (p page) Folders() []folder {
+	if p.Entry.Path != "" {
+		return p.Entry.Folders()
+	}
+	return p.Above
 }
 
-// SearchData describes the page of an entry for search engines, see https://schema.org: the
+// SearchData describes a page for search engines, see https://schema.org: the
 // path at the top, and the text as an article. The template writes it as JSON.
 func (p page) SearchData() any {
 	type object = map[string]any
@@ -385,14 +454,18 @@ func (p page) SearchData() any {
 	add := func(name, link string) {
 		path = append(path, object{"@type": "ListItem", "position": len(path) + 1, "name": name, "item": p.Site.URL + link})
 	}
-	for _, f := range p.Entry.Folders() {
+	for _, f := range p.Folders() {
 		add(f.Name, f.Link)
 	}
-	add(p.Entry.Title, p.Path)
+	title, kind, picture := p.Title, "Article", p.Site.URL+"preview.png"
+	if p.Entry.Path != "" {
+		title, kind, picture = p.Entry.Title, "TechArticle", p.URL+"share.png"
+	}
+	add(title, p.Path)
 	return object{"@context": "https://schema.org", "@graph": []object{
 		{"@type": "BreadcrumbList", "itemListElement": path},
-		{"@type": "TechArticle", "headline": p.Entry.Title, "description": p.Description, "url": p.URL,
-			"image": p.URL + "share.png", "inLanguage": "en"},
+		{"@type": kind, "headline": title, "description": p.Description, "url": p.URL,
+			"image": picture, "inLanguage": "en"},
 	}}
 }
 
@@ -442,22 +515,30 @@ func (s *site) build() (map[string][]byte, error) {
 			return nil, err
 		}
 	}
+	if s.gifts != nil {
+		if files["gifts.json"], err = json.Marshal(s.gifts); err != nil {
+			return nil, err
+		}
+	}
 	for _, l := range s.languages {
 		translated := func(name, template string, p page) error {
 			p.Language, p.Translated = l, true
 			return add(name, template, p)
 		}
 		err = errors.Join(err,
-			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: paste your error, get the fix"), Groups: groups(s.Errors), Systems: systems,
-				Description: l.text("Paste an error from your app and see what it means and how to fix it. Free and open source.")}),
+			translated("index.html", "start.html", page{Policy: startPolicy, Script: "check/log.js", Title: l.text("Oopsdex: free malware check for Windows, macOS and Linux"), Groups: groups(s.Errors), Systems: systems, Apps: appFiles,
+				Description: l.text("A free app that looks for malware in your programs and downloads, checks your code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.")}),
 			translated("errors/index.html", "list.html", page{Path: "errors/", Title: l.text("All errors"), Groups: groups(s.Errors), Hint: "module, port",
 				Description: l.text("{1} errors, explained in simple words: the cause and the fix.", len(s.Errors))}),
 			translated("security/index.html", "list.html", page{Path: "security/", Title: l.text("All security checks"), Groups: groups(s.Checks), Hint: "SQL, HTML",
 				Description: l.text("{1} security problems in code: the risk, and how to write it safely.", len(s.Checks))}),
-			translated("install/index.html", "install.html", page{Path: "install/", Title: l.text("Install Oopsdex"), Systems: systems,
-				Description: l.text("Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.")}),
+			translated("install/index.html", "install.html", page{Path: "install/", Title: l.text("Install Oopsdex"), Systems: systems, Apps: appFiles,
+				Description: l.text("Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.")}),
 			translated("contribute/index.html", "contribute.html", page{Path: "contribute/", Title: l.text("Help build Oopsdex"),
 				Description: l.text("Open tasks for your first pull request, bigger ones, and errors that you solved: what to do, where to start, and how we help.")}),
+			translated("support/index.html", "support.html", page{Path: "support/", Title: l.text("Support Oopsdex"),
+				Description: l.text("How to help Oopsdex: a star, a friend, a report, a translation or a task.")}),
+			donate(translated, l),
 			translated("share/index.html", "share.html", page{Path: "share/", Title: l.text("Share a log without its secrets"), Policy: sharePolicy, Script: "check/share.js",
 				Description: l.text("Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.")}),
 			translated("check/index.html", "check.html", page{Path: "check/", Title: l.text("Check your project for security problems"), Policy: checkPolicy, Script: "check/report.js",
@@ -467,8 +548,16 @@ func (s *site) build() (map[string][]byte, error) {
 	err = errors.Join(err,
 		add("news/index.html", "news.html", page{Path: "news/", Title: "News", News: newest,
 			Description: "New versions and security problems of the languages and frameworks that you use, and which version fixes them."}),
-		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy",
-			Description: "What Oopsdex knows about you: almost nothing. What the website, the program, the online MCP server and our Discord bot do with what you send."}),
+		add("malware/index.html", "malware.html", page{Path: "malware/", Title: "Malware, in simple words", SearchTitle: "List of malware: what each one does, in simple words", Hint: "Lumma, Akira",
+			Description: fmt.Sprintf("%d families of malware that have a name: what each one does, the signs of it, and what to do now.", s.FamilyCount())}),
+		add("privacy/index.html", "privacy.html", page{Path: "privacy/", Title: "Privacy policy", SearchTitle: "Privacy policy: we never collect your data",
+			Description: "We never collect your data: no accounts, no telemetry, no tracking. Here is what the website, the program, the online MCP server and our Discord bot do, and how you can check it yourself."}),
+		add("hacked/index.html", "hacked.html", page{Path: "hacked/", Title: "Is my computer hacked?", SearchTitle: "Is my computer hacked? The signs, and what to do now",
+			Description: "How to tell if your laptop or PC is hacked: strong signs, harmless signs, how to check Windows and Mac, and what to do first. Free, in simple words."}),
+		add("help/index.html", "help.html", page{Path: "help/", Title: "Get help with Oopsdex", SearchTitle: "Get help with Oopsdex: ask a question or report a problem",
+			Description: "Where to ask a question, how to report a problem, and what to do if Oopsdex doesn't answer in Claude or in another AI tool."}),
+		add("oopsie/index.html", "oopsie.html", page{Path: "oopsie/", Title: "Ask Oopsie", SearchTitle: "Ask Oopsie: help with a hacked computer, a scam or an error", Policy: oopsiePolicy, Script: "oopsie.js",
+			Description: "Were you hacked? Is a message a scam? What does this error mean? Oopsie answers in simple words, and brings your message to our support."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)
@@ -479,17 +568,41 @@ func (s *site) build() (map[string][]byte, error) {
 	for _, p := range s.updatePages() {
 		err = errors.Join(err, add(p.Path+"index.html", "update.html", p))
 	}
+	changed := map[string]time.Time{}
+	for _, p := range slices.Concat(s.malwareKindPages(), s.sharedNamePages(), s.guidePages()) {
+		name := "guide.html"
+		switch {
+		case p.Kind != nil:
+			name = "kind.html"
+		case p.Family != nil:
+			name = "family.html"
+		case p.Guide == nil:
+			name = "guides.html"
+		}
+		err = errors.Join(err, add(p.Path+"index.html", name, p))
+		for _, file := range p.Source {
+			if t := s.changed["handbook/"+file+".md"]; t.After(changed[s.URL+p.Path]) {
+				changed[s.URL+p.Path] = t
+			}
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
 
-	files["sitemap.xml"] = sitemap(addresses)
+	for _, e := range append(append([]entry{}, s.Errors...), s.Checks...) {
+		changed[s.URL+e.Path+"/"] = e.Changed
+	}
+	files["sitemap.xml"] = sitemap(addresses, changed)
 	files["robots.txt"] = []byte("User-agent: *\nAllow: /\n\nSitemap: " + s.URL + "sitemap.xml\n")
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
 	}
-	// The search is the one that our Discord bot uses.
-	for name, from := range map[string]string{"search.js": "bot/search.js", "logo.svg": "docs/logo.svg",
+	if files["oopsie.json"], err = s.oopsieData(); err != nil {
+		return nil, err
+	}
+	// The search, the rules for a name, the teas and the chat are the ones that our Discord bot uses.
+	for name, from := range map[string]string{"search.js": "bot/search.js", "names.js": "bot/names.js", "cups.js": "bot/cups.js", "match.js": "bot/match.js", "face.js": "app/internal/page/static/face.js", "face.css": "app/internal/page/static/face.css", "hide.js": "bot/hide.js", "logo.svg": "docs/logo.svg",
 		"dashboard.png": "docs/dashboard.png"} {
 		if files[name], err = fs.ReadFile(s.files, from); err != nil {
 			return nil, err
@@ -554,7 +667,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "page.js", "texts.js", "search.js", "search.json", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "look.js", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "teas.js", "names.js", "cups.js", "oopsie.js", "oopsie.json", "match.js", "hide.js", "face.js", "face.css", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {
@@ -574,18 +687,23 @@ func addVersion(files map[string][]byte) {
 	}
 }
 
-// sitemap lists all pages for search engines.
-func sitemap(addresses []string) []byte {
+// sitemap lists all pages for search engines, with the time of the last change if we know it. scripts/tell compares it
+// with the last one, so it needs more than the day.
+func sitemap(addresses []string, changed map[string]time.Time) []byte {
 	var out bytes.Buffer
 	out.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
 		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">` + "\n")
 	for i, a := range addresses {
+		var day string
+		if t := changed[a]; !t.IsZero() {
+			day = "<lastmod>" + t.UTC().Format(time.RFC3339) + "</lastmod>"
+		}
 		a = template.HTMLEscapeString(a)
 		var logo string
 		if i == 0 { // the home page
 			logo = "<image:image><image:loc>" + a + "oopsdex-logo.png</image:loc></image:image>"
 		}
-		fmt.Fprintf(&out, "<url><loc>%s</loc>%s</url>\n", a, logo)
+		fmt.Fprintf(&out, "<url><loc>%s</loc>%s%s</url>\n", a, day, logo)
 	}
 	out.WriteString("</urlset>\n")
 	return out.Bytes()
@@ -596,7 +714,10 @@ func (s *site) searchData() ([]byte, error) {
 	var out struct {
 		Errors []searchItem `json:"errors"`
 		Checks []searchItem `json:"checks"`
+		// Only names, for a search with a few words. A pasted error is never about them.
+		Malware []searchItem `json:"malware"`
 	}
+	out.Malware = s.malwareSearch()
 	for _, e := range s.Errors {
 		out.Errors = append(out.Errors, e.search)
 	}
@@ -609,20 +730,63 @@ func (s *site) searchData() ([]byte, error) {
 	return json.Marshal(out)
 }
 
+// oopsieData is what Oopsie knows, for the chat. bot/match.js reads it.
+func (s *site) oopsieData() ([]byte, error) {
+	type topic struct {
+		ID     string   `json:"id"`
+		Title  string   `json:"title"`
+		Asks   []string `json:"asks"`
+		Urgent bool     `json:"urgent,omitempty"`
+		First  bool     `json:"first,omitempty"`
+		Small  bool     `json:"small,omitempty"`
+		Do     []string `json:"do,omitempty"`
+		Page   string   `json:"page,omitempty"`
+		Answer string   `json:"answer"`
+	}
+	var out struct {
+		Topics []topic        `json:"topics"`
+		Words  handbook.Words `json:"words"`
+	}
+	for _, t := range s.topics {
+		one := topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, nil, t.Page, t.Answer}
+		if slices.Contains(t.Do, "mail") {
+			one.Do = []string{"mail"} // the only one that a website can do
+		}
+		out.Topics = append(out.Topics, one)
+	}
+	out.Words = s.words
+	return json.Marshal(out)
+}
+
 var functions = template.FuncMap{
 	// before and after are the parts of an example around the message.
-	"before":    func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
-	"after":     func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
-	"logo":      logo,
+	"before":   func(e entry) string { b, _, _ := strings.Cut(e.Example, e.Message); return b },
+	"after":    func(e entry) string { _, a, _ := strings.Cut(e.Example, e.Message); return a },
+	"logo":     logo,
+	"anchor":   anchor,
+	"facts":    facts,
+	"website":  website,
+	"next":     func(i int) int { return i + 1 }, // people count from 1
+	"together": together,
+	// oopsdex:ignore: inline escapes the text, and only adds <code>
+	"inline": func(text string) template.HTML { return template.HTML(inline(text)) },
+	"linked": linked,
+	// oopsdex:ignore: codeBlock escapes it too
+	"code":      func(text string) template.HTML { return template.HTML(codeBlock(text)) },
 	"date":      date,
 	"checksums": func() string { return newest + "checksums.txt" },
+	"newest":    func() string { return newest },
 	"short":     func(link string) string { return strings.TrimSuffix(strings.TrimPrefix(link, "https://"), "/") },
 	"join":      strings.Join,
 }
 
 func render(name string, p page) ([]byte, error) {
 	t := template.New("").Funcs(functions).Funcs(p.Language.functions())
-	for _, file := range []string{"layout.html", "icons.html", name} {
+	parts := []string{"layout.html", "icons.html"}
+	if !p.Translated {
+		parts = append(parts, "parts.html") // nobody has to translate these
+	}
+	for _, file := range append(parts, name) {
 		source, err := pageFiles.ReadFile("pages/" + file)
 		if err != nil {
 			return nil, err

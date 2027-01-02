@@ -1,0 +1,23 @@
+{
+ "teas": [
+  {"coin": "usdt", "amount": "0.0931", "much": "0.1", "cup": "cup"},
+  {"coin": "usdt", "amount": "0.2", "much": "0.2", "cup": "cup"},
+  {"coin": "usdt", "amount": "0.2401", "much": "0.25", "cup": "cup"},
+  {"coin": "usdt", "amount": "0.29", "much": "0.29", "cup": "cup"},
+  {"coin": "usdt", "amount": "0.9", "much": "0.9", "cup": "cup"},
+  {"coin": "usdt", "amount": "0.98", "much": "0.98", "cup": "cup"},
+  {"coin": "usdt", "amount": "0.9931", "much": "1", "cup": "cup"},
+  {"coin": "usdt", "amount": "2.4931", "much": "2.5", "cup": "cup"},
+  {"coin": "usdc", "amount": "3", "much": "3", "cup": "cup"},
+  {"coin": "usdt", "amount": "4.9931", "much": "5", "cup": "tray"},
+  {"coin": "usdc", "amount": "4.9901", "much": "5", "cup": "tray"},
+  {"coin": "usdt", "amount": "6.9931", "much": "7", "cup": "tray"},
+  {"coin": "usdt", "amount": "7.4931", "much": "7.5", "cup": "mug"},
+  {"coin": "usdt", "amount": "9.9931", "much": "10", "cup": "teapot"},
+  {"coin": "usdt", "amount": "10", "much": "10", "cup": "teapot"},
+  {"coin": "usdt", "amount": "12.4941", "much": "12.5", "cup": "teapot"},
+  {"coin": "usdc", "amount": "99999.991234", "much": "100000", "cup": "teapot"},
+  {"coin": "btc", "amount": "0.000012", "much": "0.000012", "cup": "cup"},
+  {"coin": "sol", "amount": "7", "much": "7", "cup": "cup"}
+ ]
+}

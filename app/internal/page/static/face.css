@@ -1,0 +1,99 @@
+/* How Oopsie moves, see face.js. data-mood says how it feels. */
+.face { display: block; overflow: visible; }
+.face * { transform-box: view-box; }
+.face .head { transform-origin: 256px 478px; transition: transform .25s; }
+.face .pupil { transition: transform .22s; }
+.face .lid { transition: transform .2s; }
+.face .lid.one { transform-origin: 164px 220px; } .face .lid.two { transform-origin: 358px 250px; }
+.face .hand { opacity: 0; transform-origin: 500px 470px; transition: opacity .2s; }
+.face .mouth, .face .smiling, .face .blush, .face .tear, .face .sweat, .face .hearts, .face .dots, .face .zzz { visibility: hidden; }
+.face.blink .lid { animation: oopsie-blink .2s; }
+
+/* The mouth */
+.face:is([data-mood="calm"], [data-mood="look"], [data-mood="think"]) .smirk,
+.face:is([data-mood="hi"], [data-mood="cute"]) .smile,
+.face[data-mood="sad"] .down, .face[data-mood="stress"] .wave, .face:is([data-mood="wow"], [data-mood="sleep"]) .round, .face:is([data-mood="happy"], [data-mood="freak"]) .wide { visibility: visible; }
+
+/* The eyes: open, worried, half closed, or smiling */
+.face:is([data-mood="hi"], [data-mood="look"]) .lid { transform: translateY(-26px); }
+.face:is([data-mood="wow"], [data-mood="freak"]) .lid { transform: translateY(-90px); }
+.face:is([data-mood="sad"], [data-mood="stress"]) .lid.one { transform: rotate(-20deg) translateY(-14px); }
+.face:is([data-mood="sad"], [data-mood="stress"]) .lid.two { transform: rotate(24deg) translateY(-10px); }
+.face[data-mood="sleep"] .lid { transform: translateY(74px); }
+.face:is([data-mood="cute"], [data-mood="happy"]) :is(.eyes, .lid) { visibility: hidden; }
+.face:is([data-mood="cute"], [data-mood="happy"]) .smiling { visibility: visible; }
+
+/* Each mood is a small scene of 3 to 5 seconds, and begins again as long as the mood is there. */
+.face[data-mood="calm"] .head { animation: oopsie-breathe 4.8s ease-in-out infinite; }
+
+.face[data-mood="hi"] .head { animation: oopsie-greet 3.6s ease-in-out infinite; }
+.face[data-mood="hi"] .hand { opacity: 1; animation: oopsie-wave 3.6s ease-in-out infinite; }
+
+.face[data-mood="look"] .head { animation: oopsie-read 3.8s ease-in-out infinite; }
+
+.face[data-mood="think"] .head { animation: oopsie-ponder 4s ease-in-out infinite; }
+.face[data-mood="think"] .pupil { animation: oopsie-wander 4s ease-in-out infinite; }
+.face[data-mood="think"] .dots { visibility: visible; }
+.face[data-mood="think"] .dots circle { animation: oopsie-dot 1.33s infinite; }
+.face .dots circle:nth-child(2) { animation-delay: .2s !important; } .face .dots circle:nth-child(3) { animation-delay: .4s !important; }
+
+.face[data-mood="wow"] .head { animation: oopsie-jump 3.2s ease-out infinite; }
+.face[data-mood="wow"] .pupil { animation: oopsie-shrink 3.2s ease-out infinite; }
+.face[data-mood="wow"] .round { transform-origin: 272px 396px; animation: oopsie-gasp 3.2s ease-out infinite; }
+.face:is([data-mood="wow"], [data-mood="freak"]) .light { animation: oopsie-flash 3.2s linear infinite; }
+
+.face[data-mood="stress"] .head { animation: oopsie-tremble 3.6s linear infinite; }
+.face[data-mood="stress"] .pupil { animation: oopsie-dart 3.6s steps(1) infinite; }
+.face[data-mood="stress"] .sweat { visibility: visible; animation: oopsie-fall 1.8s ease-in infinite both; }
+
+.face[data-mood="sad"] .head { animation: oopsie-sob 4s ease-in-out infinite; }
+.face[data-mood="sad"] .pupil { transform: translate(-10px, 22px); }
+.face[data-mood="sad"] .tear { visibility: visible; animation: oopsie-fall 2s ease-in infinite both; }
+
+.face[data-mood="cute"] .head { animation: oopsie-sway 3.6s ease-in-out infinite; }
+.face:is([data-mood="cute"], [data-mood="happy"]) .blush { visibility: visible; opacity: .75; }
+.face[data-mood="cute"] .blush { animation: oopsie-glow 1.8s ease-in-out infinite alternate; }
+.face[data-mood="cute"] .hearts { visibility: visible; }
+.face .hearts path { animation: oopsie-rise 1.8s ease-out infinite both; }
+.face .hearts g:nth-child(2) path { animation-delay: .6s; } .face .hearts g:nth-child(3) path { animation-delay: 1.2s; }
+
+.face[data-mood="happy"] .head { animation: oopsie-laugh 3.4s ease-in-out infinite; }
+.face[data-mood="happy"] .wide { transform-origin: 272px 368px; animation: oopsie-haha 3.4s ease-in-out infinite; }
+
+.face[data-mood="freak"] .head { animation: oopsie-freak 3.2s linear infinite; }
+.face[data-mood="freak"] .pupil { animation: oopsie-spin .4s linear infinite; }
+
+.face[data-mood="sleep"] .head { animation: oopsie-nod 4.8s ease-in-out infinite; }
+.face[data-mood="sleep"] .round { transform-origin: 272px 396px; animation: oopsie-snore 4.8s ease-in-out infinite; }
+.face[data-mood="sleep"] .zzz { visibility: visible; }
+.face .zzz path { animation: oopsie-drift 4.8s ease-in-out infinite both; } .face .zzz path + path { animation-delay: .9s; }
+
+@keyframes oopsie-blink { 50% { transform: translateY(150px); } }
+@keyframes oopsie-breathe { 50% { transform: scale(1.015, .98); } }
+@keyframes oopsie-greet { 0%, 100% { transform: none; } 8% { transform: translateY(-40px) scale(.97, 1.05); } 16% { transform: scale(1.06, .93); } 22% { transform: rotate(-7deg); } 38% { transform: rotate(5deg); } 54% { transform: rotate(-6deg); } 70% { transform: rotate(4deg); } 84% { transform: none; } }
+@keyframes oopsie-wave { 0% { transform: translate(-90px, 40px); } 14%, 34%, 54%, 74% { transform: rotate(18deg) translateY(-70px); } 24%, 44%, 64% { transform: rotate(-16deg) translateY(-50px); } 92%, 100% { transform: translate(-90px, 40px); } }
+@keyframes oopsie-read { 0%, 100% { transform: rotate(2deg) translateY(6px); } 45% { transform: rotate(6deg) translateY(10px); } 55% { transform: rotate(6deg) translateY(2px); } 65% { transform: rotate(6deg) translateY(10px); } }
+@keyframes oopsie-ponder { 0%, 100% { transform: rotate(-5deg); } 45% { transform: rotate(5deg) translateY(-6px); } 80% { transform: rotate(-3deg); } }
+@keyframes oopsie-wander { 0%, 100% { transform: translate(-46px, -22px); } 35% { transform: translate(-12px, -34px); } 55%, 70% { transform: translate(16px, -24px); } }
+@keyframes oopsie-dot { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-16px); opacity: 1; } }
+@keyframes oopsie-jump { 0% { transform: scale(1.06, .9); } 7% { transform: translateY(-64px) scale(.95, 1.09); } 15% { transform: scale(1.07, .93); } 21%, 48% { transform: none; } 54% { transform: translateX(-9px) rotate(-3deg); } 62% { transform: translateX(9px) rotate(3deg); } 72%, 100% { transform: none; } }
+@keyframes oopsie-shrink { 0% { transform: none; } 8%, 50% { transform: translate(-8px, -8px); } 62%, 80% { transform: translate(-34px, 4px); } }
+@keyframes oopsie-gasp { 0% { transform: scale(.2); } 9% { transform: scale(1.6); } 20%, 50% { transform: scale(1); } 60% { transform: scale(1.3); } 75%, 100% { transform: scale(1); } }
+@keyframes oopsie-flash { 0%, 8%, 16%, 100% { fill: #ffcb2e; stroke: #ffcb2e; } 4%, 12% { fill: #fff; stroke: #fff; } }
+@keyframes oopsie-tremble { 0%, 6%, 12%, 18%, 24%, 56%, 62%, 68%, 74% { transform: translateX(-8px); } 3%, 9%, 15%, 21%, 53%, 59%, 65%, 71% { transform: translateX(8px); } 30%, 50%, 80%, 100% { transform: none; } 40% { transform: translateY(10px) scale(1.03, .96); } }
+@keyframes oopsie-dart { 0% { transform: none; } 20% { transform: translate(-44px, 2px); } 42% { transform: translate(14px, 0); } 62% { transform: translate(-38px, 8px); } 82% { transform: translate(-12px, 0); } }
+@keyframes oopsie-fall { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { transform: translateY(120px); opacity: 0; } }
+@keyframes oopsie-sob { 0%, 100% { transform: translateY(12px) rotate(-3deg); } 20% { transform: translateY(20px) rotate(-5deg); } 30% { transform: translateY(4px) rotate(-3deg); } 38% { transform: translateY(18px) rotate(-5deg); } 46% { transform: translateY(6px) rotate(-3deg); } 75% { transform: translateY(16px) rotate(3deg); } }
+@keyframes oopsie-sway { 0%, 100% { transform: rotate(-7deg); } 25% { transform: translateY(-10px); } 50% { transform: rotate(7deg); } 75% { transform: translateY(-10px); } }
+@keyframes oopsie-glow { from { opacity: .45; } to { opacity: 1; } }
+@keyframes oopsie-rise { 0% { transform: scale(.2); opacity: 0; } 35% { transform: translateY(-8px) scale(1); opacity: 1; } 100% { transform: translateY(-50px); opacity: 0; } }
+@keyframes oopsie-laugh { 0%, 12%, 24%, 36%, 100% { transform: none; } 6%, 18%, 30% { transform: translateY(-36px) scale(.98, 1.04); } 48% { transform: rotate(-8deg); } 56%, 64%, 72% { transform: rotate(-8deg) translateY(-12px); } 60%, 68%, 76% { transform: rotate(-8deg); } 90% { transform: none; } }
+@keyframes oopsie-haha { 0%, 12%, 24%, 36%, 60%, 68%, 76%, 100% { transform: scaleY(1); } 6%, 18%, 30%, 56%, 64%, 72% { transform: scaleY(.5); } }
+@keyframes oopsie-freak { 0%, 8%, 16%, 24%, 64%, 72%, 80% { transform: translate(-13px, 4px) rotate(-6deg); } 4%, 12%, 20%, 28%, 68%, 76%, 84% { transform: translate(12px, -9px) rotate(7deg); } 36% { transform: scale(1.14); } 46%, 52% { transform: scale(1.18) rotate(4deg); } 92%, 100% { transform: none; } }
+@keyframes oopsie-spin { 0%, 100% { transform: translate(-30px, 0); } 25% { transform: translate(-12px, -26px); } 50% { transform: translate(10px, 0); } 75% { transform: translate(-12px, 26px); } }
+@keyframes oopsie-nod { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translateY(14px) rotate(-7deg) scale(1.02, .97); } }
+@keyframes oopsie-snore { 0%, 100% { transform: scale(.4); } 50% { transform: scale(.9); } }
+@keyframes oopsie-drift { 0% { transform: translate(-20px, 30px); opacity: 0; } 40%, 70% { opacity: 1; } 100% { transform: translate(16px, -36px); opacity: 0; } }
+
+/* Somebody who doesn't want movements still sees how Oopsie feels. */
+@media (prefers-reduced-motion: reduce) { .face, .face * { animation: none !important; transition: none !important; } }

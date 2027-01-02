@@ -9,6 +9,17 @@ unsafe:
 safe:
   - '.tls_certs_only([company_certificate])'
   - '.danger_accept_invalid_certs(false)'
+fix:
+  title: Check the certificate again
+  replace: '(danger_accept_invalid_(certs|hostnames)\(\s*)true\b'
+  with: '${1}false'
+  fixed:
+    - unsafe: '.danger_accept_invalid_certs(true)'
+      fixed: '.danger_accept_invalid_certs(false)'
+    - unsafe: '.tls_danger_accept_invalid_certs(true)'
+      fixed: '.tls_danger_accept_invalid_certs(false)'
+    - unsafe: 'builder.danger_accept_invalid_hostnames(true);'
+      fixed: 'builder.danger_accept_invalid_hostnames(false);'
 links: https://docs.rs/reqwest/latest/reqwest/struct.ClientBuilder.html
 ---
 

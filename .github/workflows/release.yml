@@ -24,7 +24,27 @@ permissions:
 concurrency: release
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version
+        run: ./scripts/check-version.sh "$VERSION"
+
+  # The desktop app for Windows, macOS and Linux. It is also installed, started and removed on each of
+  # them, so a release with a broken app never comes out.
+  app:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/app.yml
+    with:
+      version: ${{ inputs.version || github.ref_name }}
+
   release:
+    needs: app
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version || github.ref_name }}
@@ -32,8 +52,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # all commits, because oopsdex.json has the date of the newest change
-      - name: Check the version
-        run: ./scripts/check-version.sh "$VERSION"
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -57,6 +75,14 @@ jobs:
         run: ./scripts/build-browser.sh "$VERSION"
       - name: Write the handbook as data for other tools
         run: ./scripts/build-data.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+          path: app-files
+      - name: Add the desktop app
+        run: |
+          (cd app-files && sha256sum *) >> dist/checksums.txt
+          mv app-files/* dist/
       # GitHub signs that this workflow built these files, from this commit. Unlike checksums.txt,
       # nobody can change that together with a file. docs/check-a-download.md says how to check it.
       # Before publishing, so a release without it never comes out.
@@ -139,7 +165,7 @@ jobs:
         env:
           DISCORD_ANNOUNCEMENTS: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
         run: ./scripts/discord.sh release "$VERSION"
-      # Scoop reads bucket/oopsdex.json from main, which only takes pull requests. If Oopsie opens
+      # Scoop reads bucket/oopsdex.json from main, and Homebrew Formula/ and Casks/. main only takes pull requests. If Oopsie opens
       # it, its checks start by themselves. Without the key of Oopsie (see bot/README.md), the
       # settings of the repo must allow it: Actions > General > Allow GitHub Actions to create pull
       # requests.
@@ -152,33 +178,22 @@ jobs:
           private-key: ${{ secrets.OOPSIE_KEY }}
           permission-contents: read
           permission-pull-requests: write
-      - name: Open a pull request with the new version for Scoop
+      - name: Open a pull request with the new version for Scoop and Homebrew
         id: scoop
         continue-on-error: true # the release is out, even if this fails
         env:
           GH_TOKEN: ${{ steps.oopsie.outputs.token || github.token }}
         run: |
           ./scripts/scoop.sh "$VERSION"
+          ./scripts/homebrew.sh "$VERSION"
           git switch --create "scoop-$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --message "Give Scoop $VERSION" bucket/oopsdex.json
+          git add bucket/oopsdex.json Formula/oopsdex.rb Casks/oopsdex-app.rb
+          git commit --message "Give Scoop and Homebrew $VERSION"
           git push origin "scoop-$VERSION"
-          gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop $VERSION" \
-            --body "Until this is merged, \`scoop update oopsdex\` doesn't find $VERSION. If the checks didn't start, close this pull request and open it again."
-      # The formula is in ultradevx/homebrew-oopsdex. That repo has a deploy key that can write, and
-      # the private part of it is the secret.
-      - name: Give Homebrew the new version
-        id: homebrew
-        continue-on-error: true # the release is out, even if this fails
-        env:
-          HOMEBREW_DEPLOY_KEY: ${{ secrets.HOMEBREW_DEPLOY_KEY }}
-        run: |
-          if [ -z "$HOMEBREW_DEPLOY_KEY" ]; then
-            echo "There is no secret HOMEBREW_DEPLOY_KEY, so Homebrew doesn't get the new version."
-            exit 0
-          fi
-          ./scripts/homebrew.sh "$VERSION" --push
+          gh pr create --base main --head "scoop-$VERSION" --title "Give Scoop and Homebrew $VERSION" \
+            --body "Until this is merged, \`scoop update oopsdex\` and \`brew upgrade\` don't find $VERSION. If the checks didn't start, close this pull request and open it again."
       # The MCP Registry lists Oopsdex for AI tools: https://registry.modelcontextprotocol.io
       - name: Publish to the MCP Registry
         id: registry

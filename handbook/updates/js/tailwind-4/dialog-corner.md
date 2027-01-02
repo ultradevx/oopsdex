@@ -6,6 +6,26 @@ hits:
   - an updated app
   - an updated app with the new config files
   - a new app
+files:
+  - '*.html'
+  - '*.jsx'
+  - '*.tsx'
+  - '*.vue'
+  - '*.svelte'
+  - '*.astro'
+  - '*.php'
+  - '*.erb'
+match:
+  - '<dialog(\s|>|$)'
+except:
+  - '["''`\s]-?m[xytrblse]?-'
+unsafe:
+  - '<dialog class="w-80 p-4">Delete this file?</dialog>'
+  - '<dialog>'
+safe:
+  - '<dialog class="m-auto w-80 p-4">Delete this file?</dialog>'
+  - '<Dialog open>'
+  - '<div role="dialog">'
 links:
   - https://tailwindcss.com/docs/upgrade-guide#dialog-margins-removed
   - https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog

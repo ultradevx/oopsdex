@@ -29,8 +29,21 @@ import (
 type Rules struct {
 	From *regexp.Regexp // values from a visitor, like req.query
 	Safe *regexp.Regexp // functions that make a value safe, like parseInt
-	Into *regexp.Regexp // functions that the value must not reach. Their first argument counts
-	Text *regexp.Regexp // the text around the value, like SELECT. Without it, there is no problem
+	// Into has functions that the value must not reach. Their first argument counts. With #2 behind
+	// the name, like in res.redirect#2, it is the second one.
+	Into *regexp.Regexp
+	Text *regexp.Regexp // the text around the value, like SELECT. Without it, there is no problem. Can be nil
+
+	// The others can be nil too, and only JavaScript knows them.
+
+	// Before is all text in front of the value. In "https://" + host, the visitor chooses the website,
+	// but not in "https://shop.example/" + page.
+	Before *regexp.Regexp
+	// Checked has functions that the code uses to check a value, like file.startsWith. After one of
+	// them, nobody knows if the value is still a problem.
+	Checked *regexp.Regexp
+	// Unless has options that make a function safe, like res.sendFile.root.
+	Unless *regexp.Regexp
 }
 
 // Flow is a value from a visitor that reaches a function.
@@ -69,13 +82,50 @@ type value struct {
 	lines   []int  // where it was put into a text, if it is from a visitor
 	path    string // how it is written, like req.query
 	pieces  *piece // what is put into the text that is written right here, or nil
+	front   string // the text up to the value from a visitor, or all of it if there is none. See front
 }
 
 func join(a, b value) value {
 	v := value{state: max(a.state, b.state), isText: a.isText || b.isText, about: a.about || b.about, mixed: a.mixed || b.mixed, from: cmp.Or(a.from, b.from)}
 	v.lines = addLines(a.lines, b.lines...)
 	v.pieces = together(a.pieces, b.pieces)
+	switch {
+	case a.state == visitor && b.state == visitor:
+		v.front = a.front
+		if len(b.front) < len(a.front) {
+			v.front = b.front
+		}
+	case a.state == visitor || b.state != visitor && a.front == b.front:
+		v.front = a.front
+	case b.state == visitor:
+		v.front = b.front
+	default:
+		v.front = something
+	}
 	return v
+}
+
+// something stands for text in value.front that isn't known.
+const something = "\x00"
+
+// maxFront is how much of a text Rules.Before gets. It is about the start of an address.
+const maxFront = 60
+
+// front puts values behind each other, up to the first one from a visitor.
+type front struct {
+	text string
+	done bool
+}
+
+func (f *front) add(v value) {
+	if f.done || len(f.text) > maxFront {
+		return
+	}
+	if v.front == "" && v.state != visitor && !(v.literal && v.isText) { // "" is really empty
+		v.front = something
+	}
+	f.text += v.front[:min(len(v.front), maxFront)]
+	f.done = v.state == visitor
 }
 
 // piece is a value that is put into a text, or two pieces together. A text can go over several lines,
@@ -191,14 +241,15 @@ func (w *texts) raise(p *piece, s state) {
 type walker struct {
 	texts
 	tokens    []token
-	changed   map[string]state // variables that get a new value somewhere. After only ++, it is a number
-	given     map[string]bool  // variables that are given to another place, which could change what is in them
-	line      int              // of the value that is read now
-	start     int              // where the statement starts that is read now
-	seen      []bool           // each + and ${ that was looked at
-	inside    map[string]state // variables that a function inside of theirs changes → the worst new value
-	gotFixed  map[int]bool     // the statements like a = "b", where a gets a safe value
-	round     int              // how often the code was read
+	changed   map[string]state           // variables that get a new value somewhere. After only ++, it is a number
+	given     map[string]bool            // variables that are given to another place, which could change what is in them
+	line      int                        // of the value that is read now
+	start     int                        // where the statement starts that is read now
+	seen      []bool                     // each + and ${ that was looked at
+	inside    map[string]state           // variables that a function inside of theirs changes → the worst new value
+	gotFixed  map[int]bool               // the statements like a = "b", where a gets a safe value
+	round     int                        // how often the code was read
+	options   map[string]map[string]bool // objects that a variable gets → their keys. Only for Rules.Unless
 	functions int
 	depth     int
 	lost      bool // something wasn't readable, so nothing about the file is sure
@@ -358,6 +409,9 @@ func (w *walker) lookup(word string, s *scope) value {
 	if got.object && w.given[word] {
 		got.state = max(got.state, unknown)
 	}
+	if got.state != v.state {
+		got.front = something
+	}
 	return got
 }
 
@@ -398,7 +452,9 @@ func (w *walker) assign(word string, v value, certain bool, s *scope) {
 	if v.state > safe {
 		old.version++
 	}
-	if old.scope != s {
+	if old.scope != s && w.Text == nil && v.state == unknown {
+		// Like if (to) to = check(to). Without a text that says more, it isn't sure enough.
+	} else if old.scope != s {
 		v = join(old.value, v)
 	} else if !certain && old.state > v.state {
 		v.state = unknown

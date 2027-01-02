@@ -19,13 +19,15 @@ var startMenu = []dashboard.MenuItem{
 	{Title: "Check my code", Args: []string{"check"}, About: "Finds possible security problems and passwords in this folder, offline"},
 	{Title: "Look at the whole project", Args: []string{"doctor"}, About: "Code, logs, packages, versions and services in a few lines. Uses the internet"},
 	{Title: "Check my packages", Args: []string{"packages"}, About: "Asks OSV.dev about known problems. Sends only names and versions of packages"},
-	{Title: "Open the dashboard", Args: []string{"dashboard"}, About: "Errors and security problems of this folder in one screen"},
+	{Title: "Look for signs of malware", Args: []string{"guard"}, About: "Looks at programs that start by themselves and at npm packages. Sends nothing"},
+	{Title: "Open the dashboard", Args: []string{"dashboard"}, About: "Security problems and errors of this folder in one screen"},
 	{Title: "See all commands", Args: []string{"help"}, About: "Everything that Oopsdex can do, with examples"},
 }
 
 // start shows the start screen again and again, until the user leaves it. Without a
 // terminal, for example in a pipe, it prints the help.
 func (a App) start() int {
+	a.startScreen = true
 	folder, err := os.Getwd()
 	if err != nil {
 		folder = "."
@@ -44,7 +46,7 @@ func (a App) start() int {
 			return a.Run([]string{"help"})
 		}
 		if err != nil {
-			fmt.Fprintln(a.Stderr, "Error:", printableError(err))
+			printError(a.Stderr, err)
 			return exitFailure
 		}
 		args, text := choice.Args, choice.Text
@@ -59,7 +61,7 @@ func (a App) start() int {
 		if len(args) > 0 {
 			a.Run(args)
 		} else if err := a.explainText(text); err != nil {
-			fmt.Fprintln(a.Stderr, "Error:", printableError(err))
+			printError(a.Stderr, err)
 		}
 	}
 }
@@ -73,6 +75,7 @@ func typedCommand(text string) []string {
 	words := strings.Fields(text)
 	switch first := strings.TrimPrefix(words[0], "/"); {
 	case words[0] == "oopsdex":
+		words = splitWords(text)
 		if len(words) > 1 {
 			return words[1:]
 		}
@@ -87,8 +90,40 @@ func typedCommand(text string) []string {
 	return nil
 }
 
+// splitWords splits a command like a shell does: words between single or double quotes stay
+// together, and the quotes go. A quote without a second one is a normal letter.
+func splitWords(text string) []string {
+	var words []string
+	var word strings.Builder
+	open := false // a word was started, also an empty one like ""
+	end := func() {
+		if open {
+			words = append(words, word.String())
+		}
+		word.Reset()
+		open = false
+	}
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; c {
+		case ' ', '\t', '\r':
+			end()
+			continue
+		case '"', '\'':
+			if n := strings.IndexByte(text[i+1:], c); n >= 0 {
+				word.WriteString(text[i+1 : i+1+n])
+				i, open = i+1+n, true
+				continue
+			}
+		}
+		word.WriteByte(text[i])
+		open = true
+	}
+	end()
+	return words
+}
+
 // startCommands work without anything behind them.
-var startCommands = []string{"check", "doctor", "watch", "packages", "dashboard", "list", "status", "scan", "update", "version", "help"}
+var startCommands = []string{"check", "doctor", "watch", "packages", "guard", "changes", "dashboard", "list", "status", "scan", "update", "version", "help"}
 
 func (a App) explainText(text string) error {
 	entries, err := handbook.LoadErrors(a.Handbook)
@@ -107,7 +142,8 @@ func (a App) explainText(text string) error {
 	defer done()
 	printReports(out, []source{s})
 	if hint := ageHint(a.Program, time.Now()); hint != "" && len(s.report.Findings) == 0 {
-		fmt.Fprintf(out, "\n%s A newer version may know this error: oopsdex update\n", hint)
+		fmt.Fprintln(out)
+		dashboard.Note(out, hint+" A newer version may know this error: `oopsdex update`")
 	}
 	return nil
 }

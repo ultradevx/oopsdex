@@ -1,0 +1,256 @@
+// The chat on the page oopsie/. It looks for the answer in handbook/oopsie/ and in the errors here in the browser (bot/match.js and
+// bot/search.js). Only a question that isn't there goes to our server (bot/chat.js), where an AI answers it. Another button sends a
+// message to our support. Everything goes into the page as text, also what the AI wrote: it never becomes a link or HTML.
+import "./face.js";
+import { hide } from "./hide.js";
+import { matcher, worth } from "./match.js";
+import { explain, prepare } from "./search.js";
+
+const ASK = "https://mcp.oopsdex.com/ask", MAIL = "https://mcp.oopsdex.com/mail";
+const SUPPORT = "support@oopsdex.com";
+const LONGEST = 1000; // letters of a question for the AI
+const HOME = new URL(".", import.meta.url);
+
+const chat = document.getElementById("chat"), form = document.getElementById("ask"), field = document.getElementById("question");
+const before = []; // the last questions with their answers, so that the AI understands "and then?"
+let busy = false;
+
+// In the small window of another page (page.js), a link opens a new tab. So the chat stays, and the page too.
+const small = "window" in document.documentElement.dataset;
+if (small) {
+  document.head.append(Object.assign(document.createElement("base"), { target: "_blank" }));
+  addEventListener("keydown", (event) => { if (event.key === "Escape") parent.postMessage("close", location.origin); });
+  field.focus();
+}
+
+// The face next to the field, see face.js.
+const face = globalThis.oopsieFace.make();
+document.getElementById("face").replaceChildren(face.element);
+face.mood("hi");
+setInterval(() => { if (!document.hidden) face.tick(); }, 250);
+
+function make(tag, look, ...children) {
+  const element = document.createElement(tag);
+  if (look) element.className = look;
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+function button(text, does, look = "") {
+  const element = make("button", look, text);
+  element.type = "button";
+  element.onclick = does;
+  return element;
+}
+
+const link = (text, to) => Object.assign(make("a", "button", text), { href: to });
+
+// inline makes `code` in a text a code.
+const inline = (text) => text.split("`").map((part, at) => (at % 2 ? make("code", "", part) : part));
+
+// written draws the small part of Markdown that the handbook uses. An AI doesn't always write it like that, so every new line
+// that isn't a step is a new paragraph.
+function written(text) {
+  const out = [];
+  let steps = null;
+  for (const one of text.split(/\n+/).map((line) => line.trim()).filter(Boolean)) {
+    const step = /^(\d+)\. +(.*)/.exec(one);
+    if (!step) {
+      steps = null;
+      out.push(make("p", "", ...inline(one)));
+      continue;
+    }
+    if (!steps) out.push((steps = Object.assign(make("ol", ""), { start: Number(step[1]) })));
+    steps.append(make("li", "", ...inline(step[2])));
+  }
+  return out;
+}
+
+// once gets a file the first time that somebody needs it. After a problem, the next question tries it again.
+function once(name, use) {
+  let loading;
+  return () => (loading ??= (async () => {
+    const response = await fetch(new URL(name, import.meta.url), { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    return use(await response.json());
+  })().catch((error) => {
+    loading = null;
+    throw error;
+  }));
+}
+
+const topics = once("oopsie.json", (known) => ({ ...matcher(known), byId: (id) => known.topics.find((topic) => topic.id === id) }));
+// All errors are a much larger file. Somebody who was hacked must not wait for it.
+const errors = once("search.json", (handbook) => {
+  for (const entry of handbook.errors) entry.match = entry.match.filter(canRead); // an older browser can't read every pattern
+  const ready = prepare({ errors: handbook.errors, checks: [] }).errors;
+  return (text) => explain(text, ready).findings[0]?.entry;
+});
+
+function canRead(pattern) {
+  try {
+    return Boolean(new RegExp(pattern.replace(/^\(\?i\)/, "")));
+  } catch {
+    return false;
+  }
+}
+
+function says(...children) {
+  const line = make("div", "line", Object.assign(make("img", "avatar"), { src: `${HOME}logo.svg`, alt: "", width: 40, height: 40 }), ...children);
+  chat.append(line);
+  return line;
+}
+
+const support = () => button("Write to support", writeMail);
+
+// show answers with a topic of the handbook. clear means that the question was exactly this one. Otherwise, it says what it understood.
+function show(question, topic, { clear = true, also = [] } = {}) {
+  const line = says(clear ? null : make("p", "by", `I understood: ${topic.title}`), ...written(topic.answer),
+    make("div", "picks", topic.page ? link("Open the page about it", HOME + topic.page) : null, topic.do?.includes("mail") ? support() : null),
+    also.length > 0 ? make("p", "by", "I also read about this in your message:") : null,
+    also.length > 0 ? make("div", "picks", ...also.map((one) => button(one.title, () => ask(one.title)))) : null,
+    clear && !topic.small && worth(question) ? make("p", "by", "Not what you mean? ", button("Ask the AI", () => run(() => askAI(question)), "text")) : null);
+  line.classList.toggle("urgent", Boolean(topic.urgent));
+  face.serious(Boolean(topic.urgent));
+  const feeling = face.moodOf(question);
+  face.mood(topic.urgent ? "stress" : feeling === "stress" ? "look" : feeling || "happy");
+  remember(question, topic.answer);
+}
+
+function remember(question, answer) {
+  before.push({ question: question.slice(0, LONGEST), answer: answer.slice(0, 600) });
+  if (before.length > 3) before.shift();
+}
+
+async function ask(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  busy = true;
+  field.value = "";
+  face.typing("", 0);
+  face.mood("think", Infinity);
+  const safe = hide(text), mine = make("div", "line mine", make("span", "hidden", "You: "), safe);
+  chat.append(mine);
+  if (safe !== text) says(make("p", "", "I hid a password or a key in your message. Nobody needs it, and I don't either. If you wrote it to somebody else, change it."));
+  const wait = says(make("p", "", "One moment …"));
+  try {
+    await answer(safe);
+  } catch {
+    face.mood("sad");
+    says(make("p", "", "This didn't work. Are you offline? Try it again, or write to us."), make("div", "picks", support()));
+  }
+  wait.remove();
+  busy = false;
+  // On a phone, the begin of a long answer would be above the screen.
+  if (mine.getBoundingClientRect().top < 0 || chat.lastElementChild.getBoundingClientRect().bottom > Math.min(innerHeight, form.getBoundingClientRect().top)) mine.scrollIntoView({ block: "start" });
+}
+
+// answer decides what to do with a message:
+//   1. An error that we know → its page.
+//   2. A short and clear question of the handbook → its answer, at once.
+//   3. Something urgent in a longer story → what to do first, at once. Then the AI reads the whole story.
+//   4. Everything else → the AI thinks about it, and can choose an answer of the handbook. If it can't answer, the handbook does.
+async function answer(text) {
+  const found = (await topics()).find(text), { topic, clear, also, maybe } = found;
+  // "I have an error" is a topic too, and it is never better than the error itself.
+  const error = !topic || topic.id === "oopsie/dev/error" || text.includes("\n") ? (await errors())(text) : null;
+  if (!topic) face.serious(false);
+  if (error) {
+    face.mood("happy");
+    says(make("p", "", `I know this error: ${error.title}.`), ...written(error.why), make("div", "picks", link("See how to fix it", `${HOME}${error.id}/`)));
+    remember(text, error.title);
+  } else if (topic && (clear || text.length > LONGEST)) {
+    show(text, topic, { clear, also });
+  } else if (topic?.urgent) {
+    show(text, topic, { clear, also });
+    await askAI(text, { shown: topic });
+  } else if (text.length > LONGEST) {
+    face.mood("wow");
+    says(make("p", "", "This is too long for me. Is it a log? Then use the box on our start page: it finds the first real error, and the log stays in your browser. Or ask me in one or two sentences."), make("div", "picks", link("Open the start page", HOME)));
+  } else if (!worth(text)) {
+    face.mood("wow");
+    says(make("p", "", "Hm, I don't understand that. Tell me in a few words what happened."));
+  } else {
+    await askAI(text, { instead: topic ? () => show(text, topic, { clear, also }) : maybe.length > 0 ? () => says(make("p", "", "Do you mean one of these?"), make("div", "picks", ...maybe.map((one) => button(one.title, () => ask(one.title))), support())) : null });
+  }
+}
+
+// run does something that takes a moment, once.
+async function run(does) {
+  if (busy) return;
+  busy = true;
+  const wait = says(make("p", "", "One moment …"));
+  try {
+    await does();
+  } finally {
+    wait.remove();
+    busy = false;
+  }
+}
+
+const post = (address, body) => fetch(address, { method: "POST", signal: AbortSignal.timeout(40_000), headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => ({ ok: false, status: 0 }));
+
+// askAI lets the AI think about a question. shown is a topic that is there already, and instead is what to do if the AI can't answer.
+async function askAI(question, { shown = null, instead = null } = {}) {
+  if (!shown) face.mood("think", Infinity);
+  const wait = shown ? says(make("p", "by", "I'm reading your message once more …")) : null;
+  const response = await post(ASK, { question: question.slice(0, LONGEST), before: shown ? before.slice(0, -1) : before, where: "web" });
+  const got = response.ok ? await response.json().catch(() => null) : null;
+  wait?.remove();
+  if (typeof got?.answer !== "string" || !got.answer) {
+    if (shown) return; // the most important part is there
+    if (instead) return instead();
+    face.mood("sad");
+    const why = { 0: "I can't reach our server. Are you offline?", 429: "Those were a lot of questions for the AI. Try it again in a minute, or tomorrow." }[response.status] ?? "The AI can't answer right now. It has a limit for each day, so try it again tomorrow.";
+    says(make("p", "", `${why} You can also write to us.`), make("div", "picks", support()));
+    return;
+  }
+  const feeling = face.moodOf(question), chosen = await topicOf(got.topic);
+  face.mood(feeling === "stress" ? "look" : feeling || "happy");
+  says(make("p", "by", "An AI thought about it and wrote this, so it can be wrong."), ...written(got.answer),
+    make("div", "picks", chosen && chosen !== shown ? button(chosen.title, () => show(chosen.title, chosen)) : null, support()));
+  remember(question, got.answer);
+}
+
+// topicOf gives the topic that the AI chose. People wrote it, so it is better than what an AI says.
+const topicOf = async (id) => (id ? (await topics()).byId(id) : undefined);
+
+// writeMail shows the field for a message to our support.
+function writeMail() {
+  document.getElementById("letter")?.closest(".line").remove(); // only one at a time
+  const email = Object.assign(document.createElement("input"), { type: "email", required: true, maxLength: 200, autocomplete: "email", placeholder: "name@example.com" });
+  const text = Object.assign(document.createElement("textarea"), { required: true, rows: 5, minLength: 10, maxLength: 4000, placeholder: "What happened? What did you do before that?" });
+  const status = make("p", "problem"), send = make("button", "", "Send");
+  status.setAttribute("role", "status");
+  const letter = Object.assign(make("form", "", make("label", "", make("span", "", "Your email address"), email), make("label", "", make("span", "", "Your message"), text), send, status), { id: "letter", method: "dialog" });
+  letter.onsubmit = async (event) => {
+    event.preventDefault();
+    if (send.disabled) return;
+    send.disabled = true;
+    status.replaceChildren("One moment …");
+    const safe = hide(text.value), response = await post(MAIL, { email: email.value, text: safe, about: "the website" });
+    send.disabled = false;
+    face.mood(response.ok ? "cute" : "sad");
+    if (response.ok) {
+      letter.replaceWith(make("p", "", `Sent. A real person reads it, and answers to ${email.value.trim()}. That can take some days. We never ask you for a password or money.`));
+      return;
+    }
+    const own = `mailto:${SUPPORT}?${new URLSearchParams({ subject: "A question", body: safe }).toString().replaceAll("+", "%20")}`;
+    const why = { 400: "Look at your email address and your message again.", 429: "You sent us some messages already. Try it again in a minute, or tomorrow." }[response.status] ?? "Our server can't send it right now.";
+    status.replaceChildren(`${why} You can also `, Object.assign(make("a", "", "send it with your own email program"), { href: own, target: "_top" }), ` to ${SUPPORT}.`);
+  };
+  says(make("p", "", `Your message goes to ${SUPPORT} through our server, with your address for the answer. Passwords and keys in it are hidden.`), letter);
+  email.focus();
+}
+
+form.onsubmit = (event) => {
+  event.preventDefault();
+  ask(field.value);
+};
+field.onkeydown = (event) => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  ask(field.value);
+};
+field.oninput = () => face.typing(field.value, field.value ? (field.selectionStart % 50) / 50 : 0);
+for (const pick of chat.querySelectorAll("button")) pick.onclick = () => ask(pick.textContent);

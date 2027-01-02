@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The picture for Google. It cuts a square out of the middle, so everything important is there. After a
+     change, open this file in a browser, take a picture of 1200 x 630 pixels and save it as static/google.png. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Picture for Google</title>
+<style>
+@font-face { font-family: Rubik; src: url(static/fonts/rubik.woff2); font-weight: 400 800; }
+body { margin: 0; width: 1200px; height: 630px; position: relative; overflow: hidden; background: #0f1118; color: #fff; font-family: Rubik; text-align: center; }
+h1 { margin: 36px 0 0; font-size: 66px; line-height: .98; font-weight: 800; letter-spacing: -.03em; }
+svg { position: absolute; left: 420px; top: 196px; width: 360px; }
+hr { position: absolute; left: 0; right: 0; top: 432px; height: 20px; margin: 0; border: 0; border-top: 5px solid #e7b574; background: #c98f4e; }
+i { position: absolute; top: 420px; width: 28px; height: 44px; box-sizing: border-box; border: 4px solid #0f1118; border-radius: 14px; background: #ff4a36; }
+b { position: absolute; left: 0; right: 0; top: 490px; font-size: 52px; font-weight: 800; letter-spacing: -.02em; }
+p { position: absolute; left: 0; right: 0; top: 558px; margin: 0; font-size: 25px; font-weight: 500; color: #c9cad1; }
+</style>
+<h1>Is your computer<br>hiding something?</h1>
+<svg viewBox="10 6 492 332">
+<defs><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M0 0h512v512H0z"/><path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" stroke="#000" stroke-width="38" stroke-linejoin="round"/></mask>
+<clipPath id="inner"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath></defs>
+<g mask="url(#gap)"><rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/><rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/></g>
+<g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
+<g class="eyes"><circle cx="162" cy="250" r="44" fill="#16171d"/><circle cx="177" cy="234" r="14" fill="#fff"/><circle cx="336" cy="276" r="31" fill="#16171d"/><circle cx="346" cy="265" r="10" fill="#fff"/></g>
+<g clip-path="url(#inner)"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g>
+<path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
+</svg>
+<hr>
+<i style="left:355px"></i><i style="left:380px"></i><i style="left:405px"></i><i style="left:767px"></i><i style="left:792px"></i><i style="left:817px"></i>
+<b>Oopsdex</b><p>Free, for your computer and your code</p>
+</html>

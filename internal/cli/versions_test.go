@@ -47,9 +47,9 @@ func TestCheckOnline(t *testing.T) {
 		t.Errorf("exit code %d, asked %d times", code, asked)
 	}
 	for _, want := range []string{
-		"⚠️  PHP 8.4.20 has 2 known security problems\n   Dockerfile\n   - bad ?[31m (critical)\n   - small (low)\n   Update to 8.4.29.\n",
-		"⚠️  PostgreSQL 12 gets no security fixes any more\n   compose.yml\n   Update to 17.7.\n",
-		"✅ Node.js 24 still gets fixes. The newest one is 24.24.0 (.nvmrc)\n",
+		"● PHP 8.4.20 has 2 known security problems\n  Dockerfile\n\n  critical  bad ?[31m\n  low       small\n\n  Fix:   Update to 8.4.29.\n",
+		"● PostgreSQL 12 gets no security fixes any more\n  compose.yml\n\n  Fix:   Update to 17.7.\n",
+		"✓ Node.js 24  still gets fixes. The newest one is 24.24.0\n              .nvmrc\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in\n%s", want, out)

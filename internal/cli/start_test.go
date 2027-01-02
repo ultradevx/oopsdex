@@ -10,7 +10,7 @@ import (
 
 func TestTypedCommand(t *testing.T) {
 	for text, want := range map[string][]string{
-		"check": {"check"}, "/doctor": {"doctor"}, "oopsdex list laravel": {"list", "laravel"}, "oopsdex": {"help"}, "quit": {"exit"},
+		"check": {"check"}, "guard": {"guard"}, "/doctor": {"doctor"}, "oopsdex list laravel": {"list", "laravel"}, "oopsdex": {"help"}, "quit": {"exit"},
 		"econnrefused": nil, "check failed": nil, "npm ERR!": nil, "check\nfailed": nil,
 	} {
 		if got := typedCommand(text); !reflect.DeepEqual(got, want) {
@@ -41,5 +41,19 @@ func TestStartWithoutTerminal(t *testing.T) {
 	code := App{Handbook: os.DirFS("../.."), Stdin: strings.NewReader(""), Stdout: &out, Stderr: &out}.Run(nil)
 	if code != exitOK || out.String() != shortHelp {
 		t.Errorf("got %d and %q", code, out.String())
+	}
+}
+
+func TestTypedCommandWithQuotes(t *testing.T) {
+	for text, want := range map[string][]string{
+		`oopsdex explain "SQLSTATE[HY000] [2002] Connection refused"`: {"explain", "SQLSTATE[HY000] [2002] Connection refused"},
+		`oopsdex explain 'two words'  --json`:                         {"explain", "two words", "--json"},
+		`oopsdex explain "can't connect"`:                             {"explain", "can't connect"},
+		`oopsdex explain can't`:                                       {"explain", "can't"},
+		`oopsdex check --exclude="my folder/**"`:                      {"check", "--exclude=my folder/**"},
+	} {
+		if got := typedCommand(text); !slices.Equal(got, want) {
+			t.Errorf("%s: got %q, want %q", text, got, want)
+		}
 	}
 }

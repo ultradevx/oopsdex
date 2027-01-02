@@ -32,9 +32,11 @@ func (w *walker) sum(parts []part, isAnswer bool) value {
 		return parts[0].value
 	}
 	var v value
+	var before front
 	isText := slices.ContainsFunc(parts, func(p part) bool { return p.isText })
 	for _, p := range parts {
 		v = join(v, p.value)
+		before.add(p.value)
 		if isText && !p.literal {
 			w.putInto(&v, p.line, p.state)
 			if p.state == visitor {
@@ -43,7 +45,7 @@ func (w *walker) sum(parts []part, isAnswer bool) value {
 		}
 	}
 	w.oneText(v)
-	v.isText = isText
+	v.isText, v.front = isText, before.text
 	return v
 }
 
@@ -162,6 +164,9 @@ func (w *walker) expression(i, end int, s *scope) (value, int) {
 					if old := s.find(base); old != nil {
 						w.changeInside(base, old, v.state, s)
 						old.version++
+						if w.Text == nil { // without a text that says more, a.c would be a problem too
+							v.state = min(v.state, unknown)
+						}
 						old.value = join(old.value, value{state: v.state, from: v.from})
 					}
 				} else {
@@ -263,7 +268,7 @@ func (w *walker) operand(i, end int, s *scope) (value, int) {
 	case number:
 		return w.chain(value{state: fixed, literal: true}, "", i+1, end, s)
 	case text:
-		v := value{state: fixed, literal: true, isText: true, about: w.Text.Match(t.raw)}
+		v := value{state: fixed, literal: true, isText: true, about: w.isAbout(t.raw), front: string(t.raw[:min(len(t.raw), maxFront)])}
 		return w.chain(v, "", i+1, end, s)
 	case template:
 		v, j := w.template(i, s, true)
@@ -290,7 +295,10 @@ func (w *walker) operand(i, end int, s *scope) (value, int) {
 			return w.chain(v, "", t.pair+1, end, s)
 		case "[":
 			var v value
-			for _, item := range w.arguments(i, s, nil) {
+			for n, item := range w.arguments(i, s, nil) {
+				if n > 0 && v.state != visitor {
+					item.front = something // what is before it, for example with join
+				}
 				v = join(v, inObject(item))
 			}
 			v.isText, v.object = false, true
@@ -419,6 +427,10 @@ func (w *walker) change(i, end int, s *scope) (value, int) {
 	case "+=":
 		w.seen[i+1] = true
 		both := join(old, v)
+		var before front
+		before.add(old)
+		before.add(v)
+		both.front = before.text
 		if both.isText && !v.literal && !v.isText {
 			w.put(from, v.state)
 			if v.state == visitor {
@@ -442,13 +454,15 @@ func (w *walker) change(i, end int, s *scope) (value, int) {
 // Then nothing is put into a text here.
 func (w *walker) template(i int, s *scope, puts bool) (value, int) {
 	v := value{state: fixed, isText: true}
+	var before front
 	only := true
 	for i++; !w.lost; i++ {
 		t := w.at(i)
-		v.about = v.about || w.Text.Match(t.raw)
+		v.about = v.about || w.isAbout(t.raw)
+		before.add(value{literal: true, isText: true, front: string(t.raw[:min(len(t.raw), maxFront)])})
 		if t.text != "${" {
 			w.oneText(v)
-			v.literal = only
+			v.literal, v.front = only, before.text
 			return v, i + 1
 		}
 		only = false
@@ -464,6 +478,7 @@ func (w *walker) template(i int, s *scope, puts bool) (value, int) {
 			}
 		}
 		v = join(v, inside)
+		before.add(inside)
 		if puts {
 			w.putInto(&v, t.line, inside.state)
 		}
@@ -484,7 +499,22 @@ func inObject(v value) value {
 	return v
 }
 
-// object reads { a: 1, b }. text is the value of the first key that can hold a query.
+// isAbout reports whether Rules.Text is in a text.
+func (w *walker) isAbout(raw []byte) bool { return w.Text != nil && w.Text.Match(raw) }
+
+// holds reports whether a function can get what it is about with this key, like in
+// query({ text: a }) and axios({ url: a }).
+func (w *walker) holds(key string) bool {
+	switch key {
+	case "text", "sql", "query":
+		return w.Text != nil
+	case "url", "uri":
+		return w.Before != nil
+	}
+	return false
+}
+
+// object reads { a: 1, b }. query is the value of the key that holds what a function is about.
 func (w *walker) object(i int, s *scope) (all, query value) {
 	close := w.at(i).pair
 	for i++; i < close && !w.lost; {
@@ -523,7 +553,7 @@ func (w *walker) object(i int, s *scope) (all, query value) {
 		if key.kind == text { // like { "text": a }
 			word = string(key.raw)
 		}
-		if word == "text" || word == "sql" || word == "query" {
+		if w.holds(word) {
 			query = v
 		}
 		if i = max(i+1, j); w.is(i, ",") {
@@ -604,7 +634,7 @@ func (w *walker) property(v value, key string, s *scope) value {
 	case key == "length" && (v.state != visitor || v.isText || v.object): // a visitor can send { length: "text" }
 		return value{state: min(v.state, safe), path: path}
 	}
-	return value{state: v.state, isText: v.isText, about: v.about, lines: v.lines, from: v.from, path: path}
+	return value{state: v.state, isText: v.isText, about: v.about, lines: v.lines, from: v.from, path: path, front: v.front}
 }
 
 // chain reads what belongs to a value: .b, [c], (d) and `e`.
@@ -689,20 +719,28 @@ func (w *walker) known(v value, s *scope) value {
 // call reads the arguments of a function and returns what is known about its answer. object is
 // what stands before the last ".", and word is the name of the function.
 func (w *walker) call(object value, path string, word token, open int, start string, s *scope) value {
-	if w.Into.MatchString(path) {
-		var first value
+	if first, second := w.Into.MatchString(path), w.Into.MatchString(path+"#2"); first || second {
+		var list []value
 		if w.is(open+1, "{") && w.at(w.at(open+1).pair+1).text != "." {
-			_, first = w.object(open+1, s)
+			_, query := w.object(open+1, s)
+			list = append(list, query)
 			for i := w.at(open+1).pair + 1; i < w.at(open).pair; i++ {
 				if w.is(i, ",") {
 					i = w.expressions(i+1, w.at(open).pair, s)
 				}
 			}
-		} else if list := w.arguments(open, s, nil); len(list) > 0 {
-			first = list[0]
+		} else {
+			list = w.arguments(open, s, nil)
 		}
-		if first.state == visitor && first.about {
-			w.found = append(w.found, Flow{Line: word.line, From: first.from, Through: first.lines})
+		w.putArguments(list, word.line)
+		for i, v := range list[:min(len(list), 2)] {
+			if i == 0 && !first || i == 1 && !second {
+				continue
+			}
+			w.putSafe(v, word.line)
+			if w.isProblem(v) && !w.hasOption(path, open) {
+				w.found = append(w.found, Flow{Line: word.line, From: v.from, Through: v.lines})
+			}
 		}
 		return value{state: unknown}
 	}
@@ -728,13 +766,28 @@ func (w *walker) call(object value, path string, word token, open int, start str
 		v.path, v.literal, v.object = path+"()", false, false
 		return v
 	}
+	if w.Checked != nil && w.Checked.MatchString(path) {
+		if i := open - 2; w.is(i, ".") || w.is(i, "?.") {
+			w.check(i-1, s) // file.startsWith(…)
+		}
+		for i := open + 1; i < w.at(open).pair; i++ {
+			w.check(i, s)
+		}
+		return result(value{state: unknown})
+	}
 	if w.From.MatchString(path + "()") {
 		return value{state: visitor, path: path + "()", from: word.line}
 	}
 	if w.Safe.MatchString(path) || w.Safe.MatchString(word.text) {
 		return value{state: min(all.state, safe), path: path + "()"}
 	}
+	if !comparing[word.text] {
+		w.putArguments(arguments, word.line)
+	}
 	switch path {
+	case "path.resolve": // path.join is below
+		all.isText = true
+		return result(all)
 	case "String", "decodeURIComponent", "decodeURI", "structuredClone", "JSON.stringify", "Object.keys", "Object.values",
 		"Object.entries", "Object.fromEntries":
 		all.isText = path == "String" || path == "JSON.stringify"
@@ -758,6 +811,16 @@ func (w *walker) call(object value, path string, word token, open int, start str
 		v := join(object, all)
 		w.oneText(v)
 		v.isText = v.isText || word.text == "join" || word.text == "toString"
+		if object.state != visitor {
+			v.front = something
+			if word.text == "concat" {
+				var before front
+				for _, a := range append([]value{object}, arguments...) {
+					before.add(a)
+				}
+				v.front = before.text
+			}
+		}
 		return result(v)
 	case "filter", "find", "pop", "shift", "sort", "toSorted":
 		return result(object)
@@ -776,7 +839,7 @@ func (w *walker) call(object value, path string, word token, open int, start str
 	case "includes", "test", "has", "startsWith", "endsWith", "some", "every", "indexOf", "findIndex", "push", "unshift":
 		if word.text == "push" || word.text == "unshift" {
 			if list := s.find(start); list != nil && object.path == start {
-				all.literal, all.pieces = false, nil
+				all.literal, all.pieces, all.front = false, nil, something
 				w.changeInside(start, list, all.state, s)
 				isText := list.isText
 				list.value = join(list.value, all)

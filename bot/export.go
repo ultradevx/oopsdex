@@ -5,11 +5,13 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/explain"
+	"github.com/ultradevx/oopsdex/internal/gifts"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
@@ -34,6 +36,41 @@ type entry struct {
 	Ignored []string `json:"ignored,omitempty"`
 }
 
+type oopsie struct {
+	Topics []topic        `json:"topics"`
+	Words  handbook.Words `json:"words"`
+
+	// For the tests: everything that the app can do.
+	Actions []string `json:"actions"`
+}
+
+type topic struct {
+	ID     string   `json:"id"`
+	Title  string   `json:"title"`
+	Asks   []string `json:"asks"`
+	Urgent bool     `json:"urgent,omitempty"`
+	First  bool     `json:"first,omitempty"`
+	Small  bool     `json:"small,omitempty"`
+	Do     []string `json:"do,omitempty"`
+	Page   string   `json:"page,omitempty"`
+	Answer string   `json:"answer"`
+	InApp  string   `json:"inApp,omitempty"`
+	Chat   bool     `json:"chat,omitempty"` // only for the chat, and not for AI tools
+}
+
+func topics(files fs.FS) (oopsie, error) {
+	list, err := handbook.LoadTopics(files)
+	if err != nil {
+		return oopsie{}, err
+	}
+	out := oopsie{Actions: handbook.OopsieActions}
+	for _, t := range list {
+		out.Topics = append(out.Topics, topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, t.Do, t.Page, t.Answer, t.InApp, t.OnlyInChat()})
+	}
+	out.Words, err = handbook.LoadWords(files)
+	return out, err
+}
+
 func main() {
 	if err := export(); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
@@ -55,9 +92,16 @@ func export() error {
 		Errors []entry `json:"errors"`
 		Checks []entry `json:"checks"`
 
+		// What Oopsie knows, see match.js and chat.js.
+		Oopsie oopsie `json:"oopsie"`
+
 		// What the program finds for the searches in internal/explain/testdata, for the tests.
 		Similar map[string][]string `json:"similar"`
+
+		// How to read the payments for the thank-you list, see payments.js.
+		Payments gifts.Rules `json:"payments"`
 	}
+	out.Payments = gifts.TheRules()
 	for _, e := range errs {
 		out.Errors = append(out.Errors, entry{ID: "errors/" + e.ID, Title: e.Title, Match: texts(e.Patterns),
 			Links: e.Links, Why: e.Cause, Fix: e.Fix, Labeled: labeled(e.Fix, e.Tests), Tests: e.Tests, Found: e.Examples})
@@ -68,6 +112,9 @@ func export() error {
 		out.Checks = append(out.Checks, entry{ID: c.ID, Title: c.Title, Match: append([]string{}, texts(c.Patterns)...),
 			Links: c.Links, Why: c.Risk, Fix: c.Fix, Labeled: labeled(c.Fix, c.Tests), Tests: c.Tests,
 			Except: texts(c.Except), Found: lines(c.Unsafe), Ignored: lines(c.Safe)})
+	}
+	if out.Oopsie, err = topics(files); err != nil {
+		return err
 	}
 	if out.Similar, err = similar(errs); err != nil {
 		return err

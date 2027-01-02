@@ -73,7 +73,7 @@ func runCause(args []string, book fs.FS, entries []handbook.Entry, checks []hand
 		code = exitNothing
 	}
 	if asJSON {
-		return code, printHandbookJSON(stdout, causeJSON(r))
+		return code, writeJSON(stdout, causeJSON(r))
 	}
 	printCause(stdout, r)
 	return code, nil
@@ -107,34 +107,36 @@ func openLog(cmd string, inputs []string, stdin io.Reader, stderr io.Writer) (in
 }
 
 func printCause(w io.Writer, r cause.Report) {
-	fmt.Fprintf(w, "%s\n\n", aboutLog(r))
+	dashboard.Dim(w, aboutLog(r))
+	fmt.Fprintln(w)
 	e := r.Error
 	switch {
 	case e != nil && r.Sure:
-		fmt.Fprintf(w, "❌ The first real error is in line %s:\n\n", thousands(e.Number))
+		dashboard.Title(w, dashboard.Bad, "The first real error is in line "+thousands(e.Number)+":")
 	case e != nil:
-		fmt.Fprintf(w, "❌ This is probably the first real error, in line %s:\n\n", thousands(e.Number))
+		dashboard.Title(w, dashboard.Bad, "This is probably the first real error, in line "+thousands(e.Number)+":")
 	default:
-		fmt.Fprintln(w, "✅ This log has no error that stopped anything.")
+		dashboard.Title(w, dashboard.Good, "This log has no error that stopped anything.")
 		if r.Before > 0 {
 			fmt.Fprintln(w, "\nThere "+lookLikeErrors(r))
 		}
 		return
 	}
-	width := len(fmt.Sprint(r.Lines))
-	printLogLines(w, e.Close(), width, e.Number)
+	fmt.Fprintln(w)
+	printLogLines(w, e.Close(), e.Number)
 	if e.NoReason {
 		printCommands(w, r)
 	}
 	printPlace(w, e)
 	if e.Known != nil {
-		fmt.Fprintf(w, "   %s\n\n", e.Known.Title)
+		dashboard.Title(w, dashboard.Calm, e.Known.Title)
+		fmt.Fprintln(w)
 		printBody(w, e.Known)
 		fmt.Fprintln(w)
 	}
 	if len(r.After) > 0 {
 		fmt.Fprint(w, "What came after it, and is only a result of it:\n\n")
-		printLogLines(w, someResults(r.After), width, 0)
+		printLogLines(w, someResults(r.After), 0)
 	}
 	if r.Before > 0 {
 		fmt.Fprintln(w, "Before it there "+lookLikeErrors(r))
@@ -156,14 +158,14 @@ func someResults(lines []cause.Line) []cause.Line {
 
 // printCommands shows what a step did that failed without a reason in the log.
 func printCommands(w io.Writer, r cause.Report) {
-	fmt.Fprint(w, "   The log doesn't say why. ")
+	fmt.Fprint(w, "  The log doesn't say why. ")
 	if len(r.Commands) == 0 {
 		fmt.Fprint(w, "Look at the lines before it.\n\n")
 		return
 	}
 	fmt.Fprint(w, "These are the commands of the step:\n\n")
 	for _, c := range r.Commands {
-		fmt.Fprintf(w, "     %s\n", logs.Excerpt([]byte(printable(c.Text))))
+		fmt.Fprintf(w, "    %s\n", logs.Excerpt([]byte(printable(c.Text))))
 	}
 	fmt.Fprintln(w)
 }
@@ -185,20 +187,22 @@ func aboutLog(r cause.Report) string {
 }
 
 // printLogLines prints lines with their numbers, and an arrow in front of the main one.
-func printLogLines(w io.Writer, lines []cause.Line, width, main int) {
+func printLogLines(w io.Writer, lines []cause.Line, main int) {
+	var out []dashboard.CodeLine
 	for _, l := range lines {
-		dashboard.Numbered(w, l.Number, width, logs.Excerpt([]byte(l.Text)), l.Number == main)
+		out = append(out, dashboard.CodeLine{Number: l.Number, Text: logs.Excerpt([]byte(l.Text)), Main: l.Number == main})
 	}
+	dashboard.Code(w, out)
 	fmt.Fprintln(w)
 }
 
 // printPlace says where the error is in the code, and how often in the log.
 func printPlace(w io.Writer, e *cause.Error) {
 	if e.Count > 1 {
-		fmt.Fprintf(w, "   It is in this log %s times.\n", thousands(e.Count))
+		fmt.Fprintf(w, "  It is in this log %s times.\n", thousands(e.Count))
 	}
 	if e.File != "" {
-		fmt.Fprintf(w, "   In your code: %s:%d\n", printable(e.File), e.FileLine)
+		fmt.Fprintf(w, "  In your code: %s:%d\n", printable(e.File), e.FileLine)
 	}
 	if e.Count > 1 || e.File != "" {
 		fmt.Fprintln(w)

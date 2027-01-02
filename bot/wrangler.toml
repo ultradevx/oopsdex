@@ -9,6 +9,58 @@ compatibility_date = "2026-12-01"
 [triggers]
 crons = ["* * * * *", "47 * * * *"]
 
+# How often one person can ask for an amount or a payment (tea.js), at each location of Cloudflare. The
+# page asks three times in a minute whether the payment is there.
+[[ratelimits]]
+name = "TEA_LIMIT"
+namespace_id = "1585" # any number that no other worker of the account uses
+simple = { limit = 10, period = 60 }
+
+# How often all people together can make Oopsie ask the same source for payments or prices. The
+# Portal of SQD allows 20 questions in 10 seconds, and most searches need two. The servers for Solana
+# allow 10 to 40 of the same kind, and most searches need one or two of each.
+[[ratelimits]]
+name = "SOURCE_LIMIT"
+namespace_id = "1586"
+simple = { limit = 5, period = 10 }
+
+# How often one person can ask the AI, and write to our support (chat.js). Both also have a limit for each day.
+[[ratelimits]]
+name = "ASK_LIMIT"
+namespace_id = "1587"
+simple = { limit = 8, period = 60 }
+
+# And all people together, so that many computers at once can't keep Oopsie busy.
+[[ratelimits]]
+name = "CHAT_LIMIT"
+namespace_id = "1589"
+simple = { limit = 40, period = 60 }
+
+[[ratelimits]]
+name = "MAIL_LIMIT"
+namespace_id = "1588"
+simple = { limit = 2, period = 60 }
+
+# The AI of Cloudflare, for questions that aren't in handbook/oopsie/. Cloudflare keeps nothing of them.
+[ai]
+binding = "AI"
+
+# Sends what somebody writes to our support. The secret SUPPORT_TO is the address, and it must be a verified destination
+# address in Cloudflare's Email Routing.
+[[send_email]]
+name = "MAIL"
+
+# Counts the endings of the amounts for a tea (counter.js). It has its own small database at Cloudflare.
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+# Cloudflare makes this database at the first publishing. Never change or remove this part: a change of
+# the class needs a new one below it.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]
+
 [vars]
 # Not a secret: it only proves that a request comes from Discord.
 DISCORD_PUBLIC_KEY = "8ced64771c5881228a6b10b440e1e4717408a8e6bf9cfaf4a51a5972b8c16aef"

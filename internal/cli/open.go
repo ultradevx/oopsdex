@@ -5,6 +5,8 @@ import (
 	"io"
 	"os/exec"
 	"runtime"
+
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 )
 
 // openPage opens the address with browse. If no browser can be opened, it prints the
@@ -14,7 +16,9 @@ func openPage(address string, browse func(string) error, stdout io.Writer) error
 		browse = openInBrowser
 	}
 	if err := browse(address); err != nil {
-		fmt.Fprintf(stdout, "No browser could be opened. Open this address:\n  %s\n", address)
+		fmt.Fprintln(stdout)
+		dashboard.Title(stdout, dashboard.Careful, "No browser could be opened. Open this address:")
+		dashboard.Place(stdout, address)
 	}
 	return nil
 }

@@ -519,11 +519,20 @@ func (w *walker) checks(i, end int, s *scope) {
 			w.check(i-1, s)
 		}
 		if t.text == "===" || t.text == "!==" || t.text == "==" || t.text == "!=" {
-			if other := w.at(i + 1); i > 0 && other.kind == text && len(other.raw) > 0 && w.at(i-1).kind == name {
+			if other := w.at(i + 1); i > 0 && other.kind == text && len(other.raw) > 0 && w.at(i-1).kind == name &&
+				!(string(other.raw) == "string" && w.isTypeOf(i-1)) { // any text is still possible
 				w.check(i-1, s)
 			}
 		}
 	}
+}
+
+// isTypeOf reports whether typeof is in front of the value whose last name is at i.
+func (w *walker) isTypeOf(i int) bool {
+	for i >= 2 && (w.is(i-1, ".") || w.is(i-1, "?.")) && w.at(i-2).kind == name {
+		i -= 2
+	}
+	return w.is(i-1, "typeof")
 }
 
 // check marks the value whose last name is at i.

@@ -1,0 +1,10 @@
+# The window of Oopsdex is a web page in its own sandbox. Since 23.10, Ubuntu only lets programs with
+# such a file make one. It allows nothing else that the program couldn't do before.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile oopsdex-app /usr/bin/oopsdex-app flags=(unconfined) {
+  userns,
+
+  include if exists <local/oopsdex-app>
+}

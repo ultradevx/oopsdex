@@ -23,6 +23,7 @@ type hit struct {
 	Line  int
 	Text  string // without passwords and keys, as it is shown
 	From  int    // the same as in Place
+	Near  Near
 	fix   *LineFix
 }
 
@@ -34,6 +35,8 @@ type fileResult struct {
 	Hits     []hit
 	key      cacheKey
 	unread   bool
+	notText  bool
+	done     bool // false if somebody stopped the check before
 }
 
 type cacheKey [sha256.Size]byte
@@ -166,7 +169,7 @@ func (c *resultCache) save(results []fileResult, private func(i int, h hit) bool
 	added := false
 	for i, r := range results {
 		// A fix holds the line as it is in the file. It isn't written to another place.
-		if r.unread || slices.ContainsFunc(r.Hits, func(h hit) bool { return h.fix != nil || private(i, h) }) {
+		if r.unread || !r.done || slices.ContainsFunc(r.Hits, func(h hit) bool { return h.fix != nil || private(i, h) }) {
 			continue
 		}
 		if _, ok := c.old[r.key]; !ok {

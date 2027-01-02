@@ -3,6 +3,16 @@ title: Everybody is logged out after the update
 old: Laravel 12
 new: Laravel 13
 hits: an updated app with the new config files
+files:
+  - 'config/session.php'
+match:
+  - '[''"]cookie[''"]\s*=>.*[_-]session[''"]'
+unsafe:
+  - '''cookie'' => env(''SESSION_COOKIE'', Str::slug(env(''APP_NAME'', ''laravel''), ''_'').''_session''),'
+  - '''cookie'' => env(''SESSION_COOKIE'', Str::slug((string) env(''APP_NAME'', ''laravel'')).''-session''),'
+safe:
+  - '''driver'' => env(''SESSION_DRIVER'', ''database''),'
+  - '''cookie'' => ''my_shop'','
 links:
   - https://laravel.com/docs/13.x/upgrade#session-serialization-configuration
   - https://laravel.com/docs/13.x/upgrade#cache-prefixes-and-session-cookie-names

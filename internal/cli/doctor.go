@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/news"
@@ -120,7 +121,7 @@ func runDoctor(args []string, d doctor, stdout io.Writer) (int, error) {
 	code := exitOK
 	if slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status == statusProblem }) {
 		code = exitProblem
-	} else if !slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Status != statusSkipped }) {
+	} else if foundNothing(lines) {
 		code = exitFailure
 
 	}
@@ -444,6 +445,12 @@ func nonNil(list []string) []string {
 	return list
 }
 
+// foundNothing says whether every look at the project was left out. The line about Oopsdex itself
+// doesn't count, because it isn't about the project.
+func foundNothing(lines []doctorLine) bool {
+	return !slices.ContainsFunc(lines, func(l doctorLine) bool { return l.Area != "Oopsdex" && l.Status != statusSkipped })
+}
+
 var doctorIcons = map[string]string{statusOK: "✓", statusWarning: "!", statusProblem: "✗", statusSkipped: "–"}
 
 func printDoctorMarkdown(w io.Writer, title string, lines []doctorLine) {
@@ -461,51 +468,40 @@ func printDoctorMarkdown(w io.Writer, title string, lines []doctorLine) {
 	}
 }
 
-// wrapWords splits a text into lines of at most this many letters, if its words allow it.
-func wrapWords(text string, most int) []string {
-	lines := []string{""}
-	for _, word := range strings.Fields(text) {
-		last := &lines[len(lines)-1]
-		switch {
-		case *last == "":
-			*last = word
-		case len([]rune(*last))+1+len([]rune(word)) <= most:
-			*last += " " + word
-		default:
-			lines = append(lines, word)
-		}
-	}
-	return lines
-}
+var doctorStates = map[string]dashboard.State{statusOK: dashboard.Yes, statusWarning: dashboard.Look, statusProblem: dashboard.No, statusSkipped: dashboard.Skipped}
 
 func printDoctor(w io.Writer, title string, lines []doctorLine) {
-	fmt.Fprintf(w, "%s\n\n", title)
+	dashboard.Title(w, dashboard.Calm, title)
+	fmt.Fprintln(w)
 	count := map[string]int{}
+	var rows []dashboard.Row
 	for _, l := range lines {
 		count[l.Status]++
-		summary := wrapWords(l.Summary, 75)
-		fmt.Fprintf(w, "%s %-10s %s\n", doctorIcons[l.Status], l.Area, summary[0])
-		for _, more := range summary[1:] {
-			fmt.Fprintf(w, "  %-10s %s\n", "", more)
+		row := dashboard.Row{State: doctorStates[l.Status], Name: l.Area, Text: l.Summary}
+		if l.Status != statusOK && l.Status != statusSkipped {
+			row.Command = l.Command
 		}
-		if l.Command != "" && l.Status != statusOK && l.Status != statusSkipped {
-			fmt.Fprintf(w, "  %-10s → %s\n", "", l.Command)
-		}
+		rows = append(rows, row)
 	}
+	dashboard.Rows(w, rows)
 	fmt.Fprintln(w)
 	switch {
-	case count[statusSkipped] == len(lines):
-		fmt.Fprintln(w, "Oopsdex found nothing to look at here. Is this the folder of your project?")
+	case foundNothing(lines):
+		dashboard.Title(w, dashboard.Careful, "Oopsdex found nothing to look at here.")
+		dashboard.Note(w, "Is this the folder of your project?")
 	case count[statusProblem]+count[statusWarning] == 0:
-		fmt.Fprintln(w, "Everything that Oopsdex can look at is fine.")
+		dashboard.Title(w, dashboard.Good, "Everything that Oopsdex can look at is fine.")
 	default:
+		dot := dashboard.Careful
 		var parts []string
 		if n := count[statusProblem]; n > 0 {
+			dot = dashboard.Bad
 			parts = append(parts, plural(n, "problem"))
 		}
 		if n := count[statusWarning]; n > 0 {
 			parts = append(parts, plural(n, "warning"))
 		}
-		fmt.Fprintf(w, "%s. The command below each one shows the details.\n", strings.Join(parts, " and "))
+		dashboard.Title(w, dot, strings.Join(parts, " and "))
+		dashboard.Note(w, "The command below each one shows the details.")
 	}
 }

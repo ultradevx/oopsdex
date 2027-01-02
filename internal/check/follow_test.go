@@ -114,7 +114,7 @@ db.query("SELECT a FROM b LIMIT " + page;
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(r.Findings) != 1 || r.Findings[0].Check.ID != "security/js/node/sql-injection" || !slices.Equal(r.Findings[0].Places, want) {
+		if len(r.Findings) != 1 || r.Findings[0].Check.ID != "security/js/node/sql-injection" || !slices.Equal(withoutNear(r.Findings[0].Places), want) {
 			t.Errorf("%s: got %+v", what, r.Findings)
 		}
 	}
@@ -208,7 +208,7 @@ def user(:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Findings) != 1 || r.Findings[0].Check.ID != "security/python/sql-injection" || !slices.Equal(r.Findings[0].Places, want) {
+	if len(r.Findings) != 1 || r.Findings[0].Check.ID != "security/python/sql-injection" || !slices.Equal(withoutNear(r.Findings[0].Places), want) {
 		t.Errorf("got %+v", r.Findings)
 	}
 }

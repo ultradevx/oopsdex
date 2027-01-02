@@ -1,0 +1,48 @@
+name: List for apt
+
+# Makes our list for apt with a key that only this test has, and installs Oopsdex from it in Ubuntu and Debian.
+on:
+  pull_request:
+    paths: ["scripts/*apt*.sh", .github/workflows/apt.yml]
+  push:
+    branches: [main]
+    paths: ["scripts/*apt*.sh", .github/workflows/apt.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm] # Intel and ARM
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the list
+        run: |
+          command -v apt-ftparchive > /dev/null || { sudo apt-get update && sudo apt-get install -y apt-utils; }
+          ./scripts/apt-key.sh "$RUNNER_TEMP/key"
+          APT_SIGNING_KEY=$(cat "$RUNNER_TEMP/key") ./scripts/apt.sh "$RUNNER_TEMP/apt" http://localhost:8123
+      # The app needs Ubuntu 24.04 or Debian 13, and the program for the terminal runs everywhere.
+      - name: Install both in Ubuntu 24.04 and Debian 13, and only the one for the terminal in older ones
+        run: |
+          try() { # try <image> <package>...
+            echo "::group::$*"
+            local image=$1; shift
+            docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/apt:/apt:ro" "$image" sh -ec '
+              apt-get update > /dev/null && apt-get install -y curl gpg gpg-agent python3 > /dev/null 2>&1
+              /src/scripts/try-apt.sh /apt "$@"' sh "$@"
+            echo "::endgroup::"
+          }
+          try ubuntu:24.04 oopsdex oopsdex-app
+          try debian:13 oopsdex oopsdex-app
+          try ubuntu:22.04 oopsdex
+          try debian:12 oopsdex

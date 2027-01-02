@@ -72,10 +72,16 @@ var (
 	endings  = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp"}
 )
 
-// people finds everybody with a commit, the most active first. It also returns who made
-// each commit, and the pictures: they go on our own website, so GitHub doesn't see who
-// visits it.
-func (g github) people() (people []person, commits map[string]string, pictures map[string][]byte, err error) {
+// builders are all people with a commit, the most active first.
+type builders struct {
+	People   []person
+	Made     map[string]string // the name for each commit
+	Pictures map[string][]byte // they go on our own website, so GitHub doesn't see who visits it
+}
+
+// people finds everybody with a commit.
+func (g github) people() (builders, error) {
+	var people []person
 	made := map[string]string{} // the name for each commit
 	from := map[string]string{} // the address of each picture
 	index := map[string]int{}
@@ -90,7 +96,7 @@ func (g github) people() (people []person, commits map[string]string, pictures m
 			} `json:"author"`
 		}
 		if err := g.ask(fmt.Sprintf("/commits?per_page=%d&page=%d", size, page), &commits); err != nil {
-			return nil, nil, nil, err
+			return builders{}, err
 		}
 		for _, c := range commits {
 			// There is no author when GitHub doesn't know the email address.
@@ -117,16 +123,16 @@ func (g github) people() (people []person, commits map[string]string, pictures m
 		p := &people[i]
 		data, err := g.get(from[p.Name]+"&s=160", false)
 		if err != nil {
-			return nil, nil, nil, err
+			return builders{}, err
 		}
 		ending, ok := endings[http.DetectContentType(data)]
 		if !ok {
-			return nil, nil, nil, fmt.Errorf("the picture of %s has an unknown type", p.Name)
+			return builders{}, fmt.Errorf("the picture of %s has an unknown type", p.Name)
 		}
 		p.Picture = "people/" + p.Name + ending
 		files[p.Picture] = data
 	}
-	return people, made, files, nil
+	return builders{people, made, files}, nil
 }
 
 // task is an open task on GitHub that somebody can take, for the page contribute/.
@@ -331,23 +337,40 @@ func whyOf(kind, body string) string {
 // addOnline adds what isn't in the repository.
 func (s *site) addOnline() (err error) {
 	g := github{"https://api.github.com/repos/ultradevx/oopsdex", os.Getenv("GH_TOKEN")}
-	if s.Version, err = g.version(); err != nil {
+	m := readMemory(savedGitHub)
+	if err := s.askGitHub(g, m, time.Now()); err != nil {
 		return err
 	}
-	var made map[string]string
-	if s.People, made, s.pictures, err = g.people(); err != nil {
+	if err := m.save(savedGitHub); err != nil {
 		return err
 	}
 	added, err := addedBy()
 	if err != nil {
 		return err
 	}
-	s.addAuthors(added, made)
+	s.addAuthors(added, s.made)
 	s.addTimes(added)
-	if s.Tasks, err = g.tasks(); err != nil {
+	changed, err := changedAt()
+	if err != nil {
 		return err
 	}
+	s.addChangeTimes(changed)
+	s.addTeas()
 	return s.addNews()
+}
+
+// askGitHub adds the newest version, the people and the open tasks.
+func (s *site) askGitHub(g github, m memory, now time.Time) (err error) {
+	if s.Version, err = orLast(m, "The newest version", now, g.version); err != nil {
+		return err
+	}
+	all, err := orLast(m, "The list of people", now, g.people)
+	if err != nil {
+		return err
+	}
+	s.People, s.made, s.pictures = all.People, all.Made, all.Pictures
+	s.Tasks, err = orLast(m, "The list of tasks", now, g.tasks)
+	return err
 }
 
 // commit is what we need to know about the commit that added a file.
@@ -381,6 +404,39 @@ func allCommits() error {
 		err = errors.New("to know who changed an entry and when, the website needs all commits: git fetch --unshallow")
 	}
 	return err
+}
+
+// addChangeTimes says when each entry changed the last time.
+func (s *site) addChangeTimes(changed map[string]time.Time) {
+	s.changed = changed
+	for _, list := range [][]entry{s.Errors, s.Checks} {
+		for i := range list {
+			list[i].Changed = changed["handbook/"+list[i].Path+".md"]
+		}
+	}
+}
+
+// changedAt returns when each file of the handbook changed the last time.
+func changedAt() (map[string]time.Time, error) {
+	if err := allCommits(); err != nil {
+		return nil, err
+	}
+	log, err := git("log", "--format=commit %cI", "--name-only", "--", "handbook")
+	if err != nil {
+		return nil, err
+	}
+	changed := map[string]time.Time{}
+	var last time.Time
+	for _, line := range strings.Split(log, "\n") {
+		if text, ok := strings.CutPrefix(line, "commit "); ok {
+			if last, err = time.Parse(time.RFC3339, text); err != nil {
+				return nil, err
+			}
+		} else if _, seen := changed[line]; line != "" && !seen {
+			changed[line] = last // the newest one is the first
+		}
+	}
+	return changed, nil
 }
 
 // addedBy returns the commit that added each file of the handbook. A file that only got another

@@ -1,0 +1,56 @@
+{{define "main"}}<script type="application/ld+json">{{.SearchData}}</script>
+{{with .Family}}
+<section class="top"><div class="wide">
+{{template "way" $}}
+<h1>{{.Title}}</h1>
+<p>{{.About}}</p>
+{{with .Defender}}<p class="seen">Microsoft Defender shows it as <code>{{index . 0}}</code>.</p>
+{{end}}{{with .In.Guide}}<p><a class="button" href="{{$.Root}}{{.Path}}">Did it run? What to do now</a></p>
+{{end}}</div></section>
+<div class="wide text">
+<article>
+{{range .First}}<h2>{{.Title}}</h2>
+{{linked .Text}}
+{{end}}{{$long := .More}}{{with .In.Guide}}{{$guide := .}}<h2>{{if not $.Family.In.ID}}You opened it, and don't trust it? Do this now{{else if $long}}It ran on your computer? Do this now{{else}}What to do now{{end}}</h2>
+<p>{{.Why}}</p>
+<ol>
+{{range $i, $step := .Steps}}<li><p><a href="{{$.Root}}{{$guide.Path}}#step-{{next $i}}">{{.Title}}</a></p></li>
+{{end}}</ol>
+<p><a href="{{$.Root}}{{.Path}}">Read how each step works</a></p>
+{{end}}{{range .Rest}}<h2>{{.Title}}</h2>
+{{linked .Text}}
+{{end}}{{if or .Files .Starts}}<h2>Names that only {{.Title}} uses</h2>
+{{with .Files}}<p>It leaves files with these names:</p>
+<ul>
+{{range .}}<li><code>{{.}}</code></li>
+{{end}}</ul>
+{{end}}{{with .Starts}}<p>It starts by itself under these names:</p>
+<ul>
+{{range .}}<li><code>{{.}}</code></li>
+{{end}}</ul>
+{{end}}{{end}}{{if .In.ID}}<h2>{{if .More}}More about this kind{{else}}How it gets in, and its signs{{end}}</h2>
+<p>{{.Title}} belongs to this kind of malware: <a href="{{$.Root}}{{.In.Path}}">{{.In.Heading}}</a>. That page says how people get it, what its signs are, and what Oopsdex looks for.</p>
+{{end}}{{template "app-line" $}}
+</article>
+<aside>
+<dl>
+{{with .Names}}<dt>Other names</dt><dd>{{join . ", "}}</dd>
+{{end}}{{if .Defender}}<dt>In Microsoft Defender</dt>{{range .Defender}}<dd><code>{{.}}</code></dd>{{end}}
+{{else}}{{with .Microsoft}}<dt>In Microsoft Defender</dt><dd><code>{{.}}</code></dd>
+{{end}}{{end}}{{if .In.ID}}<dt>What it does</dt><dd><a href="{{$.Root}}{{.In.Path}}">{{.In.Title}}</a></dd>
+{{end}}{{if .Since}}<dt>First seen</dt><dd>{{.Since}}</dd>
+{{end}}
+<dt>Where</dt><dd>{{together .Systems}}</dd>
+</dl>
+<h2>Sources</h2>
+<ul class="links">{{range .Links}}<li><a href="{{.}}">{{website .}}</a></li>{{end}}</ul>
+<p>Something wrong or missing? <a href="https://github.com/ultradevx/oopsdex/edit/main/handbook/{{.ID}}.md">Improve this page</a></p>
+</aside>
+</div>
+{{with .Similar}}<section class="wide near">
+<h2>Malware that is similar</h2>
+<ul>
+{{range .}}<li><a href="{{$.Root}}{{.Path}}">{{.Title}}<small>{{facts .Family}}</small></a></li>
+{{end}}</ul>
+</section>
+{{end}}{{end}}{{end}}
