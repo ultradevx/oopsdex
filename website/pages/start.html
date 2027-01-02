@@ -9,10 +9,11 @@
 {{end}}<p class="small">Free and open source. No account. It never collects your data.</p>
 <p class="small">Only need a quick check? <a href="check/">Check your code here</a> or <a href="#error">paste an error</a></p>
 </div>
-<!-- The picture is the window of the app, 1060 x 690. Oopsie looks over it and holds on to it. -->
+<!-- The picture is the window of the app, 1059 x 699, in the look of the page. A browser only loads a lazy picture that it shows. Oopsie looks over it and holds on to it. -->
 <div class="stage">
 {{template "face"}}
-<img src="{{.Root}}app.webp" srcset="{{.Root}}app.webp 1059w, {{.Root}}app-large.webp 2118w" sizes="(min-width: 1100px) 1059px, 640px" width="1059" height="699" alt="The Oopsdex app on a Mac. A scan found invoice.pdf.exe, a file that pretends to be a PDF" fetchpriority="high">
+<img class="in-light" src="{{.Root}}app.webp" srcset="{{.Root}}app.webp 1059w, {{.Root}}app-large.webp 2118w" sizes="(min-width: 1100px) 1059px, 640px" width="1059" height="699" alt="The Oopsdex app on a Mac. A scan found invoice.pdf.exe, a file that pretends to be a PDF" loading="lazy">
+<img class="in-dark" src="{{.Root}}app-dark.webp" srcset="{{.Root}}app-dark.webp 1059w, {{.Root}}app-dark-large.webp 2118w" sizes="(min-width: 1100px) 1059px, 640px" width="1059" height="699" alt="The Oopsdex app on a Mac. A scan found invoice.pdf.exe, a file that pretends to be a PDF" loading="lazy">
 <i class="hand" aria-hidden="true"><b></b><b></b><b></b></i><i class="hand right" aria-hidden="true"><b></b><b></b><b></b></i>
 </div>
 </div>

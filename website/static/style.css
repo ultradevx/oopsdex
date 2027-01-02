@@ -128,6 +128,14 @@ header nav .far { display: inline-flex; align-items: center; }
 }
 :root[data-look="dark"] .to-dark { display: none; }
 :root[data-look="dark"] .to-light { display: flex; }
+/* A picture or a video that is here twice: one for the light look, and one for the dark look. */
+:root .in-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look="light"]) .in-light { display: none; }
+  :root:not([data-look="light"]) .in-dark { display: block; }
+}
+:root[data-look="dark"] .in-light { display: none; }
+:root[data-look="dark"] .in-dark { display: block; }
 .look svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .look span span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (scripting: none) { .look { display: none !important; } }
@@ -207,7 +215,7 @@ header nav .far { display: inline-flex; align-items: center; }
 .words .small { font-size: 16px; }
 .words a:not(.button) { color: var(--bright); }
 .stage { position: relative; height: 380px; margin-top: calc(var(--o) * .67 + 34px); font-size: calc(var(--o) / 30); }
-.stage img { position: relative; display: block; width: 640px; max-width: none; height: auto; border-radius: 10px; box-shadow: 0 0 0 1.5px #4a4e5d; }
+.stage img { position: relative; width: 640px; max-width: none; height: auto; border-radius: 10px; box-shadow: 0 0 0 1.5px #4a4e5d; }
 .home .face { position: absolute; bottom: calc(100% - .2em); inset-inline-start: 21em; width: var(--o); margin: 0; }
 .hand { position: absolute; top: -1.4em; inset-inline-start: 17.2em; display: flex; gap: .3em; }
 .hand.right { inset-inline-start: 49.2em; }
