@@ -719,19 +719,19 @@ test("a button stops the videos, and a phone loads nothing of them", { skip }, a
   await drive("/", count, async ({ run, until, size, go, click, still }) => {
     await size(390, 844);
     await go("/");
-    await until(`document.readyState === "complete" && document.querySelectorAll(".stop").length === 4`);
+    await until(`document.readyState === "complete" && document.querySelectorAll(".stop").length === 8`);
     await run("scrollTo(0, document.body.scrollHeight), 0");
     await new Promise((done) => setTimeout(done, 500));
     assert.deepEqual(loaded, [], "a phone hides the videos, but it loads something of them");
 
     await size(1280, 900);
-    await until(`document.querySelectorAll(".stop").length === 4`);
+    await until(`document.querySelectorAll(".stop").length === 8`);
     const now = () => run(`[".demo video", ".stop"].map((all) => document.querySelector(all)).map((one) => one.ariaLabel?.startsWith("P") ? one.ariaLabel : one.paused)`);
     await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
     await until(`!document.querySelector(".demo video").paused`);
     assert.deepEqual(await now(), [false, "Pause the video"]);
-    for (let i = 0; i < 100 && !loaded.includes("/demos/check.jpg"); i++) await new Promise((done) => setTimeout(done, 50));
-    assert.ok(loaded.includes("/demos/check.jpg"), loaded.join());
+    for (let i = 0; i < 100 && !loaded.includes("/demos/check-light.jpg"); i++) await new Promise((done) => setTimeout(done, 50));
+    assert.ok(loaded.includes("/demos/check-light.jpg"), loaded.join());
     await click(".stop");
     assert.deepEqual(await now(), [true, "Play the video"]);
     // It stays like that after somebody scrolls away and back.
@@ -743,10 +743,17 @@ test("a button stops the videos, and a phone loads nothing of them", { skip }, a
     await click(".stop");
     await until(`!document.querySelector(".demo video").paused`);
 
+    // Each video is there twice. The dark one only loads after somebody wants the dark look, and then the light one stops.
+    assert.deepEqual(loaded.filter((name) => name.includes("-dark")), []);
+    await run(`document.documentElement.dataset.look = "dark", document.querySelector(".demo.in-dark").scrollIntoView({ block: "center" }), 0`);
+    await until(`!document.querySelector(".demo.in-dark video").paused && document.querySelector(".demo.in-light video").paused`);
+    assert.ok(loaded.includes("/demos/check-dark.mp4"), loaded.join());
+    await run(`document.documentElement.dataset.look = "light", 0`);
+
     // Who wants less motion can start one, and nothing moves before.
     await still();
     await go("/?still");
-    await until(`location.search === "?still" && document.querySelectorAll(".stop").length === 4`);
+    await until(`location.search === "?still" && document.querySelectorAll(".stop").length === 8`);
     await run(`document.querySelector(".demo").scrollIntoView({ block: "center" }), 0`);
     await new Promise((done) => setTimeout(done, 300));
     assert.deepEqual(await now(), [true, "Play the video"]);
