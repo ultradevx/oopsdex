@@ -45,7 +45,7 @@ function copyOf(what, path) {
 
 // mark is a small picture in front of a line. The words next to it say the same, so nobody has to see it.
 // "ask" means that nobody knows it, which is never the same as "ok".
-const shapes = { info: ["M10 2.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4", "M10 9.2v4.4", "M10 6.4v.1"], ok: ["M4 10.5l4 4 8-9"], bad: ["M10 3L18 16.6H2z", "M10 8v4", "M10 14.2v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
+const shapes = { info: ["M10 2.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4", "M10 9.2v4.4", "M10 6.4v.1"], ok: ["M4 10.5l4 4 8-9"], bad: ["M10 3L18 16.6H2z", "M10 8v4", "M10 14.2v.1"], ask: ["M7 7.2a3 3 0 1 1 4.6 2.6c-1.1.7-1.6 1.2-1.6 2.4", "M10 15.6v.1"], slow: ["M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14", "M10 6v4.500l3 2"], now: ["M10 3a7 7 0 1 1-7 7"], wait: ["M10 10v.1"] };
 function mark(name) {
   const svg = shape("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, "mark " + name);
   svg.append(...shapes[name].map((d) => shape("path", { d })));
@@ -199,7 +199,10 @@ let page = "home"; // the id of its <main>
 const alone = (name) => ["first", "tea", "remove", "hacked", "scam", "checkup", "path"].includes(name) || (name === "guide" && from === "first"); // these have no menu, "Back" is on the page
 
 function show(name) {
-  if (name !== page) told = done = null; // what happened after a click on the page before
+  if (name !== page) {
+    told = done = null; // what happened after a click on the page before
+    coverValues(); // see requests.js
+  }
   page = name;
   $("menu").hidden = $("status").hidden = alone(name);
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;

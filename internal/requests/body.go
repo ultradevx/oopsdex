@@ -41,17 +41,23 @@ func (h *hider) message(header http.Header, body *copied) Message {
 
 	kind, params, _ := mime.ParseMediaType(header.Get("Content-Type"))
 	if kind == "multipart/form-data" {
-		m.Body = h.parts(start, params["boundary"])
+		m.Fields = h.parts(start, params["boundary"])
+		h.forgetLast(m.Fields, cut)
+		m.Body = lines(m.Fields)
 	} else if isBinary(start) {
 		m.Note = "Not shown, because it isn't text."
 		if kind != "" {
 			m.Note = fmt.Sprintf("Not shown, because it isn't text (%s).", kind)
 		}
 		return m
+	} else if text := strings.ToValidUTF8(string(start), "\uFFFD"); kind == "application/x-www-form-urlencoded" {
+		m.Fields = h.form(text)
+		h.forgetLast(m.Fields, cut)
+		m.Body = lines(m.Fields)
 	} else {
-		m.Body = h.body(kind, strings.ToValidUTF8(string(start), "\uFFFD"))
+		m.Body = h.body(kind, text)
 	}
-	if cut {
+	if m.Cut = cut; cut {
 		m.Note = fmt.Sprintf("Only the first %d KB are shown.", maxBody>>10)
 	}
 	return m
@@ -78,7 +84,7 @@ func (h *hider) body(kind, text string) string {
 	first := strings.TrimLeft(text, " \t\r\n\uFEFF")
 	switch {
 	case kind == "application/x-www-form-urlencoded":
-		return h.form(text)
+		return lines(h.form(text))
 	case strings.Contains(kind, "json"), kind == "" || kind == "text/plain":
 		if strings.HasPrefix(first, "{") || strings.HasPrefix(first, "[") {
 			if out, ok := h.json(first, false); ok {
@@ -89,48 +95,67 @@ func (h *hider) body(kind, text string) string {
 	return h.Text(strings.ReplaceAll(text, "\r\n", "\n"))
 }
 
-// form writes each field of a form on its own line.
-func (h *hider) form(text string) string {
-	var lines []string
+// form reads the fields of a form.
+func (h *hider) form(text string) []Field {
+	var fields []Field
 	for _, pair := range strings.Split(strings.TrimSpace(text), "&") {
 		name, value, _ := strings.Cut(pair, "=")
-		lines = append(lines, h.field(unescape(name), unescape(value)))
+		fields = append(fields, h.field(unescape(name), unescape(value)))
 	}
-	return strings.Join(lines, "\n")
+	return fields
 }
 
-func (h *hider) field(name, value string) string {
+// forgetLast is for a form that was cut: its last value isn't whole, so nobody can ask for it.
+func (h *hider) forgetLast(fields []Field, cut bool) {
+	if n := len(fields) - 1; cut && n >= 0 {
+		fields[n].Value, _ = h.keep.take(fields[n].Value, -1)
+	}
+}
+
+// lines writes each field on its own line.
+func lines(fields []Field) string {
+	var out []string
+	for _, f := range fields {
+		if f.File {
+			f.Value = fmt.Sprintf("the file %q", f.Value)
+		}
+		out = append(out, f.Name+" = "+f.Value)
+	}
+	return strings.Join(out, "\n")
+}
+
+func (h *hider) field(name, value string) Field {
 	switch {
 	case value == "":
 	case isSecret(name):
 		h.Remember(value)
-		value = hidden
+		value = h.secret(name, value)
 	default:
 		value = h.body("", value) // it can be JSON
 	}
-	return name + " = " + value
+	return Field{Name: name, Value: value}
 }
 
 // parts is a form with files. The files aren't shown.
-func (h *hider) parts(data []byte, boundary string) string {
-	var lines []string
+func (h *hider) parts(data []byte, boundary string) []Field {
+	var fields []Field
 	for r := multipart.NewReader(bytes.NewReader(data), boundary); ; {
 		part, err := r.NextRawPart()
 		if err != nil {
 			break // the end, or where it was cut
 		}
 		if name := part.FileName(); name != "" {
-			lines = append(lines, fmt.Sprintf("%s = the file %q", part.FormName(), name))
+			fields = append(fields, Field{Name: part.FormName(), Value: name, File: true})
 			continue
 		}
 		value, _ := io.ReadAll(part)
 		if isBinary(value) {
-			lines = append(lines, part.FormName()+" = (not text)")
+			fields = append(fields, Field{Name: part.FormName(), Value: "(not text)"})
 			continue
 		}
-		lines = append(lines, h.field(part.FormName(), strings.ToValidUTF8(string(value), "\uFFFD")))
+		fields = append(fields, h.field(part.FormName(), strings.ToValidUTF8(string(value), "\uFFFD")))
 	}
-	return strings.Join(lines, "\n")
+	return fields
 }
 
 // json lays JSON out on many lines and hides secrets. It also works if the end is
@@ -186,7 +211,11 @@ func (p *printer) value(name string, errors bool, depth int) bool {
 		switch {
 		case secret && !errors && text != "":
 			p.hide.Remember(text)
-			text = hidden
+			if !whole {
+				text = hidden
+				break
+			}
+			text = p.hide.secret(name, text)
 		case strings.HasPrefix(text, "{") || strings.HasPrefix(text, "["):
 			if inner, ok := p.hide.json(text, true); ok && whole {
 				text = inner
@@ -212,7 +241,11 @@ func (p *printer) value(name string, errors bool, depth int) bool {
 	// "max_tokens": 200 isn't a secret, and "password": null is good to know.
 	if number := strings.Contains("-0123456789", word[:1]); number && secret && !strings.HasSuffix(strings.ToLower(name), "tokens") {
 		p.hide.Remember(word)
-		word = quote(hidden)
+		if p.rest == "" {
+			word = quote(hidden) // it can be cut
+		} else {
+			word = quote(p.hide.secret(name, word))
+		}
 	}
 	p.out.WriteString(word)
 	return true

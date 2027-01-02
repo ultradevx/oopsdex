@@ -210,7 +210,8 @@ func (d *desktop) Quit() { go d.app.Quit() }
 // OpenFolder shows a file in its folder.
 func (d *desktop) OpenFolder(program string) error { return folder.Show(program) }
 
-// OpenLink opens a page in the browser. Package page only gives it addresses with https.
+// OpenLink opens a page in the browser. Package page only gives it addresses with https, and the one of the page Requests on
+// this computer.
 func (d *desktop) OpenLink(address string) error { return d.app.Browser.OpenURL(address) }
 
 // OpenPanel opens a page of the settings of the computer. Package help only gives it addresses that the handbook knows

@@ -11,6 +11,8 @@
 <script src="table.js" defer></script>
 <script src="connections.js" defer></script>
 <script src="ports.js" defer></script>
+<script src="body.js" defer></script>
+<script src="requests.js" defer></script>
 <script src="secrets.js" defer></script>
 <script src="starts.js" defer></script>
 <script src="malware.js" defer></script>
@@ -67,6 +69,7 @@
     <button id="to-errors" title="Errors"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14M10 6.5v4.5M10 13.5v.1"/></svg><span class="name">Errors</span></button>
     <button id="to-packages" title="Packages"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 3.5v7L10 17l-6-3.5v-7zM4 6.5l6 3.5 6-3.5M10 10v7"/></svg><span class="name">Packages</span></button>
     <button id="to-ports" title="Ports"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v5M13 3v5M5 8h10v3a5 5 0 0 1-10 0zM10 16v2"/></svg><span class="name">Ports</span></button>
+    <button id="to-requests" title="Requests"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.500 10H6l2-5.500 4 11 2-5.500h3.500"/></svg><span class="name">Requests</span></button>
     <button id="to-secrets" title="Hide secrets"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M8 5.2A8 8 0 0 1 18 10a10 10 0 0 1-2 2.700M5 6.500A10 10 0 0 0 2 10a8.500 8.500 0 0 0 11 4.300"/></svg><span class="name">Hide secrets</span></button>
     <span class="space"></span>
     <button id="to-support" title="Buy Oopsie a tea"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8h9v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM14 9h1.5a2 2 0 0 1 0 4H14M8 3v2M11 3v2"/></svg><span class="name">Buy Oopsie a tea</span></button>
@@ -221,6 +224,28 @@
     <div class="answer" id="ports-answer" role="status" hidden></div>
     <div class="frame"><table id="ports-table" role="grid" class="wide4" aria-labelledby="ports-title"><thead><tr><th>Program</th><th>Normally for</th><th>Who can reach it</th><th>Port</th></tr></thead><tbody></tbody></table><div class="empty" id="ports-empty" hidden></div></div>
     <section class="details" id="ports-details" aria-label="Details" hidden></section>
+  </div>
+</main>
+
+<!-- The requests to somebody's own web app. See requests.js. -->
+<main id="requests" hidden>
+  <h1 id="requests-title" tabindex="-1">Requests</h1>
+  <div class="panel scroll" id="requests-start" hidden>
+    <p class="lead">See what your browser sends to your own web app, and what the app answers: each request with its body and its headers, live.</p>
+    <h2>Which app is yours?</h2>
+    <p class="q" id="requests-none" hidden>Oopsdex found no web app that runs right now. Start yours, and it appears here. Or write its port.</p>
+    <div class="apps" id="requests-apps"></div>
+    <div class="tools other"><label for="requests-port">Another one, at the port</label><input class="find" id="requests-port" type="text" inputmode="numeric" maxlength="5" placeholder="8000" autocomplete="off" spellcheck="false"><button id="requests-listen">Show its requests</button></div>
+    <p class="q limits" id="requests-hidden" hidden></p>
+    <p class="q limits">Oopsdex opens a second address for your app, which only this computer reaches. You open your app there, and change nothing in it. It only works for your own web apps, and not for other programs or websites.</p>
+    <p class="q limits">Nothing is saved, and nothing leaves your computer. Oopsdex hides the passwords and tokens that it recognizes, until you click on one. All of it stays in the memory until you stop, or quit Oopsdex.</p>
+  </div>
+  <div class="panel" id="requests-live" hidden>
+    <div class="tools"><b class="live" id="requests-name"></b><span class="q">Open your app here:</span><code class="here" id="requests-address"></code><button id="requests-open">Open it</button><button id="requests-copy" aria-label="Copy the address">Copy</button><button id="requests-stop">Stop</button></div>
+    <div class="tools"><div class="filters" id="requests-filters" role="group" aria-label="Which requests"><button id="only-all" aria-pressed="true">All</button><button id="only-failed" aria-pressed="false">Failed</button><button id="only-slow" aria-pressed="false" title="1 second or longer">Slow</button></div><button class="main" id="requests-new" hidden></button><input class="find" id="requests-find" type="search" maxlength="200" placeholder="Search, also in the bodies" aria-label="Search, also in the bodies and the headers" autocomplete="off" spellcheck="false"></div>
+    <div class="frame" id="requests-frame"><table id="requests-table" role="grid" class="wide4" aria-labelledby="requests-title"><thead><tr><th>Request</th><th>Answer</th><th>Took</th><th>Time</th></tr></thead><tbody></tbody></table><div class="empty" id="requests-empty" hidden></div></div>
+    <p class="q foot" id="requests-foot"></p>
+    <section class="details" id="requests-details" aria-label="Details" hidden></section>
   </div>
 </main>
 

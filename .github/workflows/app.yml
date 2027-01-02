@@ -22,6 +22,7 @@ on:
       - "internal/project/**"
       - "internal/qr/**"
       - "internal/redact/**"
+      - "internal/requests/**"
       - "internal/scam/**"
       - "internal/texts/**"
       - "internal/update/**"
