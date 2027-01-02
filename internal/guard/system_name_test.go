@@ -26,6 +26,7 @@ func TestSystemName(t *testing.T) {
 		{"windows", `C:\WINDOWS\system32\SVCHOST.EXE`, none},
 		{"windows", `C:\Windows\SysWOW64\svchost.exe`, none},
 		{"windows", `C:\Windows\SysArm32\svchost.exe`, none},
+		{"windows", `C:\Windows\Sysnative\cmd.exe`, none}, // for programs with 32 bits
 		{"windows", `\\?\C:\Windows\System32\svchost.exe`, none},
 		{"windows", `C:\Windows\WinSxS\amd64_microsoft-windows-services-svchost_31bf3856ad364e35_10.0.19041.1_none_2a3ab266bab4ac10\svchost.exe`, none},
 		{"windows", `C:\Windows\servicing\LCU\Package_for_RollupFix~31bf3856ad364e35~amd64~~19041.1.1.1\amd64_microsoft-windows-lsa-minwin_31bf3856ad364e35_10.0.19041.1_none_b1e4592f47b9a355\f\lsass.exe`, none},

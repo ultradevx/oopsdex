@@ -45,11 +45,14 @@ var systemPrograms = map[string][]string{
 }
 
 // realFolders are the folders in the Windows folder where the real program with this name is. On a computer with an ARM
-// processor, SysArm32 and SyChpe32 are like SysWOW64.
+// processor, SysArm32 and SyChpe32 are like SysWOW64. A program with 32 bits finds the real System32 as Sysnative.
 func realFolders(name string) []string {
 	var out []string
 	for _, folder := range systemPrograms[name] {
 		out = append(out, folder)
+		if rest, ok := strings.CutPrefix(folder, `System32`); ok {
+			out = append(out, `Sysnative`+rest)
+		}
 		if rest, ok := strings.CutPrefix(folder, `SysWOW64`); ok {
 			out = append(out, `SysArm32`+rest, `SyChpe32`+rest)
 		}
