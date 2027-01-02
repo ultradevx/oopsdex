@@ -72,6 +72,13 @@ func (t guardTask) printProgram(p guard.Program) {
 	if p.Main != "" {
 		fact("Starts", filepath.Base(p.Main))
 	}
+	for i, command := range p.Shortcut.Commands() {
+		label := "Starts"
+		if i > 0 {
+			label = "Or"
+		}
+		fact(label, hide.Line(command))
+	}
 	switch {
 	case p.SHA256 != "" && p.Main != "":
 		fact("SHA-256", fmt.Sprintf("%s (of %s)", p.SHA256, filepath.Base(p.Main)))
@@ -189,16 +196,22 @@ type jsonProgram struct {
 		Problem string       `json:"problem,omitempty"`
 		Threats []jsonThreat `json:"threats"`
 	} `json:"antivirus"`
-	Macros       *jsonMacros `json:"macros,omitempty"` // only for a document of Office that has some
-	Unread       []string    `json:"unread"`
-	Opened       *jsonGuide  `json:"opened,omitempty"`        // only for malware: the steps for somebody who already started it
-	GetAntivirus *jsonGuide  `json:"get_antivirus,omitempty"` // only if no antivirus program can answer: the steps to get one
+	Macros       *jsonMacros   `json:"macros,omitempty"`   // only for a document of Office that has some
+	Shortcut     *jsonShortcut `json:"shortcut,omitempty"` // only for a shortcut of Windows
+	Unread       []string      `json:"unread"`
+	Opened       *jsonGuide    `json:"opened,omitempty"`        // only for malware: the steps for somebody who already started it
+	GetAntivirus *jsonGuide    `json:"get_antivirus,omitempty"` // only if no antivirus program can answer: the steps to get one
 }
 
 type jsonMacros struct {
 	Names  []string `json:"names"`
 	Starts []string `json:"start_by_themselves"`
 	Sheets bool     `json:"in_cells"` // very old macros of Excel
+}
+
+type jsonShortcut struct {
+	Programs  []string `json:"programs"`  // more than one if its parts name different programs
+	Arguments string   `json:"arguments"` // exactly as in the file, also with many spaces
 }
 
 type jsonWarning struct {
@@ -239,6 +252,9 @@ func jsonOfProgram(hide *redact.Redactor, p guard.Program) jsonProgram {
 	}
 	if p.Macros.Any() {
 		out.Macros = &jsonMacros{append([]string{}, p.Macros.Names...), append([]string{}, p.Macros.Starts...), p.Macros.Sheets}
+	}
+	if p.Shortcut.Any() {
+		out.Shortcut = &jsonShortcut{append([]string{}, p.Shortcut.Programs...), hide.Line(p.Shortcut.Arguments)}
 	}
 	for _, t := range p.Scan.Threats {
 		out.Antivirus.Threats = append(out.Antivirus.Threats, jsonThreat{t.Name, family(t.Family)})
