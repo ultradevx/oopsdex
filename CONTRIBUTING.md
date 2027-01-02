@@ -12,7 +12,7 @@ A service is the smallest: a good first pull request.
 after you solved one. It writes the file, tests it and asks you before it shares
 anything. Read the result yourself before you agree: your name is on it.
 
-**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.ultradevx.dev/contribute/),
+**Taking a task:** write `/take` in a comment on [an open task](https://oopsdex.com/contribute/),
 and it is yours. Write `/drop` if you have no time after all. After a quiet week, our bot Oopsie
 asks how it is going. A short answer is enough to keep the task.
 
@@ -75,6 +75,29 @@ The header:
 
 Did a tool help you write it? That's fine, but try the fix yourself first. We
 don't merge entries that nobody has checked.
+
+## Teaching Oopsie
+
+Oopsie is the chat on [our website](https://oopsdex.com/oopsie/) and in the app. It learns from small files in
+[`handbook/oopsie/`](handbook/oopsie), and you don't need Go for it:
+
+1. **Copy [`_template.md`](handbook/oopsie/_template.md)** into the folder that fits, like `handbook/oopsie/hacked/`, or open a topic that is
+   there already and add your words to it. That helps most: Oopsie only understands what somebody has asked before.
+2. **Write in `asks` how people really ask,** at least three ways. Think of somebody who is scared and doesn't know computers. Other languages are
+   welcome too. Words that mean the same, like laptop and PC, go into [`words.json`](handbook/oopsie/words.json).
+3. **Write a short answer.** What to do first comes first. Say nothing that you aren't sure about, and never that something is safe.
+4. **Try it:** `go test ./internal/oopsie`. It says if another topic takes your question away.
+
+| Key | What to write |
+| --- | --- |
+| `asks` | How people ask for it, in `'single quotes'`. |
+| `urgent` | `yes` if somebody needs help now. `first` if they lose more with each minute, like with a stranger on the computer. |
+| `small` | `yes` for small talk like "hello". It only counts if nothing else is in the message. |
+| `do` | What Oopsie can offer in the app, up to three. The names are in [`oopsie.go`](internal/handbook/oopsie.go). |
+| `page` | The page of our website about it, like `hacked/`. |
+
+Did Oopsie understand something wrong? Add the message to
+[`questions.json`](internal/oopsie/testdata/questions.json) with the right topic, without private things. Then it stays right.
 
 ## Teaching Oopsdex a new log
 
@@ -197,7 +220,7 @@ safe: |
 
 Some problems are split over several lines: one line reads what a visitor sent, and a later one puts
 it into a query. For JavaScript with TypeScript, and for Python, a check can follow the value inside one
-function. Add these four keys to a check with `match`, see the ones for SQL injection
+function. Add these keys to a check with `match`, see the ones for SQL injection
 [in JavaScript](handbook/security/js/node/sql-injection.md?plain=1) and
 [in Python](handbook/security/python/sql-injection.md?plain=1). Each one has one or more regular
 expressions:
@@ -206,8 +229,16 @@ expressions:
 | --- | --- |
 | `from` | What comes from a visitor, like `^req\.query$`. The answer of a function has `()` at the end: `^req\.get\(\)$` |
 | `clean` | Functions that make the value safe **for this problem**, like `^parseInt$` |
-| `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts |
-| `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out |
+| `into` | Functions that the value must not reach, like `\.query$`. Only their first argument counts. For the second one, write `#2`: `\.redirect#2$` |
+| `text` | Text that must be around the value, like `SELECT`. It keeps other functions with the same name out. In JavaScript, you can leave it out: then the value alone is the problem, like in a system command |
+
+For JavaScript, there are three more. All of them are optional:
+
+| Key | What to write |
+| --- | --- |
+| `before` | All text in front of the value, like `^(?:https?://)?$`. In `"https://" + host`, a visitor chooses the website, but not in `"https://shop.example/" + page` |
+| `checked` | Functions that check the value, like `\.startsWith$`. After one of them, Oopsdex isn't sure anymore and says nothing |
+| `unless` | An option that makes the function safe, like `\.sendFile\.root$` for `res.sendFile(name, { root })` |
 
 In Python, `from` can also have a decorator, like `^@app\.get\(\)$`. Then the arguments of this function
 come from a visitor. With `<id>` in the address, only those count that are in the address. Otherwise their
@@ -303,6 +334,12 @@ folder are one page of the website, like `updates/laravel-13/`.
 - `hits` says where it happens: `an updated app`, `an updated app with the new config files`,
   `a new app`, or several of them. What these three are is different for each framework, so a new
   page needs a text in `updateTexts` in [`website/updates.go`](website/updates.go).
+- `files`, `match`, `except`, `unsafe` and `safe` find the lines in a project that may be hit, so
+  `oopsdex changes` can show them. They work like in [a security check](#adding-a-security-check):
+  `unsafe` has lines that are hit, and `safe` has lines that aren't. Leave out all five if no line of
+  code can show it.
+- `fixed-in`, `fixed` and `fixed-line` are optional: the files, the pattern and an example of a line
+  that is only there after the fix. Then `oopsdex changes` says that the project has it.
 - The first of the `links` is the official upgrade guide.
 - The sections are `What happens`, `Example`, `Fix` with numbered steps, and `Why it changed`. If the
   makers don't say why, write that.
@@ -310,6 +347,39 @@ folder are one page of the website, like `updates/laravel-13/`.
 It needs a test that runs the old version, the new version, and the new version with the fix. See
 [Add a change that gives no error](labs/README.md#add-a-change-that-gives-no-error). Try to find a
 case where your sentence isn't true: an older app, a new app, or another way to write the code.
+
+## Adding a sign of a scam
+
+The page "Is this a scam?" of the app looks for signs in a message. Each one is a file in [`handbook/scam/`](handbook/scam). Copy
+[`_template.md`](handbook/scam/_template.md). You don't need Go for it.
+
+- `match` finds the words. Stay in one sentence: `[^.!?\n]` is every letter until its end.
+- `except` is for sentences with the same words that are fine, like "Never send this code to anybody".
+- `strong: yes` is only for something that nobody good ever writes. Without it, one sign alone only says "Be careful".
+- `scam` has invented messages with the sign, at least one for each `match`. `fine` has normal messages that look similar. **Never use a
+  real message:** it can have a name, a number or a harmful link.
+
+A false warning is worse than a missed one, because people stop reading. So add normal messages to `examFine` in
+[`internal/scam/exam_test.go`](internal/scam/exam_test.go) too. The companies that criminals imitate are in
+[`internal/scam/names.go`](internal/scam/names.go).
+
+## Adding a sign of malware
+
+`oopsdex guard` looks for things that malware does and good programs almost never. Each sign is a file in
+[`handbook/guard/`](handbook/guard): in `start/` for the command of a program that starts by itself, and
+in `install/` for a script of an npm package. In `paste/` are commands that a website wants somebody to
+paste, for the desktop app. Copy one, like
+[`runs-from-the-internet.md`](handbook/guard/start/runs-from-the-internet.md).
+
+- `match` finds the command. Write it in small letters: it then finds capital letters too.
+- `unsafe` has commands with the sign, at least one for each `match`. `safe` has commands of good programs
+  that look similar. No sign may find them.
+- The first of the `links` says where this is described, for example at [MITRE ATT&CK](https://attack.mitre.org).
+- Never use a real address or a real program of malware. Take `203.0.113.24`, which belongs to nobody,
+  and write only the command, not what it loads.
+
+A sign that also finds good programs is worse than none, because people stop reading. So look at your own
+computer with `go run . guard` first.
 
 ## Writing a plugin with a check
 
@@ -433,6 +503,82 @@ links: https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview
 Use `*` only if the company controls every name behind it, or add `shared: yes`. Otherwise a
 stranger's address would be shown as known. Try it with `go run . watch <folder>`.
 
+## Adding a malware family
+
+The pages about [malware, in simple words](https://oopsdex.com/malware/) explain each family of
+malware that has a name. Each one is a small file in [`handbook/malware/`](handbook/malware), in the
+folder of what it mainly does, like `stealer/` or `ransomware/`:
+
+```markdown
+---
+title: Lumma Stealer
+names: LummaStealer
+systems: Windows
+since: 2022
+links: https://attack.mitre.org/software/S1213
+---
+
+## What it does
+Steals passwords, cookies and crypto wallet data from your browsers and takes screenshots. It comes
+with cracked software and fake emails, and the stolen data is sold to other criminals.
+```
+
+- **One or two sentences** in simple words. Say what it does to a person, and what is special about it.
+  Leave out countries and governments.
+- **Only what a source says.** The first link is that source: a security company, a CERT or MITRE ATT&CK.
+- `names` are other names for the same malware, `since` is the year when it was found first. Leave a
+  line out if you don't know it.
+- **A second source is worth a lot:** with two websites as sources, its year and another name, a family gets
+  its own page. The others are on the page of their kind.
+- **Look it up first,** because the same malware often has several names. The test also finds a name that
+  is there twice.
+- `file`, `task`, `service`, `run` and `launchagent` are exact names that only this malware uses, like
+  `task: 'TVInstallRestore'`. A name that a good program could have doesn't belong there.
+- **A long page** is only for a name that many people search for. Add `defender`, the exact names that
+  Microsoft Defender shows, and answers like `## Is it dangerous?`, `## How it gets in` and
+  `## How to remove it`. Every fact needs a source in `links`. See
+  [`lumma-stealer.md`](handbook/malware/stealer/lumma-stealer.md).
+- **A name that many different things share,** like Wacatac, isn't a family. It belongs into
+  [`handbook/names/`](handbook/names), so that nobody reads "this is Wacatac" about their file.
+
+Never add a file, a sample or an address of real malware.
+
+## Adding a guide
+
+`oopsdex guard --protection` and our app show help in steps: how to turn a protection on, and what to do after
+malware ran. The website has [a page for each guide](https://oopsdex.com/guides/). Each one is a small file in
+[`handbook/guides/`](handbook/guides). You don't need Go for it.
+The systems change their buttons often, so **correcting a guide is as good as adding one.**
+
+- For a protection, the folder is the system, and the name is the thing, like `windows/firewall.md`. The things
+  are `antivirus`, `firewall`, `updates`, `disk` and `login`, and on macOS `apps` and `system`. If Oopsdex can't ask the
+  antivirus program of a system about a file, `scanner` says how to get one that it can ask, like `macos/scanner.md`.
+- For Linux, the folder is the `ID` in `/etc/os-release`, like `arch/`. A guide in `linux/` is for all the
+  others.
+- In `opened/`, the name is the kind of malware, like `stealer.md`, or `password.md`.
+  Google shows the title in `guideSearch` in [`website/guides.go`](website/guides.go): the words that somebody types in this moment.
+
+Copy [`_template.md`](handbook/guides/_template.md). A step looks like this:
+
+```markdown
+2. **Turn it on.** Below Microsoft Defender Firewall, turn the switch on.
+   [Microsoft: the firewall](https://support.microsoft.com/...)
+```
+
+- **A short title in bold,** then one to three short sentences. The reader is scared and knows nothing about
+  computers. Tell them one thing to do in each step.
+- **Use the real names of the buttons,** in English, as the newest version of the system shows them. Write that
+  version in `version`. Try the steps yourself if you can.
+- Commands go into a ` ```sh ` block. The link is the last line of the step, and it can be left out.
+- `links` says where the steps come from. Take the official page of the maker, or of an office like CISA or NCSC.
+- `opens` is a page of the settings that our app can open, in quotes. New addresses must also be in the list
+  `settingsPages` in [`internal/handbook/guides.go`](internal/handbook/guides.go), because an address can start
+  a program.
+- **Never promise that a computer is safe now.** Nobody can know that.
+
+Then `go test -run TestHandbook ./internal/handbook` says what is missing, and
+`go run . guard --opened stealer` shows it.
+
 ## Adding a list of packages
 
 `oopsdex packages` reads files like `composer.lock`. Yours is missing, for example the one of
@@ -446,9 +592,9 @@ line in the table `formats` and an example in `formats_test.go`. Two things matt
 
 ## Translating the website
 
-The website is also in [Arabic](https://oopsdex.ultradevx.dev/ar/),
-[Kurdish Sorani](https://oopsdex.ultradevx.dev/ckb/) and
-[Kurdish Kurmanji](https://oopsdex.ultradevx.dev/ku/). Yours may be
+The website is also in [Arabic](https://oopsdex.com/ar/),
+[Kurdish Sorani](https://oopsdex.com/ckb/) and
+[Kurdish Kurmanji](https://oopsdex.com/ku/). Yours may be
 [one of the open tasks](https://github.com/ultradevx/oopsdex/labels/translation). Each language is one
 file in [`website/languages`](website/languages), and you only need that file. A text that isn't
 translated yet shows up in English, so a part of a language is already a help.
@@ -558,8 +704,9 @@ go test ./internal/redact -run '^$' -fuzz '^FuzzSecrets$' -fuzztime 1m
 ```
 
 The others are `FuzzPrivateKey` (redact), `FuzzEachLine` (logs), `FuzzLog` (explain and cause),
-`FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml) and `FuzzRead` (wasm). When one fails, Go saves the input
-in `testdata/fuzz/`. Fix the problem, and commit that file with the fix. The
+`FuzzPatterns` (handbook), `FuzzBody` (requests), `FuzzParse` (yaml), `FuzzRead` (wasm) and
+`FuzzShortcut` (guard). When one fails, Go saves the input in `testdata/fuzz/`. Fix the problem,
+and commit that file with the fix. The
 [Fuzz workflow](.github/workflows/fuzz.yml) runs them all every week.
 
 ## Other ways to help

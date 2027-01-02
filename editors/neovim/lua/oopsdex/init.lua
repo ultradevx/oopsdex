@@ -68,7 +68,7 @@ local function page(findings)
       "# " .. finding.title,
       "**Cause**\n\n" .. finding.cause,
       "**Fix**\n\n" .. finding.fix,
-      "https://oopsdex.ultradevx.dev/errors/" .. finding.id .. "/",
+      "https://oopsdex.com/errors/" .. finding.id .. "/",
     }, "\n\n"))
   end
   return vim.split(table.concat(parts, "\n\n---\n\n"), "\n")
@@ -100,7 +100,7 @@ function M.explain(command)
   -- The program reads the text from its input. So it can never be an option or the name of a file.
   local ok = pcall(vim.system, { M.program(), "explain", "--json" }, { stdin = text .. "\n", text = true }, vim.schedule_wrap(show))
   if not ok then
-    say("can't start the program " .. M.program() .. ". Install it: https://oopsdex.ultradevx.dev/install/", vim.log.levels.ERROR)
+    say("can't start the program " .. M.program() .. ". Install it: https://oopsdex.com/install/", vim.log.levels.ERROR)
   end
 end
 

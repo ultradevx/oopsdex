@@ -67,48 +67,64 @@ func runCheckHistory(folder string, exclude project.Exclude, checks []handbook.C
 func addedIn(p check.Place) string {
 	commit := p.Commit[:min(len(p.Commit), 10)]
 	if p.OrOlder {
-		return fmt.Sprintf("in %s, %s, or added before it", commit, p.Date)
+		return fmt.Sprintf("It is in commit %s from %s, and perhaps in an older one.", commit, p.Date)
 	}
-	return fmt.Sprintf("added in %s, %s", commit, p.Date)
+	return fmt.Sprintf("It was added in commit %s on %s.", commit, p.Date)
 }
 
 func printHistory(w io.Writer, r check.Report) {
-	fmt.Fprintf(w, "Looked for passwords and keys in %s of all branches and tags: %s of %s.\n",
-		plural(r.Commits, "commit"), plural(r.Versions, "version"), plural(r.Others, "file"))
-	fmt.Fprint(w, "Tests and installed packages are left out.\n\n")
-
+	dashboard.Dim(w, fmt.Sprintf("%s of all branches and tags · %s of %s · left out: tests, packages",
+		plural(r.Commits, "commit"), plural(r.Versions, "version"), plural(r.Others, "file")))
 	places := 0
-	for _, f := range r.Findings {
+	for i, f := range r.Findings {
 		places += len(f.Places)
-		dashboard.Rule(w)
-		fmt.Fprintf(w, "⚠️  Possible problem in an old commit: %s\n", f.Check.Title)
-		for _, p := range f.Places[:min(len(f.Places), maxPlaces)] {
-			fmt.Fprintf(w, "   %s:%d   %s\n", printable(p.File), p.Line, addedIn(p))
-			dashboard.Quote(w, "     ", p.Text)
+		if fmt.Fprintln(w); i > 0 {
+			fmt.Fprintln(w)
 		}
-		if len(f.Places) > maxPlaces {
-			fmt.Fprintf(w, "   … and %s (--json shows all)\n", plural(len(f.Places)-maxPlaces, "more place"))
-		}
-		fmt.Fprintln(w)
-		printSections(w, "Risk", f.Check.Risk, f.Check.Fix, f.Check.Links)
-		fmt.Fprintln(w)
+		printOldProblem(w, f, i+1, len(r.Findings))
 	}
+	fmt.Fprintln(w)
 	if len(r.Findings) == 0 {
-		fmt.Fprintln(w, "No known passwords or keys found. That doesn't prove that there are none: Oopsdex only")
-		fmt.Fprintln(w, "finds the patterns in its handbook.")
+		dashboard.Title(w, dashboard.Good, "No known passwords or keys found.")
+		dashboard.Note(w, "That doesn't prove that there are none: Oopsdex only finds the patterns in its handbook.")
 		return
 	}
-	dashboard.Rule(w)
-	fmt.Fprintf(w, "%s in %s:\n\n", plural(len(r.Findings), "possible problem"), plural(places, "place"))
-	for _, f := range r.Findings {
-		fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
+	fmt.Fprintln(w)
+	dashboard.Title(w, dashboard.Bad, plural(len(r.Findings), "possible problem")+" in "+plural(places, "place"))
+	if len(r.Findings) > 1 {
+		for _, f := range r.Findings {
+			fmt.Fprintf(w, "%6s  %s\n", thousands(len(f.Places)), f.Check.Title)
+		}
+		fmt.Fprintln(w)
 	}
-	fmt.Fprint(w, `
-Everybody with a copy of the repository can read them, also if they are deleted now. So first
-make each one useless: delete the key where it came from, or change the password. After that,
-it can stay in the old commits. Only deleting it there doesn't help if somebody already has it.
+	dashboard.Note(w, "Everybody with a copy of the repository can read them, also if they are deleted now.")
+	dashboard.Note(w, "So first make each one useless: delete the key where it came from, or change the password.")
+	dashboard.Note(w, "After that, it can stay in the old commits. Only deleting it there doesn't help if somebody already has it.")
+	fmt.Fprintln(w)
+	dashboard.Note(w, "Each one is here once, with the first commit that has it. The files as they are now: `oopsdex check`")
+	dashboard.Note(w, "Is one made up, or already useless? Leave out its file: `--exclude \"path/to/file\"`")
+}
 
-Each one is here once, with the first commit that has it. The files as they are now: oopsdex check
-Is one made up, or already useless? Leave out its file: --exclude "path/to/file"
-`)
+// printOldProblem is like printProblem, but also says which commit brought a password or key in.
+func printOldProblem(w io.Writer, f check.Finding, number, all int) {
+	dashboard.Title(w, dashboard.Bad, f.Check.Title)
+	note := "Possible problem in an old commit"
+	if all > 1 {
+		note += fmt.Sprintf(" (%d of %d)", number, all)
+	}
+	dashboard.Note(w, note)
+	fmt.Fprintln(w)
+	for i, p := range f.Places[:min(len(f.Places), maxPlaces)] {
+		if i > 0 {
+			fmt.Fprintln(w)
+		}
+		printProblemPlace(w, p, false)
+		dashboard.Note(w, addedIn(p))
+	}
+	if len(f.Places) > maxPlaces {
+		fmt.Fprintln(w)
+		dashboard.Note(w, fmt.Sprintf("… and %s (--json shows all)", plural(len(f.Places)-maxPlaces, "more place")))
+	}
+	fmt.Fprintln(w)
+	printSections(w, "Risk", f.Check.Risk, handbook.WithLabels(f.Check.Fix, f.Check.Tests), f.Check.Links)
 }

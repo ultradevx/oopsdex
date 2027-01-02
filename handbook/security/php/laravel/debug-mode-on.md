@@ -8,12 +8,18 @@ unsafe:
 safe:
   - '''debug'' => (bool) env(''APP_DEBUG'', false),'
 fix:
-  title: Switch debug mode off by default
-  replace: '(env\(\s*[''"]APP_DEBUG[''"]\s*,\s*)true\b'
-  with: '${1}false'
-  fixed:
-    - unsafe: '''debug'' => env(''APP_DEBUG'', true),'
-      fixed: '''debug'' => env(''APP_DEBUG'', false),'
+  - title: Switch debug mode off by default
+    replace: '(env\(\s*[''"]APP_DEBUG[''"]\s*,\s*)true\b'
+    with: '${1}false'
+    fixed:
+      - unsafe: '''debug'' => env(''APP_DEBUG'', true),'
+        fixed: '''debug'' => env(''APP_DEBUG'', false),'
+  - title: Read debug mode from .env
+    replace: '([''"]debug[''"]\s*=>\s*)true\b'
+    with: '${1}env(''APP_DEBUG'', false)'
+    fixed:
+      - unsafe: '''debug'' => true,'
+        fixed: '''debug'' => env(''APP_DEBUG'', false),'
 links: https://laravel.com/docs/configuration#debug-mode
 ---
 

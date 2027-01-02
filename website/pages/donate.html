@@ -1,0 +1,210 @@
+{{define "main"}}{{$gifts := .Site.Gifts}}{{$root := .Root}}
+<section class="treat">
+<!-- He looks over the card. donate.js moves his eyes. -->
+<div class="scene" id="scene" aria-hidden="true"><div>
+{{template "oopsie" ""}}
+<div class="hands"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div>
+<form class="gift" id="gift" novalidate>
+<h1>Buy Oopsie a tea</h1>
+<p class="lead">Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.</p>
+<div class="which">
+<h2 id="how">Which tea?</h2>
+<div class="sets" role="radiogroup" aria-labelledby="how">
+{{range $i, $tea := $gifts.Drinks}}<label><input type="radio" name="teas" value="{{.Price}}"{{if not $i}} checked{{end}}><svg aria-hidden="true"><use href="#{{.Cup}}"/></svg><b>{{if eq .Cup "cup"}}Small tea{{else if eq .Cup "tray"}}4 teas{{else if eq .Cup "mug"}}Mug{{else}}Teapot{{end}}</b> <small translate="no" dir="ltr">${{.Price}}</small></label>
+{{end}}</div>
+<details class="own" id="own">
+<summary>Or your own amount</summary>
+<div class="field">
+<label for="dollars">Amount</label>
+<small id="from">From ${{$gifts.Least}}</small>
+<div class="dollars" dir="ltr"><span aria-hidden="true">$</span><input id="dollars" type="text" inputmode="decimal" maxlength="12" autocomplete="off" enterkeyhint="next" aria-describedby="from odd" data-least="{{$gifts.Least}}"></div>
+<p class="wrong" id="odd" role="alert"></p>
+</div>
+</details>
+</div>
+<button aria-haspopup="dialog">Buy a tea</button>
+</form>
+<noscript>
+<p>Choosing a coin needs JavaScript. These are all our addresses:</p>
+<ul translate="no">
+{{range $gifts.Wallets}}<li>{{.Name}}: <code dir="ltr">{{.Address}}</code></li>
+{{end}}</ul>
+</noscript>
+</section>
+<section class="below">
+<!-- The glass fills up. teas.js adds the gifts that are newer than this page. -->
+<div class="goal" id="goal" data-goal="{{.Site.Goal}}" data-raised="{{.Site.Raised}}">
+<svg viewBox="2 4 116 122" aria-hidden="true"><ellipse cx="60" cy="110" rx="52" ry="13" fill="#fff" stroke="#0f1118" stroke-width="4"/><g clip-path="url(#glass)"><path fill="#fff" d="M0 0h120v120H0z"/><rect fill="#d9341f" y="{{.Site.Level}}" width="120" height="120"/><rect fill="#ad1f12" x="76" y="{{.Site.Level}}" width="44" height="120"/></g><path fill="none" stroke="#0f1118" stroke-width="5" stroke-linejoin="round" d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108S92 101 92 86C92 68 78 64 78 52 78 40 89 34 90 14Z"/></svg>
+<div>
+<h2>${{.Site.Whole}} of ${{.Site.Goal}}</h2>
+<p>When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.</p>
+</div>
+</div>
+<div class="thanks" id="thanks" tabindex="-1">
+<h2>They bought a tea</h2>
+<!-- teas.js puts the newest teas into this list, also when this page has none yet -->
+<p id="far"{{if not .Site.Teas}} hidden{{end}}>Thank you! The newest is at the top.</p>
+<p id="nobody"{{if .Site.Teas}} hidden{{end}}>Nobody bought a tea yet. The first one gets the first place in this list.</p>
+<div class="yours" id="yours" hidden>
+<h3></h3>
+<p role="status"></p>
+<button type="button" aria-haspopup="dialog">Show it again</button>
+</div>
+<ul class="teas" id="teas" data-checked="{{.Site.Checked}}"{{if not .Site.Teas}} hidden{{end}}>
+{{range .Site.Teas}}<li data-tea="{{.Coin}} {{.ID}}">
+<svg class="cup" aria-hidden="true"><use href="#{{.Cup}}"/></svg>
+<p><b dir="auto">{{if .Name}}{{.Name}}{{else}}Somebody{{end}}</b>
+<span>{{if eq .Cup "cup"}}bought a small tea{{else if eq .Cup "tray"}}bought 4 teas{{else if eq .Cup "mug"}}bought a mug{{else}}bought a teapot{{end}}</span>
+<span>{{day .Time}}{{with .On}}, {{.}}{{end}}</span></p>
+<p class="paid"><span class="much" translate="no" dir="ltr"><img src="{{$root}}coins/{{.Coin}}.svg" alt="" width="28" height="28">{{.Much}} <small>{{.Unit}}</small></span>
+{{with .Link}}<a href="{{.}}" rel="noopener">See the payment</a>{{end}}</p>
+</li>
+{{end}}</ul>
+<template id="tea"><li data-tea>
+<svg class="cup" aria-hidden="true"><use/></svg>
+<p><b dir="auto"></b>
+<span></span>
+<span></span></p>
+<p class="paid"><span class="much" translate="no" dir="ltr"><img src="{{$root}}coins/{{$gifts.First}}.svg" alt="" width="28" height="28"> <small></small></span>
+<a href="#" rel="noopener"></a></p>
+</li></template>
+<nav class="pages" id="pages" aria-label="More teas" hidden></nav>
+<p class="quiet" id="unnamed"{{if not .Site.Teas}} hidden{{end}}>Is a name wrong, or should it go away? <a href="https://discord.gg/KgAMnmDbje">Tell us on Discord</a>.</p>
+</div>
+<div class="helps">
+<details class="for">
+<summary>What your tea helps with</summary>
+<ul class="uses">
+<li><strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.</li>
+<li><strong>Tests on real computers</strong> So a new version works on yours too.</li>
+<li><strong>Time</strong> For new errors, security checks and languages.</li>
+</ul>
+</details>
+<p>A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong></p>
+<p>No crypto? <a href="{{.Home}}support/">A star or a friend helps us too</a>.</p>
+</div>
+</section>
+<svg width="0" height="0" aria-hidden="true"><defs><clipPath id="glass"><path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z"/></clipPath></defs><symbol id="cup" viewBox="2 4 116 122">
+<g stroke="#0f1118" stroke-width="4"><ellipse cx="60" cy="112" rx="54" ry="12" fill="#c3c5cf"/><ellipse cx="60" cy="108" rx="54" ry="12" fill="#fff"/></g><ellipse cx="60" cy="107" rx="41" ry="7.5" fill="none" stroke="#ffcf33" stroke-width="3"/>
+<g clip-path="url(#glass)"><path fill="#fff" d="M0 0h120v120H0z"/><path fill="#d9341f" d="M0 27h120v90H0z"/><path fill="#ad1f12" d="M76 27h44v90H60C84 100 88 84 80 70 70 60 70 46 76 27Z"/><ellipse fill="#ff7a5e" cx="60" cy="27" rx="33" ry="4.5"/><path d="M36 82c0-8 7-12 10-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g>
+<path d="M30 14C31 34 42 40 42 52 42 64 28 68 28 86 28 101 42 108 60 108 78 108 92 101 92 86 92 68 78 64 78 52 78 40 89 34 90 14Z" fill="none" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><path d="M31 15.5h58" stroke="#ffcf33" stroke-width="4" stroke-linecap="round"/>
+</symbol><symbol id="mug" viewBox="2 4 116 122">
+<path d="M80 46h12c12 0 18 9 18 22s-7 24-19 24H80" fill="none" stroke="#0f1118" stroke-width="17"/><path d="M80 46h12c12 0 18 9 18 22s-7 24-19 24H80" fill="none" stroke="#ff4b33" stroke-width="8.5"/>
+<path d="M14 28h70v78c0 9-6 15-15 15H29c-9 0-15-6-15-15Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><path d="M70 40v66c0 5-2 9-6 11h5c7 0 11-4 11-11V38Z" fill="#c9301b"/>
+<ellipse cx="49" cy="28" rx="35" ry="9" fill="#ff7a5e" stroke="#0f1118" stroke-width="4.5"/><ellipse cx="49" cy="30" rx="26" ry="4.5" fill="#ad1f12"/>
+<path d="M22 62c8-3 17-1 24 4 1 12-4 20-12 20S21 77 22 62ZM52 68c6-2 11-3 16-1 1 9-2 16-8 16s-9-6-8-15Z" fill="#fff"/><g fill="#0f1118"><circle cx="36" cy="74" r="5.5"/><circle cx="61" cy="75" r="4.2"/></g>
+</symbol><symbol id="tray" viewBox="2 4 116 122">
+<ellipse cx="60" cy="96" rx="56" ry="26" fill="#a87a0c" stroke="#0f1118" stroke-width="4.5"/><ellipse cx="60" cy="91" rx="56" ry="26" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/><ellipse cx="60" cy="91" rx="46" ry="19" fill="none" stroke="#dba511" stroke-width="3"/>
+<use href="#cup" x="36" y="22" width="48" height="50"/><use href="#cup" x="7" y="42" width="48" height="50"/><use href="#cup" x="65" y="42" width="48" height="50"/><use href="#cup" x="36" y="61" width="48" height="50"/>
+</symbol><symbol id="teapot" viewBox="2 4 116 122">
+<path d="M88 58c14-9 26 0 24 14-2 13-14 20-27 22" fill="none" stroke="#0f1118" stroke-width="15" stroke-linecap="round"/><path d="M88 58c14-9 26 0 24 14-2 13-14 20-27 22" fill="none" stroke="#ffcf33" stroke-width="6.5" stroke-linecap="round"/>
+<path d="M34 98C18 94 18 72 6 57l14-7c5 11 9 16 17 19Z" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M38 112h44l4 9H34Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M60 44c24 0 36 16 36 36s-12 34-36 34-36-14-36-34 12-36 36-36Z" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/><path d="M80 53c8 7 11 16 11 27 0 14-7 24-20 28 14-1 22-13 22-28 0-13-5-22-13-27Z" fill="#dba511"/>
+<path d="m31 80 10-9 10 9-10 9ZM51 80l10-9 10 9-10 9ZM71 80l8-7 8 7-8 7Z" fill="#ff4b33"/><path d="M34 62c4-6 9-9 15-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M38 46c2-11 11-16 22-16s20 5 22 16Z" fill="#ff4b33" stroke="#0f1118" stroke-width="4.5" stroke-linejoin="round"/><circle cx="60" cy="23" r="7" fill="#ffcf33" stroke="#0f1118" stroke-width="4.5"/>
+</symbol></svg>
+<!-- donate.js shows one step after the other. -->
+<dialog class="pay" id="pay" aria-labelledby="pays">
+<div class="holder" aria-hidden="true"><div>
+{{template "oopsie" "2"}}
+<div class="hands"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div>
+<div class="sheet"><div class="roll" id="roll">
+<!-- Each way to pay gets its own fieldset here. For now, there is only crypto. -->
+<form id="method">
+<h2 id="pays" tabindex="-1">Pay with</h2>
+<fieldset class="coins">
+<legend>Crypto</legend>
+{{range $gifts.Coins}}<label><input type="radio" name="coin" value="{{.ID}}"{{if .Stable}} data-stable{{end}}{{if eq .ID $gifts.First}} checked{{end}}><img src="{{$root}}coins/{{.ID}}.svg" alt="" width="36" height="36"><b translate="no">{{.Name}}</b> <span translate="no">{{.Short}}</span></label>
+{{end}}</fieldset>
+<button>Next</button>
+</form>
+<form id="ask" novalidate hidden>
+<button type="button" class="corner" id="change" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6"/></svg></button>
+<h2 id="asks" tabindex="-1">Your name on the list</h2>
+<p>We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.</p>
+<div class="field">
+<label for="nick">Name</label>
+<small id="count"></small>
+<input id="nick" type="text" maxlength="30" placeholder="Your name or nickname" autocomplete="nickname" spellcheck="false" enterkeyhint="next" aria-describedby="count wrong">
+<p class="wrong" id="wrong" role="alert"></p>
+</div>
+<button>Next</button>
+<button type="button" class="back" id="without">Without a name</button>
+</form>
+<div id="send" hidden>
+<button type="button" class="corner" id="back" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6"/></svg></button>
+<div class="scan">
+{{range $gifts.Wallets}}<div class="qr" data-qr="{{.ID}}" role="img" aria-label="QR code with the address" hidden><svg viewBox="0 0 33 33"><path d="{{.QR}}"/></svg></div>
+{{end}}</div>
+{{range $coin := $gifts.Coins}}<div data-coin="{{.ID}}" hidden>
+{{if gt (len .Networks) 1}}<details class="networks">
+<summary class="buy"><svg aria-hidden="true"><use/></svg><span><b></b> <small></small></span> <u>Change</u></summary>
+<fieldset>
+<legend>Choose the network</legend>
+<p>Choose the same one in your wallet. On another network, your tea can be lost.</p>
+{{range $i, $network := .Networks}}<label><input type="radio" name="{{$coin.ID}}" value="{{.ID}}"{{if not $i}} checked{{end}}><img src="{{$root}}coins/{{.Icon}}.svg" alt="" width="28" height="28"><span><b translate="no">{{.Name}}</b> <small>{{with .Standard}}<span translate="no">{{.}}</span>{{end}}{{if and .Standard .LowFee}}, {{end}}{{if .LowFee}}<span>low fee</span>{{end}}</small></span></label>
+{{end}}</fieldset>
+</details>
+{{else}}<div class="buy"><svg aria-hidden="true"><use/></svg><span><b></b> <small></small></span></div>
+{{end}}</div>
+{{end}}<p class="fee" id="fee" hidden></p>
+<div class="sum"><img id="token" src="{{$root}}coins/{{$gifts.First}}.svg" alt="" width="34" height="34"><h2 id="sum" tabindex="-1"></h2><button type="button" id="much" hidden aria-label="Copy amount"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path d="M7.5 7h9v10.5h-9zM13 7V2.5H3.5v11h4"/></svg><b aria-hidden="true">Copied</b></button></div>
+<div class="address">
+<div id="whole" hidden>
+{{range $gifts.Wallets}}<code data-address="{{.ID}}" translate="no" dir="ltr" hidden>{{range .Parts}}<span>{{.}}</span>{{end}}</code>
+{{end}}<p>With another coin or network, your tea can be lost.</p>
+</div>
+<button type="button" class="thin" id="copy"><span>Copy address</span> {{range $gifts.Wallets}}<b data-short="{{.ID}}" translate="no" dir="ltr" hidden>{{.Short}}</b>{{end}}</button>
+</div>
+<p class="only">{{range $coin := $gifts.Coins}}{{range $i, $network := .Networks}}<span data-explorer="{{.Explorer}}" data-pay="{{$coin.ID}} {{.ID}}" data-wallet="{{.Wallet}}" data-name="{{.Name}}"{{if .LowFee}} data-low{{end}}{{if or $i (ne $coin.ID $gifts.First)}} hidden{{end}}>Only {{$coin.Short}} on {{.Name}}.</span>
+{{end}}{{end}}<span id="exact" hidden></span></p>
+<p class="only" id="copied" role="status"></p>
+<button type="button" class="back" id="again" hidden>Try again</button>
+<button type="button" class="next" id="paid">I sent it</button>
+</div>
+<div id="after" hidden>
+<button type="button" class="corner" id="address" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6"/></svg></button>
+<svg class="glass" aria-hidden="true"><use href="#cup"/></svg>
+<div role="status">
+<h2 id="thanked" tabindex="-1"></h2>
+<p id="arrived"></p>
+</div>
+<!-- donate.js writes how far each of them is -->
+<ol id="way">
+<li class="ok"><i></i><span>You sent it</span></li>
+<li><i></i><span></span></li>
+<li><i></i><span></span></li>
+</ol>
+<button type="button" class="next" id="ready"></button>
+<a class="button thin" id="discord" href="https://discord.gg/KgAMnmDbje" target="_blank" rel="noopener"></a>
+<p class="more"><button type="button" id="retry" hidden>Look again</button> <button type="button" id="other" hidden>Other amount?</button></p>
+</div>
+<form id="differs" novalidate hidden>
+<h2 id="which" tabindex="-1">What did you send?</h2>
+<p>Write the amount that your wallet or exchange shows. We look for it.</p>
+<div class="field">
+<label for="real">Amount</label>
+<div class="dollars" dir="ltr"><input id="real" type="text" inputmode="decimal" maxlength="20" autocomplete="off" enterkeyhint="search" aria-describedby="off"><span id="unit" translate="no"></span></div>
+<p class="wrong" id="off" role="alert"></p>
+</div>
+<button>Look for it</button>
+<button type="button" class="back" id="return">Back</button>
+</form>
+</div>
+<button type="button" class="corner close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
+</div>
+</dialog>
+<!-- tea.js opens it, and shows the box "yours" -->
+{{end}}
+{{define "oopsie"}}<svg class="oopsie" viewBox="10 6 492 332">
+<defs><clipPath id="inner{{.}}"><rect x="48" y="84" width="416" height="400" rx="92"/></clipPath></defs>
+<rect x="10" y="48" width="492" height="400" rx="128" fill="#ff4a36"/><rect x="48" y="84" width="416" height="400" rx="92" fill="#16171d"/>
+<g fill="#fff"><circle cx="162" cy="232" r="88"/><circle cx="336" cy="264" r="62"/></g>
+<g class="eyes"><circle cx="162" cy="250" r="44" fill="#16171d"/><circle cx="177" cy="234" r="14" fill="#fff"/><circle cx="336" cy="276" r="31" fill="#16171d"/><circle cx="346" cy="265" r="10" fill="#fff"/></g>
+<g clip-path="url(#inner{{.}})"><g class="lids" fill="#16171d"><rect x="60" y="118" width="204" height="70" transform="rotate(5 162 232)"/><rect x="262" y="178" width="148" height="56" transform="rotate(-7 336 264)"/></g></g>
+<path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" class="around" stroke-width="38" stroke-linejoin="round"/>
+<path transform="translate(338 14) rotate(8) scale(.94)" d="M58 0 4 92h40L26 168l78-102H62L88 0z" fill="#ffcb2e" stroke="#ffcb2e" stroke-width="10" stroke-linejoin="round"/>
+</svg>{{end}}

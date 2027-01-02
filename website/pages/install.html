@@ -4,6 +4,41 @@
 <p>Free, for Windows, macOS and Linux.{{with .Site.Version}} The newest version is {{.}}.{{end}}</p>
 </div></section>
 <div class="wide systems">
+<section class="both" id="app">
+<div>
+<h2>Desktop app</h2>
+<p>For everybody. It watches your computer, scans files and helps you.</p>
+{{template "app-files" .}}
+<p class="small">Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <a href="{{newest}}Oopsdex-setup-arm64.exe">Windows 11</a>, <a href="{{newest}}oopsdex-app-arm64.deb">Ubuntu and Debian</a> or <a href="{{newest}}oopsdex-app-arm64.rpm">Fedora</a>. The other files for Windows and Linux are for Intel and AMD.</p>
+</div>
+<div id="first-start">
+<h2>The first start</h2>
+<p>Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.</p>
+<h3>Windows</h3>
+<ol>
+<li>Open <code>Oopsdex-setup.exe</code>.</li>
+<li>If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li>Choose what you want, like the start with the computer or the program for the terminal.</li>
+</ol>
+<p class="small">It installs only for you, so you don't need an administrator.</p>
+<h3>macOS</h3>
+<ol>
+<li>Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.</li>
+<li>Open the app. macOS blocks it the first time.</li>
+<li>Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.</li>
+</ol>
+<h3>Linux</h3>
+<p>Paste the line for your file into a terminal:</p>
+<div class="code"><pre><code>sudo apt install ~/Downloads/oopsdex-app.deb</code></pre></div>
+<div class="code"><pre><code>sudo dnf install ~/Downloads/oopsdex-app.rpm</code></pre></div>
+<div class="code"><pre><code>chmod +x ~/Downloads/Oopsdex.AppImage &amp;&amp; ~/Downloads/Oopsdex.AppImage</code></pre></div>
+<p class="small">On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.</p>
+</div>
+</section>
+<div class="part" id="terminal">
+<h2>For the terminal</h2>
+<p>One small program for developers. It checks your code, explains errors and looks for signs of malware.</p>
+</div>
 <fieldset class="choose">
 <legend class="hidden">Your computer</legend>
 {{range $i, $s := .Systems}}<label><input type="radio" name="system" value="{{.ID}}" autocomplete="off"{{if not $i}} checked{{end}}>{{template "icon" .ID}}{{.Name}}</label>
@@ -27,11 +62,17 @@
 {{end}}<section class="halves">
 <div>
 <h2>Try it</h2>
-<p>Open a new terminal in the folder of your project, and paste an error or choose from the menu:</p>
+<p>Open a new terminal in the folder of your project, and check your code:</p>
+<div class="code"><pre><code>oopsdex check</code></pre></div>
+<p>Look for packages with known security problems. This sends their names and versions to OSV.dev and Packagist, never your code:</p>
+<div class="code"><pre><code>oopsdex packages</code></pre></div>
+<p>Look for signs of malware on your computer. Keep your antivirus program on, because this doesn't replace it:</p>
+<div class="code"><pre><code>oopsdex guard</code></pre></div>
+<p>Paste an error, or choose from the menu:</p>
 <div class="code"><pre><code>oopsdex</code></pre></div>
-<p>See the errors and security problems of your project in one screen:</p>
+<p>See the security problems and errors of your project in one screen:</p>
 <div class="code"><pre><code>oopsdex dashboard</code></pre></div>
-<div class="picture"><img src="{{.Root}}dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one."></div>
+<div class="picture"><img src="{{.Root}}dashboard.png" width="1300" height="1002" loading="lazy" alt="The dashboard in a terminal. It shows six errors of the project my-shop, and next to them the cause and the fix of the chosen one."></div>
 <p>Or let Oopsdex look at everything at once, with one line for each part of your project:</p>
 <div class="code"><pre><code>oopsdex doctor</code></pre></div>
 <p>Explain one error:</p>
@@ -46,6 +87,13 @@
 <p>To update Oopsdex later, run <code>oopsdex update</code>. It shows the command for your computer, and <code>oopsdex update --install</code> installs it if you downloaded Oopsdex from GitHub. If your copy doesn't know this command yet, install it again.</p>
 <p>Do you have <a href="https://nodejs.org">Node.js</a>? Then you can start Oopsdex without installing it, and every command works like this:</p>
 <div class="code"><pre><code>npx oopsdex check</code></pre></div>
+<p>Do you use <a href="https://brew.sh">Homebrew</a> on macOS or Linux? Then this works too:</p>
+<div class="code"><pre><code>brew tap ultradevx/oopsdex https://github.com/ultradevx/oopsdex
+brew install ultradevx/oopsdex/oopsdex</code></pre></div>
+<p id="apt">Do you have Ubuntu or Debian? Then this gets new versions like all your other programs. The app is <code>oopsdex-app</code>:</p>
+<div class="code"><pre><code>curl -fsSL https://oopsdex.com/apt/oopsdex.sources | sudo tee /etc/apt/sources.list.d/oopsdex.sources
+sudo apt update
+sudo apt install oopsdex</code></pre></div>
 <p>Do you use <a href="https://scoop.sh">Scoop</a> on Windows? Then this works too:</p>
 <div class="code"><pre><code>scoop bucket add oopsdex https://github.com/ultradevx/oopsdex
 scoop install oopsdex</code></pre></div>
@@ -70,11 +118,11 @@ scoop install oopsdex</code></pre></div>
 <section class="halves" id="ai">
 <div>
 <h2>Use it in your AI tool</h2>
-<p>Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.</p>
+<p>Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.</p>
 <h3>In the Claude app</h3>
 <p>Oopsdex is in Claude's directory. Connect it once, without installing anything:</p>
 <p><a class="button main" href="https://claude.ai/directory/oopsdex">Connect it in Claude</a></p>
-<p>It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
+<p>It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
 <h3>In Claude Code</h3>
 <p>Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:</p>
 <div class="code"><pre><code>claude mcp add oopsdex -- oopsdex mcp</code></pre></div>
@@ -82,9 +130,9 @@ scoop install oopsdex</code></pre></div>
 <div>
 <h2>Other AI tools</h2>
 <details><summary>Online, without installing</summary><p>In ChatGPT and other AI tools, add this address as a connector:</p>
-<div class="code"><pre><code>https://oopsdex-mcp.ultradevx.dev/mcp</code></pre></div>
+<div class="code"><pre><code>https://mcp.oopsdex.com/mcp</code></pre></div>
 <p>In Codex: <code>codex mcp add oopsdex --url</code> and the address. In Gemini CLI: <code>gemini mcp add --transport http oopsdex</code> and the address.</p>
-<p>It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
+<p>It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <a href="{{.Root}}privacy/">privacy</a>.</p>
 </details>
 <details><summary>Codex</summary><p>Run this once. Codex then uses Oopsdex in every project:</p>
 <div class="code"><pre><code>codex mcp add oopsdex -- oopsdex mcp</code></pre></div>

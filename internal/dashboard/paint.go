@@ -2,7 +2,6 @@ package dashboard
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"os"
 	"regexp"
@@ -63,31 +62,32 @@ func Markdown(w io.Writer, text string) bool {
 	if !ok {
 		return false
 	}
-	lines := markdown(text, max(20, min(maxText, p.columns)-len(partMargin)-1), p.color)
+	p.rows(partMargin, layout(text, max(20, min(maxText, p.columns)-len(partMargin)-1), p.color))
+	return true
+}
+
+// layout lays out a text of the handbook, with space between its steps.
+func layout(text string, columns int, color bool) []line {
+	lines := markdown(text, columns, color)
 	steps := 0
 	for _, l := range lines {
 		if len(l) > 0 && stepMark.MatchString(l[0].text) {
 			steps++
 		}
 	}
-	var b strings.Builder
+	var out []line
 	seen := 0
 	for i, l := range lines {
-		if len(l) == 0 {
-			b.WriteString("\n")
-			continue
-		}
-		if stepMark.MatchString(l[0].text) {
+		if len(l) > 0 && stepMark.MatchString(l[0].text) {
 			// Space between the steps, if they aren't one line each.
 			if seen++; seen > 1 && len(lines) > steps && len(lines[i-1]) > 0 {
-				b.WriteString("\n")
+				out = append(out, nil)
 			}
 			l[0].style = strong
 		}
-		b.WriteString(partMargin + l.encode(p.color) + "\n")
+		out = append(out, l)
 	}
-	p.write(b.String())
-	return true
+	return out
 }
 
 // Rule draws a line between two results. Without a terminal, the empty line before is enough.
@@ -122,29 +122,10 @@ func Links(w io.Writer, links []string) {
 // continues below its start.
 func Quote(w io.Writer, indent, text string) {
 	if p, ok := w.(*painter); ok {
-		for _, l := range (line{{text, plain}}).wrap(max(20, p.columns-len(indent)-1)) {
-			p.write(indent + l.encode(p.color) + "\n")
-		}
+		p.rows(indent, (line{{text, plain}}).wrap(max(20, p.columns-len(indent)-1)))
 		return
 	}
 	io.WriteString(w, indent+text+"\n")
-}
-
-// Numbered prints a line of a log after its number, like Quote. The main one gets an arrow.
-func Numbered(w io.Writer, number, width int, text string, isMain bool) {
-	start, look := fmt.Sprintf("     %*d   ", width, number), plain
-	if isMain {
-		start, look = fmt.Sprintf("   > %*d   ", width, number), strong
-	}
-	p, ok := w.(*painter)
-	if !ok {
-		io.WriteString(w, start+text+"\n")
-		return
-	}
-	for _, l := range (line{{text, look}}).wrap(max(20, p.columns-len(start)-1)) {
-		p.write(start + l.encode(p.color) + "\n")
-		start = strings.Repeat(" ", len(start))
-	}
 }
 
 const partMargin = "   " // of the text below a heading
@@ -155,13 +136,21 @@ var stepMark = regexp.MustCompile(`^[0-9]+\. $`)
 type painter struct {
 	out     io.Writer
 	columns int
-	color   bool   // false with NO_COLOR: then it only uses bold and faint text
-	rest    []byte // a line that isn't complete yet
+	color   bool    // false with NO_COLOR: then it only uses bold and faint text
+	rest    []byte  // a line that isn't complete yet
+	keep    *[]line // takes the lines in place of out, for a screen that draws them itself
 }
 
 func (p *painter) Write(b []byte) (int, error) {
 	p.rest = append(p.rest, b...)
 	end := bytes.LastIndexByte(p.rest, '\n') + 1
+	if p.keep != nil {
+		for l := range strings.Lines(string(p.rest[:end])) {
+			*p.keep = append(*p.keep, textLine(strings.TrimSuffix(l, "\n")))
+		}
+		p.rest = append(p.rest[:0], p.rest[end:]...)
+		return len(b), nil
+	}
 	var out strings.Builder
 	for _, l := range strings.SplitAfter(string(p.rest[:end]), "\n") {
 		if text, ok := strings.CutSuffix(l, "\n"); ok {
@@ -181,7 +170,19 @@ func (p *painter) write(text string) {
 	io.WriteString(p.out, text)
 }
 
+// textLine is a line without a style.
+func textLine(text string) line {
+	if text == "" {
+		return nil
+	}
+	return line{{text, plain}}
+}
+
 func (p *painter) flush() {
+	if len(p.rest) > 0 && p.keep != nil {
+		*p.keep = append(*p.keep, textLine(string(p.rest)))
+		p.rest = p.rest[:0]
+	}
 	if len(p.rest) > 0 {
 		io.WriteString(p.out, p.paint(string(p.rest)))
 		p.rest = p.rest[:0]
@@ -195,7 +196,7 @@ var looks = []struct {
 }{
 	{regexp.MustCompile(`^(\s{0,3}(?:❌|⚠️|✅).*)$`), []style{strong}},            // the title of a result
 	{regexp.MustCompile(`^(\s{0,3}[A-Z][A-Za-z, ]{1,40}:?)$`), []style{strong}}, // a heading
-	{regexp.MustCompile(`^(–.*|(?:Found:|Read|Looked for) .*|\s*(?:… and |\(line ).*)$`), []style{faint}},
+	{regexp.MustCompile(`^(–.*|Read .*|\s*(?:… and |\(line ).*)$`), []style{faint}},
 	{regexp.MustCompile(`^(✓)( .*)$`), []style{green, plain}},
 	{regexp.MustCompile(`^(✗)( .*)$`), []style{red, plain}},
 	{regexp.MustCompile(`^(!)( .*)$`), []style{yellow, plain}},

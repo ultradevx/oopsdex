@@ -35,14 +35,14 @@ Post job cleanup.
 
 const ciCause = `GitHub Actions, 20 lines. It failed in the step "Run npm test".
 
-❌ The first real error is in line 13:
+● The first real error is in line 13:
 
-     10   FAIL src/cart.test.js
-     11     ● adds a product
-   > 13       TypeError: Cannot read properties of undefined (reading 'price')
-     15         at total (src/cart.js:14:22)
+    10 | FAIL src/cart.test.js
+    11 |   ● adds a product
+  > 13 |     TypeError: Cannot read properties of undefined (reading 'price')
+    15 |       at total (src/cart.js:14:22)
 
-   In your code: src/cart.js:14
+  In your code: src/cart.js:14
 `
 
 func TestCause(t *testing.T) {
@@ -52,7 +52,7 @@ func TestCause(t *testing.T) {
 	if code != exitOK || errOut != "" || !strings.HasPrefix(out, ciCause) {
 		t.Fatalf("exit code %d\n%s%s\nwant\n%s", code, out, errOut, ciCause)
 	}
-	for _, want := range []string{"   Cause:\n", "   Fix:\n", "What came after it, and is only a result of it:\n\n     17   npm error",
+	for _, want := range []string{"\n  Cause: ", "\n  Fix:   ", "What came after it, and is only a result of it:\n\n    17 | npm error",
 		"Before it there is 1 line that looks like an error but didn't stop anything (line 4).\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("it doesn't say %q:\n%s", want, out)
@@ -67,13 +67,13 @@ func TestCause(t *testing.T) {
 
 func TestCauseNotSure(t *testing.T) {
 	code, out, _ := oopsdex("building\nit failed somehow\nmake: *** [Makefile:3: all] Error 1\n", "cause")
-	if code != exitOK || !strings.HasPrefix(out, "Read 3 lines.\n\n❌ This is probably the first real error, in line 2:\n") ||
+	if code != exitOK || !strings.HasPrefix(out, "Read 3 lines.\n\n● This is probably the first real error, in line 2:\n") ||
 		!strings.Contains(out, "\nThe handbook doesn't know this error yet.") {
 		t.Errorf("exit code %d\n%s", code, out)
 	}
 
 	code, out, _ = oopsdex("all is well\n", "cause")
-	if code != exitNothing || out != "Read 1 line.\n\n✅ This log has no error that stopped anything.\n" {
+	if code != exitNothing || out != "Read 1 line.\n\n● This log has no error that stopped anything.\n" {
 		t.Errorf("nothing failed: exit code %d\n%s", code, out)
 	}
 	code, out, _ = oopsdex("Error: one\nError: two\nJob succeeded\n", "cause")
@@ -229,7 +229,7 @@ func TestMCPCauseSize(t *testing.T) {
 // TestCauseNoReason has a step that says nothing about why it failed. Then its commands help.
 func TestCauseNoReason(t *testing.T) {
 	_, out, _ := oopsdex("##[group]Run ./check.sh\n./check.sh\nshell: /usr/bin/bash -e {0}\n##[endgroup]\n##[error]Process completed with exit code 1.\n", "cause")
-	if !strings.Contains(out, "   The log doesn't say why. These are the commands of the step:\n\n     ./check.sh\n") {
+	if !strings.Contains(out, "  The log doesn't say why. These are the commands of the step:\n\n    ./check.sh\n") {
 		t.Errorf("it doesn't show the commands:\n%s", out)
 	}
 }

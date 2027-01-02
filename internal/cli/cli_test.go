@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/ultradevx/oopsdex/internal/explain"
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -243,7 +244,9 @@ func TestListAndShow(t *testing.T) {
 	if code, _, errOut := oopsdex("", "list", "Cobol"); code != exitFailure || !strings.Contains(errOut, "Cobol") {
 		t.Errorf("list of an unknown stack: %d %s", code, errOut)
 	}
-	for _, id := range []string{"php/laravel/missing-app-key", "missing-app-key"} {
+	for _, id := range []string{"php/laravel/missing-app-key", "missing-app-key",
+		website + "errors/php/laravel/missing-app-key/", "https://oopsdex.ultradevx.dev/errors/php/laravel/missing-app-key/",
+		"handbook/errors/php/laravel/missing-app-key.md", `handbook\errors\php\laravel\missing-app-key.md`} {
 		if code, out, _ := oopsdex("", "show", id); code != exitOK || !strings.Contains(out, "key:generate") {
 			t.Errorf("show %s: %d\n%s", id, code, out)
 		}
@@ -361,6 +364,26 @@ func TestHelpAndVersion(t *testing.T) {
 	}
 	if strings.Contains(out, "redact") || strings.Contains(out, "doctor") {
 		t.Errorf("the help about run has other commands too: %s", out)
+	}
+	// Both ways show the same, and every command has its own help.
+	for name := range commands {
+		if name == "help" || name == "version" {
+			continue
+		}
+		_, one, _ := oopsdex("", "help", name)
+		_, two, _ := oopsdex("", name, "--help")
+		if one != two || !strings.HasPrefix(one, "Usage:\n") {
+			t.Errorf("the help about %s is %q and %q", name, one, two)
+		}
+	}
+	if code, out, errOut := oopsdex("", "help", "redakt"); code != exitFailure || out != "" || !strings.Contains(errOut, `no command called "redakt"`) || !strings.Contains(errOut, "redact, run") {
+		t.Errorf("an unknown command: %d %q %q", code, out, errOut)
+	}
+	// Most terminals start with 80 columns.
+	for _, line := range strings.Split(usage+shortHelp, "\n") {
+		if utf8.RuneCountInString(line) > 79 {
+			t.Errorf("this line of the help is longer than 79 letters: %s", line)
+		}
 	}
 	// Every command is in the short help, and nothing else.
 	for _, m := range regexp.MustCompile(`(?m)^  oopsdex ([a-z]+)`).FindAllStringSubmatch(shortHelp, -1) {

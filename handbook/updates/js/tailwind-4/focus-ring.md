@@ -6,6 +6,29 @@ hits:
   - an updated app
   - an updated app with the new config files
   - a new app
+files:
+  - '*.html'
+  - '*.jsx'
+  - '*.tsx'
+  - '*.vue'
+  - '*.svelte'
+  - '*.astro'
+  - '*.php'
+  - '*.erb'
+match:
+  - 'class.*["''`\s:]ring["''`\s]'
+unsafe:
+  - '<input class="focus:outline-none focus:ring" placeholder="Your email address">'
+  - '<input className="ring px-2" />'
+safe:
+  - '<input class="focus:ring-3 focus:ring-blue-500">'
+  - '<p class="big">The phones rings</p>'
+  - '<a class="ring-2 ring-red-500">'
+fixed-in:
+  - '*.css'
+fixed:
+  - '--default-ring-color\s*:'
+fixed-line: '--default-ring-color: rgb(59 130 246 / 0.5);'
 links:
   - https://tailwindcss.com/docs/upgrade-guide#default-ring-width-and-color
   - https://tailwindcss.com/docs/box-shadow#adding-a-ring

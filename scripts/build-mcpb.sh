@@ -24,16 +24,16 @@ jq -n --arg version "${version#v}" '{
   name: "oopsdex",
   display_name: "Oopsdex",
   version: $version,
-  description: "Explains errors, with the cause and the fix, and finds security problems in your code.",
-  long_description: "Oopsdex is a handbook of errors and security problems, written and reviewed by developers. Claude can explain an error or a log with it, search it, and check the code of your project for possible security problems like SQL injection or passwords in the code. It can also look for known security problems in the packages that your project has installed. It only reads, and only the files of the project folder that you choose. Only the check of the packages uses the internet: it sends their names and versions to OSV.dev, and for PHP to Packagist.",
+  description: "Finds security problems in your code, and explains errors with the cause and the fix.",
+  long_description: "Oopsdex is a handbook of security problems and errors, written and reviewed by developers. Claude can check the code of your project with it for possible security problems like SQL injection or passwords in the code, and look for known security problems in the packages that your project has installed. It can also explain an error or a log, search the handbook, look for the signs of a scam in a message, and look at a file before somebody opens it. If you turn it on in the Oopsdex app, it can also see the requests to the web app that you develop. It only reads, and only the files of the project folder that you choose. Only the check of the packages uses the internet: it sends their names and versions to OSV.dev, and for PHP to Packagist.",
   author: { name: "The Oopsdex contributors", url: "https://github.com/ultradevx/oopsdex" },
   repository: { type: "git", url: "https://github.com/ultradevx/oopsdex" },
-  homepage: "https://oopsdex.ultradevx.dev/",
+  homepage: "https://oopsdex.com/",
   documentation: "https://github.com/ultradevx/oopsdex/blob/main/docs/ai-tools.md",
   support: "https://github.com/ultradevx/oopsdex/issues",
   icon: "icon.png",
   license: "MIT",
-  keywords: ["errors", "debugging", "security", "laravel", "django", "node", "python"],
+  keywords: ["security", "errors", "debugging", "laravel", "django", "node", "python"],
   server: {
     type: "binary",
     entry_point: "server/oopsdex-linux",
@@ -55,13 +55,18 @@ jq -n --arg version "${version#v}" '{
     }
   },
   tools: [
-    { name: "explain_error", description: "Explains an error message, the output of a command, or a log file, with the cause and the fix." },
-    { name: "find_cause", description: "Reads a whole CI log, build output or server log, and finds the first real error: the one that made the rest fail." },
-    { name: "search_handbook", description: "Finds errors, security checks and services in the handbook with a few words." },
-    { name: "get_entry", description: "Returns one entry of the handbook: the cause and the fix, or the risk and the fix." },
     { name: "check_project", description: "Finds possible security problems in the code of the project, with file, line, risk and fix." },
     { name: "check_packages", description: "Finds known security problems in the installed packages, with the fixed version. Sends the names and versions of public packages to OSV.dev." },
-    { name: "redact", description: "Hides the passwords, keys, tokens, email addresses and public IP addresses of a log, before it is shared." }
+    { name: "explain_error", description: "Explains an error message, the output of a command, or a log file, with the cause and the fix." },
+    { name: "find_cause", description: "Reads a whole CI log, build output or server log, and finds the first real error: the one that made the rest fail." },
+    { name: "search_handbook", description: "Finds security checks, errors and services in the handbook with a few words." },
+    { name: "get_entry", description: "Returns one entry of the handbook: the cause and the fix, or the risk and the fix." },
+    { name: "redact", description: "Hides the passwords, keys, tokens, email addresses and public IP addresses of a log, before it is shared." },
+    { name: "security_help", description: "Advice for everybody: what to do after a hack or a scam, and how to protect a computer, a phone and accounts. Our team reviewed the answers, and the most urgent one comes first." },
+    { name: "check_message", description: "Looks for the common signs of a scam in an email, an SMS or a chat message, and shows where its links really go. No sign doesn\u0027t prove that a message is real." },
+    { name: "check_file", description: "Looks at a file of the project before somebody opens it: what it is, who made it, signs of malware, and what the antivirus program says. It never starts or changes it." },
+    { name: "recent_requests", description: "Lists the last requests to the web app that you develop, if you turned that on in the Oopsdex app. It can only look, and passwords and tokens stay hidden." },
+    { name: "get_request", description: "Returns one of these requests: what was sent, what came back, and what the app wrote into its log." }
   ],
   compatibility: { platforms: ["darwin", "win32", "linux"] }
 }' > "$work/manifest.json"

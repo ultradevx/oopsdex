@@ -1,0 +1,284 @@
+name: App
+
+# Builds and tries the desktop app in the folder app. The files are at the bottom of the page of each
+# run, for 14 days. This publishes nothing. release.yml uses it too, and publishes the files then.
+on:
+  pull_request:
+    # Only what gets into the app: each run needs four computers, and GitHub gives us 20 for everything. The errors of
+    # the handbook are in it too, but they change every day, and ci.yml reads each of them. app/internal/paths checks this list. A release builds the app in any case.
+    paths:
+      - "internal/check/**"
+      - "internal/explain/**"
+      - "internal/follow/**"
+      - "internal/guard/**"
+      - "internal/handbook/**"
+      - "internal/clipboard/**"
+      - "internal/editor/**"
+      - "internal/hide/**"
+      - "internal/logs/**"
+      - "internal/packages/**"
+      - "internal/peek/**"
+      - "internal/plugin/**"
+      - "internal/oopsie/**"
+      - "internal/office/**"
+      - "internal/project/**"
+      - "internal/qr/**"
+      - "internal/redact/**"
+      - "internal/requests/**"
+      - "internal/scam/**"
+      - "internal/texts/**"
+      - "internal/update/**"
+      - "internal/wasm/**"
+      - "internal/yaml/**"
+      - "!internal/**/*_test.go"
+      - "handbook/*.go"
+      - "handbook/guard/**"
+      - "handbook/scam/**"
+      - "handbook/oopsie/**"
+      - "handbook/guides/**"
+      - "handbook/malware/**"
+      - "handbook/security/**"
+      - "app/**"
+      - "go.mod"
+      - "go.sum"
+      - "docs/logo.svg"
+      - "website/pages/support.html"
+      - "LICENSE"
+      - "scripts/app-files.sh"
+      - ".github/workflows/app.yml"
+  workflow_dispatch: # "Run workflow" on the page of this workflow
+  workflow_call: # from release.yml
+    inputs:
+      version:
+        description: The version of the release, like v0.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # never a release
+
+env:
+  VERSION: ${{ inputs.version || format('v0.0.{0}', github.run_number) }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: app
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Not ubuntu-latest: a program from a newer system doesn't start on an older one. There is no AppImage for ARM.
+        system: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y libgtk-4-dev libwebkitgtk-6.0-dev rpm xvfb strace > /dev/null
+      - run: test -z "$(gofmt -l .)"
+      - run: node --test internal/page/page.test.js # Go doesn't read page.js, so its tests wouldn't see a mistake
+      - run: go vet ./...
+      - run: go test ./...
+      # Always again: Go keeps the last result, and doesn't see that a file outside of this folder changed.
+      - run: go test -count=1 ./internal/paths
+      - run: build/linux.sh "$VERSION"
+      # Before trying it, so that somebody can look at it if that fails.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux${{ matrix.system == 'ubuntu-24.04-arm' && '-arm' || '' }}
+          path: app/dist/*
+          retention-days: 14
+      - name: Try the package and the AppImage
+        run: |
+          sudo apt-get install -qq -y ./dist/*.deb > /dev/null
+          [ "$(oopsdex-app --version)" = "${VERSION#v}" ]
+          # "try <program>" starts it like the system does, and with a window. It must still run after 10 seconds.
+          cat > /tmp/try.sh <<'END'
+          for how in "$1 --hidden" "$1"; do
+            $how & pid=$!
+            sleep 10
+            kill -0 $pid
+            [ "$how" != "$1" ] || pgrep -f WebKitWebProcess > /dev/null # otherwise it has no window
+            $1 --quit
+            for _ in $(seq 20); do kill -0 $pid 2> /dev/null || break; sleep 0.5; done
+            if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
+          done
+          END
+          try() { xvfb-run --auto-servernum dbus-run-session -- bash -ex /tmp/try.sh "$1"; }
+          # Like on the computer of somebody with Ubuntu: this needs build/linux/apparmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          try /usr/bin/oopsdex-app
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          if [ "$(uname -m)" = x86_64 ]; then APPIMAGE_EXTRACT_AND_RUN=1 try "$PWD/$(ls dist/*.AppImage)"; fi
+          mkdir -p ~/.config/autostart
+          printf '[Desktop Entry]\nExec=/usr/bin/oopsdex-app --hidden\n' > ~/.config/autostart/oopsdex-app.desktop
+          sudo apt-get remove -qq -y oopsdex-app > /dev/null
+          [ ! -e ~/.config/autostart/oopsdex-app.desktop ]
+      - name: Look at every connection, with updates off and on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -qq -y ./dist/*.deb > /dev/null
+          xvfb-run --auto-servernum dbus-run-session -- build/try-private.sh /usr/bin/oopsdex-app
+      - name: Update the AppImage like the button does
+        if: matrix.system == 'ubuntu-24.04'
+        run: APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run --auto-servernum dbus-run-session -- build/try-update.sh "$VERSION" dist/*.AppImage "$(mktemp -d)/Oopsdex.AppImage"
+      - name: Uninstall it like somebody in the app
+        run: |
+          sudo apt-get install -qq -y ./dist/*.deb > /dev/null
+          remove() { xvfb-run --auto-servernum dbus-run-session -- build/try-remove.sh "$@"; }
+          remove /usr/bin/oopsdex-app
+          sudo apt-get remove -qq -y oopsdex-app > /dev/null
+          [ ! -e /usr/bin/oopsdex-app ]
+          if [ "$(uname -m)" != x86_64 ]; then exit; fi
+          cp dist/*.AppImage /tmp/Oopsdex.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 remove /tmp/Oopsdex.AppImage /tmp/Oopsdex.AppImage
+
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y nsis > /dev/null
+      - run: LOOK="100 150 200" build/windows.sh "$VERSION"
+      - run: build/windows.sh "$VERSION" arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: app/dist/*
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-only-for-pictures
+          path: app/look/*
+          retention-days: 1
+
+  try-windows:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, windows-11-arm] # each of them takes the installer for its own chip
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: app/dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-only-for-pictures
+          path: app/look
+      - name: Install it, start it, update it and remove it
+        shell: pwsh
+        run: build/windows/try.ps1 pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-pictures${{ matrix.system == 'windows-11-arm' && '-arm' || '' }} # of each page of the installer and the uninstaller
+          path: app/pictures/*
+          retention-days: 14
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - run: build/macos.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: app/dist/*
+          retention-days: 14
+      - name: Try the app in the .dmg
+        run: |
+          mkdir /tmp/oopsdex
+          hdiutil attach -nobrowse -mountpoint /tmp/oopsdex dist/*.dmg
+          cp -R /tmp/oopsdex/Oopsdex.app ~/Applications-Oopsdex.app
+          hdiutil detach /tmp/oopsdex
+          program=~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex
+          [ "$(lipo -archs "$program" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ]
+          codesign --verify --deep --strict ~/Applications-Oopsdex.app
+          [ "$("$program" --version)" = "${VERSION#v}" ]
+          for how in --hidden --window; do
+            "$program" $how & pid=$!
+            sleep 10
+            kill -0 $pid
+            "$program" --quit
+            for _ in $(seq 20); do kill -0 $pid 2> /dev/null || break; sleep 0.5; done
+            if kill -0 $pid 2> /dev/null; then echo "It doesn't end."; exit 1; fi
+          done
+      - name: Update it like the button does
+        run: build/try-update.sh "$VERSION" dist/*.dmg ~/Applications-Oopsdex.app
+      - name: Uninstall it like somebody in the app
+        run: build/try-remove.sh ~/Applications-Oopsdex.app/Contents/MacOS/Oopsdex ~/Applications-Oopsdex.app
+
+  # Changes the rules, the users and the firewall of a real Windows, and takes everything back.
+  control:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, windows-11-arm] # a server, and the Windows that people have
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: go build -tags production -trimpath -ldflags "-H windowsgui -X main.version=0.0.1" -o 'C:\oopsdex-real\Oopsdex.exe' .
+        env:
+          CGO_ENABLED: 0
+      - run: go test -count=1 -v -timeout 12m -run '^TestReal' ./internal/control
+        env:
+          OOPSDEX_REAL: C:\oopsdex-real\Oopsdex.exe
+
+  # All files with the names that they have in a release. Only if every system could install, start and
+  # remove its own.
+  files:
+    needs: [linux, windows, try-windows, control, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{linux,linux-arm,windows,macos}"
+          merge-multiple: true
+          path: files
+      - run: ./scripts/app-files.sh "$VERSION" files
+        working-directory: .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: dist/*
+          retention-days: 14

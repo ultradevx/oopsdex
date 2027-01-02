@@ -13,7 +13,7 @@ function M.check()
     vim.health.ok(vim.trim(result.stdout) .. " (" .. vim.fn.exepath(program) .. ")")
   else
     vim.health.error("Can't start the program " .. program, {
-      "Install it: https://oopsdex.ultradevx.dev/install/",
+      "Install it: https://oopsdex.com/install/",
       'Or say where it is: vim.g.oopsdex = { path = "/path/to/oopsdex" }',
     })
   end

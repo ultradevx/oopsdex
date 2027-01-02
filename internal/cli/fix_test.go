@@ -13,7 +13,7 @@ import (
 const (
 	unsafeAgent = "const agent = new https.Agent({ rejectUnauthorized: false });"
 	safeAgent   = "const agent = new https.Agent({ rejectUnauthorized: true });"
-	unsafeEnv   = `process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";` // has no fix
+	unsafeEnv   = `const options = local ? { rejectUnauthorized: false } : {};` // has no fix
 )
 
 // fixProject writes a project with fixes, and things around it that must stay as they are.
@@ -78,7 +78,7 @@ func TestCheckFix(t *testing.T) {
 
 	code, out, errOut := oopsdex("", "check", "--fix", "--dry-run", "--force", "--exclude", "examples/**", folder)
 	want := "--- a/app.js\n+++ b/app.js\n@@ -2 +2 @@ Check the certificate again\n-" + unsafeAgent + "\n+" + safeAgent + "\n\n" +
-		"--fix would change 1 line in 1 file. Nothing was changed.\n"
+		"● --fix would change 1 line in 1 file.\n  Nothing was changed.\n"
 	if code != exitProblem || out != want || errOut != "" {
 		t.Errorf("--dry-run: exit code %d, error %q, output:\n%s\nwant:\n%s", code, errOut, out, want)
 	}
@@ -91,12 +91,12 @@ func TestCheckFix(t *testing.T) {
 	if code != exitProblem || errOut != "" {
 		t.Errorf("exit code %d, error %q", code, errOut)
 	}
-	for _, text := range []string{"✓ Fixed 1 line in 1 file:\n   app.js:2  Check the certificate again\n", "1 possible problem in "} {
+	for _, text := range []string{"● Fixed 1 line in 1 file:\n  app.js:2\n  Check the certificate again\n", "1 possible problem in "} {
 		if !strings.Contains(out, text) {
 			t.Errorf("output misses %q:\n%s", text, out)
 		}
 	}
-	if strings.Contains(out, "app.js:2\n") {
+	if strings.Count(out, "app.js:2\n") > 1 {
 		t.Errorf("what is left still has the fixed line:\n%s", out)
 	}
 	if got, want := readFile(t, app), "const https = require(\"https\");\r\n"+safeAgent+"\r\n"+unsafeEnv+"\r\n"; got != want {
@@ -112,7 +112,7 @@ func TestCheckFix(t *testing.T) {
 
 	// Nothing is left to fix.
 	code, out, _ = oopsdex("", "check", "--fix", "--force", "--exclude", "examples/**", folder)
-	if code != exitProblem || !strings.HasPrefix(out, "Found nothing that Oopsdex can fix by itself.\n") {
+	if code != exitProblem || !strings.HasPrefix(out, "● Found nothing that Oopsdex can fix by itself.\n") {
 		t.Errorf("exit code %d:\n%s", code, out)
 	}
 }
@@ -121,7 +121,7 @@ func TestCheckFixLeavesNoProblem(t *testing.T) {
 	folder := t.TempDir()
 	writeFile(t, folder, "app.py", "import requests\nrequests.get(url, verify=False)\n")
 	code, out, _ := oopsdex("", "check", "--fix", "--force", folder)
-	if code != exitOK || !strings.Contains(out, "app.py:2  Check the certificate again") || !strings.Contains(out, "No known problems found") {
+	if code != exitOK || !strings.Contains(out, "app.py:2\n  Check the certificate again") || !strings.Contains(out, "No known problems found") {
 		t.Errorf("exit code %d:\n%s", code, out)
 	}
 	if got := readFile(t, filepath.Join(folder, "app.py")); got != "import requests\nrequests.get(url, verify=True)\n" {
@@ -155,7 +155,7 @@ func TestCheckFixOnlyWhatIsCommitted(t *testing.T) {
 	git("commit", "-q", "-m", "first")
 	writeFile(t, folder, "b.js", unsafeAgent+"\n")
 	code, out, _ = oopsdex("", "check", "--fix", folder)
-	if code != exitProblem || !strings.Contains(out, "a.js:1  Check the certificate again") ||
+	if code != exitProblem || !strings.Contains(out, "a.js:1\n  Check the certificate again") ||
 		!strings.Contains(out, "Left b.js as it is: Git doesn't have it as it is now.") {
 		t.Errorf("exit code %d:\n%s", code, out)
 	}
@@ -190,7 +190,7 @@ func TestCheckFixJSON(t *testing.T) {
 	}
 
 	_, out, _ = oopsdex("", "check", folder)
-	for _, text := range []string{"     Fix it: " + safeAgent + "\n", "Oopsdex can fix 1 place by itself: oopsdex check --fix\n"} {
+	for _, text := range []string{"  Fix it: " + safeAgent + "\n", "Oopsdex can fix 1 place by itself: oopsdex check --fix\n"} {
 		if !strings.Contains(out, text) {
 			t.Errorf("output misses %q:\n%s", text, out)
 		}

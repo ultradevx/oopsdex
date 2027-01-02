@@ -32,8 +32,9 @@ func TestCheckHistory(t *testing.T) {
 		t.Errorf("exit code %d, %s", code, errOut)
 	}
 	for _, want := range []string{
-		"in 2 commits of all branches and tags: 2 versions of 1 file.",
-		"⚠️  Possible problem in an old commit: An AWS access key is in the code\n   src/upload.js:3   added in " + commit[:10] + ", 2025-03-04\n",
+		"2 commits of all branches and tags · 2 versions of 1 file",
+		"An AWS access key is in the code\n  Possible problem in an old commit\n\n  src/upload.js:3\n",
+		"It was added in commit " + commit[:10] + " on 2025-03-04.\n",
 		"make each one useless",
 	} {
 		if !strings.Contains(out, want) {
@@ -87,7 +88,7 @@ func TestCheckHistorySARIF(t *testing.T) {
 		t.Fatalf("got %+v", results)
 	}
 	commit := strings.TrimSpace(git("rev-parse", "HEAD"))
-	if r := results[1]; !strings.Contains(r.Message.Text, "added in "+commit[:10]) || r.Locations[0].Physical.File.URI != "a%20b.js" || r.Locations[0].Physical.Region.Line != 1 {
+	if r := results[1]; !strings.Contains(r.Message.Text, "It was added in commit "+commit[:10]) || r.Locations[0].Physical.File.URI != "a%20b.js" || r.Locations[0].Physical.Region.Line != 1 {
 		t.Errorf("got %+v", r)
 	}
 	if _, again, _ := oopsdexHere("check", "--history", "--sarif"); again != out {
@@ -186,7 +187,7 @@ func TestCheckHistoryIncomplete(t *testing.T) {
 		}
 	}
 	code, out, errOut := oopsdexHere("check", "--history", "copy")
-	if code != exitProblem || !strings.Contains(errOut, "git fetch --unshallow") || !regexp.MustCompile(`a\.js:1   in \w{10}, [\d-]{10}, or added before it\n`).MatchString(out) {
+	if code != exitProblem || !strings.Contains(errOut, "git fetch --unshallow") || !regexp.MustCompile(`(?s)a\.js:1\n.*It is in commit \w{10} from [\d-]{10}, and perhaps in an older one\.\n`).MatchString(out) {
 		t.Errorf("exit code %d\n%s%s", code, out, errOut)
 	}
 
@@ -211,7 +212,7 @@ func TestCheckHistoryErrors(t *testing.T) {
 	if code, out, errOut := oopsdexHere("check", "--history"); code != exitFailure || out != "" || !strings.Contains(errOut, "Tests and installed packages are left out") {
 		t.Errorf("only tests: exit code %d\n%s%s", code, out, errOut)
 	}
-	for _, more := range [][]string{{"--fix"}, {"--staged"}, {"--since", "main"}, {"--online"}, {"--plugin", "a.wasm"}} {
+	for _, more := range [][]string{{"--fix"}, {"--staged"}, {"--since", "main"}, {"--online"}, {"--plugin", "a.wasm"}, {"--look"}} {
 		if code, out, errOut := oopsdexHere(append([]string{"check", "--history"}, more...)...); code != exitFailure || out != "" || !strings.Contains(errOut, "It doesn't work with") {
 			t.Errorf("%q: exit code %d\n%s%s", more, code, out, errOut)
 		}

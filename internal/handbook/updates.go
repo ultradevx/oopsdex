@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -24,6 +26,8 @@ type Change struct {
 	Links   []string
 	Proof   *Proof // what ran on real apps. nil if nothing ran, or if the fix has changed since then
 	Tests   []Test // the fix in these runs, for WithLabels
+	Look    *Check // finds the lines in a project that may be hit. nil if no line shows it
+	Fixed   *Check // finds a line that is only there after the fix. nil if no line shows it
 }
 
 // HitNames are the kinds of apps that a change can happen to. labs/change.sh tries all of them.
@@ -37,7 +41,8 @@ func (c Change) Page() string {
 }
 
 var changeFormat = format{
-	keys:     []string{"old", "new", "hits"},
+	keys:     []string{"old", "new", "hits", "files", "match", "except", "unsafe", "safe", "fixed-in", "fixed", "fixed-line"},
+	quoted:   []string{"files", "match", "except", "unsafe", "safe", "fixed-in", "fixed", "fixed-line"},
 	sections: []string{"What happens", "Example", "Fix", "Why it changed"},
 }
 
@@ -78,7 +83,7 @@ func ParseChange(id, text string) (Change, error) {
 	if strings.Count(id, "/") != 3 {
 		return Change{}, errors.New("the file must be in the folders of a language and an update, like php/laravel-13/")
 	}
-	for _, key := range changeFormat.keys {
+	for _, key := range []string{"old", "new", "hits"} {
 		if len(d.header[key]) == 0 {
 			return Change{}, fmt.Errorf("%s is missing", key)
 		}
@@ -102,8 +107,21 @@ func ParseChange(id, text string) (Change, error) {
 	if StepCount(d.sections["Fix"]) == 0 {
 		return Change{}, errors.New(`the fix needs numbered steps, like "1. Remove …", so that a test can name them`)
 	}
+	look, err := parseLook(id, d.header)
+	if err != nil {
+		return Change{}, err
+	}
+	fixed, err := parseFixed(id, d.header)
+	if err != nil {
+		return Change{}, err
+	}
+	if fixed != nil && look == nil {
+		return Change{}, errors.New("fixed needs match too, which finds the lines that may be hit")
+	}
 	return Change{
 		ID:      id,
+		Look:    look,
+		Fixed:   fixed,
 		Title:   d.header["title"][0],
 		Old:     d.header["old"][0],
 		New:     d.header["new"][0],
@@ -114,6 +132,65 @@ func ParseChange(id, text string) (Change, error) {
 		Why:     d.sections["Why it changed"],
 		Links:   d.header["links"],
 	}, nil
+}
+
+// parseLook reads the keys that say how to find the lines that may be hit. They mean the same as in
+// a security check. Without them, it gives nil.
+func parseLook(id string, header map[string][]string) (*Check, error) {
+	keys := []string{"files", "match", "unsafe", "safe"}
+	has := func(key string) bool { return len(header[key]) > 0 }
+	if !slices.ContainsFunc(append(keys, "except"), has) {
+		return nil, nil
+	}
+	for _, key := range keys {
+		if !has(key) {
+			return nil, fmt.Errorf("%s is missing: to find the lines in a project, it needs %s", key, strings.Join(keys, ", "))
+		}
+	}
+	if err := checkFiles("files", header["files"]); err != nil {
+		return nil, err
+	}
+	patterns, err := newPatterns(header["match"], 3)
+	if err != nil {
+		return nil, err
+	}
+	c := &Check{ID: id, Title: header["title"][0], Files: header["files"], Patterns: patterns, Unsafe: header["unsafe"], Safe: header["safe"]}
+	for _, expr := range header["except"] {
+		re, err := regexp.Compile(expr)
+		if err != nil {
+			return nil, fmt.Errorf("except '%s' is not a valid regular expression: %w", expr, err)
+		}
+		c.Except = append(c.Except, re)
+	}
+	return c, nil
+}
+
+// parseFixed reads the keys that say how to see the fix in a project. Without them, it gives nil.
+func parseFixed(id string, header map[string][]string) (*Check, error) {
+	files, match, lines := header["fixed-in"], header["fixed"], header["fixed-line"]
+	if len(files)+len(match)+len(lines) == 0 {
+		return nil, nil
+	}
+	if len(files) == 0 || len(match) == 0 || len(lines) == 0 {
+		return nil, errors.New("to see the fix in a project, it needs fixed-in, fixed and fixed-line")
+	}
+	if err := checkFiles("fixed-in", files); err != nil {
+		return nil, err
+	}
+	patterns, err := newPatterns(match, 3)
+	if err != nil {
+		return nil, fmt.Errorf("fixed: %w", err)
+	}
+	return &Check{ID: id + "#fixed", Files: files, Patterns: patterns, Unsafe: lines}, nil
+}
+
+func checkFiles(key string, files []string) error {
+	for _, f := range files {
+		if _, err := path.Match(f, ""); err != nil || strings.Trim(path.Base(f), "*.") == "" {
+			return fmt.Errorf("%s must say which files to read, like '*.php', not %q", key, f)
+		}
+	}
+	return nil
 }
 
 // ProofsFile says what the silent changes did on real apps. labs/index writes it from the pages in

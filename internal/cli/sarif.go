@@ -137,7 +137,7 @@ func printCheckSARIF(w io.Writer, r check.Report, checks []handbook.Check, versi
 				}}},
 			}
 			if p.Commit != "" {
-				result.Message.Text = fmt.Sprintf("%s. It is in an old commit: %s. The line is the one in that commit.\n%s", f.Check.Title, addedIn(p), f.Check.Risk)
+				result.Message.Text = fmt.Sprintf("%s. %s The line is the one in that commit.\n%s", f.Check.Title, addedIn(p), f.Check.Risk)
 				// GitHub would compare the line of today, which is another one. So two old keys that
 				// were in the same line would be one problem.
 				sum := sha256.Sum256(fmt.Appendf(nil, "%s\n%s\n%d", p.Commit, p.File, p.Line))

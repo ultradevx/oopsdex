@@ -79,10 +79,10 @@ func TestRunWatch(t *testing.T) {
 	}
 	rest := errOut
 	for _, want := range []string{
-		"❌ ", "oopsdex: Waiting for a change",
+		"● ", "oopsdex: Waiting for a change",
 		"oopsdex: app.txt, src/new.txt changed. Running", "the command worked. Waiting for a change",
-		"oopsdex: app.txt changed. Running", "❌ ", "oopsdex: Waiting for a change",
-		"oopsdex: src/new.txt changed. Running", "❌ ", "oopsdex: Waiting for a change",
+		"oopsdex: app.txt changed. Running", "● ", "oopsdex: Waiting for a change",
+		"oopsdex: src/new.txt changed. Running", "● ", "oopsdex: Waiting for a change",
 	} {
 		_, after, ok := strings.Cut(rest, want)
 		if !ok {

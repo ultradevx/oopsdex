@@ -1,5 +1,6 @@
-// The box on the start page, and the copy buttons.
+// The box for errors on the start page, and the copy buttons.
 import { explain, prepare } from "./search.js";
+import { pageLinks } from "./pages.js";
 import { around, t } from "./texts.js";
 
 const ADD = "https://github.com/ultradevx/oopsdex/issues/new/choose";
@@ -45,17 +46,29 @@ const computer = navigator.userAgentData?.platform ?? navigator.platform;
 const own = /^Win/.test(computer) ? "windows" : /^mac/i.test(computer) && navigator.maxTouchPoints < 2 ? "macos"
   : /^Linux (x86|aarch)|^Linux$/.test(computer) && !/Android/.test(navigator.userAgent) ? "linux" : "";
 
-// On the start page, its link becomes a download.
-const get = document.querySelector(`.get [data-system="${own}"]`);
-if (get) {
-  const next = document.querySelector(".next");
-  next.querySelector("a").href = get.href;
-  next.hidden = false;
-  get.href = get.dataset.file;
-  get.querySelector("span").prepend(`${t("Download for")} `);
-  get.querySelector("span").append(node("small", {}, get.dataset.label));
-  get.classList.add("own");
-  get.parentElement.prepend(get);
+// The start page shows the buttons for this computer, and the list of files marks the one for it.
+if (own) {
+  for (const get of document.querySelectorAll(".get")) get.hidden = get.dataset.system !== own;
+  const file = document.querySelector(`.files [data-system="${own}"]`);
+  if (file) {
+    document.querySelector(".files .own").classList.remove("own");
+    file.classList.add("own");
+  }
+}
+
+// An ARM chip needs other files. Firefox says it in the name of the system, and Chrome only when a page asks.
+function forArm() {
+  for (const file of document.querySelectorAll(".files [data-arm]")) {
+    if (file.dataset.arm === "-") file.hidden = true;
+    else file.querySelector(".button").href = file.dataset.arm;
+  }
+  const button = document.querySelector(`.get[data-system="${own}"] .button`);
+  const file = document.querySelector(`.files [data-system="${own}"][data-arm]`);
+  if (button && file && !button.hash) button.href = file.dataset.arm; // on Linux, it leads to the list
+}
+if (own === "linux" || own === "windows") {
+  if (/aarch64|arm/i.test(navigator.platform)) forArm();
+  else navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then(({ architecture }) => { if (architecture === "arm") forArm(); }, () => {});
 }
 
 // The install page shows one system. A link like install/#macos chooses it.
@@ -85,13 +98,15 @@ function loadSearch() {
     // An older browser can't read every pattern. Without this, one of them would stop the whole search.
     for (const entry of [...handbook.errors, ...handbook.checks]) entry.match = entry.match.filter(canRead);
     const { errors, similar, similarInAll } = prepare(handbook);
+    // The names of malware and the guides have a search of their own, so they never push an error away.
+    const { similar: named } = prepare({ errors: handbook.malware, checks: [] });
     return {
       explain: (text) => explain(text, errors),
       entry: (id) => errors.find((entry) => entry.id === id),
       // A few words can also be about security. An error message is only about an error.
       similar: (text) => {
         const few = text.trim().split(/\s+/).length <= 4 && explain(text, []).unknown.length === 0;
-        return few ? similarInAll(text) : similar(text);
+        return few ? [...similarInAll(text), ...named(text)] : similar(text);
       },
     };
   })();
@@ -99,15 +114,45 @@ function loadSearch() {
   return loading;
 }
 
-// results makes the list of what a search found.
+// Our own pages, with other words that people look for. The menu has their names in the language of this page.
+const PAGES = {
+  check: "scan code project github passwords", security: "risky code problems vulnerabilities checks", malware: "virus trojan stealer names", errors: "handbook list error",
+  privacy: "data tracking cookies policy", install: "download setup app program windows macos linux terminal exe dmg deb", contribute: "help tasks github translate developers",
+  news: "security cve packages updates", support: "sponsor star help donate", donate: "donation tea gift crypto bitcoin money pay coffee", guides: "guides protect protection firewall antivirus steps",
+  share: "redact hide secrets log passwords", help: "help question problem bug contact discord answer",
+};
+const sameLetters = (text) => text.toLocaleLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+let pages;
+function findPages(text) {
+  pages ??= Object.entries(PAGES).map(([name, more]) => {
+    const link = [...document.querySelectorAll(`:is(header, footer) .wide a:not(.download)[href$="${name}/"]`)].find((a) => a.href.endsWith(`/${name}/`));
+    const title = name === "guides" ? t("Guides") : name === "share" ? t("Share a log without its secrets") : link?.textContent.trim();
+    const start = name === "guides" ? HOME : document.querySelector(".brand").href;
+    return { title, url: link?.href ?? new URL(`${name}/`, start).href, words: sameLetters(`${title} ${name} ${more}`).split(/\s+/) };
+  }).filter(({ title }) => title); // donate/ is only there with an address
+  const asked = sameLetters(text).trim().split(/\s+/);
+  if (asked.length > 3 || asked.join("").length < 2) return [];
+  const at = ({ words }) => words.findIndex((word) => word.startsWith(asked[0]));
+  return pages.filter(({ words }) => asked.every((part) => words.some((word) => word.startsWith(part)))).sort((a, b) => at(a) - at(b)).slice(0, 4);
+}
+
+// results makes the list of what a search found. Most malware is only one line on the page of its kind, so its id has a #.
 const HOME = new URL(".", import.meta.url);
-const results = (entries) => entries.map((entry) => node("li", {}, node("a", { href: new URL(`${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
-  node("strong", {}, entry.title), " ", node("small", {}, entry.labels), node("code", {}, entry.found[0]))));
+const results = (entries) => entries.map((entry) => node("li", {}, entry.url ? node("a", { href: entry.url }, node("strong", {}, entry.title), " ", node("small", {}, t("Page"))) : node("a", { href: new URL(entry.id.includes("#") ? entry.id : `${entry.id}/`, HOME).href, lang: "en", dir: "ltr" },
+  node("strong", {}, entry.title), " ", node("small", {}, entry.labels), ...entry.found.slice(0, 1).map((found) => node("code", {}, found)))));
 
 // lookUp searches a text. It returns what to say, the entries, the only entry if it is a
 // sure one, and the mood of Oopsie. While somebody types, it doesn't complain about half a
 // message.
 async function lookUp(text, typing) {
+  const own = findPages(text);
+  const result = await lookUpEntries(text, typing);
+  if (!own.length || result.mood === "found") return result;
+  const more = result.mood === "similar" ? result.entries : [];
+  return { words: [t("Found it:")], entries: [...own, ...more], mood: "found" };
+}
+
+async function lookUpEntries(text, typing) {
   let search;
   try {
     search = await loadSearch();
@@ -119,6 +164,8 @@ async function lookUp(text, typing) {
   if (known.length) return { words: [t("Found {1} errors. Start with the first one:", known.length)], entries: known, mood: "found" };
   const similar = search.similar(text);
   if (similar.length) return { words: [similar.length === 1 ? t("This looks similar:") : t("These look similar:")], entries: similar, mood: "similar" };
+  // One or two words are a search, and the rest can still become an error message.
+  if (/^\S{3,}(\s+\S+)?$/.test(text.trim())) return { words: [t("Nothing found. Try another word, or paste the whole error.")], entries: [], mood: "unknown" };
   if (typing) return { words: [], entries: [] };
   return {
     words: around(t("Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here."),
@@ -128,7 +175,7 @@ async function lookUp(text, typing) {
   };
 }
 
-// The search at the top of the other pages works like the box on the start page.
+// The search at the top works like the box on the start page.
 const quick = document.querySelector(".quick");
 if (quick) {
   const text = quick.querySelector("textarea");
@@ -169,17 +216,70 @@ if (quick) {
     }
   });
   addEventListener("pointerdown", (event) => {
-    if (!quick.contains(event.target)) hits.hidden = true;
+    if (quick.contains(event.target)) return;
+    hits.hidden = true;
+    text.blur(); // not every phone does it, and there the open field covers the row at the top
   });
   quick.addEventListener("focusout", (event) => {
     if (event.relatedTarget && !quick.contains(event.relatedTarget)) hits.hidden = true;
   });
-  quick.hidden = false;
 }
 
-// The menu of the languages closes after a click next to it.
-const languages = document.querySelector(".languages");
-if (languages) addEventListener("pointerdown", (event) => { if (!languages.contains(event.target)) languages.open = false; });
+// The languages and "More" close after a click next to them, and with Escape.
+for (const list of document.querySelectorAll("header details")) {
+  addEventListener("pointerdown", (event) => { if (!list.contains(event.target)) list.open = false; });
+  list.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !list.open) return;
+    list.open = false;
+    list.querySelector("summary").focus();
+  });
+}
+
+// The chat with Oopsie opens in a small window on a computer, and the page stays. It is the page oopsie/ in a frame, so this page
+// itself still can't reach our server. On a phone, and where the rule of the page has no frames, the button is a normal link.
+const chatLink = document.querySelector(".ask[data-window]");
+let chatBox = null;
+
+function openChat() {
+  if (!chatBox) {
+    const icon = (path) => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      line.setAttribute("d", path);
+      svg.append(line);
+      return svg;
+    };
+    const large = node("a", { href: chatLink.href, target: "_blank", title: "Open the chat in a new tab", ariaLabel: "Open the chat in a new tab" }, icon("M14 4h6v6M20 4l-9 9M10 5H5v14h14v-5"));
+    const close = node("button", { type: "button", title: "Close", ariaLabel: "Close the chat" }, icon("M6 6l12 12M18 6 6 18"));
+    close.onclick = closeChat;
+    // It is only in English, like the page oopsie/.
+    chatBox = node("section", { className: "chatbox", lang: "en", dir: "ltr", ariaLabel: "Chat with Oopsie" },
+      node("div", {}, node("img", { src: chatLink.querySelector("img").src, alt: "", width: 34, height: 34 }), node("strong", {}, "Oopsie"), large, close),
+      node("iframe", { src: `${chatLink.href}?window`, title: "Chat with Oopsie" }));
+    chatBox.addEventListener("keydown", (event) => { if (event.key === "Escape") closeChat(); });
+    // The same key inside of the frame
+    addEventListener("message", (event) => { if (event.data === "close" && event.source === chatBox.querySelector("iframe").contentWindow) closeChat(); });
+    chatLink.after(chatBox);
+  }
+  chatBox.hidden = false;
+  chatLink.hidden = true;
+  const frame = chatBox.querySelector("iframe");
+  frame.focus();
+  frame.contentDocument?.getElementById("question")?.focus(); // the first time, it does that by itself
+}
+
+function closeChat() {
+  chatBox.hidden = true; // what somebody wrote is still there the next time
+  chatLink.hidden = false;
+  chatLink.focus();
+}
+
+chatLink?.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !matchMedia("(min-width: 861px) and (min-height: 480px)").matches) return;
+  event.preventDefault();
+  openChat();
+});
 
 // The key / jumps into the search of every page.
 addEventListener("keydown", (event) => {
@@ -231,7 +331,8 @@ if (find) {
     if (!words.length) found.replaceChildren();
     else if (sum) found.replaceChildren(t("{1} found", sum));
     else {
-      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: document.querySelector(".brand").href })), " ",
+      if (lists.dataset.nothing) return found.replaceChildren(lists.dataset.nothing); // a list without errors
+      found.replaceChildren(...around(t("Nothing found. Try one word less, or <1>paste the whole error</1>."), node("a", { href: `${document.querySelector(".brand").href}#error` })), " ",
         ...around(t("You can also <1>tell us about it</1>."), node("a", { href: ADD })));
       showSimilar(find.value);
     }
@@ -315,13 +416,13 @@ if (form) {
 
   // showLong returns false if the log couldn't be read. Then the page searches in it as in a short text.
   // It returns null if a newer log came.
-  const showLong = async (log, value, still, note = "") => {
+  const showLong = async (log, value, still, note = "", healthy = []) => {
     if (still()) show([t("Looking for the first error…")]);
     try {
       const search = await loadSearch();
       const found = await (await long).readLong(log, value, search, node("a", { href: ADD }));
       if (!found || !still()) return null;
-      show([note, ...found.words], found.entries, found.mood, found);
+      show([note, ...found.words], found.entries, found.mood, { more: found.entries.length ? [] : healthy, ...found });
       result.scrollIntoView({ block: "nearest" });
       return true;
     } catch {
@@ -348,13 +449,18 @@ if (form) {
     return sure;
   };
 
+  // The page asks whether your code is safe, so people also drop their code here. "No error" isn't an answer to that.
+  const onlyErrors = () => around(t("This box only explains errors. To look for security problems, <1>check your project</1>."), node("a", { href: "check/" }));
+
   // openFile looks for errors in a log file. Like the text in the box, it stays in the browser.
   let wait;
   let opened = 0;
   const openFile = async (file, note = "") => {
     const mine = ++opened;
-    const say = (words, entries, mood) => {
-      if (mine === opened) show(words, entries, mood); // or somebody went on with something else
+    const say = (words, entries, mood, more) => {
+      if (mine !== opened) return; // somebody went on with something else
+      show(words, entries, mood, { more });
+      result.scrollIntoView({ block: "nearest" }); // a file can be dropped anywhere on the page
     };
     clearTimeout(wait);
     const name = file.name;
@@ -362,12 +468,12 @@ if (form) {
     try {
       log = await readLog(file);
     } catch {
-      return say([note + t("{1} couldn't be read. You can also paste the error into the box.", name)]);
+      return say([note + t("{1} couldn't be read. You can also paste the error into the box.", name)], [], "", onlyErrors()); // also for most folders
     }
-    if (!file.size) return say([note + t("{1} is empty, or it is a folder. Open a log file.", name)]);
-    if (!log.text) return say([note + t("{1} doesn't look like text. Open a log file, or paste the error into the box.", name)]);
+    if (!file.size) return say([note + t("{1} is empty, or it is a folder. Open a log file.", name)], [], "", onlyErrors());
+    if (!log.text) return say([note + t("{1} doesn't look like text. Open a log file, or paste the error into the box.", name)], [], "", onlyErrors());
     shown = "";
-    if (file.size <= MAX_LONG && (await long).isLong(log.text) && await showLong(file, log.text, () => mine === opened, `${note}${name}: `) !== false) {
+    if (file.size <= MAX_LONG && (await long).isLong(log.text) && await showLong(file, log.text, () => mine === opened, `${note}${name}: `, onlyErrors()) !== false) {
       if (mine === opened) list.querySelector("a")?.focus();
       return;
     }
@@ -381,10 +487,10 @@ if (form) {
     const similar = known.length ? [] : search.similar(log.text);
     if (known.length === 1) say([note + t("Found it in {1}:", name)], known, "found");
     else if (known.length) say([note + t("Found {1} errors in {2}. Start with the first one:", known.length, name)], known, "found");
-    else if (similar.length) say([note + (similar.length === 1 ? t("Found no known error in {1}, but this looks similar:", name) : t("Found no known error in {1}, but these look similar:", name))], similar, "similar");
+    else if (similar.length) say([note, ...onlyErrors(), " ", similar.length === 1 ? t("Found no known error in {1}, but this looks similar:", name) : t("Found no known error in {1}, but these look similar:", name)], similar, "similar");
     else {
       say([note, ...around(t("Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.", name),
-        node("a", { href: ADD }))], [], "unknown");
+        node("a", { href: ADD }))], [], "unknown", onlyErrors());
     }
     if (mine === opened) list.querySelector("a")?.focus();
   };
@@ -420,7 +526,9 @@ if (form) {
   const hasFile = (event) => event.dataTransfer?.types.includes("Files");
   let inside = 0; // these two events come for every element under the mouse
   addEventListener("dragenter", (event) => {
-    if (hasFile(event)) form.classList.toggle("over", ++inside > 0);
+    if (!hasFile(event)) return;
+    form.classList.toggle("over", ++inside > 0);
+    if (inside === 1) form.scrollIntoView({ block: "nearest" }); // so people see where the file goes
   });
   addEventListener("dragleave", (event) => {
     if (hasFile(event)) form.classList.toggle("over", --inside > 0);
@@ -434,10 +542,22 @@ if (form) {
     inside = 0;
     form.classList.remove("over");
     const files = event.dataTransfer.files;
-    if (files[0]) openFile(files[0], files.length > 1 ? "Only the first file was read. " : "");
+    if (files[0]) openFile(files[0], files.length > 1 ? `${t("Only the first file was read.")} ` : "");
   });
 
   text.addEventListener("focus", () => loadSearch().catch(() => {}));
+  // Who comes through a link to #error wants to paste. The heading above the box stays in sight.
+  const toBox = () => {
+    if (location.hash === "#error") text.focus({ preventScroll: true });
+  };
+  document.querySelector('.home a[href="#error"]').addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
+    event.preventDefault(); // the browser would take the focus away again
+    location.hash = "error";
+    form.closest("section").scrollIntoView(); // the second click doesn't change the address, so nothing would scroll
+    toBox();
+  });
+  addEventListener("load", toBox); // not before, for the same reason
   text.addEventListener("input", () => {
     opened++; // what the file says is old now
     clearTimeout(wait);
@@ -476,16 +596,45 @@ if (form) {
 }
 
 // The demo videos play while they are on the screen, unless the device asks for less motion.
-// Then they keep showing their picture.
+// Then they keep showing their picture. A button stops them, and they stay like that.
 const demos = document.querySelectorAll(".demo video");
-if (demos.length && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (demos.length && "IntersectionObserver" in window) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A phone hides the videos, so it never loads their pictures either.
+  const near = new IntersectionObserver((changes) => {
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) continue;
+      target.poster = target.dataset.poster;
+      near.unobserve(target);
+    }
+  }, { rootMargin: "600px" });
   const seen = new IntersectionObserver((changes) => {
-    for (const change of changes) {
-      if (change.isIntersecting) change.target.play().catch(() => {});
-      else change.target.pause();
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) target.pause();
+      else if (!target.stopped) target.play().catch(() => {});
     }
   }, { threshold: 0.4 });
-  demos.forEach((video) => seen.observe(video));
+  for (const video of demos) {
+    video.stopped = still;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stop";
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 4.5v15l12.5-7.5z"/></svg>';
+    const say = () => {
+      button.ariaLabel = button.title = video.stopped ? t("Play the video") : t("Pause the video");
+      button.classList.toggle("stopped", video.stopped);
+    };
+    button.addEventListener("click", () => {
+      video.stopped = !video.stopped;
+      if (video.stopped) video.pause();
+      else video.play().catch(() => {});
+      say();
+    });
+    say();
+    video.after(button);
+    near.observe(video);
+    seen.observe(video);
+  }
 }
 
 // A long list with filters: the tasks of contribute/, and the security problems of news/.
@@ -523,31 +672,6 @@ if (board) {
     return location.pathname + (params.size ? `?${params}` : "");
   };
 
-  // pageLinks makes "Back 1 … 4 5 6 … 18 Next".
-  function pageLinks(last) {
-    const link = (number, text, props = {}) => {
-      const a = node("a", { href: address(number), ...props }, text);
-      a.dataset.page = number;
-      return a;
-    };
-    const links = [];
-    if (page > 1) links.push(link(page - 1, t("Back"), { rel: "prev" }));
-    let before = 0;
-    for (let n = 1; n <= last; n++) {
-      if (n !== 1 && n !== last && Math.abs(n - page) > 1) continue;
-      if (n - before > 1) links.push(node("span", { ariaHidden: "true" }, "…"));
-      const a = link(n, String(n), { ariaLabel: t("Page {1}", n) });
-      if (n === page) {
-        a.setAttribute("aria-current", "page");
-        a.dataset.of = last; // for a phone
-      }
-      links.push(a);
-      before = n;
-    }
-    if (page < last) links.push(link(page + 1, t("Next"), { rel: "next" }));
-    return links;
-  }
-
   function update() {
     // Each button says how many tasks it would show, with the other filters as they are.
     for (const button of buttons) {
@@ -575,7 +699,7 @@ if (board) {
     if (taken) taken.hidden = filtered; // it counts all of them, not only the ones that fit
     empty.hidden = matching.length > 0;
     pages.hidden = last === 1;
-    pages.replaceChildren(...pageLinks(last));
+    pages.replaceChildren(...pageLinks(page, last, address));
   }
 
   function choose(key, value) {

@@ -52,6 +52,17 @@ type Message struct {
 	Body    string   // laid out to be read
 	Note    string   // about the body, for example that it is an image
 	Size    int64
+
+	Fields []Field // of a form. Body has the same, laid out to be read
+	Cut    bool    // Body is only the start
+
+	Secrets []Secret // what somebody can ask Value for. Only with Options.Values
+}
+
+// Field is a field of a form, without its secret.
+type Field struct {
+	Name, Value string
+	File        bool // Value is the name of a file. What is in the file isn't kept
 }
 
 // Recorder passes requests on to an app and keeps the newest ones.
@@ -59,24 +70,33 @@ type Recorder struct {
 	AppPort int
 	Port    int // where the browser finds it
 
-	server *http.Server
-	proxy  *httputil.ReverseProxy
+	server   *http.Server
+	listener net.Listener
+	proxy    *httputil.ReverseProxy
 
 	mu        sync.Mutex
 	exchanges []*Exchange // the oldest first
 	lastID    int
 	version   int
 	leftOut   int
+
+	options Options
+	values  map[int][]string // a request → its hidden values. Only with Options.Values
+	closed  bool
 }
 
 // Start makes the app on a port of this computer available on a second port. The app
 // doesn't have to run yet.
-func Start(appPort int) (*Recorder, error) {
+func Start(appPort int) (*Recorder, error) { return StartWith(appPort, Options{}) }
+
+// StartWith is Start with options.
+func StartWith(appPort int, o Options) (*Recorder, error) {
 	listener, err := listen(appPort)
 	if err != nil {
 		return nil, fmt.Errorf("can't open a port on this computer: %w", err)
 	}
 	r := newRecorder(appPort)
+	r.options, r.listener = o, listener
 	r.Port = listener.Addr().(*net.TCPAddr).Port
 	r.server = &http.Server{Handler: r, ReadHeaderTimeout: 30 * time.Second, ErrorLog: silent}
 	go r.server.Serve(listener)
@@ -101,8 +121,14 @@ func listen(appPort int) (net.Listener, error) {
 	return net.Listen("tcp", "127.0.0.1:0")
 }
 
-// Close stops passing on requests.
-func (r *Recorder) Close() { r.server.Close() }
+// Close stops passing on requests, and forgets all hidden values.
+func (r *Recorder) Close() {
+	r.server.Close()
+	r.listener.Close() // the server only knows it a moment after Start
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.closed, r.values = true, nil
+}
 
 // Version changes when there is something new to show.
 func (r *Recorder) Version() int {
@@ -122,11 +148,24 @@ func (r *Recorder) List() (list []Exchange, leftOut int) {
 	return list, r.leftOut
 }
 
+// Find returns one request. It is gone when newer ones took its place.
+func (r *Recorder) Find(id int) (e Exchange, ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, e := range r.exchanges {
+		if e.ID == id {
+			return *e, true
+		}
+	}
+	return Exchange{}, false
+}
+
 // recording is a request on its way.
 type recording struct {
 	exchange          *Exchange
 	request, response *copied
-	header            http.Header // of the response
+	header            http.Header                             // of the response
+	ended             func(id int, known func(string) string) // what Options.During gave, or nil
 }
 
 type recordingKey struct{}
@@ -184,6 +223,9 @@ func (r *Recorder) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	hide := &hider{}
 	rec.exchange.URL = hide.Known(hide.URL(req.URL.RequestURI()))
 
+	if r.options.During != nil {
+		rec.ended = r.options.During()
+	}
 	part := isPagePart(req)
 	if !part {
 		r.add(rec.exchange)
@@ -192,7 +234,12 @@ func (r *Recorder) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	defer func() {
 		took := time.Since(rec.exchange.Start)
 		// Not here, because the browser waits until this function returns.
-		go r.finish(rec, header, req.URL.RequestURI(), took, part)
+		go func() {
+			id, known := r.finish(rec, header, req.URL.RequestURI(), took, part)
+			if rec.ended != nil {
+				rec.ended(id, known)
+			}
+		}()
 	}()
 	req.Body = rec.request
 	r.proxy.ServeHTTP(w, req.WithContext(context.WithValue(req.Context(), recordingKey{}, rec)))
@@ -226,6 +273,9 @@ func (r *Recorder) add(e *Exchange) {
 	e.ID = r.lastID
 	r.exchanges = append(r.exchanges, e)
 	if len(r.exchanges) > Keep {
+		for _, old := range r.exchanges[:len(r.exchanges)-Keep] {
+			delete(r.values, old.ID)
+		}
 		r.exchanges = slices.Delete(r.exchanges, 0, len(r.exchanges)-Keep)
 	}
 	r.version++
@@ -275,8 +325,9 @@ func (r *Recorder) failed(w http.ResponseWriter, req *http.Request, err error) {
 	http.Error(w, "Oopsdex: "+problem, http.StatusBadGateway)
 }
 
-// finish makes a request ready to be shown.
-func (r *Recorder) finish(rec *recording, header http.Header, target string, took time.Duration, part bool) {
+// finish makes a request ready to be shown. It gives what hides the secrets of this request in another text, or nil if
+// there is nothing like that. Without a place in the list, the ID is 0.
+func (r *Recorder) finish(rec *recording, header http.Header, target string, took time.Duration, part bool) (id int, known func(string) string) {
 	e := rec.exchange
 	r.mu.Lock()
 	status, problem := e.Status, e.Problem
@@ -287,31 +338,46 @@ func (r *Recorder) finish(rec *recording, header http.Header, target string, too
 			r.leftOut++
 			r.version++
 			r.mu.Unlock()
-			return
+			return 0, nil
 		}
 		r.add(e) // a script that is missing is worth seeing
 	}
 
-	link, request, response := describe(rec, header, target)
+	var keep *keeper
+	if r.options.Values {
+		keep = newKeeper()
+	}
+	link, request, response, known := describe(rec, header, target, keep)
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if len(request.Secrets)+len(response.Secrets) > 0 && !r.closed && slices.Contains(r.exchanges, e) {
+		if r.values == nil {
+			r.values = map[int][]string{}
+		}
+		kept := make([]string, len(keep.values)) // only the ones that somebody can ask for
+		for _, s := range slices.Concat(request.Secrets, response.Secrets) {
+			kept[s.ID] = keep.values[s.ID]
+		}
+		r.values[e.ID] = kept
+	}
 	if problem == "" && rec.response.broken() {
 		e.Problem = "The connection ended before the answer was complete."
 	}
 	e.URL, e.Request, e.Response, e.Duration, e.Done = link, request, response, took, true
 	r.version++
+	return e.ID, known
 }
 
 // describe turns what was sent into text without secrets. If that goes wrong, nothing of
-// it is shown, because it could contain one.
-func describe(rec *recording, header http.Header, target string) (link string, request, response Message) {
+// it is shown, because it could contain one. known hides the secrets of this request in another text.
+func describe(rec *recording, header http.Header, target string, keep *keeper) (link string, request, response Message, known func(string) string) {
 	defer func() {
 		if recover() != nil {
 			failed := Message{Note: "Oopsdex couldn't read this. Please report it, without your data."}
-			link, request, response = "(unknown)", failed, failed
+			link, request, response, known = "(unknown)", failed, failed, nil
 		}
 	}()
-	hide := &hider{}
+	hide := &hider{keep: keep}
 	link = hide.URL(target)
 	request = hide.message(header, rec.request)
 	response = hide.message(rec.header, rec.response)
@@ -323,8 +389,12 @@ func describe(rec *recording, header http.Header, target string) (link string, r
 		for i := range m.Headers {
 			m.Headers[i] = hide.Known(m.Headers[i])
 		}
+		for i := range m.Fields {
+			m.Fields[i].Value = hide.Known(m.Fields[i].Value)
+		}
+		keep.takeAll(m)
 	}
-	return link, request, response
+	return link, request, response, hide.Known
 }
 
 // copied keeps the start of what is read through it.

@@ -32,6 +32,10 @@ bad=0
 while read -r _ file; do
   case $file in
     */* | .*) echo "checksums.txt has a strange name: $file" >&2; exit 1 ;;
+    Oopsdex-setup*.exe | Oopsdex.dmg | Oopsdex.AppImage | oopsdex-app*)
+      echo "not built  $file (the desktop app needs the tools of its own system)"
+      continue
+      ;;
     # They need the tools of Linux, and other versions of those can write another package.
     *.deb | *.rpm) echo "not built  $file (it has the Linux program in it)"; continue ;;
   esac
@@ -46,7 +50,7 @@ while read -r _ file; do
     bad=1
   fi
 done < "$work/published/checksums.txt"
-if ! cmp -s "$work/code/dist/checksums.txt" <(grep -vE '\.(deb|rpm)$' "$work/published/checksums.txt"); then
+if ! cmp -s "$work/code/dist/checksums.txt" <(grep -vE '\.(deb|rpm|dmg|AppImage)$|  Oopsdex-setup(-arm64)?\.exe$' "$work/published/checksums.txt"); then
   echo "different  checksums.txt"
   bad=1
 fi

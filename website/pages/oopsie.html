@@ -1,0 +1,28 @@
+{{define "main"}}
+<link rel="stylesheet" href="{{.Root}}face.css">
+<section class="top short"><div class="wide">
+<h1>{{.Title}}</h1><p>{{.Description}}</p>
+</div></section>
+<div class="wide text oopsie">
+<article>
+<div id="chat" role="log" aria-label="Your chat with Oopsie">
+<div class="line"><img class="avatar" src="{{.Root}}logo.svg" alt="" width="40" height="40"><p>Hi, I'm Oopsie! Tell me what happened, in your own words. Or choose one of these:</p>
+<div class="picks"><button type="button" class="sos">I think I have been hacked</button><button type="button">Is this message a scam?</button><button type="button">I have an error in my code</button><button type="button">What is Oopsdex?</button><button type="button">I want to talk to a real person</button></div></div>
+</div>
+<form id="ask" method="dialog">
+<div id="face"></div>
+<label class="hidden" for="question">Your question</label>
+<textarea id="question" rows="2" maxlength="4000" placeholder="What happened? Or paste an error." autocomplete="off"></textarea>
+<button>Ask</button>
+</form>
+<p class="sent">A clear question stays in your browser, because I know the answer. For everything else, your question goes to an AI on our server at Cloudflare, which thinks about it. Nobody saves it. Never write a password here. <a href="{{.Root}}privacy/#oopsie">What happens with your question</a></p>
+<noscript><p>The chat needs JavaScript. You can also write to <a href="mailto:support@oopsdex.com">support@oopsdex.com</a>.</p></noscript>
+</article>
+<aside>
+<h2>Good to know</h2>
+<p>I'm a program, and not a person. People wrote most of my answers. If an AI wrote one, I say so, because it can be wrong.</p>
+<p>I can't see your computer from here. In the <a href="{{.Root}}install/">free app</a>, I can also scan it and show you each step.</p>
+<p>Is it urgent? <a href="{{.Root}}hacked/">What to do if you are hacked</a></p>
+</aside>
+</div>
+{{end}}

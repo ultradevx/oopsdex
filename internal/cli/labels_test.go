@@ -64,8 +64,10 @@ func TestLabels(t *testing.T) {
 		{[]string{"show", "security/js/flux"}, labeledCheck},
 	} {
 		_, out, errOut := runLabeled("", tt.args...)
-		if !strings.Contains(out, "   Fix:\n"+tt.want) {
-			t.Errorf("%q should have the text\n%s\nbut it says\n%s%s", tt.args, tt.want, out, errOut)
+		// The same lines, but next to the name of the part.
+		want := "  Fix:   " + strings.TrimPrefix(strings.ReplaceAll("\n"+tt.want, "\n     ", "\n         "), "\n         ")
+		if !strings.Contains(out, want) {
+			t.Errorf("%q should have the text\n%s\nbut it says\n%s%s", tt.args, want, out, errOut)
 		}
 		for _, line := range strings.Split(out, "\n") {
 			if strings.HasSuffix(line, " ") {
@@ -159,6 +161,45 @@ func TestLabelsMCP(t *testing.T) {
 		if !strings.Contains(mcpInstructions, sign) {
 			t.Errorf("the instructions don't say what %s means", sign)
 		}
+	}
+}
+
+// AI tools get the same layout as from mcp.oopsdex.com, see bot/mcp.js. So it doesn't change with the one for people.
+func TestMCPTexts(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "app.js", "a()\nopenFlux(1)\n")
+	for _, tt := range []struct{ tool, arguments, want string }{
+		{"explain_error", `{"text":"Error: flux is empty"}`, "❌ The flux is empty\n   flux is empty\n   (line 1)\n\n   Cause:\n     Nobody filled it.\n\n   Fix:\n" + labeledError +
+			"\n   More:\n     https://example.com/"},
+		{"get_entry", `{"id":"js/flux"}`, "The flux is empty\n(js/flux)\n\n   Example: Error: flux is empty\n\n   Cause:\n     Nobody filled it.\n\n   Fix:\n" + labeledError +
+			"\n   More:\n     https://example.com/"},
+		{"get_entry", `{"id":"security/js/flux"}`, "The flux is open\n(security/js/flux)\n\n   Unsafe: openFlux(1)\n   Safe:   closeFlux(1)\n\n   Risk:\n     Anybody can drink it.\n\n   Fix:\n" +
+			strings.TrimSuffix(labeledCheck, "\n")},
+		{"check_project", `{}`, "Read 1 code file. Tests and installed packages are left out.\n\n⚠️  Possible problem: The flux is open\n   app.js:2\n     openFlux(1)\n\n" +
+			"   Risk:\n     Anybody can drink it.\n\n   Fix:\n" + labeledCheck + "\n1 possible problem in 1 place:\n\n     1  The flux is open\n\n" +
+			"Oopsdex reads most code line by line, so some of them can be fine. Look at each one.\nTo hide one that is fine, add this comment to its line: oopsdex:ignore and the reason"},
+	} {
+		_, out, errOut := runLabeled(fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":%q,"arguments":%s,"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}`+"\n",
+			tt.tool, tt.arguments), "mcp", dir)
+		var answer struct {
+			Result struct{ Content []struct{ Text string } }
+		}
+		if err := json.Unmarshal([]byte(out), &answer); err != nil || len(answer.Result.Content) == 0 || answer.Result.Content[0].Text != tt.want {
+			t.Errorf("%s %s: %v %s\ngot  %q\nwant %q", tt.tool, tt.arguments, err, errOut, answer.Result.Content, tt.want)
+		}
+	}
+}
+
+func TestMCPServiceAndChange(t *testing.T) {
+	var out strings.Builder
+	mcpService(&out, &handbook.Service{ID: "services/flux", Title: "Flux", About: "sends emails", Hosts: []string{"flux.example", "*.flux.example"}, Warning: "Look twice.", Shared: true, Links: []string{"https://flux.example/docs"}})
+	if want := "Flux\n(services/flux)\n\n   For:       sends emails\n   Addresses: flux.example, *.flux.example\n\n   ⚠️  Look twice.\n\n   Anybody can get an address or an account there.\n\n   More:\n     https://flux.example/docs\n"; out.String() != want {
+		t.Errorf("a service:\n%s\nwant\n%s", out.String(), want)
+	}
+	out.Reset()
+	mcpChange(&out, &handbook.Change{ID: "updates/js/flux-2/quiet", Title: "Flux is quiet", Old: "Flux 1", New: "Flux 2", Hits: []string{"a new app", "an old app"}, Happens: "Nothing.", Example: "```js\nflux()\n```", Why: "Nobody knows.", Fix: "Ask.", Links: []string{"https://flux.example/2"}})
+	if want := "Flux is quiet\n(updates/js/flux-2/quiet)\n\n   From Flux 1 to Flux 2, without an error. It can happen in a new app, an old app.\n\n   What happens:\n     Nothing.\n\n   Example:\n     flux()\n\n   Why it changed:\n     Nobody knows.\n\n   Fix:\n     Ask."; !strings.HasPrefix(out.String(), want) || !strings.HasSuffix(out.String(), "\n\n   More:\n     https://flux.example/2\n") {
+		t.Errorf("a silent change:\n%s\nwant\n%s", out.String(), want)
 	}
 }
 

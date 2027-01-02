@@ -1,10 +1,10 @@
 {
   "name": "Türkçe",
   "texts": {
-    "Oopsdex: paste your error, get the fix":
-      "Oopsdex: hatanı yapıştır, çözümü gör",
-    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
-      "Uygulamandaki bir hatayı yapıştır; ne anlama geldiğini ve nasıl düzeltileceğini gör. Ücretsiz ve açık kaynak.",
+    "Oopsdex: free malware check for Windows, macOS and Linux":
+      "Oopsdex: Windows, macOS ve Linux için ücretsiz zararlı yazılım kontrolü",
+    "A free app that looks for malware in your programs and downloads, checks your code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "Programlarında ve indirdiklerinde zararlı yazılım arayan, kodunu kontrol eden ve bulduklarını basit sözlerle açıklayan ücretsiz bir uygulama. Windows, macOS ve Linux için. Ya da bir hata yapıştır ve nasıl çözüleceğini gör.",
     "Skip to the content":
       "İçeriğe geç",
     "Oopsdex":
@@ -13,32 +13,52 @@
       "Ana menü",
     "Check":
       "Kontrol et",
-    "Errors":
-      "Hatalar",
     "Security":
       "Güvenlik",
+    "Malware":
+      "Zararlı yazılım",
+    "Errors":
+      "Hatalar",
+    "Privacy":
+      "Gizlilik",
     "Install":
       "Kur",
     "Contribute":
       "Katkı yap",
     "News":
       "Haberler",
+    "Support us":
+      "Bize destek ol",
+    "Language":
+      "Dil",
+    "Switch to the dark look":
+      "Koyu görünüme geç",
+    "Switch to the light look":
+      "Açık görünüme geç",
     "Discord":
       "Discord",
     "GitHub":
       "GitHub",
-    "Search errors and security, or paste an error":
-      "Hata ve güvenlik konularında ara veya bir hata yapıştır",
+    "More":
+      "Daha fazla",
+    "Search security and errors, or paste an error":
+      "Güvenlik ve hata konularında ara veya bir hata yapıştır",
     "Search":
       "Ara",
-    "Language":
-      "Dil",
+    "Buy a tea":
+      "Çay ısmarla",
     "Menu":
       "Menü",
+    "Download":
+      "İndir",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "Ücretsiz ve <1>GitHub'da açık kaynak</1>; senin gibi geliştiriciler yazıyor. <2>Geliştirmeye yardım et</2> veya <3>Discord'da bizimle konuş</3>.",
-    "No cookies, no ads, no tracking. <1>Privacy</1>":
-      "Çerez yok, reklam yok, takip yok. <1>Gizlilik</1>",
+    "Get help":
+      "Yardım al",
+    "Support Oopsdex":
+      "Oopsdex'e destek ol",
+    "No cookies, no ads, no tracking. <1>Privacy policy</1>":
+      "Çerez yok, reklam yok, takip yok. <1>Gizlilik politikası</1>",
     "1 comment":
       "1 yorum",
     "{1} comments":
@@ -49,14 +69,64 @@
       "(açan: {1})",
     "New":
       "Yeni",
-    "Paste your error":
-      "Hatanı yapıştır",
+    "1 open task":
+      "1 açık görev",
+    "{1} open tasks":
+      "{1} açık görev",
+    "Is your computer hiding something?":
+      "Bilgisayarın bir şey mi saklıyor?",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "Oopsdex programlarını, indirdiklerini ve kodunu kontrol eder, bulduklarını basit sözlerle açıklar.",
+    "Download for {1}":
+      "{1} için indir",
+    "Free and open source. No account. It never collects your data.":
+      "Ücretsiz ve açık kaynak. Hesap yok. Verilerini asla toplamaz.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "Sadece hızlı bir kontrol mü lazım? <1>Kodunu burada kontrol et</1> veya <2>bir hata yapıştır</2>",
+    "The window of the Oopsdex app":
+      "Oopsdex uygulamasının penceresi",
+    "Desktop app":
+      "Masaüstü uygulaması",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "Herkes için. Bilgisayarını izler, dosyaları tarar ve sana yardım eder.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "Windows ve macOS ilk açılıştan önce sorar, çünkü dosyalarımızın henüz ücretli imzası yok. <1>Neye tıklayacağın burada</1>",
+    "Tools for developers":
+      "Geliştiriciler için araçlar",
+    "They check your code and explain errors, right where you work.":
+      "Tam çalıştığın yerde kodunu kontrol eder ve hataları açıklar.",
+    "Terminal":
+      "Terminal",
+    "One program: <code>oopsdex check</code>":
+      "Tek program: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "Sen yazarken sorunları gösterir",
+    "Your AI tool":
+      "Yapay zekâ aracın",
+    "Claude, Codex, Cursor and more":
+      "Claude, Codex, Cursor ve daha fazlası",
+    "Add it":
+      "Ekle",
+    "In the browser":
+      "Tarayıcıda",
+    "Check a project without installing":
+      "Bir projeyi kurulum yapmadan kontrol et",
+    "Open":
+      "Aç",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "Geliştirici misin? İkisini de al. Windows yükleyicisi terminal programını da ekleyebilir.",
+    "Or did you get an error?":
+      "Yoksa bir hata mı aldın?",
+    "Paste it, and see what it means and how to fix it.":
+      "Yapıştır; ne anlama geldiğini ve nasıl düzeltileceğini gör.",
     "Your error or log":
       "Hata mesajın veya log'un",
     "SQLSTATE[HY000] [2002] Connection refused":
       "SQLSTATE[HY000] [2002] Connection refused",
-    "Stays in your browser. Nothing is sent.":
-      "Tarayıcında kalır. Hiçbir şey gönderilmez.",
+    "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
+      "Tarayıcında kalır. Hiçbir şey gönderilmez. <1>Gizlilik politikası</1>",
     "Open a file":
       "Dosya aç",
     "Find the fix":
@@ -67,20 +137,38 @@
       "Bu kutu için JavaScript gerekiyor. Hatanı <1>listeden</1> de seçebilirsin.",
     "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
       "Veya birine göz at: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
-    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
-      "<1>Tüm projende güvenlik sorunu ara</1> veya <2>log'unu gizli bilgiler olmadan paylaş</2>",
+    "Share a log without its secrets":
+      "Log'unu gizli bilgiler olmadan paylaş",
+    "Look for signs of malware":
+      "Zararlı yazılım belirtilerini ara",
+    "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
+      "Bu komut, bilgisayarında kendiliğinden başlayan programlara, npm paketlerine ve editörünün eklentilerine bakar.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "Masaüstü uygulaması da bunları arar. Terminalde şunu çalıştır:",
+    "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
+      "Lumma gibi bir isim mi duydun? <1>Ne yaptığına</1> {1} ailelik listemizden bak.",
+    "Look at a program before you start it":
+      "Bir programı açmadan önce incele",
+    "What is it, who made it, and where did it come from? Oopsdex also asks Microsoft Defender about it, or ClamAV on macOS and Linux if you have it. It never starts the file.":
+      "Nedir, kim yapmış, nereden gelmiş? Oopsdex bunu Microsoft Defender'a da sorar, macOS ve Linux'ta ise varsa ClamAV'e. Dosyayı asla çalıştırmaz.",
+    "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
+      "Oopsdex bir antivirüs programı değildir. Hiçbir şey bulmaması her şeyin yolunda olduğunu kanıtlamaz.",
     "Use it in your terminal":
       "Terminalinde kullan",
-    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
-      "Oopsdex aynı zamanda küçük ve ücretsiz bir program. Projendeki hataları ve güvenlik sorunlarını internet olmadan bile tek ekranda gösterir.",
-    "After the download, <1>install it with one command</1>.":
-      "İndirdikten sonra <1>tek komutla kur</1>.",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex aynı zamanda küçük ve ücretsiz bir program. İnternet olmadan bile kodundaki güvenlik sorunlarını bulur ve hataları açıklar.",
     "Then run this in the folder of your project:":
       "Sonra projenin klasöründe şunu çalıştır:",
-    "Paste an error, or choose from the menu.":
-      "Bir hata yapıştır veya menüden seç.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "Claude, Codex, Cursor veya VS Code gibi yapay zekâ araçlarında da çalışır: <1>tek adımda ekle</1>.",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "Riskli kodu ve bunun güvenli hâlini gösteren <1>{1} güvenlik kontrolü</1> var.",
+    "Install it with one command":
+      "Tek komutla kur",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex küçük bir projeyi kontrol ediyor ve src/orders.js dosyasında bir SQL injection buluyor; riskini ve çözümünü gösteriyor.",
+    "Paste an error into the terminal":
+      "Terminale bir hata yapıştır",
+    "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
+      "Oopsdex'i aç ve bir hata yapıştır ya da menüden seç. Nedenini ve çözümünü görürsün.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "Oopsdex terminalde adı ve bir menüyle açılıyor. Laravel'den bir veritabanı hatası yapıştırılıyor; Oopsdex nedenini ve çözümünü gösteriyor.",
     "Know why a command failed":
@@ -99,8 +187,6 @@
       "Tüm hatalara göz at ({1})",
     "All errors":
       "Tüm hatalar",
-    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "Ayrıca riskli kodu ve bunun güvenli hâlini gösteren <1>{1} güvenlik kontrolü</1> var.",
     "Help build Oopsdex":
       "Oopsdex'i geliştirmeye yardım et",
     "{1}, from one Markdown file to a plugin for your editor. These are easy:":
@@ -113,26 +199,30 @@
       "Ya sen?",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "Bugün bir hata mı çözdün? Onu ekle; katkın kabul edildikten birkaç dakika sonra sen de burada görünürsün.",
-    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
-      "Oopsdex işine yaradı mı? <1>GitHub</1>'da bir yıldız, başka geliştiricilerin de onu bulmasına yardımcı olur.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>.":
+      "Oopsdex işine yaradı mı? <1>Sen de ona böyle yardım edebilirsin</1>.",
     "Copy":
       "Kopyala",
     "Copied":
       "Kopyalandı",
     "Not allowed":
       "İzin verilmedi",
-    "Download for":
-      "İndir:",
-    "The errors couldn't be loaded. Check your connection and try again.":
-      "Hatalar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "Guides":
+      "Rehberler",
+    "Page":
+      "Sayfa",
     "Found it:":
       "Bulundu:",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "Hatalar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     "Found {1} errors. Start with the first one:":
       "{1} hata bulundu. İlkinden başla:",
     "This looks similar:":
       "Buna benziyor:",
     "These look similar:":
       "Bunlara benziyor:",
+    "Nothing found. Try another word, or paste the whole error.":
+      "Hiçbir şey bulunamadı. Başka bir kelime dene veya hatanın tamamını yapıştır.",
     "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex bu hatayı henüz bilmiyor. Mesajın tamamını yapıştırdın mı? Çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
     "{1} found":
@@ -147,6 +237,8 @@
       "Tam eşleşme yok ama bunlara benziyor:",
     "Looking for the first error…":
       "İlk hata aranıyor…",
+    "This box only explains errors. To look for security problems, <1>check your project</1>.":
+      "Bu kutu yalnızca hataları açıklar. Güvenlik sorunu aramak için <1>projeni kontrol et</1>.",
     "{1} couldn't be read. You can also paste the error into the box.":
       "{1} okunamadı. Hatayı kutuya da yapıştırabilirsin.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -165,18 +257,24 @@
       "{1} içinde bilinen bir hata bulunamadı ama bunlara benziyor:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "{1} içinde bilinen bir hata bulunamadı. Bir hata varsa ve çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
-    "Back":
-      "Geri",
-    "Page {1}":
-      "Sayfa {1}",
-    "Next":
-      "İleri",
+    "Only the first file was read.":
+      "Yalnızca ilk dosya okundu.",
+    "Play the video":
+      "Videoyu oynat",
+    "Pause the video":
+      "Videoyu duraklat",
     "{1} fits these filters":
       "Bu filtrelere uyan: {1}",
     "{1} fit these filters":
       "Bu filtrelere uyan: {1}",
     ", {1} to {2} here":
       ", burada {1}–{2} arası",
+    "Back":
+      "Geri",
+    "Page {1}":
+      "Sayfa {1}",
+    "Next":
+      "İleri",
     "It stopped. Load this page again, or try another browser.":
       "İşlem durdu. Sayfayı yeniden yükle ya da başka bir tarayıcı dene.",
     "Read {1} lines. No error in them stopped anything.":
@@ -195,10 +293,32 @@
       "Anlamı şu:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex bu hatayı henüz bilmiyor, ama bu log'daki ilk hata bu. Çözersen lütfen <1>nasıl çözdüğünü bize anlat</1>; sonraki kişi çözümü burada bulsun.",
-    "Most computers":
-      "Çoğu bilgisayar",
-    "Apple chip (M1 or newer)":
-      "Apple çipi (M1 veya daha yeni)",
+    "macOS and Linux":
+      "macOS ve Linux",
+    "Windows and Linux":
+      "Windows ve Linux",
+    "Windows and macOS":
+      "Windows ve macOS",
+    "Windows 10 and 11":
+      "Windows 10 ve 11",
+    ".exe installer":
+      ".exe yükleyici",
+    "macOS 13 and newer":
+      "macOS 13 ve üstü",
+    ".dmg, for Apple and Intel chips":
+      ".dmg, Apple ve Intel çipleri için",
+    "Ubuntu and Debian":
+      "Ubuntu ve Debian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      ".deb, Ubuntu 24.04 ve Debian 13'ten itibaren",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      ".rpm paketi",
+    "Other Linux":
+      "Diğer Linux sistemleri",
+    ".AppImage, without installing":
+      ".AppImage, kurulum yok",
     "{1} errors, explained in simple words: the cause and the fix.":
       "Basit sözlerle açıklanmış {1} hata: nedeni ve çözümü.",
     "Check your project with all of them":
@@ -221,12 +341,46 @@
       "Koddaki {1} güvenlik sorunu: riski ve güvenli yazımı.",
     "Install Oopsdex":
       "Oopsdex'i kur",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "Oopsdex'i Windows, macOS veya Linux için indir ya da tek komutla kur. Ücretsiz ve açık kaynak.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "Oopsdex uygulamasını Windows, macOS veya Linux için indir ya da terminaline, VS Code'a ve yapay zekâ aracına ekle. Ücretsiz ve açık kaynak.",
     "Free, for Windows, macOS and Linux.":
       "Windows, macOS ve Linux için ücretsiz.",
     "The newest version is {1}.":
       "En yeni sürüm: {1}.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "Bilgisayarında Snapdragon veya Raspberry Pi gibi bir ARM çipi mi var? O zaman şu dosyayı al: <1>Windows 11</1>, <2>Ubuntu ve Debian</2> veya <3>Fedora</3>. Windows ve Linux için diğer dosyalar Intel ve AMD içindir.",
+    "The first start":
+      "İlk açılış",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "Dosyalarımızın henüz ücretli imzası yok. Bu yüzden Windows ve macOS onları kimin yaptığını bilmez ve önce sana sorar.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "<code>Oopsdex-setup.exe</code> dosyasını aç.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "Windows bir uyarı gösterirse önce <strong>Ek bilgi</strong>'yi, sonra <strong>Yine de çalıştır</strong>'ı seç.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "İstediklerini seç; örneğin bilgisayarla birlikte başlamasını veya terminal programını.",
+    "It installs only for you, so you don't need an administrator.":
+      "Yalnızca senin için kurulur, bu yüzden yönetici gerekmez.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "<code>Oopsdex.dmg</code> dosyasını aç ve uygulamayı Uygulamalar klasörüne taşı.",
+    "Open the app. macOS blocks it the first time.":
+      "Uygulamayı aç. macOS ilk seferde onu engeller.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "Sistem Ayarları'nı aç, <strong>Gizlilik ve Güvenlik</strong>'e gir ve <strong>Yine de Aç</strong>'ı seç.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "Dosyana uygun satırı bir terminale yapıştır:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "Ubuntu'da .deb dosyasını al, çünkü Ubuntu bir AppImage'ın bu pencereyi göstermesine izin vermez. Fedora'da GNOME saatin yanında simge göstermez: pencereyi yeniden açmak için Oopsdex'i tekrar başlat.",
+    "For the terminal":
+      "Terminal için",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "Geliştiriciler için küçük bir program. Kodunu kontrol eder, hataları açıklar ve zararlı yazılım belirtilerini arar.",
     "Your computer":
       "Bilgisayarın",
     "Download and install":
@@ -241,10 +395,16 @@
       "Bunu {1} içine yapıştır. Oopsdex'i indirip kurar.",
     "Try it":
       "Dene",
-    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
-      "Projenin klasöründe yeni bir terminal aç ve bir hata yapıştır ya da menüden seç:",
-    "See the errors and security problems of your project in one screen:":
-      "Projendeki hataları ve güvenlik sorunlarını tek ekranda gör:",
+    "Open a new terminal in the folder of your project, and check your code:":
+      "Projenin klasöründe yeni bir terminal aç ve kodunu kontrol et:",
+    "Look for packages with known security problems. This sends their names and versions to OSV.dev and Packagist, never your code:":
+      "Bilinen güvenlik sorunları olan paketleri ara. Bu komut paketlerin adlarını ve sürümlerini OSV.dev ve Packagist'e gönderir, kodunu asla göndermez:",
+    "Look for signs of malware on your computer. Keep your antivirus program on, because this doesn't replace it:":
+      "Bilgisayarında zararlı yazılım belirtilerini ara. Antivirüs programın açık kalsın, çünkü bu komut onun yerini tutmaz:",
+    "Paste an error, or choose from the menu:":
+      "Bir hata yapıştır ya da menüden seç:",
+    "See the security problems and errors of your project in one screen:":
+      "Projendeki güvenlik sorunlarını ve hataları tek ekranda gör:",
     "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
       "Terminaldeki kontrol paneli. my-shop projesindeki altı hatayı, her birinin dosyasıyla gösteriyor.",
     "Or let Oopsdex look at everything at once, with one line for each part of your project:":
@@ -261,6 +421,10 @@
       "Oopsdex'i sonradan güncellemek için <code>oopsdex update</code> çalıştır. Bilgisayarına uygun komutu gösterir. Oopsdex'i GitHub'dan indirdiysen <code>oopsdex update --install</code> güncellemeyi kurar. Sendeki sürüm bu komutu henüz bilmiyorsa Oopsdex'i yeniden kur.",
     "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
       "Bilgisayarında <1>Node.js</1> kurulu mu? O zaman Oopsdex'i kurmadan başlatabilirsin; her komut şöyle çalışır:",
+    "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
+      "macOS'ta veya Linux'ta <1>Homebrew</1> mu kullanıyorsun? O zaman bu da çalışır:",
+    "Do you have Ubuntu or Debian? Then this gets new versions like all your other programs. The app is <code>oopsdex-app</code>:":
+      "Ubuntu veya Debian mı kullanıyorsun? Böylece yeni sürümler diğer bütün programların gibi gelir. Uygulama <code>oopsdex-app</code>:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "Windows'ta <1>Scoop</1> mu kullanıyorsun? O zaman bu da çalışır:",
     "Do you have Go? Then this works too:":
@@ -285,16 +449,16 @@
       "Open VSX",
     "Use it in your AI tool":
       "Yapay zekâ aracında kullan",
-    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "Claude, ChatGPT, Codex, Gemini CLI, Cursor ve VS Code bu el kitabını doğrudan kullanabilir. Projen derlenirken hata çıktığında yapay zekâ tahmin etmek yerine incelenmiş bir çözüme bakar; kodunda güvenlik sorunu da arayabilir.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.":
+      "Claude, ChatGPT, Codex, Gemini CLI, Cursor ve VS Code bu el kitabını doğrudan kullanabilir. Yapay zekâ böylece kodunda olası güvenlik sorunlarını arayabilir; projen derlenirken hata çıktığında da tahmin etmek yerine incelenmiş bir çözüme bakar.",
     "In the Claude app":
       "Claude uygulamasında",
     "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
       "Oopsdex, Claude'un bağlayıcı dizininde yer alıyor. Hiçbir şey kurmadan bir kez bağlaman yeterli:",
     "Connect it in Claude":
       "Claude'da bağla",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "Hataları açıklar, el kitabında arama yapar ve verdiğin kod parçasını kontrol eder ama dosyalarını okuyamaz. Gönderdiklerin Cloudflare'deki sunucumuza gider; sunucu hiçbir şey kaydetmez: <1>gizlilik</1> sayfasına bak.",
+    "It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "Verdiğin kod parçasını kontrol eder, hataları açıklar ve el kitabında arama yapar ama dosyalarını okuyamaz. Gönderdiklerin Cloudflare'deki sunucumuza gider; sunucu hiçbir şey kaydetmez: <1>gizlilik</1> sayfasına bak.",
     "In Claude Code":
       "Claude Code'da",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
@@ -319,8 +483,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "Bunu projende <code>.cursor/mcp.json</code> olarak kaydet:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "Bunu projende <code>.vscode/mcp.json</code> olarak kaydet:",
     "Claude Desktop":
@@ -333,16 +495,18 @@
       "Ya da projenin klasörünü yazarak bunu <code>claude_desktop_config.json</code> dosyasına kendin ekle:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "Yapay zekâ aracın <code>oopsdex</code> komutunu bulamazsa <code>command</code> alanına tam yolunu yaz. Yapay zekâ aracı, Oopsdex'in verdiği yanıtı kendi yapay zekâ modeline gönderir. <1>Yapay zekâ araçları hakkında daha fazlası</1>",
+    "Most computers":
+      "Çoğu bilgisayar",
     "ARM computers":
       "ARM bilgisayarlar",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "Oopsdex henüz imzalı değil, bu yüzden Windows ilk seferde seni uyarabilir. Önce Ek bilgi'yi, sonra Yine de çalıştır'ı seç.",
+    "Apple chip (M1 or newer)":
+      "Apple çipi (M1 veya daha yeni)",
     "Intel chip":
       "Intel çipi",
-    "Terminal":
-      "Terminal",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "Oopsdex henüz imzalı değil, bu yüzden macOS ilk seferde onu engelleyebilir. Sistem Ayarları'nda Gizlilik ve Güvenlik bölümünden izin ver.",
     "a terminal":
@@ -397,10 +561,6 @@
       "Çözüm ekle",
     "Translate the website":
       "Siteyi çevir",
-    "1 open task":
-      "1 açık görev",
-    "{1} open tasks":
-      "{1} açık görev",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "Bu filtrelerin hepsine uyan açık görev yok. Başka bir filtre dene ya da ne yapabileceğini <1>Discord'da bize sor</1>.",
     "More tasks":
@@ -409,8 +569,262 @@
       "Açık görevler <1>GitHub'da</1>.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "Burada henüz olmayan bir hata mı biliyorsun? <1>Onu el kitabına ekle</1>. Soruların mı var? Görevin altında ya da <2>Discord'umuzda</2> sor.",
-    "Share a log without its secrets":
-      "Log'unu gizli bilgiler olmadan paylaş",
+    "How to help Oopsdex: a star, a friend, a report, a translation or a task.":
+      "Oopsdex'e nasıl yardım edilir: bir yıldız, bir arkadaş, bir bildirim, bir çeviri ya da bir görev.",
+    "Oopsdex is free. This is what helps us, and most of it takes a minute.":
+      "Oopsdex ücretsiz. Bize bunlar yardımcı oluyor; çoğu yalnızca bir dakika sürüyor.",
+    "Donate to Oopsdex":
+      "Oopsdex'e bağış yap",
+    "Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.":
+      "Bitcoin, Solana ya da USDT gibi kriptolarla destek ol. Küçük miktarlar da işe yarar.",
+    "Donate":
+      "Bağış yap",
+    "Give it a star":
+      "Bir yıldız ver",
+    "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
+      "GitHub'daki bir yıldız, başkalarının Oopsdex'i bulmasına yardımcı olur. Bunun için ücretsiz bir GitHub hesabı gerekir.",
+    "Open GitHub":
+      "GitHub'ı aç",
+    "Tell a friend":
+      "Bir arkadaşına söyle",
+    "Do you know somebody who writes code, or who downloads a lot of programs? Send them this link.":
+      "Kod yazan ya da çok program indiren birini tanıyor musun? Ona bu bağlantıyı gönder.",
+    "Tell us what's wrong":
+      "Neyin yanlış olduğunu söyle",
+    "Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.":
+      "Eksik bir hata, anlaşılması zor bir cümle ya da yanlış bir uyarı mı var? Her bildirim Oopsdex'i daha iyi yapar.",
+    "Report a problem":
+      "Sorun bildir",
+    "It exists in {1} languages. Correct a sentence in yours, or add a new language. You don't have to write code.":
+      "Site {1} dilde var. Kendi dilindeki bir cümleyi düzelt ya da yeni bir dil ekle. Kod yazman gerekmez.",
+    "See how it works":
+      "Nasıl yapıldığını gör",
+    "Take a task":
+      "Bir görev al",
+    "Some take ten minutes, and some are for experts. We help you with your first pull request.":
+      "Bazıları on dakika sürer, bazıları uzmanlar içindir. İlk pull request'inde sana yardım ederiz.",
+    "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong> Biri bunu bizim adımıza yaparsa lütfen bize <1>Discord'da</1> haber ver.",
+    "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
+      "Oopsdex ücretsiz. Sana yardımcı olduysa Bitcoin, Ethereum, Solana, USDT ya da USDC ile destek ol.",
+    "Buy Oopsie a tea":
+      "Oopsie'ye bir çay ısmarla",
+    "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
+      "Oopsdex ücretsiz ve onu boş zamanımızda geliştiriyoruz. Sana yardımcı olduysa bir sonraki çay senden olsun.",
+    "Which tea?":
+      "Hangi çay?",
+    "Small tea":
+      "Küçük çay",
+    "4 teas":
+      "4 çay",
+    "Mug":
+      "Kupa",
+    "Teapot":
+      "Çaydanlık",
+    "Or your own amount":
+      "Ya da kendi tutarın",
+    "Amount":
+      "Tutar",
+    "From ${1}":
+      "En az ${1}",
+    "Choosing a coin needs JavaScript. These are all our addresses:":
+      "Kripto para seçmek için JavaScript gerekir. Bütün adreslerimiz bunlar:",
+    "${1} of ${2}":
+      "{2} doların {1} doları",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "Bardak dolunca Apple'a bir yıllık ücreti öderiz. O zaman macOS artık Oopsdex'i engellemez.",
+    "They bought a tea":
+      "Çay ısmarlayanlar",
+    "Thank you! The newest is at the top.":
+      "Teşekkürler! En yenisi en üstte.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "Henüz kimse çay ısmarlamadı. İlk çay bu listede ilk sırayı alır.",
+    "Show it again":
+      "Tekrar göster",
+    "Somebody":
+      "Biri",
+    "bought a small tea":
+      "küçük bir çay ısmarladı",
+    "bought 4 teas":
+      "4 çay ısmarladı",
+    "bought a mug":
+      "bir kupa çay ısmarladı",
+    "bought a teapot":
+      "bir çaydanlık çay ısmarladı",
+    "See the payment":
+      "Ödemeyi gör",
+    "More teas":
+      "Diğer çaylar",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "Bir isim yanlış mı, yoksa kaldırılsın mı? <1>Discord'da bize söyle</1>.",
+    "What your tea helps with":
+      "Çayın neye yardım ediyor",
+    "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
+      "<strong>Daha az uyarı</strong> Windows ve macOS, ücretli imzası olmayan bir program için uyarır.",
+    "<strong>Tests on real computers</strong> So a new version works on yours too.":
+      "<strong>Gerçek bilgisayarlarda testler</strong> Yeni sürüm seninkinde de çalışsın diye.",
+    "<strong>Time</strong> For new errors, security checks and languages.":
+      "<strong>Zaman</strong> Yeni hatalar, güvenlik kontrolleri ve diller için.",
+    "A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong>":
+      "Hediye hediyedir: karşılığında fazladan bir şey almazsın ve onu geri gönderemeyiz. Kripto ödemeleri herkese açıktır. <strong>Para, kripto ya da parola istemek için sana asla yazmayız.</strong>",
+    "No crypto? <1>A star or a friend helps us too</1>.":
+      "Kripton yok mu? <1>Bir yıldız ya da bir arkadaş da bize yardımcı olur</1>.",
+    "Pay with":
+      "Şununla öde",
+    "Crypto":
+      "Kripto",
+    "Your name on the list":
+      "Listede adın",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "Çayın ulaştığında sana bu isimle teşekkür ederiz. O zamana kadar ismi en fazla 4 gün saklıyoruz, böylece başka bir tutar göndersen de çayını buluruz.",
+    "Name":
+      "Ad",
+    "Your name or nickname":
+      "Adın ya da takma adın",
+    "Without a name":
+      "İsimsiz",
+    "QR code with the address":
+      "Adresi içeren QR kodu",
+    "Change":
+      "Değiştir",
+    "Choose the network":
+      "Ağı seç",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "Cüzdanında aynı ağı seç. Başka bir ağda çayın kaybolabilir.",
+    "low fee":
+      "düşük ücret",
+    "Copy amount":
+      "Tutarı kopyala",
+    "With another coin or network, your tea can be lost.":
+      "Başka bir kripto para veya ağla çayın kaybolabilir.",
+    "Copy address":
+      "Adresi kopyala",
+    "Only {1} on {2}.":
+      "Yalnızca {2} ağında {1}.",
+    "Try again":
+      "Tekrar dene",
+    "I sent it":
+      "Gönderdim",
+    "You sent it":
+      "Gönderdin",
+    "Look again":
+      "Tekrar bak",
+    "Other amount?":
+      "Başka tutar mı?",
+    "What did you send?":
+      "Ne kadar gönderdin?",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "Cüzdanının veya borsanın gösterdiği tutarı yaz. Biz onu ararız.",
+    "Look for it":
+      "Ara",
+    "Close":
+      "Kapat",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "{1} için ücret çayından daha yüksek olabilir. Solana üzerinde USDT daha ucuz.",
+    "Your tea":
+      "Çayın",
+    "The smallest amount of {1} that works":
+      "Gönderilebilen en küçük {1} tutarı",
+    "${1} in {2}, on {3}":
+      "{3} ağında {2} ile ${1}",
+    "Send {1} {2}":
+      "{1} {2} gönder",
+    "Send ${1} in {2}":
+      "${1} değerinde {2} gönder",
+    "One moment…":
+      "Bir saniye…",
+    "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
+      "Şu anda {1} için özel bir tutar veremiyoruz. Tekrar dene ya da isimsiz gönder.",
+    "The last digits are yours, {1}.":
+      "Son rakamlar senin, {1}.",
+    "Show me the list":
+      "Listeyi göster",
+    "Done":
+      "Tamam",
+    "See it on Discord":
+      "Discord'da gör",
+    "Open our Discord":
+      "Discord'umuzu aç",
+    "It's on the list, and on our Discord":
+      "Listede ve Discord'umuzda",
+    "Your tea is here!":
+      "Çayın geldi!",
+    "Thank you! Your name is on the list now.":
+      "Teşekkürler! Adın artık listede.",
+    "Thank you! It's on the list in a moment.":
+      "Teşekkürler! Birazdan listede.",
+    "We found your payment":
+      "Ödemeni bulduk",
+    "It's on its way to the list":
+      "Listeye doğru yolda",
+    "We look at the name before it's there and on our Discord.":
+      "İsim orada ve Discord'umuzda görünmeden önce ona bakıyoruz.",
+    "Thank you, {1}!":
+      "Teşekkürler, {1}!",
+    "Thank you!":
+      "Teşekkürler!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "Bu çayın {1} adına olduğunu henüz bilmiyoruz. Discord'da bize söyle, adı ekleyelim.",
+    "You don't need this page any more.":
+      "Bu sayfaya artık ihtiyacın yok.",
+    "We look for your payment":
+      "Ödemeni arıyoruz",
+    "Without an exact amount, this page can't see it.":
+      "Özel bir tutar olmadan bu sayfa ödemeyi göremez.",
+    "Usually within some hours":
+      "Genellikle birkaç saat içinde",
+    "We look for {1}.":
+      "{1} arıyoruz.",
+    "Oopsie is waiting for your tea now.":
+      "Oopsie şimdi çayını bekliyor.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "Henüz gelmedi. Bu sayfayı kapatabilirsin, çünkü 3 gün boyunca arıyoruz.",
+    "An exchange can take some minutes":
+      "Bir borsada birkaç dakika sürebilir",
+    "Usually within 20 minutes":
+      "Genellikle 20 dakika içinde",
+    "Your tea, {1}":
+      "Çayın, {1}",
+    "Please write only a number, like 10.":
+      "Lütfen yalnızca bir sayı yaz, örneğin 10.",
+    "Please write at least {1}.":
+      "Lütfen en az {1} yaz.",
+    "Please write a name, or choose “Without a name”.":
+      "Lütfen bir isim yaz ya da “İsimsiz” seç.",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "Lütfen yalnızca harf, rakam ve basit işaretler kullan, bağlantı ekleme.",
+    "{1} of 30":
+      "{1} / 30",
+    "Your browser didn't allow it. Select it and copy it.":
+      "Tarayıcın izin vermedi. Seçip kopyala.",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "Yapıştırdıktan sonra karşılaştır, çünkü bazı kötü amaçlı yazılımlar kopyalanan adresi değiştirir.",
+    "The amount is copied.":
+      "Tutar kopyalandı.",
+    "{1} January":
+      "{1} Ocak",
+    "{1} February":
+      "{1} Şubat",
+    "{1} March":
+      "{1} Mart",
+    "{1} April":
+      "{1} Nisan",
+    "{1} May":
+      "{1} Mayıs",
+    "{1} June":
+      "{1} Haziran",
+    "{1} July":
+      "{1} Temmuz",
+    "{1} August":
+      "{1} Ağustos",
+    "{1} September":
+      "{1} Eylül",
+    "{1} October":
+      "{1} Ekim",
+    "{1} November":
+      "{1} Kasım",
+    "{1} December":
+      "{1} Aralık",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "Bir log yapıştır; paylaşmadan önce içindeki parolaları, anahtarları, token'ları, e-posta adreslerini ve genel IP adreslerini gizle. Log'un tarayıcında kalır.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -419,6 +833,8 @@
       "Log'un",
     "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
       "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Stays in your browser. Nothing is sent.":
+      "Tarayıcında kalır. Hiçbir şey gönderilmez.",
     "Hide secrets":
       "Hassas bilgileri gizle",
     "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
@@ -509,8 +925,6 @@
       "Bunu her değişiklikten sonra yapabilir mi?",
     "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
       "Evet. <1>Oopsdex'i kur</1>: aynı kontrolleri yapan küçük ve ücretsiz bir program. Sonra şunları projende ya da CI'da çalıştır:",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex küçük bir projeyi kontrol ediyor ve src/orders.js dosyasında bir SQL injection buluyor; riskini ve çözümünü gösteriyor.",
     "The check stopped. Load this page again, or try another browser.":
       "Kontrol durdu. Sayfayı yeniden yükle ya da başka bir tarayıcı dene.",
     "Ready. Your code stays on this device.":
@@ -570,30 +984,6 @@
     "Tools":
       "Araçlar",
     "Website":
-      "Web sitesi",
-    "{1} January":
-      "{1} Ocak",
-    "{1} February":
-      "{1} Şubat",
-    "{1} March":
-      "{1} Mart",
-    "{1} April":
-      "{1} Nisan",
-    "{1} May":
-      "{1} Mayıs",
-    "{1} June":
-      "{1} Haziran",
-    "{1} July":
-      "{1} Temmuz",
-    "{1} August":
-      "{1} Ağustos",
-    "{1} September":
-      "{1} Eylül",
-    "{1} October":
-      "{1} Ekim",
-    "{1} November":
-      "{1} Kasım",
-    "{1} December":
-      "{1} Aralık"
+      "Web sitesi"
   }
 }

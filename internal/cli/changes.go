@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/check"
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/handbook"
 	"github.com/ultradevx/oopsdex/internal/packages"
@@ -22,6 +23,7 @@ import (
 var frameworks = map[[2]string]string{
 	{"Packagist", "laravel/framework"}: "Laravel",
 	{"npm", "tailwindcss"}:             "Tailwind CSS",
+	{"npm", "next"}:                    "Next.js",
 }
 
 // usedUpdate is one update that a project can still make or has made, and what it changes.
@@ -37,14 +39,25 @@ type usedUpdate struct {
 }
 
 type jsonChange struct {
-	ID    string   `json:"id"`
-	Title string   `json:"title"`
-	Hits  []string `json:"hits"`
+	ID       string        `json:"id"`
+	Title    string        `json:"title"`
+	Hits     []string      `json:"hits"`
+	Searched bool          `json:"searched"` // whether a line of code can show it
+	Places   []changedLine `json:"places"`
+	Fixed    *changedLine  `json:"fixed"` // a line of the project that is only there after the fix
+	checks   []*handbook.Check
+}
+
+// changedLine is a line of the project that may work differently.
+type changedLine struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Text string `json:"text"`
 }
 
 // runChanges says what works differently after an update of the frameworks in a project, although
 // there is no error. It only reads files, and sends nothing.
-func runChanges(args []string, changes []handbook.Change, stdout io.Writer) (int, error) {
+func runChanges(args []string, changes []handbook.Change, checks []handbook.Check, stdout io.Writer) (int, error) {
 	args, exclude, err := takeExclude(args)
 	if err != nil {
 		return 0, err
@@ -58,6 +71,9 @@ func runChanges(args []string, changes []handbook.Change, stdout io.Writer) (int
 		return 0, err
 	}
 	found := updatesFor(used, changes)
+	if err := findPlaces(folder, exclude, found, checks); err != nil {
+		return 0, err
+	}
 	if asJSON {
 		enc := json.NewEncoder(stdout)
 		enc.SetEscapeHTML(false)
@@ -65,17 +81,16 @@ func runChanges(args []string, changes []handbook.Change, stdout io.Writer) (int
 		return exitOK, enc.Encode(map[string]any{"updates": found})
 	}
 	if len(found) == 0 {
-		fmt.Fprintf(stdout, "Oopsdex knows no change without an error for the versions in this project.\nIt knows them for the update to %s.\n",
-			strings.Join(newVersions(changes), ", "))
+		dashboard.Title(stdout, dashboard.Calm, "Oopsdex knows no change without an error for the versions in this project.")
+		dashboard.Note(stdout, "It knows them for the update to "+strings.Join(newVersions(changes), ", ")+".")
 		if len(used) == 0 {
-			fmt.Fprintf(stdout, "\nIt found no versions here. It reads them from %s.\n", packages.Formats)
+			dashboard.Note(stdout, "It found no versions here. It reads them from "+packages.Formats+".")
 		}
 		return exitOK, nil
 	}
 	for i, u := range found {
 		if i > 0 {
-			fmt.Fprintln(stdout)
-			dashboard.Rule(stdout)
+			fmt.Fprint(stdout, "\n\n")
 		}
 		printUpdate(stdout, u)
 	}
@@ -83,19 +98,114 @@ func runChanges(args []string, changes []handbook.Change, stdout io.Writer) (int
 }
 
 func printUpdate(w io.Writer, u usedUpdate) {
-	fmt.Fprintf(w, "This project uses %s %s (%s).\n", u.Product, printable(u.Version), printable(strings.Join(u.Files, ", ")))
+	about := fmt.Sprintf("After an update to %s, %s without an error.", u.New, works(len(u.Changes)))
 	if u.Done {
-		fmt.Fprintf(w, "If it came from %s: %s without an error.\n", u.Old, works(len(u.Changes)))
-	} else {
-		fmt.Fprintf(w, "After an update to %s, %s without an error.\n", u.New, works(len(u.Changes)))
+		about = fmt.Sprintf("If it came from %s: %s without an error.", u.Old, works(len(u.Changes)))
 	}
+	dashboard.Title(w, dashboard.Careful, about)
+	dashboard.Note(w, fmt.Sprintf("This project uses %s %s (%s).", u.Product, printable(u.Version), printable(strings.Join(u.Files, ", "))))
 	for _, c := range u.Changes {
-		fmt.Fprintf(w, "\n   %s\n     in %s\n", c.Title, strings.Join(c.Hits, ", "))
-		dashboard.Command(w, "oopsdex show "+c.ID[strings.LastIndex(c.ID, "/")+1:])
+		dot := dashboard.Calm
+		if len(c.Places) > 0 {
+			dot = dashboard.Careful
+		}
+		fmt.Fprintln(w)
+		dashboard.Title(w, dot, c.Title)
+		dashboard.Note(w, "in "+strings.Join(c.Hits, ", "))
+		printLines(w, c)
+		dashboard.Copy(w, "More", "", "oopsdex show "+c.ID[strings.LastIndex(c.ID, "/")+1:])
 	}
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "The whole page")
-	dashboard.Links(w, []string{u.Page})
+	dashboard.Copy(w, "More", "The whole page:", u.Page)
+}
+
+// mostLines is how many lines of one change are shown. The others are in --json.
+const mostLines = 5
+
+func printLines(w io.Writer, c jsonChange) {
+	if !c.Searched {
+		return
+	}
+	if c.Fixed != nil {
+		dashboard.Note(w, "Your project seems to have the fix:")
+		dashboard.Place(w, fmt.Sprintf("%s:%d", printable(c.Fixed.File), c.Fixed.Line))
+		return
+	}
+	if len(c.Places) == 0 {
+		dashboard.Note(w, "Oopsdex found no line that looks like it.")
+		return
+	}
+	dashboard.Quote(w, "  ", "Look at:")
+	for _, p := range c.Places[:min(len(c.Places), mostLines)] {
+		dashboard.Place(w, fmt.Sprintf("%s:%d", printable(p.File), p.Line))
+		dashboard.Code(w, []dashboard.CodeLine{{Number: p.Line, Text: printable(p.Text), Main: true}})
+	}
+	if more := len(c.Places) - mostLines; more > 0 {
+		dashboard.Note(w, fmt.Sprintf("and %d more, see them with --json", more))
+	}
+}
+
+// findPlaces adds the lines of the project that each change may hit. The changes with a line come
+// first.
+func findPlaces(folder string, exclude project.Exclude, updates []usedUpdate, checks []handbook.Check) error {
+	var look []handbook.Check
+	for _, u := range updates {
+		for _, c := range u.Changes {
+			for _, l := range c.checks {
+				if l != nil && !slices.ContainsFunc(look, func(other handbook.Check) bool { return other.ID == l.ID }) {
+					look = append(look, *l)
+				}
+			}
+		}
+	}
+	if len(look) == 0 {
+		return nil
+	}
+	for _, c := range checks {
+		if c.IsSecret() {
+			c.Files = nil // it looks in no file, but still hides a password in a line that is shown
+			look = append(look, c)
+		}
+	}
+	report, err := check.ProjectExcept(folder, exclude, look)
+	if err != nil {
+		return err
+	}
+	for _, u := range updates {
+		for _, f := range report.Findings {
+			id, fixed := strings.CutSuffix(f.Check.ID, "#fixed")
+			i := slices.IndexFunc(u.Changes, func(c jsonChange) bool { return c.ID == id })
+			if i < 0 {
+				continue
+			}
+			for _, p := range f.Places {
+				line := changedLine{File: p.File, Line: p.Line, Text: p.Text}
+				switch c := &u.Changes[i]; {
+				case !u.covers(p.File):
+				case !fixed:
+					c.Places = append(c.Places, line)
+				case c.Fixed == nil:
+					c.Fixed = &line
+				}
+			}
+		}
+		for i := range u.Changes {
+			if u.Changes[i].Fixed != nil {
+				u.Changes[i].Places = []changedLine{}
+			}
+		}
+		slices.SortStableFunc(u.Changes, func(a, b jsonChange) int { return cmp.Compare(min(len(b.Places), 1), min(len(a.Places), 1)) })
+	}
+	return nil
+}
+
+// covers says whether a file is below one of the files that say the version. A folder with several
+// apps can have one of them on another version.
+func (u usedUpdate) covers(file string) bool {
+	return slices.ContainsFunc(u.Files, func(from string) bool {
+		dir := path.Dir(from)
+		return dir == "." || strings.HasPrefix(file, dir+"/")
+	})
 }
 
 func works(n int) string {
@@ -150,7 +260,7 @@ func updatesFor(used []versions.Version, changes []handbook.Change) []usedUpdate
 				page, _, _ := strings.Cut(c.Page(), "#")
 				out = append(out, usedUpdate{Product: product, Version: strings.TrimPrefix(v.Number, "v"), Files: v.Where, Old: c.Old, New: c.New, Done: order == 0, Page: website + page})
 			}
-			out[i].Changes = append(out[i].Changes, jsonChange{ID: c.ID, Title: c.Title, Hits: c.Hits})
+			out[i].Changes = append(out[i].Changes, jsonChange{ID: c.ID, Title: c.Title, Hits: c.Hits, Searched: c.Look != nil, Places: []changedLine{}, checks: []*handbook.Check{c.Look, c.Fixed}})
 		}
 	}
 	for _, u := range out {

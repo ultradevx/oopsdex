@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime/debug"
-	"syscall"
+	"strings"
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -29,16 +29,14 @@ const (
 // back as it was. With the port of an app, it also shows the requests to it; 0 means
 // that there is none.
 func Run(in io.Reader, out io.Writer, root string, exclude project.Exclude, appPort int, entries []handbook.Entry, checks []handbook.Check) error {
-	// First, so a signal can't stop the program between changing the terminal
-	// and being able to change it back.
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
+	signals := outsideSignals() // first, see there
 	defer signal.Stop(signals)
 
 	t, err := openTerminal(in, out)
 	if err != nil {
 		return err
 	}
+	t.help = newHelper()
 	var app *requests.Recorder
 	if appPort != 0 {
 		if app, err = requests.Start(appPort); err != nil {
@@ -48,6 +46,53 @@ func Run(in io.Reader, out io.Writer, root string, exclude project.Exclude, appP
 		defer app.Close()
 	}
 	return t.run(func() Data { return Read(root, exclude, entries, checks) }, app, signals, useColor())
+}
+
+// happened is what came of opening a file or copying a text.
+type happened struct {
+	says string
+	ask  string // for the terminal, see askToCopy
+}
+
+// take gives the screen what the user pressed or typed. In one piece there can be a "/", and the search after it.
+func (s *Screen) take(keys *typing, input []byte) []Action {
+	var out []Action
+	press := func(key Key) {
+		if a := s.Press(key); a != Nothing {
+			out = append(out, a)
+		}
+	}
+	if !s.Typing() {
+		keys.pending = append(keys.pending, input...)
+		input = nil
+	}
+	for {
+		if !s.Typing() {
+			key, ok := keys.one()
+			if !ok {
+				return out
+			}
+			press(key)
+			continue
+		}
+		strokes := keys.read(input)
+		input = nil
+		for _, st := range strokes {
+			switch {
+			case st.key != KeyNone:
+				press(st.key)
+			case s.Typing():
+				s.Type(st.text)
+			default: // these came after the search
+				for _, r := range st.text {
+					press(plainKeys[r])
+				}
+			}
+		}
+		if s.Typing() || len(strokes) == 0 {
+			return out
+		}
+	}
 }
 
 // result is what a reading of the project ends with.
@@ -73,6 +118,12 @@ func readInBackground(read func() Data) <-chan result {
 }
 
 func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan os.Signal, color bool) error {
+	columns, rows := t.size()
+	return t.show(NewScreen(columns, rows, color), read, app, signals)
+}
+
+// show draws a screen and gives it the keys, until the user quits. Without read, the screen has everything already.
+func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder, signals <-chan os.Signal) error {
 	// Runs after an error and a panic too. A panic is printed after that, when
 	// the normal screen is back.
 	defer func() {
@@ -87,31 +138,35 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 	defer keyboard.stop()
 	keyboard.next()
 
-	columns, rows := t.size()
-	screen := NewScreen(columns, rows, color)
+	columns, rows, color := screen.columns, screen.rows, screen.color
+	screen.editor, screen.copies = t.help.editor, t.help.copy != nil
 	version := 0
 	if app != nil {
 		screen.ShowRequests(requestsTab(app))
 		screen.Press(KeyThirdTab)
 	}
-	project := readInBackground(read)
+	var project <-chan result
+	if read != nil {
+		project = readInBackground(read)
+	}
 	sizes := time.NewTicker(sizeCheck)
 	defer sizes.Stop()
 	escTimer := time.NewTimer(escWait)
 	defer escTimer.Stop()
 
-	var keys keyReader
+	var keys typing
+	done := make(chan happened, 8)
 	drawn := ""
 	for {
 		if now := encode(screen.Draw(), color); now != drawn {
 			if _, err := io.WriteString(t.screen, now); err != nil {
-				return fmt.Errorf("can't draw the dashboard: %w", err)
+				return fmt.Errorf("can't draw this screen: %w", err)
 			}
 			drawn = now
 		}
 
-		var pressed []Key
 		typed := false
+		var actions []Action
 		select {
 		case r := <-keyboard.reads:
 			if errors.Is(r.err, io.EOF) {
@@ -121,19 +176,21 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 				return fmt.Errorf("can't read the keyboard: %w", r.err)
 			}
 			typed = true
-			pressed = keys.read(r.bytes)
+			actions = screen.take(&keys, r.bytes)
 			if keys.waiting() {
 				escTimer.Reset(escWait)
 			}
 		case <-escTimer.C:
-			pressed = keys.giveUp()
+			for _, key := range keys.giveUp() {
+				actions = append(actions, screen.Press(key))
+			}
 		case <-sizes.C:
 			if c, r := t.size(); c != columns || r != rows {
 				columns, rows = c, r
 				screen.Resize(columns, rows)
 				// The terminal moved the old rows around, so start from scratch.
 				if _, err := io.WriteString(t.screen, "\x1b[0m\x1b[2J"); err != nil {
-					return fmt.Errorf("can't draw the dashboard: %w", err)
+					return fmt.Errorf("can't draw this screen: %w", err)
 				}
 				drawn = ""
 			}
@@ -146,19 +203,38 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 				panic(r.crash)
 			}
 			screen.Show(r.data)
+		case h := <-done:
+			screen.Say(h.says)
+			if _, err := io.WriteString(t.screen, h.ask); err != nil {
+				return fmt.Errorf("can't draw this screen: %w", err)
+			}
 		case sig := <-signals:
 			if sig == os.Interrupt {
 				return nil
 			}
-			return fmt.Errorf("the dashboard was stopped from outside (%v)", sig)
+			return fmt.Errorf("this screen was stopped from outside (%v)", sig)
 		}
 
-		for _, key := range pressed {
-			switch screen.Press(key) {
+		for _, action := range actions {
+			it, _ := screen.chosen()
+			switch action {
 			case Quit:
 				return nil
 			case Reload:
 				project = readInBackground(read)
+			case OpenFile:
+				root, at := screen.data.root, it.at
+				screen.Say("Opening " + at.file + " in " + t.help.editor + "…")
+				go func() {
+					if says := t.help.openFile(root, at); says != "" {
+						done <- happened{says: says}
+					}
+				}()
+			case CopyFix:
+				go func() {
+					says, ask := t.help.copyText(strings.TrimSpace(it.fix) + "\n")
+					done <- happened{says, ask}
+				}()
 			}
 		}
 		if typed {

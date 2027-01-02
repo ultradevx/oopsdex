@@ -6,6 +6,20 @@ hits:
   - an updated app
   - an updated app with the new config files
   - a new app
+files:
+  - '*.php'
+match:
+  - '\$\w+->(withTrashed|withoutGlobalScopes?)\('
+except:
+  - '=>\s*(fn|function)\s*\(|->when\('
+unsafe:
+  - '$query->withTrashed()->where(''title'', ''like'', ''%Laravel%'');'
+  - '$q->withoutGlobalScope(PublishedScope::class);'
+safe:
+  - 'Post::with([''user'' => fn ($query) => $query->withTrashed()])->get();'
+  - '$query->where(''title'', ''like'', ''%Laravel%'');'
+  - 'Post::withTrashed()->get();'
+  - '$user->posts()->withTrashed()->get();'
 links: https://laravel.com/docs/13.x/upgrade#global-scope-removal-in-nested-where-conditions
 ---
 

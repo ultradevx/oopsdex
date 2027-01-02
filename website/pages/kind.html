@@ -1,0 +1,51 @@
+{{define "main"}}<script type="application/ld+json">{{.SearchData}}</script>
+{{with .Kind}}
+<section class="top"><div class="wide">
+{{template "way" $}}
+<h1>{{.Heading}}</h1>
+<p>{{.Lead}}</p>
+{{with .Guide}}<p><a class="button" href="{{$.Root}}{{.Path}}">Did it run? What to do now</a></p>
+{{end}}</div></section>
+<div class="wide text">
+<article>
+{{range .Lists}}<h2>{{.Title}}</h2>
+<ul>
+{{range .Facts}}<li>{{.Text}}{{with $.Site.Example .}} <small>Like <a href="{{$.Root}}{{.Path}}">{{.Title}}</a></small>{{end}}</li>
+{{end}}</ul>
+{{end}}<h2>What Oopsdex looks for</h2>
+{{if .Found}}<p>It looks at what starts by itself on Windows, macOS and Linux{{if .Install}}, and at the scripts that npm packages run when you install them{{end}}. It warns about these signs. Other malware has them too, so they don't say which kind it is:</p>
+<ul>
+{{range .Found}}<li><strong>{{.Title}}.</strong> {{inline .Why}}</li>
+{{end}}</ul>
+{{end}}{{if and .Found .FileNames}}<p>If you ask it about one file, it also knows the exact names of files that {{if eq .FileNames 1}}one of these families leaves{{else}}{{.FileNames}} of these families leave{{end}} behind.</p>
+{{end}}{{with .Limit}}<p>{{.}}</p>
+{{end}}{{template "app-line" $}}
+</article>
+<aside>
+{{with .Guide}}{{$guide := .}}<h2>What to do now</h2>
+<p>{{.Why}}</p>
+<ol class="now">
+{{range $i, $step := .Steps}}<li><a href="{{$.Root}}{{$guide.Path}}#step-{{next $i}}">{{.Title}}</a></li>
+{{end}}</ol>
+<p><a href="{{$.Root}}{{.Path}}">All steps, one by one</a></p>
+{{end}}{{if .Found}}<h2>Before it happens</h2>
+<p>Updates, a firewall and an antivirus program stop a lot. <a href="{{$.Root}}guides/">Turn them on, step by step</a></p>
+{{end}}</aside>
+</div>
+<div class="wide lists malware one" id="families" data-nothing="Nothing found. Try another name, or look in all kinds of malware.">
+<div class="find" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg><input id="find" type="search" autocomplete="off" spellcheck="false" aria-label="Search in {{.Heading}}" placeholder="Search, like: {{$.Hint}}"></div>
+<p id="found" role="status"></p>
+<div class="part" data-words="{{.Title}} {{.ID}}">
+<h2><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">{{logo .Logo}}</svg>Known by name <b>{{len .Families}}</b></h2>
+<ul class="families">
+{{range .Families}}<li id="{{anchor .Family}}"><a href="{{if .Own}}{{$.Root}}{{.Path}}{{else}}{{index .Links 0}}{{end}}">{{.Title}}</a>{{with .Names}} <small>also {{join . ", "}}</small>{{end}}<p>{{.About}}</p><small>{{facts .Family}}{{if not .Own}}. Source: {{website (index .Links 0)}}{{end}}</small></li>
+{{end}}</ul>
+</div>
+</div>
+<section class="wide worried">
+<h2>Other kinds of malware</h2>
+<p class="parts">{{$id := .ID}}{{range $.Site.Malware}}{{if ne .ID $id}}<a href="{{$.Root}}{{.Path}}">{{.Title}}</a>{{end}}{{end}}</p>
+<p>Is a family missing, or is a text wrong? <a href="https://github.com/ultradevx/oopsdex/tree/main/handbook/malware/{{.ID}}">Each one is a small file</a>, and you can change it.</p>
+{{template "mitre"}}
+</section>
+{{end}}{{end}}

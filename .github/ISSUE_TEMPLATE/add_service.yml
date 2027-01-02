@@ -1,4 +1,4 @@
-name: Add a service
+name: Add a service to the outage check
 description: Ask for a new service to be supported (or claim one to add yourself)
 title: "Add service: "
 labels: ["new service", "good first issue"]

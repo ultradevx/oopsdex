@@ -27,9 +27,14 @@ const (
 	KeyThirdTab
 	KeyReload
 	KeyQuit
-	KeyLeft // this one and those below are only for text
+	KeyLeft
 	KeyRight
-	KeyErase
+	KeySearch
+	KeyCopy
+	KeyNextPlace // this one and the next two are only for LookThrough
+	KeyLastPlace
+	KeyLeaveOut
+	KeyErase // this one and those below are only for text
 	KeyEraseNext
 	KeyEraseWord
 	KeyEraseAll
@@ -41,7 +46,8 @@ const esc = 0x1b
 var plainKeys = map[rune]Key{
 	'k': KeyUp, 'K': KeyUp, 'j': KeyDown, 'J': KeyDown, ' ': KeyPageDown, 'g': KeyHome, 'G': KeyEnd,
 	'\r': KeyEnter, '\n': KeyEnter, '\t': KeyTab, '1': KeyFirstTab, '2': KeySecondTab, '3': KeyThirdTab,
-	'r': KeyReload, 'R': KeyReload, 'q': KeyQuit, 'Q': KeyQuit,
+	'r': KeyReload, 'R': KeyReload, 'q': KeyQuit, 'Q': KeyQuit, '/': KeySearch, 'c': KeyCopy, 'C': KeyCopy,
+	'n': KeyNextPlace, 'N': KeyNextPlace, 'p': KeyLastPlace, 'P': KeyLastPlace, 'h': KeyLeaveOut, 'H': KeyLeaveOut,
 	0x03: KeyQuit, // Ctrl+C, which is an ordinary key while the dashboard is open
 }
 
@@ -61,17 +67,25 @@ type keyReader struct {
 func (k *keyReader) read(input []byte) []Key {
 	k.pending = append(k.pending, input...)
 	var keys []Key
-	for len(k.pending) > 0 {
-		key, size := nextKey(k.pending)
-		if size == 0 {
-			break
+	for {
+		key, ok := k.one()
+		if !ok {
+			return keys
 		}
-		k.pending = k.pending[size:]
 		if key != KeyNone {
 			keys = append(keys, key)
 		}
 	}
-	return keys
+}
+
+// one returns the next key, or false if it isn't complete yet.
+func (k *keyReader) one() (Key, bool) {
+	if len(k.pending) == 0 {
+		return KeyNone, false
+	}
+	key, size := nextKey(k.pending)
+	k.pending = k.pending[size:]
+	return key, size > 0
 }
 
 // waiting reports whether only Esc arrived. It is a key itself, but also the

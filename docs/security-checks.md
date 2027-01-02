@@ -5,22 +5,47 @@
 ```
 $ oopsdex check
 
-Found: Express, Node.js
-Read 12 code files. Tests and installed packages are left out.
-Looked for passwords and keys in 9 other files too.
+Express, Node.js · 12 code files · 9 others for passwords and keys · left out: tests, packages
 
-⚠️  Possible problem: A JavaScript variable is put directly into an SQL query
-   core/appHandler.js:10
-     var query = "SELECT name,id FROM Users WHERE login='" + req.body.login + "'";
+● A JavaScript variable is put directly into an SQL query
+  Possible problem 1 of 4
 
-   Risk:
-     If the variable comes from a visitor, they can change the query. They could
-     read other people's data, log in as someone else or delete tables.
+  core/appHandler.js:10
+     9 | module.exports.userSearch = function (req, res) {
+  > 10 |     var query = "SELECT name,id FROM Users WHERE login='" + req.body.login + "'";
+       |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    11 |     db.sequelize.query(query, {
 
-   Fix:
-     1. Write a placeholder and pass the value separately:
-     …
+  Risk:  If the variable comes from a visitor, they can change the query. They could
+         read other people's data, log in as someone else or delete tables.
+
+  Fix:   1. Write a placeholder and pass the value separately:
+         …
 ```
+
+In a terminal, it has colors. The mark below the line shows which part of it the check found. If that isn't
+certain, there is none. Passwords and keys are hidden in the lines around a problem too.
+
+## Look through the problems
+
+If you typed the command yourself and it found something, press Enter after the result. Or start it with
+`oopsdex check --look`. Then the problems are on the left, and all about the chosen one is on the right. In a narrow
+window, Enter opens it.
+
+| Key | What it does |
+| --- | --- |
+| ↑ ↓ | Choose a problem |
+| → ← | Scroll in the answer, and go back to the list |
+| Enter | Open the file at this line in VS Code or Cursor, if Oopsdex finds one of them |
+| c | Copy the fix |
+| n p | The next place of the same problem, or the one before |
+| h | Leave this problem out of the list. Oopsdex writes nothing, so the next check finds it again |
+| / | Search the list |
+| q Esc | End |
+
+Nothing here changes a file, and the exit code stays the same. A script, a hook of Git, CI, a pipe and a task of an editor
+never get the question, so they never wait. On Windows, Oopsdex can't tell a script from a person. There, it
+only shows the command: `oopsdex check --look`.
 
 There are checks for JavaScript, PHP, Python, Go, Rust, Java, C#, Dart, Kotlin, Swift and Ruby,
 with their frameworks like Laravel, React, Django and Flutter. They look for problems like SQL
@@ -30,7 +55,7 @@ For YAML files of Kubernetes, Docker Compose and GitHub Actions, the checks know
 is in the file. So `privileged: true` is only reported where it really is about a container. If
 Oopsdex can't read such a file, for example a template of Helm, it says so.
 
-**[Do the same in your browser](https://oopsdex.ultradevx.dev/check/)**, without installing
+**[Do the same in your browser](https://oopsdex.com/check/)**, without installing
 anything. Open a folder, a ZIP or a file like `package-lock.json`. Your code stays on your device:
 
 ![The page shows an AWS key in the code, with the key hidden, the risk and the fix](check.png)
@@ -42,9 +67,11 @@ GitHub and AI services, private keys, and passwords in the code. Oopsdex never s
 only the place:
 
 ```
-⚠️  Possible problem: An AWS access key is in the code
-   src/upload.js:3
-     const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+● An AWS access key is in the code
+  Possible problem 2 of 4
+
+  src/upload.js:3
+  > 3 | const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
 ```
 
 A file that Git ignores, like your own `.env`, is fine. If Git does **not** ignore it, Oopsdex
@@ -61,9 +88,12 @@ oopsdex check --history
 ```
 
 ```
-⚠️  Possible problem in an old commit: An AWS access key is in the code
-   src/upload.js:3   added in 4f2a91c03b, 2025-03-04
-     const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+● An AWS access key is in the code
+  Possible problem in an old commit
+
+  src/upload.js:3
+  > 3 | const s3 = new S3Client({ credentials: { accessKeyId: "AKIA[hidden]", …
+  It was added in commit 4f2a91c03b on 2025-03-04.
 ```
 
 Each password or key is there once, with the first commit that has it. The line is the one in that
@@ -93,8 +123,18 @@ Good to know:
 
 ## Following a value
 
-For SQL injection in JavaScript, TypeScript and Python (`.js`, `.ts`, `.mjs`, `.cjs`, `.py`), Oopsdex
-knows more than one line. Inside one function, it follows where a value comes from:
+For some problems, Oopsdex knows more than one line. Inside one function, it follows where a value
+comes from:
+
+| Problem | Languages |
+| --- | --- |
+| SQL injection | JavaScript, TypeScript and Python (`.js`, `.ts`, `.mjs`, `.cjs`, `.py`) |
+| A system command | JavaScript and TypeScript (`.js`, `.ts`, `.mjs`, `.cjs`) |
+| Which file is opened | JavaScript and TypeScript, also `.jsx` and `.tsx` if there is no HTML in them |
+| Where a redirect goes | The same |
+| Which address the server opens (SSRF) | The same |
+
+For example:
 
 ```js
 const id = req.query.id; // a visitor can choose it
@@ -122,6 +162,14 @@ It also sees when a query is fine, and doesn't report it:
 | Lists with `push`, and objects | Through a check, like `if (!allowed.includes(sort)) return`. Then the value counts as unknown |
 
 If it isn't sure about a value, the patterns decide, as for all other code.
+
+A command, a file, a redirect and an address have some rules of their own:
+
+- **File:** `path.basename(name)` is fine, and so is `res.sendFile(name, { root: "files" })`. After
+  `file.startsWith(folder)` or `path.relative(folder, file)`, the value counts as unknown.
+- **Redirect and address:** only the start matters. `"https://" + host` is a problem, but
+  `"/orders/" + id` isn't. After `url.startsWith(…)` or `new URL(url)`, the value counts as unknown,
+  because the code probably checks it.
 
 ### In Python
 
@@ -174,7 +222,8 @@ $ oopsdex check --fix --dry-run
 -const agent = new https.Agent({ rejectUnauthorized: false });
 +const agent = new https.Agent({ rejectUnauthorized: true });
 
---fix would change 1 line in 1 file. Nothing was changed.
+● --fix would change 1 line in 1 file.
+  Nothing was changed.
 ```
 
 - Without `--dry-run`, it changes the lines and then shows what is left, like `oopsdex check`.

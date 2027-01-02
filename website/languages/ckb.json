@@ -2,10 +2,10 @@
   "name": "کوردی (سۆرانی)",
   "rightToLeft": true,
   "texts": {
-    "Oopsdex: paste your error, get the fix":
-      "Oopsdex: هەڵەکەت دابنێ، چارەسەرەکەی ببینە",
-    "Paste an error from your app and see what it means and how to fix it. Free and open source.":
-      "هەڵەیەکی ئەپەکەت دابنێ و ببینە واتای چییە و چۆن چارەسەری دەکەیت. بەخۆڕایی و سەرچاوە کراوەیە.",
+    "Oopsdex: free malware check for Windows, macOS and Linux":
+      "Oopsdex: پشکنینی بەخۆڕایی مالوێر بۆ Windows، macOS و Linux",
+    "A free app that looks for malware in your programs and downloads, checks your code, and explains what it finds in simple words. For Windows, macOS and Linux. Or paste an error and see how to fix it.":
+      "ئەپێکی بەخۆڕایی کە لە پڕۆگرام و داگرتنەکانتدا بەدوای مالوێردا دەگەڕێت، کۆدەکەت دەپشکنێت، و ئەوەی دەیدۆزێتەوە بە وشەی سادە ڕوونی دەکاتەوە. بۆ Windows، macOS و Linux. یان هەڵەیەک دابنێ و ببینە چۆن چارەسەری دەکەیت.",
     "Skip to the content":
       "بڕۆ بۆ ناوەڕۆک",
     "Oopsdex":
@@ -14,32 +14,52 @@
       "لیستی سەرەکی",
     "Check":
       "پشکنین",
-    "Errors":
-      "هەڵەکان",
     "Security":
       "ئاسایش",
+    "Malware":
+      "مالوێر",
+    "Errors":
+      "هەڵەکان",
+    "Privacy":
+      "تایبەتمەندی",
     "Install":
       "دامەزراندن",
     "Contribute":
       "بەشداری",
     "News":
       "هەواڵ",
+    "Support us":
+      "پشتگیریمان بکە",
+    "Language":
+      "زمان",
+    "Switch to the dark look":
+      "گۆڕین بۆ ڕووکاری تاریک",
+    "Switch to the light look":
+      "گۆڕین بۆ ڕووکاری ڕوون",
     "Discord":
       "Discord",
     "GitHub":
       "GitHub",
-    "Search errors and security, or paste an error":
-      "بەدوای هەڵە و ئاسایشدا بگەڕێ، یان هەڵەیەک دابنێ",
+    "More":
+      "زیاتر",
+    "Search security and errors, or paste an error":
+      "بەدوای ئاسایش و هەڵەدا بگەڕێ، یان هەڵەیەک دابنێ",
     "Search":
       "گەڕان",
-    "Language":
-      "زمان",
+    "Buy a tea":
+      "چایەک بکڕە",
     "Menu":
       "لیستە",
+    "Download":
+      "داگرتن",
     "Free and <1>open source on GitHub</1>, written by developers like you. <2>Help build it</2>, or <3>talk to us on Discord</3>.":
       "بەخۆڕاییە و <1>سەرچاوەی کراوەیە لە GitHub</1>، گەشەپێدەرانی وەک خۆت نووسیویانە. <2>یارمەتی دروستکردنی بدە</2>، یان <3>لە Discord قسەمان لەگەڵ بکە</3>.",
-    "No cookies, no ads, no tracking. <1>Privacy</1>":
-      "نە کووکی، نە ڕیکلام، نە چاودێری. <1>تایبەتمەندی</1>",
+    "Get help":
+      "یارمەتی وەربگرە",
+    "Support Oopsdex":
+      "پشتگیری Oopsdex بکە",
+    "No cookies, no ads, no tracking. <1>Privacy policy</1>":
+      "نە کووکی، نە ڕیکلام، نە چاودێری. <1>سیاسەتی تایبەتمەندی</1>",
     "1 comment":
       "1 لێدوان",
     "{1} comments":
@@ -50,14 +70,64 @@
       "لەلایەن {1}",
     "New":
       "نوێ",
-    "Paste your error":
-      "هەڵەکەت لێرە دابنێ",
+    "1 open task":
+      "1 ئەرکی کراوە",
+    "{1} open tasks":
+      "{1} ئەرکی کراوە",
+    "Is your computer hiding something?":
+      "کۆمپیوتەرەکەت شتێک دەشارێتەوە؟",
+    "Oopsdex checks your programs, downloads and code, and explains what it finds in simple words.":
+      "Oopsdex پڕۆگرام و داگرتن و کۆدەکانت دەپشکنێت، و ئەوەی دەیدۆزێتەوە بە وشەی سادە ڕوونی دەکاتەوە.",
+    "Download for {1}":
+      "داگرتن بۆ {1}",
+    "Free and open source. No account. It never collects your data.":
+      "بەخۆڕایی و سەرچاوە کراوە. بەبێ هەژمار. هەرگیز داتاکانت کۆناکاتەوە.",
+    "Only need a quick check? <1>Check your code here</1> or <2>paste an error</2>":
+      "تەنها پشکنینێکی خێرات دەوێت؟ <1>لێرە کۆدەکەت بپشکنە</1> یان <2>هەڵەیەک دابنێ</2>",
+    "The window of the Oopsdex app":
+      "پەنجەرەی ئەپی Oopsdex",
+    "Desktop app":
+      "ئەپی کۆمپیوتەر",
+    "For everybody. It watches your computer, scans files and helps you.":
+      "بۆ هەمووان. چاودێری کۆمپیوتەرەکەت دەکات، فایلەکان دەپشکنێت و یارمەتیت دەدات.",
+    "Windows and macOS ask before the first start, because our files have no paid signature yet. <1>Here is what to click</1>":
+      "Windows و macOS پێش یەکەم کردنەوە لێت دەپرسن، چونکە فایلەکانمان هێشتا واژۆی پارەدارییان نییە. <1>لێرە ببینە کلیک لە چی بکەیت</1>",
+    "Tools for developers":
+      "ئامراز بۆ گەشەپێدەران",
+    "They check your code and explain errors, right where you work.":
+      "کۆدەکەت دەپشکنن و هەڵەکان ڕوون دەکەنەوە، لەو شوێنەی کاری تێدا دەکەیت.",
+    "Terminal":
+      "تێرمیناڵ",
+    "One program: <code>oopsdex check</code>":
+      "یەک پڕۆگرام: <code>oopsdex check</code>",
+    "VS Code":
+      "VS Code",
+    "Shows problems while you write":
+      "لە کاتی نووسیندا کێشەکان پیشان دەدات",
+    "Your AI tool":
+      "ئامرازی AI ـەکەت",
+    "Claude, Codex, Cursor and more":
+      "Claude، Codex، Cursor و زیاتر",
+    "Add it":
+      "زیادی بکە",
+    "In the browser":
+      "لە وێبگەڕدا",
+    "Check a project without installing":
+      "پڕۆژەیەک بەبێ دامەزراندن بپشکنە",
+    "Open":
+      "کردنەوە",
+    "Are you a developer? Take both. The Windows installer can add the terminal program too.":
+      "گەشەپێدەریت؟ هەردووکیان وەربگرە. دامەزرێنەری Windows دەتوانێت پڕۆگرامی تێرمیناڵیش زیاد بکات.",
+    "Or did you get an error?":
+      "یان هەڵەیەکت بۆ هات؟",
+    "Paste it, and see what it means and how to fix it.":
+      "دایبنێ، و ببینە واتای چییە و چۆن چارەسەری دەکەیت.",
     "Your error or log":
       "هەڵە یان لۆگەکەت",
     "SQLSTATE[HY000] [2002] Connection refused":
       "SQLSTATE[HY000] [2002] Connection refused",
-    "Stays in your browser. Nothing is sent.":
-      "لە وێبگەڕەکەتدا دەمێنێتەوە. هیچ نانێردرێت.",
+    "Stays in your browser. Nothing is sent. <1>Privacy policy</1>":
+      "لە وێبگەڕەکەتدا دەمێنێتەوە. هیچ نانێردرێت. <1>سیاسەتی تایبەتمەندی</1>",
     "Open a file":
       "فایلێک بکەرەوە",
     "Find the fix":
@@ -68,20 +138,38 @@
       "ئەم بۆکسە پێویستی بە JavaScript هەیە. دەشتوانیت هەڵەکەت لە <1>لیستەکە</1> هەڵبژێریت.",
     "Or look at one: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>":
       "یان سەیری یەکێکیان بکە: <1>npm ERESOLVE</1> <2>CORS policy</2> <3>Permission denied (publickey)</3>",
-    "<1>Check your whole project for security problems</1> or <2>share a log without its secrets</2>":
-      "<1>هەموو پڕۆژەکەت بۆ کێشەی ئاسایش بپشکنە</1> یان <2>لۆگێک بەبێ نهێنییەکانی هاوبەش بکە</2>",
+    "Share a log without its secrets":
+      "لۆگێک بەبێ نهێنییەکانی هاوبەش بکە",
+    "Look for signs of malware":
+      "بەدوای نیشانەکانی مالوێردا بگەڕێ",
+    "This looks at the programs that start by themselves on your computer, at your npm packages and at the extensions of your editor.":
+      "ئەمە سەیری ئەو پڕۆگرامانە دەکات کە لە کۆمپیوتەرەکەتدا لە خۆیانەوە دەکرێنەوە، هەروەها پاکێجەکانی npm و ئێکستێنشنەکانی ئیدیتەرەکەت.",
+    "The desktop app looks for them too. In the terminal, run:":
+      "ئەپی کۆمپیوتەریش بەدوایاندا دەگەڕێت. لە تێرمیناڵدا، ئەمە جێبەجێ بکە:",
+    "Do you know a name, like Lumma? <1>Look up what it does</1> in our list of {1} families.":
+      "ناوێک دەزانیت، وەک Lumma؟ <1>ببینە چی دەکات</1>، لە لیستەکەماندا کە {1} خێزانی تێدایە.",
+    "Look at a program before you start it":
+      "پێش کردنەوەی پڕۆگرامێک، سەیری بکە",
+    "What is it, who made it, and where did it come from? Oopsdex also asks Microsoft Defender about it, or ClamAV on macOS and Linux if you have it. It never starts the file.":
+      "چییە، کێ دروستی کردووە و لە کوێوە هاتووە؟ Oopsdex هەروەها دەربارەی لە Microsoft Defender دەپرسێت، یان لەسەر macOS و Linux لە ClamAV، ئەگەر هەتبێت. هەرگیز فایلەکە ناخاتە کار.",
+    "Oopsdex isn't an antivirus program. If it finds nothing, that doesn't prove that everything is fine.":
+      "Oopsdex پڕۆگرامی ئەنتیڤایرۆس نییە. ئەگەر هیچ نەدۆزێتەوە، ئەمە نایسەلمێنێت کە هەموو شتێک باشە.",
     "Use it in your terminal":
       "لە تێرمیناڵەکەتدا بەکاری بهێنە",
-    "Oopsdex is also a small free program. It shows the errors and security problems of your project in one screen, even without internet.":
-      "Oopsdex پڕۆگرامێکی بچووکی بەخۆڕاییشە. هەڵەکان و کێشە ئاسایشییەکانی پڕۆژەکەت لە یەک شاشەدا پیشان دەدات، تەنانەت بەبێ ئینتەرنێتیش.",
-    "After the download, <1>install it with one command</1>.":
-      "دوای داگرتن، <1>بە یەک فەرمان دایبمەزرێنە</1>.",
+    "Oopsdex is also a small free program. It finds security problems in your code and explains errors, even without internet.":
+      "Oopsdex پڕۆگرامێکی بچووکی بەخۆڕاییشە. کێشەی ئاسایش لە کۆدەکەتدا دەدۆزێتەوە و هەڵەکان ڕوون دەکاتەوە، تەنانەت بەبێ ئینتەرنێتیش.",
     "Then run this in the folder of your project:":
       "پاشان ئەمە لە فۆڵدەری پڕۆژەکەتدا جێبەجێ بکە:",
-    "Paste an error, or choose from the menu.":
-      "هەڵەیەک دابنێ، یان لە لیستەکە هەڵبژێرە.",
-    "It also works in your AI tool, like Claude, Codex, Cursor or VS Code: <1>add it in one step</1>.":
-      "لە ئامرازی AI ـەکەشتدا کار دەکات، وەک Claude، Codex، Cursor یان VS Code: <1>بە یەک هەنگاو زیادی بکە</1>.",
+    "It has <1>{1} security checks</1> that show risky code and how to write it safely.":
+      "<1>{1} پشکنینی ئاسایشی</1> تێدایە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
+    "Install it with one command":
+      "بە یەک فەرمان دایبمەزرێنە",
+    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
+      "Oopsdex پڕۆژەیەکی بچووک دەپشکنێت و SQL injection ـێک لە src/orders.js دەدۆزێتەوە، لەگەڵ مەترسی و چارەسەر.",
+    "Paste an error into the terminal":
+      "هەڵەیەک لە تێرمیناڵدا دابنێ",
+    "Start Oopsdex, and paste an error or choose from the menu. You see the cause and the fix.":
+      "Oopsdex بکەرەوە، و هەڵەیەک دابنێ یان لە لیستەکە هەڵبژێرە. هۆکار و چارەسەرەکە دەبینیت.",
     "Oopsdex starts in a terminal, with its name and a menu. A database error of Laravel is pasted, and Oopsdex shows the cause and the fix.":
       "Oopsdex لە تێرمیناڵدا دەکرێتەوە، بە ناوەکەی و لیستێکەوە. هەڵەیەکی داتابەیسی Laravel دادەنرێت، و Oopsdex هۆکار و چارەسەرەکەی پیشان دەدات.",
     "Know why a command failed":
@@ -100,8 +188,6 @@
       "سەیری هەر {1} هەڵەکە بکە",
     "All errors":
       "هەموو هەڵەکان",
-    "There are also <1>{1} security checks</1> that show risky code and how to write it safely.":
-      "هەروەها <1>{1} پشکنینی ئاسایش</1> هەیە کە کۆدی مەترسیدار پیشان دەدەن و چۆن بە سەلامەتی دەینووسیت.",
     "Help build Oopsdex":
       "یارمەتی دروستکردنی Oopsdex بدە",
     "{1}, from one Markdown file to a plugin for your editor. These are easy:":
@@ -114,26 +200,30 @@
       "تۆ؟",
     "Did you solve an error today? Add it, and you are here a few minutes after the merge.":
       "ئەمڕۆ هەڵەیەکت چارەسەر کرد؟ زیادی بکە، و چەند خولەکێک دوای پەسەندکردنی لێرە دەبیت.",
-    "Did Oopsdex help you? A star on <1>GitHub</1> helps other developers find it.":
-      "Oopsdex یارمەتی دایت؟ ئەستێرەیەک لە <1>GitHub</1> یارمەتی گەشەپێدەرانی تر دەدات بیدۆزنەوە.",
+    "Did Oopsdex help you? <1>Here is how you can help it</1>.":
+      "Oopsdex یارمەتی دایت؟ <1>بەم شێوەیە دەتوانیت یارمەتی بدەیت</1>.",
     "Copy":
       "کۆپی",
     "Copied":
       "کۆپی کرا",
     "Not allowed":
       "ڕێگەپێدراو نییە",
-    "Download for":
-      "داگرتن بۆ",
-    "The errors couldn't be loaded. Check your connection and try again.":
-      "نەتوانرا هەڵەکان باربکرێن. هێڵی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.",
+    "Guides":
+      "ڕێبەرەکان",
+    "Page":
+      "پەڕە",
     "Found it:":
       "دۆزرایەوە:",
+    "The errors couldn't be loaded. Check your connection and try again.":
+      "نەتوانرا هەڵەکان باربکرێن. هێڵی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.",
     "Found {1} errors. Start with the first one:":
       "{1} هەڵە دۆزرانەوە. لە یەکەمیانەوە دەست پێ بکە:",
     "This looks similar:":
       "ئەمە لێکچووە:",
     "These look similar:":
       "ئەمانە لێکچوون:",
+    "Nothing found. Try another word, or paste the whole error.":
+      "هیچ نەدۆزرایەوە. وشەیەکی تر تاقی بکەرەوە، یان هەموو هەڵەکە لێرە دابنێ.",
     "Oopsdex doesn't know this error yet. Did you paste the whole message? If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex هێشتا ئەم هەڵەیە ناناسێت. هەموو پەیامەکەت دانا؟ ئەگەر چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
     "{1} found":
@@ -148,6 +238,8 @@
       "ڕێک هەمان شت نییە، بەڵام ئەمانە لێکچوون:",
     "Looking for the first error…":
       "گەڕان بەدوای یەکەم هەڵەدا…",
+    "This box only explains errors. To look for security problems, <1>check your project</1>.":
+      "ئەم بۆکسە تەنها هەڵەکان ڕوون دەکاتەوە. بۆ گەڕان بەدوای کێشەی ئاسایشدا، <1>پڕۆژەکەت بپشکنە</1>.",
     "{1} couldn't be read. You can also paste the error into the box.":
       "نەتوانرا {1} بخوێنرێتەوە. دەشتوانیت هەڵەکە لە بۆکسەکەدا دابنێیت.",
     "{1} is empty, or it is a folder. Open a log file.":
@@ -166,18 +258,24 @@
       "هیچ هەڵەیەکی ناسراو لە {1} نەدۆزرایەوە، بەڵام ئەمانە لێکچوون:",
     "Found no known error in {1}. If it has one and you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "هیچ هەڵەیەکی ناسراو لە {1} نەدۆزرایەوە. ئەگەر هەڵەیەکی تێدایە و چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
-    "Back":
-      "پێشوو",
-    "Page {1}":
-      "لاپەڕەی {1}",
-    "Next":
-      "دواتر",
+    "Only the first file was read.":
+      "تەنها یەکەم فایل خوێندرایەوە.",
+    "Play the video":
+      "ڤیدیۆکە لێ بدە",
+    "Pause the video":
+      "ڤیدیۆکە ڕابگرە",
     "{1} fits these filters":
       "{1} لەگەڵ ئەم فلتەرانە دەگونجێت",
     "{1} fit these filters":
       "{1} لەگەڵ ئەم فلتەرانە دەگونجێن",
     ", {1} to {2} here":
       "، لێرە {1} تا {2}",
+    "Back":
+      "پێشوو",
+    "Page {1}":
+      "لاپەڕەی {1}",
+    "Next":
+      "دواتر",
     "It stopped. Load this page again, or try another browser.":
       "وەستا. ئەم لاپەڕەیە دووبارە باربکەرەوە، یان وێبگەڕێکی تر تاقی بکەرەوە.",
     "Read {1} lines. No error in them stopped anything.":
@@ -196,10 +294,32 @@
       "واتاکەی ئەمەیە:",
     "Oopsdex doesn't know this error yet, but it is the first one in this log. If you solve it, please <1>tell us how</1>, so the next person finds it here.":
       "Oopsdex هێشتا ئەم هەڵەیە ناناسێت، بەڵام یەکەم هەڵەی ئەم لۆگەیە. ئەگەر چارەسەرت کرد، تکایە <1>پێمان بڵێ چۆن</1>، بۆ ئەوەی کەسی داهاتوو لێرە بیدۆزێتەوە.",
-    "Most computers":
-      "زۆربەی کۆمپیوتەرەکان",
-    "Apple chip (M1 or newer)":
-      "چیپی Apple (M1 یان نوێتر)",
+    "macOS and Linux":
+      "macOS و Linux",
+    "Windows and Linux":
+      "Windows و Linux",
+    "Windows and macOS":
+      "Windows و macOS",
+    "Windows 10 and 11":
+      "Windows 10 و 11",
+    ".exe installer":
+      "دامەزرێنەری ‎.exe",
+    "macOS 13 and newer":
+      "macOS 13 و نوێتر",
+    ".dmg, for Apple and Intel chips":
+      "فایلی ‎.dmg، بۆ چیپی Apple و Intel",
+    "Ubuntu and Debian":
+      "Ubuntu و Debian",
+    ".deb, from Ubuntu 24.04 and Debian 13":
+      "پاکێجی ‎.deb، لە Ubuntu 24.04 و Debian 13 ـەوە",
+    "Fedora":
+      "Fedora",
+    ".rpm package":
+      "پاکێجی ‎.rpm",
+    "Other Linux":
+      "Linux ـەکانی تر",
+    ".AppImage, without installing":
+      "فایلی ‎.AppImage، بەبێ دامەزراندن",
     "{1} errors, explained in simple words: the cause and the fix.":
       "{1} هەڵە، بە وشەی سادە ڕوون کراونەتەوە: هۆکار و چارەسەر.",
     "Check your project with all of them":
@@ -222,12 +342,46 @@
       "{1} کێشەی ئاسایش لە کۆددا: مەترسییەکە، و چۆن بە سەلامەتی دەینووسیت.",
     "Install Oopsdex":
       "دامەزراندنی Oopsdex",
-    "Download Oopsdex for Windows, macOS or Linux, or install it with one command. Free and open source.":
-      "Oopsdex بۆ Windows، macOS یان Linux دابگرە، یان بە یەک فەرمان دایبمەزرێنە. بەخۆڕایی و سەرچاوە کراوەیە.",
+    "Download the Oopsdex app for Windows, macOS or Linux, or add it to your terminal, VS Code and AI tool. Free and open source.":
+      "ئەپی Oopsdex بۆ Windows، macOS یان Linux دابگرە، یان بۆ تێرمیناڵ و VS Code و ئامرازی AI ـەکەت زیادی بکە. بەخۆڕایی و سەرچاوە کراوەیە.",
     "Free, for Windows, macOS and Linux.":
       "بەخۆڕایی، بۆ Windows، macOS و Linux.",
     "The newest version is {1}.":
       "نوێترین وەشان {1} ـە.",
+    "Does your computer have an ARM chip, like a Snapdragon or a Raspberry Pi? Then take this file for <1>Windows 11</1>, <2>Ubuntu and Debian</2> or <3>Fedora</3>. The other files for Windows and Linux are for Intel and AMD.":
+      "ئایا کۆمپیوتەرەکەت چیپی ARM ـی هەیە، وەک Snapdragon یان Raspberry Pi؟ کەواتە ئەم فایلە هەڵبژێرە بۆ <1>Windows 11</1>، <2>Ubuntu و Debian</2> یان <3>Fedora</3>. فایلەکانی تری Windows و Linux بۆ Intel و AMD ـن.",
+    "The first start":
+      "یەکەم کردنەوە",
+    "Our files have no paid signature yet. So Windows and macOS don't know who made them, and they ask you first.":
+      "فایلەکانمان هێشتا واژۆی پارەدارییان نییە. بۆیە Windows و macOS نازانن کێ دروستی کردوون، و سەرەتا لێت دەپرسن.",
+    "Windows":
+      "Windows",
+    "Open <code>Oopsdex-setup.exe</code>.":
+      "فایلی <code>Oopsdex-setup.exe</code> بکەرەوە.",
+    "If Windows shows a warning, choose <strong>More info</strong>, then <strong>Run anyway</strong>.":
+      "ئەگەر Windows ئاگاداری پیشان دا، <strong>More info</strong> هەڵبژێرە، پاشان <strong>Run anyway</strong>.",
+    "Choose what you want, like the start with the computer or the program for the terminal.":
+      "ئەوەی دەتەوێت هەڵیبژێرە، وەک کردنەوە لەگەڵ کۆمپیوتەر یان پڕۆگرامی تێرمیناڵ.",
+    "It installs only for you, so you don't need an administrator.":
+      "تەنها بۆ تۆ دادەمەزرێت، بۆیە پێویستت بە بەڕێوەبەر نییە.",
+    "macOS":
+      "macOS",
+    "Open <code>Oopsdex.dmg</code> and move the app to your Applications folder.":
+      "فایلی <code>Oopsdex.dmg</code> بکەرەوە و ئەپەکە بگوازەرەوە بۆ فۆڵدەری Applications.",
+    "Open the app. macOS blocks it the first time.":
+      "ئەپەکە بکەرەوە. macOS یەکەم جار ڕێگری لێ دەکات.",
+    "Open System Settings, then <strong>Privacy & Security</strong>, and choose <strong>Open Anyway</strong>.":
+      "بڕۆ بۆ System Settings، پاشان <strong>Privacy & Security</strong>، و <strong>Open Anyway</strong> هەڵبژێرە.",
+    "Linux":
+      "Linux",
+    "Paste the line for your file into a terminal:":
+      "دێڕی فایلەکەت لە تێرمیناڵێک دابنێ:",
+    "On Ubuntu, take the .deb, because Ubuntu doesn't let an AppImage show this window. On Fedora, GNOME has no icons near the clock: to open the window again, start Oopsdex again.":
+      "لە Ubuntu، فایلی ‎.deb وەربگرە، چونکە Ubuntu ڕێگە نادات AppImage ئەم پەنجەرەیە پیشان بدات. لە Fedora، GNOME ئایکۆن لە تەنیشت کاتژمێرەکە پیشان نادات: بۆ کردنەوەی پەنجەرەکە، دووبارە Oopsdex بکەرەوە.",
+    "For the terminal":
+      "بۆ تێرمیناڵ",
+    "One small program for developers. It checks your code, explains errors and looks for signs of malware.":
+      "پڕۆگرامێکی بچووک بۆ گەشەپێدەران. کۆدەکەت دەپشکنێت، هەڵەکان ڕوون دەکاتەوە و بەدوای نیشانەکانی مالوێردا دەگەڕێت.",
     "Your computer":
       "کۆمپیوتەرەکەت",
     "Download and install":
@@ -242,10 +396,16 @@
       "لە {1} دایبنێ. Oopsdex دادەگرێت و دایدەمەزرێنێت.",
     "Try it":
       "تاقی بکەرەوە",
-    "Open a new terminal in the folder of your project, and paste an error or choose from the menu:":
-      "تێرمیناڵێکی نوێ لە فۆڵدەری پڕۆژەکەتدا بکەرەوە، و هەڵەیەک دابنێ یان لە لیستەکە هەڵبژێرە:",
-    "See the errors and security problems of your project in one screen:":
-      "هەڵەکان و کێشە ئاسایشییەکانی پڕۆژەکەت لە یەک شاشەدا ببینە:",
+    "Open a new terminal in the folder of your project, and check your code:":
+      "تێرمیناڵێکی نوێ لە فۆڵدەری پڕۆژەکەتدا بکەرەوە، و کۆدەکەت بپشکنە:",
+    "Look for packages with known security problems. This sends their names and versions to OSV.dev and Packagist, never your code:":
+      "بەدوای ئەو پاکێجانەدا بگەڕێ کە کێشەی ئاسایشی ناسراویان هەیە. ئەمە ناو و وەشانەکانیان بۆ OSV.dev و Packagist دەنێرێت، بەڵام هەرگیز کۆدەکەت نانێرێت:",
+    "Look for signs of malware on your computer. Keep your antivirus program on, because this doesn't replace it:":
+      "لە کۆمپیوتەرەکەتدا بەدوای نیشانەکانی مالوێردا بگەڕێ. با پڕۆگرامی ئەنتیڤایرۆسەکەت کراوە بمێنێتەوە، چونکە ئەمە جێگەی ئەو ناگرێتەوە:",
+    "Paste an error, or choose from the menu:":
+      "هەڵەیەک دابنێ، یان لە لیستەکە هەڵبژێرە:",
+    "See the security problems and errors of your project in one screen:":
+      "کێشە ئاسایشییەکان و هەڵەکانی پڕۆژەکەت لە یەک شاشەدا ببینە:",
     "The dashboard in a terminal. It shows six errors of the project my-shop, with the file of each one.":
       "داشبۆردەکە لە تێرمیناڵدا. شەش هەڵەی پڕۆژەی my-shop پیشان دەدات، لەگەڵ فایلی هەر یەکێکیان.",
     "Or let Oopsdex look at everything at once, with one line for each part of your project:":
@@ -262,6 +422,10 @@
       "بۆ نوێکردنەوەی Oopsdex لە داهاتوودا، <code>oopsdex update</code> جێبەجێ بکە. فەرمانی گونجاو بۆ کۆمپیوتەرەکەت پیشان دەدات، و <code>oopsdex update --install</code> دایدەمەزرێنێت ئەگەر Oopsdex ـت لە GitHub داگرتبێت. ئەگەر وەشانەکەت هێشتا ئەم فەرمانە ناناسێت، دووبارە دایبمەزرێنەوە.",
     "Do you have <1>Node.js</1>? Then you can start Oopsdex without installing it, and every command works like this:":
       "<1>Node.js</1> ـت هەیە؟ کەواتە دەتوانیت Oopsdex بەبێ دامەزراندن بەکار بهێنیت، و هەموو فەرمانێک بەم شێوەیە کار دەکات:",
+    "Do you use <1>Homebrew</1> on macOS or Linux? Then this works too:":
+      "لە macOS یان Linux <1>Homebrew</1> بەکار دەهێنیت؟ کەواتە ئەمەش کار دەکات:",
+    "Do you have Ubuntu or Debian? Then this gets new versions like all your other programs. The app is <code>oopsdex-app</code>:":
+      "Ubuntu یان Debian ت هەیە؟ بەم شێوەیە وەشانە نوێیەکان وەک هەموو بەرنامەکانی ترت دێن. ئەپەکە <code>oopsdex-app</code>ـە:",
     "Do you use <1>Scoop</1> on Windows? Then this works too:":
       "لە Windows <1>Scoop</1> بەکار دەهێنیت؟ کەواتە ئەمەش کار دەکات:",
     "Do you have Go? Then this works too:":
@@ -286,16 +450,16 @@
       "Open VSX",
     "Use it in your AI tool":
       "لە ئامرازی AI ـەکەتدا بەکاری بهێنە",
-    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. When your build fails, the AI looks up a reviewed fix instead of guessing, and it can check your code for security problems.":
-      "Claude، ChatGPT، Codex، Gemini CLI، Cursor و VS Code دەتوانن ڕاستەوخۆ ڕێبەرەکە بەکار بهێنن. کاتێک build ـەکەت سەرکەوتوو نابێت، AI ـەکە لەبری مەزەندەکردن بەدوای چارەسەرێکی پێداچوونەوە بۆ کراودا دەگەڕێت، و دەتوانێت کۆدەکەت بۆ کێشەی ئاسایش بپشکنێت.",
+    "Claude, ChatGPT, Codex, Gemini CLI, Cursor and VS Code can use the handbook directly. The AI can then check your code for possible security problems, and when your build fails, it looks up a reviewed fix instead of guessing.":
+      "Claude، ChatGPT، Codex، Gemini CLI، Cursor و VS Code دەتوانن ڕاستەوخۆ ڕێبەرەکە بەکار بهێنن. ئەو کاتە AI ـەکە دەتوانێت کۆدەکەت بۆ کێشەی ئاسایشی ئەگەری بپشکنێت، و کاتێک build ـەکەت سەرکەوتوو نابێت، لەبری مەزەندەکردن بەدوای چارەسەرێکی پێداچوونەوە بۆ کراودا دەگەڕێت.",
     "In the Claude app":
       "لە ئەپی Claude",
     "Oopsdex is in Claude's directory. Connect it once, without installing anything:":
       "Oopsdex لە لیستی connector ـەکانی Claude ـدایە. یەک جار پەیوەستی بکە، بەبێ دامەزراندنی هیچ شتێک:",
     "Connect it in Claude":
       "لە Claude پەیوەستی بکە",
-    "It explains errors, searches the handbook and checks a piece of code that you give it, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
-      "هەڵەکان ڕوون دەکاتەوە، لە ڕێبەرەکەدا دەگەڕێت و ئەو پارچە کۆدە دەپشکنێت کە پێی دەدەیت، بەڵام ناتوانێت فایلەکانت بخوێنێتەوە. ئەوەی دەینێریت دەچێت بۆ سێرڤەرەکەمان لە Cloudflare، کە هیچ پاشەکەوت ناکات: بڕوانە <1>تایبەتمەندی</1>.",
+    "It checks a piece of code that you give it, explains errors and searches the handbook, but it can't read your files. What you send goes to our server on Cloudflare, which saves nothing: see <1>privacy</1>.":
+      "ئەو پارچە کۆدە دەپشکنێت کە پێی دەدەیت، هەڵەکان ڕوون دەکاتەوە و لە ڕێبەرەکەدا دەگەڕێت، بەڵام ناتوانێت فایلەکانت بخوێنێتەوە. ئەوەی دەینێریت دەچێت بۆ سێرڤەرەکەمان لە Cloudflare، کە هیچ پاشەکەوت ناکات: بڕوانە <1>تایبەتمەندی</1>.",
     "In Claude Code":
       "لە Claude Code",
     "Oopsdex only reads, and only the files of your project. It needs no internet for this, except to look for known security problems in your packages: then it sends their names and versions to OSV.dev. Install it first, then run this in the folder of your project:":
@@ -320,8 +484,6 @@
       "Cursor",
     "Save this as <code>.cursor/mcp.json</code> in your project:":
       "ئەمە وەک <code>.cursor/mcp.json</code> لە پڕۆژەکەتدا پاشەکەوت بکە:",
-    "VS Code":
-      "VS Code",
     "Save this as <code>.vscode/mcp.json</code> in your project:":
       "ئەمە وەک <code>.vscode/mcp.json</code> لە پڕۆژەکەتدا پاشەکەوت بکە:",
     "Claude Desktop":
@@ -334,16 +496,18 @@
       "یان خۆت ئەمە بۆ <code>claude_desktop_config.json</code> زیاد بکە، لەگەڵ فۆڵدەری پڕۆژەکەت:",
     "If your AI tool can't find <code>oopsdex</code>, write its whole path in <code>command</code>. The AI tool sends what Oopsdex returns to its AI model. <1>More about AI tools</1>":
       "ئەگەر ئامرازی AI ـەکەت <code>oopsdex</code> نادۆزێتەوە، ڕێڕەوی تەواوی لە <code>command</code> بنووسە. ئامرازەکە ئەوەی Oopsdex دەیگەڕێنێتەوە بۆ مۆدێلی AI ـەکەی دەنێرێت. <1>زیاتر دەربارەی ئامرازەکانی AI</1>",
+    "Most computers":
+      "زۆربەی کۆمپیوتەرەکان",
     "ARM computers":
       "کۆمپیوتەری ARM",
     "PowerShell":
       "PowerShell",
     "Oopsdex isn't signed yet, so Windows may warn you the first time. Choose More info, then Run anyway.":
       "Oopsdex هێشتا واژۆ نەکراوە، بۆیە لەوانەیە Windows یەکەم جار ئاگادارت بکاتەوە. More info هەڵبژێرە، پاشان Run anyway.",
+    "Apple chip (M1 or newer)":
+      "چیپی Apple (M1 یان نوێتر)",
     "Intel chip":
       "چیپی Intel",
-    "Terminal":
-      "تێرمیناڵ",
     "Oopsdex isn't signed yet, so macOS may block it the first time. Allow it in System Settings, under Privacy & Security.":
       "Oopsdex هێشتا واژۆ نەکراوە، بۆیە لەوانەیە macOS یەکەم جار ڕێگری لێ بکات. لە System Settings، لە Privacy & Security ڕێگەی پێ بدە.",
     "a terminal":
@@ -398,10 +562,6 @@
       "چارەسەرێک زیاد بکە",
     "Translate the website":
       "وەرگێڕانی ماڵپەڕەکە",
-    "1 open task":
-      "1 ئەرکی کراوە",
-    "{1} open tasks":
-      "{1} ئەرکی کراوە",
     "No open task fits all of these filters. Try another one, or <1>ask us on Discord</1> what you could do.":
       "هیچ ئەرکێکی کراوە لەگەڵ هەموو ئەم فلتەرانە ناگونجێت. یەکێکی تر تاقی بکەرەوە، یان <1>لە Discord لێمان بپرسە</1> دەتوانیت چی بکەیت.",
     "More tasks":
@@ -410,8 +570,262 @@
       "ئەرکە کراوەکان <1>لەسەر GitHub</1> هەن.",
     "Do you know an error that isn't here yet? <1>Add it to the handbook</1>. Questions? Ask on the task, or <2>on our Discord</2>.":
       "هەڵەیەک دەزانیت کە هێشتا لێرە نییە؟ <1>بۆ ڕێبەرەکە زیادی بکە</1>. پرسیارت هەیە؟ لەسەر ئەرکەکە بپرسە، یان <2>لە Discord ـەکەمان</2>.",
-    "Share a log without its secrets":
-      "لۆگێک بەبێ نهێنییەکانی هاوبەش بکە",
+    "How to help Oopsdex: a star, a friend, a report, a translation or a task.":
+      "چۆن یارمەتی Oopsdex بدەیت: ئەستێرەیەک، هاوڕێیەک، ڕاپۆرتێک، وەرگێڕانێک یان ئەرکێک.",
+    "Oopsdex is free. This is what helps us, and most of it takes a minute.":
+      "Oopsdex بەخۆڕاییە. ئەمانە یارمەتیمان دەدەن، و زۆربەیان تەنها خولەکێکیان دەوێت.",
+    "Donate to Oopsdex":
+      "بەخشین بۆ Oopsdex",
+    "Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.":
+      "بە کریپتۆ پشتگیریمان بکە، وەک Bitcoin، Solana یان USDT. بڕی کەمیش یارمەتیدەرە.",
+    "Donate":
+      "بەخشین",
+    "Give it a star":
+      "ئەستێرەیەکی پێ بدە",
+    "A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.":
+      "ئەستێرەیەک لە GitHub یارمەتی خەڵکی تر دەدات Oopsdex بدۆزنەوە. بۆ ئەوە هەژمارێکی بەخۆڕاییت لە GitHub پێویستە.",
+    "Open GitHub":
+      "GitHub بکەرەوە",
+    "Tell a friend":
+      "بە هاوڕێیەک بڵێ",
+    "Do you know somebody who writes code, or who downloads a lot of programs? Send them this link.":
+      "کەسێک دەناسیت کۆد دەنووسێت، یان بەرنامەی زۆر دادەگرێت؟ ئەم لینکەی بۆ بنێرە.",
+    "Tell us what's wrong":
+      "پێمان بڵێ چی هەڵەیە",
+    "Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.":
+      "هەڵەیەک لێرە نییە، ڕستەیەک سەختە بۆ تێگەیشتن، یان ئاگادارییەک هەڵەیە؟ هەر ڕاپۆرتێک Oopsdex باشتر دەکات.",
+    "Report a problem":
+      "کێشەیەک ڕاپۆرت بکە",
+    "It exists in {1} languages. Correct a sentence in yours, or add a new language. You don't have to write code.":
+      "ماڵپەڕەکە بە {1} زمان هەیە. ڕستەیەک لە زمانی خۆت ڕاست بکەرەوە، یان زمانێکی نوێ زیاد بکە. پێویست ناکات کۆد بنووسیت.",
+    "See how it works":
+      "ببینە چۆنە",
+    "Take a task":
+      "ئەرکێک وەربگرە",
+    "Some take ten minutes, and some are for experts. We help you with your first pull request.":
+      "هەندێکیان دە خولەکیان دەوێت، و هەندێکیان بۆ شارەزایانن. بۆ یەکەم pull request یارمەتیت دەدەین.",
+    "<strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <1>on Discord</1>.":
+      "<strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong> ئەگەر کەسێک بە ناوی ئێمەوە وای کرد، تکایە <1>لە Discord</1> پێمان بڵێ.",
+    "Oopsdex is free. If it helped you, give something back with Bitcoin, Ethereum, Solana, USDT or USDC.":
+      "Oopsdex بێبەرامبەرە. ئەگەر یارمەتی دایت، بە Bitcoin، Ethereum، Solana، USDT یان USDC پشتگیریمان بکە.",
+    "Buy Oopsie a tea":
+      "چایەک بۆ Oopsie بکڕە",
+    "Oopsdex is free, and we build it in our free time. If it helped you, the next tea can be from you.":
+      "Oopsdex بێبەرامبەرە و لە کاتی بەتاڵماندا دروستی دەکەین. ئەگەر یارمەتی دایت، با چایی داهاتوو لەسەر تۆ بێت.",
+    "Which tea?":
+      "کام چا؟",
+    "Small tea":
+      "چای بچووک",
+    "4 teas":
+      "4 چای",
+    "Mug":
+      "مەگ",
+    "Teapot":
+      "قۆری چا",
+    "Or your own amount":
+      "یان بڕێک کە خۆت دەتەوێت",
+    "Amount":
+      "بڕ",
+    "From ${1}":
+      "لانیکەم ⁦${1}⁩",
+    "Choosing a coin needs JavaScript. These are all our addresses:":
+      "هەڵبژاردنی دراو پێویستی بە JavaScript هەیە. ئەمانە هەموو ناونیشانەکانمانن:",
+    "${1} of ${2}":
+      "{1} لە {2} دۆلار",
+    "When the glass is full, we pay Apple for one year. Then macOS doesn't block Oopsdex any more.":
+      "کە پەرداخەکە پڕ بوو، پارەی یەک ساڵ دەدەین بە Apple. ئەو کات macOS چیتر Oopsdex بلۆک ناکات.",
+    "They bought a tea":
+      "ئەوانەی چایان کڕی",
+    "Thank you! The newest is at the top.":
+      "سوپاس! نوێترینیان لە سەرەوەیە.",
+    "Nobody bought a tea yet. The first one gets the first place in this list.":
+      "هێشتا کەس چایەکی نەکڕیوە. یەکەم کەس شوێنی یەکەم لەم لیستەیەدا وەردەگرێت.",
+    "Show it again":
+      "دووبارە پیشانی بدە",
+    "Somebody":
+      "کەسێک",
+    "bought a small tea":
+      "چایەکی بچووکی کڕی",
+    "bought 4 teas":
+      "4 چای کڕی",
+    "bought a mug":
+      "مەگێک چای کڕی",
+    "bought a teapot":
+      "قۆرییەک چای کڕی",
+    "See the payment":
+      "پارەدانەکە ببینە",
+    "More teas":
+      "چایی زیاتر",
+    "Is a name wrong, or should it go away? <1>Tell us on Discord</1>.":
+      "ناوێک هەڵەیە، یان دەبێت لاببرێت؟ <1>لە Discord پێمان بڵێ</1>.",
+    "What your tea helps with":
+      "چایەکەت یارمەتی چی دەدات",
+    "<strong>Fewer warnings</strong> Windows and macOS warn about a program without a paid signature.":
+      "<strong>ئاگاداری کەمتر</strong> Windows و macOS ئاگادارت دەکەنەوە لە بەرنامەیەک کە واژۆی پارەداری نییە.",
+    "<strong>Tests on real computers</strong> So a new version works on yours too.":
+      "<strong>تاقیکردنەوە لەسەر کۆمپیوتەری ڕاستەقینە</strong> بۆ ئەوەی وەشانی نوێ لەسەر هی تۆش کار بکات.",
+    "<strong>Time</strong> For new errors, security checks and languages.":
+      "<strong>کات</strong> بۆ هەڵە و پشکنینی ئاسایش و زمانی نوێ.",
+    "A gift is a gift: you get nothing extra for it, and we can't send it back. Payments with crypto are public. <strong>We never write to you to ask for money, crypto or a password.</strong>":
+      "دیاری دیارییە: هیچ شتێکی زیادەی بۆ وەرناگریت و ناتوانین بیگەڕێنینەوە. پارەدان بە کریپتۆ ئاشکرایە. <strong>هەرگیز نامەت بۆ نانێرین بۆ داواکردنی پارە، کریپتۆ یان وشەی نهێنی.</strong>",
+    "No crypto? <1>A star or a friend helps us too</1>.":
+      "کریپتۆت نییە؟ <1>ئەستێرەیەک یان هاوڕێیەکیش یارمەتیمان دەدات</1>.",
+    "Pay with":
+      "پارەدان بە",
+    "Crypto":
+      "کریپتۆ",
+    "Your name on the list":
+      "ناوت لە لیستەکەدا",
+    "We thank you with this name when your tea arrives. Until then, we keep it for up to 4 days, so we also find your tea if you send another amount.":
+      "کاتێک چایەکەت دەگات، بەم ناوە سوپاست دەکەین. تا ئەو کاتە، زۆرترین 4 ڕۆژ هەڵیدەگرین، بۆ ئەوەی ئەگەر بڕێکی تریشت نارد چایەکەت بدۆزینەوە.",
+    "Name":
+      "ناو",
+    "Your name or nickname":
+      "ناوت یان نازناوت",
+    "Without a name":
+      "بەبێ ناو",
+    "QR code with the address":
+      "کۆدی QR ی ناونیشانەکە",
+    "Change":
+      "گۆڕین",
+    "Choose the network":
+      "تۆڕەکە هەڵبژێرە",
+    "Choose the same one in your wallet. On another network, your tea can be lost.":
+      "هەمان تۆڕ لە جزدانەکەتدا هەڵبژێرە. لەسەر تۆڕێکی تر، لەوانەیە چایەکەت ون بێت.",
+    "low fee":
+      "کرێی کەم",
+    "Copy amount":
+      "بڕەکە کۆپی بکە",
+    "With another coin or network, your tea can be lost.":
+      "بە دراوێک یان تۆڕێکی تر، لەوانەیە چایەکەت ون بێت.",
+    "Copy address":
+      "ناونیشانەکە کۆپی بکە",
+    "Only {1} on {2}.":
+      "تەنها {1} لەسەر {2}.",
+    "Try again":
+      "دووبارە هەوڵ بدەرەوە",
+    "I sent it":
+      "ناردم",
+    "You sent it":
+      "ناردت",
+    "Look again":
+      "دووبارە بگەڕێ",
+    "Other amount?":
+      "بڕێکی تر؟",
+    "What did you send?":
+      "چەندت نارد؟",
+    "Write the amount that your wallet or exchange shows. We look for it.":
+      "ئەو بڕە بنووسە کە جزدان یان ئاڵوگۆڕەکەت پیشانی دەدات. بەدوایدا دەگەڕێین.",
+    "Look for it":
+      "بەدوایدا بگەڕێ",
+    "Close":
+      "دایبخە",
+    "The fee for {1} can be higher than your tea. USDT on Solana costs less.":
+      "کرێی {1} لەوانەیە لە چایەکەت زیاتر بێت. USDT لەسەر Solana کەمتری تێدەچێت.",
+    "Your tea":
+      "چایەکەت",
+    "The smallest amount of {1} that works":
+      "کەمترین بڕی {1} کە دەکرێت",
+    "${1} in {2}, on {3}":
+      "⁦${1}⁩ بە {2}، لەسەر {3}",
+    "Send {1} {2}":
+      "⁦{1} {2}⁩ بنێرە",
+    "Send ${1} in {2}":
+      "بە بەهای ⁦${1}⁩ {2} بنێرە",
+    "One moment…":
+      "چاوەڕێ بە…",
+    "We can't give {1} an exact amount right now. Try it again, or send it without a name.":
+      "ئێستا ناتوانین بڕێکی تایبەت بدەین بە {1}. دووبارە هەوڵ بدەرەوە، یان بەبێ ناو بینێرە.",
+    "The last digits are yours, {1}.":
+      "ژمارەکانی کۆتایی هی تۆن، {1}.",
+    "Show me the list":
+      "لیستەکەم پیشان بدە",
+    "Done":
+      "تەواو",
+    "See it on Discord":
+      "لە Discord بیبینە",
+    "Open our Discord":
+      "Discordەکەمان بکەرەوە",
+    "It's on the list, and on our Discord":
+      "لە لیستەکە و لە Discordەکەمانە",
+    "Your tea is here!":
+      "چایەکەت گەیشت!",
+    "Thank you! Your name is on the list now.":
+      "سوپاس! ئێستا ناوەکەت لە لیستەکەدایە.",
+    "Thank you! It's on the list in a moment.":
+      "سوپاس! کەمێکی تر دەچێتە لیستەکە.",
+    "We found your payment":
+      "پارەدانەکەتمان دۆزییەوە",
+    "It's on its way to the list":
+      "بەرەو لیستەکە دەچێت",
+    "We look at the name before it's there and on our Discord.":
+      "پێش ئەوەی ناوەکە لەوێ و لە Discordەکەمان دەربکەوێت، سەیری دەکەین.",
+    "Thank you, {1}!":
+      "سوپاس، {1}!",
+    "Thank you!":
+      "سوپاس!",
+    "We don't know yet that this tea is from {1}. Tell us on Discord, and we add the name.":
+      "هێشتا نازانین ئەم چایە هی {1}یە. لە Discord پێمان بڵێ، ناوەکە زیاد دەکەین.",
+    "You don't need this page any more.":
+      "چیتر پێویستت بەم پەڕەیە نییە.",
+    "We look for your payment":
+      "بەدوای پارەدانەکەتدا دەگەڕێین",
+    "Without an exact amount, this page can't see it.":
+      "بەبێ بڕێکی تایبەت، ئەم پەڕەیە ناتوانێت بیبینێت.",
+    "Usually within some hours":
+      "زۆرجار لە ماوەی چەند کاتژمێرێکدا",
+    "We look for {1}.":
+      "بەدوای {1}دا دەگەڕێین.",
+    "Oopsie is waiting for your tea now.":
+      "Oopsie ئێستا چاوەڕێی چایەکەتە.",
+    "It isn't here yet. You can close this page, because we look for it for 3 days.":
+      "هێشتا نەگەیشتووە. دەتوانیت ئەم پەڕەیە دابخەیت، چونکە 3 ڕۆژ بەدوایدا دەگەڕێین.",
+    "An exchange can take some minutes":
+      "لە ئاڵوگۆڕێکدا لەوانەیە چەند خولەکێک بخایەنێت",
+    "Usually within 20 minutes":
+      "زۆرجار لە ماوەی 20 خولەکدا",
+    "Your tea, {1}":
+      "چایەکەت، {1}",
+    "Please write only a number, like 10.":
+      "تکایە تەنها ژمارە بنووسە، وەک 10.",
+    "Please write at least {1}.":
+      "تکایە لانیکەم {1} بنووسە.",
+    "Please write a name, or choose “Without a name”.":
+      "تکایە ناوێک بنووسە، یان «بەبێ ناو» هەڵبژێرە.",
+    "Please use only letters, numbers and simple signs, and no link.":
+      "تکایە تەنیا پیت و ژمارە و نیشانەی سادە بەکاربهێنە، بەبێ لینک.",
+    "{1} of 30":
+      "{1} لە 30",
+    "Your browser didn't allow it. Select it and copy it.":
+      "وێبگەڕەکەت ڕێگەی نەدا. دیاری بکە و کۆپی بکە.",
+    "Compare it after you paste it, because some malware changes a copied address.":
+      "دوای لکاندن بەراوردی بکە، چونکە هەندێک بەرنامەی زیانبەخش ناونیشانی کۆپیکراو دەگۆڕن.",
+    "The amount is copied.":
+      "بڕەکە کۆپی کرا.",
+    "{1} January":
+      "{1}ی کانوونی دووەم",
+    "{1} February":
+      "{1}ی شوبات",
+    "{1} March":
+      "{1}ی ئازار",
+    "{1} April":
+      "{1}ی نیسان",
+    "{1} May":
+      "{1}ی ئایار",
+    "{1} June":
+      "{1}ی حوزەیران",
+    "{1} July":
+      "{1}ی تەممووز",
+    "{1} August":
+      "{1}ی ئاب",
+    "{1} September":
+      "{1}ی ئەیلوول",
+    "{1} October":
+      "{1}ی تشرینی یەکەم",
+    "{1} November":
+      "{1}ی تشرینی دووەم",
+    "{1} December":
+      "{1}ی کانوونی یەکەم",
     "Paste a log and hide its passwords, keys, tokens, email addresses and public IP addresses before you share it. It stays in your browser.":
       "لۆگێک دابنێ و وشە نهێنییەکان، کلیلەکان، تۆکنەکان، ئیمەیڵەکان و ناونیشانە گشتییەکانی IP بشارەوە پێش ئەوەی هاوبەشی بکەیت. لە وێبگەڕەکەتدا دەمێنێتەوە.",
     "Paste a log, and Oopsdex hides its passwords, keys, tokens, email addresses and public IP addresses. The errors stay, so others can still help you.":
@@ -420,6 +834,8 @@
       "لۆگەکەت",
     "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop":
       "DATABASE_URL=postgresql://shop:Winter24@10.0.0.5/shop",
+    "Stays in your browser. Nothing is sent.":
+      "لە وێبگەڕەکەتدا دەمێنێتەوە. هیچ نانێردرێت.",
     "Hide secrets":
       "نهێنییەکان بشارەوە",
     "This page needs JavaScript. You can also <1>install Oopsdex</1> and run <code>oopsdex redact app.log</code>.":
@@ -510,8 +926,6 @@
       "دەتوانێت دوای هەموو گۆڕانکارییەک ئەمە بکات؟",
     "Yes. <1>Install Oopsdex</1>, a small free program with the same checks, and run these in your project, or in your CI:":
       "بەڵێ. <1>Oopsdex دابمەزرێنە</1>، پڕۆگرامێکی بچووکی بەخۆڕایی بە هەمان پشکنینەکانەوە، و ئەمانە لە پڕۆژەکەتدا یان لە CI ـەکەتدا جێبەجێ بکە:",
-    "Oopsdex checks a small project and finds an SQL injection in src/orders.js, with the risk and the fix.":
-      "Oopsdex پڕۆژەیەکی بچووک دەپشکنێت و SQL injection ـێک لە src/orders.js دەدۆزێتەوە، لەگەڵ مەترسی و چارەسەر.",
     "The check stopped. Load this page again, or try another browser.":
       "پشکنینەکە وەستا. ئەم لاپەڕەیە دووبارە باربکەرەوە، یان وێبگەڕێکی تر تاقی بکەرەوە.",
     "Ready. Your code stays on this device.":
@@ -571,30 +985,6 @@
     "Tools":
       "ئامرازەکان",
     "Website":
-      "ماڵپەڕ",
-    "{1} January":
-      "{1}ی کانوونی دووەم",
-    "{1} February":
-      "{1}ی شوبات",
-    "{1} March":
-      "{1}ی ئازار",
-    "{1} April":
-      "{1}ی نیسان",
-    "{1} May":
-      "{1}ی ئایار",
-    "{1} June":
-      "{1}ی حوزەیران",
-    "{1} July":
-      "{1}ی تەممووز",
-    "{1} August":
-      "{1}ی ئاب",
-    "{1} September":
-      "{1}ی ئەیلوول",
-    "{1} October":
-      "{1}ی تشرینی یەکەم",
-    "{1} November":
-      "{1}ی تشرینی دووەم",
-    "{1} December":
-      "{1}ی کانوونی یەکەم"
+      "ماڵپەڕ"
   }
 }

@@ -7,12 +7,14 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/ultradevx/oopsdex/internal/handbook"
 )
 
 // commands are all commands with their own options, for the Tab key.
 var commands = map[string][]string{
-	"explain": {"--json", "--follow", "--clipboard"}, "cause": {"--json", "--clipboard"}, "check": {"--json", "--online", "--staged", "--history", "--since", "--fix", "--dry-run", "--force", "--sarif", "--no-cache", "--plugin"}, "watch": {"--json", "--docker"}, "dashboard": {"--app"},
-	"packages": {"--json", "--offline-db", "--download-db"}, "run": {"--json", "--log", "--watch"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--markdown", "--offline"}, "list": {"--json"}, "changes": {"--json"}, "mcp": nil, "lsp": {"--exclude"}, "show": {"--json", "--open"}, "update": {"--install"}, "status": nil, "scan": nil, "serve": nil,
+	"explain": {"--json", "--follow", "--clipboard"}, "cause": {"--json", "--clipboard"}, "check": {"--json", "--online", "--staged", "--history", "--since", "--fix", "--dry-run", "--force", "--sarif", "--no-cache", "--plugin", "--look"}, "watch": {"--json", "--docker"}, "dashboard": {"--app"},
+	"packages": {"--json", "--offline-db", "--download-db"}, "run": {"--json", "--log", "--watch"}, "redact": {"--keep", "--output"}, "doctor": {"--json", "--markdown", "--offline"}, "list": {"--json"}, "changes": {"--json"}, "guard": {"--json", "--file", "--scan", "--quarantine", "--restore", "--yes", "--opened", "--protection", "--trust", "--trust-folder", "--untrust-folder", "--trusted-folders", "--watch", "--connections", "--ports"}, "mcp": nil, "lsp": {"--exclude"}, "show": {"--json", "--open"}, "update": {"--install"}, "status": nil, "scan": nil, "serve": nil,
 	"completion": nil, "help": {"--all"}, "version": nil,
 	"hook": nil,
 }
@@ -94,9 +96,16 @@ func complete(words, ids []string) []string {
 		}
 	case strings.HasPrefix(word, "-"):
 		all = append([]string{"--help"}, commands[before[0]]...)
-		if before[0] == "check" || before[0] == "watch" || before[0] == "dashboard" || before[0] == "doctor" || before[0] == "changes" {
+		if before[0] == "check" || before[0] == "watch" || before[0] == "dashboard" || before[0] == "doctor" || before[0] == "changes" || before[0] == "guard" {
 			all = append(all, "--exclude")
 		}
+	case before[0] == "guard" && before[len(before)-1] == "--opened":
+		all = append(all, handbook.GuideOther)
+		for _, kind := range handbook.FamilyKinds {
+			all = append(all, kind.ID)
+		}
+	case before[0] == "guard" && before[len(before)-1] == "--protection":
+		all = append(all, handbook.GuideThings...)
 	case before[0] == "redact" && before[len(before)-1] == "--keep":
 		// The word can be a list, like "ips,em".
 		done := word[:strings.LastIndex(word, ",")+1]
@@ -115,6 +124,10 @@ func complete(words, ids []string) []string {
 		}
 	case before[0] == "list":
 		all = stacks(ids, strings.Contains(word, "/"))
+	case before[0] == "help":
+		for name := range commands {
+			all = append(all, name)
+		}
 	case before[0] == "hook":
 		all = []string{"bash", "zsh", "fish"}
 	case before[0] == "completion":

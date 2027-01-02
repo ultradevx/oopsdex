@@ -1,0 +1,29 @@
+{{define "main"}}<script type="application/ld+json">{{.SearchData}}</script>
+{{with .Guide}}
+<section class="top"><div class="wide">
+{{template "way" $}}
+<h1>{{.Title}}</h1>
+<p>{{.Why}}</p>
+</div></section>
+<div class="wide text guide">
+<article>
+{{with .Version}}<p>These steps are for <strong>{{.}}</strong>. In other versions, the buttons can have other names.</p>
+{{end}}<ol>
+{{range $i, $step := .Steps}}<li id="step-{{next $i}}"><h2>{{.Title}}</h2>
+<p>{{inline .Text}}</p>
+{{with .Commands}}{{code .}}{{end}}{{with .Link}}<p><a href="{{.}}">{{$step.LinkName}}</a></p>
+{{end}}</li>
+{{end}}</ol>
+{{template "app-line" $}}
+</article>
+<aside>
+{{with $.Site.KindOf .}}<h2>{{.Heading}}</h2>
+<p>{{.Lead}} <a href="{{$.Root}}{{.Path}}">How it gets in, the signs of it, and {{len .Families}} known names</a></p>
+{{end}}{{with $.Site.MoreGuides .}}<h2>More guides</h2>
+<ul class="links">{{range .}}<li><a href="{{$.Root}}{{.Path}}">{{.Title}}</a>{{if ne .Version $.Guide.Version}} <small>{{.Version}}</small>{{end}}</li>{{end}}</ul>
+{{end}}<h2>Where the steps come from</h2>
+<ul class="links">{{range .Links}}<li><a href="{{.}}">{{short .}}</a></li>{{end}}</ul>
+<p>Does a button have another name now? <a href="https://github.com/ultradevx/oopsdex/edit/main/handbook/{{.ID}}.md">Correct this guide</a></p>
+</aside>
+</div>
+{{end}}{{end}}

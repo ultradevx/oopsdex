@@ -6,11 +6,18 @@
 // It only reads the handbook, so it needs no login. It saves nothing, and never logs what
 // people send: an error or code can contain names, paths or passwords.
 
-const SITE = "https://oopsdex.ultradevx.dev";
+import { CARD, CARD_PAGE, CARD_RULES } from "./card.js";
+
+const SITE = "https://oopsdex.com";
 export const VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 const STATELESS = "2026-07-28"; // the first version without a handshake
 const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
-const SERVER = { name: "oopsdex", title: "Oopsdex", version: "online" };
+const CARDS = "io.modelcontextprotocol/ui"; // the extension for cards, see card.js
+const SERVER = {
+  name: "oopsdex", title: "Oopsdex", version: "online", websiteUrl: SITE,
+  // For AI tools that show a picture next to us. Others look for /favicon.ico, see worker.js.
+  icons: [{ src: `${SITE}/icon.png`, mimeType: "image/png", sizes: ["512x512"] }],
+};
 const MAX_REQUEST = 100_000; // bytes. Enough for a long error, but not for a whole log file
 const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list of tools
 
@@ -18,11 +25,12 @@ const CACHE_TOOLS = 3_600_000; // milliseconds that a client may keep the list o
 // program hides what they find, but here it would be sent back.
 const LANGUAGES = ["php", "js", "python", "go", "rust", "java", "csharp"];
 
-const INSTRUCTIONS = `Oopsdex is a handbook of errors and security problems, written and reviewed by developers.
+const INSTRUCTIONS = `Oopsdex is a handbook of security problems and errors, written and reviewed by developers.
+- check_code looks for possible security problems in a piece of code. Each result is possible, not certain.
 - explain_error is for a command, a build, a test or an app that fails. Give it the error message or the end of the output. Developers reviewed its fixes.
 - In a fix, a line with "✓ " says that the step above it fixed the problem on a real app, when and with which versions. A second line with "✓ Works with" and "✗ Doesn't work with" says how it went with other versions. "A part of this fix ran" is about the whole fix: nobody wrote down which steps. A line with "○ " says that nobody tested it there yet: it comes from experience or the official docs.
+- security_help is for everybody, not only for developers: somebody was hacked, got a strange message, opened a bad file, or wants to protect a computer, a phone or an account. Our team reviewed its answers. Explain them in the language and the words of the person, and start with what is urgent. If no topic fits, say that the answer is not from Oopsdex.
 - search_handbook finds entries by a few words. get_entry gives the whole entry.
-- check_code looks for possible security problems in a piece of code. Each result is possible, not certain.
 This online version can't read files.`;
 
 // CORS lets AI tools in the browser call it too, like the MCP Inspector or Glama's test.
@@ -99,7 +107,7 @@ export async function serve(request, { handbook, explain, check }) {
 }
 
 function call({ method, params = {} }, modern, tools) {
-  const capabilities = { tools: {} };
+  const capabilities = { tools: {}, resources: {}, extensions: { [CARDS]: { mimeTypes: [CARD.mimeType] } } };
   switch (method) {
     case "initialize": { // only older clients
       const older = VERSIONS.slice(1);
@@ -111,7 +119,14 @@ function call({ method, params = {} }, modern, tools) {
     case "ping":
       return {};
     case "tools/list":
-      return { tools: TOOLS.map(({ run, ...tool }) => tool), ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+      return { tools: TOOLS.map(({ run, ...tool }) => ({ ...tool, inputSchema: typeof tool.inputSchema === "function" ? tool.inputSchema(tools.handbook) : tool.inputSchema, _meta: { ui: { resourceUri: CARD.uri }, "ui/resourceUri": CARD.uri } })), ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+    case "resources/list":
+      return { resources: [CARD], ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
+    case "resources/templates/list":
+      return { resourceTemplates: [] };
+    case "resources/read":
+      if (params.uri !== CARD.uri) throw Object.assign(new Error("There is no such resource."), { rpc: -32602 });
+      return { contents: [{ uri: CARD.uri, mimeType: CARD.mimeType, text: CARD_PAGE, _meta: CARD_RULES }], ...(modern && { ttlMs: CACHE_TOOLS, cacheScope: "public" }) };
     case "tools/call": {
       const tool = TOOLS.find((t) => t.name === params.name);
       if (!tool) throw Object.assign(new Error(`There is no tool called ${params.name}.`), { rpc: -32602 });
@@ -162,6 +177,14 @@ const entryData = (entry) => ({
 });
 const short = (entry) => ({ id: entry.id, title: entry.title, page: page(entry.id) });
 
+// topicsOf gives what security_help can answer. The AI chooses from their titles, so it works in every language, and the story of
+// the person never comes to us.
+const topicsOf = (handbook) => handbook.oopsie.topics.filter((topic) => !topic.chat);
+const nameOf = (topic) => topic.id.replace("oopsie/", "");
+const MOST_TOPICS = 3;
+
+const LIMITS = "Oopsdex can't see the computer, the phone or the account. So nobody can say from here that they are clean.";
+
 // A description only says what its own tool does and when it helps. Claude's directory doesn't
 // allow texts about other tools, or about how the AI should behave.
 const TOOLS = [
@@ -195,9 +218,34 @@ const TOOLS = [
     },
   },
   {
+    name: "security_help",
+    title: "Help with hacks, scams and protection",
+    description: "Gives reviewed advice about hacks, scams and protection for everybody, not only for developers: after somebody was hacked or lost money, for a stolen password, a strange link, file, call or message, " +
+      "and for how to protect a computer, a phone, accounts, children or the Wi-Fi at home. Also how the free Oopsdex app works. Use it when somebody is worried about something like that, or asks how to stay protected. " +
+      "Choose the topics that fit. Returns what to do for each, the most urgent first, with its page.",
+    inputSchema: (handbook) => schema({
+      topics: {
+        type: "array", minItems: 1, maxItems: MOST_TOPICS, items: { type: "string", enum: topicsOf(handbook).map(nameOf) },
+        description: "One to three topics, the most important one first:\n" + topicsOf(handbook).map((topic) => `${nameOf(topic)}: ${topic.title}`).join("\n"),
+      },
+    }, "topics"),
+    annotations: readOnly("Help with hacks, scams and protection"),
+    run({ topics }, { handbook }) {
+      if (!Array.isArray(topics) || !topics.length || topics.length > MOST_TOPICS) return failed(`"topics" must be a list with 1 to ${MOST_TOPICS} topics.`);
+      const all = topicsOf(handbook), chosen = [...new Set(topics)].map((name) => all.find((topic) => nameOf(topic) === name));
+      if (chosen.includes(undefined)) return failed("There is no such topic. These exist:\n" + all.map((topic) => `- ${nameOf(topic)}: ${topic.title}`).join("\n"));
+      const urgent = (topic) => (topic.first ? 2 : topic.urgent ? 1 : 0);
+      const answers = chosen.sort((a, b) => urgent(b) - urgent(a)).map((t) => ({ id: nameOf(t), title: t.title, urgent: Boolean(t.urgent), answer: t.answer, page: page((t.page || "oopsie/").slice(0, -1)) }));
+      return {
+        text: [...answers.map((a) => `${a.title}${a.urgent ? " (urgent)" : ""}\n\n${a.answer}\n\nPage: ${a.page}`), LIMITS].join("\n\n---\n\n"),
+        data: { answers },
+      };
+    },
+  },
+  {
     name: "search_handbook",
     title: "Search the handbook",
-    description: "Searches the handbook of errors and security checks with a few words, like \"laravel csrf\" or \"python circular import\". " +
+    description: "Searches the handbook of security checks and errors with a few words, like \"laravel csrf\" or \"python circular import\". " +
       "Use it to find what the handbook has about a topic. Returns the best matching entries, each with its ID, title and page.",
     inputSchema: schema({ query: string("A few words, like the name of a framework and of the problem.") }, "query"),
     annotations: readOnly("Search the handbook"),

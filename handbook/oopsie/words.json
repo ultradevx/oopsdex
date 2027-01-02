@@ -1,0 +1,31 @@
+{
+  "common": ["a", "an", "the", "i", "im", "ive", "id", "me", "my", "mine", "you", "your", "we", "our", "us", "he", "his", "she", "her", "they", "them", "their", "it", "its",
+    "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "done", "has", "have", "had", "can", "could", "will", "would", "should", "shall", "may", "might", "must",
+    "to", "of", "in", "on", "at", "by", "for", "from", "with", "about", "into", "out", "up", "and", "or", "but", "if", "so", "as", "than", "then", "that", "this", "these", "those", "there", "here",
+    "what", "whats", "which", "how", "when", "where", "why", "not", "no", "dont", "doesnt", "didnt", "cant", "isnt", "just", "very", "really", "too", "also", "any", "some", "all", "every",
+    "please", "pls", "plz", "help", "want", "need", "know", "think", "tell", "maybe", "now", "right", "today", "yesterday", "already", "something", "anything", "thing", "things", "ok", "okay", "get", "got", "let", "like", "new"],
+  "same": [
+    ["computer", "pc", "laptop", "desktop", "notebook", "macbook", "machine"],
+    ["hacked", "hack", "hacker", "compromised"],
+    ["malware", "virus", "viruses", "trojan", "spyware", "infected", "infection"],
+    ["environment", "env", "envs"],
+    ["variable", "var", "vars"],
+    ["email", "mail", "gmail", "outlook"],
+    ["scam", "fraud", "fake"],
+    ["hello", "hi", "hey"],
+    ["thanks", "thank", "thx", "ty"],
+    ["account", "facebook", "instagram", "whatsapp", "telegram", "tiktok", "snapchat", "discord", "steam"],
+    ["website", "site", "webpage", "page"],
+    ["program", "app", "application", "software"],
+    ["somebody", "someone", "stranger"],
+    ["photo", "picture", "image"],
+    ["remove", "uninstall"],
+    ["stolen", "stole", "steal"],
+    ["administrator", "admin"],
+    ["wifi", "wlan", "hotspot"],
+    ["scan", "scanner"],
+    ["files", "documents"],
+    ["human", "person"],
+    ["off", "disable", "deactivate"]
+  ]
+}

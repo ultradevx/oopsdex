@@ -50,6 +50,11 @@ func TestUpdates(t *testing.T) {
 			t.Errorf("%s has no link to the page about Tailwind CSS 4", name)
 		}
 	}
+	for _, name := range []string{"errors/index.html", "errors/js/nextjs/use-search-params/index.html"} {
+		if !strings.Contains(string(files[name]), `updates/nextjs-16/">`) {
+			t.Errorf("%s has no link to the page about Next.js 16", name)
+		}
+	}
 	for _, name := range []string{"errors/php/undefined-variable/index.html", "security/index.html"} {
 		if strings.Contains(string(files[name]), "updates/laravel-13/") {
 			t.Errorf("%s has a link to the page about Laravel 13", name)

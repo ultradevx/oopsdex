@@ -13,20 +13,18 @@ security problem in one, it goes on a public list. This shows which of yours are
 ```
 $ oopsdex packages
 
-Found 1 list of packages: package-lock.json
-Lists in folders for tests are left out.
+Found 1 list of packages: package-lock.json. Lists in folders for tests are left out.
 Asking OSV.dev about 412 packages. It gets the names and versions, and nothing else.
 
-⚠️  lodash 4.17.15: 5 known security problems
-   package-lock.json
+● lodash 4.17.15 has 5 known security problems
+  package-lock.json
 
-     high      Command Injection in lodash
-               https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm
-     …
+  high    Command Injection in lodash
+          https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm
+  …
 
-   Fix:
-     Update to 4.18.1 or newer:
-     npm update lodash
+  Fix:   Update to 4.18.1 or newer:
+         npm update lodash
 ```
 
 One command for all of these, also if your project has several:
@@ -61,6 +59,22 @@ like a private registry, or if your settings say it: `.npmrc`, `.yarnrc.yml`,
 `pnpm-workspace.yaml`, `--index-url` in requirements files, and `GOPRIVATE`. With
 `--extra-index-url`, nobody can tell which packages come from there, so all names are sent.
 
+### Does your Go code use it?
+
+In a Go project, each problem also says whether your code imports the package that has it, itself or
+through other packages:
+
+- **Your code imports it,** with the line that leads to it. These come first. It doesn't say yet whether
+  your code calls the function with the problem.
+- **Your code doesn't import the package with this problem.** All imported code was read.
+- **Not known,** if the list doesn't name a package, if some of the code isn't on this computer, if there is
+  a `go.work`, or if `go.mod` is for Go 1.16 or older. That doesn't mean that you are safe.
+
+Malicious packages always stay at the top, and packages of other languages keep their place.
+
+It reads your project and the modules that Go has downloaded already, and downloads and runs nothing.
+To have all of them, run `go mod download` yourself. `--json` has the same in `use` and `used_at`.
+
 ## Who does your app talk to?
 
 `oopsdex watch` lists every outside address in your code and settings, with the file
@@ -69,24 +83,27 @@ and line:
 ```
 $ oopsdex watch
 
-Read 42 files and found 4 outside addresses.
-Tests, documentation, installed packages and links to click are left out.
+42 files · 4 outside addresses · left out: tests, documentation, packages, links to click
 
-⚠️  Look at these
-   webhook.site  (Webhook.site: shows the requests that it receives)
-     Whoever made this address can read everything that is sent to it. It is for tests, not for a finished app.
-     app/Jobs/SendReport.php:31
+● Look at these
 
-❔ Do you know these?
-   api.some-company.com
-     app/Services/Rates.php:12
-   my-shop.s3.amazonaws.com  (Amazon Web Services: files, databases and servers)
-     Anybody can get an address or an account there. Check that this one is yours.
-     config/filesystems.php:52
+  webhook.site  (Webhook.site: shows the requests that it receives)
+  Whoever made this address can read everything that is sent to it. It is for tests, not for a finished app.
+  app/Jobs/SendReport.php:31
 
-✅ Known
-   api.stripe.com  (Stripe: payments)
-     app/Services/Payment.php:20
+● Do you know these?
+
+  api.some-company.com
+  app/Services/Rates.php:12
+
+  my-shop.s3.amazonaws.com  (Amazon Web Services: files, databases and servers)
+  Anybody can get an address or an account there. Check that this one is yours.
+  config/filesystems.php:52
+
+● Known
+
+  api.stripe.com  (Stripe: payments)
+  app/Services/Payment.php:20
 ```
 
 It also points out bare IP addresses, `http://` without encryption, and addresses that
@@ -105,20 +122,22 @@ usual, for example with Ctrl+C:
 ```
 $ oopsdex watch -- npm run dev
 
-oopsdex: ✅ api.stripe.com  (Stripe: payments)
-oopsdex: ❔ stats.some-company.com
+oopsdex: ✓ api.stripe.com  (Stripe: payments)
+oopsdex: ? stats.some-company.com
 ^C
 oopsdex: the app contacted 2 outside addresses.
 
-❔ Do you know these?
-   stats.some-company.com
-     4 connections
-     Not found in your code. An installed package or a tool can be the reason.
+● Do you know these?
 
-✅ Known
-   api.stripe.com  (Stripe: payments)
-     1 connection
-     src/payment.js:20
+  stats.some-company.com
+  4 connections
+  Not found in your code. An installed package or a tool can be the reason.
+
+● Known
+
+  api.stripe.com  (Stripe: payments)
+  1 connection
+  src/payment.js:20
 ```
 
 This also shows what **installed packages** contact. It works by giving your app a proxy on

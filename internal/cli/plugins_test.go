@@ -33,14 +33,14 @@ func TestCheckPlugin(t *testing.T) {
 	if code != exitProblem || errOut != "" {
 		t.Errorf("code %d, error %q", code, errOut)
 	}
-	for _, want := range []string{"Read 2 code files.", "Possible problem: An error is caught and thrown away\n   a.js:4\n     } catch (e) {\n   lib/b.cs:1\n",
+	for _, want := range []string{"2 code files", "● An error is caught and thrown away\n  Possible problem 2 of 2\n\n  a.js:4\n    3 |   verify(user)\n  > 4 | } catch (e) {\n    5 | }\n\n  lib/b.cs:1\n  > 1 | try { A(); } catch {}\n",
 		"Text is run as JavaScript code", "https://cwe.mitre.org/data/definitions/390.html", "     2  An error is caught"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the output has no %q:\n%s", want, out)
 		}
 	}
 	// We know nothing about the fix of a plugin, also not that nobody tried it.
-	if _, text, _ := strings.Cut(out, "Possible problem: An error is caught"); strings.Contains(text, "✓ ") || strings.Contains(text, "○ ") {
+	if _, text, _ := strings.Cut(out, "● An error is caught"); strings.Contains(text, "✓ ") || strings.Contains(text, "○ ") {
 		t.Errorf("the fix of the plugin has a label:\n%s", text)
 	}
 

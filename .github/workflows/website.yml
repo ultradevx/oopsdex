@@ -17,16 +17,39 @@ on:
     types: [opened, closed, reopened, assigned, unassigned]
   schedule:
     - cron: "17 * * * *" # only a backup for the bot
+  # Our bot also starts it with a name for the thank-you list, see website/README.md.
   workflow_dispatch:
+    inputs:
+      payment:
+        description: "A name for the thank-you list: the ID of the payment, from gifts.json"
+      name:
+        description: "The name for this payment. Empty takes its name away"
+      time:
+        description: "Leave it empty. Our bot writes here when the owner decided about the name"
 
 permissions:
   contents: read
 
 # One after the other. If more than one waits, only the newest runs. An issue that isn't a task
-# gets its own name, because it would push out an update that waits, and then do nothing.
+# gets its own name, because it would push out an update that waits, and then do nothing. If an
+# update with a name for the thank-you list is pushed out, our bot sees it and starts it again
+# (lost in bot/tea.js).
 concurrency: website${{ github.event_name == 'issues' && !contains(github.event.issue.labels.*.name, 'help wanted') && '-not-a-task' || '' }}
 
 jobs:
+  # At the same time as the build, because each of them takes some minutes. Nothing is published if one of them fails.
+  test:
+    if: >- # not in forks, and not for an issue that isn't a task
+      github.repository == 'ultradevx/oopsdex'
+      && (github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'help wanted'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./website ./internal/news ./internal/gifts ./internal/discord
+
   build:
     if: >- # not in forks, and not for an issue that isn't a task
       github.repository == 'ultradevx/oopsdex'
@@ -39,22 +62,64 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go test ./website ./internal/news ./internal/discord
+      # Only for a moment when our own website doesn't answer: nobody else has the names in it.
+      - name: Get the last thank-you list
+        uses: actions/cache/restore@v6
+        with:
+          path: gifts.json
+          key: gifts-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gifts- # the newest one
+      # GitHub only answers so many questions in an hour. Then the build takes the last answers.
+      - name: Get the last answers of GitHub
+        uses: actions/cache/restore@v6
+        with:
+          path: github.json
+          key: github-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: github- # the newest ones
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
+          TEA_PAYMENT: ${{ inputs.payment }}
+          TEA_NAME: ${{ inputs.name }}
+          TEA_TIME: ${{ inputs.time }}
         run: go run ./website -online
+      # If this fails, nothing is published, so the old list stays. Without the secret, there is no list.
+      - name: Add the list for apt
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          command -v apt-ftparchive > /dev/null || { sudo apt-get update && sudo apt-get install -y apt-utils; }
+          ./scripts/apt.sh website/public/apt
+      # Search engines look for it before they believe the job tell. Without the secret, there is no file.
+      - name: Add the file with our key for IndexNow
+        continue-on-error: true # a wrong key must not stop the website
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: go run ./scripts/tell key website/public
+      - run: cp website/public/gifts.json gifts.json
+      - name: Remember the thank-you list
+        uses: actions/cache/save@v6
+        with:
+          path: gifts.json
+          key: gifts-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Remember the answers of GitHub
+        uses: actions/cache/save@v6
+        with:
+          path: github.json
+          key: github-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/public
       - uses: actions/upload-artifact@v7
         with:
           name: news
-          path: website/public/news.json
+          path: |
+            website/public/news.json
+            website/public/sitemap.xml
           retention-days: 1
 
   publish:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -65,6 +130,36 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v5
+
+  # Tells Bing and the other search engines of IndexNow which pages are new, changed or gone. See scripts/tell.
+  tell:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: news
+      - name: Get what they know already
+        uses: actions/cache/restore@v6
+        with:
+          path: told.json
+          key: told-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: told- # the newest one
+      - name: Tell them
+        continue-on-error: true # the website is online anyway, and the next run tries it again
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: go run ./scripts/tell sitemap.xml told.json
+      - name: Remember it for the next time
+        if: ${{ hashFiles('told.json') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: told.json
+          key: told-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Changes the messages in our Discord server that show how things are now, and posts what is
   # important. If a part of it fails, the next run tries that part again.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Oopsdex
+Comment=Looks for malware, and watches what is new on your computer
+Exec=oopsdex-app
+Icon=oopsdex-app
+Terminal=false
+Categories=System;Security;Monitor;
+Keywords=security;antivirus;virus;malware;scan;firewall;autostart;connections;
+GenericName=Security
+StartupWMClass=Oopsdex

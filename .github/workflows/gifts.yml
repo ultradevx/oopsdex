@@ -1,0 +1,26 @@
+name: Gifts
+
+# Asks the real public payment lists whether they still answer like internal/gifts expects it. All
+# other tests of it use written answers. It needs no account and no key.
+on:
+  pull_request:
+    paths: [internal/gifts/**, .github/workflows/gifts.yml]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  online:
+    if: github.event_name != 'schedule' || github.repository == 'ultradevx/oopsdex'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./internal/gifts -run TestOnline -count=1 -v
+        env:
+          OOPSDEX_ONLINE: 1

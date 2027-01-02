@@ -49,9 +49,12 @@ type AutoFix struct {
 // FixedExample is an unsafe example of a check, before and after its fix.
 type FixedExample struct{ Unsafe, Fixed string }
 
+// ofChecks are the keys of a check with regular expressions, files and examples.
+var ofChecks = []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "before", "checked", "unless", "except", "unsafe", "safe"}
+
 var securityFormat = format{
-	keys:     []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "except", "unsafe", "safe", "fix"},
-	quoted:   []string{"files", "match", "yaml", "when", "from", "clean", "into", "text", "except", "unsafe", "safe"},
+	keys:     slices.Concat(ofChecks, []string{"fix"}),
+	quoted:   ofChecks,
 	blocks:   []string{"fix"},
 	texts:    []string{"unsafe", "safe"},
 	sections: []string{"Risk", "Fix"},
@@ -174,7 +177,7 @@ var followed = []struct {
 	ends []string
 	read reader
 }{
-	{[]string{".js", ".ts", ".mjs", ".cjs"}, follow.JavaScript},
+	{[]string{".js", ".ts", ".mjs", ".cjs", ".jsx", ".tsx"}, follow.JavaScript},
 	{[]string{".py"}, follow.Python},
 }
 
@@ -194,39 +197,51 @@ func readerFor(files []string) (reader, error) {
 
 // parseFollow reads the keys that say how to follow a value. Without them, it gives nil.
 func parseFollow(header map[string][]string, secret bool) (rules *follow.Rules, read reader, intoWords [][]byte, err error) {
-	keys := []string{"from", "clean", "into", "text"}
+	keys := []string{"from", "clean", "into", "text", "before", "checked", "unless"}
 	if !slices.ContainsFunc(keys, func(key string) bool { return header[key] != nil }) {
 		return nil, nil, nil, nil
 	}
 	if secret || header["match"] == nil {
-		return nil, nil, nil, errors.New("from, clean, into and text only work together with match, and not for passwords and keys")
+		return nil, nil, nil, errors.New("from, clean, into and the other keys for values only work together with match, and not for passwords and keys")
 	}
 	if read, err = readerFor(header["files"]); err != nil {
 		return nil, nil, nil, err
 	}
-	var all []*regexp.Regexp
-	for _, key := range keys {
+	onlyPython := strings.HasSuffix(header["files"][0], ".py")
+	all := map[string]*regexp.Regexp{}
+	for i, key := range keys {
 		list := header[key]
 		if len(list) == 0 {
-			return nil, nil, nil, fmt.Errorf("%s is missing; from, clean, into and text belong together", key)
+			if i < 3 || key == "text" && onlyPython {
+				return nil, nil, nil, fmt.Errorf("%s is missing; from, clean and into belong together, and for Python also text", key)
+			}
+			continue
+		}
+		if i > 3 && onlyPython {
+			return nil, nil, nil, fmt.Errorf("%s only works for JavaScript and TypeScript", key)
 		}
 		for _, expr := range list {
 			if re, err := regexp.Compile(expr); err != nil {
 				return nil, nil, nil, fmt.Errorf("%s '%s' is not a valid regular expression: %w", key, expr, err)
-			} else if re.MatchString("") {
+			} else if re.MatchString("") && key != "before" { // there, it means that nothing is in front of it
 				return nil, nil, nil, fmt.Errorf("%s '%s' matches everything", key, expr)
 			}
 		}
-		all = append(all, regexp.MustCompile("(?:"+strings.Join(list, ")|(?:")+")"))
+		all[key] = regexp.MustCompile("(?:" + strings.Join(list, ")|(?:") + ")")
 	}
-	into, err := newPatterns(header["into"], 3)
+	var names []string
+	for _, expr := range header["into"] {
+		names = append(names, strings.ReplaceAll(expr, "#2", "")) // it isn't in the code
+	}
+	into, err := newPatterns(names, 3)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("into: %w", err)
 	}
 	for _, p := range into {
 		intoWords = append(intoWords, p.literals...)
 	}
-	return &follow.Rules{From: all[0], Safe: all[1], Into: all[2], Text: all[3]}, read, intoWords, nil
+	return &follow.Rules{From: all["from"], Safe: all["clean"], Into: all["into"], Text: all["text"],
+		Before: all["before"], Checked: all["checked"], Unless: all["unless"]}, read, intoWords, nil
 }
 
 // Flow is a value from a visitor that reaches a line, for example of a query.

@@ -1,0 +1,44 @@
+{{define "main"}}
+<section class="hero board-top">
+<div class="wide">
+<h1>Support Oopsdex</h1>
+{{template "face"}}
+<p class="lead">Oopsdex is free. This is what helps us, and most of it takes a minute.</p>
+</div>
+</section>
+<div class="wide">
+<ul class="ways">
+{{if .Site.Gifts.Coins}}<li>
+<h2>Donate to Oopsdex</h2>
+<p>Give something back with crypto, like Bitcoin, Solana or USDT. Small amounts help too.</p>
+<a class="button" href="{{.Home}}donate/">Donate</a>
+</li>
+{{end}}<li>
+<h2>Give it a star</h2>
+<p>A star on GitHub helps other people find Oopsdex. You need a free GitHub account for it.</p>
+<a class="button" href="https://github.com/ultradevx/oopsdex">Open GitHub</a>
+</li>
+<li>
+<h2>Tell a friend</h2>
+<p>Do you know somebody who writes code, or who downloads a lot of programs? Send them this link.</p>
+<div class="code"><pre><code>{{.Site.URL}}</code></pre></div>
+</li>
+<li>
+<h2>Tell us what's wrong</h2>
+<p>Is an error missing, a sentence hard to understand, or a warning wrong? Every report makes Oopsdex better.</p>
+<a class="button" href="https://github.com/ultradevx/oopsdex/issues/new/choose">Report a problem</a>
+</li>
+<li>
+<h2>Translate the website</h2>
+<p>It exists in {{len .Languages}} languages. Correct a sentence in yours, or add a new language. You don't have to write code.</p>
+<a class="button" href="https://github.com/ultradevx/oopsdex/blob/main/CONTRIBUTING.md#translating-the-website">See how it works</a>
+</li>
+<li>
+<h2>Take a task</h2>
+<p>Some take ten minutes, and some are for experts. We help you with your first pull request.</p>
+<a class="button" href="{{.Home}}contribute/">See all open tasks</a>
+</li>
+</ul>
+<p class="asked"><strong>We never write to you to ask for money, crypto or a password.</strong> If somebody does that in our name, please tell us <a href="https://discord.gg/KgAMnmDbje">on Discord</a>.</p>
+</div>
+{{end}}
