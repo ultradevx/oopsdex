@@ -58,6 +58,102 @@ func TestReadProcNet(t *testing.T) {
 	}
 }
 
+// TestReadProcNetUDP reads /proc/net/udp and /proc/net/udp6. Only a socket whose program chose the other side has one.
+func TestReadProcNetUDP(t *testing.T) {
+	line := func(local, remote, state, inode string) string {
+		return "  717: " + asLinuxWrites(local) + " " + asLinuxWrites(remote) + " " + state + " 00000000:00000000 00:00000000 00000000  1000        0 " + inode + " 2 0000000000000000 0\n"
+	}
+	const header = "   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops\n"
+	udp := header +
+		line("10.1.0.4:51234", "203.0.113.9:443", "01", "43210") + // like a browser with HTTP/3
+		line("0.0.0.0:5353", "0.0.0.0:0", "07", "43211") + // waits for messages from anybody
+		line("127.0.0.53:53", "0.0.0.0:0", "07", "43212") +
+		line("127.0.0.1:40000", "127.0.0.53:53", "01", "43213") // this computer
+	udp6 := header +
+		line("[2001:db8::4]:51235", "[2001:db8::9]:443", "01", "43214") +
+		line("[::]:5353", "[::]:0", "07", "43215") +
+		line("[::1]:40001", "[::1]:53", "01", "43216") +
+		line("[::ffff:10.1.0.4]:51236", "[::ffff:203.0.113.10]:443", "01", "43217") // IPv4 in a list of IPv6
+	want := []socket{{"43210", to("203.0.113.9:443")}}
+	if got := readProcNet([]byte(udp)); !reflect.DeepEqual(got, want) {
+		t.Errorf("udp: got %v, want %v", got, want)
+	}
+	if got, want := readProcNet([]byte(udp6)), []socket{{"43214", to("[2001:db8::9]:443")}, {"43217", to("203.0.113.10:443")}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("udp6: got %v, want %v", got, want)
+	}
+	if binary.NativeEndian.Uint16([]byte{1, 0}) == 1 { // the same line as Linux writes it on a computer with x86
+		const x86 = "  717: 0400010A:C822 097100CB:01BB 01 00000000:00000000 00:00000000 00000000  1000        0 43210 2 0000000000000000 0\n"
+		if got := readProcNet([]byte(x86)); !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	}
+}
+
+// TestUsualUDP leaves out what nearly every computer does with UDP in its own network.
+func TestUsualUDP(t *testing.T) {
+	broadcasts := []netip.Addr{netip.MustParseAddr("192.168.1.255")}
+	for address, want := range map[string]bool{
+		"203.0.113.9:443":      false, // like HTTP/3
+		"[2001:db8::9]:443":    false,
+		"192.168.1.1:443":      false,
+		"192.168.1.1:53":       false, // a question to the DNS server takes only a moment, and stays in the list
+		"192.168.1.20:5353":    true,  // devices
+		"192.168.1.20:1900":    true,
+		"[fe80::1]:5355":       true,
+		"192.168.1.1:67":       true, // an address
+		"192.168.1.1:68":       true,
+		"[fe80::1]:546":        true,
+		"[fe80::1]:547":        true,
+		"203.0.113.123:123":    true, // the time
+		"224.0.0.251:5353":     true, // multicast
+		"239.255.255.250:1900": true,
+		"239.1.2.3:4000":       true,
+		"[ff02::fb]:5353":      true,
+		"[ff0e::1]:4000":       true,
+		"255.255.255.255:4000": true, // broadcast
+		"192.168.1.255:4000":   true,
+		"192.168.2.255:4000":   false, // in another network, it is an address like others
+	} {
+		if got := usualUDP(to(address), broadcasts); got != want {
+			t.Errorf("%s: got %v, want %v", address, got, want)
+		}
+	}
+}
+
+// TestReadBroadcasts reads /proc/net/fib_trie of a computer in 192.168.1.0/24. Linux lists each table once.
+func TestReadBroadcasts(t *testing.T) {
+	const table = `  +-- 0.0.0.0/0 3 0 5
+     |-- 0.0.0.0
+        /0 universe UNICAST
+     +-- 127.0.0.0/8 2 0 2
+        +-- 127.0.0.0/31 1 0 0
+           |-- 127.0.0.0
+              /32 link BROADCAST
+              /8 host LOCAL
+           |-- 127.0.0.1
+              /32 host LOCAL
+        |-- 127.255.255.255
+           /32 link BROADCAST
+     +-- 192.168.1.0/24 2 0 2
+        +-- 192.168.1.0/28 2 0 2
+           |-- 192.168.1.0
+              /32 link BROADCAST
+              /24 link UNICAST
+           |-- 192.168.1.5
+              /32 host LOCAL
+        |-- 192.168.1.255
+           /32 link BROADCAST
+`
+	want := []netip.Addr{netip.MustParseAddr("127.0.0.0"), netip.MustParseAddr("127.255.255.255"),
+		netip.MustParseAddr("192.168.1.0"), netip.MustParseAddr("192.168.1.255")}
+	if got := readBroadcasts([]byte("Main:\n" + table + "Local:\n" + table)); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if got := readBroadcasts(nil); got != nil {
+		t.Errorf("without the file: got %v", got)
+	}
+}
+
 func TestInAppImage(t *testing.T) {
 	const mounts = "/dev/vda / ext4 rw 0 0\nEditor.AppImage /tmp/.mount_EditorAbCdEf fuse.Editor.AppImage ro,nosuid 0 0\ntmpfs /tmp/.mount_other tmpfs rw 0 0\n"
 	for program, want := range map[string]bool{
@@ -231,6 +327,58 @@ func TestConnections(t *testing.T) {
 	list, _ = Connections()
 	if slices.ContainsFunc(list, func(c Connection) bool { return c.Remote.String() == listener.Addr().String() }) {
 		t.Error("a closed connection is still there")
+	}
+}
+
+// TestUDPConnections opens UDP to addresses outside. Nothing is sent, because nothing is written. Only Linux shows the
+// other side of UDP yet.
+func TestUDPConnections(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Oopsdex sees UDP only on Linux yet")
+	}
+	var open []net.Conn
+	for _, address := range []string{"203.0.113.9:443", "[2001:db8::9]:443"} {
+		c, err := net.Dial("udp", address)
+		if err != nil { // like on a computer without IPv6
+			t.Logf("%s: %v", address, err)
+			continue
+		}
+		defer c.Close()
+		open = append(open, c)
+	}
+	if len(open) == 0 {
+		t.Skip("this computer has no way to an address outside")
+	}
+	var remotes []string
+	for _, c := range open {
+		remotes = append(remotes, c.RemoteAddr().String())
+	}
+	list, unread := Connections()
+	t.Logf("%d connections, unread: %q", len(list), unread)
+	mine, _ := os.Executable()
+	for _, remote := range remotes {
+		i := slices.IndexFunc(list, func(c Connection) bool { return c.UDP && c.Remote.String() == remote })
+		if i < 0 {
+			t.Errorf("UDP to %s is missing in %+v", remote, list)
+			continue
+		}
+		c := list[i]
+		want, err1 := os.Stat(mine)
+		got, err2 := os.Stat(c.Program)
+		if err := errors.Join(err1, err2); err != nil || !os.SameFile(want, got) || c.PID != os.Getpid() || c.Name != baseName(c.Program) {
+			t.Errorf("got %+v, want %s with PID %d, %v", c, mine, os.Getpid(), err)
+		}
+		// "go test" puts this program into the temporary folder.
+		if placeOf(mine) == placeTemporary && len(c.Judge()) != 1 {
+			t.Errorf("%s has no finding", c.Program)
+		}
+	}
+	for _, c := range open {
+		c.Close()
+	}
+	list, _ = Connections()
+	if slices.ContainsFunc(list, func(c Connection) bool { return c.UDP && slices.Contains(remotes, c.Remote.String()) }) {
+		t.Error("a closed socket is still there")
 	}
 }
 

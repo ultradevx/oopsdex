@@ -191,6 +191,12 @@ func TestWatchConnections(t *testing.T) {
 	look("go run", "finding main", talks("/tmp/go-build123/b001/exe/main", 17))
 	look("go run again", "", talks("/tmp/go-build456/b001/exe/main", 18))
 
+	// UDP counts like TCP: only the place of the program does.
+	quic, other := talks("/tmp/.x/quic", 21), talks("/tmp/.x/quic", 21)
+	quic.UDP, other.UDP, other.Remote = true, true, to("203.0.113.25:443")
+	look("UDP", "finding quic", quic, other)
+	look("UDP again", "", quic)
+
 	unsigned := talks(`C:\Users\Sara\AppData\Roaming\tool.exe`, 19)
 	look("not signed, or nobody knows it", "", unsigned)
 	unsigned.Signed = Unsigned

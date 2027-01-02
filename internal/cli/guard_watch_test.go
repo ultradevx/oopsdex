@@ -190,6 +190,60 @@ func TestGuardConnections(t *testing.T) {
 	}
 }
 
+func TestGuardConnectionsUDP(t *testing.T) {
+	quic := func(program string, pid int, address string) guard.Connection {
+		c := talks(program, pid, address)
+		c.UDP = true
+		return c
+	}
+	const firefox = "/usr/lib/firefox/firefox"
+	w := &watched{settings: t.TempDir(), unread: []string{guard.Behind + "192.168.1.1:53 (UDP)"}, connections: []guard.Connection{
+		quic(firefox, 31, "203.0.113.80:443"),
+		quic(firefox, 30, "[2001:db8::24]:443"),
+		quic(firefox, 30, "203.0.113.80:443"),
+		talks(firefox, 30, "203.0.113.80:443"),
+	}}
+	code, out, _ := w.guard(".", []string{"--connections"})
+	want := `● 1 program has an open connection right now
+
+● firefox (PID 30, 31)
+  /usr/lib/firefox/firefox
+  → 203.0.113.80:443
+  → 203.0.113.80:443 (UDP)  (2 connections)
+  → [2001:db8::24]:443 (UDP)
+
+● It couldn't read these. Mostly, they need an administrator:
+  the program that talks to 192.168.1.1:53 (UDP)
+
+  Next:  See which programs others in your network can try to reach: oopsdex guard --ports
+`
+	if code != exitOK || out != want {
+		t.Errorf("exit code %d, got:\n%s\nwant:\n%s", code, out, want)
+	}
+
+	_, out, _ = w.guard(".", []string{"--connections", "--json"})
+	var got struct{ Programs []talker }
+	wantJSON := []jsonRemote{{PID: 30, Address: "203.0.113.80", Port: 443}, {PID: 30, Address: "203.0.113.80", Port: 443, UDP: true},
+		{PID: 31, Address: "203.0.113.80", Port: 443, UDP: true}, {PID: 30, Address: "2001:db8::24", Port: 443, UDP: true}}
+	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Programs) != 1 || !reflect.DeepEqual(got.Programs[0].Connections, wantJSON) ||
+		strings.Count(out, `"udp": true`) != 3 {
+		t.Errorf("--json: %v\n%s", err, out)
+	}
+	w.connections = w.connections[3:]
+	if _, out, _ = w.guard(".", []string{"--connections", "--json"}); strings.Contains(out, "udp") {
+		t.Errorf("TCP alone has no new field:\n%s", out)
+	}
+
+	// --watch warns once for a program in an unusual place, also if it has several.
+	w.connections, w.unread = nil, nil
+	_, out, _ = w.guard(t.TempDir(), []string{"--watch"}, func() {
+		w.connections = []guard.Connection{quic("/tmp/.x/quic", 4242, "203.0.113.24:443"), quic("/tmp/.x/quic", 4242, "203.0.113.25:443")}
+	}, nil, nil)
+	if strings.Count(out, "quic talks to 203.0.113.24:443 (UDP)") != 1 || strings.Contains(out, "203.0.113.25") {
+		t.Errorf("--watch:\n%s", out)
+	}
+}
+
 func TestGuardConnectionsWithNames(t *testing.T) {
 	list := []guard.Connection{talks("/usr/bin/node", 7, "203.0.113.12:5432"), talks("/usr/bin/node", 7, "203.0.113.13:443")}
 	var out bytes.Buffer

@@ -16,7 +16,8 @@ type socket struct {
 	remote netip.AddrPort // the other side. For a program that waits, the address where it waits
 }
 
-// readProcNet reads /proc/net/tcp or /proc/net/tcp6.
+// readProcNet reads /proc/net/tcp or /proc/net/tcp6. /proc/net/udp and /proc/net/udp6 have the same columns, and a
+// UDP socket whose program chose the other side has the same state as an open TCP connection.
 func readProcNet(data []byte) (sockets []socket) {
 	for line := range strings.Lines(string(data)) {
 		f := strings.Fields(line)
@@ -63,6 +64,23 @@ func procAddress(text string) (netip.AddrPort, bool) {
 	}
 	addr, _ := netip.AddrFromSlice(b)
 	return netip.AddrPortFrom(addr.Unmap(), uint16(number)), true
+}
+
+// readBroadcasts reads /proc/net/fib_trie, where Linux lists the addresses of its networks, and gives the broadcast
+// addresses, like 192.168.1.255 for 192.168.1.0/24. Each address is on a line with |--, and the lines right after it
+// say what it is.
+func readBroadcasts(data []byte) (list []netip.Addr) {
+	var address netip.Addr
+	for line := range strings.Lines(string(data)) {
+		f := strings.Fields(line)
+		switch {
+		case len(f) == 2 && f[0] == "|--":
+			address, _ = netip.ParseAddr(f[1])
+		case len(f) >= 3 && f[0] == "/32" && f[2] == "BROADCAST" && address.IsValid() && !slices.Contains(list, address):
+			list = append(list, address)
+		}
+	}
+	return list
 }
 
 // inAppImage says whether a program is in an AppImage that is running: Linux shows the content of

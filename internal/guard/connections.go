@@ -4,19 +4,21 @@ import (
 	"net/netip"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 )
 
 // Connection is an open TCP connection of a program on this computer to an address that isn't this
-// computer itself.
+// computer itself. On Linux, it can also be UDP, if the program chose the other side.
 type Connection struct {
 	Program string         // its file, or "" if the system doesn't say it
 	Name    string         // like "chrome.exe"
 	PID     int            // the number of the running program
 	Remote  netip.AddrPort // the other side
 	Signed  Signed         // only looked up for a program in a folder of the user
+	UDP     bool           // UDP has no real connection: the program chose the other side with connect
 }
 
 // Behind is how an entry in the unread list of Connections begins if the system doesn't say which
@@ -30,6 +32,20 @@ const PathOf = "the path of "
 // outside says whether an address is not this computer itself.
 func outside(to netip.AddrPort) bool {
 	return to.Port() != 0 && !to.Addr().IsLoopback() && !to.Addr().IsUnspecified()
+}
+
+// usualUDP says whether UDP to an address is what nearly every computer does in its own network: it looks for printers
+// and other devices, gets an address, or asks for the time. Multicast and broadcast go to the whole network. broadcasts
+// are the broadcast addresses of the networks of this computer, like 192.168.1.255.
+func usualUDP(to netip.AddrPort, broadcasts []netip.Addr) bool {
+	switch to.Port() {
+	case 5353, 1900, 5355, // devices: mDNS, SSDP and LLMNR
+		67, 68, 546, 547, // an address: DHCP and DHCPv6
+		123: // the time: NTP
+		return true
+	}
+	all := netip.AddrFrom4([4]byte{255, 255, 255, 255})
+	return to.Addr().IsMulticast() || to.Addr() == all || slices.Contains(broadcasts, to.Addr())
 }
 
 // Judge says why somebody should look at a program with an open connection. What it sends isn't

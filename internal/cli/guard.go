@@ -279,6 +279,9 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	default:
 		c := f.Connection
 		title += fmt.Sprintf("%s talks to %s", printable(c.Name), c.Remote)
+		if c.UDP {
+			title += " (UDP)"
+		}
 		command, where, program = c.Program, fmt.Sprintf("Running as PID %d", c.PID), c.Program
 	}
 	if f.Sign != nil {
