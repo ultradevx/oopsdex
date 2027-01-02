@@ -208,7 +208,7 @@ func (t mcpTools) list() []mcp.Tool {
 		{
 			Name:  "check_file",
 			Title: "Look at a file before somebody opens it",
-			Description: "Looks at one file before somebody starts or opens it, like an installer, a script, an archive or an Office document: what it really is, who signed it, where it came from, its macros, the lines of a script that look like malware, and what the antivirus program of this computer says. " +
+			Description: "Looks at one file before somebody starts or opens it, like an installer, a script, an archive or an Office document: what it really is, who signed it, where it came from, what a shortcut of Windows starts, its macros, the lines of a script that look like malware, and what the antivirus program of this computer says. " +
 				"Use it before you or the user run a file from a stranger, like a script in a project that was just downloaded. " +
 				"Give a file in the project. Files in other places, like Downloads, are refused, and the answer has the command that the user can run for them. " +
 				"It only reads: it never starts, moves or deletes a file. The antivirus program can need a minute, and after 2 minutes the tool answers without it. Oopsdex sends nothing, but the antivirus program can ask its maker, as the user set it up. " +
