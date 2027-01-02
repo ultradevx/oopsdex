@@ -17,6 +17,8 @@ const chat = document.getElementById("chat"), form = document.getElementById("as
 const KEPT = "oopsie"; // the name in localStorage. page.js deletes an old chat under this name too
 const DAY = 24 * 60 * 60 * 1000;
 const MOST = 60; // lines that stay
+const REMEMBERS = 8; // questions with their answers that the AI gets too. bot/chat.js takes no more
+const OLD = 160; // letters of each one, except for the last two
 
 let lines = []; // everything that both said, see says
 let before = []; // the last questions with their answers, so that the AI understands "and then?"
@@ -109,41 +111,80 @@ function now(...children) {
   return line;
 }
 
+// writing shows the three dots while Oopsie thinks and writes. They are always the last line.
+let dots = null, since = 0;
+function writing(on) {
+  dots?.remove();
+  dots = on ? now(make("p", "hidden", "Oopsie is writing"), make("span", "typing", make("i"), make("i"), make("i"))) : null;
+  if (on) since = performance.now(), dots.scrollIntoView({ block: "nearest" });
+}
+const pause = (time) => (time > 0 ? new Promise((done) => setTimeout(done, time)) : null);
+
+// varied chooses between the answers for small talk, so that Oopsie doesn't always say the same.
+function varied(topic) {
+  const all = [topic.answer, ...(topic.others ?? [])];
+  return all[lines.filter((line) => all.includes(line.text)).length % all.length];
+}
+
 // The buttons below an answer. In a line, each one is only data.
 const SUPPORT_PICK = { mail: true };
 const asks = (topic) => ({ ask: topic.title });
 function pick(one) {
   if (one.mail) return button("Write to support", writeMail);
-  if (one.ask) return button(one.ask, () => ask(one.ask));
-  if (one.topic) return button(one.title, () => topicOf(one.topic).then((topic) => topic && show(topic.title, topic)).catch(() => {}));
+  if (one.ask) return button(one.ask, () => ask(one.ask, true));
+  if (one.topic) return button(one.title, () => run(async () => {
+    const topic = await topicOf(one.topic);
+    if (topic) await show(topic.title, topic);
+  }).catch(() => {}));
   return link(one.title, HOME + one.page);
 }
 
 // draw shows a line. It is { mine } for what the person wrote. For Oopsie, it is { text } and maybe: by, a small sentence above it. picks,
-// the buttons. also, more topics. doubt, the question that the AI could answer better. urgent.
-function draw({ mine, text, by, picks = [], also = [], doubt, urgent }) {
+// the buttons. also, more topics. doubt, the question that the AI could answer better. ai, if an AI wrote it. urgent. Each answer is
+// one or more messages, see bubbles in face.js. What is urgent stays together.
+function draw({ mine, text, by, picks = [], also = [], doubt, ai, urgent }) {
   if (mine !== undefined) {
     const line = make("div", "line mine", make("span", "hidden", "You: "), mine);
     chat.append(line);
-    return line;
+    return [line];
   }
-  const line = now(by ? make("p", "by", by) : null, ...written(text), make("div", "picks", ...picks.map(pick)),
-    also.length > 0 ? make("p", "by", "I also read about this in your message:") : null, also.length > 0 ? make("div", "picks", ...also.map(pick)) : null,
-    doubt ? make("p", "by", "Not what you mean? ", button("Ask the AI", () => run(() => askAI(doubt)), "text")) : null);
-  line.classList.toggle("urgent", Boolean(urgent));
-  return line;
+  const parts = written(text), groups = urgent ? [parts] : globalThis.oopsieFace.bubbles(parts, (part) => part.tagName === "OL");
+  if (by) groups[0].unshift(make("p", "by", by));
+  groups.at(-1).push(make("div", "picks", ...picks.map(pick)), ...(also.length > 0 ? [make("p", "by", "I also read about this in your message:"), make("div", "picks", ...also.map(pick))] : []),
+    ...(doubt ? [make("p", "by", "Not what you mean? ", button("Ask the AI", () => run(() => askAI(doubt)), "text"))] : []), ...(ai ? [make("p", "by ai", "An AI wrote this, so it can be wrong.")] : []));
+  return groups.map((group, at) => {
+    const line = now(...group);
+    line.classList.toggle("urgent", Boolean(urgent));
+    line.classList.toggle("more", at > 0);
+    return line;
+  });
 }
 
-// says shows a line and keeps it. kept is what stays, if that is something else.
-function says(line, kept = line) {
+// says shows a line like somebody who thinks for a moment, and then writes one message after the other. kept is what stays, if that is
+// something else.
+async function says(line, kept = line) {
+  if (line.mine === undefined && dots) await pause(globalThis.oopsieFace.thinks(line.urgent) - (performance.now() - since));
   lines.push(kept);
-  keep();
-  return draw(line);
+  keep(); // all of it, also if somebody leaves the page now
+  const all = draw(line);
+  for (const one of all.slice(1)) one.remove();
+  for (const [at, one] of all.entries()) {
+    if (at > 0 && dots) await pause(globalThis.oopsieFace.writes(one.textContent.length));
+    one.classList.add("new"); // it comes in with a small movement, and an old one doesn't
+    if (dots) dots.before(one), dots.scrollIntoView({ block: "nearest" });
+    else chat.append(one);
+  }
+  since = performance.now();
+  return all[0];
 }
 
 // ---- What this browser keeps ----
 
 const forget = document.getElementById("forget"), hello = chat.firstElementChild;
+
+function setBusy(is) {
+  busy = forget.disabled = is; // an answer that is on its way would bring the chat back
+}
 
 function keep() {
   lines = lines.slice(-MOST);
@@ -197,9 +238,10 @@ forget.onclick = () => {
 };
 
 // show answers with a topic of the handbook. clear means that the question was exactly this one. Otherwise, it says what it understood.
-function show(question, topic, { clear = true, also = [] } = {}) {
-  remember(question, topic.answer);
-  says({ by: clear ? "" : `I understood: ${topic.title}`, text: topic.answer, also: also.map(asks), urgent: Boolean(topic.urgent),
+async function show(question, topic, { clear = true, also = [] } = {}) {
+  const text = varied(topic);
+  remember(question, text);
+  await says({ by: clear ? "" : `I understood: ${topic.title}`, text, also: also.map(asks), urgent: Boolean(topic.urgent),
     picks: [topic.page && { title: "Open the page about it", page: topic.page }, topic.do?.includes("mail") && SUPPORT_PICK].filter(Boolean),
     doubt: clear && !topic.small && worth(question) ? question : "" });
   face.serious(Boolean(topic.urgent));
@@ -209,37 +251,39 @@ function show(question, topic, { clear = true, also = [] } = {}) {
 
 function remember(question, answer) {
   before.push({ question: question.slice(0, LONGEST), answer: answer.slice(0, 600) });
-  if (before.length > 3) before.shift();
+  before = before.slice(-REMEMBERS);
 }
 
-async function ask(text) {
+// ask is for what somebody wrote, or for a button with a question.
+async function ask(text, isButton = false) {
   text = text.trim();
   if (!text || busy) return;
-  busy = true;
+  setBusy(true);
   field.value = "";
   face.typing("", 0);
   face.mood("think", Infinity);
-  const safe = hide(text), mine = says({ mine: safe });
+  const safe = hide(text), mine = await says({ mine: safe });
   if (safe !== text) draw({ text: "I hid a password or a key in your message. Nobody needs it, and I don't either. If you wrote it to somebody else, change it." });
-  const wait = now(make("p", "", "One moment …"));
+  writing(true);
   try {
-    await answer(safe);
+    await answer(safe, isButton);
   } catch {
     face.mood("sad");
-    says({ text: "This didn't work. Are you offline? Try it again, or write to us.", picks: [SUPPORT_PICK] });
+    await says({ text: "This didn't work. Are you offline? Try it again, or write to us.", picks: [SUPPORT_PICK] });
   }
-  wait.remove();
-  busy = false;
+  writing(false);
+  setBusy(false);
   // On a phone, the begin of a long answer would be above the screen.
   if (mine.getBoundingClientRect().top < 0 || chat.lastElementChild.getBoundingClientRect().bottom > Math.min(innerHeight, form.getBoundingClientRect().top)) mine.scrollIntoView({ block: "start" });
 }
 
 // answer decides what to do with a message:
 //   1. An error that we know → its page.
-//   2. A short and clear question of the handbook → its answer, at once.
+//   2. Something urgent, small talk, a button, the way to a real person, or a clear question at the beginning → the answer of the handbook.
 //   3. Something urgent in a longer story → what to do first, at once. Then the AI reads the whole story.
-//   4. Everything else → the AI thinks about it, and can choose an answer of the handbook. If it can't answer, the handbook does.
-async function answer(text) {
+//   4. Everything else, and a chat that goes on → the AI thinks about it, because it knows what both said. It can choose an answer of the
+//      handbook. If it can't answer, the handbook does.
+async function answer(text, isButton) {
   const found = (await topics()).find(text), { topic, clear, also, maybe } = found;
   // "I have an error" is a topic too, and it is never better than the error itself.
   const error = !topic || topic.id === "oopsie/dev/error" || text.includes("\n") ? (await errors())(text) : null;
@@ -247,18 +291,18 @@ async function answer(text) {
   if (error) {
     face.mood("happy");
     remember(text, error.title);
-    says({ text: `I know this error: ${error.title}.\n${error.why}`, picks: [{ title: "See how to fix it", page: `${error.id}/` }] });
-  } else if (topic && (clear || text.length > LONGEST)) {
-    show(text, topic, { clear, also });
+    await says({ text: `I know this error: ${error.title}.\n${error.why}`, picks: [{ title: "See how to fix it", page: `${error.id}/` }] });
+  } else if (topic && (text.length > LONGEST || (clear && (isButton || topic.urgent || topic.small || topic.do || before.length === 0)))) {
+    await show(text, topic, { clear, also });
   } else if (topic?.urgent) {
-    show(text, topic, { clear, also });
+    await show(text, topic, { clear, also });
     await askAI(text, { shown: topic });
   } else if (text.length > LONGEST) {
     face.mood("wow");
-    says({ text: "This is too long for me. Is it a log? Then use the box on our start page: it finds the first real error, and the log stays in your browser. Or ask me in one or two sentences.", picks: [{ title: "Open the start page", page: "" }] });
+    await says({ text: "This is too long for me. Is it a log? Then use the box on our start page: it finds the first real error, and the log stays in your browser. Or ask me in one or two sentences.", picks: [{ title: "Open the start page", page: "" }] });
   } else if (!worth(text)) {
     face.mood("wow");
-    says({ text: "Hm, I don't understand that. Tell me in a few words what happened." });
+    await says({ text: "Hm, I don't understand that. Tell me in a few words what happened." });
   } else {
     await askAI(text, { instead: topic ? () => show(text, topic, { clear, also }) : maybe.length > 0 ? () => says({ text: "Do you mean one of these?", picks: [...maybe.map(asks), SUPPORT_PICK] }) : null });
   }
@@ -267,13 +311,13 @@ async function answer(text) {
 // run does something that takes a moment, once.
 async function run(does) {
   if (busy) return;
-  busy = true;
-  const wait = now(make("p", "", "One moment …"));
+  setBusy(true);
+  writing(true);
   try {
     await does();
   } finally {
-    wait.remove();
-    busy = false;
+    writing(false);
+    setBusy(false);
   }
 }
 
@@ -282,22 +326,21 @@ const post = (address, body) => fetch(address, { method: "POST", signal: AbortSi
 // askAI lets the AI think about a question. shown is a topic that is there already, and instead is what to do if the AI can't answer.
 async function askAI(question, { shown = null, instead = null } = {}) {
   if (!shown) face.mood("think", Infinity);
-  const wait = shown ? now(make("p", "by", "I'm reading your message once more …")) : null;
-  const response = await post(ASK, { question: question.slice(0, LONGEST), before: shown ? before.slice(0, -1) : before, where: "web" });
+  const earlier = (shown ? before.slice(0, -1) : before).map((one, at, all) => (at < all.length - 2 ? { question: one.question.slice(0, OLD), answer: one.answer.slice(0, OLD) } : one));
+  const response = await post(ASK, { question: question.slice(0, LONGEST), before: earlier, where: "web" });
   const got = response.ok ? await response.json().catch(() => null) : null;
-  wait?.remove();
   if (typeof got?.answer !== "string" || !got.answer) {
     if (shown) return; // the most important part is there
     if (instead) return instead();
     face.mood("sad");
     const why = { 0: "I can't reach our server. Are you offline?", 429: "Those were a lot of questions for the AI. Try it again in a minute, or tomorrow." }[response.status] ?? "The AI can't answer right now. It has a limit for each day, so try it again tomorrow.";
-    says({ text: `${why} You can also write to us.`, picks: [SUPPORT_PICK] });
+    await says({ text: `${why} You can also write to us.`, picks: [SUPPORT_PICK] });
     return;
   }
   const feeling = face.moodOf(question), chosen = await topicOf(got.topic);
-  face.mood(feeling === "stress" ? "look" : feeling || "happy");
+  face.mood(globalThis.oopsieFace.moods.includes(got.mood) ? got.mood : feeling === "stress" ? "look" : feeling || "happy");
   remember(question, got.answer);
-  says({ by: "An AI thought about it and wrote this, so it can be wrong.", text: got.answer, picks: [...(chosen && chosen !== shown ? [{ title: chosen.title, topic: chosen.id }] : []), SUPPORT_PICK] });
+  await says({ ai: true, text: got.answer, picks: chosen && chosen !== shown ? [{ title: chosen.title, topic: chosen.id }] : [] });
 }
 
 // topicOf gives the topic that the AI chose. People wrote it, so it is better than what an AI says.
@@ -343,4 +386,4 @@ field.onkeydown = (event) => {
   ask(field.value);
 };
 field.oninput = () => face.typing(field.value, field.value ? (field.selectionStart % 50) / 50 : 0);
-for (const one of hello.querySelectorAll("button")) one.onclick = () => ask(one.textContent);
+for (const one of hello.querySelectorAll("button")) one.onclick = () => ask(one.textContent, true);

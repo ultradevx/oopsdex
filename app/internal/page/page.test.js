@@ -98,6 +98,7 @@ function page(view, search = () => null) {
     setInterval() {}, clearTimeout() {}, setTimeout: (f) => (p.later = f), // a test calls p.later when the time is over
   });
   for (const [, file] of html.matchAll(/<script src="([a-z]+\.js)" defer>/g)) vm.runInContext(fs.readFileSync(path.join(__dirname, "static", file), "utf8"), context);
+  vm.runInContext("pause = async () => {}", context); // Oopsie thinks for a moment, and a test doesn't
   p.listen.DOMContentLoaded();
   p.open = async (id) => { vm.runInContext("openGuide", context)(id); await p.settle(); };
   p.settle = () => new Promise((done) => setTimeout(done, 5));
@@ -2657,11 +2658,24 @@ test("the AI gets a question only after a click, and its answer says that it is 
   assert.deepEqual(p.pasted, []);
   await p.click("Yes, ask the AI");
   assert.deepEqual(p.pasted, [["oopsie/ask?yes=true&id=4", ""]]);
-  const says = p.$("oopsie-chat").querySelector(".says");
-  assert.match(says.textContent, /An AI thought about it and wrote this, so it can be wrong/);
+  const says = p.$("oopsie-chat");
+  assert.match(says.textContent, /An AI wrote this, so it can be wrong/);
   assert.equal(says.querySelectorAll("ol").length, 1);
-  assert.equal(says.querySelectorAll("li").length, 2);
+  assert.equal(says.querySelectorAll("ol li").length, 2);
   assert.ok(says.textContent.includes("<img src=x>") && says.querySelectorAll("img").every((e) => e.className === "avatar"), "it is text, and never HTML");
+});
+
+test("somebody can allow the AI for the whole chat, and take it back", async () => {
+  const p = await chatting([line({ id: 4, send: { text: "What I send", state: "asks" } })], {
+    ask: { all: true, lines: [line({ id: 4, send: { text: "What I send", state: "done", quiet: true } }), line({ ai: true, text: "Hm!", mood: "wow" })] }, "ask-again": { lines: [line({ ai: true, text: "Hm!" })] } });
+  assert.ok(!p.$("oopsie-each").checkVisibility());
+  await p.click("Yes, for this whole chat");
+  assert.deepEqual(p.pasted, [["oopsie/ask?yes=true&all=true&id=4", ""]]);
+  assert.ok(!p.$("oopsie-chat").textContent.includes("What I send"));
+  assert.match(p.$("oopsie-note").textContent, /goes to the AI on our server now/);
+  assert.equal(p.$("oopsie-face").querySelector("svg").getAttribute("data-mood"), "wow");
+  await p.click("Ask me each time");
+  assert.match(p.$("oopsie-note").textContent, /I always ask/);
 });
 
 test("a message to our support stays in the field if it can't be sent", async () => {
@@ -2680,11 +2694,11 @@ test("a message to our support stays in the field if it can't be sent", async ()
 });
 
 test("Oopsie says what it understood, and somebody can say that it is something else", async () => {
-  const p = await chatting([line({ id: 5, got: "Somebody was on my computer", doubt: true, maybe: ["My password is stolen"] })], { doubt: { lines: [line({ send: { text: "My story", state: "asks", before: { question: "Before", answer: "An answer" } } })] } });
+  const p = await chatting([line({ id: 5, got: "Somebody was on my computer", doubt: true, maybe: ["My password is stolen"] })], { doubt: { lines: [line({ send: { text: "My story", state: "asks", before: [{ question: "Before", answer: "An answer" }] } })] } });
   assert.match(p.$("oopsie-chat").textContent, /I understood: Somebody was on my computer.*I also read about this in your message:My password is stolen/);
   await p.click("Ask the AI");
   assert.deepEqual(p.pasted, [["oopsie/doubt?id=5", ""]], "it only shows what it would send");
-  assert.deepEqual(p.$("oopsie-chat").querySelectorAll("blockquote").map((q) => q.textContent), ["Before\n\nAn answer", "My story"]);
+  assert.deepEqual(p.$("oopsie-chat").querySelectorAll("blockquote").map((q) => q.textContent), ["My story", "Before\n\nAn answer"]);
 });
 
 test("the face shows what is going on", async () => {

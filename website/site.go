@@ -742,13 +742,14 @@ func (s *site) oopsieData() ([]byte, error) {
 		Do     []string `json:"do,omitempty"`
 		Page   string   `json:"page,omitempty"`
 		Answer string   `json:"answer"`
+		Others []string `json:"others,omitempty"`
 	}
 	var out struct {
 		Topics []topic        `json:"topics"`
 		Words  handbook.Words `json:"words"`
 	}
 	for _, t := range s.topics {
-		one := topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, nil, t.Page, t.Answer}
+		one := topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, nil, t.Page, t.Answer, t.Others}
 		if slices.Contains(t.Do, "mail") {
 			one.Do = []string{"mail"} // the only one that a website can do
 		}

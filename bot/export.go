@@ -55,6 +55,7 @@ type topic struct {
 	Page   string   `json:"page,omitempty"`
 	Answer string   `json:"answer"`
 	InApp  string   `json:"inApp,omitempty"`
+	Others []string `json:"others,omitempty"`
 }
 
 func topics(files fs.FS) (oopsie, error) {
@@ -64,7 +65,7 @@ func topics(files fs.FS) (oopsie, error) {
 	}
 	out := oopsie{Actions: handbook.OopsieActions}
 	for _, t := range list {
-		out.Topics = append(out.Topics, topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, t.Do, t.Page, t.Answer, t.InApp})
+		out.Topics = append(out.Topics, topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, t.Do, t.Page, t.Answer, t.InApp, t.Others})
 	}
 	out.Words, err = handbook.LoadWords(files)
 	return out, err

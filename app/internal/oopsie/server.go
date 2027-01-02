@@ -31,6 +31,7 @@ type Answer struct {
 	Text   string `json:"answer"`
 	Action string `json:"do"`    // the name of an action, or ""
 	Topic  string `json:"topic"` // the ID of the topic that it chose, or ""
+	Mood   string `json:"mood"`  // for the face, or ""
 }
 
 // Exchange is a question with its answer.
@@ -39,11 +40,11 @@ type Exchange struct {
 	Answer   string `json:"answer"`
 }
 
-// Ask gives the answer of the AI. before is what it answered right before this question, or nil.
-func (s Server) Ask(ctx context.Context, question string, before *Exchange) (Answer, error) {
+// Ask gives the answer of the AI. before is what both said before this question.
+func (s Server) Ask(ctx context.Context, question string, before []Exchange) (Answer, error) {
 	says := map[string]any{"question": question, "where": "app"}
-	if before != nil {
-		says["before"] = []Exchange{*before}
+	if len(before) > 0 {
+		says["before"] = before
 	}
 	var got Answer
 	status, err := s.post(ctx, "/ask", says, &got)

@@ -137,7 +137,9 @@ func (m *Matcher) Find(text string) Found {
 		case n == 0 && best[i] >= sure:
 			f.Topic, f.Clear = &m.topics[i], fits(i)
 		case f.Topic == nil:
-			f.Maybe = append(f.Maybe, m.topics[i])
+			if !m.topics[i].Small { // nobody means "Hello" when they ask something else
+				f.Maybe = append(f.Maybe, m.topics[i])
+			}
 		case best[i] >= sure && !f.Clear:
 			f.Also = append(f.Also, m.topics[i])
 		}

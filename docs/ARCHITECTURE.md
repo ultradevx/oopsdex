@@ -579,7 +579,8 @@ Oopsie answers on the page `oopsie/` of the website and in the window **Ask Oops
 2. **A clear question gets the answer of the handbook,** without a server. An error goes to `handbook/errors/`.
 3. **For everything else, an AI can think about it** (`bot/chat.js`), a model that runs at Cloudflare. It gets the topics that fit best, first
    writes down what happened, and then answers, asks back, or chooses a topic or an action. The website asks it by itself, and says so next
-   to the field. The app shows exactly what it would send, and waits for a click each time.
+   to the field. The app shows exactly what it would send, and waits for a click each time, or for one click for the whole chat. Up to
+   eight earlier questions and answers go with it, so that the AI remembers the chat. The older ones are short, because each letter costs something.
 4. **If the AI doesn't answer,** the website goes back to what the handbook found. So Oopsie works without it too.
 
 These rules keep it safe:

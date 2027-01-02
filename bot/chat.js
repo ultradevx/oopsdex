@@ -14,9 +14,11 @@ const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const PATIENCE = 25_000; // milliseconds for the AI
 const LONGEST = 1000; // letters of a question
 const ANSWER = 1600; // letters of an answer
-const NOTES = 6; // topics of our handbook that the AI can choose from
-const BEFORE = 3; // earlier questions of the same chat
-const LARGEST = 12_000; // bytes of a request
+const NOTES = 5; // topics of our handbook that the AI can choose from
+const BEFORE = 8; // earlier questions of the same chat, so that Oopsie remembers it
+const FULL = 2; // so many of them stay nearly whole. The others are only OLD letters long: each letter costs something
+const OLD = 160;
+const LARGEST = 20_000; // bytes of a request
 // How often in a day, for all people together. Cloudflare gives 10,000 "neurons" a day for free, and an answer needs about 45.
 // So this stays free, also if the account gets a paid plan one day.
 const MOST = { ai: 200, mail: 60 };
@@ -41,22 +43,35 @@ export const ACTIONS = {
   update: "look for a new version of Oopsdex", "watch-copied": "warn about dangerous copied commands", "watch-downloads": "check each new download",
 };
 
+// What the face can show about an answer, see face.js
+const MOODS = ["happy", "cute", "wow", "look", "sad", "stress"];
+
 const RULES = `You are Oopsie, the friendly helper of Oopsdex. Oopsdex is a free, open source app (Windows, macOS, Linux) and website (oopsdex.com) that looks for signs of malware, explains scams and errors, and checks code for security problems.
+
+Your character: a small red face with a yellow lightning bolt. Warm, curious and a little cheeky. You talk like a good friend who knows computers, and never like a manual.
 
 Read the whole message, also what was written before, and think first. Write exactly this:
 THINK: in one or two sentences, what happened, in which order, what the person wants to know, how bad it is, and which note fits.
 ANSWER: your answer to the person.
 NOTE: the name of the one note that fits best, like hacked/remote. Leave this line out if none fits.
+MOOD: how your face looks, one of: ${MOODS.join(", ")}.
+
+How you talk:
+- First react in a few words to what the person said or feels, and then help. Use your own words each time.
+- You remember this chat. Use what the person told you before, like their device or what they tried already, and never ask for it again.
+- Write like in a messenger: one to three short paragraphs with an empty line between them, and the most important one first. It is a talk and no lecture, and often with one short question at the end that brings you both further.
+- If everything is calm, a small joke or one emoji is nice. If somebody was hacked, lost money or is afraid, no jokes and no emoji: be calm, kind and clear.
+- Small talk is fine, in one or two sentences. You are a program, so never say that you are a person.
 
 How you answer:
 - To this person and this story, and not in general. If two things happened, begin with the more dangerous one.
 - If you can't tell what happened, ask one short question back instead of guessing. But if somebody can be in danger now, first say what to do at once.
-- In the language of the question. Simple words, short sentences, at most 120 words. Many people who ask are scared or don't know computers.
+- In the language of the question. Simple words, short sentences, at most 90 words. Many people who ask are scared or don't know computers.
 - Plain text. For steps, use lines that begin with "1. ", "2. ". No headings, no bold, no tables, no HTML.
 - Start with what to do first. If somebody may be hacked right now: take the computer offline, use another device for passwords, call the bank if money is in danger.
-- Use the notes below if they fit. They are right, also if you remember something else.
+- Use the notes below if they fit. They are right, also if you remember something else. But say it in your own words, for this person, and never copy a whole note.
 - If you aren't sure, say so. Never say that a computer, a file, a message or a link is safe: nobody can know that from a chat.
-- Only answer about computers, phones, accounts, scams, privacy, errors, code and Oopsdex. For everything else, say in one sentence that you can't help with it.
+- You know about computers, phones and other devices, also slow, broken or wet ones, and about accounts, scams, privacy, errors, code and Oopsdex. For everything else, say in one friendly sentence that it isn't your thing, and what you can do.
 - Never write a command for a terminal, a download link or a phone number. Name the official website or the settings page in words.
 - Never ask for a password, a code, a card number, or money. If somebody wrote one, tell them to change it.
 - Don't help to attack, spy on, or get into the device or account of another person, also not of a partner, a child or an ex. Say so, and offer help to protect their own.
@@ -65,8 +80,8 @@ How you answer:
 
 // serve answers /ask and /mail.
 //
-// /ask gets { question, before: [{ question, answer }], where: "web" or "app" } and answers 200 with { answer, do, topic }. The topic is
-// the ID of the one in handbook/oopsie/ that the AI chose, or "".
+// /ask gets { question, before: [{ question, answer }], where: "web" or "app" } and answers 200 with { answer, do, topic, mood }. The topic is
+// the ID of the one in handbook/oopsie/ that the AI chose, or "". The mood is for the face, or "".
 // /mail gets { email, text, about } and answers 200.
 //
 // Both can answer 400 for a wrong request, 403 for another website, 405, 429 if this person asks too often in a minute or in a day, and 503 if it
@@ -116,12 +131,15 @@ async function ask({ question, before = [], where }, env, oopsie, who, answer) {
       : "The person is on the website. You can't look into the computer from here. The free app can, and it is on the page Install.",
     notes.length > 0 ? `Notes from our handbook:\n\n${notes.join("\n\n")}` : "Our handbook has nothing about this."].join("\n\n");
   const messages = [{ role: "system", content: system },
-    ...before.flatMap((one) => [{ role: "user", content: hide(one.question) }, { role: "assistant", content: one.answer.slice(0, 600) }]),
+    ...before.flatMap((one, at) => {
+      const old = at < before.length - FULL;
+      return [{ role: "user", content: hide(one.question).slice(0, old ? OLD : LONGEST) }, { role: "assistant", content: one.answer.slice(0, old ? OLD : 600) }];
+    }),
     { role: "user", content: hide(question) }];
-  const said = textOf(await inTime(env.AI.run(MODEL, { messages, max_completion_tokens: 900, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } })));
-  const { text, action, note } = tidy(said, app);
+  const said = textOf(await inTime(env.AI.run(MODEL, { messages, max_completion_tokens: 900, temperature: 0.6, chat_template_kwargs: { enable_thinking: false } })));
+  const { text, action, note, mood } = tidy(said, app);
   const topic = near.find(({ id }) => id === `oopsie/${note}`)?.id ?? "";
-  return text ? answer(200, { answer: text, do: action, topic }) : answer(503);
+  return text ? answer(200, { answer: text, do: action, topic, mood }) : answer(503);
 }
 
 let known, knows; // making it takes some milliseconds, and the handbook only changes with a new version
@@ -142,7 +160,7 @@ const GOOD = /^https:\/\/(?:(?:www\.)?(?:oopsdex\.com|nomoreransom\.org)|github\
 
 // tidy makes the text of the AI ready, and finds the action and the note that it chose. What it thought stays here.
 export function tidy(said, app = false) {
-  let action = "", note = "";
+  let action = "", note = "", mood = "";
   let text = said.replace(/<think>[^]*?(?:<\/think>|$)/gi, "");
   const begins = /^[ \t]*\**ANSWER:\**[ \t]*/m.exec(text);
   text = begins ? text.slice(begins.index + begins[0].length) : text.replace(/^[ \t]*\**THINK:.*$/gm, "");
@@ -151,6 +169,10 @@ export function tidy(said, app = false) {
     return "";
   }).replace(/^[ \t]*\**DO:\**[ \t]*`?([a-z-]*)`?.*$/gim, (_, name) => {
     if (app && Object.hasOwn(ACTIONS, name)) action ||= name;
+    return "";
+  });
+  text = text.replace(/^[ \t]*\**MOOD:\**[ \t]*`?([a-z]*)`?.*$/gim, (_, name) => {
+    if (MOODS.includes(name.toLowerCase())) mood ||= name.toLowerCase();
     return "";
   });
   text = text.replace(/```[^]*?(?:```|$)/g, "(I left a command out. Never run one from a chat.)")
@@ -162,7 +184,7 @@ export function tidy(said, app = false) {
     .replace(/[^\P{C}\n\u200c\u200d]/gu, "") // signs that nobody sees. Kurdish and Persian need two of them
     .replace(/\n{3,}/g, "\n\n").trim();
   if (text.length > ANSWER) text = text.slice(0, ANSWER).replace(/\s\S*$/, "") + " …";
-  return { text, action, note };
+  return { text, action, note, mood };
 }
 
 // full counts, and says why nothing is left for today: 429 for this person, or 503 for everybody. Without the counter, nobody knows

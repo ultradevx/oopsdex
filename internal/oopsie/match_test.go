@@ -87,8 +87,14 @@ func TestQuestions(t *testing.T) {
 		}
 	}
 	for _, question := range questions.Unknown {
-		if found := m.Find(question); found.Topic != nil {
+		found := m.Find(question)
+		if found.Topic != nil {
 			t.Errorf("Oopsie is sure about %q, and answers with %s", question, found.Topic.ID)
+		}
+		for _, maybe := range found.Maybe {
+			if maybe.Small {
+				t.Errorf("for %q, Oopsie suggests %q", question, maybe.Title)
+			}
 		}
 	}
 }

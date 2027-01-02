@@ -1400,13 +1400,15 @@ test("the chat answers in the browser, and sends only what the handbook doesn't 
       if (String(to).endsWith("/mail")) return new Response("", { status: sent.length > 2 ? 200 : 503 });
       return Response.json({ answer: "Turn it.\\n1. One\\n2. Two\\n<img src=x>" });
     };
-    const last = () => chat.lastElementChild;
+    // An answer can be more than one message, so this is everything after the last question.
+    const last = () => { const all = [...chat.children], box = document.createElement("div"); box.append(...all.slice(all.findLastIndex((one) => one.matches(".mine")) + 1).map((one) => one.cloneNode(true))); return { innerText: [...box.children].map((one) => one.textContent).join(" "), querySelectorAll: (what) => box.querySelectorAll(what) }; };
     const say = async (text) => { await ask(text); steps.push({ text: last().innerText, sent: sent.length, pictures: last().querySelectorAll("img:not(.avatar)").length, items: last().querySelectorAll("li").length, links: [...last().querySelectorAll("a")].map((a) => new URL(a.href).pathname) }); };
     (async () => {
       await say("somebody stole my password");
       await say("npm error code ERESOLVE");
       await say("my screen is upside down, and my key is sk_live_0123456789abcdefghij");
-      [...last().querySelectorAll("button")].find((b) => b.textContent === "Write to support").click();
+      await ask("I want to talk to a real person");
+      [...chat.querySelectorAll("button")].filter((b) => b.textContent === "Write to support").at(-1).click();
       const letter = document.getElementById("letter");
       letter.querySelector("input").value = "sara@example.com";
       letter.querySelector("textarea").value = "It is red & blue, password: abc";
@@ -1421,7 +1423,7 @@ test("the chat answers in the browser, and sends only what the handbook doesn't 
   assert.deepEqual([password.sent, password.links], [0, ["/guides/opened/password/"]]);
   assert.match(error.text, /I know this error/);
   assert.ok(error.sent === 0 && error.links[0].startsWith("/errors/"), "an error stays in the browser");
-  assert.match(screen.text, /An AI thought about it and wrote this, so it can be wrong\.[^]*<img src=x>/);
+  assert.match(screen.text, /<img src=x>[^]*An AI wrote this, so it can be wrong\./);
   assert.deepEqual([screen.sent, screen.pictures, screen.items], [1, 0, 2]);
   const [[to, body], [mailTo, mail]] = seen.sent;
   assert.deepEqual([to, mailTo], ["https://mcp.oopsdex.com/ask", "https://mcp.oopsdex.com/mail"]);
@@ -1518,7 +1520,7 @@ test("the browser keeps the chat for a day, and somebody can delete it", { skip 
     await until(says("<img src=x>"));
     assert.equal(await run(`document.querySelectorAll("#chat img:not(.avatar)").length`), 0);
     await run(`[...document.querySelectorAll("#chat button")].find((b) => b.textContent === "Ask me again").click()`);
-    await until(`!${says("The page closed")} && !${says("One moment")}`);
+    await until(`!${says("The page closed")} && !document.querySelector(".typing")`);
     assert.equal(await run(`[...document.querySelectorAll(".mine")].filter((one) => one.textContent === "You: hello").length`), 1);
 
     await click("#forget");

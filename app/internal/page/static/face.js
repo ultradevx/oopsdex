@@ -35,7 +35,22 @@ globalThis.oopsieFace = (() => {
 
   let count = 0;
 
-  return { moods, moodOf, make: () => {
+  // bubbles makes some short messages out of the parts of an answer, like somebody who writes in a messenger. Steps stay with the sentence
+  // before them. A long answer doesn't get more than four.
+  function bubbles(parts, isList) {
+    const out = [];
+    for (const part of parts) {
+      if (out.length && (isList(part) || out.length === 4)) out.at(-1).push(part);
+      else out.push([part]);
+    }
+    return out.length ? out : [[]];
+  }
+
+  // How long somebody needs for it, in milliseconds. In an emergency, Oopsie doesn't let people wait.
+  const thinks = (urgent) => (urgent ? 400 : 1000 + Math.random() * 700);
+  const writes = (letters) => Math.min(1300, 500 + letters * 9);
+
+  return { moods, moodOf, bubbles, thinks, writes, make: () => {
     const id = "oopsie-in-" + ++count;
     const pupils = [draw("g", { class: "pupil" }, round(190, 272, 52, "#16171d"), round(209, 252, 17, "#fff")), draw("g", { class: "pupil" }, round(375, 292, 39, "#16171d"), round(389, 277, 13, "#fff"))];
     const face = draw("svg", { viewBox: "-50 -50 612 612", "aria-hidden": "true", class: "face", "data-mood": "calm" },
