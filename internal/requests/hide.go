@@ -22,7 +22,10 @@ func unescape(text string) string { return hide.Unescape(text) }
 
 // hider hides the secrets of one request and its answer. The part for text is in the package
 // hide. Here are the parts for HTTP: headers, cookies and bodies.
-type hider struct{ hide.Hider }
+type hider struct {
+	hide.Hider
+	keep *keeper // nil if no hidden value is kept
+}
 
 // headers returns the headers as lines.
 func (h *hider) headers(header http.Header) []string {
@@ -55,20 +58,20 @@ func (h *hider) header(name, value string) string {
 		scheme, secret, ok := strings.Cut(value, " ")
 		if !ok {
 			h.RememberLong(value)
-			return hidden
+			return h.secret(name, value)
 		}
 		h.RememberLong(secret)
 		if login, err := base64.StdEncoding.DecodeString(secret); err == nil && strings.EqualFold(scheme, "basic") {
 			_, password, _ := strings.Cut(string(login), ":")
 			h.Remember(password)
 		}
-		return scheme + " " + hidden
+		return scheme + " " + h.secret(name, secret)
 	case "Location", "Referer", "Content-Location":
 		return h.URL(value)
 	}
 	if isSecret(name) && value != "" {
 		h.RememberLong(value)
-		return hidden
+		return h.secret(name, value)
 	}
 	return h.Text(value)
 }
@@ -85,5 +88,5 @@ func (h *hider) cookie(c string) string {
 	if plain, err := url.QueryUnescape(value); err == nil {
 		h.RememberLong(plain) // Laravel's XSRF-TOKEN comes back like this in a header
 	}
-	return name + "=" + hidden
+	return name + "=" + h.secret(name, value)
 }

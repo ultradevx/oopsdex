@@ -31,24 +31,25 @@ function problems(id) {
 function drawHistory() {
   if (!past) return;
   const v = past, knows = tabNow.history === "known";
+  drawDone("history");
   part("history-said", v.said, () => {
     $("history-said").hidden = !v.said;
     $("history-said").textContent = v.said;
   });
   problems("history");
   heads("history", knows ? ["Name", "What it is"] : ["Name", "What", "Result", "Time"]);
-  const lead = knows ? "Oopsdex doesn't show these, except if their command or their file changes." : v.week;
+  const lead = knows ? "Oopsdex doesn't show these, except if their command or their file changes." : v.week + " This is only a list, so you don't need to do anything here.";
   part("history-lead", lead, () => ($("history-lead").textContent = lead));
   $("days-more").hidden = knows || !v.more;
   $("history-delete").hidden = knows || !v.days.length;
   if (knows) {
     return table("history", view.known.map((k) => ({ key: "known " + k.id, sign: "ok", name: k.name, cells: [k.note || "A program"], known: k })), {
-      empty: "You didn't say about any program that you know it.",
-      shows: (r) => details("history", r, () => [detailTitle("ok", r.name), make("p", "", r.known.note), make("div", "acts", button("Take back", "", () => ask("back?id=" + r.known.id)))]),
+      empty: "Nothing is here. If you click on “I know it” somewhere, it comes here, and you can take it back.",
+      shows: (r) => details("history", r, () => [detailTitle("ok", r.name), make("p", "", r.known.note), make("div", "acts", button("Take back", "", () => askAndSay("back?id=" + r.known.id, "You took back that you know " + r.name + ".", "If Oopsdex sees a warning sign there, it asks you again.")))]),
     });
   }
   const rows = v.days.flatMap((d) => [{ group: d.name }, ...d.rows.map((r, n) => ({ key: d.name + " " + r.time + " " + r.name + " " + (d.rows.length - n), sign: r.mark, name: r.name, cells: [r.where, r.result, r.time], past: r }))]);
-  table("history", rows, { empty: "The history is empty.", shows: (r) => details("history", r, () => pastDetails(r.past)) });
+  table("history", rows, { empty: "Nothing happened yet. After a scan or a new download, you find it here.", shows: (r) => details("history", r, () => pastDetails(r.past)) });
 }
 
 function pastDetails(r) {

@@ -163,8 +163,11 @@ func printable(name string) string {
 
 // printableError is an error for the terminal. It can have the name of a file in it, and
 // some errors have several lines.
-func printableError(err error) string {
-	lines := strings.Split(err.Error(), "\n")
+func printableError(err error) string { return printableText(err.Error()) }
+
+// printableText is printable for a text with several lines.
+func printableText(text string) string {
+	lines := strings.Split(text, "\n")
 	for i := range lines {
 		lines[i] = printable(lines[i])
 	}

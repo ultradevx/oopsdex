@@ -78,7 +78,7 @@ func runRedact(args []string, checks []handbook.Check, stdin io.Reader, stdout, 
 		return 0, err
 	}
 	said := r.Summary()
-	fmt.Fprintln(stderr, "oopsdex: "+strings.ToLower(said[:1])+said[1:])
+	say(stderr, "oopsdex: "+strings.ToLower(said[:1])+said[1:])
 	return exitOK, nil
 }
 

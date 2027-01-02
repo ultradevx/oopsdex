@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
@@ -47,22 +48,27 @@ func (c *folderChange) run(w io.Writer, folders *guard.Folders) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(w, "Oopsdex now trusts %s: a missing signature or the place alone is no reason for a warning there.\n", printable(real))
-		fmt.Fprintln(w, "A program that starts by itself, a known sign and a file from the internet are still shown.")
+		dashboard.Title(w, dashboard.Good, "Oopsdex now trusts "+printable(real))
+		dashboard.Note(w, "A missing signature or the place alone is no reason for a warning there.")
+		dashboard.Note(w, "A program that starts by itself, a known sign and a file from the internet are still shown.")
+		fmt.Fprintln(w)
+		dashboard.Next(w, dashboard.Step{Does: "See all folders that you trust", Command: "oopsdex guard --trusted-folders"})
 	case "--untrust-folder":
 		if err := folders.Remove(c.folder); err != nil {
 			return err
 		}
-		fmt.Fprintf(w, "Oopsdex doesn't trust %s anymore.\n", printable(c.folder))
+		dashboard.Title(w, dashboard.Good, "Oopsdex doesn't trust "+printable(c.folder)+" anymore.")
 	default:
 		if len(folders.List()) == 0 {
-			fmt.Fprintln(w, "You trust no folder.")
+			dashboard.Title(w, dashboard.Calm, "You trust no folder.")
 			return nil
 		}
-		fmt.Fprintln(w, "You trust these folders:")
+		dashboard.Title(w, dashboard.Calm, "You trust these folders:")
 		for _, folder := range folders.List() {
-			fmt.Fprintf(w, "   %s\n", printable(folder))
+			dashboard.Quote(w, "  ", printable(folder))
 		}
+		fmt.Fprintln(w)
+		dashboard.Next(w, dashboard.Step{Does: "Stop to trust one of them", Command: "oopsdex guard --untrust-folder <folder>"})
 	}
 	return nil
 }
@@ -84,6 +90,7 @@ func trustedPrograms(list []guard.Connection, folders *guard.Folders) map[string
 // printLeftOut says what guard --watch didn't show because of a trusted folder.
 func printLeftOut(w io.Writer, left map[string]int) {
 	for _, folder := range slices.Sorted(maps.Keys(left)) {
-		fmt.Fprintf(w, "\nIt left out %s in %s, a folder that you trust.\n", count(left[folder], "program", "programs"), printable(folder))
+		fmt.Fprintln(w)
+		dashboard.Quote(w, "", fmt.Sprintf("It left out %s in %s, a folder that you trust.", count(left[folder], "program", "programs"), printable(folder)))
 	}
 }

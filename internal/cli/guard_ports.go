@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
@@ -65,49 +66,52 @@ func printPorts(w io.Writer, asJSON bool, c *Computer) error {
 	}
 	switch n := len(programs); {
 	case len(open) == 0 && len(here) == 0:
-		fmt.Fprintln(w, none+" for a connection right now.")
+		dashboard.Title(w, dashboard.Calm, none+" for a connection right now.")
 	case len(open) == 0:
-		fmt.Fprintf(w, "%s for a connection from your network. Only this computer reaches %s.\n", none, fewPorts(here))
+		dashboard.Title(w, dashboard.Calm, none+" for a connection from your network.")
+		dashboard.Quote(w, "  ", "Only this computer reaches "+fewPorts(here)+".")
 	case n == 1:
-		fmt.Fprintln(w, "1 program waits for a connection, and others in your network can try to reach it.")
+		dashboard.Title(w, dashboard.Calm, "1 program waits for a connection, and others in your network can try to reach it.")
 	default:
-		fmt.Fprintf(w, "%d programs wait for a connection, and others in your network can try to reach them.\n", n)
+		dashboard.Title(w, dashboard.Calm, fmt.Sprintf("%d programs wait for a connection, and others in your network can try to reach them.", n))
 	}
 	for _, p := range open {
-		mark := "  "
+		dot := dashboard.Calm
 		if p.question() {
-			mark = "? "
+			dot = dashboard.Careful
 		}
-		fmt.Fprintf(w, "\n%s%s, port %d, at %s\n", mark, p.who(), p.number, p.at())
+		fmt.Fprintln(w)
+		dashboard.Title(w, dot, fmt.Sprintf("%s, port %d, at %s", p.who(), p.number, p.at()))
 		if p.name == "" { // Windows and macOS leave these out
-			fmt.Fprintln(w, "   "+hiddenProgram("It belongs", "it is"))
+			dashboard.Note(w, hiddenProgram("It belongs", "it is"))
 		}
 		switch {
 		case p.question():
-			fmt.Fprintf(w, "   This is the usual port of %s. %s So normally, only your own computer should reach it.\n", p.service.Name, p.service.Risk)
-			fmt.Fprintf(w, "   If you use it only on this computer, let it wait at the address 127.0.0.1. You find this in its settings. With Docker, write the address in front of the port, like 127.0.0.1:%d:%d. Then start it again.\n", p.number, p.number)
+			fmt.Fprintln(w)
+			dashboard.Part(w, "Why", fmt.Sprintf("This is the usual port of %s. %s So normally, only your own computer should reach it.", p.service.Name, p.service.Risk))
+			dashboard.Part(w, "Do", fmt.Sprintf("If you use it only on this computer, let it wait at the address 127.0.0.1. You find this in its settings. With Docker, write the address in front of the port, like 127.0.0.1:%d:%d. Then start it again.", p.number, p.number))
 		case p.known:
-			fmt.Fprintf(w, "   Normally for %s.\n", p.service.Name)
+			dashboard.Note(w, "Normally for "+p.service.Name+".")
 		}
 	}
 	if len(open) > 0 {
 		fmt.Fprintln(w)
 		if len(here) > 0 {
-			fmt.Fprintf(w, "Only this computer reaches %d more: %s.\n", len(groupPorts(here)), fewPorts(here))
+			dashboard.Quote(w, "", fmt.Sprintf("Only this computer reaches %d more: %s.", len(groupPorts(here)), fewPorts(here)))
 		}
-		fmt.Fprintln(w, "Oopsdex can't see whether your firewall lets others in.")
+		dashboard.Dim(w, "Oopsdex can't see whether your firewall lets others in.")
 	}
 	if !slices.ContainsFunc(open, func(p port) bool { return p.name == "" }) { // otherwise, it is above already
 		if slices.ContainsFunc(here, func(p port) bool { return p.name == "" }) {
-			fmt.Fprintln(w, hiddenProgram("A program without a name belongs", "it is"))
+			dashboard.Dim(w, hiddenProgram("A program without a name belongs", "it is"))
 		}
 	}
-	if len(unread) > 0 {
-		fmt.Fprintf(w, "\nIt couldn't read these. Mostly, they need an administrator:\n")
-		for _, u := range unread {
-			fmt.Fprintf(w, "   %s\n", printable(u))
-		}
+	printUnread(w, unread)
+	if len(open) == 0 {
+		return nil
 	}
+	fmt.Fprintln(w)
+	dashboard.Next(w, dashboard.Step{Does: "See if your firewall is on", Command: "oopsdex guard --protection firewall"})
 	return nil
 }
 

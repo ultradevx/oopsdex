@@ -8,7 +8,6 @@ import (
 	"os/signal"
 	"runtime/debug"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/ultradevx/oopsdex/internal/handbook"
@@ -30,10 +29,7 @@ const (
 // back as it was. With the port of an app, it also shows the requests to it; 0 means
 // that there is none.
 func Run(in io.Reader, out io.Writer, root string, exclude project.Exclude, appPort int, entries []handbook.Entry, checks []handbook.Check) error {
-	// First, so a signal can't stop the program between changing the terminal
-	// and being able to change it back.
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
+	signals := outsideSignals() // first, see there
 	defer signal.Stop(signals)
 
 	t, err := openTerminal(in, out)
@@ -122,6 +118,12 @@ func readInBackground(read func() Data) <-chan result {
 }
 
 func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan os.Signal, color bool) error {
+	columns, rows := t.size()
+	return t.show(NewScreen(columns, rows, color), read, app, signals)
+}
+
+// show draws a screen and gives it the keys, until the user quits. Without read, the screen has everything already.
+func (t *terminal) show(screen *Screen, read func() Data, app *requests.Recorder, signals <-chan os.Signal) error {
 	// Runs after an error and a panic too. A panic is printed after that, when
 	// the normal screen is back.
 	defer func() {
@@ -136,15 +138,17 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 	defer keyboard.stop()
 	keyboard.next()
 
-	columns, rows := t.size()
-	screen := NewScreen(columns, rows, color)
+	columns, rows, color := screen.columns, screen.rows, screen.color
 	screen.editor, screen.copies = t.help.editor, t.help.copy != nil
 	version := 0
 	if app != nil {
 		screen.ShowRequests(requestsTab(app))
 		screen.Press(KeyThirdTab)
 	}
-	project := readInBackground(read)
+	var project <-chan result
+	if read != nil {
+		project = readInBackground(read)
+	}
 	sizes := time.NewTicker(sizeCheck)
 	defer sizes.Stop()
 	escTimer := time.NewTimer(escWait)
@@ -156,7 +160,7 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 	for {
 		if now := encode(screen.Draw(), color); now != drawn {
 			if _, err := io.WriteString(t.screen, now); err != nil {
-				return fmt.Errorf("can't draw the dashboard: %w", err)
+				return fmt.Errorf("can't draw this screen: %w", err)
 			}
 			drawn = now
 		}
@@ -186,7 +190,7 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 				screen.Resize(columns, rows)
 				// The terminal moved the old rows around, so start from scratch.
 				if _, err := io.WriteString(t.screen, "\x1b[0m\x1b[2J"); err != nil {
-					return fmt.Errorf("can't draw the dashboard: %w", err)
+					return fmt.Errorf("can't draw this screen: %w", err)
 				}
 				drawn = ""
 			}
@@ -202,13 +206,13 @@ func (t *terminal) run(read func() Data, app *requests.Recorder, signals <-chan 
 		case h := <-done:
 			screen.Say(h.says)
 			if _, err := io.WriteString(t.screen, h.ask); err != nil {
-				return fmt.Errorf("can't draw the dashboard: %w", err)
+				return fmt.Errorf("can't draw this screen: %w", err)
 			}
 		case sig := <-signals:
 			if sig == os.Interrupt {
 				return nil
 			}
-			return fmt.Errorf("the dashboard was stopped from outside (%v)", sig)
+			return fmt.Errorf("this screen was stopped from outside (%v)", sig)
 		}
 
 		for _, action := range actions {

@@ -17,9 +17,9 @@ func TestWatch(t *testing.T) {
 	}
 	last := -1
 	for _, want := range []string{
-		"Read 1 file and found 4 outside addresses.", "Look at these", "webhook.site  (Webhook.site: ", "a.js:7\n",
+		"1 file · 4 outside addresses · left out: tests", "Look at these", "webhook.site  (Webhook.site: ", "a.js:7\n",
 		"Do you know these?", "api.shop.com\n", "a.js:3\n", "and 2 more places", "x.supabase.co", "this one is yours",
-		"✅ Known", "api.stripe.com  (Stripe: payments)", "1 address is put together", "a.js:8", "CONTRIBUTING.md#adding-a-service",
+		"● Known", "api.stripe.com  (Stripe: payments)", "1 address is put together", "a.js:8", "CONTRIBUTING.md#adding-a-service",
 	} {
 		at := strings.Index(out, want)
 		if at <= last {
@@ -47,7 +47,7 @@ func TestWatch(t *testing.T) {
 func TestWatchNothingFound(t *testing.T) {
 	folder := t.TempDir()
 	writeFile(t, folder, "a.js", "1")
-	if code, out, _ := oopsdex("", "watch", folder); code != exitOK || !strings.Contains(out, "found 0 outside addresses") {
+	if code, out, _ := oopsdex("", "watch", folder); code != exitOK || !strings.Contains(out, "1 file · 0 outside addresses") {
 		t.Errorf("exit code %d:\n%s", code, out)
 	}
 	if code, out, _ := oopsdex("", "watch", "--json", folder); code != exitOK || strings.TrimSpace(out) != "[]" {

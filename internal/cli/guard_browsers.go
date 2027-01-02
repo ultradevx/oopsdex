@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/guard"
 )
 
@@ -22,29 +23,31 @@ type jsonBrowser struct {
 // printBrowserExtensions asks whether somebody knows these extensions. It is a question and no warning.
 func printBrowserExtensions(w io.Writer, list []guard.BrowserExtension, notRead []string) {
 	if len(list) > 0 {
-		fmt.Fprintln(w, "\nThese browser extensions didn't come from the store, or a policy installed them. Do you know them?")
+		fmt.Fprintln(w)
+		dashboard.Title(w, dashboard.Calm, "These browser extensions didn't come from the store, or a policy installed them. Do you know them?")
 	}
 	for _, e := range list {
 		may := ""
 		if e.AllWebsites {
 			may = ", may read all websites"
 		}
-		fmt.Fprintf(w, "   %s %s (%s, profile %s)%s\n", printable(e.Name), printable(e.Version), e.Browser, printable(e.Profile), may)
+		dashboard.Quote(w, "  ", fmt.Sprintf("%s %s (%s, profile %s)%s", printable(e.Name), printable(e.Version), e.Browser, printable(e.Profile), may))
+		how := "it didn't come from the store"
 		switch e.How {
 		case guard.ByPolicy:
-			fmt.Fprintln(w, "      installed by a policy. This is normal on a computer from work")
+			how = "installed by a policy. This is normal on a computer from work"
 		case guard.ByOption:
-			fmt.Fprintln(w, "      the browser was started with it")
+			how = "the browser was started with it"
 		case guard.FromFolder:
-			fmt.Fprintf(w, "      from the folder %s\n", printable(e.Folder))
-		default:
-			fmt.Fprintln(w, "      it didn't come from the store")
+			how = "from the folder " + printable(e.Folder)
 		}
+		dashboard.Quote(w, "    ", how)
 	}
 	if len(notRead) > 0 {
-		fmt.Fprintln(w, "\nIt couldn't read these files of browser extensions:")
+		fmt.Fprintln(w)
+		dashboard.Title(w, dashboard.Calm, "It couldn't read these files of browser extensions:")
 		for _, f := range notRead {
-			fmt.Fprintf(w, "   %s\n", printable(f))
+			dashboard.Quote(w, "  ", printable(f))
 		}
 	}
 }

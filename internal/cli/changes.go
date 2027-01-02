@@ -81,17 +81,16 @@ func runChanges(args []string, changes []handbook.Change, checks []handbook.Chec
 		return exitOK, enc.Encode(map[string]any{"updates": found})
 	}
 	if len(found) == 0 {
-		fmt.Fprintf(stdout, "Oopsdex knows no change without an error for the versions in this project.\nIt knows them for the update to %s.\n",
-			strings.Join(newVersions(changes), ", "))
+		dashboard.Title(stdout, dashboard.Calm, "Oopsdex knows no change without an error for the versions in this project.")
+		dashboard.Note(stdout, "It knows them for the update to "+strings.Join(newVersions(changes), ", ")+".")
 		if len(used) == 0 {
-			fmt.Fprintf(stdout, "\nIt found no versions here. It reads them from %s.\n", packages.Formats)
+			dashboard.Note(stdout, "It found no versions here. It reads them from "+packages.Formats+".")
 		}
 		return exitOK, nil
 	}
 	for i, u := range found {
 		if i > 0 {
-			fmt.Fprintln(stdout)
-			dashboard.Rule(stdout)
+			fmt.Fprint(stdout, "\n\n")
 		}
 		printUpdate(stdout, u)
 	}
@@ -99,20 +98,25 @@ func runChanges(args []string, changes []handbook.Change, checks []handbook.Chec
 }
 
 func printUpdate(w io.Writer, u usedUpdate) {
-	fmt.Fprintf(w, "This project uses %s %s (%s).\n", u.Product, printable(u.Version), printable(strings.Join(u.Files, ", ")))
+	about := fmt.Sprintf("After an update to %s, %s without an error.", u.New, works(len(u.Changes)))
 	if u.Done {
-		fmt.Fprintf(w, "If it came from %s: %s without an error.\n", u.Old, works(len(u.Changes)))
-	} else {
-		fmt.Fprintf(w, "After an update to %s, %s without an error.\n", u.New, works(len(u.Changes)))
+		about = fmt.Sprintf("If it came from %s: %s without an error.", u.Old, works(len(u.Changes)))
 	}
+	dashboard.Title(w, dashboard.Careful, about)
+	dashboard.Note(w, fmt.Sprintf("This project uses %s %s (%s).", u.Product, printable(u.Version), printable(strings.Join(u.Files, ", "))))
 	for _, c := range u.Changes {
-		fmt.Fprintf(w, "\n   %s\n     in %s\n", c.Title, strings.Join(c.Hits, ", "))
+		dot := dashboard.Calm
+		if len(c.Places) > 0 {
+			dot = dashboard.Careful
+		}
+		fmt.Fprintln(w)
+		dashboard.Title(w, dot, c.Title)
+		dashboard.Note(w, "in "+strings.Join(c.Hits, ", "))
 		printLines(w, c)
-		dashboard.Command(w, "oopsdex show "+c.ID[strings.LastIndex(c.ID, "/")+1:])
+		dashboard.Copy(w, "More", "", "oopsdex show "+c.ID[strings.LastIndex(c.ID, "/")+1:])
 	}
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "The whole page")
-	dashboard.Links(w, []string{u.Page})
+	dashboard.Copy(w, "More", "The whole page:", u.Page)
 }
 
 // mostLines is how many lines of one change are shown. The others are in --json.
@@ -123,19 +127,21 @@ func printLines(w io.Writer, c jsonChange) {
 		return
 	}
 	if c.Fixed != nil {
-		fmt.Fprintf(w, "     Your project seems to have the fix: %s:%d\n", printable(c.Fixed.File), c.Fixed.Line)
+		dashboard.Note(w, "Your project seems to have the fix:")
+		dashboard.Place(w, fmt.Sprintf("%s:%d", printable(c.Fixed.File), c.Fixed.Line))
 		return
 	}
 	if len(c.Places) == 0 {
-		fmt.Fprintln(w, "     Oopsdex found no line that looks like it.")
+		dashboard.Note(w, "Oopsdex found no line that looks like it.")
 		return
 	}
-	fmt.Fprintln(w, "     Look at:")
+	dashboard.Quote(w, "  ", "Look at:")
 	for _, p := range c.Places[:min(len(c.Places), mostLines)] {
-		fmt.Fprintf(w, "       %s:%d\n         %s\n", printable(p.File), p.Line, printable(p.Text))
+		dashboard.Place(w, fmt.Sprintf("%s:%d", printable(p.File), p.Line))
+		dashboard.Code(w, []dashboard.CodeLine{{Number: p.Line, Text: printable(p.Text), Main: true}})
 	}
 	if more := len(c.Places) - mostLines; more > 0 {
-		fmt.Fprintf(w, "       and %d more, see them with --json\n", more)
+		dashboard.Note(w, fmt.Sprintf("and %d more, see them with --json", more))
 	}
 }
 

@@ -69,6 +69,7 @@ packages` is the exception: it reads lists of packages, and checks them against 
 | `internal/redact/` | Hides secrets and personal data in a log, for `oopsdex redact` and the page `share/` |
 | `internal/dashboard/` | Shows security problems, errors and requests in one terminal screen |
 | `internal/editor/` | Finds VS Code and Cursor, and opens a file at a line in them. The desktop app uses it too |
+| `internal/peek/` | The way from `oopsdex mcp` to the requests in the app for the desktop, if somebody turned it on |
 | `internal/mcp/` | A small server for the Model Context Protocol, so that AI tools can call `oopsdex mcp` |
 | `internal/lsp/` | A small language server, so that editors can show the security checks with `oopsdex lsp` |
 | `internal/project/` | Reads a project's own code, and knows its frameworks |
@@ -103,6 +104,7 @@ main → cli ─→ dashboard → explain, check, project, requests, editor, cli
            ├→ packages  → project
            ├→ versions  → project
            ├→ mcp
+           ├→ peek
            ├→ lsp
            ├→ news
            ├→ outage    → project
@@ -397,6 +399,36 @@ protocol, and has no dependencies.
 - **They only read, and only in one folder:** the one that `oopsdex mcp` gets, or the one where
   it starts. A path outside it, also through a link, is refused. It doesn't start in `/` or in
   the home folder, because then the AI could read every file of the computer.
+- **`check_message` and `check_file` look at something that a stranger wrote** (`mcp_look.go`). Their answers only have
+  short pieces of it, in quotes, in one line and without control characters, and say in front of them that they are no
+  instructions. An address has no `https://`, so that no chat makes a link out of it.
+- **`recent_requests` and `get_request` ask the app for the desktop** (`mcp_requests.go`), as the next part says. Here too,
+  nearly everything is from strangers. It is in quotes, or each of its lines begins with `| `, so no body can look like a
+  line of Oopsdex.
+
+### How an AI tool sees the requests
+
+The page **Requests** of the app and `oopsdex mcp` are two programs, and the requests are only in the memory of the first one.
+`internal/peek` connects them, if somebody turned the switch on. The app opens a random port at `127.0.0.1`, and writes the
+port and a random key into `requests-for-ai.json` in the data folder, next to the history. Only this user can read the file. With
+the switch off, after **Stop**, with another app and after the end, both are gone. The next time, both are new.
+
+Every user of a computer reaches a port at `127.0.0.1`, and so does each website in a browser. So the port alone is worth nothing:
+
+- **The key never goes through the port.** A question has an HMAC of its address and a random number, and an answer has one of
+  its text and the same number. After a crash the file is still there, and another user could take the port. They learn no key, and
+  the AI never gets what they say. All comparisons take the same time.
+- **A browser is refused:** with an `Origin`, a `Referer`, a cookie or a `Sec-…` header, and with every `Host` but
+  `127.0.0.1` and the port. No answer allows another website to read it. Everybody who is refused gets the same empty answer.
+- **There are only two questions,** the list and one request, and both only read. An answer has at most 50 requests, or 8,000 bytes of
+  each body and 6,000 of each log. At most 8 connections are open at a time.
+- **Hidden values don't exist here.** The answer is made from the texts with `[hidden]`, and never from the values that the page
+  can show. It doesn't even say that there are any.
+
+Why not a Unix socket or a named pipe? A socket in a private folder would need no key on Linux and macOS. But its path
+can have only about 100 letters, and Windows needs something else, with its own rules for who may open it. One way that works the same
+on all three, and that one test can prove, is easier to trust. It can't stop another program of the same user: that
+one can read the memory of the app too.
 
 Each release also has `oopsdex.mcpb`, which Claude Desktop installs with a double click and
 the [MCP Registry](https://registry.modelcontextprotocol.io) lists. `scripts/build-mcpb.sh`
@@ -821,6 +853,12 @@ shows what they return. The package has these parts:
   `internal/clipboard`. It says only that something is copied if that is certain.
 - `run.go` and `terminal.go` connect that to a real terminal. They put it back as it was
   at the end, also after a signal or a crash.
+
+**`oopsdex check --look`** is the same screen with only one list, see `look.go`. Its answer comes from the pieces below, so it
+looks like the result of `check`. `internal/cli/look.go` decides who gets the question after a check. A script, a hook, CI or
+a task of an editor must never wait for a key: on Linux and macOS, Oopsdex only asks if it is the leader of its process
+group and not of its session, which a shell only does for a command that somebody typed. On Windows nobody can tell, so there
+the question has a limit.
 
 Log lines and file names come from outside and could contain codes that control the
 terminal. So text is cleaned before it is laid out, and `encode` cleans it once more: it

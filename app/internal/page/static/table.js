@@ -1,6 +1,6 @@
 // The tables of the pages, and their tabs. A row is {key, sign, name, cells, group}: the sign is one of the marks in
 // page.js, and a row with a group is only a line between the others, like "Today". finds has words that only the search
-// uses. Text from outside stays text.
+// uses. tag is a short word in front of the name, and looks are the classes of the cells. Text from outside stays text.
 "use strict";
 
 const picks = {}; // the table → the key of the row that somebody chose
@@ -8,8 +8,8 @@ const words = {}; // the table → what somebody searches in it
 const chosenRow = {}; // the table → the key of the row whose details are there
 
 // table fills the table. shows draws the details of the row that is chosen, or of null. best is the key of the row that
-// is chosen if somebody chose none.
-function table(id, rows, { shows = () => {}, best = null, empty = "" } = {}) {
+// is chosen if somebody chose none. A table that is still doesn't move to the chosen row by itself.
+function table(id, rows, { shows = () => {}, best = null, empty = "", still = false } = {}) {
   const word = (words[id] || "").toLowerCase();
   const seen = sorted(id, word ? rows.filter((r) => !r.group && [r.name, ...r.cells, r.finds || ""].join(" ").toLowerCase().includes(word)) : rows);
   const has = (key) => key !== null && key !== undefined && seen.some((r) => r.key === key);
@@ -22,8 +22,8 @@ function table(id, rows, { shows = () => {}, best = null, empty = "" } = {}) {
     const body = $(id + "-table").querySelector("tbody");
     const inside = body.contains(document.activeElement);
     body.replaceChildren(...seen.map((r) => (r.group ? make("tr", "group", wide(id, r.group)) : rowOf(id, r, r.key === now, now === null ? r === first : r.key === now))));
-    if (inside) focusRow(id);
-    else if (picks[id] === now) showRow(id);
+    if (inside) focusRow(id, still);
+    else if (picks[id] === now && !still) showRow(id);
   });
   part(id + "-none", [!first, word ? "Nothing here fits your search." : empty], () => {
     $(id + "-empty").hidden = !!first;
@@ -99,8 +99,8 @@ function wide(id, text) {
 
 function rowOf(id, r, on, reach) {
   const sign = r.sign ? make("span", "sign", mark(r.sign), make("span", "only-heard", signs[r.sign] + ": ")) : null;
-  const row = make("tr", on ? "on" : "", make("td", "", make("div", "name", sign, named(r.name))), ...r.cells.map((text) => {
-    const cell = make("td", "", text);
+  const row = make("tr", on ? "on" : "", make("td", "", make("div", "name", sign, r.tag ? make("span", "tag", r.tag) : null, named(r.name))), ...r.cells.map((text, n) => {
+    const cell = make("td", (r.looks && r.looks[n]) || "", text);
     cell.title = text;
     return cell;
   }));
@@ -110,14 +110,14 @@ function rowOf(id, r, on, reach) {
   return row;
 }
 
-const signs = { ok: "Fine", bad: "Look at it", ask: "Nobody knows", now: "Running", wait: "Nothing to do", info: "New" };
+const signs = { ok: "Fine", bad: "Look at it", ask: "Nobody knows", slow: "Slow", now: "Running", wait: "Nothing to do", info: "New" };
 
-function focusRow(id) {
+function focusRow(id, still) {
   const rows = $(id + "-table").querySelectorAll("tr");
   const row = [...rows].find((r) => r.tabIndex === 0) || null;
   if (row) {
     row.focus({ preventScroll: true });
-    row.scrollIntoView({ block: "nearest" });
+    if (!still) row.scrollIntoView({ block: "nearest" });
   }
 }
 
@@ -132,7 +132,7 @@ function showRow(id) {
 
 // redraw doesn't ask Go again: only what somebody chose or searches is new.
 function redraw(id) {
-  ({ scan: drawScan, history: drawHistory, quarantine: drawQuarantine, code: drawCode, malware: drawFound, errors: drawErrors, packages: drawPackages }[id] || drawPage)();
+  ({ scan: drawScan, history: drawHistory, quarantine: drawQuarantine, code: drawCode, malware: drawFound, errors: drawErrors, packages: drawPackages, requests: drawRequests }[id] || drawPage)();
 }
 
 function pick(id, key, focus) {
@@ -191,6 +191,7 @@ function setTab(on, name) {
 }
 
 function openTab(on, name) {
+  done = null;
   setTab(on, name);
   drawPage();
 }

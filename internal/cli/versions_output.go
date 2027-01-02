@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/news"
 	"github.com/ultradevx/oopsdex/internal/versions"
 )
@@ -72,41 +73,69 @@ func (v comparedVersion) fix() string {
 }
 
 func printVersions(w io.Writer, list []comparedVersion) {
-	fmt.Fprintf(w, "\nVersions, compared with %s\n\n", newsPage)
+	fmt.Fprint(w, "\n\n")
+	dashboard.Title(w, dashboard.Calm, "Versions, compared with "+newsPage)
+	var fine []dashboard.Row
 	for _, v := range list {
 		name, where := v.Product+" "+v.Number, printable(strings.Join(v.Where, ", "))
+		row := dashboard.Row{Name: name, Notes: []string{where}}
 		switch {
 		case v.System:
-			fmt.Fprintf(w, "❔ %s came with your system, which can fix problems without a new number.\n   Keep the system up to date.\n", name)
+			row.State, row.Text, row.Notes = dashboard.Unknown, "came with your system, which can fix problems without a new number. Keep the system up to date.", nil
 		case !v.known:
-			fmt.Fprintf(w, "❔ %s isn't in our list (%s)\n", name, where)
+			row.State, row.Text = dashboard.Unknown, "isn't in our list"
 		case v.bad():
-			fmt.Fprintf(w, "⚠️  %s\n   %s\n", v.title(), where)
-			for i, p := range v.Problems {
-				if i == 3 {
-					fmt.Fprintf(w, "   - … and %d more\n", len(v.Problems)-i)
-					break
-				}
-				severity := ""
-				if p.Severity != "" {
-					severity = " (" + p.Severity + ")"
-				}
-				fmt.Fprintf(w, "   - %s%s\n", printable(cmp.Or(p.Title, p.ID)), severity)
-			}
-			fmt.Fprintf(w, "   %s\n", v.fix())
+			fmt.Fprintln(w)
+			printBadVersion(w, v, where)
+			continue
 		case v.Latest != "":
-			fmt.Fprintf(w, "✅ %s has no problem that we know, but %s is out (%s)\n", name, v.Latest, where)
+			row.Text = "has no problem that we know, but " + v.Latest + " is out"
 		case v.Update != "" && len(strings.Split(v.Number, ".")) < len(strings.Split(v.Update, ".")):
-			fmt.Fprintf(w, "✅ %s still gets fixes. The newest one is %s (%s)\n", name, v.Update, where)
+			row.Text = "still gets fixes. The newest one is " + v.Update
 		default:
-			fmt.Fprintf(w, "✅ %s has no problem that we know (%s)\n", name, where)
+			row.Text = "has no problem that we know"
 		}
+		fine = append(fine, row)
+	}
+	if len(fine) > 0 {
+		fmt.Fprintln(w)
+		dashboard.Rows(w, fine)
 	}
 	if len(list) == 0 {
-		fmt.Fprintln(w, "Found no version of a language or database. Oopsdex looks at installed programs,")
-		fmt.Fprintln(w, "Docker files, and files like .nvmrc and .python-version.")
+		dashboard.Note(w, "Found no version of a language or database. Oopsdex looks at installed programs, Docker files, and files like .nvmrc and .python-version.")
 	}
-	fmt.Fprintln(w, "\nThe news have the security problems of the last 30 days.")
+	fmt.Fprintln(w)
+	dashboard.Dim(w, "The news have the security problems of the last 30 days.")
+}
+
+func printBadVersion(w io.Writer, v comparedVersion, where string) {
+	dashboard.Title(w, dashboard.Bad, v.title())
+	dashboard.Note(w, where)
+	fmt.Fprintln(w)
+	var facts []dashboard.Fact
+	for i, p := range v.Problems {
+		if i == 3 {
+			facts = append(facts, dashboard.Fact{Text: fmt.Sprintf("… and %d more", len(v.Problems)-i)})
+			break
+		}
+		facts = append(facts, dashboard.Fact{Name: p.Severity, Text: printable(cmp.Or(p.Title, p.ID)), Dot: severityDot(p.Severity)})
+	}
+	if len(facts) > 0 {
+		dashboard.Facts(w, facts)
+		fmt.Fprintln(w)
+	}
+	dashboard.Part(w, "Fix", v.fix())
+}
+
+// severityDot is the color for how bad a known problem is.
+func severityDot(severity string) dashboard.Dot {
+	switch severity {
+	case "critical", "high":
+		return dashboard.Bad
+	case "medium":
+		return dashboard.Careful
+	}
+	return dashboard.Calm
 }
 
 // versionsJSON turns them into the format of check. A version has no line of code.

@@ -34,13 +34,19 @@ const (
 	leaveScreen = "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
 )
 
+// terminalFiles are the two sides of a terminal, if it is one that can show a screen.
+func terminalFiles(in io.Reader, out io.Writer) (keys, screen *os.File, ok bool) {
+	keys, okIn := in.(*os.File)
+	screen, okOut := out.(*os.File)
+	ok = okIn && okOut && term.IsTerminal(int(keys.Fd())) && term.IsTerminal(int(screen.Fd())) && os.Getenv("TERM") != "dumb"
+	return keys, screen, ok
+}
+
 // openTerminal switches a terminal to the dashboard: keys arrive one by one and
 // aren't printed.
 func openTerminal(in io.Reader, out io.Writer) (*terminal, error) {
-	keys, okIn := in.(*os.File)
-	screen, okOut := out.(*os.File)
-	if !okIn || !okOut || !term.IsTerminal(int(keys.Fd())) || !term.IsTerminal(int(screen.Fd())) ||
-		os.Getenv("TERM") == "dumb" {
+	keys, screen, ok := terminalFiles(in, out)
+	if !ok {
 		return nil, ErrNoTerminal
 	}
 	restoreOutput, err := prepareOutput(screen)

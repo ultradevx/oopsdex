@@ -22,8 +22,8 @@ func TestChanges(t *testing.T) {
 	lock("12.78.0")
 	code, out, errOut := oopsdex("", "changes", folder)
 	for _, want := range []string{
-		"This project uses Laravel 12.78.0 (api/composer.lock).\nAfter an update to Laravel 13, ", " things work differently without an error.",
-		"Everybody is logged out after the update\n     in an updated app with the new config files\n     Oopsdex found no line that looks like it.\n     oopsdex show logged-out\n",
+		"● After an update to Laravel 13, ", " things work differently without an error.\n  This project uses Laravel 12.78.0 (api/composer.lock).\n",
+		"● Everybody is logged out after the update\n  in an updated app with the new config files\n  Oopsdex found no line that looks like it.\n  More:  oopsdex show logged-out\n",
 		"https://oopsdex.com/updates/laravel-13/",
 	} {
 		if code != exitOK || !strings.Contains(out, want) {
@@ -39,7 +39,7 @@ func TestChanges(t *testing.T) {
 		}
 	}
 	lock("14.1.0")
-	if code, out, _ := oopsdex("", "changes", folder); code != exitOK || !strings.HasPrefix(out, "Oopsdex knows no change without an error") || strings.Contains(out, "found no versions") {
+	if code, out, _ := oopsdex("", "changes", folder); code != exitOK || !strings.HasPrefix(out, "● Oopsdex knows no change without an error") || strings.Contains(out, "found no versions") {
 		t.Errorf("a newer version: exit code %d\n%s", code, out)
 	}
 	if _, out, _ := oopsdex("", "changes", folder, "--exclude", "api/"); !strings.Contains(out, "It found no versions here") {
@@ -155,8 +155,8 @@ func TestChangesShowLines(t *testing.T) {
 
 	_, out, errOut := oopsdex("", "changes", folder)
 	for _, want := range []string{
-		"     Look at:\n       api/app/Shop.php:3\n         $q->withTrashed()->where('api_key', '",
-		"       api/routes/web.php:6\n", "       and 2 more, see them with --json\n",
+		"  Look at:\n  api/app/Shop.php:3\n  > 3 | $q->withTrashed()->where('api_key', '",
+		"  api/routes/web.php:6\n", "  and 2 more, see them with --json\n",
 		"Oopsdex found no line that looks like it.",
 	} {
 		if !strings.Contains(out, want) {
@@ -178,7 +178,7 @@ func TestChangesShowLines(t *testing.T) {
 	writeIn(t, folder, "api/index.html", "<a class=\"focus:ring\">\n<a class=\"border\">\n")
 	writeIn(t, folder, "api/app.css", "@theme {\n  --default-ring-color: blue;\n}\n")
 	_, out, _ = oopsdex("", "changes", folder)
-	if !strings.Contains(out, "Your project seems to have the fix: api/app.css:2\n") || strings.Contains(out, "index.html:1") || !strings.Contains(out, "index.html:2") {
+	if !strings.Contains(out, "Your project seems to have the fix:\n  api/app.css:2\n") || strings.Contains(out, "index.html:1") || !strings.Contains(out, "index.html:2") {
 		t.Errorf("a project with a fix:\n%s", out)
 	}
 	_, out, _ = oopsdex("", "changes", folder, "--json")
