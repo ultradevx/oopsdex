@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Oopsdex</title>
 <link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="face.css">
 <script src="page.js" defer></script>
 <script src="table.js" defer></script>
 <script src="connections.js" defer></script>
@@ -23,6 +24,8 @@
 <script src="scam.js" defer></script>
 <script src="checkup.js" defer></script>
 <script src="path.js" defer></script>
+<script src="face.js" defer></script>
+<script src="oopsie.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="code.js" defer></script>
 <script src="errors.js" defer></script>
@@ -53,6 +56,7 @@
 <!-- Each button is "to-" and the id of its page. See "The pages" in page.js. -->
 <nav id="menu" aria-label="Pages">
     <button id="to-home" title="Home" aria-current="page"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9l7-6 7 6v8h-5v-5H8v5H3z"/></svg><span class="name">Home</span></button>
+    <button id="to-oopsie" title="Ask Oopsie"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v10H9l-4 3v-3H3zM7 8h6M7 11h4"/></svg><span class="name">Ask Oopsie</span></button>
     <h2>Protection</h2>
     <button id="to-scan" title="Scan"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M5 10h10"/></svg><span class="name">Scan</span><span class="count" id="count-scan" hidden><span></span><span class="only-heard"> to look at</span></span></button>
     <button id="to-quarantine" title="Quarantine"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14v11H3zM3 6l2-3h10l2 3M8 10h4"/></svg><span class="name">Quarantine</span></button>
@@ -136,6 +140,18 @@
       </section>
     </div>
     <details class="limits"><summary>What Oopsdex doesn't see</summary><p>What a program sends, very short connections, the extensions of Safari, and other programs that run without the internet. It only knows a few signs of malware, so keep your antivirus program on.</p></details>
+  </div>
+</main>
+
+<!-- The chat. See oopsie.js. -->
+<main id="oopsie" hidden>
+  <h1 id="oopsie-title" tabindex="-1">Ask Oopsie</h1>
+  <div class="scroll" id="oopsie-scroll"><ol id="oopsie-chat" role="log" aria-labelledby="oopsie-title"></ol></div>
+  <div class="write">
+    <div id="oopsie-face"></div>
+    <textarea id="oopsie-text" rows="2" maxlength="4000" aria-label="Your question" placeholder="What happened? Or paste an error." autocomplete="off"></textarea>
+    <button class="main" id="oopsie-send">Ask</button>
+    <p class="q"><span>It stays on this computer. I always ask before I send or do something.</span> <button class="link" id="oopsie-forget" hidden>Forget this chat</button></p>
   </div>
 </main>
 

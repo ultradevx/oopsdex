@@ -1156,3 +1156,58 @@ footer a:is([href$="help/"], [href$="hacked/"]) { margin-inline-end: 20px; }
 @media (max-width: 385px) {
   .choices a { gap: 7px; padding-inline: 9px; font-size: 14.5px; }
 }
+
+/* The chat, and the way to it on every other page */
+.ask { position: fixed; inset-block-end: 18px; inset-inline-end: 18px; z-index: 5; display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px 9px 11px; border-radius: 30px; background: #0f1118; color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 0 0 2px #4a4f60, 0 8px 24px #0f111840; }
+.ask:hover { background: #262a36; }
+[dir=rtl] .ask { padding: 9px 11px 9px 18px; }
+@media (max-width: 760px) { .ask { padding: 9px !important; } .ask span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+footer:has(+ .ask) { padding-bottom: 52px; }
+@media print { .ask, .chatbox { display: none !important; } }
+.ask[hidden], .chatbox[hidden] { display: none; }
+/* The small window with the chat, over a page. page.js makes it. */
+.chatbox { position: fixed; inset-block-end: 18px; inset-inline-end: 18px; z-index: 8; display: flex; flex-direction: column; width: min(410px, 100vw - 36px); height: min(650px, 100dvh / var(--zoom) - 36px); overflow: hidden; border-radius: 20px; background: var(--page); box-shadow: var(--float); animation: chat-opens .16s ease-out; }
+@keyframes chat-opens { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .chatbox { animation: none; } }
+.chatbox > div { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--seam); background: var(--top); color: var(--bright); }
+.chatbox strong { flex: 1; margin-inline-start: 7px; }
+.chatbox :is(a, button) { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 12px; background: none; }
+.chatbox :is(a, button):hover { background: var(--box); }
+.chatbox svg { width: 22px; height: 22px; fill: none; stroke: var(--soft); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.chatbox iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+/* And the page oopsie/ in it: only the chat, with the field always in sight */
+:root[data-window] :is(.skip, header, footer, .top, aside) { display: none; }
+:root[data-window] .oopsie { display: block; max-width: none; padding: 0 14px; font-size: 16px; }
+:root[data-window] article { display: flex; flex-direction: column; height: 100dvh; }
+:root[data-window] .oopsie #chat { flex: 1; min-height: 0; margin: 0 -14px 10px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+:root[data-window] .line { padding: 11px 15px 13px; }
+:root[data-window] .picks :is(button, .button) { padding: 8px 13px; font-size: 15px; }
+:root[data-window] .oopsie .sent { margin: 8px 0 11px; font-size: 12.5px; line-height: 1.4; }
+.oopsie #chat { display: flex; flex-direction: column; gap: 14px; margin: 0 0 18px; }
+.line { align-self: flex-start; max-width: min(68ch, 94%); padding: 15px 20px 17px; border-radius: 4px 18px 18px 18px; background: var(--box); overflow-wrap: anywhere; scroll-margin-top: 14px; }
+.line.mine { align-self: flex-end; padding: 10px 17px; border-radius: 18px 18px 4px 18px; background: var(--pick); color: var(--bright); white-space: pre-wrap; unicode-bidi: plaintext; }
+.line.urgent { box-shadow: inset 5px 0 0 #ff4b33; padding-inline-start: 24px; }
+.line p { margin: 0; unicode-bidi: plaintext; }
+.line > .avatar + * { margin-top: 0 !important; }
+.line > :not(:first-child) { margin-top: 10px; }
+.line ol { margin-bottom: 0; padding-inline-start: 1.5em; }
+.line ol li + li { margin-top: 5px; }
+.line .by { color: var(--quiet); font-size: 15px; }
+.picks { display: flex; flex-wrap: wrap; gap: 9px; }
+.picks:empty { display: none; }
+.picks :is(button, .button) { padding: 10px 16px; border-radius: 10px; background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); font-size: 16px; text-align: start; }
+.picks :is(button, .button):hover { background: var(--pick); }
+.line .text { padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; border-radius: 3px; }
+.picks .sos { background: #ff4b33; color: #0f1118; box-shadow: none; }
+.picks .sos:hover { background: #ff6b57; }
+.oopsie #ask { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 12px; }
+.oopsie #ask button { align-self: stretch; }
+.line:has(> .avatar) { position: relative; margin-inline-start: 52px; }
+.avatar { position: absolute; top: 0; inset-inline-start: -52px; }
+@media (max-width: 760px) { .oopsie #ask { grid-template-columns: 62px 1fr auto; gap: 8px; } .oopsie #ask button { padding-inline: 16px; } .line:has(> .avatar) { margin-inline-start: 40px; } .avatar { inset-inline-start: -40px; width: 32px; height: 32px; } }
+.oopsie :is(textarea, input) { display: block; width: 100%; padding: 12px 15px; border: 2px solid var(--line); border-radius: 12px; background: var(--page); color: var(--ink); font: 17px/1.45 Rubik, system-ui, sans-serif; resize: none; unicode-bidi: plaintext; direction: inherit; }
+.oopsie .sent { margin: 10px 0 0; color: var(--quiet); font-size: 15px; }
+.oopsie #letter { display: grid; gap: 12px; justify-items: start; }
+.oopsie #letter label { width: 100%; }
+.oopsie #letter label span { display: block; margin-bottom: 5px; font-weight: 600; }
+.oopsie #letter .problem:empty { display: none; }

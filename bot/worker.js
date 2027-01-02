@@ -1,9 +1,10 @@
 // Oopsie, our Discord bot. It runs on Cloudflare Workers: Discord sends each command
 // as a web request, and the answer goes back in the response. Nothing about people is saved, except the
 // name of somebody who wants to buy us a tea, for some days (queue.js). Our
-// GitHub App (github.js), the online MCP server (mcp.js), the names for the thank-you list (tea.js) and the
+// GitHub App (github.js), the online MCP server (mcp.js), the chat for our website and the app (chat.js), the names for the thank-you list (tea.js) and the
 // list itself (thanks.js) are here too.
 import handbook from "./handbook.json" with { type: "json" };
+import { serve as serveChat } from "./chat.js";
 import { check, explain, prepare } from "./search.js";
 import { receive } from "./github.js";
 import { bytes } from "./hex.js";
@@ -41,6 +42,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (["/mcp", GLAMA].includes(pathname)) return serveMCP(request, { handbook: ready, explain, check });
     if (["/tea", "/tea/look"].includes(pathname)) return receiveTea(request, env);
+    if (["/ask", "/mail"].includes(pathname)) return serveChat(request, env, handbook.oopsie);
     if (pathname === "/teas") return serveTeas(request, env);
     if (Object.hasOwn(ICONS, pathname)) return fetch(WEBSITE + ICONS[pathname]);
     // AI tools look for a sign-in at addresses like /.well-known/oauth-protected-resource and

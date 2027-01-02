@@ -36,10 +36,12 @@ type site struct {
 	URL      string // where the website will be, with / at the end
 	Errors   []entry
 	Checks   []entry
-	Updates  []updatePage      // what changes without an error, see updates.go
-	Malware  []kindOfMalware   // every family, see malware.go
-	Names    []family          // names that antivirus programs give to many things, see handbook/names
-	guides   []guide           // help in steps, see guides.go
+	Updates  []updatePage     // what changes without an error, see updates.go
+	Malware  []kindOfMalware  // every family, see malware.go
+	Names    []family         // names that antivirus programs give to many things, see handbook/names
+	guides   []guide          // help in steps, see guides.go
+	topics   []handbook.Topic // what Oopsie knows, for the page oopsie/
+	words    handbook.Words
 	Version  string            // the newest release, if we asked GitHub
 	People   []person          // everybody who helped, if we asked GitHub
 	Tasks    []task            // the open tasks that ask for help, if we asked GitHub
@@ -228,7 +230,15 @@ func load(files fs.FS, url string) (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &site{files: files, URL: url, checks: checks, Updates: loadUpdates(changes), guides: loadGuides(guides)}
+	topics, err := handbook.LoadTopics(files)
+	if err != nil {
+		return nil, err
+	}
+	words, err := handbook.LoadWords(files)
+	if err != nil {
+		return nil, err
+	}
+	s := &site{files: files, URL: url, checks: checks, topics: topics, words: words, Updates: loadUpdates(changes), guides: loadGuides(guides)}
 	if s.Malware, err = malwarePages(families, s.guides, signs); err != nil {
 		return nil, err
 	}
@@ -354,6 +364,9 @@ type page struct {
 	Script      string   // the page's own script, like "check/report.js"
 	Uses        string   // another script with texts that this one uses
 }
+
+// ChatWindow says whether the chat can open over this page.
+func (p page) ChatWindow() bool { return strings.HasSuffix(p.Policy, chatWindow) }
 
 // Texts are the translations for the scripts of the page.
 func (p page) Texts() (template.JS, error) {
@@ -543,6 +556,8 @@ func (s *site) build() (map[string][]byte, error) {
 			Description: "How to tell if your laptop or PC is hacked: strong signs, harmless signs, how to check Windows and Mac, and what to do first. Free, in simple words."}),
 		add("help/index.html", "help.html", page{Path: "help/", Title: "Get help with Oopsdex", SearchTitle: "Get help with Oopsdex: ask a question or report a problem",
 			Description: "Where to ask a question, how to report a problem, and what to do if Oopsdex doesn't answer in Claude or in another AI tool."}),
+		add("oopsie/index.html", "oopsie.html", page{Path: "oopsie/", Title: "Ask Oopsie", SearchTitle: "Ask Oopsie: help with a hacked computer, a scam or an error", Policy: oopsiePolicy, Script: "oopsie.js",
+			Description: "Were you hacked? Is a message a scam? What does this error mean? Oopsie answers in simple words, and brings your message to our support."}),
 		// GitHub shows it for every wrong address, so it needs full links.
 		add("404.html", "missing.html", page{Root: s.URL, Title: notFound}),
 	)
@@ -583,8 +598,11 @@ func (s *site) build() (map[string][]byte, error) {
 	if files["search.json"], err = s.searchData(); err != nil {
 		return nil, err
 	}
-	// The search, the rules for a name and the teas are the ones that our Discord bot uses.
-	for name, from := range map[string]string{"search.js": "bot/search.js", "names.js": "bot/names.js", "cups.js": "bot/cups.js", "logo.svg": "docs/logo.svg",
+	if files["oopsie.json"], err = s.oopsieData(); err != nil {
+		return nil, err
+	}
+	// The search, the rules for a name, the teas and the chat are the ones that our Discord bot uses.
+	for name, from := range map[string]string{"search.js": "bot/search.js", "names.js": "bot/names.js", "cups.js": "bot/cups.js", "match.js": "bot/match.js", "face.js": "app/internal/page/static/face.js", "face.css": "app/internal/page/static/face.css", "hide.js": "bot/hide.js", "logo.svg": "docs/logo.svg",
 		"dashboard.png": "docs/dashboard.png"} {
 		if files[name], err = fs.ReadFile(s.files, from); err != nil {
 			return nil, err
@@ -649,7 +667,7 @@ func pageTitle(e entry) string {
 // addVersion lets the pages ask for "style.css?v=1a2b3c4d" instead of "style.css". Browsers
 // keep files for a while, and the new name stops them from mixing a new page with old files.
 func addVersion(files map[string][]byte) {
-	kept := []string{"style.css", "look.js", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "teas.js", "names.js", "cups.js", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
+	kept := []string{"style.css", "look.js", "page.js", "texts.js", "search.js", "search.json", "donate.js", "tea.js", "teas.js", "names.js", "cups.js", "oopsie.js", "oopsie.json", "match.js", "hide.js", "face.js", "face.css", "check/report.js", "check/share.js", "check/worker.js", "check/run.js",
 		"check/files.js", "check/program.js", "check/log.js", "check/data.json", "check/cause.json", "check/program.wasm.gz", "check/wasm_exec.js"}
 	hash := sha256.New()
 	for _, name := range kept {
@@ -709,6 +727,34 @@ func (s *site) searchData() ([]byte, error) {
 	for _, c := range s.Checks {
 		out.Checks = append(out.Checks, c.search)
 	}
+	return json.Marshal(out)
+}
+
+// oopsieData is what Oopsie knows, for the chat. bot/match.js reads it.
+func (s *site) oopsieData() ([]byte, error) {
+	type topic struct {
+		ID     string   `json:"id"`
+		Title  string   `json:"title"`
+		Asks   []string `json:"asks"`
+		Urgent bool     `json:"urgent,omitempty"`
+		First  bool     `json:"first,omitempty"`
+		Small  bool     `json:"small,omitempty"`
+		Do     []string `json:"do,omitempty"`
+		Page   string   `json:"page,omitempty"`
+		Answer string   `json:"answer"`
+	}
+	var out struct {
+		Topics []topic        `json:"topics"`
+		Words  handbook.Words `json:"words"`
+	}
+	for _, t := range s.topics {
+		one := topic{t.ID, t.Title, t.Asks, t.Urgent, t.First, t.Small, nil, t.Page, t.Answer}
+		if slices.Contains(t.Do, "mail") {
+			one.Do = []string{"mail"} // the only one that a website can do
+		}
+		out.Topics = append(out.Topics, one)
+	}
+	out.Words = s.words
 	return json.Marshal(out)
 }
 

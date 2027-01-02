@@ -3,6 +3,8 @@
 // picture of the page, and that would have the wrong look for a moment.
 (() => {
   const root = document.documentElement;
+  // The chat in the small window of another page (page.js). style.css only shows the chat then, from the first picture on.
+  if (location.search === "?window") root.dataset.window = "";
 
   function show(look) {
     root.dataset.look = look;

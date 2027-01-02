@@ -24,6 +24,32 @@ name = "SOURCE_LIMIT"
 namespace_id = "1586"
 simple = { limit = 5, period = 10 }
 
+# How often one person can ask the AI, and write to our support (chat.js). Both also have a limit for each day.
+[[ratelimits]]
+name = "ASK_LIMIT"
+namespace_id = "1587"
+simple = { limit = 8, period = 60 }
+
+# And all people together, so that many computers at once can't keep Oopsie busy.
+[[ratelimits]]
+name = "CHAT_LIMIT"
+namespace_id = "1589"
+simple = { limit = 40, period = 60 }
+
+[[ratelimits]]
+name = "MAIL_LIMIT"
+namespace_id = "1588"
+simple = { limit = 2, period = 60 }
+
+# The AI of Cloudflare, for questions that aren't in handbook/oopsie/. Cloudflare keeps nothing of them.
+[ai]
+binding = "AI"
+
+# Sends what somebody writes to our support. The secret SUPPORT_TO is the address, and it must be a verified destination
+# address in Cloudflare's Email Routing.
+[[send_email]]
+name = "MAIL"
+
 # Counts the endings of the amounts for a tea (counter.js). It has its own small database at Cloudflare.
 [[durable_objects.bindings]]
 name = "COUNTER"

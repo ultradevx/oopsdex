@@ -14,8 +14,8 @@ It also welcomes each new person in `#introductions`, and gives people the roles
 in `#roles`. Every hour, it starts the update of [our website](../website), and it brings us the
 [names for the thank-you list](#names-for-the-thank-you-list).
 
-Only the person who asks sees the answer to a command. Oopsie saves nothing, and it answers only from
-the [handbook](../handbook), without AI.
+Only the person who asks sees the answer to a command. Oopsie saves nothing, and on Discord it answers only from
+the [handbook](../handbook), without AI. Only [the chat](#the-chat-on-our-website-and-in-the-app) can use one.
 
 ## On GitHub
 
@@ -90,6 +90,33 @@ other AI tool gets the same text as before.
 
 In Claude's directory, the description of a tool may only be about this tool. `bot.test.js`
 checks that.
+
+## The chat on our website and in the app
+
+The page [oopsie/](https://oopsdex.com/oopsie/) and the page **Ask Oopsie** of the app answer clear questions themselves, from
+[`handbook/oopsie/`](../handbook/oopsie). For the rest, they ask the same worker ([chat.js](chat.js)). How it thinks and why it is safe is in
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#how-the-chat-with-oopsie-works).
+
+| Address | What it does |
+| --- | --- |
+| `/ask` | An AI of [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) thinks about a question. It needs no key |
+| `/mail` | Sends a message to our support. The answer goes to the person who wrote it |
+
+| Limit | For one person | For all together |
+| --- | --- | --- |
+| Questions to the AI | 8 in a minute, 25 in a day | 40 in a minute, 200 in a day |
+| Messages to our support | 2 in a minute, 4 in a day | 60 in a day |
+
+200 answers need fewer than the 10,000 neurons that Cloudflare gives for free each day. If you change `MODEL` or `MOST` in `chat.js`, count again.
+
+To set it up, once:
+
+1. In Cloudflare, open **Email** > **Email Routing** > **Destination addresses** for `oopsdex.com`. The mailbox that gets
+   `support@oopsdex.com` must be **Verified** there.
+2. Put the address of this mailbox into the repository secret `SUPPORT_TO`, and run `bot.yml`. Without it, the chat shows our address instead.
+3. Against somebody who sends a flood of requests, add a rule in Cloudflare under **Security** > **WAF** > **Rate limiting rules**: the
+   host `mcp.oopsdex.com` with the path `/ask` or `/mail`, more than 20 requests in 10 seconds from one IP address, then **Block**. It stops them before the worker
+   starts, so they don't use up its free requests. The limits above still work without it.
 
 ## Names for the thank-you list
 
@@ -211,6 +238,9 @@ node --test bot/bot.test.js
 | File | What is in it |
 | --- | --- |
 | `worker.js` | Receives a command and chooses the answer |
+| `chat.js` | The chat: the AI, the messages to our support, and their limits |
+| `match.js` | Finds the answer to a message in `handbook/oopsie/`. The website uses it too |
+| `hide.js` | Hides passwords and keys in such a message. The website uses it too |
 | `search.js` | Finds errors and problems, with the same rules as the program, and errors that look similar |
 | `reply.js` | Writes the messages |
 | `welcome.js` | Welcomes new people |

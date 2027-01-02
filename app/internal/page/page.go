@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/ultradevx/oopsdex/app/internal/checkup"
+	"github.com/ultradevx/oopsdex/app/internal/clean"
 	"github.com/ultradevx/oopsdex/app/internal/code"
 	"github.com/ultradevx/oopsdex/app/internal/control"
 	"github.com/ultradevx/oopsdex/app/internal/copied"
@@ -28,6 +29,7 @@ import (
 	"github.com/ultradevx/oopsdex/app/internal/lookup"
 	"github.com/ultradevx/oopsdex/app/internal/malware"
 	"github.com/ultradevx/oopsdex/app/internal/newer"
+	"github.com/ultradevx/oopsdex/app/internal/oopsie"
 	"github.com/ultradevx/oopsdex/app/internal/remove"
 	"github.com/ultradevx/oopsdex/app/internal/scams"
 	"github.com/ultradevx/oopsdex/app/internal/scan"
@@ -109,6 +111,8 @@ type Parts struct {
 	Hacked  *hacked.Way
 	Scams   []handbook.Scam // the signs of a scam
 	Checkup *checkup.Checkup
+	Oopsie  *oopsie.Oopsie // the chat
+	Clean   *clean.Cleaner
 	Menu    Menu
 	Version string
 	Window  Window
@@ -634,6 +638,7 @@ func Handler(p Parts) http.Handler {
 	do("stay", func(*http.Request) error { w.Stay(); return nil })
 	do("close", func(*http.Request) error { w.Told(); window.Close(); return nil })
 	do("quit", func(*http.Request) error { window.Quit(); return nil })
+	p.oopsie(mux, failed)
 	mux.HandleFunc("/api/", http.NotFound)
 
 	files, _ := fs.Sub(static, "static")

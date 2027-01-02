@@ -101,12 +101,12 @@ export async function receive(request, env) {
 }
 
 // start reads a small request, and stops when it gets too large.
-async function start(request) {
+export async function start(request, largest = LARGEST) {
   let text = "", size = 0;
   const decoder = new TextDecoder();
   for await (const part of request.body ?? []) {
     size += part.length;
-    if (size > LARGEST) return null;
+    if (size > largest) return null;
     text += decoder.decode(part, { stream: true });
   }
   return text;

@@ -76,6 +76,29 @@ The header:
 Did a tool help you write it? That's fine, but try the fix yourself first. We
 don't merge entries that nobody has checked.
 
+## Teaching Oopsie
+
+Oopsie is the chat on [our website](https://oopsdex.com/oopsie/) and in the app. It learns from small files in
+[`handbook/oopsie/`](handbook/oopsie), and you don't need Go for it:
+
+1. **Copy [`_template.md`](handbook/oopsie/_template.md)** into the folder that fits, like `handbook/oopsie/hacked/`, or open a topic that is
+   there already and add your words to it. That helps most: Oopsie only understands what somebody has asked before.
+2. **Write in `asks` how people really ask,** at least three ways. Think of somebody who is scared and doesn't know computers. Other languages are
+   welcome too. Words that mean the same, like laptop and PC, go into [`words.json`](handbook/oopsie/words.json).
+3. **Write a short answer.** What to do first comes first. Say nothing that you aren't sure about, and never that something is safe.
+4. **Try it:** `go test ./internal/oopsie`. It says if another topic takes your question away.
+
+| Key | What to write |
+| --- | --- |
+| `asks` | How people ask for it, in `'single quotes'`. |
+| `urgent` | `yes` if somebody needs help now. `first` if they lose more with each minute, like with a stranger on the computer. |
+| `small` | `yes` for small talk like "hello". It only counts if nothing else is in the message. |
+| `do` | What Oopsie can offer in the app, up to three. The names are in [`oopsie.go`](internal/handbook/oopsie.go). |
+| `page` | The page of our website about it, like `hacked/`. |
+
+Did Oopsie understand something wrong? Add the message to
+[`questions.json`](internal/oopsie/testdata/questions.json) with the right topic, without private things. Then it stays right.
+
 ## Teaching Oopsdex a new log
 
 `oopsdex cause` finds the first real error in a long log. If it chooses the wrong line for your
