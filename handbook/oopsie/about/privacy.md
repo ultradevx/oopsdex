@@ -16,4 +16,4 @@ Close this page, and the chat is gone. If you write to our support, we get that 
 ## In the app
 This chat stays in the memory of this computer, and it is gone when you quit Oopsdex. I answer without the internet.
 
-If I don't know something, I show you exactly what I would send to an AI on our server, and only your click sends it.
+If I don't know something, I show you exactly what I would send to an AI on our server, and only your click sends it, or one click for the whole chat.

@@ -67,8 +67,10 @@ type Oopsie struct {
 
 	mu    sync.Mutex
 	lines []*Line
-	next  int       // the last number of a line or a card
-	said  *Exchange // the last answer of the AI, as long as nothing else came after it
+	next  int        // the last number of a line or a card
+	said  bool       // the AI gave the last answer, so the next message can go on with it
+	past  []Exchange // the last questions with their answers, without private things
+	all   bool       // somebody allowed the AI for the whole chat
 }
 
 // Line is something that one of both said.
@@ -84,9 +86,11 @@ type Line struct {
 	Doubt  bool           `json:"doubt"`  // somebody can say that this isn't what they meant
 	Cards  []*Card        `json:"cards"`
 	Send   *Send          `json:"send"`
+	Mood   string         `json:"mood"` // how the AI wants to look
 	Mail   string         `json:"mail"` // one of the states below, if this is the field for a message to our support
 
-	asked string // the question, without private things
+	asked   string          // the question, without private things
+	instead *handbook.Topic // the answer if the AI can't give one
 }
 
 // Card is an action that Oopsie offers.
@@ -107,9 +111,10 @@ type Card struct {
 
 // Send is a question that the AI could answer.
 type Send struct {
-	Text   string    `json:"text"`   // exactly what goes out
-	Before *Exchange `json:"before"` // and with it, if the question goes on with the last one
-	State  string    `json:"state"`
+	Text   string     `json:"text"`   // exactly what goes out
+	Before []Exchange `json:"before"` // and with it, what both said before, so that the AI remembers it
+	State  string     `json:"state"`
+	Quiet  bool       `json:"quiet"` // nobody has to read it, because they allowed the AI for the whole chat
 }
 
 // The states of a Card, a Send and the field for a message.
@@ -127,6 +132,11 @@ const (
 	mostCards = 3
 	// MostAsk is how long a question to the AI can be, in letters. The server has the same limit.
 	MostAsk = 1000
+
+	// What the AI remembers. bot/chat.js has the same numbers.
+	remembers = 8   // questions with their answers
+	full      = 2   // the last ones stay nearly whole
+	old       = 160 // letters of each older one
 )
 
 // New makes an Oopsie.
@@ -140,13 +150,14 @@ func (o *Oopsie) Can(actions map[string]Action) { o.actions = actions }
 // View is the chat, as JSON.
 type View struct {
 	Lines []Line `json:"lines"`
+	All   bool   `json:"all"` // the AI gets each question that Oopsie doesn't know, without asking again
 }
 
 // View gives what both said.
 func (o *Oopsie) View() View {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	v := View{Lines: []Line{}}
+	v := View{Lines: []Line{}, All: o.all}
 	for _, l := range o.lines {
 		one := *l
 		one.Cards = nil
@@ -167,7 +178,47 @@ func (o *Oopsie) View() View {
 func (o *Oopsie) Forget() {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	o.lines, o.said = nil, nil
+	o.lines, o.said, o.past, o.all = nil, false, nil, false
+}
+
+// AllowAll lets the AI have each question of this chat that Oopsie doesn't know, or asks each time again.
+func (o *Oopsie) AllowAll(on bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.all = on
+}
+
+// remember keeps a question with its answer for the AI. The question has no private things any more.
+func (o *Oopsie) remember(question, answer string) {
+	o.past = append(o.past, Exchange{Question: short(question, MostAsk), Answer: short(answer, 600)})
+	if len(o.past) > remembers {
+		o.past = slices.Clone(o.past[len(o.past)-remembers:])
+	}
+}
+
+// memory is what goes to the AI with a question.
+func (o *Oopsie) memory() []Exchange {
+	out := slices.Clone(o.past)
+	for i := range out {
+		if i < len(out)-full {
+			out[i] = Exchange{Question: short(out[i].Question, old), Answer: short(out[i].Answer, old)}
+		}
+	}
+	return out
+}
+
+// varied chooses between the answers for small talk, so that Oopsie doesn't always say the same.
+func (o *Oopsie) varied(t *handbook.Topic) string {
+	if t.InApp != "" {
+		return t.InApp
+	}
+	all, n := append([]string{t.Answer}, t.Others...), 0
+	for _, l := range o.lines {
+		if !l.You && slices.Contains(all, l.Text) {
+			n++
+		}
+	}
+	return all[n%len(all)]
 }
 
 func (o *Oopsie) number() int {
@@ -201,6 +252,15 @@ func (o *Oopsie) offer(names []string) []*Card {
 
 // Say is what somebody writes. page is where the window goes after a yes, mostly "".
 func (o *Oopsie) Say(text string) (page string, err error) {
+	page, send, err := o.say(text)
+	if send != 0 {
+		return "", o.Ask(send, true)
+	}
+	return page, err
+}
+
+// say gives the line with a question that the AI may have at once, or 0.
+func (o *Oopsie) say(text string) (page string, ask int, err error) {
 	text = strings.TrimSpace(strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) && r != '\n' && r != '\t' {
 			return -1
@@ -208,7 +268,7 @@ func (o *Oopsie) Say(text string) (page string, err error) {
 		return r
 	}, text))
 	if text == "" {
-		return "", &watch.Problem{Says: "Write something first."}
+		return "", 0, &watch.Problem{Says: "Write something first."}
 	}
 	shown := o.hide(text, redact.Keep{IPs: true, Emails: true, Users: true}) // it's their own computer
 	o.mu.Lock()
@@ -218,30 +278,34 @@ func (o *Oopsie) Say(text string) (page string, err error) {
 		if answer, ok := yesNo[plain(text)]; ok {
 			o.mu.Unlock()
 			if send != 0 {
-				return "", o.Ask(send, answer)
+				return "", 0, o.Ask(send, answer)
 			}
-			return o.Answer(card, answer)
+			page, err := o.Answer(card, answer)
+			return page, 0, err
 		}
 	}
 	defer o.mu.Unlock()
 	if shown != text {
 		o.add(&Line{Text: "I hid a secret in your message. Nobody needs your passwords, and I don't either. If you wrote one to somebody else, change it."})
 	}
-	found := o.find(text)
+	found, private := o.find(text), o.hide(text, redact.Keep{})
 	// "I have an error" is a topic too, and it is never better than the error itself.
 	if found.Topic == nil || found.Topic.ID == "oopsie/dev/error" || strings.Contains(text, "\n") {
 		if title, cause, fix := o.o.Errors(text); title != "" {
 			o.add(&Line{Text: "I know this error: " + title + ".", Blocks: append(slices.Clone(cause), fix...), Cards: o.offer([]string{"open-errors"})})
-			return "", nil
+			o.remember(private, "I know this error: "+title+".")
+			return "", 0, nil
 		}
 	}
-	private := o.hide(text, redact.Keep{})
-	if t := found.Topic; t != nil && (found.Clear || o.said == nil) {
-		o.said = nil
-		answer := t.Answer
-		if t.InApp != "" {
-			answer = t.InApp
-		}
+	// When the AI may have the whole chat, it also goes on with it, because it knows what both said. But what is urgent, small talk, a
+	// button, and everything that Oopsie can do on this computer never wait for it.
+	var instead *handbook.Topic
+	if t := found.Topic; t != nil && o.all && len(o.past) > 0 && !t.Urgent && !t.Small && len(t.Do) == 0 && text != t.Title && len([]rune(text)) <= MostAsk {
+		instead = t
+	}
+	if t := found.Topic; t != nil && instead == nil && (found.Clear || !o.said) {
+		o.said = false
+		answer := o.varied(t)
 		l := &Line{Text: answer, Urgent: t.Urgent, Cards: o.offer(t.Do), Doubt: !t.Small && oopsie.Worth(text) && len([]rune(text)) <= MostAsk, asked: private}
 		if !found.Clear {
 			l.Got = t.Title
@@ -250,17 +314,19 @@ func (o *Oopsie) Say(text string) (page string, err error) {
 			}
 		}
 		o.add(l)
-		return "", nil
+		o.remember(private, answer)
+		return "", 0, nil
 	}
 	if len([]rune(text)) > MostAsk {
 		o.add(&Line{Text: "This is too long for me. Is it a message from somebody? Then look at it on the page for scams. Is it a log? Then open it on the page Errors. Or ask me in one or two sentences.", Cards: o.offer([]string{"scam", "open-errors", "open-secrets"})})
-		return "", nil
+		return "", 0, nil
 	}
 	if !oopsie.Worth(text) {
 		o.add(&Line{Text: "Hm, I don't understand that. Tell me in a few words what happened."})
-		return "", nil
+		return "", 0, nil
 	}
 	l := o.question("I don't know that one. An AI on our server can think about it, but it can be wrong. This is exactly what I would send:", private)
+	l.instead = instead
 	if found.Topic != nil {
 		found.Maybe = []handbook.Topic{*found.Topic}
 	}
@@ -268,32 +334,49 @@ func (o *Oopsie) Say(text string) (page string, err error) {
 		l.Maybe = append(l.Maybe, t.Title)
 	}
 	switch {
-	case o.said != nil:
-		l.Text = "The AI can go on with this. I would send exactly this, and what you both said right before it:"
+	case o.said:
+		l.Text = "The AI can go on with this. I would send exactly this:"
 	case len(l.Maybe) > 0:
 		l.Text = "Do you mean one of these? If not, an AI on our server can think about it, but it can be wrong. This is exactly what I would send:"
 	}
 	o.add(l)
-	return "", nil
+	if o.all {
+		return "", l.ID, nil
+	}
+	return "", 0, nil
 }
 
 // question is a line that asks if the AI may get a text.
 func (o *Oopsie) question(says, text string) *Line {
-	return &Line{Text: says, Send: &Send{Text: text, Before: o.said, State: Asks}}
+	return &Line{Text: says, Send: &Send{Text: text, Before: o.memory(), State: Asks, Quiet: o.all}}
 }
 
-// Doubt is for somebody who meant something else than the answer in a line. It sends nothing.
+// Doubt is for somebody who meant something else than the answer in a line. It sends nothing, except if the AI may have the whole chat.
 func (o *Oopsie) Doubt(id int) error {
+	ask, err := o.doubt(id)
+	if ask != 0 {
+		return o.Ask(ask, true)
+	}
+	return err
+}
+
+func (o *Oopsie) doubt(id int) (ask int, err error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	for _, l := range o.lines {
 		if l.ID == id && l.Doubt {
 			l.Doubt = false
-			o.add(o.question("Sorry, then I understood you wrong. An AI on our server can think about it, but it can be wrong too. This is exactly what I would send:", l.asked))
-			return nil
+			if n := len(o.past); n > 0 && o.past[n-1].Question == l.asked {
+				o.past = o.past[:n-1] // this answer was wrong
+			}
+			q := o.add(o.question("Sorry, then I understood you wrong. An AI on our server can think about it, but it can be wrong too. This is exactly what I would send:", l.asked))
+			if o.all {
+				return q.ID, nil
+			}
+			return 0, nil
 		}
 	}
-	return errOld
+	return 0, errOld
 }
 
 // waits gives the only question that is open in the last line, for somebody who types "yes". With two of them, nobody knows
@@ -411,14 +494,22 @@ func (o *Oopsie) Ask(id int, yes bool) error {
 
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if err != nil && l.instead != nil {
+		l.Send.State = Done
+		said := o.varied(l.instead)
+		o.add(&Line{Text: said})
+		o.remember(text, said)
+		return nil
+	}
 	if err != nil {
 		l.Send.State = Failed
 		o.add(&Line{Text: watch.ProblemOf("Our server doesn't answer.", err).Says})
 		return nil
 	}
 	l.Send.State = Done
-	o.said = &Exchange{Question: text, Answer: short(answer.Text, 600)}
-	says := &Line{Text: answer.Text, AI: true, Cards: o.offer([]string{answer.Action})}
+	o.said = true
+	o.remember(text, answer.Text)
+	says := &Line{Text: answer.Text, AI: true, Mood: answer.Mood, Cards: o.offer([]string{answer.Action})}
 	for _, t := range o.o.Topics {
 		if t.ID == answer.Topic {
 			says.Maybe = []string{t.Title} // people wrote about that, so it is better than what an AI says

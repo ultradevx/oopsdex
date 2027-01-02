@@ -1,19 +1,60 @@
-// "Ask Oopsie": the chat. Go has what both said, see internal/oopsie, and everything that Oopsie can do. Before Oopsie does
+// "Ask Oopsie": the chat, in a small window over every page. It stays there when somebody goes to another page. Go has what both said, see internal/oopsie, and everything that Oopsie can do. Before Oopsie does
 // something, there is a card that says what happens, what the risk is and how to undo it. Only a click on its yes, or a typed
 // "yes", does it. Everything here is text, also what an AI wrote: it never becomes a link or HTML.
 "use strict";
 
 const beginnings = [
-  ["I think I have been hacked", true], ["Is this message a scam?"], ["Scan my computer"], ["Show my environment variables"], ["I want to talk to a real person"],
+  ["I think I have been hacked", true], ["Is this message a scam?"], ["Scan my computer"], ["Show my environment variables"], ["I want to talk to a real person"], ["Tell me a joke"],
 ];
 
 let chat = null, chatBusy = false;
+let chatSeen = 0; // how many messages were there already. A new one comes in with a small movement
+let chatSaying = ""; // what somebody has just written, until Go has it
+let chatParts = Infinity; // how many messages of the last answer are there already
+let pause = (time) => new Promise((done) => setTimeout(done, time));
+
+// ---- The window ----
+
+const chatOpen = () => !$("oopsie").hidden;
+
+async function openChat() {
+  showChat(true);
+  $("oopsie-text").focus();
+  if (!chat) {
+    try {
+      chat = await (await fetch("/api/oopsie")).json(); // Go keeps the chat until somebody quits Oopsdex
+      face.mood("hi");
+    } catch {
+      return; // the program is ending
+    }
+  }
+  drawChat();
+}
+
+function showChat(open) {
+  $("oopsie").hidden = !open;
+  for (const id of ["oopsie-open", "to-oopsie"]) $(id).setAttribute("aria-expanded", String(open));
+}
+
+const closeChat = () => showChat(false);
+
+// leaveChat is for somebody who closes it: the keyboard goes back to the button.
+function leaveChat() {
+  closeChat();
+  $("oopsie-open").focus();
+}
+
+$("oopsie-open").onclick = () => (chatOpen() ? leaveChat() : openChat());
+$("oopsie-close").onclick = leaveChat;
+$("oopsie").onkeydown = (e) => {
+  if (e.key === "Escape") leaveChat();
+};
 
 // ---- The face, see face.js ----
 
 const face = oopsieFace.make();
 $("oopsie-face").replaceChildren(face.element);
-setInterval(() => { if (page === "oopsie" && !document.hidden) face.tick(); }, 250);
+setInterval(() => { if (chatOpen() && !document.hidden) face.tick(); }, 250);
 
 // react shows how Oopsie feels about the last answer.
 function react(asked) {
@@ -22,6 +63,7 @@ function react(asked) {
   face.serious(last.urgent);
   const feeling = oopsieFace.moodOf(asked || "");
   if (last.urgent) face.mood("stress");
+  else if (last.ai && oopsieFace.moods.includes(last.mood)) face.mood(last.mood);
   else if (card) face.mood(card.state === "done" ? "happy" : "sad");
   else if (feeling && feeling !== "stress") face.mood(feeling);
   else if (last.send && last.send.state === "asks") face.mood("wow");
@@ -29,22 +71,16 @@ function react(asked) {
   else face.mood(last.ai || last.mail === "done" ? "happy" : "look");
 }
 
-pages.oopsie = async () => {
-  if (!chat) {
-    try {
-      chat = await (await fetch("/api/oopsie")).json();
-      face.mood("hi");
-    } catch {
-      return; // the program is ending
-    }
-  }
-  if (page === "oopsie") drawChat();
-};
-
 function drawChat() {
-  part("oopsie", [chat, chatBusy], () => {
+  part("oopsie", [chat, chatBusy, chatSaying, chatParts], () => {
     const last = chat.lines.at(-1);
-    fill($("oopsie-chat"), [...(chat.lines.length ? chat.lines.map((l) => chatLine(l, l === last)) : [hello()]), chatBusy ? make("li", "says wait", avatar(), make("p", "", "One moment …")) : null].filter(Boolean));
+    const all = chat.lines.flatMap((l) => chatLine(l, l === last).slice(0, l === last ? chatParts : Infinity));
+    if (chatSaying) all.push(...chatLine({ you: true, text: chatSaying }));
+    for (const e of all.slice(chatSeen)) e.className += " new";
+    chatSeen = all.length;
+    fill($("oopsie-chat"), [...(all.length ? all : [hello()]), chatBusy ? make("li", "says wait", avatar(), make("p", "only-heard", "Oopsie is writing"), make("span", "typing", make("i"), make("i"), make("i"))) : null].filter(Boolean));
+    $("oopsie-each").hidden = !chat.all;
+    $("oopsie-note").textContent = chat.all ? "What I don't know goes to the AI on our server now, together with this chat." : "It stays on this computer. I always ask before I send or do something.";
     $("oopsie-forget").hidden = !chat.lines.length;
     // The last question stays at the top, so that nobody has to look for the begin of a long answer.
     const asked = [...$("oopsie-chat").querySelectorAll(".you")].pop();
@@ -55,13 +91,17 @@ function drawChat() {
 const avatar = () => Object.assign(make("img", "avatar"), { src: "oopsie.svg", alt: "" });
 
 function hello() {
-  return make("li", "says", avatar(), make("p", "", "Hi, I'm Oopsie! Tell me what happened, in your own words."), make("p", "", "I answer on this computer, without the internet. Before I do something, I tell you the risk and wait for your yes. Never write a password here."),
+  return make("li", "says", avatar(), make("p", "", "Hi, I'm Oopsie! What's going on? Tell me in your own words."), make("p", "", "I answer on this computer, without the internet. Before I do something, I tell you the risk and wait for your yes. Never write a password here."),
     make("div", "acts", ...beginnings.map(([says, urgent]) => button(says, urgent ? "sos" : "", () => say(says)))));
 }
 
+// chatLine gives the messages of a line. An answer can be more than one, see bubbles in face.js, and the buttons are in the last one.
 function chatLine(l, last) {
-  if (l.you) return make("li", "you", make("p", "", make("span", "only-heard", "You: "), l.text));
-  const e = make("li", l.urgent ? "says urgent" : "says", make("span", "only-heard", "Oopsie: "), avatar(), ...(l.ai ? [make("p", "by", "An AI thought about it and wrote this, so it can be wrong.")] : []), ...(l.got ? [make("p", "by", "I understood: " + l.got)] : []), ...chatText(l.text));
+  if (l.you) return [make("li", "you", make("p", "", make("span", "only-heard", "You: "), l.text))];
+  if (l.send && l.send.quiet && l.send.state !== "failed") return []; // somebody allowed it for the whole chat
+  const parts = chatText(l.text), groups = l.urgent || l.send || l.mail ? [parts] : oopsieFace.bubbles(parts, (part) => (part.tagName || part.tag).toLowerCase() === "ol");
+  if (l.got) groups[0].unshift(make("p", "by", "I understood: " + l.got));
+  const all = groups.map((group, at) => make("li", "says" + (l.urgent ? " urgent" : "") + (at ? " more" : ""), make("span", "only-heard", "Oopsie: "), avatar(), ...group)), e = all.at(-1);
   if (l.blocks) e.append(...blocksOf(l.blocks));
   if (l.maybe && last && (l.ai || l.got)) e.append(make("p", "q", l.ai ? "People wrote more about this:" : "I also read about this in your message:"));
   if (l.maybe && last) e.append(make("div", "acts", ...l.maybe.map((title) => button(title, "", () => say(title)))));
@@ -71,7 +111,8 @@ function chatLine(l, last) {
   if (offers.length) e.append(make("div", "acts", ...offers.map((c) => button(c.title, "", () => talk("choose?id=" + c.id)))));
   if (l.mail) e.append(...letterOf(l));
   if (l.doubt && last) e.append(make("p", "q", "Not what you mean? ", button("Ask the AI", "link", () => talk("doubt?id=" + l.id))));
-  return e;
+  if (l.ai) e.append(make("p", "by ai", "An AI wrote this, so it can be wrong."));
+  return all;
 }
 
 // Steps with a number belong together, and every other new line is a new paragraph. An AI doesn't always write it like the handbook.
@@ -94,8 +135,10 @@ function cardOf(c) {
 // sending shows what would go to the AI.
 function sending(l) {
   const s = l.send;
-  return [...(s.before ? [make("blockquote", "q", s.before.question + "\n\n" + s.before.answer)] : []), make("blockquote", "", s.text), {
-    asks: () => make("div", "acts", button("Yes, ask the AI", "main", () => talk("ask?yes=true&id=" + l.id)), button("No, don't send it", "", () => talk("ask?yes=false&id=" + l.id))),
+  const before = s.before || [];
+  const more = before.length ? [make("details", "q", make("summary", "", "And what we both said before, so that it remembers it (" + before.length + ")"), ...before.map((one) => make("blockquote", "q", one.question + "\n\n" + one.answer)))] : [];
+  return [make("blockquote", "", s.text), ...more, {
+    asks: () => make("div", "acts", button("Yes, ask the AI", "main", () => talk("ask?yes=true&id=" + l.id)), button("Yes, for this whole chat", "", () => talk("ask?yes=true&all=true&id=" + l.id)), button("No, don't send it", "", () => talk("ask?yes=false&id=" + l.id))),
     busy: () => make("p", "q", "The AI is thinking …"), done: () => make("p", "q", "You sent this to the AI."), no: () => make("p", "q", "Nothing was sent. You can write to our support instead: type “support”."),
     failed: () => make("div", "acts", button("Try it again", "", () => talk("ask?yes=true&id=" + l.id))),
   }[s.state]()];
@@ -121,6 +164,8 @@ async function sendLetter() {
 async function talk(what, body = "") {
   if (chatBusy) return;
   chatBusy = true;
+  const began = performance.now(), lines = chat.lines.length, speaks = ["say", "ask", "doubt"].includes(what.split("?")[0]) && !what.includes("yes=false");
+  if (what === "say") chatSaying = body;
   face.mood("think", Infinity);
   drawChat();
   let to = "";
@@ -128,10 +173,25 @@ async function talk(what, body = "") {
     const r = await fetch("/api/oopsie/" + what, { method: "POST", body });
     const says = await r.json();
     failed = r.ok ? null : says;
-    if (r.ok) ({ page: to } = says), (chat = { lines: says.lines });
+    if (r.ok) {
+      const last = says.lines.at(-1);
+      if (speaks && last && !last.you) await pause(Math.max(0, oopsieFace.thinks(last.urgent) - (performance.now() - began)));
+      ({ page: to } = says);
+      chat = { lines: says.lines, all: says.all };
+      chatSaying = "";
+      if (speaks && chat.lines.length > lines) { // one message after the other
+        const all = chatLine(last, true);
+        for (chatParts = 1; chatParts < all.length; chatParts++) {
+          drawChat();
+          await pause(oopsieFace.writes(all[chatParts].textContent.length));
+        }
+      }
+    }
   } catch {
     failed = null; // the program is ending
   }
+  chatParts = Infinity;
+  chatSaying = "";
   chatBusy = false;
   await refresh(); // a switch or a scan can be another one now
   problem();
@@ -154,7 +214,7 @@ async function say(text) {
   face.typing("", 0);
   await talk("say", text);
   if (failed) $("oopsie-text").value = text;
-  if (page === "oopsie") $("oopsie-text").focus();
+  if (chatOpen()) $("oopsie-text").focus();
 }
 
 $("oopsie-send").onclick = () => say($("oopsie-text").value);
@@ -164,6 +224,7 @@ $("oopsie-text").onkeydown = (e) => {
   say($("oopsie-text").value);
 };
 $("oopsie-text").oninput = (e) => face.typing(e.target.value, e.target.value ? (e.target.selectionStart % 90) / 90 : 0);
+$("oopsie-each").onclick = () => talk("ask-again");
 $("oopsie-forget").onclick = () => sure("Forget this chat?", "Everything that we both said is gone then. Nobody can bring it back.", "Forget it", () => {
   letter = { email: "", text: "" };
   talk("forget");

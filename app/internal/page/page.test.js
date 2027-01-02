@@ -98,6 +98,7 @@ function page(view, search = () => null) {
     setInterval() {}, clearTimeout() {}, setTimeout: (f) => (p.later = f), // a test calls p.later when the time is over
   });
   for (const [, file] of html.matchAll(/<script src="([a-z]+\.js)" defer>/g)) vm.runInContext(fs.readFileSync(path.join(__dirname, "static", file), "utf8"), context);
+  vm.runInContext("pause = async () => {}", context); // Oopsie thinks for a moment, and a test doesn't
   p.listen.DOMContentLoaded();
   p.open = async (id) => { vm.runInContext("openGuide", context)(id); await p.settle(); };
   p.settle = () => new Promise((done) => setTimeout(done, 5));
@@ -239,11 +240,11 @@ test("the Tab key stays in the page, and in the open question", async () => {
   const p = await opened(views({ programs: [program("chat", 1)], noProgram: "" }));
   let stopped = 0;
   const tab = (shiftKey) => p.listen.keydown({ key: "Tab", shiftKey, preventDefault: () => stopped++ });
-  p.$("stop").focus(); // the last one, because "Quit" is hidden
+  p.$("oopsie-open").focus(); // the last one
   tab(false);
-  assert.equal(p.document.activeElement, p.$("to-home"));
+  assert.ok(p.document.activeElement === p.$("to-home"));
   tab(true);
-  assert.equal(p.document.activeElement, p.$("stop"));
+  assert.ok(p.document.activeElement === p.$("oopsie-open"));
   assert.equal(stopped, 2);
   p.$("protection-again").focus();
   tab(false);
@@ -278,7 +279,7 @@ test("the keys for the size of the text, and for the search", async () => {
 test("the menu opens one page, and the keyboard goes to its heading", async () => {
   const p = await opened(views());
   assert.deepEqual(visible(p), ["home"]);
-  const buttons = p.$("menu").querySelectorAll("button");
+  const buttons = p.$("menu").querySelectorAll("button").filter((b) => b.id !== "to-oopsie"); // that one opens a window over the page
   const others = ["to-guide", "to-first", "to-tea", "to-remove", "to-hacked", "to-scam", "to-checkup", "to-path"]; // these open in another way
   assert.deepEqual(buttons.map((b) => b.id).sort(), p.document.querySelectorAll("main").map((m) => "to-" + m.id).filter((id) => !others.includes(id)).sort());
   for (const b of [...buttons.slice(1), buttons[0]]) {
@@ -315,15 +316,15 @@ test("the bar at the bottom says what is going on, on every page", async () => {
   const antivirus = (state) => ({ looked: true, looking: false, about: "", checks: [{ id: "antivirus", name: "Microsoft Defender", state, text: state, reason: "", guide: "" }] });
   const p = await opened(views({ protection: antivirus("on") }), "to-malware");
   const says = () => p.$("status").children.filter((e) => e.checkVisibility()).map((e) => e.textContent).filter(Boolean);
-  assert.deepEqual(says(), ["Watching", "Pause for 1 hour", "Last scan: today at 14:10, 207 files", "Microsoft Defender: on", "Sends nothing about you"]);
+  assert.deepEqual(says(), ["Watching", "Pause for 1 hour", "Last scan: today at 14:10, 207 files", "Microsoft Defender: on", "Sends nothing about you", "Ask Oopsie"]);
   await p.click("Pause for 1 hour");
   await p.show(views({ stopped: true, until: "15:00", tray: false, protection: antivirus("unknown"), scan: summary({ running: true, now: "Looking at your downloads" }) }));
-  assert.deepEqual(says(), ["Paused until 15:00", "Watch again", "Looking at your downloads", "Microsoft Defender: nobody knows", "Quit Oopsdex", "Sends nothing about you"]);
+  assert.deepEqual(says(), ["Paused until 15:00", "Watch again", "Looking at your downloads", "Microsoft Defender: nobody knows", "Quit Oopsdex", "Sends nothing about you", "Ask Oopsie"]);
   await p.click("Watch again");
   await p.click("Quit Oopsdex");
   assert.deepEqual(p.asked, ["stop", "start", "quit"]);
   await p.show(views({ scan: summary({ when: "", files: 0 }) }));
-  assert.deepEqual(says(), ["Watching", "Pause for 1 hour", "No scan yet", "Sends nothing about you"]); // and never "on" for what nobody asked
+  assert.deepEqual(says(), ["Watching", "Pause for 1 hour", "No scan yet", "Sends nothing about you", "Ask Oopsie"]); // and never "on" for what nobody asked
 });
 
 test("Look on Home goes to the program on its own page", async () => {
@@ -2605,6 +2606,28 @@ test("the chat begins with what people ask for, and sends their words only in th
   assert.equal(p.$("oopsie-text").value, "");
 });
 
+test("the chat is a window over the page, and stays there on the next page", async () => {
+  const p = await opened(views(), "to-scan");
+  p.gives.oopsie = () => ({ lines: [line({ text: "What I said." })] });
+  const open = () => [p.$("oopsie").checkVisibility(), ...["oopsie-open", "to-oopsie"].map((id) => p.$(id).values["aria-expanded"] === "true")];
+  assert.ok(!p.$("oopsie").checkVisibility());
+  await p.to("oopsie-open");
+  assert.deepEqual([...open(), visible(p)], [true, true, true, ["scan"]]);
+  assert.ok(p.document.activeElement === p.$("oopsie-text"), "somebody can type at once");
+  await p.to("to-net");
+  assert.deepEqual([...open(), visible(p)], [true, true, true, ["net"]]);
+  p.press("oopsie", "Escape");
+  assert.deepEqual(open(), [false, false, false]);
+  assert.ok(p.document.activeElement === p.$("oopsie-open"));
+  await p.to("to-oopsie");
+  assert.match(p.$("oopsie-chat").textContent, /What I said\./, "it is still there");
+  await p.to("oopsie-close");
+  assert.deepEqual(open(), [false, false, false]);
+  await p.to("oopsie-open", "to-home");
+  await p.click("Is this a scam?", p.$("home"));
+  assert.deepEqual([...open(), visible(p)], [false, false, false, ["scam"]], "it isn't over a page with steps");
+});
+
 test("before Oopsie does something, the risk and the way back are there, and only a yes does it", async () => {
   const p = await chatting([line({ cards: [may()] })], { answer: { page: "computer", lines: [line({ cards: [may({ state: "done", says: "It is running." })] })] } });
   const card = p.$("oopsie-chat").querySelector(".may");
@@ -2625,7 +2648,7 @@ test("a no does nothing, and somebody can change their mind", async () => {
   await p.click("No");
   await p.click("Scan this computer");
   assert.deepEqual(p.pasted.map(([what]) => what), ["oopsie/answer?yes=false&id=7", "oopsie/choose?id=7"]);
-  assert.deepEqual(visible(p), ["oopsie"]);
+  assert.deepEqual(visible(p), ["home"], "the page behind the chat stays");
 });
 
 test("the AI gets a question only after a click, and its answer says that it is from an AI", async () => {
@@ -2635,11 +2658,24 @@ test("the AI gets a question only after a click, and its answer says that it is 
   assert.deepEqual(p.pasted, []);
   await p.click("Yes, ask the AI");
   assert.deepEqual(p.pasted, [["oopsie/ask?yes=true&id=4", ""]]);
-  const says = p.$("oopsie-chat").querySelector(".says");
-  assert.match(says.textContent, /An AI thought about it and wrote this, so it can be wrong/);
+  const says = p.$("oopsie-chat");
+  assert.match(says.textContent, /An AI wrote this, so it can be wrong/);
   assert.equal(says.querySelectorAll("ol").length, 1);
-  assert.equal(says.querySelectorAll("li").length, 2);
+  assert.equal(says.querySelectorAll("ol li").length, 2);
   assert.ok(says.textContent.includes("<img src=x>") && says.querySelectorAll("img").every((e) => e.className === "avatar"), "it is text, and never HTML");
+});
+
+test("somebody can allow the AI for the whole chat, and take it back", async () => {
+  const p = await chatting([line({ id: 4, send: { text: "What I send", state: "asks" } })], {
+    ask: { all: true, lines: [line({ id: 4, send: { text: "What I send", state: "done", quiet: true } }), line({ ai: true, text: "Hm!", mood: "wow" })] }, "ask-again": { lines: [line({ ai: true, text: "Hm!" })] } });
+  assert.ok(!p.$("oopsie-each").checkVisibility());
+  await p.click("Yes, for this whole chat");
+  assert.deepEqual(p.pasted, [["oopsie/ask?yes=true&all=true&id=4", ""]]);
+  assert.ok(!p.$("oopsie-chat").textContent.includes("What I send"));
+  assert.match(p.$("oopsie-note").textContent, /goes to the AI on our server now/);
+  assert.equal(p.$("oopsie-face").querySelector("svg").getAttribute("data-mood"), "wow");
+  await p.click("Ask me each time");
+  assert.match(p.$("oopsie-note").textContent, /I always ask/);
 });
 
 test("a message to our support stays in the field if it can't be sent", async () => {
@@ -2658,11 +2694,11 @@ test("a message to our support stays in the field if it can't be sent", async ()
 });
 
 test("Oopsie says what it understood, and somebody can say that it is something else", async () => {
-  const p = await chatting([line({ id: 5, got: "Somebody was on my computer", doubt: true, maybe: ["My password is stolen"] })], { doubt: { lines: [line({ send: { text: "My story", state: "asks", before: { question: "Before", answer: "An answer" } } })] } });
+  const p = await chatting([line({ id: 5, got: "Somebody was on my computer", doubt: true, maybe: ["My password is stolen"] })], { doubt: { lines: [line({ send: { text: "My story", state: "asks", before: [{ question: "Before", answer: "An answer" }] } })] } });
   assert.match(p.$("oopsie-chat").textContent, /I understood: Somebody was on my computer.*I also read about this in your message:My password is stolen/);
   await p.click("Ask the AI");
   assert.deepEqual(p.pasted, [["oopsie/doubt?id=5", ""]], "it only shows what it would send");
-  assert.deepEqual(p.$("oopsie-chat").querySelectorAll("blockquote").map((q) => q.textContent), ["Before\n\nAn answer", "My story"]);
+  assert.deepEqual(p.$("oopsie-chat").querySelectorAll("blockquote").map((q) => q.textContent), ["My story", "Before\n\nAn answer"]);
 });
 
 test("the face shows what is going on", async () => {
@@ -2671,7 +2707,7 @@ test("the face shows what is going on", async () => {
   assert.equal(mood(), "hi");
   const type = (text) => { const e = p.$("oopsie-text"); e.value = text; e.selectionStart = text.length; p.now += 1000; e.oninput({ target: e }); return mood(); };
   assert.deepEqual([type("m"), type("my"), type("thank you"), type("x".repeat(200))], ["look", "look", "cute", "wow"]);
-  await p.click("I think I have been hacked");
+  await p.click("I think I have been hacked", p.$("oopsie-chat")); // Home has such a button too
   assert.equal(mood(), "stress");
   assert.equal(type("haha lol"), "look", "no jokes for somebody who was hacked");
 });

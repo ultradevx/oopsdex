@@ -35,12 +35,28 @@ globalThis.oopsieFace = (() => {
 
   let count = 0;
 
-  return { moods, moodOf, make: () => {
+  // bubbles makes some short messages out of the parts of an answer, like somebody who writes in a messenger. Steps stay with the sentence
+  // before them. A long answer doesn't get more than four.
+  function bubbles(parts, isList) {
+    const out = [];
+    for (const part of parts) {
+      if (out.length && (isList(part) || out.length === 4)) out.at(-1).push(part);
+      else out.push([part]);
+    }
+    return out.length ? out : [[]];
+  }
+
+  // How long somebody needs for it, in milliseconds. In an emergency, Oopsie doesn't let people wait.
+  const thinks = (urgent) => (urgent ? 400 : 1000 + Math.random() * 700);
+  const writes = (letters) => Math.min(1300, 500 + letters * 9);
+
+  return { moods, moodOf, bubbles, thinks, writes, make: () => {
     const id = "oopsie-in-" + ++count;
     const pupils = [draw("g", { class: "pupil" }, round(190, 272, 52, "#16171d"), round(209, 252, 17, "#fff")), draw("g", { class: "pupil" }, round(375, 292, 39, "#16171d"), round(389, 277, 13, "#fff"))];
     const face = draw("svg", { viewBox: "-50 -50 612 612", "aria-hidden": "true", class: "face", "data-mood": "calm" },
       draw("defs", {}, draw("clipPath", { id }, draw("path", { d: inside }))),
-      draw("g", { class: "hand" }, round(545, 330, 40, "#b3261a"), round(545, 322, 40, "#ff4a36")),
+      draw("g", { class: "hand" }, ...[["#b3261a", 8], ["#ff4a36", 0]].map(([color, y]) => draw("g", { transform: "translate(0 " + y + ")", fill: color, stroke: color, "stroke-width": 30, "stroke-linecap": "round" },
+        draw("path", { d: "M522 318L508 262M548 312V244M574 318L590 262M516 346L486 326" }), draw("circle", { cx: 548, cy: 340, r: 27 })))),
       draw("g", { class: "head" },
         draw("path", { fill: "#b3261a", d: "M162.56 90H349.44C447.42 90 504 146.58 504 244.56V347.44C504 445.42 447.42 502 349.44 502H162.56C64.58 502 8 445.42 8 347.44V244.56C8 146.58 64.58 90 162.56 90z" }),
         draw("path", { fill: "#ff4a36", d: "M162.56 66H349.44C447.42 66 504 122.58 504 220.56V323.44C504 421.42 447.42 478 349.44 478H162.56C64.58 478 8 421.42 8 323.44V220.56C8 122.58 64.58 66 162.56 66z" }),
@@ -49,6 +65,7 @@ globalThis.oopsieFace = (() => {
           draw("g", { class: "eyes" }, round(164, 268, 95, "#fff"), round(358, 288, 71, "#fff"), ...pupils),
           draw("path", { class: "lid one", fill: "#16171d", d: "M54 60H274V233L54 211z" }), draw("path", { class: "lid two", fill: "#16171d", d: "M276 60H440V237L276 262z" }),
           draw("g", { class: "blush", fill: "#ff4a36" }, draw("ellipse", { cx: 112, cy: 372, rx: 38, ry: 20 }), draw("ellipse", { cx: 412, cy: 372, rx: 32, ry: 18 }))),
+        draw("g", { class: "closed" }, line("", "M92 262Q164 318 236 262"), line("", "M304 284Q358 328 412 284")),
         draw("g", { class: "smiling" }, line("", "M88 292Q164 196 240 292"), line("", "M300 302Q358 226 416 302")),
         line("mouth smirk", "M234 402Q288 418 322 378"), line("mouth smile", "M206 378Q272 440 336 378"), line("mouth down", "M218 412Q272 366 326 412"), line("mouth wave", "M204 396Q226 374 248 396T292 396T336 396"),
         draw("ellipse", { class: "mouth round", cx: 272, cy: 396, rx: 26, ry: 32, fill: "#fff" }), draw("path", { class: "mouth wide", d: "M206 368H338Q334 436 272 436T206 368z", fill: "#fff" }),

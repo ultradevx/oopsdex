@@ -6,8 +6,8 @@
 <div class="wide text oopsie">
 <article>
 <div id="chat" role="log" aria-label="Your chat with Oopsie">
-<div class="line"><img class="avatar" src="{{.Root}}logo.svg" alt="" width="40" height="40"><p>Hi, I'm Oopsie! Tell me what happened, in your own words. Or choose one of these:</p>
-<div class="picks"><button type="button" class="sos">I think I have been hacked</button><button type="button">Is this message a scam?</button><button type="button">I have an error in my code</button><button type="button">What is Oopsdex?</button><button type="button">I want to talk to a real person</button></div></div>
+<div class="line"><img class="avatar" src="{{.Root}}logo.svg" alt="" width="40" height="40"><p>Hi, I'm Oopsie! What's going on? Tell me in your own words, or choose one of these:</p>
+<div class="picks"><button type="button" class="sos">I think I have been hacked</button><button type="button">Is this message a scam?</button><button type="button">I have an error in my code</button><button type="button">What is Oopsdex?</button><button type="button">I want to talk to a real person</button><button type="button">Tell me a joke</button></div></div>
 </div>
 <form id="ask" method="dialog">
 <div id="face"></div>
@@ -15,7 +15,7 @@
 <textarea id="question" rows="2" maxlength="4000" placeholder="What happened? Or paste an error." autocomplete="off"></textarea>
 <button>Ask</button>
 </form>
-<p class="sent">A clear question stays in your browser, because I know the answer. For everything else, your question goes to an AI on our server at Cloudflare, which thinks about it. Nobody saves it. Never write a password here. <a href="{{.Root}}privacy/#oopsie">What happens with your question</a></p>
+<p class="sent">I know many answers myself. If I don't, or when we talk on, your messages go to an AI on our server at Cloudflare, and the server doesn't save them. Only this browser keeps our chat, for a day. Never write a password here. <a href="{{.Root}}privacy/#oopsie">What happens with your question</a> <button type="button" class="text" id="forget" hidden>Delete this chat</button></p>
 <noscript><p>The chat needs JavaScript. You can also write to <a href="mailto:support@oopsdex.com">support@oopsdex.com</a>.</p></noscript>
 </article>
 <aside>

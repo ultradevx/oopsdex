@@ -186,7 +186,7 @@ function fill(e, children) {
   const label = before.getAttribute("aria-label"); // like "Copy 203.0.113.5": many buttons say only "Copy"
   const now = controls(e), next = (label && now.find((c) => c.getAttribute("aria-label") === label)) || now.find((c) => c.textContent === before.textContent) || now[0];
   if (next) next.focus({ preventScroll: true });
-  else heading().focus({ preventScroll: true }); // the place on the page stays
+  else ($("oopsie").contains(e) ? $("oopsie-text") : heading()).focus({ preventScroll: true }); // the place on the page stays
 }
 
 // ---- The pages ----
@@ -204,6 +204,7 @@ function show(name) {
     coverValues(); // see requests.js
   }
   page = name;
+  if (alone(name)) closeChat(); // somebody does one step after the other there
   $("menu").hidden = $("status").hidden = alone(name);
   for (const main of document.querySelectorAll("main")) main.hidden = main.id !== name;
   for (const b of $("menu").querySelectorAll("button")) {
@@ -224,6 +225,7 @@ const heading = () => document.querySelector("#" + page + " h1");
 // go is for somebody who chose the page. The keyboard and a screen reader go on at its start. Go also calls it, with the
 // name of a page or of a tab of the page Scan.
 function go(name) {
+  if (name === "oopsie") return openChat(); // a window over the page, and no page
   if (name === "files" || name === "computer" || name === "downloads") {
     setTab("scan", name);
     name = "scan";

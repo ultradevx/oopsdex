@@ -589,13 +589,34 @@ dialog .acts { margin-top: 16px; }
   .mark.now { animation: none; }
 }
 
-/* Ask Oopsie: what both say, and the field at the bottom */
+/* Ask Oopsie: a small window over the page, and its button in the bar at the bottom */
+.status #oopsie-open { display: inline-flex; align-items: center; gap: 7px; margin: 3px 4px 3px 2px; padding: 2px 12px 2px 8px; border-radius: 14px; background: #0f1118; box-shadow: 0 0 0 1px #4a4f60; color: #fff; font-weight: 600; text-decoration: none; }
+.status #oopsie-open:hover, .status #oopsie-open[aria-expanded="true"] { background: #2c3040; color: #fff; }
+#oopsie-open img { width: 19px; height: 19px; }
+#oopsie { --pad: 14px; position: fixed; right: 12px; bottom: 44px; z-index: 5; display: flex; flex-direction: column; width: min(430px, 100vw - 24px); height: min(620px, 100vh - 110px); overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); box-shadow: 0 14px 44px #0f111859; animation: chat-opens .16s ease-out; }
+@keyframes chat-opens { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { #oopsie { animation: none; } }
+#oopsie > .head { flex: none; display: flex; align-items: center; gap: 9px; padding: 7px 7px 7px var(--pad); border-bottom: 1px solid var(--line); background: var(--bar); }
+#oopsie > .head img { width: 26px; }
+#oopsie > .head h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 650; }
+#oopsie-close { min-height: 30px; padding: 0 7px; border-color: transparent; background: none; }
+#oopsie-close:hover { background: var(--on); }
+/* What both say, and the field at the bottom */
 #oopsie-chat { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 14px var(--pad) 18px; list-style: none; user-select: text; -webkit-user-select: text; }
-#oopsie-chat > li { max-width: min(76ch, 88%); overflow-wrap: anywhere; }
+#oopsie-chat > li { max-width: 92%; overflow-wrap: anywhere; }
 #oopsie-chat .you { align-self: flex-end; padding: 8px 14px; border-radius: 14px 14px 3px 14px; background: var(--on); white-space: pre-wrap; unicode-bidi: plaintext; }
 #oopsie-chat .says { align-self: flex-start; padding: 11px 15px 13px; border: 1px solid var(--line); border-radius: 3px 14px 14px 14px; }
 #oopsie-chat .urgent { border-color: var(--sos); box-shadow: inset 3px 0 0 var(--sos); }
 #oopsie-chat .wait { color: var(--quiet); }
+#oopsie-chat .new { animation: comes .24s ease-out; transform-origin: 0 100%; }
+#oopsie-chat .says.new > :not(.avatar) { animation: comes .28s ease-out both; }
+#oopsie-chat .says.new > :nth-child(4) { animation-delay: .12s; } #oopsie-chat .says.new > :nth-child(n+5) { animation-delay: .24s; }
+.typing { display: inline-flex; gap: 5px; align-items: center; height: 1.4em; }
+.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); animation: writes 1.1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes writes { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+@keyframes comes { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { #oopsie-chat .new, #oopsie-chat .new > *, .typing i { animation: none !important; } }
 #oopsie-scroll { position: relative; }
 #oopsie-chat .says > * + * { margin-top: 8px; }
 #oopsie-chat .says > :is(.only-heard, .avatar) + * { margin-top: 0; }
@@ -603,6 +624,9 @@ dialog .acts { margin-top: 16px; }
 #oopsie-chat ol { padding-left: 1.5em; }
 #oopsie-chat ol li + li { margin-top: 4px; }
 #oopsie-chat .by { color: var(--quiet); font-size: 13px; }
+#oopsie-chat .ai { font-size: 12px; }
+#oopsie-chat .more { margin-top: -7px; border-radius: 14px; } /* right after the last message, without the face */
+#oopsie-chat .more > .avatar { visibility: hidden; }
 #oopsie-chat .acts button { white-space: normal; text-align: left; }
 #oopsie-chat .sos { background: var(--sos); border-color: #c9341f; color: #16171d; font-weight: 600; }
 #oopsie-chat blockquote { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--edge); background: var(--bar); white-space: pre-wrap; unicode-bidi: plaintext; }
@@ -615,9 +639,9 @@ dialog .acts { margin-top: 16px; }
 .letter { display: grid; gap: 10px; }
 .letter label span { display: block; margin-bottom: 4px; font-weight: 550; }
 .field { display: block; width: 100%; padding: 7px 10px; border: 1px solid var(--edge); border-radius: 5px; background: var(--paper); color: inherit; font: 14px/1.5 Rubik, sans-serif; resize: none; }
-.write { flex: none; display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 11px var(--pad) 12px; border-top: 1px solid var(--line); }
+.write { flex: none; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 11px var(--pad) 12px; border-top: 1px solid var(--line); }
 .write textarea { height: 54px; padding: 7px 11px; border: 1px solid var(--edge); border-radius: 7px; background: var(--paper); color: inherit; font: 14px/1.4 Rubik, sans-serif; resize: none; unicode-bidi: plaintext; user-select: text; -webkit-user-select: text; }
-.write > button { min-width: 76px; align-self: stretch; justify-content: center; }
+.write > button { min-width: 62px; align-self: stretch; justify-content: center; }
 .write .q { grid-column: 2 / -1; font-size: 13px; }
 #oopsie-face { grid-row: 1 / 3; align-self: end; }
 #oopsie-chat .says { position: relative; margin-left: 42px; }

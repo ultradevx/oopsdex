@@ -63,7 +63,7 @@ to translate is in [CONTRIBUTING.md](../CONTRIBUTING.md#translating-the-website)
 | `static/look.js` | The switch between the light and the dark look. It runs before a page is drawn, so nobody sees the wrong look first |
 | `static/donate.js`, `static/tea.js` | The window on that page with its steps, and the part that talks to our bot. The rules for a name are in [bot/names.js](../bot/names.js) |
 | `static/teas.js` | The thank-you list: its pages, and the newest teas from our bot |
-| `static/oopsie.js` | The chat with Oopsie: what it answers by itself, and when it asks the AI of [our bot](../bot/README.md#the-chat-on-our-website-and-in-the-app). On a computer, `page.js` opens it in a small window over the other pages |
+| `static/oopsie.js` | The chat with Oopsie: what it answers by itself, and when it asks the AI of [our bot](../bot/README.md#the-chat-on-our-website-and-in-the-app). `page.js` opens it in a small window over the other pages, and on a phone from the bottom. The browser keeps the chat for a day |
 | `browser/` | The Go program that these pages run in the browser |
 | `pages/` | The HTML of each kind of page. `parts.html` has parts of pages that are only in English |
 | `static/` | The style, the script, the fonts and the preview picture for shared links |

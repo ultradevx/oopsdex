@@ -571,7 +571,7 @@ the same entries as the pages. [docs/data.md](data.md) explains it to the people
 
 ## How the chat with Oopsie works
 
-Oopsie answers on the page `oopsie/` of the website and on the page **Ask Oopsie** of the desktop app.
+Oopsie answers on the page `oopsie/` of the website and in the window **Ask Oopsie** of the desktop app. Both open over the page that somebody is on.
 
 1. **It reads the message.** `internal/oopsie/match.go` and `bot/match.js` compare it with `handbook/oopsie/`: the whole text, and
    each sentence alone. What is urgent comes first, "I was *not* hacked" isn't the same as "I was hacked", and a "hello" only
@@ -579,7 +579,8 @@ Oopsie answers on the page `oopsie/` of the website and on the page **Ask Oopsie
 2. **A clear question gets the answer of the handbook,** without a server. An error goes to `handbook/errors/`.
 3. **For everything else, an AI can think about it** (`bot/chat.js`), a model that runs at Cloudflare. It gets the topics that fit best, first
    writes down what happened, and then answers, asks back, or chooses a topic or an action. The website asks it by itself, and says so next
-   to the field. The app shows exactly what it would send, and waits for a click each time.
+   to the field. The app shows exactly what it would send, and waits for a click each time, or for one click for the whole chat. Up to
+   eight earlier questions and answers go with it, so that the AI remembers the chat. The older ones are short, because each letter costs something.
 4. **If the AI doesn't answer,** the website goes back to what the handbook found. So Oopsie works without it too.
 
 These rules keep it safe:
@@ -592,7 +593,8 @@ These rules keep it safe:
 - **Oopsie never sees a password.** Windows asks for it in its own window. `hide.js` and `internal/redact` hide one that somebody types.
 - **Nobody can make it expensive.** There are limits for each person in a minute and in a day, and for all people together. The one for a day is
   lower than what Cloudflare gives for free. They come before the AI, and the cheapest one comes first.
-- **Nothing is saved,** except for the numbers of these limits.
+- **Our server saves nothing,** except for the numbers of these limits. On the website, the browser of the person keeps the chat for a day (`static/oopsie.js`), as
+  text and never as HTML. The app keeps it in its memory until somebody quits it, and never on the disk: a list of environment variables can be in it.
 
 `face.js` in the app is the face next to the field, with its moods. The website uses the same file.
 

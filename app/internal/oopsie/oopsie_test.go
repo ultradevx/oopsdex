@@ -3,6 +3,7 @@ package oopsie
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -215,7 +216,7 @@ func TestStory(t *testing.T) {
 	}
 }
 
-// TestGoesOn checks that the AI gets what it said right before, and that the chat shows that.
+// TestGoesOn checks that the AI remembers what both said, and that the chat shows everything that it would send.
 func TestGoesOn(t *testing.T) {
 	w := start(t)
 	w.answer = `{"answer": "Is it black?", "topic": "oopsie/app/slow"}`
@@ -225,7 +226,7 @@ func TestGoesOn(t *testing.T) {
 		t.Errorf("the topic of the AI: got %q", got)
 	}
 	l = w.say(t, "yes it is, and it blinks")
-	if l.Send == nil || l.Send.Before == nil || l.Send.Before.Answer != "Is it black?" {
+	if l.Send == nil || len(l.Send.Before) != 1 || l.Send.Before[0].Answer != "Is it black?" {
 		t.Fatalf("got %+v", l)
 	}
 	w.Ask(l.ID, true)
@@ -233,8 +234,65 @@ func TestGoesOn(t *testing.T) {
 		t.Errorf("it sent %v", w.sent[1])
 	}
 	w.say(t, "what is oopsdex")
-	if l = w.say(t, "my screen is upside down"); l.Send.Before != nil {
-		t.Error("an old answer goes out again")
+	if l = w.say(t, "my screen is upside down"); len(l.Send.Before) != 3 || l.Send.Before[2].Question != "what is oopsdex" {
+		t.Errorf("it forgot something: %+v", l.Send.Before)
+	}
+	for range 10 {
+		w.say(t, "my token=abc123secret, what is oopsdex")
+	}
+	l = w.say(t, "my screen is upside down")
+	if before := l.Send.Before; len(before) != remembers || len([]rune(before[0].Answer)) > old+2 || strings.Contains(fmt.Sprint(before), "abc123secret") {
+		t.Errorf("got %d: %+v", len(before), before)
+	}
+	w.Forget()
+	if l = w.say(t, "my screen is upside down"); len(l.Send.Before) != 0 {
+		t.Error("it remembers a chat that somebody deleted")
+	}
+}
+
+// TestWholeChat checks that the AI gets a question without asking only after somebody allowed it, and not for an action.
+func TestWholeChat(t *testing.T) {
+	w := start(t)
+	l := w.say(t, "my screen is upside down")
+	w.AllowAll(true)
+	if len(w.sent) != 0 {
+		t.Fatal("it sent an old question by itself")
+	}
+	w.Ask(l.ID, true)
+	if l = w.say(t, "and it blinks too"); !l.AI || len(w.sent) != 2 || !w.View().All {
+		t.Fatalf("got %+v, and it sent %v", l, w.sent)
+	}
+	if len(w.did) != 0 {
+		t.Errorf("it did %v without a yes", w.did)
+	}
+	// It goes on with the chat too. If it can't, the handbook does.
+	if l = w.say(t, "is oopsdex free"); !l.AI || len(w.sent) != 3 {
+		t.Errorf("got %+v", l)
+	}
+	w.status = 503
+	if l = w.say(t, "is oopsdex free"); l.AI || !strings.Contains(strings.ToLower(l.Text), "free") {
+		t.Errorf("got %+v", l)
+	}
+	w.status, w.sent = 200, w.sent[:2]
+	if l = w.say(t, "someone stole my password"); l.AI || !l.Urgent || len(w.sent) != 2 {
+		t.Errorf("an emergency waits for the AI: %+v", l)
+	}
+	l = w.say(t, "What is Oopsdex?")
+	if err := w.Doubt(l.ID); err != nil || len(w.sent) != 3 || strings.Contains(fmt.Sprint(w.sent[2]["before"]), "What is Oopsdex?") {
+		t.Errorf("%v, and it sent %v", err, w.sent)
+	}
+	w.Forget()
+	if l = w.say(t, "my screen is upside down"); l.Send == nil || l.Send.State != Asks || len(w.sent) != 3 {
+		t.Errorf("a new chat has to ask again: %+v", l)
+	}
+}
+
+// TestSmallTalk checks that Oopsie doesn't say the same each time.
+func TestSmallTalk(t *testing.T) {
+	w := start(t)
+	first, second := w.say(t, "tell me a joke").Text, w.say(t, "tell me a joke").Text
+	if first == second || len(w.sent) != 0 {
+		t.Errorf("got %q and %q", first, second)
 	}
 }
 

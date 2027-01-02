@@ -113,7 +113,7 @@ export function matcher({ topics, words: { common, same } }) {
       });
       order.slice(0, MOST_MAYBE).forEach((at, n) => {
         if (n === 0 && best[at] >= SURE) Object.assign(found, { topic: topics[at], clear: fits(at) });
-        else if (!found.topic) found.maybe.push(topics[at]);
+        else if (!found.topic) topics[at].small || found.maybe.push(topics[at]); // nobody means "Hello" when they ask something else
         else if (best[at] >= SURE && !found.clear) found.also.push(topics[at]);
       });
       return found;

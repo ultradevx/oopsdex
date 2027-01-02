@@ -165,7 +165,7 @@ func (p Parts) blockRemote() (oopsie.Result, error) {
 	return oopsie.Result{Says: "Windows asks you now. After your yes there, the page Rules shows if it worked.", Page: "rules"}, p.Control.Save(map[string]string{"remote": "1"})
 }
 
-// oopsie adds what the page "Ask Oopsie" needs.
+// oopsie adds what the window "Ask Oopsie" needs.
 func (p Parts) oopsie(mux *http.ServeMux, failed func(http.ResponseWriter, error)) {
 	if p.Oopsie == nil {
 		return
@@ -199,7 +199,13 @@ func (p Parts) oopsie(mux *http.ServeMux, failed func(http.ResponseWriter, error
 	add("say", func(_ *http.Request, text string) (string, error) { return p.Oopsie.Say(text) })
 	add("choose", func(r *http.Request, _ string) (string, error) { return "", p.Oopsie.Choose(id(r)) })
 	add("answer", func(r *http.Request, _ string) (string, error) { return p.Oopsie.Answer(id(r), yes(r)) })
-	add("ask", func(r *http.Request, _ string) (string, error) { return "", p.Oopsie.Ask(id(r), yes(r)) })
+	add("ask", func(r *http.Request, _ string) (string, error) {
+		if yes(r) && r.URL.Query().Get("all") == "true" { // the button "Yes, for this whole chat"
+			p.Oopsie.AllowAll(true)
+		}
+		return "", p.Oopsie.Ask(id(r), yes(r))
+	})
+	add("ask-again", func(*http.Request, string) (string, error) { p.Oopsie.AllowAll(false); return "", nil })
 	add("doubt", func(r *http.Request, _ string) (string, error) { return "", p.Oopsie.Doubt(id(r)) })
 	add("forget", func(*http.Request, string) (string, error) { p.Oopsie.Forget(); return "", nil })
 	add("mail", func(_ *http.Request, text string) (string, error) {

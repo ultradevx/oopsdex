@@ -21,7 +21,8 @@ type Topic struct {
 	Page   string   // the page of our website about it, like "hacked/"
 	Links  []string
 	Answer string
-	InApp  string // the answer in the app, if it is another one
+	InApp  string   // the answer in the app, if it is another one
+	Others []string // more answers for small talk, so that Oopsie doesn't always say the same
 }
 
 // OnlyInChat says that an answer only makes sense in the chat of Oopsie, like "hello" or "Press the button below". The MCP
@@ -43,7 +44,7 @@ var topicFormat = format{
 	keys:     []string{"asks", "urgent", "small", "do", "page"},
 	quoted:   []string{"asks"},
 	sections: []string{"Answer"},
-	more:     []string{"In the app"},
+	more:     []string{"In the app", "Other answers"},
 }
 
 const oopsieFolder = "handbook/oopsie"
@@ -91,7 +92,15 @@ func ParseTopic(id, text string) (Topic, error) {
 			return Topic{}, errors.New("page must be one page of our website, like hacked/")
 		}
 	}
-	for name, answer := range map[string]string{"Answer": t.Answer, "In the app": t.InApp} {
+	for _, other := range strings.Split(strings.ReplaceAll(d.sections["Other answers"], "\r\n", "\n"), "\n\n") {
+		if other = strings.TrimSpace(other); other != "" {
+			t.Others = append(t.Others, other)
+		}
+	}
+	if len(t.Others) > 0 && !t.Small {
+		return Topic{}, errors.New("only small talk can have other answers. Everything else needs one good answer")
+	}
+	for name, answer := range map[string]string{"Answer": t.Answer, "In the app": t.InApp, "Other answers": strings.Join(t.Others, "\n\n")} {
 		if n := len([]rune(answer)); n > 900 || n < 20 && (n > 0 || name == "Answer") {
 			return Topic{}, fmt.Errorf("%q has %d characters: write from 20 to 900, because nobody reads more in a chat", name, n)
 		}

@@ -1400,13 +1400,15 @@ test("the chat answers in the browser, and sends only what the handbook doesn't 
       if (String(to).endsWith("/mail")) return new Response("", { status: sent.length > 2 ? 200 : 503 });
       return Response.json({ answer: "Turn it.\\n1. One\\n2. Two\\n<img src=x>" });
     };
-    const last = () => chat.lastElementChild;
+    // An answer can be more than one message, so this is everything after the last question.
+    const last = () => { const all = [...chat.children], box = document.createElement("div"); box.append(...all.slice(all.findLastIndex((one) => one.matches(".mine")) + 1).map((one) => one.cloneNode(true))); return { innerText: [...box.children].map((one) => one.textContent).join(" "), querySelectorAll: (what) => box.querySelectorAll(what) }; };
     const say = async (text) => { await ask(text); steps.push({ text: last().innerText, sent: sent.length, pictures: last().querySelectorAll("img:not(.avatar)").length, items: last().querySelectorAll("li").length, links: [...last().querySelectorAll("a")].map((a) => new URL(a.href).pathname) }); };
     (async () => {
       await say("somebody stole my password");
       await say("npm error code ERESOLVE");
       await say("my screen is upside down, and my key is sk_live_0123456789abcdefghij");
-      [...last().querySelectorAll("button")].find((b) => b.textContent === "Write to support").click();
+      await ask("I want to talk to a real person");
+      [...chat.querySelectorAll("button")].filter((b) => b.textContent === "Write to support").at(-1).click();
       const letter = document.getElementById("letter");
       letter.querySelector("input").value = "sara@example.com";
       letter.querySelector("textarea").value = "It is red & blue, password: abc";
@@ -1421,7 +1423,7 @@ test("the chat answers in the browser, and sends only what the handbook doesn't 
   assert.deepEqual([password.sent, password.links], [0, ["/guides/opened/password/"]]);
   assert.match(error.text, /I know this error/);
   assert.ok(error.sent === 0 && error.links[0].startsWith("/errors/"), "an error stays in the browser");
-  assert.match(screen.text, /An AI thought about it and wrote this, so it can be wrong\.[^]*<img src=x>/);
+  assert.match(screen.text, /<img src=x>[^]*An AI wrote this, so it can be wrong\./);
   assert.deepEqual([screen.sent, screen.pictures, screen.items], [1, 0, 2]);
   const [[to, body], [mailTo, mail]] = seen.sent;
   assert.deepEqual([to, mailTo], ["https://mcp.oopsdex.com/ask", "https://mcp.oopsdex.com/mail"]);
@@ -1434,7 +1436,7 @@ test("the chat answers in the browser, and sends only what the handbook doesn't 
   assert.match(seen.end, /Sent\. A real person reads it/);
 });
 
-test("the chat opens in a small window on a computer, and as a page on a phone", { skip }, async () => {
+test("the chat opens in a small window, and stays there after a reload and on the next page", { skip }, async () => {
   await drive("/errors/", (name, data) => data, async ({ run, until, size, go, click, press, type }) => {
     const inside = (what) => `document.querySelector(".chatbox iframe")?.contentDocument?.${what}`;
     const state = () => run(`({ path: location.pathname, open: document.querySelector(".chatbox")?.checkVisibility() ?? false, button: document.querySelector(".ask").checkVisibility() })`);
@@ -1460,13 +1462,77 @@ test("the chat opens in a small window on a computer, and as a page on a phone",
     await press("Enter");
     await until(inside(`activeElement?.id === "question"`));
     assert.ok(await run(inside(`getElementById("chat").textContent.includes("Change this password now")`)), "the chat is still there");
+    // It is open, so it is there again after a reload and on the next page, with everything that both said. The keyboard stays in the page.
+    const back = inside(`getElementById("chat")?.textContent.includes("Change this password now")`);
+    const fresh = (path) => until(`!globalThis.old && document.readyState === "complete" && location.pathname === "${path}"`);
+    await run(`globalThis.old = true, setTimeout(() => location.reload()), 0`);
+    await fresh("/errors/");
+    await until(back);
+    assert.deepEqual(await state(), { path: "/errors/", open: true, button: false });
+    assert.notEqual(await run(`document.activeElement.tagName`), "IFRAME");
+    await go("/security/");
+    await fresh("/security/");
+    await until(back);
     await click(".chatbox button");
     assert.equal((await state()).open, false);
+    await go("/errors/");
+    await fresh("/errors/");
+    assert.equal((await state()).open, false, "somebody closed it");
 
+    // On a phone, it comes up from the bottom, and the page behind it is dark.
     await size(390, 800);
     await click(".ask");
-    await until(`location.pathname === "/oopsie/" && document.readyState === "complete"`);
-    assert.equal(await run(`document.querySelector("header").checkVisibility()`), true);
+    await until(back);
+    await until(`document.querySelector(".chatbox").getAnimations().length === 0`);
+    const phone = await run(`(() => { const box = document.querySelector(".chatbox").getBoundingClientRect(); return { left: box.left, right: innerWidth - box.right, bottom: innerHeight - box.bottom, top: box.top > 20, shade: document.querySelector(".chatshade").checkVisibility() }; })()`);
+    assert.deepEqual(phone, { left: 0, right: 0, bottom: 0, top: true, shade: true });
+    await go("/security/");
+    await fresh("/security/");
+    assert.equal((await state()).open, false, "it doesn't cover a page that somebody has just chosen");
+    await run(`document.querySelector(".ask").click()`);
+    await until(back);
+    await run(`document.querySelector(".chatshade").click()`);
+    assert.equal((await state()).open, false);
+  });
+});
+
+test("the browser keeps the chat for a day, and somebody can delete it", { skip }, async () => {
+  await drive("/oopsie/", (name, data) => data, async ({ run, until, go, click, type, press }) => {
+    const says = (text) => `document.getElementById("chat")?.textContent.includes(${JSON.stringify(text)})`;
+    const again = async () => {
+      await run(`globalThis.old = true, setTimeout(() => location.reload()), 0`);
+      await until(`!globalThis.old && document.readyState === "complete" && document.getElementById("forget")`);
+    };
+    await go("/oopsie/");
+    await until(`document.readyState === "complete" && document.getElementById("question")`);
+    assert.equal(await run(`document.getElementById("forget").checkVisibility()`), false);
+    await click("#question");
+    await type("somebody stole my password");
+    await press("Enter");
+    await until(says("Change this password now"));
+    await again();
+    await until(says("Change this password now"));
+    assert.equal(await run(`[...document.querySelectorAll("#chat .picks a")].map((a) => new URL(a.href).pathname).join()`), "/guides/opened/password/", "the buttons work again");
+
+    // What is saved is only a text, also if somebody changed it. Without an answer, the page offers to ask again.
+    await run(`(() => { const kept = JSON.parse(localStorage.oopsie); kept.lines.push({ text: "<img src=x>", picks: [{ title: "Bad", page: "javascript:alert(1)" }] }, { mine: "hello" }); localStorage.oopsie = JSON.stringify(kept); })()`);
+    await again();
+    await until(says("<img src=x>"));
+    assert.equal(await run(`document.querySelectorAll("#chat img:not(.avatar)").length`), 0);
+    assert.ok(await run(`[...document.querySelectorAll("#chat a")].every((a) => a.href.startsWith(location.origin + "/"))`), "a link only leads to our website");
+    await run(`[...document.querySelectorAll("#chat button")].find((b) => b.textContent === "Ask me again").click()`);
+    await until(`!${says("The page closed")} && !document.querySelector(".typing")`);
+    assert.equal(await run(`[...document.querySelectorAll(".mine")].filter((one) => one.textContent === "You: hello").length`), 1);
+
+    await click("#forget");
+    assert.deepEqual(await run(`[localStorage.oopsie ?? null, document.querySelectorAll("#chat .line").length]`), [null, 1]);
+    await again();
+    assert.equal(await run(says("Change this password now")), false);
+
+    // After a day, every page of the website deletes it.
+    await run(`localStorage.oopsie = JSON.stringify({ until: Date.now() - 1, lines: [{ text: "An old one." }], before: [] })`);
+    await go("/errors/");
+    await until(`location.pathname === "/errors/" && document.readyState === "complete" && localStorage.oopsie === undefined`);
   });
 });
 

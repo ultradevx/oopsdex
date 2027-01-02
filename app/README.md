@@ -11,11 +11,11 @@ This app looks for malware on your computer, and explains in simple words what t
 - **Is this a scam?**, on Home, looks at a message, an email or a link that somebody pastes. It marks what is strange, and shows which
   part of a link says where it really goes. The signs are in [`handbook/scam/`](../handbook/scam), for now only in English. It opens no
   link, sends nothing, and forgets the text. It knows only the common tricks, so it never says that a message is real.
-- **Ask Oopsie** is a chat. Oopsie reads what happened in somebody's own words, and says what to do, from [`handbook/oopsie/`](../handbook/oopsie). It
+- **Ask Oopsie** is a chat, in a small window over every page. Oopsie reads what happened in somebody's own words, and says what to do, from [`handbook/oopsie/`](../handbook/oopsie). It
   works without the internet. It can also do something, like a scan, block Remote Desktop, or show the environment variables without
   their secrets. Before each one, it says **what it does, the risk and how to undo it**, and waits for a yes. For a change that needs an
   administrator, Windows asks too, and Oopsie never sees the password. If Oopsie doesn't know something, it shows exactly what it would send
-  to an AI on our server, and only a click sends it. It can also send a message to our support. The chat is gone when Oopsdex quits.
+  to an AI on our server, and only a click sends it, or one click for the whole chat. It can also send a message to our support. The chat is gone when Oopsdex quits.
 - **Scan** looks at what starts by itself, the programs that run, your downloads, your desktop and the
   extensions of your code editor. You can also choose or drop a file or a folder. Your antivirus program
   (Microsoft Defender or ClamAV) looks at the files too, and Oopsdex looks for warning signs, also in the macros of Office documents.

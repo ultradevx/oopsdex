@@ -143,18 +143,6 @@
   </div>
 </main>
 
-<!-- The chat. See oopsie.js. -->
-<main id="oopsie" hidden>
-  <h1 id="oopsie-title" tabindex="-1">Ask Oopsie</h1>
-  <div class="scroll" id="oopsie-scroll"><ol id="oopsie-chat" role="log" aria-labelledby="oopsie-title"></ol></div>
-  <div class="write">
-    <div id="oopsie-face"></div>
-    <textarea id="oopsie-text" rows="2" maxlength="4000" aria-label="Your question" placeholder="What happened? Or paste an error." autocomplete="off"></textarea>
-    <button class="main" id="oopsie-send">Ask</button>
-    <p class="q"><span>It stays on this computer. I always ask before I send or do something.</span> <button class="link" id="oopsie-forget" hidden>Forget this chat</button></p>
-  </div>
-</main>
-
 <!-- data-file-drop-target is a word of Wails: somebody can drop a file or a folder there. -->
 <main id="scan" data-file-drop-target hidden>
   <h1 id="scan-title" tabindex="-1">Scan</h1>
@@ -566,7 +554,20 @@
   <button class="new" id="status-update" hidden></button>
   <button id="quit" hidden>Quit Oopsdex</button>
   <span id="status-private">Sends nothing about you</span>
+  <button id="oopsie-open" aria-expanded="false" aria-controls="oopsie"><img src="oopsie.svg" alt="">Ask Oopsie</button>
 </footer>
+
+<!-- The chat, in a small window over every page. It is no <main>, so the page behind it stays. See oopsie.js. -->
+<section id="oopsie" role="dialog" aria-labelledby="oopsie-title" hidden>
+  <div class="head"><img src="oopsie.svg" alt=""><h2 id="oopsie-title">Ask Oopsie</h2><button id="oopsie-close" title="Close" aria-label="Close the chat"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+  <div class="scroll" id="oopsie-scroll"><ol id="oopsie-chat" role="log" aria-labelledby="oopsie-title"></ol></div>
+  <div class="write">
+    <div id="oopsie-face"></div>
+    <textarea id="oopsie-text" rows="2" maxlength="4000" aria-label="Your question" placeholder="What happened? Or paste an error." autocomplete="off"></textarea>
+    <button class="main" id="oopsie-send">Ask</button>
+    <p class="q"><span id="oopsie-note">It stays on this computer. I always ask before I send or do something.</span> <button class="link" id="oopsie-each" hidden>Ask me each time</button> <button class="link" id="oopsie-forget" hidden>Forget this chat</button></p>
+  </div>
+</section>
 
 <!-- For screen readers, on every page. -->
 <p class="only-heard" id="heard-all" role="status"></p>

@@ -2436,7 +2436,7 @@ test("Oopsie finds the same answers as the app", () => {
     for (const ask of [topic.title, ...topic.asks]) assert.equal(find(ask).topic?.id, topic.id, ask);
   }
   for (const [question, id] of Object.entries(questions.answers)) assert.equal(find(question).topic?.id, id, question);
-  for (const question of questions.unknown) assert.equal(find(question).topic, null, question);
+  for (const question of questions.unknown) assert.deepEqual([find(question).topic, find(question).maybe.filter((one) => one.small)], [null, []], question);
   for (const [story, id] of Object.entries(questions.stories)) {
     const found = find(story);
     assert.deepEqual([found.topic?.id, found.clear], [id, false], story);
@@ -2469,8 +2469,8 @@ const letter = { email: "sara@example.com", text: "Your app is great, but it is 
 test("the AI answers with our notes, and only the app gets an action", async (t) => {
   t.mock.method(console, "error", () => {});
   const world = chat("Press the keys.\n\nDO: scan");
-  assert.deepEqual(await world.send("/ask", question), { status: 200, answer: "Press the keys.", do: "", topic: "" });
-  assert.deepEqual(await world.send("/ask", { ...question, where: "app" }, { origin: null }), { status: 200, answer: "Press the keys.", do: "scan", topic: "" });
+  assert.deepEqual(await world.send("/ask", question), { status: 200, answer: "Press the keys.", do: "", topic: "", mood: "" });
+  assert.deepEqual(await world.send("/ask", { ...question, where: "app" }, { origin: null }), { status: 200, answer: "Press the keys.", do: "scan", topic: "", mood: "" });
   const [web, app] = world.prompts.map(([{ content }]) => content);
   assert.ok(!web.includes("DO:") && app.includes("DO:"));
   await world.send("/ask", { question: "somebody used anydesk on my computer yesterday", where: "web", before: [{ question: "my password is hunter2!", answer: "Change it." }] });
@@ -2487,18 +2487,39 @@ test("the AI answers with our notes, and only the app gets an action", async (t)
 test("an action of the AI is one that the app has", () => {
   assert.deepEqual(Object.keys(ACTIONS).sort(), [...handbook.oopsie.actions].sort());
   for (const name of ["format-disk", "constructor", "SCAN", ""]) assert.equal(tidy(`Ok.\nDO: ${name}`, true).action, "", name);
-  assert.deepEqual(tidy("Ok.\n**DO:** `scan`", true), { text: "Ok.", action: "scan", note: "" });
+  assert.deepEqual(tidy("Ok.\n**DO:** `scan`", true), { text: "Ok.", action: "scan", note: "", mood: "" });
 });
 
 test("the AI thinks first, and chooses one of our notes", async () => {
-  const says = (note) => `THINK: A man had access, so this is urgent.\nANSWER: Hang up now.\n1. Go offline.\nNOTE: ${note}\nDO: hacked-person`;
+  const says = (note) => `THINK: A man had access, so this is urgent.\nANSWER: Hang up now.\n1. Go offline.\nNOTE: ${note}\nMOOD: stress\nDO: hacked-person`;
   const story = { question: "a man used anydesk on my computer", where: "app", before: [{ question: "somebody called me", answer: "What did he want?" }] };
   const world = chat(says("hacked/remote"));
-  assert.deepEqual(await world.send("/ask", story), { status: 200, answer: "Hang up now.\n1. Go offline.", do: "hacked-person", topic: "oopsie/hacked/remote" });
+  assert.deepEqual(await world.send("/ask", story), { status: 200, answer: "Hang up now.\n1. Go offline.", do: "hacked-person", topic: "oopsie/hacked/remote", mood: "stress" });
   assert.match(world.prompts[0][0].content, /## hacked\/remote: Somebody was on my computer/);
   // Only a note that it got counts.
   for (const note of ["about/price", "nothing", "", "../x"]) assert.equal((await chat(says(note)).send("/ask", story)).topic, "", note);
   assert.equal(tidy("THINK: hm\nJust do it.").text, "Just do it.", "what it thinks never reaches people");
+});
+
+test("a hundred people can talk at once, and everybody gets only their own answer", async () => {
+  const world = chat(), sleep = (time) => new Promise((done) => setTimeout(done, time));
+  // This AI repeats everything that it got, and the last question is ready first.
+  const AI = { run: async (model, { messages }) => { const said = messages.slice(1).map(({ content }) => content).join(" "); await sleep(Number(/person(\d+)/.exec(said)[1]) % 2 ? 1 : 15); return { response: said }; } };
+  // So many come at once only from other homes, and there are no limits for a minute here. 100 is below the limit for a day.
+  const all = await Promise.all(Array.from({ length: 100 }, (_, n) => world.send("/ask", { question: `I am person${n}, and my screen is black`, where: "web", before: [{ question: `hello from person${n}`, answer: `Hi person${n}!` }] }, { AI, ip: `198.51.100.${n}` })));
+  for (const [n, { status, answer }] of all.entries()) assert.deepEqual([status, [...new Set(answer.match(/person\d+/g))]], [200, [`person${n}`]]);
+  // And nobody gets something from a chat before.
+  const { answer } = await world.send("/ask", { question: "I am person500, what did I say before?", where: "web" }, { AI, ip: "198.51.100.1" });
+  assert.equal(answer, "I am person500, what did I say before?");
+});
+
+test("the AI remembers the chat, and what is old is short", async () => {
+  const world = chat("Nice.\nMOOD: **evil**");
+  const before = Array.from({ length: 8 }, (_, n) => ({ question: `${n} ${"q".repeat(400)}`, answer: "a".repeat(600) }));
+  assert.equal((await world.send("/ask", { ...question, before })).mood, "", "only a mood that the face has");
+  const [, ...said] = world.prompts[0];
+  assert.deepEqual(said.map(({ content }) => content.length), [...Array(12).fill(160), 402, 600, 402, 600, question.question.length]);
+  assert.equal((await world.send("/ask", { ...question, before: [...before, before[0]] })).status, 400);
 });
 
 test("what an AI can invent doesn't reach people", () => {
@@ -2557,7 +2578,7 @@ test("the chat has limits, and is only for our website and the app", async (t) =
     assert.equal((await world.send(path, good, { COUNTER: undefined })).status, 503, "without the counter, nobody knows if something is left");
     for (const body of ["", "null", "5", "{", "x".repeat(20_000)]) assert.equal((await world.send(path, body)).status, 400);
   }
-  for (const wrong of [{ question: " " }, { question: "?????" }, { question: "a".repeat(500) }, { question: "x".repeat(1001) }, { question: null }, { where: "phone" }, { before: [1] }, { before: [question, question] }, { before: Array(4).fill({ question: "a", answer: "b" }) }]) {
+  for (const wrong of [{ question: " " }, { question: "?????" }, { question: "a".repeat(500) }, { question: "x".repeat(1001) }, { question: null }, { where: "phone" }, { before: [1] }, { before: [question, question] }, { before: Array(9).fill({ question: "a", answer: "b" }) }]) {
     assert.equal((await world.send("/ask", { ...question, ...wrong })).status, 400, JSON.stringify(wrong).slice(0, 60));
   }
   assert.equal(world.prompts.length + world.mails.length, 0);
