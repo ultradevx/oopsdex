@@ -23,6 +23,7 @@ type terminal struct {
 	size    func() (columns, rows int)
 	restore func()        // puts the settings back as they were
 	copied  func() string // the text in the clipboard
+	help    helper        // opens files and copies
 }
 
 const (
@@ -65,7 +66,7 @@ func openTerminal(in io.Reader, out io.Writer) (*terminal, error) {
 			term.Restore(int(keys.Fd()), old)
 			restoreOutput()
 		},
-		copied: clipboard,
+		copied: clipboardText,
 	}, nil
 }
 
@@ -83,6 +84,11 @@ func (st style) codes(color bool) string {
 			return map[style]string{strongRed: "1;31", strongYellow: "1;33", strongGreen: "1;32"}[st]
 		}
 		return "1"
+	case badge:
+		if color {
+			return "1;7;31"
+		}
+		return "1;7"
 	case faint:
 		return "2"
 	case tabOpen:

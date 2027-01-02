@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/ultradevx/oopsdex/app/internal/blocks"
-	"github.com/ultradevx/oopsdex/app/internal/editor"
 	"github.com/ultradevx/oopsdex/internal/check"
+	"github.com/ultradevx/oopsdex/internal/editor"
 	"github.com/ultradevx/oopsdex/internal/project"
 )
 

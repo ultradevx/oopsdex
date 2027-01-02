@@ -22,6 +22,7 @@ const (
 	strongRed // names of parts
 	strongYellow
 	strongGreen
+	badge // the number of the chosen list in the menu
 )
 
 // span is a piece of text with one style, and line is one row of the screen.
