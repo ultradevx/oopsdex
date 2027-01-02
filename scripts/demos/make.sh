@@ -23,6 +23,10 @@ app.get('/orders', async (req, res) => {
   res.json(rows);
 });
 S
+cat > "$shop/src/pay.js" <<'S'
+const https = require('https');
+const agent = new https.Agent({ rejectUnauthorized: false });
+S
 git init -q "$shop"
 
 for tool in profile look record; do swiftc -O "$here/$tool.swift" -o "$work/$tool"; done

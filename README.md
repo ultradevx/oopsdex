@@ -36,7 +36,7 @@ Four ways to start:
 > **[Pick a task](https://oopsdex.com/contribute/)**: many are one small text file, and good
 > for a first pull request. Questions are welcome on [Discord](https://discord.gg/KgAMnmDbje).
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/demos/oopsdex-dark.gif"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First it finds an SQL injection in a small project. Then somebody pastes a database error of Laravel into its start screen, and it shows the cause and the fix. Then it runs npm run build, which fails, and explains why below the output. Last, it watches the log of a running app and explains each new error once."></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/demos/oopsdex-dark.gif"><img src="docs/demos/oopsdex.gif" width="880" alt="Oopsdex in a terminal. First it finds two possible problems in a small project, and somebody looks through them with the arrow keys. Then somebody pastes a database error of Laravel into its start screen, and it shows the cause and the fix. Then it runs npm run build, which fails, and explains why below the output. Last, it watches the log of a running app and explains each new error once."></picture></p>
 
 ## Install
 
