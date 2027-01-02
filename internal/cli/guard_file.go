@@ -2,8 +2,10 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/ultradevx/oopsdex/internal/dashboard"
 	"github.com/ultradevx/oopsdex/internal/guard"
@@ -14,7 +16,7 @@ import (
 // file says what a program file is before somebody starts it. It never starts it.
 func (t guardTask) file() (int, error) {
 	if !t.asJSON {
-		fmt.Fprintln(t.stderr, "Your antivirus program looks at it too, if there is one. This can take a minute.")
+		sayFirst(t.stderr, "Your antivirus program looks at it too, if there is one. This can take a minute.")
 	}
 	p, err := t.examine("stopped before the end, so nobody knows anything about this file")
 	if err != nil {
@@ -33,54 +35,83 @@ func (t guardTask) file() (int, error) {
 	return code, nil
 }
 
+// dotOf is the color for a result.
+func dotOf(r guard.Result) dashboard.Dot {
+	switch {
+	case r.Warned():
+		return dashboard.Bad
+	case r == guard.NothingFound: // that doesn't prove anything
+		return dashboard.Calm
+	}
+	return dashboard.Careful
+}
+
+// printAbout prints what a check found. The first sentence is the title.
+func printAbout(w io.Writer, dot dashboard.Dot, text string) {
+	first, rest, more := strings.Cut(strings.TrimSpace(text), ". ")
+	if more {
+		first += "."
+	}
+	dashboard.Title(w, dot, first)
+	if more {
+		dashboard.Quote(w, "  ", rest)
+	}
+}
+
 // printProgram shows what Examine found.
 func (t guardTask) printProgram(p guard.Program) {
 	w, hide := t.stdout, t.hide
-	fmt.Fprintf(w, "%s is %s, %s.\n", printable(p.Name), p.What(), sizeText(p.Size))
+	dashboard.Title(w, dashboard.Calm, fmt.Sprintf("%s is %s, %s.", printable(p.Name), p.What(), sizeText(p.Size)))
+	var facts []dashboard.Fact
+	fact := func(name, text string) { facts = append(facts, dashboard.Fact{Name: name, Text: printable(text)}) }
 	if p.Link != "" {
-		fmt.Fprintf(w, "   Leads to: %s\n", printable(p.File))
+		fact("Leads to", p.File)
 	}
-	fmt.Fprintf(w, "   Made by:  %s\n", printable(p.Maker()))
-	fmt.Fprintf(w, "   From:     %s\n", printable(hide.Line(p.From())))
+	fact("Made by", p.Maker())
+	fact("From", hide.Line(p.From()))
 	if p.Main != "" {
-		fmt.Fprintf(w, "   Starts:   %s\n", printable(filepath.Base(p.Main)))
+		fact("Starts", filepath.Base(p.Main))
 	}
 	switch {
 	case p.SHA256 != "" && p.Main != "":
-		fmt.Fprintf(w, "   SHA-256:  %s (of %s)\n", p.SHA256, printable(filepath.Base(p.Main)))
+		fact("SHA-256", fmt.Sprintf("%s (of %s)", p.SHA256, filepath.Base(p.Main)))
 	case p.SHA256 != "":
-		fmt.Fprintf(w, "   SHA-256:  %s\n", p.SHA256)
+		fact("SHA-256", p.SHA256)
 	}
-
 	if text := p.Macros.Text(); text != "" {
-		fmt.Fprintf(w, "   Macros:   %s\n", printable(text))
+		fact("Macros", text)
 	}
+	dashboard.Facts(w, facts)
 
 	fmt.Fprintln(w)
-	dashboard.Rule(w)
-	fmt.Fprintln(w, p.About())
+	printAbout(w, dotOf(p.Result()), printable(p.About()))
 	for _, t := range p.Scan.Threats {
-		fmt.Fprintf(w, "\n   %s\n", printable(t.Name))
+		fmt.Fprintln(w)
+		dashboard.Title(w, dashboard.Bad, printable(t.Name))
 		if t.Family == nil {
-			fmt.Fprintln(w, "   Our handbook doesn't have this name, or it can mean different malware.")
+			dashboard.Note(w, "Our handbook doesn't have this name, or it can mean different malware.")
 			continue
 		}
-		fmt.Fprintf(w, "   This is %s, which is explained in our handbook:\n", t.Family.Title)
-		printText(w, t.Family.About)
-		dashboard.Links(w, t.Family.Links[:1])
+		dashboard.Note(w, "This is "+t.Family.Title+", which is explained in our handbook:")
+		fmt.Fprintln(w)
+		dashboard.Part(w, "Why", t.Family.About)
+		dashboard.LinkPart(w, "More", t.Family.Links[:1])
 	}
 	for _, warning := range p.Warnings {
-		fmt.Fprintf(w, "\n! %s\n", warning.Title)
+		fmt.Fprintln(w)
+		dashboard.Title(w, dashboard.Careful, warning.Title)
 		if warning.Code != "" {
-			dashboard.Quote(w, "     ", printable(hide.Line(warning.Code)))
+			dashboard.Quote(w, "  ", printable(hide.Line(warning.Code)))
 		}
-		printText(w, printable(warning.Why))
+		fmt.Fprintln(w)
+		dashboard.Part(w, "Why", printableText(warning.Why))
 		if warning.Family != nil {
-			printText(w, warning.Family.Title+": "+warning.Family.About)
+			dashboard.Part(w, "", warning.Family.Title+": "+warning.Family.About)
 		}
 	}
 	for _, u := range p.Unread {
-		fmt.Fprintf(w, "\n%s\n", printable(u))
+		fmt.Fprintln(w)
+		dashboard.Quote(w, "  ", printable(u))
 	}
 	if g := p.OpenedGuide(t.families, t.guides); g != nil {
 		printMalwareSteps(w, p.Do(), []guard.Program{p}, []guard.Opened{{Guide: g, Names: []string{p.Name}}})
@@ -88,13 +119,13 @@ func (t guardTask) printProgram(p guard.Program) {
 		printWarnedSteps(w, p.Do(), []guard.Program{p})
 	} else {
 		fmt.Fprintln(w)
-		dashboard.Heading(w, "What to do")
-		printText(w, p.Do())
+		dashboard.Part(w, "Do", p.Do())
 	}
 	if p.AntivirusGuide(t.guides) != nil {
 		printGetAntivirus(w)
 	}
-	fmt.Fprintln(w, "\n"+promise(runtime.GOOS))
+	fmt.Fprintln(w)
+	dashboard.Dim(w, promise(runtime.GOOS))
 }
 
 // promise says what Oopsdex didn't do, and what others can do that it asked.

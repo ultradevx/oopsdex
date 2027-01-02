@@ -487,6 +487,11 @@ func (t mcpTools) get(data json.RawMessage) mcp.Result {
 		mcpCheckEntry(&text, &t.checks[slices.IndexFunc(t.checks, func(c handbook.Check) bool { return c.ID == id })])
 	} else if i := slices.IndexFunc(t.changes, func(c handbook.Change) bool { return c.ID == id }); i >= 0 {
 		entry["page"] = website + t.changes[i].Page()
+		text.Reset()
+		mcpChange(&text, &t.changes[i])
+	} else if i := slices.IndexFunc(t.services, func(s handbook.Service) bool { return s.ID == id }); i >= 0 {
+		text.Reset()
+		mcpService(&text, &t.services[i])
 	}
 	return mcp.Result{Text: strings.TrimSpace(text.String()), Structured: entry}
 }
@@ -560,8 +565,8 @@ func (t mcpTools) packages(data json.RawMessage) mcp.Result {
 		return mcp.Failed("%v", err)
 	}
 	var out bytes.Buffer
-	printPackageList(&out, list, "")
-	printPackages(&out, list, results, "the structured result has all")
+	mcpPackageList(&out, list)
+	mcpPackages(&out, list, results, "the structured result has all")
 	if len(list.Unread) > 0 { // a problem could be in there
 		fmt.Fprintf(&out, "\nOopsdex %v. It wasn't checked.\n", unreadLists(list))
 	}

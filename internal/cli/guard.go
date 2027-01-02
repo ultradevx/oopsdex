@@ -158,31 +158,35 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	if asJSON {
 		return code, guardJSON(stdout, hide, open, files, browsers, unreadBrowsers, unread, len(starts), packages, len(scripts), len(extensions))
 	}
-	fmt.Fprintf(stdout, "Oopsdex looked at %s, %s and %s.\n", count(len(starts), "program that starts by itself", "programs that start by themselves"),
-		count(packages, "npm package", "npm packages"), count(len(extensions), "editor extension", "editor extensions"))
-	if len(open) == 0 {
-		fmt.Fprintln(stdout, "It found no sign of malware. That doesn't mean that there is none: keep your antivirus program on.")
-	} else {
-		fmt.Fprintf(stdout, "Look at %s:\n", count(len(open), "of them", "of them"))
-	}
-	for _, f := range open {
+	dashboard.Dim(stdout, fmt.Sprintf("Oopsdex looked at %s, %s and %s.", count(len(starts), "program that starts by itself", "programs that start by themselves"),
+		count(packages, "npm package", "npm packages"), count(len(extensions), "editor extension", "editor extensions")))
+	for i, f := range open {
+		if fmt.Fprintln(stdout); i > 0 {
+			fmt.Fprintln(stdout)
+		}
 		printFinding(stdout, hide, "", f)
 	}
 	if len(files) > 0 {
-		fmt.Fprintf(stdout, "\nThese extensions came from a file, and not from the store of the editor. Do you know them?\n")
-		for _, e := range files {
-			fmt.Fprintf(stdout, "   %s %s (%s)\n", printable(e.ID), printable(e.Version), e.Editor)
-		}
+		printEditorExtensions(stdout, files)
 	}
 	printBrowserExtensions(stdout, browsers, unreadBrowsers)
-	if len(skipped) > 0 {
-		fmt.Fprintf(stdout, "\nIt left out %s that you know.\n", count(len(skipped), "finding", "findings"))
+	printUnread(stdout, unread)
+	fmt.Fprintln(stdout)
+	if len(open) == 0 {
+		dashboard.Title(stdout, dashboard.Calm, "It found no sign of malware.")
+		dashboard.Note(stdout, "That doesn't mean that there is none: keep your antivirus program on.")
+	} else {
+		fmt.Fprintln(stdout)
+		dashboard.Title(stdout, dashboard.Careful, count(len(open), "thing to look at", "things to look at"))
+		dashboard.Note(stdout, "A sign of malware can also be in a normal program. So look at each one.")
 	}
-	if len(unread) > 0 {
-		fmt.Fprintf(stdout, "\nIt couldn't read these. Mostly, they need an administrator:\n")
-		for _, u := range unread {
-			fmt.Fprintf(stdout, "   %s\n", printable(u))
-		}
+	if len(skipped) > 0 {
+		dashboard.Note(stdout, "It left out "+count(len(skipped), "finding", "findings")+" that you know.")
+	}
+	if !watching {
+		fmt.Fprintln(stdout)
+		dashboard.Next(stdout, dashboard.Step{Does: "Look at your downloads and programs too", Command: "oopsdex guard --scan"},
+			dashboard.Step{Does: "See if your antivirus program and your firewall are on", Command: "oopsdex guard --protection"})
 	}
 	if watching {
 		watcher := guard.NewWatcher(signs, known)
@@ -193,11 +197,30 @@ func runGuard(args []string, c *Computer, signs []handbook.Sign, checks []handbo
 	return code, nil
 }
 
+// printUnread lists what Oopsdex had no permission to read.
+func printUnread(w io.Writer, unread []string) {
+	if len(unread) == 0 {
+		return
+	}
+	fmt.Fprintln(w)
+	dashboard.Title(w, dashboard.Calm, "It couldn't read these. Mostly, they need an administrator:")
+	for _, u := range unread {
+		dashboard.Quote(w, "  ", printable(u))
+	}
+}
+
+// printEditorExtensions asks whether somebody knows these extensions. It is a question and no warning.
+func printEditorExtensions(w io.Writer, list []guard.Extension) {
+	fmt.Fprintln(w)
+	dashboard.Title(w, dashboard.Calm, "These extensions came from a file, and not from the store of the editor. Do you know them?")
+	for _, e := range list {
+		dashboard.Quote(w, "  ", fmt.Sprintf("%s %s (%s)", printable(e.ID), printable(e.Version), e.Editor))
+	}
+}
+
 // printFinding says why somebody should look at something, and what to do. title comes before the
 // title of the finding. others are more signs of the same thing.
 func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Finding, others ...guard.Finding) {
-	fmt.Fprintln(w)
-	dashboard.Rule(w)
 	command, where, program, script := "", "", "", ""
 	switch {
 	case f.Setting != nil:
@@ -220,30 +243,30 @@ func printFinding(w io.Writer, hide *redact.Redactor, title string, f guard.Find
 	if f.Sign != nil {
 		title += ": " + titleInside(f.Sign.Title)
 	}
-	fmt.Fprintln(w, title)
-	dashboard.Quote(w, "   ", printable(shortened(hide.Line(command))))
+	dashboard.Title(w, dashboard.Careful, title)
+	dashboard.Quote(w, "  ", printable(shortened(hide.Line(command))))
 	if script != "" {
-		fmt.Fprintf(w, "   Runs %s\n", printable(hide.Line(script)))
+		dashboard.Quote(w, "  ", "Runs "+printable(hide.Line(script)))
 		if filepath.IsAbs(script) {
 			program = script // the antivirus program knows Node.js, but maybe not this script
 		}
 	}
-	fmt.Fprintf(w, "   %s\n", where)
+	for line := range strings.SplitSeq(where, "\n") {
+		dashboard.Quote(w, "  ", line)
+	}
 	for _, o := range others {
-		fmt.Fprintf(w, "   It also has this sign: %s\n", titleInside(o.Sign.Title))
+		dashboard.Note(w, "It also has this sign: "+titleInside(o.Sign.Title))
 	}
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "Why")
-	printText(w, f.Why)
+	dashboard.Part(w, "Why", f.Why)
 	fmt.Fprintln(w)
-	dashboard.Heading(w, "What to do")
-	printText(w, f.Do)
+	dashboard.Part(w, "Do", f.Do)
 	if file, ok := shellWord(runtime.GOOS, program); ok && runtime.GOOS == "windows" && program != "" {
-		dashboard.Command(w, `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File `+file)
+		dashboard.Copy(w, "", "", `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File `+file)
 	}
 	if name, ok := shellWord(runtime.GOOS, f.Name()); ok {
-		fmt.Fprintln(w, "\n   If you know it, Oopsdex leaves it out until it changes:")
-		dashboard.Command(w, "oopsdex guard --trust "+name)
+		fmt.Fprintln(w)
+		dashboard.Copy(w, "", "If you know it, Oopsdex leaves it out until it changes:", "oopsdex guard --trust "+name)
 	}
 }
 
@@ -254,7 +277,7 @@ func startedBy(s guard.Start, hide *redact.Redactor) string {
 		text = "Entry in " + printable(s.From)
 	}
 	for line := range strings.Lines(s.When) {
-		text += "\n   " + printable(shortened(hide.Line(strings.TrimSpace(line))))
+		text += "\n" + printable(shortened(hide.Line(strings.TrimSpace(line))))
 	}
 	return text
 }
@@ -270,12 +293,6 @@ func shortened(text string) string {
 
 // titleInside is the title of a sign for the middle of a sentence.
 func titleInside(title string) string { return strings.ToLower(title[:1]) + title[1:] }
-
-func printText(w io.Writer, text string) {
-	if !dashboard.Markdown(w, text) {
-		fmt.Fprintln(w, "     "+strings.ReplaceAll(text, "\n", "\n     "))
-	}
-}
 
 // takeTrust takes --trust with its name out of the arguments.
 func takeTrust(args []string) (rest []string, name string, trust bool, err error) {
@@ -319,7 +336,8 @@ func trustIn(name string, found []guard.Finding, known *guard.Known, stdout io.W
 	if mine[0].Setting != nil {
 		changes = "the line changes"
 	}
-	fmt.Fprintf(stdout, "Oopsdex leaves out %s from now on. If %s, you see it again.\n", printable(mine[0].Name()), changes)
+	dashboard.Title(stdout, dashboard.Good, "Oopsdex leaves out "+printable(mine[0].Name())+" from now on.")
+	dashboard.Note(stdout, "If "+changes+", you see it again.")
 	return exitOK, nil
 }
 
