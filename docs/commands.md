@@ -543,6 +543,39 @@ every address of every port, also the ones that only this computer reaches.
 Without an administrator, Linux doesn't say which program of another user waits at a port. Such a port
 is still in the list, as "another program": `sudo oopsdex guard --ports` shows its name.
 
+### Which SSH keys have no password?
+
+`oopsdex guard --keys` looks at the keys in `~/.ssh`: which have no password, how old they are, of which kind,
+and the servers in `known_hosts`. A key without a password opens every server that takes it, for whoever
+copies the file. It knows the format of OpenSSH, the old PEM and PKCS #8 of OpenSSL, and `.ppk` files of PuTTY.
+
+```console
+$ oopsdex guard --keys
+● 3 SSH keys in /home/sara/.ssh: 1 has no password.
+
+● id_ed25519 has no password
+  Ed25519, OpenSSH, from March 2021
+
+  Why:   Whoever copies this file can log in with it on each server that takes the key, …
+  Do:    Add a password:
+     ssh-keygen -p -f /home/sara/.ssh/id_ed25519
+
+● id_ed25519_sk has no password, but it only works with its security key
+  Ed25519, OpenSSH, from May 2024
+
+● work_rsa has a password
+  RSA, PEM, from November 2019
+
+A key that a program uses by itself, like for a backup or a deployment, often has no password on purpose. …
+
+This computer connected to these servers with SSH. The keys may open some of them: github.com, and 4 servers whose names are hashed.
+```
+
+It reads only what a file says about its key, like its kind and whether a password protects it. It never
+shows or saves a part of the key, and it changes nothing: the command asks you for the new password. It is
+a question and no warning, so the exit code stays 0. `--json` has all keys, with the command for each one
+without a password. A file that isn't a key is left out, and so are the folders in `~/.ssh`.
+
 ### What it can't do
 
 **It is no antivirus program.** It knows no viruses, only a few typical signs, and it looks only while it
