@@ -76,7 +76,7 @@ function drawQuarantine() {
 
 // keptChoices are the three things that somebody can do with a file. The first one is what Oopsdex recommends.
 function keptChoices(k) {
-  const leave = choice(pathSigns.yes, "Leave it here", "I recommend it. It can't start here.", () => tell({ did: "left", says: k.name + " stays in the quarantine." }));
+  const leave = choice(pathSigns.yes, "Leave it here", "I recommend it. It can't start here.", () => tell({ did: "left", says: k.name + " stays in the quarantine.", bad: k.ask }));
   leave.className = "best";
   return make("div", "choices", leave,
     choice("M8 5L4 9l4 4M4 9h8a4 4 0 0 1 0 8H9", "Bring it back", "Only if you know this file and need it. Then it can start again.", () => bringBack(k)),
@@ -85,7 +85,7 @@ function keptChoices(k) {
 
 // ---- What happened after a click, and what comes next ----
 
-let told = null; // { did, says } for the last click here, until somebody leaves the page
+let told = null; // { did, says, bad } for the last click here, until somebody leaves the page
 
 const afterKept = {
   left: "It can't start, and you don't need to do anything else.",
@@ -104,17 +104,17 @@ function drawTold() {
   part("quarantine-answer", told, () => {
     $("quarantine-answer").hidden = !told;
     if (!told) return;
-    fill($("quarantine-answer"), [make("p", "", make("b", "", told.says + " "), afterKept[told.did]), told.did === "back" ? button("Scan now", "", startQuick) : null, button("Back to Home", "", () => go("home"))].filter(Boolean));
+    fill($("quarantine-answer"), [make("p", "", make("b", "", told.says + " "), told.bad && told.did !== "back" ? "It can't start any more. But if you opened it before, it could already do something." : afterKept[told.did]), told.bad && told.did !== "back" ? button("I opened it", "", () => startHacked("file")) : null, told.did === "back" ? button("Scan now", "", startQuick) : null, button("Back to Home", "", () => go("home"))].filter(Boolean));
   });
 }
 
 // doKept asks Go, and then says what happened. Go has the sentence, because it knows if everything is like before.
-async function doKept(what, did) {
+async function doKept(what, did, bad) {
   told = null;
   await ask(what);
   if (failed) return;
   await pages.quarantine();
-  if (page === "quarantine") tell({ did, says: past.said });
+  if (page === "quarantine") tell({ did, says: past.said, bad });
 }
 
 function bringBack(k) {
@@ -124,7 +124,7 @@ function bringBack(k) {
 }
 
 function deleteKept(k) {
-  sure("Delete " + k.name + " for good?", "After that, nobody can bring it back.", "Delete for good", () => doKept("kept/delete?" + new URLSearchParams({ id: k.id, sure: true }), "deleted"));
+  sure("Delete " + k.name + " for good?", "After that, nobody can bring it back.", "Delete for good", () => doKept("kept/delete?" + new URLSearchParams({ id: k.id, sure: true }), "deleted", k.ask));
 }
 
 $("history-delete").onclick = () => sure("Delete the history?", "Oopsdex forgets its scans, the checks of your code, and what happened to your files. The files in the quarantine stay, and Oopsdex still knows the programs that you know.", "Delete the history", () => ask("history/delete?sure=true"));

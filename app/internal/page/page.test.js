@@ -2047,7 +2047,7 @@ test("the quarantine says what somebody can do, and after each click what comes 
   // To leave it is an answer too, and it asks Go for nothing.
   await does(p, "Leave it here");
   assert.deepEqual(p.asked, []);
-  assert.equal(says(), "bad.exe stays in the quarantine. It can't start, and you don't need to do anything else.Back to Home");
+  assert.equal(says(), "bad.exe stays in the quarantine. It can't start any more. But if you opened it before, it could already do something.I opened itBack to Home");
   await p.click("Back to Home");
   await p.to("to-quarantine");
   assert.equal(p.$("quarantine-answer").hidden, true, "it isn't there any more the next time");
@@ -2058,7 +2058,7 @@ test("the quarantine says what somebody can do, and after each click what comes 
   p.now += 1000;
   p.$("sure-yes").onclick();
   await p.settle();
-  assert.equal(says(), "bad.exe is deleted for good. You don't need to do anything else.Back to Home");
+  assert.equal(says(), "bad.exe is deleted for good. It can't start any more. But if you opened it before, it could already do something.I opened itBack to Home");
   p.$("quarantine-details").querySelector(".choices").querySelectorAll("button")[1].onclick();
   await p.settle();
   assert.deepEqual(p.asked, ["kept/delete?id=bad&sure=true"]);
